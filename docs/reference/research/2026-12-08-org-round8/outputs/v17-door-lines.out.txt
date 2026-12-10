@@ -1,0 +1,31 @@
+
+1. The forwarder: the inviter offline right after the first answer (D4, D10)
+  inviter online (control): v16 Mae day 0, Kit day 0; v17 Mae day 0, Kit day 0
+  inviter offline: v16 Mae day 35, Kit day 35 (Ana is the forwarder until her pass runs out on day 30); v17 Mae day 0, Kit day 0
+  control holds; v16 red; v17 green
+
+2. Refusals put passes back (D4)
+  "reach" for 2 days (control): v16 day 2, v17 day 2
+  "other" (mailbox unwritable) for 2 days: v16 day 7 (dropped; waits for Nel's weekly resend); v17 day 2
+  control holds; v16 red; v17 green
+
+3. One streaming device; the reserve from the relay's count (X3, D4)
+  one device, one join (control): v16 joins completed 1, key's bytes today 138 MiB, own changes still go; v17 joins completed 1, key's bytes today 138 MiB, own changes still go
+  two devices online at the acceptance: v16 joins completed 1, key's bytes today 256 MiB, 118 MiB sent twice, own changes REFUSED (budget gone); v17 joins completed 1, key's bytes today 138 MiB, own changes still go
+  the website reloaded between two joins in a day: v16 joins completed 1, key's bytes today 256 MiB, own changes REFUSED (budget gone); v17 joins completed 1, key's bytes today 192 MiB, own changes still go (the second join waits for tomorrow)
+  control holds; v16 red; v17 green
+
+4. The "all" switch writes rows the relay can enforce (D5)
+  "all" off: the relay refuses notes from v16 Kit (by-name rows only), v17 Mo, Mae, Kit
+  "all" back on (control: Kit, off by name, stays off): v16 off Kit; v17 off Kit
+  control holds; v16 red; v17 green
+
+5. The day boundary (D2, D4)
+  until day 10, today 9 (control): neither ran out; today 10: v16 ran out (the note goes the ordinary way), v17 good; today 11: v17 ran out
+  control holds; v16 red; v17 green
+
+6. D5 states the safe direction of the lapse rule
+  a device away 95 days: it writes the row again (yes); the person sees "switched off from your other device" and turns the member on again; v16's D5 was silent (red as a missing line)
+  control holds; v16 red; v17 green
+
+Summary: controls hold in 6 of 6; v16 red in 6 of 6; v17 green in 6 of 6.

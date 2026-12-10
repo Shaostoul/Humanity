@@ -1,0 +1,5 @@
+control, one tab: holds F,X,Y,Z | stored on reload F,X,Y,Z
+two tabs: A holds F,X,Y,Z | B holds F,X,Z,Y
+stored keys: 000=F 001=X 002=Z 003=Z
+a reload of either tab finds F,X,Z | missing: Y
+after two more notes in both tabs, still missing: Y

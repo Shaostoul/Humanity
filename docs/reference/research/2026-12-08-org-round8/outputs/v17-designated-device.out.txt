@@ -1,0 +1,14 @@
+
+(1) Positive control: every device online every day, no restore (500 runs of 60 days)
+  v16: two or more devices believe themselves designated on some day in 0 runs (0 device-days in all)
+  v17: two or more devices believe themselves designated on some day in 0 runs (0 device-days in all)
+
+(2) Laptop online 70% of days, phone every day, tablet 8%; moves on 12% of days; no restore (500 runs of 60 days)
+  v16: two or more devices believe themselves designated on some day in 17 runs (24 device-days in all)
+  v17: two or more devices believe themselves designated on some day in 0 runs (0 device-days in all)
+
+(3) The same, and the laptop replaced by a restored install on a random day (500 runs of 60 days)
+  v16: two or more devices believe themselves designated on some day in 108 runs (883 device-days in all)
+  v17: two or more devices believe themselves designated on some day in 0 runs (0 device-days in all)
+
+Summary: the control agrees under both (yes); v16 lets two devices of one person each start a volume in 2 of 2 parts; v17 in none (2 of 2 green).

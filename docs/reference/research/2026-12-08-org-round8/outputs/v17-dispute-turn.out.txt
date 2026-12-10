@@ -1,0 +1,65 @@
+
+(1) Positive control: Ana hands the group to Ben; no dispute, no organisers
+  the fold on every phone: owner Ben
+  v15                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  v16                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 1 (the giver, while a member)      : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 2, v17 (the takers, while members) : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 3 (nobody)                         : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+
+(2) An honest double handover: Ana to Ben, and from an old copy on her phone to Cara; no organisers
+  the fold on every phone: disputed (giver Ana, takers Ben and Cara)
+  v15                                           : nobody can turn: the group STOPS at its ceiling (120); who can start volumes now: nobody
+  v16                                           : Ana's device turns at 64 entries and every phone follows; who can start volumes now: Ana
+  Q10 option 1 (the giver, while a member)      : Ana's device turns at 64 entries and every phone follows; who can start volumes now: Ana
+  Q10 option 2, v17 (the takers, while members) : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Cara
+  Q10 option 3 (nobody)                         : nobody can turn: the group STOPS at its ceiling (120); who can start volumes now: nobody
+
+(3) The critic's trace: Ana to Ben, then from an old copy to Ana2, her own second account, which never declines; no organisers
+  the fold on every phone: disputed (giver Ana, takers Ben and Ana2)
+  v15                                           : nobody can turn: the group STOPS at its ceiling (120); who can start volumes now: nobody
+  v16                                           : Ana's device turns at 64 entries and every phone follows; who can start volumes now: Ana
+  Q10 option 1 (the giver, while a member)      : Ana's device turns at 64 entries and every phone follows; who can start volumes now: Ana
+  Q10 option 2, v17 (the takers, while members) : Ana2's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Ana2
+  Q10 option 3 (nobody)                         : nobody can turn: the group STOPS at its ceiling (120); who can start volumes now: nobody
+
+(4) The same with Dev an organiser, who removes Ana (the giver) for misbehaving
+  the fold on every phone: disputed (giver Ana, takers Ben and Ana2)
+  v15                                           : Dev's device turns at 68 entries and every phone follows; who can start volumes now: Dev
+  v16                                           : Ana's device turns at 64 entries and every phone follows; who can start volumes now: Ana, Dev
+  Q10 option 1 (the giver, while a member)      : Dev's device turns at 68 entries and every phone follows; who can start volumes now: Dev
+  Q10 option 2, v17 (the takers, while members) : Ana2's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Ana2, Dev
+  Q10 option 3 (nobody)                         : Dev's device turns at 68 entries and every phone follows; who can start volumes now: Dev
+
+(5) The dispute of (3) ended by Ana2's decline, stored as an entry
+  the fold on every phone: owner Ben
+  v15                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  v16                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 1 (the giver, while a member)      : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 2, v17 (the takers, while members) : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 3 (nobody)                         : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+
+(6) The dispute of (3) with organiser Dev, who removes Ana2 (K5 voids that completion)
+  the fold on every phone: owner Ben
+  v15                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Dev
+  v16                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Dev
+  Q10 option 1 (the giver, while a member)      : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Dev
+  Q10 option 2, v17 (the takers, while members) : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Dev
+  Q10 option 3 (nobody)                         : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben, Dev
+
+(7) The dispute of (3); Ana2 leaves the group
+  the fold on every phone: owner Ben
+  v15                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  v16                                           : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 1 (the giver, while a member)      : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 2, v17 (the takers, while members) : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+  Q10 option 3 (nobody)                         : Ben's device turns at 64 entries and every phone follows; who can start volumes now: Ben
+
+In volume v+1 of case (3), Sigma carrying the dispute (giver Ana, takers Ben and Ana2): who can start volumes
+  v15                                           : nobody (the group stops at each volume's ceiling until a taker declines); Ben, the real new owner, is locked out
+  v16                                           : Ana; Ben, the real new owner, is locked out
+  Q10 option 1 (the giver, while a member)      : Ana; Ben, the real new owner, is locked out
+  Q10 option 2, v17 (the takers, while members) : Ben, Ana2
+  Q10 option 3 (nobody)                         : nobody (the group stops at each volume's ceiling until a taker declines); Ben, the real new owner, is locked out
+
+Summary: controls (one handover; the dispute ended by a decline stored as an entry) hold (2 of 2); v16 red in 2 of 2 (the giver removed by an organiser still turns first and is followed; in the critic's trace Ben is locked out of starting volumes for as long as the dispute lasts); v17 (Q10 option 2) green in 4 of 4 (the removed giver does not turn; Ben can start volumes; a group with no organisers never stops; a taker who left no longer leads). Option 3 stops cases (2) and (3) until a taker declines; option 1 keeps Ben locked out in (3): the costs Q10 puts to the operator.

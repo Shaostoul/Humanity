@@ -194,3 +194,61 @@ default for new groups, avoids all of the Q9 lines.
 **Option A confirmed with these lines in view (2026-12-09).** Told the three Q9 lines above and the member cap in
 plain words, he kept the choice, verbatim: "Let's just go with option A." Option B is not to be raised again for
 these reasons.
+
+**What the reviews of v16 found (design v17, 2026-12-10).** Your answers stand. Two things below change what you
+were told; the rest of the reviews' findings are fixed in the rules and need no words from you. One new question
+follows (Q10).
+
+- **Beside Q9 (option A): what a full volume leaves out, now in a fixed order.** When a new volume would be too big
+  to start, the app starting it leaves out some of the newest changes, to be offered for signing again. Before, a
+  member could choose what got left out by how they spread a flood of changes, and could make it drop the very
+  change that removed someone, bringing that person back. Now it leaves out whole people's newest changes in a fixed
+  order: people who are no longer members first, then ordinary members (and people who left), and the owner and
+  organisers last. So a removal can no longer be dropped that way while any member's newest changes are left to
+  leave out. What a member can still do, using several spare accounts that are members: make the new volume leave
+  out other members' newest changes, which their apps then offer to sign again. "Nobody else can quietly reset the
+  group" is a little weaker than it sounds for that reason, though nothing anyone signed is lost for good.
+- **Beside Q9's third line (the disputed ownership):** it turned out a former owner can cause the dispute on purpose,
+  with a second account of their own, and keep the power to start volumes. That is now a question for you, Q10.
+- **Fixed in the rules, no words needed:** an organiser can no longer stop every other leader from ever starting a
+  volume (a leader's app now goes on once nobody can send it what it is waiting for, and says so); every phone left
+  in a split is asked, whatever caused the split; and the owner can always appoint a new clerk.
+- **Beside Q8:** the figures grew, because real group changes are bigger than the estimate: "Check the whole history"
+  is about 145 MB a volume (it said about 100 MB), and a new member joining from the newest volume downloads about
+  145 MB over about 24 minutes (it said about 20 minutes and 100 to 116 MB). Nothing else in Q8 changes.
+- **Beside Q4:** the 3,400-member limit is now kept by every phone, not only by each leader's app, so two leaders
+  inviting people at the same moment cannot push a group past it. If that happens, the newest people to accept are
+  told the group was full.
+
+## Q10. Who may start a new volume while ownership is disputed? (new, 2026-12-10)
+
+**What it is about.** In a group without a minute book, if the owner's app hands the group to two people at once
+(for example from a phone and from an old copy on a laptop), nobody owns it until one of the two says no ("Decline").
+Something has to keep starting new volumes meanwhile, or a group with no organisers stops when its volume is full.
+Until now the person who handed it over kept doing that. The review found that this person can set the dispute up on
+purpose: hand the group to someone, then, from an old copy, hand it to a second account of their own that will never
+decline. Nothing in the group's history can tell that second account from a real new owner. (A second problem, that
+this person kept the power even after being removed from the group, is simply fixed.)
+
+> While a group without a minute book has been handed to two people at once, and neither has declined yet, who may
+> start its next volume when one fills?
+>
+> **(1)** The person who handed it over, while still a member. The group never stops. But someone who plays the
+> trick keeps the power to start volumes for as long as their second account refuses to decline, and the real new
+> owner's only way out, declining, gives the group to that second account.
+>
+> **(2)** Each of the two people it was handed to, while members. The group never stops, and the real new owner can
+> start volumes from the moment they accept. Someone who plays the trick still has that power through their second
+> account, and the dispute lasts until one of the two declines; but the real new owner is no longer locked out.
+>
+> **(3)** Nobody, until one of them declines. Nobody gains from the trick, but a group with no organisers stops when
+> its volume is full; if the second account never declines, the real new owner must decline (giving the group to
+> it) or leave the group stopped.
+>
+> **Recommendation: 2.** It is the only choice that never stops the group and never locks the real new owner out.
+> Under every choice an organiser can end the dispute by removing the account that should not have the group, and
+> with a minute book (the default) none of this arises.
+>
+> Answer "1", "2" or "3".
+
+Until you answer, the rules are written with option 2 (design v17, section 10, Q10).

@@ -1,0 +1,26 @@
+
+(A) control: R floods one unheld chain of 70: stored 326 (MAX 260, FILL 213); the writer's own state: R not a member, H1 member, P not a member
+  v16 : leaves out R#1(70); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+  v15c: leaves out R(70); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+  fix : leaves out R(70); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+
+(B) split: R floods 15 devices x 5 entries (each chain shorter than O's newest 40): stored 331 (MAX 260, FILL 213); the writer's own state: R not a member, H1 member, P not a member
+  v16 : leaves out O#0(40), A#0(32), H1#0(32); past 227; O's removal of R LEFT OUT; honest entries left out 104; Sigma: R organiser, H1 NOT a member, P MEMBER -> WRONG
+  v15c: leaves out R(75); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+  fix : leaves out R(75); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+
+(C) capture: member F floods one chain of 35 whose first entry names O's removal of R: stored 291 (MAX 260, FILL 213); the writer's own state: R not a member, H1 member, P not a member
+  v16 : leaves out F#1(75); past 216; O's removal of R LEFT OUT; honest entries left out 40; Sigma: R organiser, H1 NOT a member, P MEMBER -> WRONG
+  v15c: leaves out F(35); past 256; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+  fix : leaves out P(1), R(2), F(35); past 253; O's removal of R kept; honest entries left out 0; Sigma: R not a member, H1 member, P not a member -> sound
+
+(D) puppets Q1, Q2 (current members) flood 13 devices x 3 each (39 each, under O's 40): stored 334 (MAX 260, FILL 213); the writer's own state: R not a member, H1 member, P not a member
+  v16 : leaves out O#0(40), A#0(32), H1#0(32); past 230; O's removal of R LEFT OUT; honest entries left out 104; Sigma: R organiser, H1 NOT a member, P MEMBER -> WRONG
+  v15c: leaves out O(40), Q1(39); past 255; O's removal of R LEFT OUT; honest entries left out 40; Sigma: R organiser, H1 NOT a member, P MEMBER -> WRONG
+  fix : leaves out P(1), R(2), O(40), Q1(39); past 252; O's removal of R LEFT OUT; honest entries left out 40; Sigma: R organiser, H1 member, P not a member -> WRONG
+
+Summary: scenarios where Sigma keeps R removed, H1 a member and P out: v16 A; v15c ABC; fix ABC (of A, B, C, D).
+
+(E) liveness: O made Z an organiser as O's newest act and is away; F floods one chain of 30 naming that entry: stored 306; the writer Z's state: Z organiser
+  v16 : leaves out F#1(61); past 245; Z in the trimmed past: member -> Z's turn INVALID: rule 7 refuses it; with the owner away for good no turn ever comes
+  fix : leaves out H1(38), H2(38); past 230; Z in the trimmed past: organiser -> Z's turn valid (S2)

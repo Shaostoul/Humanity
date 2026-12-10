@@ -1,4 +1,4 @@
-# Organisations round eight: the design on paper, its reviews and its checks (2026-12-08; v14 to v16 2026-12-09)
+# Organisations round eight: the design on paper, its reviews and its checks (2026-12-08; v14 to v16 2026-12-09; v17 2026-12-10)
 
 The round-eight design for organisation decisions (the minute book, the organisation door, removals
 and their delivery, and since v14 volumes), written and reviewed in thirteen versions on 2026-12-08.
@@ -16,27 +16,37 @@ the removal race, the appointment after a full page, the dispute, the trimming o
 devices, claims, V5 and Keep), the delivery critic found ten defects in the built door and three v14
 items still open. v16 writes every line in, each with a script that fails on v15's rule and passes on
 v16's; the built door's code is being fixed separately, and section 3 says where its defects changed
-the design's words. Nothing past rung 0 is built: an implementation round lands it in
+the design's words. The operator re-confirmed option A after being told the split, the reset caveat
+and the member cap ("Let's just go with option A."). Both critics reviewed v16: the rules critic
+found trimming steerable (HIGH), rule 13's block not judgeable on what the protocol tells a device,
+V11's trigger a list, the dispute clause without a membership check, and four smaller items; the
+delivery critic found fifteen items in the built door and its figures (the forwarder, two tabs, the
+writes per send, refusals, the reserve's count, the packer, 6 entries a note, the member cap, the
+"all" switch, and smaller ones). v17 writes every line in, each with a script that fails on v16's
+rule and passes on v17's, and puts one choice to the operator as Q10 (who starts volumes while
+ownership is disputed), its recommended option written in until he answers. Nothing past rung 0 is built: an implementation round lands it in
 [docs/design/organisations.md](../../../design/organisations.md) with code, the way rounds one to
 seven did.
 
-- [design.md](design.md): the current text (v16). It opens with the checklist for the next critics
-  and a table mapping every v15 review finding to its answer, where it is written and its script;
+- [design.md](design.md): the current text (v17). It opens with the checklist for the next critics
+  and a table mapping every v16 review finding to its answer, where it is written and its script;
   the older change tables follow, newest first. Section 3 is rung 0 (the door), with its acceptance
   tests in D10; section 5.10 holds the volume rules; section 7 lists the gates the implementation
-  round must pass (v16's table first) and where I think a critic is wrong; section 8 the laws (LV1
+  round must pass (v17's table first) and where I think a critic is wrong; section 8 the laws (LV1
   to LV14 for volumes); section 9 the risks left, per mode; section 10 the questions with his
   answers; section 11 the assumptions and the order of work.
-- [org-round8-design-v15.md](org-round8-design-v15.md): v15 as both critics reviewed it, kept for
-  comparison; likewise [v14](org-round8-design-v14.md) and [v13](org-round8-design-v13.md) (v13 as
+- [org-round8-design-v16.md](org-round8-design-v16.md): v16 as both critics reviewed it, kept for
+  comparison; likewise [v15](org-round8-design-v15.md), likewise [v14](org-round8-design-v14.md) and [v13](org-round8-design-v13.md) (v13 as
   both critics called it READY).
 - [operator-brief.md](operator-brief.md): the seven questions in plain words, for the operator, with
   his answers to all nine, and (v16) what the v15 reviews found after he answered Q8 and Q9, written
-  beside those answers (no new question). Q8's and Q9's full text is in section 10 of the design.
+  beside those answers (no new question); (v17) what the v16 reviews found, beside the same answers,
+  and one new question, Q10. Q8's, Q9's and Q10's full text is in section 10 of the design.
 - `reviews/`: the review files of versions 2 to 8, and both critics' reviews of v14
   ([rules](reviews/org-round8-v14-rules-review.md), [delivery](reviews/org-round8-v14-delivery-review.md))
-  and of v15 ([rules](reviews/org-round8-v15-rules-review.md),
-  [delivery](reviews/org-round8-v15-delivery-review.md)); the findings of the rounds between are in
+  of v15 ([rules](reviews/org-round8-v15-rules-review.md),
+  [delivery](reviews/org-round8-v15-delivery-review.md)) and of v16
+  ([rules](reviews/org-round8-v16-rules-review.md), [delivery](reviews/org-round8-v16-delivery-review.md)); the findings of the rounds between are in
   the design's change tables.
 - `scripts/`: every model and trace script the design cites. The design writes their folder as `S\`
   (the session scratchpad they ran in); here they are this folder's `scripts/`. Run them with
@@ -48,7 +58,13 @@ seven did.
   table; `v16-pass-packing.mjs` and `v16-shipped-signer.mjs` take the repository root as their
   argument (`node scripts/v16-pass-packing.mjs ../../../..`), and those that sign, hash or encode
   import the house code from `web/shared/` or `web/chat/`. Each prints its positive control first,
-  then its reds on v15's rule and its greens on v16's.
+  then its reds on v15's rule and its greens on v16's. The v16 critics' scripts are `orgrules16-*.mjs`
+  (copied as the rules critic saved them; re-run here, outputs identical) and `orgdel16-*.mjs` (the
+  delivery critic's; they run the shipped code and take the repository root as their argument:
+  `node scripts/orgdel16-forwarder.mjs ../../../..`). v17's thirteen, `v17-*.mjs`, are listed in the
+  design's v17 table and section 7; they model the rules (not the shipped code) and need no argument;
+  `v17-member-cap.mjs` imports the house canonical CBOR encoder. Each prints its positive control
+  first, then its reds on v16's rule and its greens on v17's.
 - `outputs/`: what each script printed when it was cited (stdout only), named
   `<folder>__<file>.out.txt` where it ran in a subfolder.
 
@@ -65,4 +81,11 @@ store the lower rung's turn, so test the device that comes back, not only the on
 an entry allowed to name everything inherits every signing rule's hazard (a date, a removed signer),
 so list which rules apply to it; a flood a close counted is honest history, and no trimming can
 separate them; and a design's words about a store's unit must name the unit, or the build will pick
-the whole copy.
+the whole copy. From the v16 reviews: a trimming order that ranks by head is steerable from both sides
+(rank whole signers and leave out only their own unheld entries), and the ranking must keep people
+who left with members and leaders last, or a leaver's legitimate acts and the owner's own go first;
+a rule that blocks on "a turn whose writer is X" must say what a device knowing only an id does and
+how long it waits; a trigger written as a list of entry kinds misses causes that arrive indirectly,
+so trigger on the state; an "offline" acceptance test must take the party offline mid-flow; storage
+tests go through the real send path with real key lengths; and records named by position are unsafe
+whenever two writers can exist.

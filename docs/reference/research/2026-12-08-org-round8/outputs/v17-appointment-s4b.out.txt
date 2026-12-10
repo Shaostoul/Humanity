@@ -1,0 +1,6 @@
+owner signed  40 entries since P-1, P recorded 40: v16 admits the appointment; v17 counts 0 unrecorded against P -> admits it
+owner signed 100 entries since P-1, P recorded 100: v16 admits the appointment; v17 counts 0 unrecorded against P -> admits it
+owner signed 128 entries since P-1, P recorded 128: v16 admits the appointment; v17 counts 0 unrecorded against P -> admits it
+owner signed 129 entries since P-1, P recorded 128: v16 REFUSES it (no keeper, no appointment: the group stops); v17 counts 1 unrecorded against P -> admits it
+
+Summary: the control (40 entries, v16-appointment-after's case) is admitted under both (1 of 1); v16 refuses the appointment in 1 of 3 larger cases (at 129, the honest-burst limit S4b' itself sets); v17 admits it in 3 of 3.

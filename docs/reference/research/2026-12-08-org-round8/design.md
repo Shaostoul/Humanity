@@ -1,4 +1,20 @@
-# Organisation decisions: round eight rules, version 16 (design, 2026-12-09)
+# Organisation decisions: round eight rules, version 17 (design, 2026-12-10)
+
+Version 17 answers the two critics' reviews of v16 (reviews/org-round8-v16-rules-review.md and
+reviews/org-round8-v16-delivery-review.md), with the operator's answers of 2026-12-09 standing (Q8 accepted; Q9
+option A, re-confirmed after he was told the split, the reset caveat and the member cap: "Let's just go with option
+A."). The no-book half keeps option A. A turn too large for its limit now leaves out whole people's newest changes,
+lost keys first and leaders last (V3); rule 13's caught-up line is written against what the protocol tells a device,
+with every wait bounded; V11 asks on the state after every batch; the dispute clause requires membership, and who
+leads during a dispute is a new question, Q10, with its recommended option written in until he answers; designated
+devices move by an organisation entry; S4b' judges the appointment against P; a turn's `summary_len` must be true;
+the fold enforces `MEMBER_CAP`. Rung 0's door gains the delivery critic's lines (the forwarder, refusals, one
+streaming device and the relay's count, records by object id, the outbox as one stream item, a linear packer,
+chunking by bytes, the "all" rows), and section 6 is recomputed at about 6 entries a note. The door's code is being
+fixed to those lines by a separate agent; v17 changes only the design's words. v16 is kept beside this file as
+org-round8-design-v16.md. The critics' v16 scripts are in scripts/ (orgrules16-*.mjs, orgdel16-*.mjs) with their
+outputs; v17's own scripts are scripts/v17-*.mjs, each printing a positive control and showing red on v16's rule and
+green on v17's, with what they printed in outputs/.
 
 Version 16 answers the two critics' reviews of v15 (reviews/org-round8-v15-rules-review.md and
 reviews/org-round8-v15-delivery-review.md) and writes in the operator's answers of 2026-12-09 to Q8 (accepted) and
@@ -41,7 +57,79 @@ fact below was read from the repository on 2026-12-08 and carries its file:line.
 on its own branch (commits 66e27fc41 and f466b3ba7), not on main: a citation of src/gui/org_mail.rs past line 214,
 or of crates/humanity-protocol/src/org_count.rs, is to that branch.
 
-## For the critics: what to check in v16
+## For the critics: what to check in v17
+
+1. **Trimming (V3, V-i, Q8).** Whole signers' unheld entries, one signer at a time, in tiers judged in the writer's
+   state: (0) not members other than by leaving, (1) members ranked member and people who left, (2) leaders, the
+   owner after the others and the writer last; within a tier the most unheld entries first, ties by the smaller
+   fingerprint. Check the closure argument and that it is a function of the stored set and the writer; try to steer
+   it (v17-trim-order's (D) and (G) are the traces the critic's line failed). Check the stated residuals: spare
+   accounts that are members leave honest members' newest out first; a leader's own flood goes last (within option
+   A's reset power); a removal can be left out only once every member's and leaver's unheld entries are gone.
+2. **Rule 13 (P1 rule 13, LV8, V-l).** Caught up judged when signing, within 20 minutes (a fetch's last page, then
+   told seeds stored, or 10 minutes of silence); block (1) a leader's turn held or parked with its past missing,
+   until stored or every reachable member asked, then shown and passed, once per writer; block (2) a root known only
+   by id. Check the liveness side (every member offline, case (2)) and the seam the "once per writer" exception
+   opens: a writer's phantom turn followed by its real turn whose past is still arriving lets the device turn beside
+   it, which V11's abstain then handles.
+3. **V11's trigger.** The state after every batch; check the card stays while the condition holds and that no
+   phone is asked when nothing changed (the control rows of v17-card-trigger).
+4. **The dispute (S2, V3, V6, P1 rule 13, B2, Q10).** "While a current member" in all five places; during a dispute
+   each current taker leads at `VOLUME_FILL` + 64j (option 2, pending Q10); B2's stop when a book group's giver is
+   removed during a dispute. Check Q10's three options are stated fairly and that option B of Q9 is not reopened.
+5. **S4b' for the appointment** (judged against P). Check no other entry can use it.
+6. **Designated devices (`start_volumes`, Σ's `designated`).** Check it is a life entry with one relation, that a
+   removed person's entries are irrelevant, and the restored install's fetch-first rule.
+7. **S2's `summary_len` check**, at members and at newcomers.
+8. **`MEMBER_CAP` in the fold.** Check the fold order (causal, concurrent by the smaller id; a book's page order)
+   and the stated cost (a newcomer admitted on one phone, then refused once earlier-sorting acceptances arrive).
+9. **Rung 0's words (section 3, X3, X5).** D2 (spent bytes in `dm_batch` and `dm_put_ok`, `until < today`, the
+   hashed map), D3 (non-members dropped on the ordinary path), D4 (the forwarder line, refusals, the reserve), D5 ("all"
+   rows, the lapse rule's safe direction), D6 (about 6 entries, chunked by bytes, the linear packer, the 19,000
+   sentence deleted), D9, D10's new acceptance tests, X3's one streaming device, X5's records by id, one writer and
+   the 10-second cap (v17-door-lines, v17-two-tabs, v17-outbox-writes, v17-pack-linear). **The code is being fixed by a
+   separate agent;** check the words, not the code.
+10. **Section 6, V6, V8, Q8.** Recomputed by v17-join-costs from v13's per-note times and the delivery critic's
+    measured bytes on the wire (about 103 KiB a note): check the mix of sources is fair.
+11. **The operator brief.** Lines beside Q9 and Q8 (and Q4's member cap); the new Q10. Check each is plain and that
+    the flood under the new order is not softened.
+12. **What v17 did not change:** B1, B3 to B9, H1 to H3, N2 to N5, S1, S3', S3'', S4, X1, X4, P1 rules 1 and 3 to 12
+    (rule 2 gains only the nit), V1, V2, V4, V7 to V10, V12, V13, D1, D7, D8; the transport. Changed: S2, S4b', X0,
+    X2, X3, X5, P1 rules 2 and 13, V3, V5, V6, V11, V14, B2, D2 to D6, D9, D10, section 6, Q8's figures, Q9's lines,
+    Q10 (new).
+
+## v17 changes (both critics' reviews of v16)
+
+Every finding of both reviews, and where v17 answers it (the must-shows are in section 7's v17 table). The critics'
+numbering is theirs.
+
+| Finding | Answer | Where; script |
+|---|---|---|
+| Rules 1 (HIGH): head-by-head trimming steerable from both sides | the critic's signer-at-a-time step, with tiers judged in the writer's state (leavers with members, leaders last), which fixes two traces the critic's line fails | V3, V-i, Q8, LV8; v17-trim-order |
+| Rules 2 (MEDIUM-HIGH): rule 13 cannot be judged on ids, latches, waits without bound | the critic's three lines, the window widened to 20 minutes (the critic's 10 cannot both hold), one block per writer | P1 rule 13, LV8, V-l, V14; v17-ladder-return |
+| Rules 3 (MEDIUM): V11's trigger list | the critic's state trigger | V11, L14, LV13; v17-card-trigger |
+| Rules 4 (MEDIUM): no membership check; the self-made dispute | "while a current member" in S2, V3, V6, rule 13 and B2; the self-made dispute is Q10 (no rule removes it without a cost he must weigh), option 2 written in | S2, V3, V6, P1 rule 13, B2, V-j, Q10; v17-dispute-turn |
+| Rules 5 (LOW-MEDIUM): S4b' refuses the appointment | the critic's line | S4b'; v17-appointment-s4b |
+| Rules 6 (LOW-MEDIUM): move records do not converge | the critic's first option: an organisation entry; Σ lists designated devices | P1 rule 13, V5, LV13, V-k; v17-designated-device |
+| Rules 7 (LOW): summary_len unchecked | the critic's line | S2, V6; v17-summary-len |
+| Rules 8 (nits) | all four taken | section 10 row 4, P1 rule 2, V3 |
+| Rules, what the operator must be told (1 to 5) | 1 beside Q9 and Q8 in the brief; 2 is Q10; 3 to 5 need no words once the lines are in (said in one line) | operator-brief.md, Q9, Q10 |
+| Delivery 1 (HIGH): the forwarder | the critic's D4 line; D10's test mid-settle | D4, D10, L16; v17-door-lines 1 |
+| Delivery 2 (HIGH): two tabs | records by object id and one writing tab (both of the critic's options, each for its part) | X5, D10; v17-two-tabs |
+| Delivery 3 (MEDIUM): writes per send | the critic's line; the 10-second cap | X3, X5, D10; v17-outbox-writes |
+| Delivery 4 (MEDIUM): refusals | the critic's D4 line | D4, D10; v17-door-lines 2 |
+| Delivery 5 (MEDIUM): the reserve's count | the critic's X3 line; spent bytes from the relay | D2, D4, X3, D10; v17-door-lines 3 |
+| Delivery 6 (MEDIUM): the quadratic packer | the critic's D6 line | D6, D10; v17-pack-linear |
+| Delivery 7 (MEDIUM-LOW): 7 ids against about 6 entries | chunked by bytes; every figure at 6; the 19,000 premise deleted | D4, D6, D9, X0, X2, LV12, V6, V8, section 6, Q8; v17-join-costs |
+| Delivery 8 (LOW-MEDIUM): MEMBER_CAP not in the fold | the fold refuses past the cap | X2, V14, LV12, section 9; v17-member-cap |
+| Delivery 9 (LOW): "all" at the relay | the critic's D5 line | D5, D10; v17-door-lines 4 |
+| Delivery 10 to 12 (LOW) | the budget map hashed and evicting 10%; D3's words stand (code to agree); `until < today` | D2, D3; v17-door-lines 5 |
+| Delivery 13 (LOW) | D5 states the safe direction | D5 |
+| Delivery 14 (UNPROVEN) | kept under the B5 prerequisite of rung 7 | section 11 |
+| Delivery 15 | "Send my pass again" and the restored device's line in D10's acceptance | D10 |
+| The builder's notes | about 6 passes a note; the 10-second cap; the rest already said or confirmed | D4, X5 |
+
+## For the critics: what to check in v16 (kept for the record)
 
 1. **The returning leader (P1 rule 13, LV8).** A device signs a turn only once caught up (its mailbox fetch has
    returned its last page since it connected, and it has asked a member for told seeds and stored the answer, or
@@ -324,6 +412,25 @@ differed the choice and its reason are in section 7, *Where I think a critic is 
 
 ## 0. Verdict
 
+**v17: KEEP, with the critics' lines and one new question (Q10).** The rules critic found one serious gap in v16's
+no-book turn and six smaller ones, the delivery critic fifteen items in the built door and its figures; none needed a
+redesign. A turn that must leave entries out to fit its size limit now leaves out whole people's newest changes in a
+fixed order, people no longer members first and the owner and organisers last, so a flood can no longer drop a
+removal by splitting itself into small pieces or by naming the removal; what a member with spare accounts can still
+do (make a turn leave out other members' newest changes, offered to sign again) is stated. A leader's device that
+comes back now judges whether it is caught up from what the protocol actually tells it (ids, not turns), never
+waits for good on a turn whose history nobody can send, and never relies on having been caught up days ago. Every
+phone split by a change of leader is asked, whatever caused it. The owner can always appoint a new clerk, a turn
+states its summary's size truthfully or is refused, a group cannot pass 3,400 members even when two leaders invite at
+once, and each person's "start new volumes" device is an entry every device receives. One thing is put to the
+operator: a former owner can arrange an ownership dispute with a second account of their own, and nothing in the
+history can tell that account from a real new owner, so who may start volumes during a dispute is his choice (Q10);
+the recommendation, both people it was handed to, is written in until he answers. For delivery: the forwarder moves
+off an inviter who goes offline, refused notes keep their passes, one device streams a join and the relay states
+what the key has spent, the website names stored records by id and lets one tab write, a join writes about 3 MB
+instead of 4.7 GB, the packer is linear, and section 6's figures are recomputed at about 6 entries a note (a typical
+join from a turn about 24 minutes and 138 MiB, where v16 said 20.6 minutes and 100 to 116 MiB).
+
 **v16: KEEP, with the critics' lines; option A without a book, as the operator chose.** The rules critic found two
 blockers in v15's no-book turn and five smaller gaps, the delivery critic ten defects in the built door and five lines
 for the volumes rung; none needed a redesign. A leader's device that comes back after another leader turned now
@@ -552,10 +659,18 @@ message audience. T1 to T4 and T8 still apply. Additions:
   rate, never per pair; a relay restart resets it. (v16, the built door's review, B10) The map is bounded: when it
   holds 100,000 senders, the sender with the smallest spend that day is evicted to make room, never the whole map
   cleared (the build cleared it, src/relay/handlers/door.rs:91-95, which reset every budget on demand for anyone
-  able to sign in 100,000 keys holding a pass; an evicted sender restarts from zero having spent the least).
+  able to sign in 100,000 keys holding a pass; an evicted sender restarts from zero having spent the least). (v17, the
+  delivery critic's finding 10) The map is keyed by a 32-byte BLAKE3 hash of the sender's key, not the key's text
+  (100,000 full keys held 390 MB), and at the bound it evicts the smallest-spending 10% in one pass, so a new sender
+  at the bound does not cost a scan under the lock each time.
 - *The relay's day* (`"today"`) in every `dm_batch` answer, and (v16, B9) beside it `"door_day_mib"`, the day's
   budget as the admin set it, so an app's reserve (D4) is reckoned against the relay's real budget, never a constant
-  of its own (the build's `DAY_BUDGET`, web/shared/org-door.js:32, assumed 256 MiB).
+  of its own (the build's `DAY_BUDGET`, web/shared/org-door.js:32, assumed 256 MiB). (v17, the delivery critic's
+  finding 5) **And the key's door bytes spent today, in every `dm_batch` and `dm_put_ok`;** the reserve is reckoned
+  from that, never from a count a device keeps (each device of an inviter kept its own, in memory, and the website's
+  was never saved, so two devices streaming at once, or a reload between two joins, spent the reserve: v17-door-lines
+  part 3). (v17, finding 12) A pass is good through its `until` day: an app reads it as run out only when `until` is
+  before the relay's `today` (`until < today`), as the relay checks it.
 The columns (`door`: `org`, or `org-pass` for a note its sender marks as carrying a pass, D7; `serial`; `until`)
 are added by ALTER **after the BUG-259 rebuild block** (src/relay/storage/mod.rs:1149-1171, which
 recreates `dm_mailbox` on an old-shape database) and never referenced from the main schema batch (BUG-046).
@@ -579,7 +694,9 @@ an ordinary message carrying a friendship pass, src/engine/dm.rs about line 487,
 check, org_mail.rs:178-193 and orgs-app.js:331-335.) (v16, B8) "From a current member" is exact: a key not yet seen
 in the log is the only sender taken as unknown, a key that left is dropped, and before membership only the
 inviter, the forwarder or a member in the stored copy (the build took any non-lost sender, src/gui/org_door.rs:346,
-and before membership any pass holder, 353-357).
+and before membership any pass holder, 353-357). (v17, the delivery critic's finding 11) The words stand for the
+ordinary path too: a sender not a member is dropped there, not parked (the build parked such notes, at most
+`PARKED_MAX` 64, harmless but not what this paragraph says; the code is being made to agree).
 (v15; lands with the volumes rung, not with rung 0.) A device of a member holding no copy of organisation X unseals
 a door note and takes, only from a sender whose note came through this key's own pass for X (serial recomputed from
 the seed and X's id), the newest turn, Σ and answers to its wants, trusting them as V8's newcomer does, (v16, the
@@ -596,9 +713,14 @@ read from the unsealed entry (its first reference), so the serial is checked bef
   carrying the acceptance also carries the newcomer's pass for the inviter. No other member's key is shown
   to anyone before the acceptance.
 - *The newcomer mints only for members it has proven (B3):* as the stream arrives, each key that becomes a
-  member in the newcomer's own stored state gets the newcomer's pass. Those passes go, packed (about 11 a
-  note), through a **forwarder**: a member the newcomer is connected with both ways, the inviter first, any
-  other once it has one. The forwarder puts each, with the newcomer's acceptance, into that member's note,
+  member in the newcomer's own stored state gets the newcomer's pass. Those passes go, packed ((v17, the builder's
+  note confirmed) about 6 passes a note: a pass with a key in hex is about 8.5 KB carried), through a **forwarder**:
+  a member the newcomer is connected with both ways. (v17, the delivery critic's finding 1, its line) **The forwarder
+  is the inviter only until a member who holds my pass has answered me; then that member, rotating on each resend
+  among those who have, so an inviter who goes offline mid-join stalls nothing past one resend.** (v16's "the inviter
+  first, any other once it has one" let the build pin the inviter for as long as its 30-day pass lasted: with the
+  inviter offline right after the first answer, the other members were reached on day 35, against day 0 under v17,
+  v17-door-lines part 1, and orgdel16-forwarder ran the shipped code: Ana on days +0 to +30.) The forwarder puts each, with the newcomer's acceptance, into that member's note,
   only for keys that are current members in its own state (R-b). No list of keys exists.
 - *Members answer directly:* a member's app holding the newcomer's pass, while the newcomer is a current member
   in its own state, mints its own pass for the newcomer and sends it straight back.
@@ -610,8 +732,12 @@ read from the unsealed entry (its first reference), so the serial is checked bef
   stay connected (G\v6-renew-repair, G\v7-renew-seeds; section 7); only absences of about three months or more
   remain. (v16, the built door's review, B1) A pass leaves the app's waiting list only once the note carrying it is
   put (`dm_put_ok`); a note refused, or never answered, puts its passes back (the build took them off before the put,
-  src/engine/org_door.rs:196-210, so a note the relay refused lost them until the 7-day resend). How many ride in one
-  note is D6's rule, by bytes.
+  src/engine/org_door.rs:196-210, so a note the relay refused lost them until the 7-day resend). (v17, the delivery
+  critic's finding 4, its line) **A note refused for any reason but its size puts its passes back** (a size refusal is
+  logged and dropped; the packer prevents it). The build put them back only for reach, rate and door_budget, and the
+  relay answers "other" for a muted sender, an unwritable mailbox or chat switched off (src/relay/handlers/dm_answer.rs:38-40):
+  a pass refused that way was lost until the weekly resend (v17-door-lines part 2: day 7 against day 2). How many
+  ride in one note is D6's rule, by bytes.
 - *(v16, the restored install) "Send my pass again".* The Members page has, for each member, "Send my pass again",
   which sends the pass this person gave that member (so that member can send to this person; renewed first if under
   `ORG_PASS_DAYS` / 2 remain) in its own note at once. It is the
@@ -644,8 +770,10 @@ read from the unsealed entry (its first reference), so the serial is checked bef
   and is sent again on the relay's `resync` notice (BUG-466's extension) or on reconnecting, or after 2
   minutes; a repeat changes nothing in the merge and the receiving app drops the duplicate.
 - *A reserve (R2):* an app stops streaming histories and answering when less than 64 MiB of its day's door
-  budget remains, keeping that for its own changes, carries and pages (R-d: each device counts only its own
-  bytes of the key's budget, so one can spend another's). (v16, the built door's review, B9) The budget is the
+  budget remains, keeping that for its own changes, carries and pages. (v17, the delivery critic's finding 5) It
+  reckons that from the key's spent bytes the relay states (D2), and a join is streamed by one device, the one that
+  signed the invitation (X3), so one device can no longer spend another's (v16's R-d said each device counted only
+  its own bytes; two devices streaming one 138 MiB join spent 256 MiB and refused the inviter's own changes). (v16, the built door's review, B9) The budget is the
   `door_day_mib` the relay states in `dm_batch` (D2), and the reserve is a quarter of it, at most 64 MiB (64 MiB at
   the default 256; 16 MiB if the admin sets 64, where a fixed 64 MiB reserve would leave nothing to stream and a
   reserve reckoned against 256 would never start, so the relay refused the app's own changes: v16-door-lines B9).
@@ -672,9 +800,18 @@ too**: today's `withdraw_friend_cert` answers `AlreadyWithdrawn` and changes not
   device keeps, for each switch it holds, the `org_until` it last read; finding the row gone after that day, the row
   lapsed and the device writes it again; gone before it, another device turned it back on (the build read every
   missing row as turned on, src/engine/org_door.rs:494-497, so a device away longer than the row's remaining days
-  re-enabled the member and minted a pass). (v16, B7) **Turning "all" back on deletes only the `all` row** (the
+  re-enabled the member and minted a pass). (v17, the delivery critic's finding 13) The other direction is the safe
+  one and is stated: a device away longer than a row's days, across another device's withdrawal and later
+  deliberate turn-on, reads that turn-on as a lapse and writes the row again; the member stays switched off until
+  the person turns them on again, and the app on that device says "switched off again from this device; turn on?".
+  (v16, B7) **Turning "all" back on deletes only the `all` row** (the
   serial computed with the word `all`, D1): each member's own switch row stays, so a member switched off one by one
-  stays off (the build cleared every switch, src/engine/org_door.rs:375-411 and web/pages/orgs-app.js:664).
+  stays off (the build cleared every switch, src/engine/org_door.rs:375-411 and web/pages/orgs-app.js:664). (v17,
+  the delivery critic's finding 9, its line) **Turning "all" off also writes each member's switch row, marked as from
+  "all" and deleted when "all" turns back on unless that member was off by name.** The relay matches withdrawals by
+  pass serial and no pass carries the `all` serial, so without the rows members' passes stayed valid up to 180 days,
+  their notes arrived, counted against their budgets and were dropped only by the gate (v17-door-lines part 4).
+  It costs one row per member, within the 4,096 places.
 - *Places (S1):* at most 4,096 org rows per key at once. When full, a new row of either kind pushes out the
   oldest `removal` row, so a switch always gets a place unless all 4,096 are switches; then the app says so
   and stops renewing instead. **A pushed-out removal row whose pass is still live reopens that door until the
@@ -806,7 +943,9 @@ others."
 src/net/dm_pq.rs:415, web/chat/crypto.js:1039, web/pages/orgs-app.js:339, web/shared/mine-tasks.js:43,
 scripts/lib/sealed-dm.js:41, and the test list scripts/tests/dm-padding-web.test.js:27 (checked against Rust
 by scripts/tests/reach-web.test.js:397-401). About 101,100 bytes a
-frame at most, 53,000 bytes of entries (7 votes or 6 sixteen-parent entries); the packer refuses a frame
+frame at most, 53,000 bytes of entries ((v17, the delivery critic's finding 7) about 6 typical entries: the real
+entries of scripts/tests/fixtures/org-log-v1.json carry 7,444 to 10,068 bytes, mean 8,533; **deliveries are chunked
+by bytes**, never by a count of ids, which split every window of 7 real entries into two notes); the packer refuses a frame
 above 131,072 - 8,192. Only org notes reach the bucket; chat's largest payload is about 20.8 KB. (v16, the built
 door's review, B1, the delivery critic's line) **The packer counts the passes a note carries in its bytes, and
 passes that do not fit go in a note of their own** (bare notes packed the same way), so no frame passes 131,072 -
@@ -815,9 +954,12 @@ of pass, 8.4 KB with the key), and the relay ends the connection on a frame over
 (src/relay/mod.rs:1853-1854, src/relay/relay.rs:3896) rather than refusing it: v16-pass-packing, with real passes
 from web/shared/org-door.js, finds v15's packer over the limit in 12 of 18 cases (a bare note with 10 passes,
 139,930 bytes; a 19,000-character note with 7, 131,134; a full D6 note with 5, 153,966) and v16's under it in 18 of
-18, every pass carried (62 waiting passes: 8 or 9 notes). Today's packer keeps 19,000 characters a note
-(src/gui/org_mail.rs:45, about 2 entries), a deviation from this rule; section 6 gives its costs, and this packer is
-a prerequisite of rung 7 (section 11).
+18, every pass carried (62 waiting passes: 8 or 9 notes). (v17: v16's sentence about a 19,000-character packer is
+deleted; the packer by bytes landed in c165f8d24.) (v17, the delivery critic's finding 6, its line) **Packing is linear
+in the passes waiting; a step packs only the notes it can send:** each pass's carried size is reckoned once and notes
+fill with a running total. The build re-serialised the whole note for every pass it tried, over the whole waiting
+list, twice a step (v17-pack-linear, this machine: 1,000 waiting passes, 4,958 ms a step against 0.17 ms, the same
+first notes at every size; a newcomer to a 1,000-member group froze the page for seconds a step).
 
 **D7 Org mail expires sooner.** Door rows (self-copies included) expire after `org_mail_ttl_days` (default 7,
 admin page), except a note its sender marks as carrying a pass (`door = 'org-pass'`, D2), which waits
@@ -845,7 +987,7 @@ itself contradicted) Per pair, only each door note's serial, at rest for its 7 d
 sender's notes to one recipient in one organisation carry the same serial.
 
 **D9 Costs.** One change to 64 members: 64 notes, about 1 minute idle, about 4 minutes busy. A newcomer's
-passes: about 6 notes to the forwarder, 63 forwards, 63 answers. Weekly resends: one note per pass not yet
+passes: (v17) about 11 notes to the forwarder, 63 forwards, 63 answers. Weekly resends: one note per pass not yet
 used. Reading the key's rows: on connecting, at least daily while connected, and per batch, at most about
 500 KB each. Key cards are fetched first (T11).
 
@@ -898,6 +1040,19 @@ switch (B7); a joining and its removal stored in one batch writing the row (D5);
 before membership from a pass holder who is not the inviter, the forwarder or a member in the stored copy, dropped
 (B8); the reserve reckoned against a `door_day_mib` of 64 stated in `dm_batch` (B9); the relay's budget map at
 100,000 senders evicting the smallest spender and keeping a heavy one's count (B10).
+(v17, the delivery critic's review of v16) Also part of rung 0's acceptance, in both apps: **the inviter taken offline
+right after the first member's answer, mid-settle** (not after the join settled, which passes whatever the forwarder
+does), and every other member connected with the newcomer within one resend (finding 1); a note refused "other" (a
+mute, an unwritable mailbox) putting its passes back (finding 4); two devices of the inviter online at an acceptance,
+only the inviting device streaming, and the reserve reckoned from the spent bytes the relay states in `dm_batch` and
+`dm_put_ok`, across a website reload (finding 5); the website with two tabs open, every object kept on reload (records
+named by object id) and only the tab holding the lock writing the state record (finding 2); a join streamed through
+the real send path with real key lengths, writing at most one state record per 10 seconds and the door record only
+when it changed (finding 3); the packer timed with 1,000 waiting passes (finding 6); deliveries of real entries
+chunked by bytes, none split by a count (finding 7); "all" off writing each member's row and "all" on deleting only
+those from "all" (finding 9); a pass on its `until` day still good (finding 12); and two features the restored install
+needs (finding 15): **"Send my pass again"** on the Members page, and the restored device's line saying which members
+it cannot reach yet and until which day at the latest (D4).
 
 ## 4. Published designs, and majority against one other account (unchanged; detail in v4 and v5)
 
@@ -950,9 +1105,11 @@ groups is one other account with pinning ("a clerk's second account counts").
 - **B1b** An entry counts only on chains that hold its `after`; elsewhere it is an inert record.
 - **B2 Who writes page s:** the keeper of the page's world: the member the maximal applied `clerk`
   appointments name, if they agree and the appointee's joining that the appointment saw is uncovered by a
-  removal; otherwise the owner; during an ownership dispute with no clerk, whoever owned before it, who also
-  records declines. A page recording its writer's removal, or a newer appointment of someone else, is
-  invalid. The new keeper writes the page recording their own appointment.
+  removal; otherwise the owner; during an ownership dispute with no clerk, whoever owned before it, (v17, the
+  rules critic's finding 4: B2 had the same gap as the no-book clause) while a current member, who also records
+  declines; if they are not (an organiser removed them), no page is written until one taker declines, and every
+  app says so (a narrow case: a book group with no clerk, a double handover, and the giver removed). A page
+  recording its writer's removal, or a newer appointment of someone else, is invalid. The new keeper writes the page recording their own appointment.
 - **B3 The judging cut:** an entry first held by page s of a chain is judged against H(page s-1) together
   with its own past, and this governs counting (5.1). Date gates read the page as the witness of time. An
   invitation's withdrawal covers only acceptances not recorded on an earlier page.
@@ -1124,7 +1281,13 @@ decline; a completion is voided only as K5 says.
   `vol` is volume v's root and whose past holds a turn of volume v is malformed**, so a turn names no other turn of its
   volume (in either mode) and "the turn an entry first carried on from" is always defined; honest apps never sign one
   (after a turn they sign in the next volume, or abstain, V11). (v16, X2) A turn whose stated `summary_len` passes
-  `SUMMARY_LIMIT` (8 MiB) is malformed.
+  `SUMMARY_LIMIT` (8 MiB) is malformed. (v17, the rules critic's finding 7) **A turn whose `summary_len` is not the
+  byte length of the Σ its hash names is malformed:** a member checks it against the Σ it rebuilt by the fold; a
+  newcomer or restored install that assembled `summary_len` bytes whose hash does not match, or whose parts run past
+  `summary_len`, drops the turn as malformed and asks another member for the newest turn (X2). Without it a leader who
+  stated the length wrong got a turn every member followed and no newcomer could start from, for that whole volume
+  (v17-summary-len: understated by a byte and overstated by a part, v16's members follow in 2 of 2, v17's refuse in 2
+  of 2; the control is accepted and assembled under both).
 - **S3' One latest entry per device:** for each signer, the deepest entry of each device (rank: depth, then
   id); keep the 16 devices whose latest entries rank highest, and their pasts. `dev` is BLAKE3(install
   secret, organisation id). (v14) Rank across volumes: the volume number first, then depth within the volume
@@ -1154,7 +1317,12 @@ decline; a completion is voided only as K5 says.
   RECORD_DAY`. Per key that never wrote the book, at most 16 x 128 = 2,048 unrecorded entries of up to 48 KB,
   about 96 MiB. **It does not bound a key that ever wrote the book** (the founder always has; every former
   clerk and owner): its rival pages, valid in their old worlds, record its own entries, so its chains count
-  as recorded and a phone can store up to about 7.3 GiB from it, inert off the canonical chain (B1b).
+  as recorded and a phone can store up to about 7.3 GiB from it, inert off the canonical chain (B1b). (v17, the
+  rules critic's finding 5) **The owner's appointment after a full crossing page (P1 rule 5) is judged against P, the
+  crossing page it names in its payload, not its `after`:** its `after` is P's `after`, so the owner's entries P
+  recorded would otherwise count as unrecorded, and an owner who kept using the app through the keeper outage until
+  S4b' itself stopped him (129 entries) could never appoint (v17-appointment-s4b: 40 entries, the control, admitted
+  under both; at 129 v16 refuses, v17 counts 1 unrecorded against P and admits it).
 
 ### 5.7 The gate (whom this phone hears from)
 
@@ -1168,7 +1336,9 @@ parked entries' missing parents taking senders in turn.
 
 ### 5.8 Exchange
 
-- **X0** Notes are packed by bytes to the 65,536-byte bucket (D6): about 7 entries.
+- **X0** Notes are packed by bytes to the 65,536-byte bucket (D6): (v17, the delivery critic's finding 7) about 6
+  typical entries (real entries carry 8,533 bytes on average against a note's 53,000), and deliveries are chunked by
+  bytes, not by a count of ids.
 - **X1 Told seeds:** a phone tells its S3' seeds for current members, plus its side top, as 32-byte ids, at most
   16 per member, written in hex (64 characters each): 64 members with three devices each, 192 ids, about 12.7
   KB; the worst case, 1,024 ids, about 67.6 KB, goes in two notes. (v14) Seeds are of the newest volume the phone
@@ -1183,7 +1353,7 @@ parked entries' missing parents taking senders in turn.
   hold (D3's last paragraph, D4's "Send my pass again", LV14).
 - **X2 Wants and answers:** a want carries the told seeds and the ids wanted. The answer is the past of the
   wanted ids minus the pasts of the told seeds the answerer holds, oldest first, the wanted ids last, up to
-  `ANSWER_MAX` (64 entries, about 10 notes), and at most 512 entries to one asker within 10 minutes (round
+  `ANSWER_MAX` (64 entries, (v17) about 11 notes), and at most 512 entries to one asker within 10 minutes (round
   seven's `ANSWER_PER_PERSON_MAX`, kept per answerer and asker, org_mail.rs:520-522 and 869-915 on its
   branch). Every answered entry is storable on arrival. **Who may ask (B5):** a member answers a device whose
   acceptance applies in that member's state, even while the device is not yet a member in its own stored state
@@ -1197,7 +1367,7 @@ parked entries' missing parents taking senders in turn.
   or of an applying acceptance. An answer to a device that holds a turn is cut at the newest turn it holds. **Σ's
   parts:** Σ travels as base64 in parts of at most 53,000 characters, each naming the turn id, its index and the
   count. Parts are kept outside the park until complete, the hash is checked over the joined bytes, and missing
-  parts are asked for by index. Each part counts as 7 entries against `ANSWER_MAX` and `ANSWER_PER_PERSON_MAX`. A
+  parts are asked for by index. Each part counts as (v17) 6 entries against `ANSWER_MAX` and `ANSWER_PER_PERSON_MAX`. A
   device keeps parts only for a turn it asked for or that its inviter's stream named, and assembles one Σ at a time
   per organisation (at most `SUMMARY_MAX` and one part), so parts sent unasked cost a download and nothing kept.
   (v16, the delivery critic's v14 item 4, replacing that parenthesis) **At most the byte length T states for Σ**
@@ -1208,16 +1378,29 @@ parked entries' missing parents taking senders in turn.
   pages at 564 (orgdel15-summary-cap), and past those no newcomer could start from the turn. `SUMMARY_LIMIT` holds
   that full-volume worst case up to 3,474 members (v16-summary-limit, real encoder bytes), so the first build sets
   `MEMBER_CAP` 3,400 (P1 rule 2's invitation line), leaving room for invitations signed at once by several leaders;
-  at 3,400 members Σ is at most 7.85 MiB, 207 parts, beside a join's 1,176 notes. A leader whose app is changed to
-  invite far past the cap (an honest app refuses) can make every turn's Σ too large to be valid (S2), so the group
-  stops at its volume's ceiling: stated in section 9. Village scale past 3,400 (rung 8) needs Σ fetched another way.
+  at 3,400 members Σ is at most 7.85 MiB, 207 parts, beside a join's (v17) 1,371 notes. (v17, the delivery critic's
+  finding 8) **The fold refuses an acceptance that would pass `MEMBER_CAP` (`refused: cap`):** acceptances are applied
+  in the fold's order (causal; concurrent ones by the smaller entry id; with a book, the page order, B3), so every
+  phone holding the same entries refuses the same ones. v16 left the cap to each leader's app, so two leaders at 3,300
+  members each inviting 100 unseen by the other reached 3,500, and a leader whose app was changed could invite far
+  past it; past 3,474 a full volume's Σ passes `SUMMARY_LIMIT`, every turn is invalid and the group stops
+  (v17-member-cap, real encoder bytes: one leader inviting 100 at 3,300, the control, 3,400 under both; two leaders,
+  v16 3,500 members and 8.05 MiB; a changed app inviting 2,000, v16 5,300 and 11.74 MiB; v17 3,400 and 7.85 MiB in
+  both, the same 100 admitted in 20 of 20 shuffled delivery orders). The cost: a newcomer whose acceptance a phone
+  first applied can be refused there once that phone stores concurrent acceptances that sort earlier, and every phone
+  holding the same entries ends the same; the newcomer's app says the group was full (V14). Village scale past 3,400
+  (rung 8) needs Σ fetched another way.
 - **X3 Sending:** own changes, carries and pages go to every member up to `FANOUT_MAX` (64), otherwise to 64 in
   rotation; the queues take turns (own changes, joining streams, answers, wants), and **a person's own
   messages go before any organisation note** on T8's shared rate. The joining stream sends, oldest first:
   with a book, the side top's past, then current members' unrecorded entries (at most 128 each); without a
   book, the pasts of the inviter's told seeds. (v14) It starts with the founding, the newest turn and its summary
   (v15: in parts, X2), and every past it sends is cut at that turn (V6); an earlier volume is sent only on request
-  (V12).
+  (V12). (v17, the delivery critic's findings 3 and 5) **A join is streamed by the device that signed the
+  invitation; another device of the inviter streams it only if that device has signed nothing in the group for a
+  day.** The outbox holds the stream as one item per newcomer (recipient, organisation, next position), not one item
+  per delivery. The reserve (D4) is reckoned from the key's door bytes spent today as the relay states them (D2), not
+  from a count each device keeps.
 - **X4 Fold cadence:** a fold starts no sooner than the larger of `BATCH_MS` and four times the last fold's
   duration after it ended.
 - **X5 Saving:** one record per object, deleted when the store drops it (never an own-install entry, S3'');
@@ -1225,6 +1408,15 @@ parked entries' missing parents taking senders in turn.
   on every rung: each entry, turn and summary part is sealed and put once, when stored; the small changing state (the
   outbox, heads, the door's marks and named tags, pins) is one record of its own, saved once per batch after a
   2-second quiet spell; nothing ever rewrites the whole copy (section 6, *The website's store*, v16-store-parts).
+  (v17, the delivery critic's findings 2 and 3, and its builder's note) **An object's record is named by its object
+  id**, so a put is idempotent and two writers never overwrite each other's objects (the website named records by
+  position, and two tabs lost an object for good: v17-two-tabs, orgdel16-two-tabs). **The state record has one
+  writer:** on the website, the tab holding the Web Locks lock `orgs:<identity>` runs the organisations engine and
+  writes it; another tab shows "open in another tab" with a button that moves it there once the lock is free. It is
+  saved after a 2-second quiet spell **and at most 10 seconds after the first change, never per send**; the outbox
+  holds a join as one stream item per newcomer (X3); the door record is written only when its content changed, not on
+  every delivery (the desktop rewrote and fsynced the whole outbox and door record after every send: 4.70 GB for one
+  8,200-entry join to 64 members, against about 3 MB under these lines, v17-outbox-writes).
 
 ### 5.9 P1: what an honest app signs (no verdict reads it)
 
@@ -1238,7 +1430,8 @@ parked entries' missing parents taking senders in turn.
    below that volume's turn or to another turn of its number; a move there is made as a new device (rule 11's new
    install secret for this organisation), with rule 9's redo (V11). (v16) One exception: the owner's appointment of
    a new clerk after a full crossing page names that page's own `after`, as rule 5 says.
-2. **`prev`:** own heads (refused ones included); with a book the side top; the act's targets: a vote names its
+2. **`prev`:** own heads (refused ones included; (v17, the rules critic's nit) own heads are this install's latest
+   entries, never a turn, or a writer's other device that does not follow the turn would sign entries S2 refuses); with a book the side top; the act's targets: a vote names its
    question; a question names every current member's joining it would not otherwise hold (no book); a close
    or closing page names each voter's latest vote; a removal or demotion names the target's joining or the
    role grant it ends; a completion names the acceptance; without a book every entry also names the closes
@@ -1312,7 +1505,8 @@ parked entries' missing parents taking senders in turn.
     (under option B, at 9,216). Every turn names every head of volume v the device stores (V3), carries no `dev`,
     and is signed deterministically (V4). No app signs a turn of a volume it already holds a turn of that it would
     follow (V11).
-    (v16, the rules critic's finding 1) **A device signs a turn only once it is caught up** (its mailbox fetch has
+    (v16, the rules critic's finding 1; v17 rewrites both conditions below) **A device signs a turn only once it is
+    caught up** (its mailbox fetch has
     returned its last page since it connected, and it has asked a member for told seeds, X1, and stored the answer's
     turns with their pasts, or 10 minutes passed with no member answering, X2's skip), **and never while it holds,
     waits for the past of, or has been told of a turn of volume v whose writer is the owner or above member in its
@@ -1323,24 +1517,59 @@ parked entries' missing parents taking senders in turn.
     for folds of 64, 105, 256 and 511 entries a page, and organiser against organiser too; none under v16, every phone
     in one volume; and the positive control, a device coming back to a group where nobody turned, turns under both.
     This covers the person's own other devices: a turn by the same writer is a turn by the owner or above member.
-    (v16, finding 5) **During an ownership dispute** (H3: nobody owns, the giver a plain member), the giver's
-    designated device turns at `VOLUME_FILL` as an owner's would, and V3's following rule and V6 accept it, as S2
-    already did; once the dispute ends the giver is a member like any other. Without it, a no-book group with no
-    organisers stopped at its ceiling for as long as a self-owned taker refused to decline (v16-dispute-turn).
-    (v16, finding 7) **Designated devices.** Until moved, a person's designated device is the one that signed their
-    founding (the founder), their acceptance of the ownership (a new owner: `accept_transfer`) or their joining (an
-    organiser, and a member for option B). "Start new volumes on this device" moves it: the device signs, with the
-    identity key, a small record {organisation, `dev`, counter one above the highest it holds} and sends it to the
-    person's other devices by self-copy (T9); each device keeps the record with the highest counter, ties by the
-    smaller `dev`, so the person's devices agree once they hold the same records, whatever order they arrived in
-    (v16-designated-device: v15's words left a new owner and every organiser with no device, and two moves made at
-    once left three devices disagreeing in 6 of 8 delivery orders; v16 names one device in 8 of 8, and in 216 of 216
-    with three moves). A restored install takes a new install secret (rule 11), so no record names it: its app asks
-    its person whether to start new volumes on it, and a yes signs a record. A self-copy expires after 7 days (D7),
-    so a device away longer may not hear of a move; if it then reaches its threshold too, the caught-up line above
-    stops it once it holds or is told of the other device's turn, and two turns signed in the same minute are V11's
-    abstain. The Members page on the person's other devices says when the designated device has signed nothing in
-    the group for 30 days, and offers to move it.
+    (v17, the rules critic's finding 2) **Caught up, and what blocks, written against the protocol.** X1's told
+    seeds carry 32-byte ids, not turns, so v16's "has been told of a turn whose writer is ..." could not be judged,
+    v16's "since it connected" was a latch a device kept for days, and nothing bounded the wait for a past that never
+    comes. v17: **a device is caught up when, within the last 20 minutes, its mailbox fetch has returned its last page
+    and, after that fetch, it has asked a member for told seeds and stored the answer (the ids), or 10 minutes passed
+    with no member answering; judged when it would sign, not once.** **It does not sign while (1) it holds or parks a
+    turn of volume v whose writer is a leader in its current state, until that turn's past is stored or every member
+    it can reach has been asked for the missing entries (one at a time, a silent member skipped after 10 minutes, X2)
+    and none sent them; then the app shows "[writer] started a new volume whose history has not reached anyone" and
+    goes on, and another turn of volume v by that writer whose past is missing does not block it again; or (2) it
+    knows a root of volume v+1 only by its id (a told seed's root, or the `vol` of an entry it holds or parks), until
+    it holds that turn (then (1), judged by its writer) or every member it can reach has been asked for it and none
+    sent it.** (The critic's wording, a fetch "within the last 10 minutes" with 10 minutes of silence after the ask,
+    cannot both hold when nobody answers, so a device with every member offline never turned: v17 widens the window
+    to 20.) v17-ladder-return, a minute-by-minute model in which told seeds carry ids and the 10-minute fallback
+    actually runs: nobody turned with members online, and with every member offline, and the critic's v15 trace (a
+    turn in the mailbox), turn or follow under every rule; v16 under either reading of a bare id never turns after a
+    phantom turn (an organiser's turn naming an entry it never sends), after one such turn every 5 minutes, or after a
+    member tells a root id that does not exist, signs a second turn after an absence past 7 days when A's turn expired
+    from the mailbox and the first member asked is behind or offline (the "id does not block" reading), and signs one
+    under both readings when the device was caught up three days ago and missed A's turn's fan-out (the latch); v17
+    turns or follows correctly in 6 of 6 (without "does not block it again", one organiser sending a phantom turn every
+    5 minutes still stopped every other leader for good).
+    (v17, the rules critic's finding 4; Q10 option 2, written in pending his answer) **During an ownership dispute**
+    (H3: nobody owns), **the giver is a plain member, and each taker, while a current member, is a leader for turns:**
+    its designated device (the one that signed its `accept_transfer`, until moved) turns at `VOLUME_FILL` + 64j, j its
+    place among the current takers by fingerprint, and S2, V3's following rule, V6 and this rule accept it; once the
+    dispute ends, the remaining taker is the owner. v16 gave the giver that power, with no membership check, so an
+    organiser's removal of a misbehaving giver still let the giver's device turn first and be followed; and a former
+    owner who handed over and then completed a second handover, from an old copy, to a second account of their own kept
+    the power to start volumes for good in a group with no organisers (Σ carries the dispute into every later volume),
+    while the real new owner's only way out, declining, made that second account the owner. v17-dispute-turn, with
+    declines and removals stored as entries: one handover and a dispute ended by a stored decline (the controls) turn
+    under every option; under v16 the removed giver turns first and is followed, and in the critic's trace the new owner
+    cannot start a volume in this one or any later; under option 2 the removed giver does not turn, the new owner can,
+    a group with no organisers never stops, and a taker who leaves no longer leads. The second account remains a taker
+    and can start volumes too, and the dispute lasts until one taker declines: nothing on the log tells a real taker
+    from a second account (Q10 says so, with the two other options and their costs).
+    (v17, the rules critic's finding 6) **Designated devices.** Until moved, a person's designated device is the one
+    that signed their founding (the founder), their acceptance of the ownership (a new owner, and a taker in a
+    dispute: `accept_transfer`) or their joining (an organiser, and a member for option B). "Start new volumes on this
+    device" moves it: **the device signs an organisation entry `start_volumes {dev, counter}`**, counter one above the
+    highest of that person's it holds, a life entry (never voided, one relation: lesson 36) stored and relayed like
+    every entry, so it reaches every member's phone and every device of the person; Σ lists each leader's designated
+    device and counter (V5), so a device that started from a turn knows them; each device takes the person's
+    `start_volumes` with the highest counter, ties by the smaller `dev`. A restored install takes a new install secret
+    (rule 11): it fetches the log, or starts from the newest turn, before its app asks its person whether to start new
+    volumes on it, and a yes signs a counter above the highest it then holds. v16 sent the move as a record by
+    self-copy, kept 7 days and never resent, and a restored install signed counter 1: v17-designated-device, 500 runs
+    of 60 days with one leader's three devices (one online on 8% of days), every device online every day (the control)
+    agrees under both; with the uneven schedules two devices each believed themselves designated on some day in 17
+    runs under v16, and in 108 with a restore; under v17 in 0 and 0. The Members page on the person's other devices
+    says when the designated device has signed nothing in the group for 30 days, and offers to move it.
 
 ### 5.10 Volumes (v14: the operator's 2026-12-09 answer to Q4; v15: the critics' lines, the no-book half redesigned)
 
@@ -1387,25 +1616,54 @@ entries of room above its fill (computed, v14-volume-costs).
   part (a): the critic's trace, and 300 of 300 random groups each with one entry dated 1 to 70 years ahead, forbidden
   under v15, allowed under v16, Σ equal to the fold of what the writer stores less exactly that entry and what follows
   it); without the turn exception, B's turn could name A's, and an entry carrying on from B's would carry on from
-  both (part (d); S2 now makes it malformed). (v16, finding 6) **If S4 would refuse T, the device leaves out heads
-  one at a time: the head with the most entries no other remaining head holds, ties by the smaller id; the remaining
-  set is the closure of the remaining heads; it repeats until S4 admits T.** It always ends, since every head holds
-  at least itself, which no other head holds, and it is a function of the stored set (ids are content hashes); v15's
-  "the signer with the most entries ... that no other signer's kept entry holds" never ended when a close had counted
-  the heaviest signer's flood, since every one of its entries was then held by others' (v16-trim-order: the critic's
-  trace and 456 of 500 random groups never end under v15; 500 of 500 end under v16, the same set walked in either
-  order; an unheld flood, the positive control, leaves out only the flooder under both). **A flood that a close
-  counted is honest history by then:** no trimming can separate it from the entries that carried it, so the heads
-  left out are honest members' newest entries (in the critic's trace three heads, 75 honest entries, the close kept),
-  which wait for volume v+1 and are offered to their signers to sign again (P1 rule 9; Q8 says so). Each left-out
-  signer's app, on hearing of the turn, lists their left-out acts to sign again (P1 rule 9); if what remains holds
-  fewer than `VOLUME_FILL` entries of volume v, the device signs nothing yet (P1 rule 7's self-check) and tries again
-  as the volume grows. **Valid (S2)** only if T's past holds at least `VOLUME_FILL` entries of volume v and its writer
-  is the owner, or holds a role ranked above member, in standing(T) (during an ownership dispute, whoever owned before
-  it), and (v16) its `summary_len` is at most `SUMMARY_LIMIT`. **Following:** an honest app carries on from a no-book
-  turn only when its writer is the owner, or holds a role ranked above member, in this app's own current state, (v16)
-  or during an ownership dispute there is whoever owned before it (P1 rule 13), judged after storing T's past (S1); a
-  turn it would not follow is stored (S3') and shown, and counts nowhere. Σ is standing(T): what the writer's phone
+  both (part (d); S2 now makes it malformed). (v17) The wrapper merges are built and checked with the turn and signed
+  only with it (the rules critic's nit). (v17, the rules critic's finding 1) **If S4 would refuse T, the device leaves
+  out whole signers' unheld entries, one signer at a time.** A signer's *unheld* entries are those no other signer's
+  remaining entry holds. At each step the device takes, among the signers that have unheld entries, the first in this
+  order, judged in the writer's current state (the fold of everything of volume v it stores): **(0)** signers who are
+  not members there other than by leaving (removed, their invitation withdrawn, their joining voided, or never
+  admitted); **(1)** everyone else who holds no role above member: members ranked member, and people who left;
+  **(2)** leaders (the owner, roles above member, and during an ownership dispute its takers), the owner after the
+  others, the writer last of all. Within a tier, the signer with the most unheld entries goes first, ties by the
+  smaller fingerprint. It leaves out that signer's unheld entries only (their entries that another signer's remaining
+  entry holds stay, and so does everything those hold), and repeats until S4 admits T. It ends (each step leaves out
+  at least one entry); what remains is closed (a left-out entry is held by no other signer's remaining entry, and its
+  own signer's remaining entries are each held by another signer, so they hold no unheld entry); and it is a function
+  of the stored set and the writer (the fold is a function of the set, and fingerprints differ). v16's head-at-a-time
+  order was steerable from both sides (finding 1): a flood spread over 15 devices of five entries each went after the
+  owner's 40 newest, so the owner's removal of the flooding organiser was left out and the removed organiser's later
+  acts carried over in Σ; and a flood whose first entry named that removal took it along. v17-trim-order, the
+  critic's model at lowered caps: the unheld flood (the control) leaves out only the flooder under v16, the critic's
+  signer-at-a-time line and v17; v16 fails the split, the capture and the liveness case (an organiser's appointment
+  left out, so the appointee's own turn is invalid), and 93 of 500 random groups mixing those flood shapes; the
+  critic's line fails two traces v17 adds: two spare accounts that are members flooding 39 entries each, one fewer
+  than the owner's newest 40 (the owner's removal of the organiser is left out, the organiser back in Σ), and an
+  organiser who removed a member and then left the group (ranked as a non-member, its removal and its leave go first:
+  the organiser and the removed member both back in Σ). v17 is sound in all of them, in 500 of 500 random groups,
+  leaves out no entry of the owner in any, and ends with a closed set, the same in either walking order, in 500 of
+  500 (and in 500 of 500 of v16-trim-order's own groups). **What a flooder can still steer** (section 9 (i), Q8): a
+  lost key's flood goes first and takes nothing honest with it, however it is split and whatever it names; a flood by
+  a member, or spread over spare accounts each smaller than an honest member's newest, goes after them: honest members'
+  newest changes are left out first (v17-trim-order (F): 64 entries of two members), offered to their signers to sign
+  again, while no leader's entry goes as long as any member's or leaver's unheld entry remains; **a flood that a close
+  counted is honest history by then**, which no order can separate from the entries that carried it (the critic's
+  v15 trace: three members' 75 newest, the close kept); only when the members' unheld entries run out do a leader's
+  newest go (part (H2)), and a removal left out then makes its target a member again in Σ until it is signed again,
+  while that person's own later acts, ranked with the lost, go before anyone's. A leader's own flood goes last, so
+  members' newest go before it: no more than option A already lets a leader do by starting a volume from an old copy
+  (5.4 (x)). Each left-out signer's app, on hearing
+  of the turn, lists their left-out acts to sign again (P1 rule 9); if what remains holds fewer than `VOLUME_FILL`
+  entries of volume v, the device signs nothing yet (P1 rule 7's self-check) and tries again as the volume grows (in
+  268 of the 500 random groups at the lowered caps the flood was all that carried the store past the fill: v17 waits
+  for honest entries, where v16 kept part of the flood). **Valid (S2)** only if T's past holds at least `VOLUME_FILL`
+  entries of volume v and its writer is the owner, or holds a role ranked above member, in standing(T) ((v17, Q10,
+  option 2 pending his answer) during an ownership dispute, one of its takers, while a current member), (v16) its
+  `summary_len` is at most `SUMMARY_LIMIT`, and (v17) its `summary_len` is the byte length of the Σ its hash names.
+  **Following:** an honest app carries on from a no-book turn only when its writer is the owner, or holds a role ranked
+  above member, in this app's own current state, or (v17) during an ownership dispute is one of its takers while a
+  current member (P1 rule 13), judged after storing T's past (S1); a turn it would not follow is stored (S3') and
+  shown, and counts nowhere; following is judged again on the state after every batch, and a phone whose followed
+  turn's writer is no longer a leader is asked (V11). Σ is standing(T): what the writer's phone
   held, apart from the entries rule 3 excludes and the heads trimming left out. Evidence:
   v15-nobook-sigma, 300 random honest groups (members joining, removed and given roles; questions, votes, closes),
   Σ against the writer's received state: 0 of 300 differ, and 0 of 300 when the writer's phone holds only a
@@ -1475,6 +1733,8 @@ entries of room above its fill (computed, v14-volume-costs).
     member's serial (D5). These are identity keys: the keys anything is sealed to still come only from key cards,
     checked against them;
   - `owner`, the ownership dispute if any (takers, their offers and declines), and with a book the `keeper`;
+  - (v17, no book) `designated`: each leader's designated device and counter, from their highest `start_volumes`
+    entry or the default (P1 rule 13), so a device that started from a turn knows which device of each leader turns;
   - `invitations` still open (neither used nor withdrawn), and `transfers` on offer or accepted but not completed;
   - `questions` still open: id, asker, `opened_at`, the motion as the fold holds it, the electorate (a bitmap over
     `members`, with the fingerprints of electorate members no longer members), and (v15) **the votes so far: those
@@ -1540,19 +1800,22 @@ entries of room above its fill (computed, v14-volume-costs).
   Σ (its parts joined and its hash checked, X2) and checks T's signature, that T names the founding as its
   organisation, that BLAKE3 of Σ's bytes is T's summary, that Σ's volume is T's, and T's writer: with a book Σ's
   keeper (or the appointee T's batch appoints); without one a writer who is the owner or ranked above member in Σ
-  ((v16, the rules critic's finding 5) or, while Σ records an ownership dispute, whoever owned before it, as S2 says;
-  Σ carries the dispute and the giver, so the next volume goes on the same way until the dispute ends). (v16) It
-  refuses T, before fetching any part, if T's `summary_len` passes `SUMMARY_LIMIT` (X2).
+  ((v16, the rules critic's finding 5; v17, Q10 option 2) or, while Σ records an ownership dispute, one of its takers
+  that Σ lists as a current member, as S2 says; Σ carries the dispute, so the next volume goes on the same way until
+  the dispute ends). (v16) It refuses T, before fetching any part, if T's `summary_len` passes `SUMMARY_LIMIT` (X2);
+  (v17) and drops it as malformed if the bytes it assembled are not `summary_len` long or do not match the hash (S2).
   A newer root it hears of (X1), it takes only once it holds that root's past from T on, so it checks the newer
   summary itself; until then it holds the newer root as V8 holds two turns. Then it takes the volume since T, as
-  X3's joining stream sends it. It never needs T's own past (S1). Cost (v15-volume-costs part 4, at 64 members, on
-  v13's rates; typical figures, not bounds): with the crossing page 6 entries over the fill, 1,176 notes, about
-  20.6 minutes from an idle inviter and 78 from a busy one, 100 to 116 MiB, 19 s of signature checks; 10.3 minutes
-  in the middle of a volume. After a keeper outage (the crossing page holds 9,488 entries), about 1,360 notes, 23.8
-  minutes, 115 to 134 MiB; with every member's 128 unrecorded entries since the turn as well, about 2,530 notes and
-  214 to 250 MiB, more than D2's 192 MiB a day of streaming, so two days from one inviter. With the inviter offline
-  after the first answers, about 26 minutes with six answerers and 2.6 hours with one. v13's full join was 25
-  minutes and 121 to 141 MiB.
+  X3's joining stream sends it. It never needs T's own past (S1). Cost ((v17, the delivery critic's finding 7)
+  v17-join-costs, at 64 members, about 6 typical entries a note, v13's per-note times and the bytes on the wire the
+  delivery critic measured from real entries' frames; typical figures, not bounds): with the crossing page 6 entries
+  over the fill, 1,371 notes, about 24 minutes from an idle inviter and 91 from a busy one, about 138 MiB, 19 s of
+  signature checks; 12 minutes in the middle of a volume. After a keeper outage (the crossing page holds 9,488
+  entries), about 1,586 notes, 28 minutes, about 160 MiB; with every member's 128 unrecorded entries since the turn
+  as well, about 2,951 notes and 297 MiB, more than D2's 192 MiB a day of streaming, so two days from one inviter.
+  With the inviter offline after the first answers, about 30 minutes with six answerers and 3.1 hours with one. A
+  full 10,000-entry log is 1,667 notes, about 168 MiB and 29 minutes. (v16's 1,176 notes and 100 to 116 MiB assumed
+  7 entries a note; real entries carry 8,533 bytes on average, so 7 split into two notes in 18 of 18 windows.)
 - **V7 A newcomer's confirmation (book).** On a device that started from T and holds no earlier volume, within a set
   X of entries of T's volume (T included):
   - a page of T's chain at or below Σ's `confirmed_through` counts as confirmed (Σ says it was confirmed within
@@ -1587,8 +1850,9 @@ entries of room above its fill (computed, v14-volume-costs).
   stops trusting when it holds two turns of one volume (X1): it asks for the volume before them (V12) and judges
   them as a phone holding the history does (book: B5; no book: V11, abstaining when it would follow both). The card
   says "joined at volume 3; earlier history not checked", and "Check the whole history" fetches every earlier volume
-  and checks each summary (v15: about 99 to 116 MiB a volume, which D2's allowance spreads over days: two years of
-  case (a) is about 12 volumes, 1.35 GiB, 6 to 7 days from one inviter). This is the trust published systems with
+  and checks each summary ((v17, v17-join-costs) about 138 MiB a volume, which D2's allowance spreads over days: two
+  years of case (a) is about 12 volumes, 1.61 GiB, 8 to 9 days from one inviter; v16 said 99 to 116 MiB, 1.35 GiB,
+  6 to 7 days). This is the trust published systems with
   checkpoints also ask of a node that joins late: Ethereum calls it weak subjectivity, a node starting from a recent
   checkpoint it got from other sources (ethereum.org, "Weak subjectivity", page last updated 2026-02-26, read
   2026-12-09).
@@ -1637,11 +1901,18 @@ entries of room above its fill (computed, v14-volume-costs).
   lowest-ranked device's entry is dropped; the app says so before a move that would drop one. Per-chain "latest"
   (the critic's other option) was not taken: it would count a moved person on both versions at once. The card says
   "two new volumes were started, by Ana and by Ben; choose one" (5.4 (ix)).
-  (v16, the rules critic's finding 3, its line) **On storing a removal or demotion of the followed turn's writer that
-  the turn did not see, or a second turn it would follow, the app shows for each turn whether its writer is the owner
-  or above member in the fold of everything of volume v it stores, and asks; it moves only by "Keep this volume".**
-  The card: "Two new volumes were started: Ana's (Ana was removed as organiser before it reached you) and Ben's (Ben
-  is an organiser); you are in Ana's. Choose one." Nothing moves by itself (5.4 (x)).
+  (v16, the rules critic's finding 3, its line; v17 replaces its trigger) v16 asked "on storing a removal or demotion
+  of the followed turn's writer that the turn did not see, or a second turn it would follow". (v17, the rules critic's
+  finding 3, its line) **After every batch, a phone following a no-book turn whose writer is no longer a leader in the
+  fold of everything of volume v it stores, or holding another turn it would follow, shows for each turn whether its
+  writer is a leader there, and asks; it moves only by "Keep this volume". Following is judged on the state after
+  every batch, not on which kind of entry arrived,** and the card stays while the condition holds. A leader also
+  stops being one by a handover's completion, or by a decline that ends a dispute, and a second turn can arrive before
+  the entry that makes its writer a leader: none of those was on v16's list (v17-card-trigger, every order of one
+  event a batch: the control, a removal of the followed writer, asked in every order under both; in a handover, a
+  decline, and a second turn before its writer's role, 14 orders leave a phone that should be asked, v16 silent in 6,
+  v17 in 0). The card: "Two new volumes were started: Ana's (Ana was removed as organiser before it reached you) and
+  Ben's (Ben is an organiser); you are in Ana's. Choose one." Nothing moves by itself (5.4 (x)).
 - **V12 Old volumes.** (v15 wording) Every device keeps its own entries and the pages, turns and summaries of the
   volumes it holds as readable history (S3'' and L5); S3' may drop another device's entries of an old volume that no
   kept entry holds once that device signs in the next volume, as it drops superseded entries within a volume, and L1
@@ -1665,7 +1936,11 @@ entries of room above its fill (computed, v14-volume-costs).
   and on a person's other devices "your device that starts new volumes has not been used in this group for 30 days:
   move it here?" (P1 rule 13); on a restored install, "start new volumes on this device?"; "Send my pass again" and,
   on a restored device, which members it cannot reach yet and until when (D4); at `MEMBER_CAP`, why no one more can
-  be invited (P1 rule 2).
+  be invited (P1 rule 2). (v17) "[writer] started a new volume whose history has not reached anyone" (P1 rule 13);
+  during an ownership dispute, on every taker's app, "you and [other taker] were both handed this group; until one of
+  you declines, either of you can start new volumes" with Decline beside it (Q10); and to a newcomer whose acceptance
+  the fold refused at `MEMBER_CAP`, "the group was full when your acceptance reached it; ask [inviter] to make room"
+  (X2).
 
 **Why these choices.**
 1. *An empty, deterministic turn page.* A turn that recorded whatever had reached the keeper would depend on the
@@ -1711,20 +1986,19 @@ are the nearer model for a newcomer's trust.
 
 ## 6. Size: the first build's target
 
-**Delivery** (rung 0 in place; 7 entries a note; T8's burst of 8 then 1 a second; (v16, the delivery critic's line)
-**rung 0 with D6's packing by bytes; until it lands, notes carry 2 entries, about 3.5 times these note counts, and a
-join past about 8,000 entries spans two days from one inviter**: with today's 19,000-character notes, about 53,782
-bytes each, a typical join from a turn is 4,099 notes, 210 MiB, 72 minutes from an idle inviter and 4.5 hours from a
-busy one, and today's full 10,000-entry log 5,000 notes, 256 MiB, 88 minutes and 5.5 hours, both past one inviter's
-192 MiB a day (orgdel15-entry-note-frame); so D6's packer is a prerequisite of rung 7, section 11):
+**Delivery** (rung 0 in place; (v17, the delivery critic's finding 7) about 6 typical entries a note, deliveries
+chunked by bytes (D6), the bytes on the wire from the delivery critic's frames of real entries, about 103 KiB a note;
+T8's burst of 8 then 1 a second. v16's premise, a 19,000-character packer "until it lands", is deleted: the packer by
+bytes landed in c165f8d24, and v16's rows assumed 7 entries a note, which real entries do not fit; the rows below are
+recomputed by v17-join-costs):
 
 | What | At 64 members | Gate that binds |
 |---|---|---|
 | One change to every mailbox | 64 notes: about 1 minute idle; about 4 minutes when the sender's queues are busy | T8 |
-| A newcomer's passes | about 6 notes to the forwarder, 63 forwards, 63 answers, as members are proven | T8 |
-| (v15) A newcomer starting from a turn (typical figures, not bounds) | about 8,200 entries plus the summary in 4 parts: 1,176 notes, 100 to 116 MiB, **about 20.6 minutes** from an idle inviter and about 78 from a busy one, 10.3 minutes in the middle of a volume, signature checks about 19 s; after a keeper outage (a crossing page holding 9,488 entries) about 1,360 notes, 23.8 minutes, 115 to 134 MiB; with every member's 128 unrecorded entries since the turn as well, about 2,530 notes and 214 to 250 MiB, past D2's 192 MiB a day, so two days from one inviter (computed, v15-volume-costs part 4, on the rates of the next row; v14 called 20.5 minutes an upper bound, which it is not) | T8, X3, D2 |
-| A full 10,000-entry log to a newcomer (v13; now the cost of "Check the whole history" per 10,000 entries) | 1,429 notes (121 to 141 MiB): **about 25 minutes** from the inviter; up to about 95 minutes from a busy inviter; a second newcomer at once, up to twice as long; about one and a half per inviter a day (D4's reserve stops streaming at 192 MiB). Signature checks about 23 s here | T8, X3, D2 |
-| Inviter offline after the first answers | the rest from answering members under X2's asker rule: about 31 minutes with six who have already answered online, 3.2 hours with one (G\v5-x2-offline); a group grown over time, 56 minutes median (G\v6-join). (v15) From a turn: about 26 minutes with six, 2.6 hours with one (the same rates over the typical join) | X2 |
+| A newcomer's passes | (v17) about 11 notes to the forwarder (about 6 passes a note), 63 forwards, 63 answers, as members are proven | T8 |
+| (v15; v17 figures) A newcomer starting from a turn (typical figures, not bounds) | about 8,200 entries plus the summary in 4 parts: 1,371 notes, about 138 MiB, **about 24 minutes** from an idle inviter and about 91 from a busy one, 12 minutes in the middle of a volume, signature checks about 19 s; after a keeper outage (a crossing page holding 9,488 entries) about 1,586 notes, 28 minutes, about 160 MiB; with every member's 128 unrecorded entries since the turn as well, about 2,951 notes and 297 MiB, past D2's 192 MiB a day, so two days from one inviter (v17-join-costs; v16 said 1,176 notes and 100 to 116 MiB at 7 entries a note) | T8, X3, D2 |
+| A full 10,000-entry log to a newcomer (v13; now the cost of "Check the whole history" per 10,000 entries) | (v17) 1,667 notes (about 168 MiB): **about 29 minutes** from the inviter; up to about 111 minutes from a busy inviter; a second newcomer at once, up to twice as long; about one per inviter a day (D4's reserve stops streaming at 192 MiB; v16 said 1,429 notes, 121 to 141 MiB, 25 minutes, one and a half a day). Signature checks about 23 s here | T8, X3, D2 |
+| Inviter offline after the first answers | the rest from answering members under X2's asker rule: about 31 minutes with six who have already answered online, 3.2 hours with one (G\v5-x2-offline); a group grown over time, 56 minutes median (G\v6-join). (v15; v17 figures) From a turn: about 30 minutes with six, 3.1 hours with one (the same rates over v17's typical join) | X2 |
 | Told seeds | one note (12.7 KB typical), two at the worst case (67.6 KB) | D6 |
 | Flooding through the door | at most 256 MiB a day per pass holder into mailboxes (1.75 GiB over 7 days; up to 7.5 GiB if every note is marked as carrying a pass, which waits 30), instead of 7.7 GB a day (54 GB); the day's count is kept in memory, so each relay restart within the 30 days adds up to 256 MiB per sender; K accounts give K times these | D2 budget, D7 |
 | Relay disk for case (a) | about 8,200 notes a day of about 45 KB: about 2.6 GB at the 7-day expiry | T12, D7 |
@@ -1812,10 +2086,10 @@ no-backwards-compatibility rule). Assumption 15 (section 11) checks that browser
 deletes a site's script-written storage, IndexedDB included, after seven days of Safari use without a visit
 (webkit.org/blog/10218, John Wilander, 2020-03-24, read 2026-12-08: "after seven days of Safari use without user
 interaction on the site"; web apps added to the home screen count their own days of use). If a browser deletes the
-copy anyway, the cost is a fresh copy: the history streams again (121 to 141 MiB at 10,000 entries) and the named
+copy anyway, the cost is a fresh copy: the history streams again ((v17) about 168 MiB at 10,000 entries) and the named
 tags reset, and the door stays correct. (v14) With volumes the copy also keeps every old volume, stored in parts per
 volume, so assumption 15's space test covers several volumes. (v15) A browser that deletes the copy costs a fresh
-start from a turn (V6), typically 100 to 116 MiB, not the whole history, and X1, X2 and D3's last paragraph give that
+start from a turn (V6), typically (v17) about 138 MiB, not the whole history, and X1, X2 and D3's last paragraph give that
 start a sender (v14 had none: the delivery critic's finding 1). **Rung 0** also has the website ask
 `navigator.storage.persist()` when it first saves an organisation copy, and store ciphertext as bytes (Uint8Array),
 never arrays of numbers: the pattern of web/chat/chat-dm-store.js:186 (`Array.from(ct)`) takes 23,520 bytes an
@@ -1839,6 +2113,48 @@ words as written; each trace below is red on them and must be green on v11's. **
 v10-delivery-door.mjs**, which feeds every note the real code would see: v9-delivery-door.mjs dropped only
 notes the removed member sent after the removal, so it skipped the notes sent just before it that arrive just
 after, and cannot show this red (its N1 "green on v10" passed vacuously).
+
+**(v17)** The v16 reviews' scripts are now in this folder: scripts/orgrules16-*.mjs with outputs/orgrules16-*.out.txt
+(re-run here, byte-identical to the critic's saved outputs), and scripts/orgdel16-*.mjs, run here against the
+repository with their outputs in outputs/orgdel16-*.out.txt, the critic's figures reproduced (real entries 7,444 to
+10,068 carried bytes, mean 8,533; windows of 7 split in 18 of 18; an 8,200-entry join as built about 2,344 notes and
+169 MiB; the forwarder Ana on days +0 to +30; two tabs storing 000=F 001=X 002=Z 003=Z, Y missing; 4.70 GB written
+for one join; 200 passes about 0.6 s a step here, 1,000 about 14 s in the critic's run). They ran the shipped code, which a separate agent is fixing to v17's
+lines, and stay as the record of v16's build. v17's own scripts are scripts/v17-*.mjs; each prints its positive
+control first, and each red below was seen failing on v16's rule (or the build that followed v16's words) and green
+on v17's. v16's scripts that the rules critic said could not see a failure are replaced: v17-ladder-return runs the
+10-minute fallback and tells root ids, not turns; v17-trim-order's control is the critic's model with every flood
+shape and two new traces; v17-designated-device delivers move entries only to devices online, on uneven schedules;
+v17-dispute-turn stores declines and removals as entries. The critics' refuting traces are re-run inside them
+(orgrules16-trim-steer's five scenarios and its random sweep, orgrules16-card-trigger's two cases, the S4b'
+appointment at 129), each now holding.
+
+| v16 review item | v17 | Must show |
+|---|---|---|
+| Rules 1 (HIGH): head-by-head trimming steered by a flooder | whole signers' unheld entries, one signer at a time, in tiers judged in the writer's state: non-members other than leavers, then members and leavers, then leaders (owner, then the writer, last) | v17-trim-order, the critic's model, lowered caps: the unheld flood (control) sound under v16, the critic's line and v17; v16 wrong in the split, the capture and the liveness case; the critic's line wrong with puppets under the owner's newest (39 each) and with an organiser who removed a member and left; v17 sound in all; 500 random groups mixing the shapes: Σ sound v16 407, the critic's line 500, v17 500, no owner's entry left out by v17; ends, closed and order-free 500 of 500, and 500 of 500 on v16-trim-order's groups; residuals printed: puppets of 26 each leave out 64 honest entries, a counted flood 75, a counted flood with few member entries a leader's 97 |
+| Rules 2 (MEDIUM-HIGH): rule 13's block cannot be judged on ids, latches, and waits without bound | caught up judged when signing within 20 minutes; two blocks bounded by asking every reachable member once; one block per writer | v17-ladder-return, minute ticks, ids told: controls (nobody turned, members online; every member offline; the critic's v15 trace) under every rule; v16 red in 6 of 6 (phantom turn, phantom every 5 minutes, fake root id: never turns under both readings; an absence past 7 days: a second turn under the id-free reading; the latch: a second turn under both); v17 green in 6 of 6; the critic's wording ("within the last 10 minutes") never turns with every member offline; without "does not block again" a phantom every 5 minutes stops every other leader |
+| Rules 3 (MEDIUM): V11's trigger list | the critic's state trigger | v17-card-trigger, every order: control (removal) asked under both; handover, decline, second turn before its writer's role: 14 orders should ask, v16 silent in 6, v17 in 0 |
+| Rules 4 (MEDIUM): the dispute clause has no membership check; the self-made dispute | "while a current member" in S2, V3, V6, rule 13 and B2; the takers lead (Q10 option 2, his to choose) | v17-dispute-turn: controls (one handover; a decline stored) turn under every option; v16 red in 2 of 2 (the removed giver turns first and is followed; the new owner locked out of starting volumes); option 2 green in 4 of 4; options 1 and 3 printed with their costs |
+| Rules 5 (LOW-MEDIUM, book): S4b' refuses the appointment at 129 | judged against P | v17-appointment-s4b: control (40) admitted under both; at 129 v16 refuses, v17 admits |
+| Rules 6 (LOW-MEDIUM): move records do not converge | the move is an organisation entry; Σ lists designated devices; a restored install fetches first | v17-designated-device, 500 runs of 60 days: control (every device online) agrees under both; uneven schedules two believers in 17 runs under v16, with a restore 108; v17 0 and 0 |
+| Rules 7 (LOW): summary_len unchecked | malformed unless it is Σ's length | v17-summary-len: control accepted and assembled; understated and overstated, v16's members follow in 2 of 2, v17's refuse in 2 of 2 |
+| Rules 8 (nits) | row 4 "within one volume"; rule 2's own heads never a turn; V3's wrapper merges built and signed with the turn; S2's refusal sound (no change) | section 10 row 4, P1 rule 2, V3 |
+| Delivery 1 (HIGH): the forwarder pinned to the inviter; the D10 test cannot fail | the critic's D4 line; the D10 test takes the inviter offline mid-settle | v17-door-lines part 1: inviter online (control) day 0 under both; offline right after the first answer, v16 day 35, v17 day 0 |
+| Delivery 2 (HIGH): two tabs lose objects | records by object id; one writer of the state record by a Web Lock | v17-two-tabs: control keeps all; two tabs, v16 loses Y and the other tab's outbox item, v17 keeps every object |
+| Delivery 3 (MEDIUM): outbox and door record rewritten per send | one stream item per newcomer; state saved after a 2-second quiet spell, at most 10 s; door record only when changed | v17-outbox-writes: control a few KB; 8,200, 10,000, 17,700 entries v16 4.70, 6.54, 17.72 GB, v17 3.1 to 3.7 MB |
+| Delivery 4 (MEDIUM): only three refusals put passes back | any refusal but size | v17-door-lines part 2: "reach" (control) day 2 under both; "other" v16 day 7, v17 day 2 |
+| Delivery 5 (MEDIUM): the reserve against a device-local count | X3's one streaming device; the relay states spent bytes | v17-door-lines part 3: one device (control) under both; two devices, v16 256 MiB and the inviter's own changes refused, v17 138 MiB; a reload between two joins, v16 refused, v17 stops at 192 |
+| Delivery 6 (MEDIUM): the packer is quadratic | the critic's D6 line | v17-pack-linear: same first notes at every size (control); 1,000 passes v16 4,958 ms a step, v17 0.17 ms |
+| Delivery 7 (MEDIUM-LOW): 7 ids a delivery against about 6 entries a note | chunked by bytes; D6, X0, X2, D4, D9, LV12 at 6; the 19,000-character premise deleted; section 6 recomputed | v17-join-costs: control one entry one note; typical join v16 1,176 notes, as built 2,348, v17 1,371 (orgdel16-chunk-fit: 1,367 packed by bytes) |
+| Delivery 8 (LOW-MEDIUM): MEMBER_CAP not enforced by the fold | the fold refuses an acceptance past the cap, in fold order | v17-member-cap, real encoder bytes: control 3,400 under both; two leaders v16 3,500 (8.05 MiB), a changed app 5,300 (11.74 MiB); v17 3,400 (7.85 MiB); the same 100 admitted in 20 of 20 orders |
+| Delivery 9 (LOW): "all" cannot be enforced at the relay | the critic's D5 line | v17-door-lines part 4: control (Kit off by name stays off) under both; "all" off, the relay refuses Kit only under v16, all three under v17 |
+| Delivery 10 (LOW): the relay's budget map | keyed by a BLAKE3 hash, evict the smallest 10% | D2 (code fix) |
+| Delivery 11 (LOW): the ordinary path parks non-members | D3's words stand; the code is made to agree | D3 |
+| Delivery 12 (LOW): the day boundary | until < today | D2; v17-door-lines part 5 |
+| Delivery 13 (LOW): the inverse of B6 | stated in D5 (the safe direction) | D5; v17-door-lines part 6 (a statement) |
+| Delivery 14 (UNPROVEN): keeping_entries' Voided branch | stays under the B5 prerequisite of rung 7 | section 11 |
+| Delivery 15: "Send my pass again" and the restored device's line not built | named in D10's acceptance (rung 0) | D10 |
+| The builder's notes | about 6 passes a note; the 2-second quiet spell capped at 10 s; D5's refused voiding (consistent, unverified); the "all" row (finding 9); D3's never-seen key (already said) | D4, X5, D5 |
 
 **(v16)** The v15 reviews' scripts are now in this folder (scripts/orgrules15-*.mjs with outputs/orgrules15-*.out.txt
 as the rules critic saved them; scripts/orgdel15-*.mjs and orgdel15-queue-dedup.js, re-run here with their outputs in
@@ -2016,6 +2332,34 @@ The eighth review's items, as v9 met them (each must-show stays a gate; v10 note
   v12-rules-traces.mjs, v12-rules-deltraces.mjs, v12-rules-reconcile.mjs, v12-rules-door.mjs.
 
 ### Where I think a critic is wrong
+
+**v17.** Every line either critic asked for is written in, three refined and one turned into a question:
+
+(a) **The trimming order (rules finding 1).** The critic's line ranks every current member alike and puts every
+signer who is not a current member first. Run on the critic's own model it fails two traces: an organiser who removed
+a member and then left the group is not a current member, so its removal and its leave go first and Σ shows it an
+organiser again with the removed member back (v17-trim-order (G)); and two spare accounts that are members, each
+flooding one entry fewer than the owner's newest, push the owner's own entries out first, the owner's removal of
+the flooding organiser among them ((D)). v17 ranks people who left with members, and leaders after every member,
+the owner after the other leaders and the writer last. What remains steerable is stated (V3, V-i, Q8, the brief).
+
+(b) **The caught-up window (rules finding 2).** The critic's "within the last 10 minutes" fetch and its "10 minutes
+passed with no member answering" cannot both hold, so a device with every member offline would never turn, which
+is v15's liveness failure again (v17-ladder-return case (2), the critic's wording). v17 judges both within 20
+minutes. v17 also adds that a second turn by the same writer whose past is missing does not block again: without
+it one organiser sending a phantom turn every 5 minutes stopped every other leader for good.
+
+(c) **The former owner's dispute (rules finding 4).** The critic asked for a rule that removes it without stopping a
+group that has no organisers, or a question. No rule can: nothing on the log tells a real taker from the giver's
+second account, and the giver controls both completions and their dates. Every option costs something the operator
+must weigh, so it is Q10, with option 2 (the takers lead) written in until he answers; it is the only option that
+never stops the group and never locks the real new owner out. The membership clause the critic asked for is taken
+as written, in all four places and B2.
+
+(d) **The website's store (delivery finding 2).** The critic offered object-id names or a tab lock. v17 takes both,
+each for its own part: object records by id (idempotent puts, nothing to coordinate), and the small state record
+written by one tab only, the one holding the lock, since two tabs each running the engine would also send every
+note twice.
 
 **v16.** Every line either critic asked for is written in. Five are refined, none refused:
 
@@ -2290,8 +2634,11 @@ key is honest and follows P1.
   set, apart from entries kept only by S3'', and, once each has carried on, show the same results (v16, the rules
   critic's finding 3) **within a volume; across a turn, once every member follows the same turn**; where a removal
   raced a turn (5.4 (x)), every phone whose followed turn's writer is no longer the owner or above member in the fold
-  of what it stores is asking its person (V11), and all of them show the same facts; with every G\v4-x2 shape, more
-  than 64 members, an inviter offline after the first answers, X2's asker rule, and T8 modelled.
+  of what it stores is asking its person (V11), and all of them show the same facts; (v17, the rules critic's finding
+  3) the generator gains handovers, declines that end a dispute, and second turns stored before the entry that makes
+  their writer a leader, each phone judged on its state after every batch (v17-card-trigger); with every G\v4-x2
+  shape, more than 64 members, an inviter offline after the first answers (v17: taken offline mid-settle, right after
+  the first answer), X2's asker rule, and T8 modelled.
 - **L15 Gate:** anything but a current member's note, an open invitee's single acceptance, or (for a device
   not yet a member) its inviter's, its forwarder's or a member's in its stored state costs nothing; open
   invitees are never answered.
@@ -2314,7 +2661,12 @@ key is honest and follows P1.
   connected; a device that drops a door note from a key lost in its state writes the missing row at its next read
   of its rows, if that key is still lost there, while fewer than 4,096 org rows, naming the newest keeping entry it
   has not named in such a write, until it has named them all (a row already there spends nothing); no device writes
-  a row because of `cert_list`; no request reaches another key's rows or deletes a friendship row.
+  a row because of `cert_list`; no request reaches another key's rows or deletes a friendship row. (v17, the delivery
+  critic's review of v16) With the inviter offline from right after the first answer, every member connects with the
+  newcomer within one resend; no pass is lost to a refusal other than for size; one device streams a join and no
+  device spends past the reserve the relay's stated count leaves; "all" off refuses every member's notes at the relay
+  and "all" on leaves those switched off by name; a pass is good on its `until` day; two tabs lose no object
+  (v17-door-lines, v17-two-tabs).
 
 **(v14) The volume laws.** Run at lowered caps as above with `VOLUME_FILL` 64 (so `MAX_ENTRIES` 96 and `RESERVE` 16
 leave room; v15, no book: the owner at 64, organisers from 68 plus their place, capped at 79, and under option B a
@@ -2364,6 +2716,15 @@ member at 80), over histories that cross at least three turns; every law in both
   appointment, built by the app, is signed and the appointee's turn admitted; v15's rule 5 must fail it
   (v16-appointment-after). Without a book, during an ownership dispute with no organisers, the giver's device turns
   and every phone follows; v15's following rule must fail it (v16-dispute-turn). Trimming always ends (v16-trim-order).
+  (v17) Rule 13 as v17 writes it: a returning leader with every member offline turns by the fallback; a phantom turn,
+  a phantom turn every 5 minutes, and a told root id that does not exist each hold it back only until every reachable
+  member is asked; after an absence past 7 days, and three days after it was last caught up, it follows the turn it
+  missed; v16's rule 13 must fail it under both readings of a bare id (v17-ladder-return). With a book, the owner's
+  appointment after 129 own entries since P-1 is admitted (v17-appointment-s4b). During a dispute (Q10, option 2),
+  a taker's device turns, a removed giver's never does, and declines and removals are stored entries, never written
+  into the state (v17-dispute-turn). Trimming ends with a closed set, a function of the stored set and the writer, and
+  leaves out no leader's entry while a member's or a lost key's unheld entry remains; v16's head order and the
+  critic's signer line must each fail a trace (v17-trim-order).
 - **LV9 Finality across turns:** L5 for each phone holding its volumes, with turns, rival pages below the newest
   turn and their pasts supplied late; a phone that started from a turn keeps L5 for the questions it saw Final in
   its volumes, and on receiving a second turn of one volume moves only as B5 or V11 says.
@@ -2378,11 +2739,15 @@ member at 80), over histories that cross at least three turns; every law in both
   (v16-losses-keeping).
 - **LV12 Cost:** a turn sends one entry per member; a join from a turn sends at most the volume since it plus Σ; Σ
   at most the bytes section 6 gives per member at each size, plus `PENDING_MAX` waiting pages. (v15) Σ at most the
-  larger of `SUMMARY_MAX` and its untrimmable parts, in parts of at most 53,000 characters, each counted as 7
+  larger of `SUMMARY_MAX` and its untrimmable parts, in parts of at most 53,000 characters, each counted as (v17) 6
   entries against the answer caps; a run with one member's flood of standing questions keeps every honest item.
   (v16) Every turn states `summary_len`, at most `SUMMARY_LIMIT`; a receiver assembles every honest Σ up to
   `MEMBER_CAP` members with a full volume of decisions and `PENDING_MAX` pages, refuses a turn stating more before
-  fetching a part, and v15's receiver cap must fail it (v16-summary-limit).
+  fetching a part, and v15's receiver cap must fail it (v16-summary-limit). (v17) A turn whose `summary_len` is not
+  its Σ's length is refused by every member (v17-summary-len); two leaders inviting at once never take the group past
+  `MEMBER_CAP`, every phone refusing the same acceptances, and v16's app-only cap must fail it (v17-member-cap). A
+  join writes at most one state record per 10 seconds (v17-outbox-writes), and packing a step is linear in the
+  passes waiting (v17-pack-linear).
 - **LV13 (v15) Who starts a no-book volume:** an honest phone carries on only from a turn whose writer is the owner
   or ranked above member in its own current state; a member's turn, however padded, is followed by no honest phone;
   a phone that followed neither of two such turns abstains; v14's rule must fail it (v15-nobook-early-turn). (v16) A
@@ -2390,7 +2755,9 @@ member at 80), over histories that cross at least three turns; every law in both
   turn's writer is no longer the owner or above member in the fold of what it stores, asking its person with the
   same facts as every other such phone; no phone moves without "Keep this volume"; v15's silence must fail it
   (v16-removal-race). Each person's designated device is one device, the same on all their devices once they hold
-  the same move records (v16-designated-device).
+  the same `start_volumes` entries (v17: organisation entries, so they do; v17-designated-device, with uneven online
+  schedules and a restore, v16's self-copy must fail it). (v17) A handover's completion, a decline that ends a
+  dispute, and a second turn stored before its writer's role each leave the phone asking (v17-card-trigger).
 - **LV14 (v15) Every device that starts from a turn obtains it:** a newcomer back after its stream's notes expired
   (D7), a restored install and a cleared website each obtain T and Σ (in parts, the hash checked over the joined
   bytes) from current members through X1, X2 and D3, and take nothing from a non-member; a run where X2 answers
@@ -2446,9 +2813,9 @@ stops when its current volume is full, about 9,500 changes in (5.4 (x), Q9). (v1
 organiser racing that organiser's turn leaves phones holding the same messages in two volumes, for good, until
 their people choose; any organiser able to remove another can cause it on purpose by sending the removal to some
 members first; every phone on the removed organiser's side is shown who started each volume and what each is now,
-and asked (5.4 (x), V11, Q9). A leader whose app is changed to invite far past `MEMBER_CAP` can make every turn too
-large to be valid, stopping the group at its ceiling (X2). Under option B the reset extends to every member and the
-stop disappears.
+and asked (5.4 (x), V11, Q9). (v17) A leader whose app is changed to invite far past `MEMBER_CAP` no longer stops
+the group: the fold refuses acceptances past the cap (X2), so those newcomers are told the group was full. Under
+option B the reset extends to every member and the stop disappears.
 
 **Volumes (v14), both modes:** (V-a) **a newcomer's trust:** a device that started from a turn trusts its summary
 until it holds two turns of one volume (V8); a misbehaving inviter, or a keeper signing a false summary, can show
@@ -2469,15 +2836,26 @@ who forks just before the fill and turns its favoured version first holds there 
 into its new volume: a Keep toward the other version moves their new changes, not their support (V11). (V-g, v15)
 **Without a book** (option A), who can start a volume, and what happens when nobody can, is 5.4 (x) above.
 (V-h, v15) **Summary trimming:** past `SUMMARY_MAX`, the carried questions and invitations of the member with the
-most bytes are left out first, and their app offers to sign them again (V5). (V-i, v16) **A counted flood**
-(no book): one member's flood of entries that a close then counted can make a turn leave out other members' newest
-entries, the heads that carried it, to fit S4; they wait for the next volume and their signers are offered to sign
-them again (V3, Q8). (V-j, v16) **The dispute:** while ownership is disputed in a no-book group, the former owner's
-designated device keeps starting volumes, so a former owner who misbehaves can reset the group to their own copy at
-each turn as an owner can (5.4 (x)), until the dispute ends (P1 rule 13). (V-k, v16) **Designated devices:** a person
-whose designated device is lost or never opened again starts no volume until they move it on another device (the
-app offers it after 30 days without a signature there); a device away more than 7 days may miss a move and turn
-too, which the caught-up line or V11's abstain then handles (P1 rule 13).
+most bytes are left out first, and their app offers to sign them again (V5). (V-i, v16; v17 rewritten) **What trimming leaves out**
+(no book): a turn that must fit S4 leaves out whole signers' unheld entries, lost keys first, leaders last (V3). A
+flood by a lost key takes nothing honest with it. A flood by a member, or spread over spare accounts that are
+members, each smaller than an honest member's newest, makes a turn leave out those members' newest changes first
+(64 entries of two members in v17-trim-order (F)); a flood a close counted is honest history and takes the
+entries that carried it (75 in the critic's trace); a leader's newest go only once every member's and leaver's
+unheld entries are gone, and a removal left out then makes its target a member in Σ until it is signed again. All
+left-out entries wait for the next volume and their signers are offered to sign them again (V3, Q8). (V-j, v16; v17
+rewritten; Q10, option 2 pending his answer) **The dispute:** while ownership is disputed in a no-book group, each
+taker that is a current member can start volumes, and so reset the group to their own copy at a turn as an owner
+can (5.4 (x)), until one declines; nothing on the log tells a real taker from a second account of the giver, so a
+former owner who handed over and then, from an old copy, handed the group to an account of their own keeps that
+power through it, while the real new owner now has it too (v16 gave it to the giver alone); an organiser can end
+the dispute by removing that account (K5). (V-k, v16; v17) **Designated devices:** a person whose designated device
+is lost or never opened again starts no volume until they move it on another device (the app offers it after 30
+days without a signature there); (v17) a move is an organisation entry, so it reaches every device of the person and
+every member like any entry, and a restored install signs above the highest it holds after fetching the log (P1
+rule 13). (V-l, v17) **A phantom turn:** a leader's turn whose past never arrives holds a returning leader's device
+back only until every member it can reach has been asked; then it is shown ("started a new volume whose history has
+not reached anyone") and the device goes on (P1 rule 13).
 
 **Both (the door):** (R1) a removed member's door closes as each member's app hears of the removal, and opens again
 if the removal is undone or they join again (R-e, B1); until then, and for an organiser's own extra accounts (three
@@ -2537,7 +2915,7 @@ volumes refine a sentence (no-book "at any later time" becomes "until the next v
 v13's text with those marks.
 
 The door was approved on 2026-11-15. Q3 has not been put to him (v14: it has, and he accepted it). Seven questions
-(v14: eight; v15: nine, Q9 new). **Every accepted 2026-12-07
+(v14: eight; v15: nine, Q9 new; v17: ten, Q10 new). **Every accepted 2026-12-07
 sentence whose words change**, old beside new, follows. The no-book rules behind them are unchanged: round
 seven decided who may vote with every phone's later verdicts, round eight reads each entry's own past, and
 nothing records when anything was signed. Unchanged: on your phone a book result is final, disputed or
@@ -2554,7 +2932,7 @@ removal made to vanish from everyone's copy keeps a member's changes refused for
 | 1 | No book: "removing an organiser undoes what they did at that moment (votes of people they brought in included)"; the card (`orgs.fin.none_rare`): "people they brought in at that time are not members, so their votes stop counting" and "Someone ranked above an organiser can cause this on purpose." | removing or demoting an organiser undoes what they did that the person doing it had not seen, a question or a close included; people they brought in that the removal or demotion did not see stop being members, but the votes they cast stay counted by closes not themselves voided; anyone who could remove or demote that organiser at some earlier point, even someone since demoted, can sign it later from an old copy |
 | 2 | No book: "otherwise a counted vote is never removed"; "Only the voter can replace it with a newer vote of their own." (`none_counted`) | a voter's later vote replaces their earlier one, and a voter can sign one at any later time from an old copy, dated before the deadline, so one voter and one organiser together can change a counted result long afterwards; a close counts only the votes its signer's phone held |
 | 3 | No book, late votes: "The app lists these on the result." (`none_late`) | the app cannot tell which votes came late, so it does not mark them (that they can still count is unchanged) |
-| 4 | No book: "every phone with the same messages shows the same result" (`none_says`) | every phone holding the same messages shows the same result once each has carried on from the close |
+| 4 | No book: "every phone with the same messages shows the same result" (`none_says`) | every phone holding the same messages shows the same result once each has carried on from the close, (v17, the rules critic's nit) within one volume |
 | 5 | No book: a double handover stays "disputed until one taker declines (never back to the giver)" | nobody owns the group until one new owner declines, or until removals signed later from an old copy end it: removing one leaves the other as owner, removing both returns it to the former owner |
 | 6 | Book: "A page fork is decided by members' signed activity (the page more members built on; a tie waits for a member's "Keep this page")" | once both versions count, the group follows the version more of the members of that time chose last, and a tie waits for "Keep this page"; while neither counts, members who chose neither wait on the page before and are asked to choose |
 | 7 | Book: "One thing can take "final" away: if the clerk, a former clerk or the owner signs two different versions of the same page" and "It is never changed into a different result, and the app shows who signed both pages." (`book_disputed`); "After that the result is final" (`book_says`) | final waits for more than half of the members (Q3); turning it disputed needs the clerk and an account behind both versions, one that carried on from both or wrote one and carried on from the other (Q3); the app shows the competing pages, their writers and their supporters, since with two writers or a puppet's first page nobody need have signed both; the founder with at least half of the co-founders can make results provisional by replacing the first page, and alone before more than half of them accept, and after that with the founder's own extra accounts plus those still to accept, if they make at least half (Q1) |
@@ -2984,11 +3362,15 @@ appointment line, so the words stand), and v16 adds three sentences, marked belo
 > of whoever takes the most room are left out first, and their app offers to sign them again. (v16) Without a book,
 > if one member filled the volume with changes of their own that a close had already counted, the app starting the
 > new volume may also have to leave out the newest changes of other members, those that carried that close; their
-> apps offer to sign them again.
+> apps offer to sign them again. (v17) The same happens, with no close needed, when someone fills the volume using
+> several spare accounts that are members, each with fewer changes than an honest member's newest: the members'
+> newest changes are left out before those accounts', and offered to sign again. Changes by people no longer members
+> (removed, or never let in) are always left out first, and the owner's and organisers' changes last, after every
+> member's, so a removal is not undone this way while any member's newest changes remain to leave out.
 >
 > A new member starts from the newest volume. Until they hear from more than the member who invited them, their
 > app trusts the summary of the group it was given; the app says "joined at volume 3; earlier history not
-> checked", and "Check the whole history" downloads the old volumes and checks every summary (about 100 MB a volume,
+> checked", and "Check the whole history" downloads the old volumes and checks every summary (about 145 MB a volume,
 > which for a group a year or two old can take the members sending it several days). If it ever hears of two
 > different new volumes, it checks the old volume itself before choosing. A phone or browser that lost its copy
 > starts again the same way, from the members it hears from. (v16) It gets its copy at once from another device of
@@ -3025,9 +3407,9 @@ a year": cases (a), (b), (e) of v14-volume-costs; the whole-history cost); V8 (t
 (the restored phone). Recommendation: accept (accepted 2026-12-09; v16's three added sentences are told to him in the
 brief). Two alternatives, his to weigh:
 - *A newcomer downloads the whole history* instead of trusting the summary: no trust in the summary, but every join
-  grows with the group's age, about 20 minutes and 116 MiB more per volume (computed: two years of case (a), about
-  12 volumes, would make a join about four hours and 1.35 GiB, and D2's daily allowance spreads that over 6 to 7
-  days from one inviter). Not recommended: it brings back the limit he asked to remove, and the newcomer already
+  grows with the group's age, (v17) about 24 minutes and 138 MiB more per volume (v17-join-costs: two years of case
+  (a), about 12 volumes, would make a join about 4.8 hours and 1.61 GiB, and D2's daily allowance spreads that over
+  8 to 9 days from one inviter; v16 said 20 minutes, 116 MiB, four hours, 1.35 GiB, 6 to 7 days). Not recommended: it brings back the limit he asked to remove, and the newcomer already
   depends on its inviter for the first minutes (R-c).
 - *The clerk carries a boundary vote into the new volume itself* (a page holding the voter's original signed vote),
   so no vote is lost when its voter goes offline: one more kind of entry and its own checks, for 7 lost of 233
@@ -3047,7 +3429,15 @@ leave the group in two volumes for good until people choose, and an organiser wh
 on purpose; every phone on that side is shown who started each volume and that the starter was removed, and asked;
 "phones with the same messages show the same result" then holds within one volume (Q3); (3) while ownership is
 disputed after a double handover, the former owner's app keeps starting volumes so the group does not stop (P1 rule
-13; without it, a group with no organisers stopped).
+13; without it, a group with no organisers stopped). (v17) After the v16 reviews, two more things go beside his
+answer in the brief: (4) a turn that must fit its size limit leaves out whole people's newest changes, people no
+longer members first and the owner and organisers last, so a member using spare accounts can still make a turn leave
+out other members' newest changes (offered to sign again), but no longer a removal while any member's changes remain
+to leave out (V3, V-i); and (5) (3) above, the former owner's power during a dispute, turned out to be something a
+former owner can arrange with a second account, so it is now a question of its own, Q10, with option 2 written into
+the rules until he answers. The critic's three other items need no words: a returning leader's device now always
+goes on when nobody can send it what it waits for (P1 rule 13), every split phone is asked whatever caused the split
+(V11), and the owner can always appoint a new clerk (S4b').
 > In a group without a minute book, who may start the next volume when one fills?
 >
 > **(A)** Only the owner or an organiser. Nobody else can quietly reset the group to their own copy. But if the
@@ -3083,6 +3473,47 @@ third option: a no-book turn's past is whatever its writer chooses, so any rule 
 count lets them reach it at will, and the only thing a following phone can check is the writer's role in its own
 state (memory `feedback_signed_log_rules`, lessons 45 and 47).
 
+**Q10. Without a minute book, who may start a new volume while ownership is disputed? (new in v17; option 2 written
+into the rules until he answers)** An ownership dispute (Q5, H3) happens when the owner's app hands the group over
+twice from two copies at once: nobody owns it until one of the two people it was handed to declines. v16 let the
+person who handed it over keep starting volumes, so a group with no organisers did not stop. The v16 rules review
+found two problems. The first is fixed outright: v16 did not check that this person was still a member, so an
+organiser who removed them for misbehaving could not stop them starting volumes (now "while a current member"
+everywhere). The second is a choice: the person handing over can cause the dispute on purpose, by handing the group
+to someone and then, from an old copy, to a second account of their own, and nothing in the group's history can tell
+a real new owner from that second account.
+> While a group without a minute book has been handed to two people at once, and neither has declined yet, who may
+> start its next volume when one fills?
+>
+> **(1)** The person who handed it over, while still a member (v16, with the membership check). The group never
+> stops. But someone who hands a group over and then hands it again, from an old copy, to a second account of their
+> own keeps the power to start volumes (and to start one from an old copy) for as long as the dispute lasts, which is
+> for good if that account never declines; the real new owner cannot start one, and their only way out, declining,
+> gives the group to the second account.
+>
+> **(2)** Each of the two people it was handed to, while members. The group never stops, and the real new owner can
+> start volumes from the moment they accept. Someone who set the trick up still has that power through their second
+> account, and the dispute still lasts until one of the two declines; but the real new owner is no longer locked out.
+>
+> **(3)** Nobody, until one of them declines. Nobody gains anything from the trick, but a group with no organisers
+> stops when its current volume is full; if the second account never declines, the real new owner must decline
+> (giving the group to it) or leave the group stopped.
+>
+> **Recommendation: 2.** It is the only option that never stops the group and never locks the real new owner out.
+> Under every option an organiser can end the dispute by removing the account that should not have it, and with a
+> minute book (the default) the question does not arise: the clerk starts every volume.
+>
+> Answer "1", "2" or "3".
+
+Checked: S2, V3, V6, P1 rule 13, V-j; v17-dispute-turn (with declines and removals stored as entries): one handover
+and a dispute ended by a decline, every option turns (the controls); an honest double handover and the critic's
+trace, options 1 and v16 let only the giver start volumes, option 2 both takers, option 3 nobody (the group stops);
+an organiser who removes the giver, v16 still turns from the giver's device and every phone follows, every option
+with the membership check does not; an organiser who removes the second account ends the dispute under every option
+(K5); a taker who leaves no longer leads. Excluded, and why: letting members start volumes during a dispute is
+Q9's option B, which he declined; ordering the two handovers cannot work, since the giver controls both entries and
+their dates (lesson 45).
+
 ## 11. Load-bearing assumptions, cheap tests, and the order of work
 
 | # | Assumption | Cheap test |
@@ -3112,7 +3543,9 @@ state (memory `feedback_signed_log_rules`, lessons 45 and 47).
 | 23 | (v15) Two authorized no-book turns at once are rare, so members are seldom asked to choose | the fuzz's count of abstains per 1,000 turns with the organisers' stagger (P1 rule 13) and the pilot's session lengths |
 | 24 | (v16) A group of the first build stays under `MEMBER_CAP` (3,400), and an honest Σ under `SUMMARY_LIMIT` (8 MiB) | the pilot's largest group against 3,400; v16-summary-limit's full-volume worst case at the cap (7.85 MiB) |
 | 25 | (v16) A removal racing a turn (the split, 5.4 (x)) is rare between honest organisers | the fuzz's count of splits per 1,000 turns with removals at the organisers' pace; in the pilot, how often a phone is asked to choose |
-| 26 | (v16) A person's designated device signs in the group often enough that the 30-day notice is seldom shown wrongly, and a move reaches the person's other devices within the self-copy's 7 days | the pilot's longest silence of each leader's designated device; moves arriving after 7 days |
+| 26 | (v16; v17) A person's designated device signs in the group often enough that the 30-day notice is seldom shown wrongly (v17: a move is an organisation entry, so it no longer depends on a self-copy's 7 days) | the pilot's longest silence of each leader's designated device |
+| 27 | (v17) Trimming is rare: a no-book volume's honest entries stay under `MAX_ENTRIES` at the turn, so members' newest changes are left out only under a flood | the fuzz's count of turns that trim, and entries left out per turn, with the pilot's busiest group and a member flooding from spare accounts |
+| 28 | (v17) A returning leader's device reaches every member it can ask within minutes, so a phantom turn holds it back briefly | the fuzz's time from a leader's device reaching its threshold to its turn, with phantom turns and members offline at the pilot's rates |
 
 **Order of work (v14: volumes in the first build)** (each rung ships alone; the harness is red on v4 first): 0. the
 door (section 3), with the website's organisation copy moved into IndexedDB (section 6), (v15) stored as bytes and
@@ -3133,9 +3566,14 @@ the join stream from it, (v15) the summary's parts and `SUMMARY_MAX`, every devi
 last paragraph), S4's turn exemption, the no-book turn as Q9 decides (option A unless he chooses B), votes across a turn and the redo (V9, P1 rule 9), the freeze and two turns (V10, V11), old
 volumes kept and fetched by id (V12), D5 *Across volumes* (V13), V14's words, (v16) rule 13's caught-up line,
 designated devices and their move record, `summary_len` with `SUMMARY_LIMIT` and `MEMBER_CAP`, V11's display line;
-(v16) **two prerequisites of rung 7:** D6's packer by bytes (without it a join from a turn spans two days from one
-inviter, section 6), and the door's `keeping_entries` fixed to D5's definition with the in-force mark (B5) before Σ's
-`losses` is built from it; **the first build ships after rung 7**,
+(v17) V3's tiered trimming, rule 13's caught-up line as v17 writes it with its two bounded blocks, V11's state
+trigger, the dispute's leaders as Q10 decides (option 2 unless he chooses otherwise), `start_volumes` entries and
+Σ's `designated`, S2's `summary_len` check, S4b' against P for the appointment, and the fold's `refused: cap`;
+(v16) **two prerequisites of rung 7:** D6's packer by bytes (v17: landed in c165f8d24; deliveries chunked by bytes
+and the packer linear, D6, are rung 0's acceptance), and the door's `keeping_entries` fixed to D5's definition with
+the in-force mark (B5) before Σ's `losses` is built from it (v17: the delivery critic's finding 14, that the build's
+Voided branch names every applied Remove or Assign across the whole log, is unproven either way and stays under
+this prerequisite); **the first build ships after rung 7**,
 so no group it creates can run out of life while someone who can start its next volume remains (v15: the keeper or
 the owner with a book; the owner or an organiser without, under Q9's option A); 8. village scale, with forgetting old volumes (assumption 18). Rung 7
 lands after rung 6 because the newcomer's rule (V7) is written over B5's confirmation and the summary carries B5's

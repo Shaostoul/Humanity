@@ -1,0 +1,7 @@
+25 real entries; carried bytes each: min 7444, mean 8533, max 10068; CHUNK_IDS 7, NOTE_BYTES_MAX 53000
+control: one entry -> 1 note
+each window of 7 consecutive entries packs as: 6+1 (15 of 18), 5+2 (3 of 18)
+a join of 8200 entries: 1172 deliveries of 7 -> about 2344 notes (39 min at 1 a second); packed by bytes across deliveries, about 1367 notes (6 a note); section 6 says 1,176
+a join of 10000 entries: 1429 deliveries of 7 -> about 2858 notes (48 min at 1 a second); packed by bytes across deliveries, about 1667 notes (6 a note); section 6 says 1,429
+bytes on the wire for 8200 entries: as built (7 a delivery) 169 MiB; with 6 a delivery 138 MiB; D4's reserve stops histories at 192 MiB a day at the default
+bytes on the wire for 10000 entries: as built (7 a delivery) 206 MiB; with 6 a delivery 168 MiB; D4's reserve stops histories at 192 MiB a day at the default

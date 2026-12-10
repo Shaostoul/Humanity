@@ -1,0 +1,42 @@
+
+(0) Positive control: owner Ana removes organiser Ben, who turned; Ana turns
+  TB > TA > r : follows Ben's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TB > r > TA : follows Ben's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TA > TB > r : follows Ana's turn; v16 asks: yes; v17 asks: yes
+  TA > r > TB : follows Ana's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  r > TB > TA : follows Ana's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  r > TA > TB : follows Ana's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+
+(1) The critic's handover: Ana completes to Ben, then turns from a copy before it; Ben turns
+  TA > TB > c1: follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TA > c1 > TB: follows Ana's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TB > TA > c1: follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TB > c1 > TA: follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  c1 > TA > TB: follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  c1 > TB > TA: follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+
+(2) The critic's decline (v16's dispute rule: the giver leads): Ana turns; Cara declines; Ben turns
+  TA > TB > d : follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TA > d > TB : follows Ana's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TB > TA > d : follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TB > d > TA : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  d > TA > TB : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  d > TB > TA : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+
+(2') The decline under v17's dispute rule (the takers lead): Cara turns; Cara declines; Ben turns
+  TC > TB > d : follows Cara's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TC > d > TB : follows Cara's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TB > TC > d : follows Ben's turn; v16 asks: yes; v17 asks: yes
+  TB > d > TC : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  d > TC > TB : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+  d > TB > TC : follows Ben's turn; v16 asks: no (nothing to ask); v17 asks: no (nothing to ask)
+
+(3) A second turn before its writer's role: owner Ana turns; Ben turns; Ana's earlier assignment making Ben an organiser arrives last
+  TA > TB > a : follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TA > a > TB : follows Ana's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  TB > TA > a : follows Ana's turn (and should be asked); v16 asks: NO, SILENT SPLIT; v17 asks: yes
+  TB > a > TA : follows Ben's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  a > TA > TB : follows Ana's turn (and should be asked); v16 asks: yes; v17 asks: yes
+  a > TB > TA : follows Ben's turn (and should be asked); v16 asks: yes; v17 asks: yes
+
+Summary: the control (a removal of the followed writer, on v16's list) is asked in every order under both (1 of 1); in the other cases 14 orders leave a phone that should be asked: v16 is silent in 6 of them, v17 in 0.

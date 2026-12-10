@@ -1,0 +1,49 @@
+
+(1) Positive control: nobody turned while D was away; members online
+  v16/id-blocks: turns at minute 1
+  v16/id-free  : turns at minute 1
+  v17          : turns at minute 1
+
+(2) Positive control for the fallback: nobody turned; every member offline
+  v16/id-blocks: turns at minute 10
+  v16/id-free  : turns at minute 10
+  v17          : turns at minute 10
+  the critic's wording (a fetch within the last 10 minutes, and 10 minutes since the ask with no answer): NEVER TURNS in 30 days (the group stops at its ceiling)
+
+(3) The critic's v15 trace, mailbox order: organiser A turned while D was away; A's turn is in D's mailbox
+  v16/id-blocks: follows A's turn at minute 3 (no turn of its own)
+  v16/id-free  : follows A's turn at minute 3 (no turn of its own)
+  v17          : follows A's turn at minute 3 (no turn of its own)
+
+(4) Phantom turn: organiser Z's turn names an entry Z never sends; nobody else turned
+  v16/id-blocks: NEVER TURNS in 30 days (the group stops at its ceiling)
+  v16/id-free  : NEVER TURNS in 30 days (the group stops at its ceiling)
+  v17          : turns at minute 18; shown: "Z started a new volume whose history has not reached anyone"
+
+(4b) The same, Z online and sending a new phantom turn every 5 minutes for 3 days
+  v16/id-blocks: NEVER TURNS in 3 days (the group stops at its ceiling)
+  v16/id-free  : NEVER TURNS in 3 days (the group stops at its ceiling)
+  v17          : turns at minute 9; shown: "Z started a new volume whose history has not reached anyone"
+  v17 without "does not block again" (the critic's line alone): NEVER TURNS in 3 days (the group stops at its ceiling)
+
+(5) A member tells a root id that does not exist (the first member asked)
+  v16/id-blocks: NEVER TURNS in 30 days (the group stops at its ceiling)
+  v16/id-free  : NEVER TURNS in 30 days (the group stops at its ceiling)
+  v17          : turns at minute 6
+
+(6) The owner away 8 days: A's turn expired from D's mailbox (D7), v+1 entries naming it parked; the first member asked is behind
+  v16/id-blocks: follows A's turn at minute 7 (no turn of its own)
+  v16/id-free  : SIGNS A SECOND TURN at minute 1 (a leader's turn existed that it would follow)
+  v17          : follows A's turn at minute 7 (no turn of its own)
+
+(6b) The same, the first member asked offline
+  v16/id-blocks: follows A's turn at minute 15 (no turn of its own)
+  v16/id-free  : SIGNS A SECOND TURN at minute 10 (a leader's turn existed that it would follow)
+  v17          : follows A's turn at minute 15 (no turn of its own)
+
+(7) The latch: D connected 3 days ago (caught up then), outside the fan-out of A's turn signed a day ago, reaches its threshold now
+  v16/id-blocks: SIGNS A SECOND TURN at minute 0 (a leader's turn existed that it would follow)
+  v16/id-free  : SIGNS A SECOND TURN at minute 0 (a leader's turn existed that it would follow)
+  v17          : follows A's turn at minute 5 (no turn of its own)
+
+Summary: the controls (nobody turned, members online; every member offline, the 10-minute fallback; the critic's v15 trace) hold under every rule (3 of 3); v16 fails under at least one reading of a bare id in 6 of 6 cases (phantom and fake root under both readings, the 8-day absence under "id-free", the latch under both); v17 turns or follows correctly in 6 of 6.

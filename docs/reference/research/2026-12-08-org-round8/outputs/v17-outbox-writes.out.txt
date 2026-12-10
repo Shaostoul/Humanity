@@ -1,0 +1,6 @@
+(1) Positive control: 7 entries, 2 members: v16 1 item, 2 writes, 0.0 MB; v17 1 item, 1 write, 0.0 MB
+(2) A join of 8200 entries to a group of 64: v16 1234 outbox items, 2468 fsynced writes over 20.4 min, 4.70 GB; v17 63 items (one stream item and the acceptance to 62 members), 132 writes over 23.7 min, 3.1 MB
+(3) A join of 10000 entries to a group of 64: v16 1491 outbox items, 2982 fsynced writes over 24.7 min, 6.54 GB; v17 63 items (one stream item and the acceptance to 62 members), 159 writes over 28.7 min, 3.2 MB
+(4) A join of 17700 entries to a group of 64: v16 2591 outbox items, 5182 fsynced writes over 43.0 min, 17.72 GB; v17 63 items (one stream item and the acceptance to 62 members), 276 writes over 50.1 min, 3.7 MB
+
+Summary: the control writes a few kilobytes under both; v16 writes more than 1 GB per join in 3 of 3 joins; v17 writes under 50 MB, at most one state write per 10 seconds, in 3 of 3.

@@ -1,0 +1,2 @@
+absorbed flood: ends, past 242 (FILL 213), F's entries kept 152, honest left out 75, close kept
+500 random groups: 500 passed MAX; the signer-scoped rule ends in 500, leaves a closed set in 500, and gives the same set walked in reverse in 500

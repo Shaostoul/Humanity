@@ -1,0 +1,4 @@
+(1) Positive control, one tab: v16 objects missing on reload: none; stored outbox: Y to members; v17 objects missing on reload: none; stored outbox: Y to members
+(2) Two tabs (A signs Y; B takes Z, then Y's self-copy; A takes Z): v16 objects missing on reload: Y; stored outbox: Y to members; v17 objects missing on reload: none; stored outbox: Y to members (tab B showed "open in another tab")
+
+Summary: control holds; v16 loses an object or an outbox item with two tabs: yes (red); v17 keeps every object and the writing tab's outbox: yes (green).

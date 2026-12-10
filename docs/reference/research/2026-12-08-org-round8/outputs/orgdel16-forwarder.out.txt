@@ -1,0 +1,8 @@
+control, before any member answered: forwarder = Ana (inviter, OFFLINE)
+day + 0 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day + 7 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day +14 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day +21 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day +28 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day +30 (Nel's resend of its pass for Mae): forwarder = Ana (inviter, OFFLINE)
+day +31 (Nel's resend of its pass for Mae): forwarder = Mo (answered)

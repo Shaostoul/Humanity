@@ -1,0 +1,7 @@
+   1 waiting passes: v16 0.1 ms a step (1 notes packed, 1 a note); v17 0.10 ms (1 notes, the ones it may send); first notes the same: yes
+   6 waiting passes: v16 0.4 ms a step (1 notes packed, 6 a note); v17 0.05 ms (1 notes, the ones it may send); first notes the same: yes
+  62 waiting passes: v16 21.8 ms a step (11 notes packed, 6 a note); v17 0.19 ms (6 notes, the ones it may send); first notes the same: yes
+ 200 waiting passes: v16 205.0 ms a step (34 notes packed, 6 a note); v17 0.17 ms (6 notes, the ones it may send); first notes the same: yes
+1000 waiting passes: v16 4958.0 ms a step (167 notes packed, 6 a note); v17 0.17 ms (6 notes, the ones it may send); first notes the same: yes
+
+Summary: the control packs the same note under both (yes); v16 spends more than a second a step at 1,000 passes: yes (red); v17 stays under 50 ms with the same first notes at every size: yes (green).

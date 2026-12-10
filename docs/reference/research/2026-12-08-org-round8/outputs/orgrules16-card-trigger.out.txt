@@ -1,0 +1,16 @@
+
+handover (Ana completes to Ben, then turns from a copy before it; Ben turns)
+  order TA > TB > c1: follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: NO, SILENT SPLIT; state trigger asks: yes
+  order TA > c1 > TB: follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: yes; state trigger asks: yes
+  order TB > TA > c1: follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: NO, SILENT SPLIT; state trigger asks: yes
+  order TB > c1 > TA: follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no
+  order c1 > TA > TB: follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no
+  order c1 > TB > TA: follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no
+
+dispute ended by a decline (Ana hands to Ben and, from an old copy, to Cara; Ana turns; Cara declines; Ben turns)
+  order TA > TB > d : follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: NO, SILENT SPLIT; state trigger asks: yes
+  order TA > d > TB : follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: yes; state trigger asks: yes
+  order TB > TA > d : follows turn by Ana (its writer is no longer a leader here); v16 trigger asks: NO, SILENT SPLIT; state trigger asks: yes
+  order TB > d > TA : follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no
+  order d > TA > TB : follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no
+  order d > TB > TA : follows turn by Ben; v16 trigger asks: no (nothing to ask); state trigger asks: no

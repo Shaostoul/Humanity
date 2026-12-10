@@ -1,0 +1,3 @@
+control: a bare note with no passes is one note of 123 carried bytes
+newcomer to forwarder ({pass, to}): 20 passes -> 4 notes carrying 6, 6, 6, 2; one pass carried 8506 bytes; largest frame 97474 (limit 122880)
+forwarder to member ({pass, from}): 20 passes -> 4 notes carrying 6, 6, 6, 2; one pass carried 8508 bytes; largest frame 97474 (limit 122880)

@@ -1,0 +1,3 @@
+windows of 5: 0 of 20 split into two notes
+windows of 6: 3 of 19 split into two notes
+windows of 7: 18 of 18 split into two notes

@@ -1,0 +1,16 @@
+
+(1) Positive control: one leader invites 100 at 3,300 members
+  v16: 3400 members; a full volume's untrimmable summary 7.85 MiB -> every turn valid
+  v17: 3400 members (0 acceptances refused: cap, the app telling each newcomer the group was full); summary 7.85 MiB -> every turn valid
+
+(2) Two leaders each invite 100 at 3,300 members, neither seeing the other's
+  v16: 3500 members; a full volume's untrimmable summary 8.05 MiB -> PAST SUMMARY_LIMIT: every turn invalid (S2), the group stops at its ceiling
+  v17: 3400 members (100 acceptances refused: cap, the app telling each newcomer the group was full); summary 7.85 MiB -> every turn valid
+
+(3) A leader whose app is changed invites 2,000 at 3,300 members
+  v16: 5300 members; a full volume's untrimmable summary 11.74 MiB -> PAST SUMMARY_LIMIT: every turn invalid (S2), the group stops at its ceiling
+  v17: 3400 members (1900 acceptances refused: cap, the app telling each newcomer the group was full); summary 7.85 MiB -> every turn valid
+
+(4) Part (2)'s acceptances delivered in 20 shuffled orders: the v17 folds admit the same 100 in 20 of 20
+
+Summary: the control stays under the cap under both (yes); v16 passes SUMMARY_LIMIT in 2 of 2 cases; v17 holds the cap in 3 of 3 checks (two cases and the order check).

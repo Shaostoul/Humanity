@@ -1,0 +1,4 @@
+owner signed  40 entries since P-1 (admitted 40); P recorded 40: appointment (after P-1) past 8041, S4 ok, S4b' counts 40 unrecorded -> admitted; judged against P instead: 0 -> admitted
+owner signed 100 entries since P-1 (admitted 100); P recorded 100: appointment (after P-1) past 8101, S4 ok, S4b' counts 100 unrecorded -> admitted; judged against P instead: 0 -> admitted
+owner signed 128 entries since P-1 (admitted 128); P recorded 128: appointment (after P-1) past 8129, S4 ok, S4b' counts 128 unrecorded -> admitted; judged against P instead: 0 -> admitted
+owner signed 129 entries since P-1 (admitted 129); P recorded 128: appointment (after P-1) past 8130, S4 ok, S4b' counts 129 unrecorded -> REFUSED (the app waits; no keeper, no appointment: the group stops); judged against P instead: 1 -> admitted

@@ -1,0 +1,5 @@
+(1) Positive control: summary_len stated right: v16 members accepts and follows; v17 members accepts and follows; a newcomer assembles it and starts from the turn
+(2) summary_len understated by 1 byte: v16 members accepts and follows; v17 members refuses (summary_len is not its length: malformed); a newcomer cannot assemble: the parts run past summary_len
+(3) summary_len overstated by a part: v16 members accepts and follows; v17 members refuses (summary_len is not its length: malformed); a newcomer cannot assemble: waits for bytes that never come
+
+Summary: the control is accepted and assembled under both (yes); under v16 members follow a turn no newcomer can start from in 2 of 2 cases; under v17 every member refuses it as malformed in 2 of 2.

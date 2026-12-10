@@ -1,0 +1,51 @@
+
+(A) Positive control: R, removed by O's newest act, floods one unheld chain of 70: stored 326 (MAX 260, FILL 213); the writer O's state: R not a member, H1 member, P not a member
+  v16: leaves out R#1(70); past 256; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+  fix: leaves out R(70); past 256; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+  v17: leaves out R(70); past 256; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+
+(B) split: R floods 15 devices x 5 entries (each chain shorter than O's newest 40): stored 331 (MAX 260, FILL 213); the writer O's state: R not a member, H1 member, P not a member
+  v16: leaves out O#0(40), A#0(32), H1#0(32); past 227; honest entries left out 104; Sigma: R organiser, H1 NOT a member, P MEMBER; O's removal of R LEFT OUT -> WRONG
+  fix: leaves out R(75); past 256; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+  v17: leaves out R(75); past 256; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+
+(C) capture: member F floods one chain of 35 whose first entry names O's removal of R: stored 291 (MAX 260, FILL 213); the writer O's state: R not a member, H1 member, P not a member
+  v16: leaves out F#1(75); past 216; honest entries left out 40; Sigma: R organiser, H1 NOT a member, P MEMBER; O's removal of R LEFT OUT -> WRONG
+  fix: leaves out P(1), R(2), F(35); past 253; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+  v17: leaves out P(1), R(2), F(35); past 253; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+
+(D) puppets Q1, Q2 (current members) flood 13 devices x 3 each (39 each, under O's 40): stored 334 (MAX 260, FILL 213); the writer O's state: R not a member, H1 member, P not a member
+  v16: leaves out O#0(40), A#0(32), H1#0(32); past 230; honest entries left out 104; Sigma: R organiser, H1 NOT a member, P MEMBER; O's removal of R LEFT OUT -> WRONG
+  fix: leaves out P(1), R(2), O(40), Q1(39); past 252; honest entries left out 40; Sigma: R organiser, H1 member, P not a member; O's removal of R LEFT OUT -> WRONG
+  v17: leaves out P(1), R(2), Q1(39), Q2(39); past 253; honest entries left out 0; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+
+(F) puppets Q1, Q2 flood 13 devices x 2 each (26 each, under every honest member's 32): the residual v17 states: stored 308 (MAX 260, FILL 213); the writer O's state: R not a member, H1 member, P not a member
+  v16: leaves out O#0(40), A#0(32); past 236; honest entries left out 72; Sigma: R organiser, H1 NOT a member, P MEMBER; O's removal of R LEFT OUT -> WRONG
+  fix: leaves out P(1), R(2), O(40), A(32); past 233; honest entries left out 72; Sigma: R organiser, H1 member, P not a member; O's removal of R LEFT OUT -> WRONG
+  v17: leaves out P(1), R(2), A(32), H1(32); past 241; honest entries left out 64; Sigma: R not a member, H1 member, P not a member; O's removal of R kept -> sound
+  (F is the residual V-i states: under v17 Sigma is sound and no leader's entry is left out, but 64 honest members' newest entries wait for volume v+1, offered to their signers to sign again)
+
+(E) liveness: O made Z an organiser as O's newest act and is away; F floods one chain of 30 naming that entry; Z writes: stored 306 (MAX 260, FILL 213); the writer Z's state: Z organiser
+  v16: leaves out F#1(61); past 245; honest entries left out 31; Sigma: Z member -> WRONG
+  fix: leaves out H1(38), H2(38); past 230; honest entries left out 76; Sigma: Z organiser -> sound
+  v17: leaves out H1(38), H2(38); past 230; honest entries left out 76; Sigma: Z organiser -> sound
+
+(G) organiser R removed H1, then left; O comes back and turns (no flood: honest chains alone pass the cap): stored 261 (MAX 260, FILL 213); the writer O's state: R not a member, H1 not a member
+  v16: leaves out A#0(48); past 213; honest entries left out 48; Sigma: R not a member, H1 not a member -> sound
+  fix: leaves out R(2), A(48); past 211 (under FILL); honest entries left out 48; Sigma: R organiser, H1 MEMBER -> WRONG
+  v17: leaves out A(48); past 213; honest entries left out 48; Sigma: R not a member, H1 not a member -> sound
+
+(H1) the counted flood of v16-trim-order part (a): a close by organiser A counted F's flood of 150: stored 318; v17 leaves out M1(25), M2(25), M3(25); past 243; the close kept; organiser A's entries left out 0
+  v16 on the same group: past 243, honest left out 75; v17 honest left out 75 (a flood a close counted is honest history: no order can separate them, Q8 says so)
+
+(H2) the same with members' chains of 5 and A's of 70: members' unheld entries are too few: stored 288; v17 leaves out M1(5), M2(5), M3(5), M4(5), M5(5), A(97); past 166; the close LEFT OUT; organiser A's entries left out 97 (only after every member's 25 unheld entries: yes)
+
+(I) 500 random groups with the critic's flood shapes mixed at random (stored past MAX in all 500):
+  v16: ends under the cap 500, closed 500, the same set walked in reverse 500, Sigma sound (R removed, H1 a member, P not) 407; past at least FILL (else the device signs nothing yet, V3) 323
+  fix: ends under the cap 500, closed 500, the same set walked in reverse 500, Sigma sound (R removed, H1 a member, P not) 500; past at least FILL (else the device signs nothing yet, V3) 232
+  v17: ends under the cap 500, closed 500, the same set walked in reverse 500, Sigma sound (R removed, H1 a member, P not) 500; past at least FILL (else the device signs nothing yet, V3) 232
+  v17 left out an entry of the owner (a leader) in 0 of 500
+
+(J) v16-trim-order part (c)'s generator, 500 groups, 500 past MAX: v17 ends under the cap in 500, leaves a closed set in 500, the same set walked in reverse in 500
+
+Summary: the control (A) is sound under v16, the critic's fix and v17 (1 of 1); red (v16 on B, C, E and the random mix; the fix on D and G, both on D) in 6 of 6 checks; v17 green in 7 of 7 (B, C, D, E, G, the random mix, and the end, closed and order checks on v16's own generator); (F) and (H) print what v17 still leaves out (V-i).
