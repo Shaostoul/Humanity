@@ -374,7 +374,8 @@ group sees the cap coming.
 **The accept card and Me > Updates from members.** The box would read: "Let this organisation's members, now and
 later, send my app its updates, events and group chat (never private messages). You can turn this off any time."
 Turning the door off for a member, or for the whole organisation, stops all of it. (The operator approved a pass for
-change notes on 2026-11-15; carrying events and chat through it is put to him with this plan.)
+change notes on 2026-11-15, and on 2026-12-10, asked whether it should also carry events and group chat, answered:
+"Agreed. We want to avoid silent failures.")
 
 ### 8c.2 The data: signed entries or light items, and why
 
