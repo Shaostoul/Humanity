@@ -86,3 +86,34 @@ pub(super) fn draw_door(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u
         ui.label(RichText::new(t("orgs.door.budget")).size(theme.font_size_small).color(theme.warning()));
     }
 }
+
+/// "Send my pass again" on a member's row (D4, v16, the restored install; BUG-508): my pass for
+/// that member goes in its own note at once (engine/org_door.rs `send_pass_again`, through
+/// `pass_again_todo`). The website's twin is the Members tab's button in web/pages/orgs-app.js.
+pub(super) fn send_again(ui: &mut egui::Ui, theme: &Theme, page: &mut OrgsPage, org: &str, who_hex: &str) {
+    if page.door().is_none() {
+        return;
+    }
+    if widgets::Button::secondary(t("orgs.door.send_again")).hint("orgs.door.send_again_hint").show(ui, theme) {
+        page.pass_again_todo.push((org.to_string(), who_hex.to_string()));
+    }
+}
+
+/// The members this device cannot reach yet (no pass of theirs held) and the day by which, at the
+/// latest, their renewal reaches it (D4, LV14; BUG-508), named as the directory shows them to me.
+pub(super) fn draw_unreached(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, named: &[Shown], page: &OrgsPage) {
+    let Some(rec) = page.door() else { return };
+    let unreached = rec.unreached_until(&st.org_id);
+    if unreached.is_empty() {
+        return;
+    }
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("orgs.door.unreached_title")).color(theme.text_primary()).strong());
+        widgets::body_hint(ui, theme, t("orgs.door.unreached_intro"));
+        for (who, day) in unreached {
+            let did = hex::decode(&who).map(|k| humanity_protocol::did::did_for_pubkey(&k)).unwrap_or_default();
+            let shown = named.iter().find(|s| matches!(s, Shown::Named { did: d, .. } if *d == did)).map_or_else(|| t("orgs.private_person").to_string(), shown_word);
+            ui.label(RichText::new(tf("orgs.door.unreached_line", &[("who", &shown), ("when", &day_word(day))])).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+    });
+}

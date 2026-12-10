@@ -1352,7 +1352,14 @@ pub enum RelayMessage {
     /// Server -> the sender alone (spec 10l): their `dm_put` to someone else, carrying `ref`, is
     /// stored in the mailbox. `sender` routes it, unsent.
     #[serde(rename = "dm_put_ok")]
-    DmPutOk { #[serde(skip)] sender: String, #[serde(rename = "ref")] put_ref: String },
+    DmPutOk {
+        // `ref` stays on the line after `sender`: features.rs's completeness gate reads every line
+        // that STARTS with a serde rename as a message type.
+        #[serde(skip)] sender: String, #[serde(rename = "ref")] put_ref: String,
+        /// On a door note's answer only: the door bytes the sender's key spent today, every device
+        /// of it together (BUG-504). An ordinary DM's answer carries exactly type and ref.
+        #[serde(default, skip_serializing_if = "Option::is_none")] door_spent: Option<u64>,
+    },
 
     /// Server -> the sender alone (spec 10l): that `dm_put` was not stored. `reason` is one of
     /// handlers/dm_answer.rs `DmPutRefusal`'s words: "rate", "reach", "size" or "other". The
@@ -1415,6 +1422,9 @@ pub enum RelayMessage {
         /// This server's daily door allowance per sender in MiB (`door_day_mib`), stated beside
         /// `today` so the apps keep their reserve against it, not an assumed default (BUG-499).
         #[serde(default)] door_day_mib: i64,
+        /// The door bytes this key spent today, every device of it together (handlers/door.rs
+        /// `spent_today`), so each device reckons its reserve from the one count (BUG-504).
+        #[serde(default)] door_spent: u64,
         /// The fetch's `ref`, when it carried a valid one (spec 10o).
         #[serde(default, rename = "ref", skip_serializing_if = "Option::is_none")]
         fetch_ref: Option<String>,

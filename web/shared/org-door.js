@@ -126,14 +126,19 @@ const split = (k) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(
 // its own under the serial of ALL (D5, *Kinds*: turning ALL back on deletes only that row, BUG-497).
 // `confirmed`: a Map of switches the relay was seen holding to that row's org_until (BUG-496: one
 // missing after that day lapsed at the relay and is written again, never read as turned back on).
+// `fromAll`: members whose switch row was written because ALL was turned off (not by name), deleted
+// when ALL turns back on (BUG-505). `signed`: Map of pairKey(org, entry id) to the time in ms it is
+// kept until, the entries this browser signed itself (X3, BUG-504). `unreached`: Map of pairKey(org,
+// member) to the relay day this browser first saw that member current with no pass of theirs held
+// (BUG-508).
 export function newRecord() {
-  return { given: new Map(), held: new Map(), off: new Set(), confirmed: new Map(), unswitch: new Set(), owed: new Map(), lost: new Set(), marks: new Map(), forward: new Map() };
+  return { given: new Map(), held: new Map(), off: new Set(), confirmed: new Map(), unswitch: new Set(), owed: new Map(), lost: new Set(), marks: new Map(), forward: new Map(), fromAll: new Set(), signed: new Map(), unreached: new Map() };
 }
 export function recordToJson(r) {
   const pairs = (s) => [...s].map((k) => { const [org, who] = split(k); return { org, who }; });
   return {
     v: 1,
-    given: [...r.given].map(([k, g]) => { const [org, who] = split(k); return { org, who, serial: g.serial, until: g.until, pass: g.pass, sent_day: g.sentDay, used: g.used }; }),
+    given: [...r.given].map(([k, g]) => { const [org, who] = split(k); return { org, who, serial: g.serial, until: g.until, pass: g.pass, sent_day: g.sentDay, used: g.used, sends: g.sends || 0 }; }),
     held: [...r.held].map(([k, h]) => { const [org, who] = split(k); return { org, who, serial: h.serial, until: h.until, pass: h.pass }; }),
     off: pairs(r.off),
     confirmed: [...r.confirmed].map(([k, until]) => { const [org, who] = split(k); return { org, who, until }; }),
@@ -142,39 +147,102 @@ export function recordToJson(r) {
     lost: pairs(r.lost),
     marks: [...r.marks].map(([serial, m]) => ({ serial, org: m.org, who: m.who, pending: m.pending, named: m.named })),
     forward: [...r.forward].map(([k, ps]) => { const [org, who] = split(k); return { org, who, passes: ps }; }),
+    from_all: pairs(r.fromAll),
+    signed: [...r.signed].map(([k, keep]) => { const [org, who] = split(k); return { org, who, keep }; }),
+    unreached: [...r.unreached].map(([k, day]) => { const [org, who] = split(k); return { org, who, day }; }),
   };
 }
 export function recordFromJson(v) {
   if (!v || v.v !== 1) return null;
   const r = newRecord();
   const list = (k) => (Array.isArray(v[k]) ? v[k] : []).filter((x) => x && typeof x.org === 'string' && typeof x.who === 'string');
-  for (const g of list('given')) if (typeof g.serial === 'string' && Number.isInteger(g.until) && typeof g.pass === 'string') r.given.set(k2(g.org, g.who), { serial: g.serial, until: g.until, pass: g.pass, sentDay: Number(g.sent_day) || 0, used: !!g.used });
+  for (const g of list('given')) if (typeof g.serial === 'string' && Number.isInteger(g.until) && typeof g.pass === 'string') r.given.set(k2(g.org, g.who), { serial: g.serial, until: g.until, pass: g.pass, sentDay: Number(g.sent_day) || 0, used: !!g.used, sends: Number(g.sends) || 0 });
   for (const h of list('held')) if (typeof h.serial === 'string' && Number.isInteger(h.until) && typeof h.pass === 'string') r.held.set(k2(h.org, h.who), { serial: h.serial, until: h.until, pass: h.pass });
   for (const name of ['off', 'unswitch', 'lost']) for (const p of list(name)) r[name].add(k2(p.org, p.who));
   for (const p of list('confirmed')) r.confirmed.set(k2(p.org, p.who), Number.isInteger(p.until) ? p.until : 0);
   for (const o of list('owed')) if (Number.isInteger(o.days)) r.owed.set(k2(o.org, o.who), o.days);
   for (const m of list('marks')) if (typeof m.serial === 'string') r.marks.set(m.serial, { org: m.org, who: m.who, pending: !!m.pending, named: Array.isArray(m.named) ? m.named.filter((x) => typeof x === 'string') : [] });
   for (const f of list('forward')) if (Array.isArray(f.passes) && f.passes.length) r.forward.set(k2(f.org, f.who), f.passes);
+  for (const p of list('from_all')) r.fromAll.add(k2(p.org, p.who));
+  for (const s of list('signed')) if (Number.isInteger(s.keep)) r.signed.set(k2(s.org, s.who), s.keep);
+  for (const u of list('unreached')) if (Number.isInteger(u.day)) r.unreached.set(k2(u.org, u.who), u.day);
   return r;
 }
 
 export function isOff(r, org, who) { return r.off.has(k2(org, ALL)) || r.off.has(k2(org, who)); }
 
-/**
- * Turn the door off (`off`) or on for `who` (a member's key hex, or ALL for the whole organisation) in
- * `org`. The switch is one row: the member's own, or the organisation's under the serial of ALL (D5,
- * *Kinds*), so turning ALL back on deletes only that row and a member turned off one by one stays off
- * (BUG-497). Returns the frame's parts: [owner of the serial, true for cert_revoke / false for
- * cert_restore]. The desktop's DoorRecord::set_switch.
- */
-export function setSwitch(r, org, who, off) {
+function switchOne(r, org, who, off) {
   const k = k2(org, who);
   r.confirmed.delete(k);
   if (off) { r.unswitch.delete(k); r.off.add(k); } else { r.off.delete(k); r.unswitch.add(k); }
-  return [who, off];
+}
+
+/**
+ * Turn the door off (`off`) or on for `who` (a member's key hex, or ALL for the whole organisation) in
+ * `org`; `members` are the organisation's other members (key hex). A member's switch is one row, the
+ * member's own. The whole organisation's is a row under the serial of ALL (D5, *Kinds*), which no pass
+ * carries, so the relay cannot refuse by it: turning ALL off also writes each member's own switch row,
+ * marked as from ALL (`fromAll`), and turning ALL back on deletes those, unless that member was off by
+ * name (BUG-497 kept a member turned off by name; BUG-505: with ALL alone, every member's pass still
+ * held at the relay for up to 180 days). Returns the frames' parts: [[owner of the serial, true for
+ * cert_revoke / false for cert_restore], ...]. The desktop's DoorRecord::set_switch.
+ */
+export function setSwitch(r, org, who, off, members = []) {
+  const frames = [[who, off]];
+  switchOne(r, org, who, off);
+  if (who !== ALL) { r.fromAll.delete(k2(org, who)); return frames; }
+  for (const m of members) {
+    const k = k2(org, m);
+    if (off && !r.off.has(k)) { switchOne(r, org, m, true); r.fromAll.add(k); frames.push([m, true]); }
+    else if (!off && r.fromAll.delete(k)) { switchOne(r, org, m, false); frames.push([m, false]); }
+  }
+  return frames;
 }
 export function heldFor(r, org, issuer, today) { const h = r.held.get(k2(org, issuer)); return h && h.until >= today ? h : null; }
+/**
+ * Whether the pass `issuer` gave me for `org` ran out by the relay's `today`: its last day is before
+ * today. On its last day it still holds (the relay takes until == today), so a refusal then means it
+ * was withdrawn (BUG-506: `<=` read a withdrawal on the last day as running out).
+ */
+export function ranOut(r, org, issuer, today) { const h = r.held.get(k2(org, issuer)); return !!h && h.until < today; }
+/** This browser signed entry `id` of `org` (X3): kept until `keepUntil` ms; older ones are let go. */
+export function noteSigned(r, org, id, keepUntil, nowMs) {
+  for (const [k, keep] of r.signed) if (keep < nowMs) r.signed.delete(k);
+  r.signed.set(k2(org, id), keepUntil);
+}
+const DAY_MS = 86_400_000;
+/**
+ * Whether this browser streams the join that came through invitation `invite` of `org` (X3: "A join
+ * is streamed by the device that signed the invitation; another device of the inviter streams it only
+ * if that device has signed nothing for a day"): it signed the invitation, or no entry of my key that
+ * another device signed is under a day old in `st` (BUG-504). The desktop's streams_join.
+ */
+export function streamsJoin(r, org, invite, st, me, nowMs) {
+  if (r.signed.has(k2(org, invite))) return true;
+  return !st.log.some((l) => l.act && eq(l.actor, me) && l.at + DAY_MS >= nowMs && !r.signed.has(k2(org, l.entryId)));
+}
+/**
+ * The members of `org` this browser cannot reach yet (no pass of theirs held, D4), each with the relay
+ * day by which, at the latest, a renewal of their pass reaches me (they renew under DAYS / 2
+ * remaining, LV14): [[key hex, day]].
+ */
+export function unreachedUntil(r, org) {
+  return [...r.unreached].filter(([k]) => split(k)[0] === org).map(([k, day]) => [split(k)[1], day + RENEW_UNDER_DAYS]);
+}
 export function owe(r, org, who, days) { const k = k2(org, who); r.owed.set(k, Math.max(r.owed.get(k) || 0, days)); }
+/**
+ * "Send my pass again" (D4, the restored install; BUG-508): what goes to `who` for `org`. With no pass
+ * given, or under RENEW_UNDER_DAYS left, a new one is owed for DAYS (`{ mint: true }`: the caller
+ * mints it); otherwise the pass given goes again, its resend counted (`{ mint: false, pass }`). The
+ * desktop's engine::org_door::send_pass_again makes the same choice.
+ */
+export function passAgain(r, org, who, today) {
+  const g = r.given.get(k2(org, who));
+  if (!g || g.until - today < RENEW_UNDER_DAYS) { owe(r, org, who, DAYS); return { mint: true }; }
+  g.sentDay = today;
+  g.sends = (g.sends || 0) + 1;
+  return { mint: false, pass: g.pass };
+}
 /** Keep a pass `from` gave me, checked with me as grantee on the relay's `today`. False when it does not check. */
 export async function keepHeld(r, org, from, me, pass, today, pqVerify) {
   const p = await verifyPass(from, me, pass, today, pqVerify);
@@ -236,15 +304,18 @@ export function keepingEntries(st, key, stored = []) {
   for (let i = st.log.length - 1; i >= 0; i--) { const l = st.log[i]; if (!l.refused && eq(l.actor, key) && l.act && l.act.act === 'accept') { joined = i; break; } }
   const from = joined >= 0 ? joined + 1 : (eq(st.founder, key) ? 1 : 0);
   const later = st.log.slice(from);
-  const accepts = later.filter((l) => eq(l.actor, key) && l.act && l.act.act === 'accept').map((l) => [l.act.invite, l.refused]);
+  const accepts = st.log.map((l, at) => [l, at]).slice(from).filter(([l]) => eq(l.actor, key) && l.act && l.act.act === 'accept').map(([l, at]) => [l.act.invite, l.refused, at]);
   const keep = new Set();
   for (const l of later) {
     if (l.refused || !l.act) continue;
     if ((l.act.act === 'remove' && eq(l.act.who, key)) || (l.act.act === 'withdraw' && accepts.some(([i]) => i === l.act.invite))) keep.add(l.entryId);
   }
-  for (const [invite, why] of accepts) {
+  for (const [invite, why, at] of accepts) {
+    // A voided acceptance: the losses that voided it are the applied removals and reassignments of
+    // the key AFTER it in fold order (a checkpoint dated after it); one before it was undone by an
+    // acceptance since (finding 14, BUG-503: the whole log named removals already undone).
     if (why === 'voided') {
-      for (const l of st.log) if (!l.refused && against(l.act, key)) keep.add(l.entryId);
+      for (const l of st.log.slice(at + 1)) if (!l.refused && against(l.act, key)) keep.add(l.entryId);
       continue;
     }
     if (why !== 'no_such_invite' && why !== 'inviter_cannot') continue;
@@ -303,17 +374,22 @@ export function gate(r, keys, me, org, st, from, pass, now, blake3) {
 /**
  * The gate for an organisation note that came by the ORDINARY path, with no pass (BUG-492; the
  * desktop's ordinary_gate): a note from a sender I turned off (or of an organisation I turned off for
- * everyone) is dropped, and so is one from a key that lost membership in my copy while I am a member
- * there. Everything else goes on to rung 2's judge.
+ * everyone) is dropped. While I am a member there it is judged as the door judges (D3, "or not a
+ * member, is dropped unread"; BUG-507): taken from a current member, an open invitee or a handover's
+ * recipient; a key that lost membership is dropped and marked; one my copy has seen that is no
+ * member (it left, or its joining was refused) is dropped; a key never seen goes on (its joining may
+ * not have reached me; rung 2's judge parks it). Before I am a member, everything goes on to the judge.
  */
 export function ordinaryGate(r, me, org, st, from, now) {
   if (from === me) return 'take';
   if (isOff(r, org, from)) return ['drop', 'switched_off'];
   if (!st) return 'take';
   const meB = unhex(me); const fromB = unhex(from);
+  if (!isMember(st, meB)) return 'take';
   const back = openInvites(st, now).some((i) => eq(i.who, fromB)) || (openTransfer(st, now) && eq(openTransfer(st, now).who, fromB));
-  if (isMember(st, meB) && !back && isLost(st, fromB)) return 'drop_mark';
-  return 'take';
+  if (isMember(st, fromB) || back) return 'take';
+  if (isLost(st, fromB)) return 'drop_mark';
+  return seen(st, fromB) ? ['drop', 'not_a_member'] : 'take';
 }
 
 /**
@@ -363,11 +439,23 @@ export function reconcile(r, keys, me, orgs, rows, today, blake3, stored = new M
     keySet.delete(me);
     const allS = serialOf(keys, org, ALL, blake3);
     switchState(r, plan, org, ALL, allS, bySerial.get(allS), today);
+    const allOff = r.off.has(k2(org, ALL));
     for (const [who, key] of [...keySet].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
       const s = serialOf(keys, org, who, blake3);
       const lost = isLost(st, key);
       const k = k2(org, who);
       const row = bySerial.get(s);
+      const current = isMember(st, key) && !lost;
+      // ALL off: each current member has a switch row of its own (BUG-505). One with no row yet (it
+      // joined while ALL was off) is turned off here, marked from ALL; a row already there (another
+      // device of mine wrote it) is adopted by switchState as it stands, never marked, so turning ALL
+      // back on here can only leave it off (the safe direction). ALL back on (here or on another
+      // device): the members marked from ALL are turned back on.
+      if (allOff && current && !r.off.has(k) && !row) { switchOne(r, org, who, true); r.fromAll.add(k); }
+      if (!allOff && r.fromAll.delete(k)) switchOne(r, org, who, false);
+      if (!r.off.has(k)) r.fromAll.delete(k);
+      // The members I cannot reach yet (no pass of theirs held), from the first read that saw it (BUG-508).
+      if (current && !heldFor(r, org, who, today)) { if (!r.unreached.has(k)) r.unreached.set(k, today); } else r.unreached.delete(k);
       if (!row || row.org === 'switch') switchState(r, plan, org, who, s, row, today);
       if (row && row.org === 'switch') {
         plan.blocked.add(s);
@@ -409,24 +497,43 @@ export function planFrames(plan) {
   return out;
 }
 
-/** The forwarder for a newcomer's passes (D4): the inviter first, else any member whose pass I hold. */
-export function forwarder(r, org, st, me, today) {
+/**
+ * The forwarder for one of my passes to a member whose pass I do not hold (D4): "The forwarder is the
+ * inviter only until a member who holds my pass has answered me; then that member, rotating on each
+ * resend among those who have, so an inviter who goes offline mid-join stalls nothing past one
+ * resend." A member has answered when I hold their pass and a door note of theirs came through the
+ * pass I gave them (`given.used`). `turn` is how many times this pass went before (BUG-502: the
+ * inviter carried every resend, stalled 30 days when she went offline). Else any member whose pass I
+ * hold. The desktop's forwarder.
+ */
+export function forwarder(r, org, st, me, today, turn = 0) {
   let inviter = null;
   for (let i = st.log.length - 1; i >= 0 && !inviter; i--) {
     const l = st.log[i];
     if (l.act && l.act.act === 'accept' && eq(l.actor, me)) { const inv = st.invites.get(l.act.invite); if (inv) inviter = hex(inv.by); }
   }
+  const members = [...st.members.values()].map((m) => hex(m.key)).filter((k) => k !== hex(me)).sort();
+  const answered = members.filter((k) => k !== inviter && heldFor(r, org, k, today) && !!(r.given.get(k2(org, k)) || {}).used);
+  if (answered.length) return answered[turn % answered.length];
   if (inviter && heldFor(r, org, inviter, today) && isMember(st, unhex(inviter))) return inviter;
-  for (const m of st.members.values()) { const k = hex(m.key); if (!eq(m.key, me) && heldFor(r, org, k, today)) return k; }
-  return null;
+  return members.find((k) => heldFor(r, org, k, today)) || null;
 }
 
 /** Whether my rows are read now: not yet on this connection, asked for, or a day since the last. */
 export function readDue(live, nowMs, every = READ_EVERY_MS) { return !!live.ask || !live.askedAt || nowMs - live.askedAt >= every; }
 /**
+ * The relay's count of the door bytes this key spent on `today`, every device of it together
+ * (`door_spent` in every dm_batch and in a door note's dm_put_ok): the reserve is reckoned from it
+ * (BUG-504: a count kept per browser let two devices each stream a join against one key's budget).
+ */
+export function spentAtRelay(live, today, bytes) {
+  if (Number.isInteger(today) && Number.isFinite(bytes)) live.spent = [today, bytes];
+}
+/**
  * Whether histories and answers wait (D4, *A reserve*): less than the reserve is left of the day's
  * allowance (the relay's own, `live.budget`, stated in every dm_batch as door_day_mib, BUG-499; else
- * `fallback`), or it is spent. The reserve is 64 MiB, or a quarter of an allowance under 256 MiB.
+ * `fallback`), or it is spent, by the relay's count for the key (spentAtRelay). The reserve is 64 MiB,
+ * or a quarter of an allowance under 256 MiB.
  */
 export function inReserve(live, today, fallback = DAY_BUDGET) {
   const budget = live.budget || fallback;

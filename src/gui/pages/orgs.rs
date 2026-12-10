@@ -91,6 +91,8 @@ pub struct OrgsPage {
     pub(crate) door_box: bool,
     /// Switches turned on this page, (org, member hex or "all", off), for engine/org_door.rs to apply.
     pub(crate) door_todo: Vec<(String, String, bool)>,
+    /// "Send my pass again" pressed on this page, (org, member hex), for engine/org_door.rs to send.
+    pub(crate) pass_again_todo: Vec<(String, String)>,
     /// The member a handover is being offered to (the Settings tab), as key hex.
     handover_to: String,
 }
@@ -130,6 +132,7 @@ impl Default for OrgsPage {
             door_live: Default::default(),
             door_box: true,
             door_todo: Vec::new(),
+            pass_again_todo: Vec::new(),
             handover_to: String::new(),
         }
     }
@@ -250,6 +253,20 @@ impl OrgsPage {
         Self { store: Some(store), store_for: me_hex.to_string(), ..Default::default() }
     }
 
+    /// A test's store kept in files at `path` (a scratch folder, never the person's own), so a test
+    /// can count what the store writes (the B4 acceptance test, engine/org_mail_tests.rs).
+    #[cfg(test)]
+    pub(crate) fn store_on_disk(&mut self, me: &str, seed: &[u8], path: std::path::PathBuf) {
+        self.store = Some(OrgStore::load_at(seed, Some(path)));
+        self.store_for = me.to_string();
+    }
+
+    /// How many bytes the store has written (tests).
+    #[cfg(test)]
+    pub(crate) fn store_bytes_written(&self) -> u64 {
+        self.store.as_ref().map_or(0, OrgStore::bytes_written)
+    }
+
     // ── For the delivery (engine/org_mail.rs) ──
 
     pub(crate) fn objects(&self, org_id: &str) -> &[Object] {
@@ -287,7 +304,7 @@ impl OrgsPage {
             s.flush();
         }
     }
-    /// Write what changed when the batch is due (quiet for 250 ms, or 2 s since it began).
+    /// Write what changed when the batch is due (quiet for 2 s, or 10 s since it began).
     pub(crate) fn flush_due(&mut self, now: std::time::Instant) {
         if let Some(s) = self.store.as_mut() {
             s.flush_due(now);
@@ -354,7 +371,7 @@ impl OrgsPage {
         self.store.as_mut().ok_or("no store")?.add(&id, vec![o]);
         // My other devices hold it too (rung 2).
         let me = hex::encode(keypair(seed).public_key());
-        self.queue(org_mail::chunked(&id, &me, std::slice::from_ref(&id)));
+        self.queue(vec![org_mail::delivery(&id, &me, std::slice::from_ref(&id))]);
         self.flush_store(); // the person's own act is written at once
         Ok(id)
     }
@@ -395,6 +412,15 @@ impl OrgsPage {
             };
             let items = org_mail::deliveries(st, &kp.public_key(), &id, &act, invitation.as_deref());
             self.queue(items);
+            // This device signed it (X3): a join through an invitation is streamed by the device
+            // that signed it, remembered until it can no longer be accepted; any other entry for a
+            // day (BUG-504).
+            let now = now_ms();
+            let keep = match &act {
+                Act::Invite { until, .. } => (*until).max(now + 86_400_000),
+                _ => now + 86_400_000,
+            };
+            self.door_edit(|r| r.note_signed(org_id, &id, keep, now));
             self.door_owed(org_id, st, &act);
         }
         self.flush_store(); // the person's own act is written at once
@@ -734,7 +760,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
     let seed = state.private_key_bytes.clone();
     let mut todo: Option<Act> = None;
     match page.tab {
-        Tab::Members => draw_members(ui, theme, &st, &me, &mut todo),
+        Tab::Members => draw_members(ui, theme, &st, &me, page, &mut todo),
         Tab::Invite => draw_invite(ui, theme, &st, &me, page, &mut todo),
         Tab::Roles => draw_roles(ui, theme, &st, &me, page, &mut todo),
         Tab::Log => draw_log(ui, theme, &st, &me),
@@ -759,7 +785,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
     }
 }
 
-fn draw_members(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], todo: &mut Option<Act>) {
+fn draw_members(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page: &mut OrgsPage, todo: &mut Option<Act>) {
     let view = match st.directory_for(me) {
         Ok(v) => v,
         Err(r) => {
@@ -799,8 +825,13 @@ fn draw_members(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], todo
                     }
                 });
             }
+            // D4 (v16, the restored install): my pass for this member again, in its own note at once.
+            if m.key != me {
+                ui.horizontal_wrapped(|ui| door_ui::send_again(ui, theme, page, &st.org_id, &hex::encode(&m.key)));
+            }
         });
     }
+    door_ui::draw_unreached(ui, theme, st, &view.named, page);
     if view.private > 0 {
         ui.label(RichText::new(tn("orgs.private_count", view.private as i64, &[])).color(theme.text_muted()));
     }

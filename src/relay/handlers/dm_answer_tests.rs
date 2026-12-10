@@ -64,7 +64,7 @@ fn put_as(st: &Arc<RelayState>, from: &str, to: &str, content: String, put_ref: 
     let mut heard = Heard { stored, answers: Vec::new(), notices: Vec::new(), reach_refused: 0 };
     while let Ok(msg) = rx.try_recv() {
         match msg {
-            RelayMessage::DmPutOk { sender, put_ref } => {
+            RelayMessage::DmPutOk { sender, put_ref, .. } => {
                 assert_eq!(sender, from, "an answer is routed to the put's own sender");
                 heard.answers.push((put_ref, None));
             }

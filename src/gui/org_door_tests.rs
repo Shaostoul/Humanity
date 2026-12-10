@@ -299,7 +299,7 @@ fn passes_are_renewed_and_sent_again_until_used() {
     let k = (log.org.clone(), bo.hex());
     let mut rec = DoorRecord::default();
     assert_eq!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).mint, vec![(log.org.clone(), bo.hex(), ORG_PASS_DAYS)], "a member with no pass of mine");
-    rec.given.insert(k.clone(), Given { serial: s.clone(), until: DAY + 120, pass: "p".into(), sent_day: DAY - 3, used: false });
+    rec.given.insert(k.clone(), Given { serial: s.clone(), until: DAY + 120, pass: "p".into(), sent_day: DAY - 3, used: false, sends: 0 });
     let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
     assert!(plan.mint.is_empty() && plan.resend.is_empty(), "sent 3 days ago: not yet");
     rec.given.get_mut(&k).unwrap().sent_day = DAY - 7;
@@ -448,7 +448,7 @@ fn a_switch_row_that_ran_out_is_written_again() {
     let orgs = vec![(log.org.clone(), log.state())];
     let s = serial(&me.seed, &log.org, &bo.hex());
     let mut rec = DoorRecord::default();
-    rec.set_switch(&log.org, &bo.hex(), true);
+    rec.set_switch(&log.org, &bo.hex(), true, &[]);
     reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&s, "switch", DAY + 120, None)]), DAY);
     assert_eq!(rec.confirmed.get(&(log.org.clone(), bo.hex())), Some(&(DAY + 120)), "the row's last day is kept");
     // Away past the row's last day: the relay holds none.
@@ -458,12 +458,16 @@ fn a_switch_row_that_ran_out_is_written_again() {
     assert!(!plan.mint.iter().any(|(_, w, _)| w == &bo.hex()), "and no pass is minted for Bo");
 }
 
-/// "ALL" BACK ON DELETES ONLY THE "ALL" ROW (BUG-497; D5, *Kinds*): Bo is switched off by name,
-/// then the whole organisation, then the whole organisation back on: only the "all" row is written
-/// and deleted, Bo stays off and Cy is on. Another device of mine reading the rows agrees: Bo's own
-/// switch row stands after the "all" row is gone.
+/// "ALL" OFF WRITES EACH MEMBER'S ROW; BACK ON DELETES THOSE, NOT ONE OFF BY NAME (BUG-497,
+/// BUG-505; D5, *Kinds*): Bo is switched off by name, then the whole organisation: the "all" row and
+/// Cy's own row (marked as from "all": no pass carries the "all" serial, so the relay refuses by the
+/// member's row) are written. The whole organisation back on deletes the "all" row and Cy's, and Bo
+/// stays off. Another device of mine reading the rows agrees: Bo's own switch row stands after the
+/// "all" row is gone.
 /// Seen red 2026-12-09 with turning "all" on clearing every member's switch (the build's loop):
-/// "assertion failed: Bo stays off".
+/// "assertion failed: Bo stays off". Seen red 2026-12-10 with "all" writing its own row alone (the
+/// build): "assertion `left == right` failed: "all" off writes Cy's row too, from "all" / left:
+/// [("all", true)] / right: [("all", true), (<Cy>, true)]".
 #[test]
 fn turning_all_back_on_keeps_a_switch_turned_off_by_name() {
     let (me, bo, cy) = (Who::new(1), Who::new(2), Who::new(3));
@@ -471,13 +475,24 @@ fn turning_all_back_on_keeps_a_switch_turned_off_by_name() {
     log.join(&me, &bo, MEMBER);
     log.join(&me, &cy, MEMBER);
     let org = log.org.clone();
+    let members = vec![bo.hex(), cy.hex()];
     let mut rec = DoorRecord::default();
-    assert_eq!(rec.set_switch(&org, &bo.hex(), true), (bo.hex(), true));
-    assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, true), (ORG_PASS_ALL.to_string(), true), "the whole organisation is one row");
+    assert_eq!(rec.set_switch(&org, &bo.hex(), true, &members), vec![(bo.hex(), true)]);
+    assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, true, &members), vec![(ORG_PASS_ALL.to_string(), true), (cy.hex(), true)], "\"all\" off writes Cy's row too, from \"all\"");
     assert!(rec.is_off(&org, &cy.hex()));
-    assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, false), (ORG_PASS_ALL.to_string(), false), "and back on deletes only that row");
+    assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, false, &members), vec![(ORG_PASS_ALL.to_string(), false), (cy.hex(), false)], "and back on deletes the \"all\" row and Cy's, never Bo's");
     assert!(rec.is_off(&org, &bo.hex()), "Bo stays off");
     assert!(!rec.is_off(&org, &cy.hex()), "Cy is back on");
+    // A member who joins while "all" is off gets a row from "all" at the next read.
+    rec.set_switch(&org, ORG_PASS_ALL, true, &members);
+    let di = Who::new(4);
+    log.join(&me, &di, MEMBER);
+    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &[(org.clone(), log.state())], &no_order(), &[], DAY);
+    let di_s = serial(&me.seed, &org, &di.hex());
+    assert!(plan.revoke.iter().any(|(s, k, _)| s == &di_s && k == "switch"), "a member joining while \"all\" is off gets its own row");
+    assert!(!plan.mint.iter().any(|(_, w, _)| w == &di.hex()), "and no pass");
+    assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, false, &[bo.hex(), cy.hex(), di.hex()]).len(), 3, "back on: the \"all\" row, Cy's and Di's");
+    assert!(rec.is_off(&org, &bo.hex()) && !rec.is_off(&org, &di.hex()));
     // Another device of mine: it reads Bo's row and the "all" row, then Bo's alone (the "all" row
     // deleted by this device before its day).
     let orgs = vec![(org.clone(), log.state())];
@@ -539,7 +554,7 @@ fn the_ordinary_path_drops_switched_off_and_lost_senders() {
     log.sign(&me, Act::Remove { who: cy.key() });
     let st = log.state();
     let mut rec = DoorRecord::default();
-    rec.set_switch(&log.org, &bo.hex(), true);
+    rec.set_switch(&log.org, &bo.hex(), true, &[]);
     let (org, now) = (log.org.clone(), log.clock + 60_000);
     let og = |rec: &DoorRecord, st: &OrgState, from: &Who| ordinary_gate(rec, &me.hex(), &org, Some(st), &from.hex(), now);
     assert_eq!(og(&rec, &st, &bo), Gate::Drop("switched_off"), "a switched-off sender's note is dropped on the ordinary path");
@@ -549,7 +564,7 @@ fn the_ordinary_path_drops_switched_off_and_lost_senders() {
     log.invite(&me, &cy);
     assert_eq!(og(&rec, &log.state(), &cy), Gate::Take, "a lost key invited back");
     let mut all = DoorRecord::default();
-    all.set_switch(&log.org, ORG_PASS_ALL, true);
+    all.set_switch(&log.org, ORG_PASS_ALL, true, &[]);
     assert_eq!(og(&all, &st, &di), Gate::Drop("switched_off"), "an organisation switched off for everyone");
 }
 
@@ -570,4 +585,165 @@ fn the_reserve_counts_against_the_stated_allowance() {
     assert!(!default.in_reserve(DAY, 256 * MIB), "with none stated, the default stands");
     let at_default = DoorLive { spent: (DAY, 193 * MIB), ..DoorLive::default() };
     assert!(at_default.in_reserve(DAY, 256 * MIB), "at the default, the reserve is 64 MiB");
+}
+
+// ── The v16 delivery critic's review of the built door (2026-12-10, docs/reference/research/
+// 2026-12-08-org-round8/reviews/org-round8-v16-delivery-review.md, findings 1 to 15) ────────────
+
+/// A VOIDED ACCEPTANCE NAMES ONLY THE LOSSES AFTER IT (finding 14, BUG-503; D5): K joins, is
+/// removed, rejoins (Accept1), is removed again, and accepts a third invitation (Accept2) while
+/// another device of the owner, which saw only up to Accept1, removes K dated after Accept2. That
+/// removal voids Accept2 (a checkpoint against K that had not seen it) and is then refused itself
+/// (K no member). So a voided acceptance IS reachable through the fold, and K's keeping entry is
+/// the second removal alone: the first was undone by Accept1.
+/// Seen red 2026-12-10 with the build's Voided branch (every applied removal of K in the whole log):
+/// "assertion `left == right` failed: only the removal in force keeps K out / left: [<Remove1>,
+/// <Remove0>] / right: [<Remove1>]".
+#[test]
+fn a_voided_acceptance_names_only_the_removals_after_it() {
+    let (owner, k) = (Who::new(1), Who::new(2));
+    let mut log = Log::found(&owner);
+    log.join(&owner, &k, MEMBER);
+    let _remove0 = log.sign(&owner, Act::Remove { who: k.key() });
+    log.join(&owner, &k, MEMBER);
+    let seen = log.state().heads;
+    let remove1 = log.sign(&owner, Act::Remove { who: k.key() });
+    let inv2 = log.invite(&owner, &k);
+    let accept2 = log.sign(&k, Act::Accept { invite: inv2 });
+    let at = log.clock + 5_000;
+    let late = log.sign_on(&owner, Act::Remove { who: k.key() }, &seen, at);
+    log.clock += 10_000;
+    let st = log.state();
+    let refused = |id: &str| st.log.iter().find(|l| l.entry_id == id).unwrap().refused;
+    assert_eq!(refused(&accept2), Some(humanity_protocol::org::Refusal::Voided), "set up: the third acceptance is voided");
+    assert_eq!(refused(&late), Some(humanity_protocol::org::Refusal::NotAMember), "set up: the late removal is then refused");
+    assert!(is_lost(&st, &k.key()), "set up: K is lost");
+    assert_eq!(keeping_entries(&st, &k.key(), &[]), vec![remove1], "only the removal in force keeps K out");
+}
+
+/// THE FORWARDER LEAVES THE INVITER ONCE A MEMBER ANSWERED (finding 1, BUG-502; D4): Nel, invited
+/// by Ana, holds Ana's pass: Ana forwards. Once Mo answered (a door note of his came through the
+/// pass Nel gave him, and Nel holds his), Mo forwards, and with Mae answered too, each resend takes
+/// the next of them; never Ana again.
+/// Seen red 2026-12-10 with the build's forwarder (the inviter whenever her pass is held): "assertion
+/// `left == right` failed: then the member who answered / left: Some(<Ana>) / right: Some(<Mo>)".
+#[test]
+fn the_forwarder_leaves_the_inviter_once_a_member_answered() {
+    let (ana, mo, mae, nel) = (Who::new(1), Who::new(2), Who::new(3), Who::new(4));
+    let mut log = Log::found(&ana);
+    log.join(&ana, &mo, MEMBER);
+    log.join(&ana, &mae, MEMBER);
+    log.join(&ana, &nel, MEMBER);
+    let (st, org) = (log.state(), log.org.clone());
+    let held = |until| Held { pass: "p".into(), serial: "s".into(), until };
+    let answered = || Given { serial: "s".into(), until: DAY + 180, pass: "p".into(), sent_day: DAY, used: true, sends: 0 };
+    let mut rec = DoorRecord::default();
+    rec.held.insert((org.clone(), ana.hex()), held(DAY + 30));
+    assert_eq!(forwarder(&rec, &org, &st, &nel.key(), DAY, 0), Some(ana.hex()), "the inviter first");
+    rec.held.insert((org.clone(), mo.hex()), held(DAY + 180));
+    rec.given.insert((org.clone(), mo.hex()), Given { used: false, ..answered() });
+    assert_eq!(forwarder(&rec, &org, &st, &nel.key(), DAY, 1), Some(ana.hex()), "a member whose pass I hold who has not answered is not yet one");
+    rec.given.insert((org.clone(), mo.hex()), answered());
+    assert_eq!(forwarder(&rec, &org, &st, &nel.key(), DAY, 1), Some(mo.hex()), "then the member who answered");
+    rec.held.insert((org.clone(), mae.hex()), held(DAY + 180));
+    rec.given.insert((org.clone(), mae.hex()), answered());
+    let turns: BTreeSet<String> = (0..4).filter_map(|t| forwarder(&rec, &org, &st, &nel.key(), DAY, t)).collect();
+    assert_eq!(turns, [mo.hex(), mae.hex()].into_iter().collect::<BTreeSet<_>>(), "rotating among those who answered, never back to the inviter");
+}
+
+/// A PASS ON ITS LAST DAY HAS NOT RUN OUT (finding 12, BUG-506): the relay takes `until == today`,
+/// so a reach refusal that day means the pass was withdrawn, and the note must not go round the
+/// ordinary way.
+/// Seen red 2026-12-10 with `<=` (the build): "on its last day the relay still takes it".
+#[test]
+fn a_pass_on_its_last_day_has_not_run_out() {
+    let (owner, bo) = (Who::new(1), Who::new(2));
+    let log = Log::found(&owner);
+    let mut rec = DoorRecord::default();
+    rec.held.insert((log.org.clone(), bo.hex()), Held { pass: "p".into(), serial: "s".into(), until: DAY });
+    assert!(!rec.ran_out(&log.org, &bo.hex(), DAY), "on its last day the relay still takes it");
+    assert!(rec.ran_out(&log.org, &bo.hex(), DAY + 1), "the day after, it ran out");
+    assert!(!rec.ran_out(&log.org, &owner.hex(), DAY + 1), "none held: nothing ran out");
+}
+
+/// THE ORDINARY PATH DROPS WHO LEFT, AS THE DOOR DOES (finding 11, BUG-507; D3 "Every path", B8):
+/// while I am a member, an organisation note by the ordinary path from a key that left (seen in my
+/// copy, no member now) is dropped unread; a key never seen goes on (its joining may not have
+/// reached me; the judge parks it), a current member's is taken.
+/// Seen red 2026-12-10 with `ordinary_gate` taking any sender not lost (the build): "assertion
+/// `left == right` failed: a member who left is dropped on the ordinary path too / left: Take /
+/// right: Drop(\"not_a_member\")".
+#[test]
+fn the_ordinary_path_drops_who_left_as_the_door_does() {
+    let (me, bo, cy, di) = (Who::new(1), Who::new(2), Who::new(3), Who::new(4));
+    let mut log = Log::found(&me);
+    log.join(&me, &bo, MEMBER);
+    log.join(&me, &cy, MEMBER);
+    log.sign(&bo, Act::Leave);
+    let st = log.state();
+    let rec = DoorRecord::default();
+    let now = log.clock + 60_000;
+    let og = |from: &Who| ordinary_gate(&rec, &me.hex(), &log.org, Some(&st), &from.hex(), now);
+    assert_eq!(og(&bo), Gate::Drop("not_a_member"), "a member who left is dropped on the ordinary path too");
+    assert_eq!(og(&cy), Gate::Take, "a current member's is taken");
+    assert_eq!(og(&di), Gate::Take, "a key never seen goes on to the judge");
+}
+
+/// THE RESERVE RECKONS FROM THE RELAY'S COUNT FOR THE KEY (finding 5, BUG-504; D4): this device sent
+/// 10 MiB, but the relay states 200 MiB spent by the key today (another device of mine streamed a
+/// join): less than the 64 MiB reserve is left of 256, so histories wait here too.
+/// Seen red 2026-12-10 with the count held per device (the build): "200 MiB spent by the key leaves
+/// less than the reserve".
+#[test]
+fn the_reserve_reckons_from_the_relays_count_for_the_key() {
+    const MIB: u64 = 1024 * 1024;
+    let mut live = DoorLive::default();
+    live.spend(DAY, 10 * MIB);
+    assert!(!live.in_reserve(DAY, 256 * MIB), "set up: 10 MiB of this device's own");
+    live.spent_at_relay(DAY, 200 * MIB);
+    assert!(live.in_reserve(DAY, 256 * MIB), "200 MiB spent by the key leaves less than the reserve");
+    live.spent_at_relay(DAY + 1, 0);
+    assert!(!live.in_reserve(DAY + 1, 256 * MIB), "a new relay day starts at the relay's count");
+}
+
+/// ONLY THE DEVICE THAT SIGNED THE INVITATION STREAMS THE JOIN (finding 5, BUG-504; X3): device A of
+/// Ana signs Nel's invitation; Nel accepts. A streams; device B of Ana does not while A has signed
+/// within a day, and does once a day passes with nothing signed by another device.
+/// Seen red 2026-12-10 with every device streaming (the build): "another device does not while the
+/// inviting one signed within a day".
+#[test]
+fn only_the_device_that_signed_the_invitation_streams_the_join() {
+    let (ana, nel) = (Who::new(1), Who::new(4));
+    let mut log = Log::found(&ana);
+    let inv = log.invite(&ana, &nel);
+    log.sign(&nel, Act::Accept { invite: inv.clone() });
+    let (st, org) = (log.state(), log.org.clone());
+    let now = log.clock + 60_000;
+    let (mut a, b) = (DoorRecord::default(), DoorRecord::default());
+    a.note_signed(&org, &inv, now + 86_400_000, now);
+    assert!(a.streams_join(&org, &inv, &st, &ana.key(), now), "the device that signed it streams");
+    assert!(!b.streams_join(&org, &inv, &st, &ana.key(), now), "another device does not while the inviting one signed within a day");
+    assert!(b.streams_join(&org, &inv, &st, &ana.key(), now + 2 * 86_400_000), "and does once that device signed nothing for a day");
+}
+
+/// THE MEMBERS I CANNOT REACH YET, AND UNTIL WHEN (finding 15, BUG-508; D4 "Send my pass again",
+/// LV14): a device holding no pass of Bo's (a restored install, or a newcomer not yet answered)
+/// lists Bo from the first read, with the day by which Bo's renewal reaches it at the latest (90
+/// days on); a later read keeps that day; once Bo's pass is held, Bo is off the list.
+/// Seen red 2026-12-10 with nothing recorded (the build): "assertion `left == right` failed: Bo is
+/// listed from the first read / left: [] / right: [(<Bo>, 20890)]".
+#[test]
+fn a_member_i_cannot_reach_is_listed_until_their_pass_reaches_me() {
+    let (me, bo) = (Who::new(1), Who::new(2));
+    let mut log = Log::found(&me);
+    log.join(&me, &bo, MEMBER);
+    let orgs = vec![(log.org.clone(), log.state())];
+    let mut rec = DoorRecord::default();
+    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    assert_eq!(rec.unreached_until(&log.org), vec![(bo.hex(), DAY + RENEW_UNDER_DAYS)], "Bo is listed from the first read");
+    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY + 5);
+    assert_eq!(rec.unreached_until(&log.org), vec![(bo.hex(), DAY + RENEW_UNDER_DAYS)], "a later read keeps the first day");
+    rec.held.insert((log.org.clone(), bo.hex()), Held { pass: "p".into(), serial: "s".into(), until: DAY + 180 });
+    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY + 6);
+    assert!(rec.unreached_until(&log.org).is_empty(), "with Bo's pass held, Bo is off the list");
 }

@@ -9294,3 +9294,95 @@ he noticed the "2+ hour task".
 - **Cause**: `turned_lost` looked only at the keys that were members before the merge (twin `turnedLost` the same).
 - **Fix**: lost after and not lost before, over every key the state after the merge knows (`src/gui/org_door.rs:319` `turned_lost`, twin `web/shared/org-door.js:220`); reconcile then writes the removal row.
 - **Held by**: `gui::org_door_tests::a_key_joined_and_removed_in_one_merge_turned_lost` (also asserts the row is written), seen red with `turned_lost` over `before`'s members only: "a key joined and removed in one merge turned lost / left: [] / right: [<Bo>]". Website: "BUG-501: a key joined and removed in one merge turned lost, and its row is written", red: actual [], expected [Bo's key]. With it, D10's void-of-void row: `a_void_of_a_void_keeps_the_loss_and_the_row` (red with the loop taken out: "the loss and the void of its voiding / left: [<R1>] / right: [<C2>, <R1>]"), website "D5: a void of a void keeps the loss and the row" (red the same).
+
+## BUG-502: the inviter forwarded a newcomer's passes on every resend, so a join stalled when she went offline mid-join (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16 (`org-round8-v16-delivery-review.md`), finding 1 (HIGH), with `orgdel16-forwarder`: the inviter stays the forwarder for as long as her pass is held, so a newcomer whose passes were still in her outbox when she went offline waited for her for up to 180 days.
+- **Cause**: `forwarder` picked the inviter whenever this app held her pass; the members who had already answered the newcomer directly were never asked. And the end-to-end test took the inviter offline only after the whole join had settled, so it passed whatever the forwarder did.
+- **Fix**: the forwarder is the inviter only until a member who holds my pass has answered me; then that member, rotating among those who have answered on each resend (design v17, D4; `src/gui/org_door.rs:779` `forwarder`, twin `web/shared/org-door.js:509`; the turn is the given pass's resend count, `src/engine/org_door.rs:353`, `web/pages/orgs-app.js:783`).
+- **Held by**: `gui::org_door_tests::the_forwarder_leaves_the_inviter_once_a_member_answered`, seen red with the build's forwarder: "then the member who answered / left: Some(<Ana>) / right: Some(<Mo>)"; the end-to-end test rewritten so the inviter goes offline right after the first member's answer, the other members' passes still in her outbox, and every member connected with the newcomer within one resend, `engine::org_mail_tests::the_join_end_to_end_with_the_inviter_going_offline`, red with the build's forwarder: "Nel and member 1 hold each other's passes with Ana offline (first to answer 2, stranded [1, 3])". Website: "BUG-502: the forwarder leaves the inviter once a member answered" (red: actual Ana's key) and "BUG-502: the join completes with the inviter offline right after the first answer (module level)", a fake relay over the real org-door rules and a real org-log state, within one resend too (passes recorded, not signed or checked; not the page's pump, sealing or IndexedDB), red: "Nel and Max hold each other's passes with Ana offline".
+
+## BUG-503: a voided acceptance kept every removal of the key in the whole log (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 14.
+- **Cause**: `keeping_entries`' Voided branch listed every applied removal of the key, before the voided entry too, so a member removed, re-invited and voided again kept an old removal that was no longer in force.
+- **Fix**: only the removals after the voided entry (`src/gui/org_door.rs:471`, twin `web/shared/org-door.js:318`).
+- **Held by**: `gui::org_door_tests` (the Voided case, line 599), seen red with the build's branch: "only the removal in force keeps K out / left: [<Remove1>, <Remove0>] / right: [<Remove1>]". Website: "BUG-503: a voided acceptance names only the removals after it", red the same.
+
+## BUG-504: every device of the inviter streamed a join, and each reckoned the reserve from its own count (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 5 (with finding 3's outbox).
+- **Cause**: any device of the inviter that stored the acceptance streamed the history, so two devices sent it twice against one key's door budget, and each device counted only its own bytes, so the reserve (D4) was entered late or never.
+- **Fix**: the relay states the key's door bytes spent today in `dm_batch` and `dm_put_ok` (`door_spent`; `src/relay/handlers/door.rs:130` `spent_today`, `src/relay/handlers/msg_handlers.rs:463` and `:640`, `src/relay/relay.rs:1360`, `:1426`); both apps take it as their count (`src/engine/org_door.rs:74` `spent_at_relay`, `src/engine/put_answer.rs:46`, `src/gui/org_door.rs:845`; `web/shared/org-door.js:529`, `web/pages/orgs-app.js:395`, `:571`). Only the device that signed the invitation streams the join; another device of the inviter only if that one signed nothing in the group for a day (`src/gui/org_door.rs:315` `note_signed`, `:325` `streams_join`, `src/engine/org_mail.rs:392`; twin `web/shared/org-door.js:209`, `:220`, `web/pages/orgs-app.js:530`).
+- **Held by**: `relay::handlers::door_tests::the_keys_door_bytes_spent_today_are_stated`, red with nothing stated: "the first door note's answer states it / left: None / right: Some(100057)"; `gui::org_door_tests::the_reserve_reckons_from_the_relays_count_for_the_key`, red: "200 MiB spent by the key leaves less than the reserve"; `engine::org_mail_tests::the_reserve_is_reckoned_from_the_relays_count_for_the_key`, red: "200 MiB spent by the key today: histories wait"; `gui::org_door_tests::only_the_device_that_signed_the_invitation_streams_the_join`, red: "another device does not while the inviting one signed within a day"; `engine::org_mail_tests::only_the_device_that_signed_the_invitation_streams_the_join`, red: "the other device streams nothing / left: 1 / right: 0". Website: "BUG-504: the reserve reckons from the relay's count; only the inviting device streams the join", red: "x.door.spentAtRelay is not a function".
+
+## BUG-505: turning "all" off wrote one row for "all" and none for each member (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 9.
+- **Cause**: `set_switch` for "all" wrote its own switch row only, so the relay, which checks a member's own row, still let every member's door notes in.
+- **Fix**: "all" off writes each member's switch row, marked as from "all"; "all" back on deletes the rows marked from "all", but not a member switched off by name; a member joining while "all" is off gets its row at the next read (`src/gui/org_door.rs:247` `set_switch`, `:645` in reconcile; twin `web/shared/org-door.js:190`, `:442`, `web/pages/orgs-app.js:913`).
+- **Held by**: `gui::org_door_tests` (line 468), seen red with "all" writing its own row alone: ""all" off writes Cy's row too, from "all" / left: [("all", true)] / right: [("all", true), (<Cy>, true)]". Website: "BUG-505: turning all off writes each member's row, and back on deletes those from all", red: "Expected values to be strictly deep-equal".
+
+## BUG-506: a pass on its last day counted as run out (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 12.
+- **Cause**: the apps compared `until <= today`, while the relay takes a pass while `until == today`, so on the last day the apps renewed and resent early and refused a reach answer that was really a rate one.
+- **Fix**: `until < today` in both apps (`src/gui/org_door.rs:290` `ran_out`, twin `web/shared/org-door.js:207` `ranOut`, used by `web/pages/orgs-app.js:580`).
+- **Held by**: `gui::org_door_tests::a_pass_on_its_last_day_has_not_run_out`, red with `<=`: "on its last day the relay still takes it". Website: "BUG-506: a pass on its last day has not run out", red: "x.door.ranOut is not a function" (the page compared inline).
+
+## BUG-507: the ordinary message path took a note from a member who had left (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 11.
+- **Cause**: `ordinary_gate` took any sender not marked lost; a member who left (not removed) was never marked, so their notes by the ordinary path were still taken, against D3.
+- **Fix**: while I am a member the ordinary gate is the door's gate: a member, the invitee or a transfer's recipient is taken, a lost key dropped and marked, any other key the organisation has seen dropped as `not_a_member` (`src/gui/org_door.rs:570`, twin `web/shared/org-door.js:383`).
+- **Held by**: `gui::org_door_tests` (line 673), red with the build's gate: "a member who left is dropped on the ordinary path too / left: Take / right: Drop(\"not_a_member\")". Website: "BUG-507: the ordinary path drops who left, as the door does", red: actual 'take'.
+
+## BUG-508: a restored device had no way to ask for passes back and did not say whom it could not reach (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 15 (D4's "Send my pass again" paragraph and LV14 were not built).
+- **Cause**: not built.
+- **Fix**: the Members page has "Send my pass again" beside each member (words by key, with a hint): it renews my pass to them if none is held or it has under 90 days left, otherwise resends it, routes it and sends it at once (`src/engine/org_door.rs:441` `send_pass_again`, the button `src/gui/pages/orgs_door.rs:98`; `web/pages/orgs-app.js:760`, `:1201`). And a device that holds no pass from a member lists them, "cannot reach yet, until" the day their pass must have come by (`src/gui/org_door.rs:337` `unreached_until`, `src/gui/pages/orgs_door.rs:104` `draw_unreached`; `web/shared/org-door.js:229`, `web/pages/orgs-app.js:1208`).
+- **Held by**: `gui::org_door_tests::a_member_i_cannot_reach_is_listed_until_their_pass_reaches_me`, red: "Bo is listed from the first read / left: [] / right: [(<Bo>, 20890)]"; `engine::org_mail_tests::send_my_pass_again_reaches_a_member_who_lost_it`, red with the button doing nothing: "a note goes at once". Website: "BUG-508: a member I cannot reach is listed until their pass reaches me", red: "x.door.unreachedUntil is not a function"; "BUG-508: Send my pass again renews under half its days and otherwise sends it again" (`web/shared/org-door.js:239` `passAgain`), red with the choice made inline in the page: "x.door.passAgain is not a function".
+- **Not built**: X1's "own devices first" self-copy lands with the volumes rung.
+
+## BUG-509: the relay's door budget map held whole sender keys and evicted one sender per newcomer (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 10 (after BUG-500's fix).
+- **Cause**: the map was keyed by the sender's key text (3,904 characters), about 400 MB at its 100,000 bound, and once full it scanned all 100,000 entries for every new sender.
+- **Fix**: keyed by the 32-byte BLAKE3 of the sender (`src/relay/handlers/door.rs:78` `BudgetKey`, `:80` `budget_key`); at the bound one pass evicts the smallest tenth (`:145` `evict_smallest_tenth`, `select_nth_unstable`; senders below the tenth's boundary spend all go, and of those at it only enough to make the tenth).
+- **Held by**: `relay::handlers::door_tests::the_budget_map_evicts_the_smallest_spender`, red with one sender evicted per newcomer: "one pass evicts the smallest tenth / left: 100000 / right: 90001".
+
+## BUG-510: the desktop rewrote and fsynced its outbox and door record after every send (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 3 (`orgdel16-outbox-writes`: 4.70 GB written for one 8,200-entry join to 64 members).
+- **Cause**: the pump called `flush_store` after every send; every routed pass rewrote the door record; the outbox held one item per 7-id delivery.
+- **Fix**: the pump writes nothing (`src/engine/org_mail.rs:199`), the store saves with its batch (`flush_due`, 2 s quiet or 10 s after the first change, `src/gui/pages/orgs.rs:308`); `passes_for` edits the door record only when a forward holds the pair (`src/engine/org_door.rs:247`); a join is one stream item per newcomer, its next position in the log (`src/gui/org_mail.rs:222` `join_stream`, `OutItem.from` at `:320`, merged by `src/gui/orgs_store.rs:361`; twin `web/shared/org-mail.js:139`).
+- **Held by**: `engine::org_mail_tests::a_join_waits_as_one_stream_item_and_the_pump_writes_nothing_as_it_goes`, through the real pump counting the store's bytes written, red with the build: "the join waits as one stream item / left: 3 / right: 1". Website: "BUG-511: a join streams by bytes as one outbox item" (below).
+
+## BUG-511: a join's history went in chunks of 7 ids, not notes full by bytes (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 7 (`orgdel16-chunk-fit`, `orgdel16-chunk6`: a 7-id chunk of larger entries split in two notes).
+- **Cause**: `deliveries` cut a history into `CHUNK_IDS` (7) ids per item before packing.
+- **Fix**: `CHUNK_IDS` removed; the stream packs from its position in the log as many entries as fill each note by stored bytes (`src/engine/org_mail.rs:77` `pump`, `src/gui/org_mail.rs:116` `pack_step`; `web/pages/orgs-app.js:657`).
+- **Held by**: `engine::org_mail_tests::a_joins_history_goes_in_notes_full_by_bytes`, red with `CHUNK_IDS` 7: "the history goes in notes full by bytes: 6 notes for 4 notes' worth". Website: "BUG-511: a join streams by bytes as one outbox item", red: "mail.joinStream is not a function".
+
+## BUG-512: a door note refused for a reason other than reach, rate or budget lost the passes it carried (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 4.
+- **Cause**: `on_answer` put forwarded passes back only for reach, rate and door_budget refusals; `other` (and a withdrawn pass's reach) dropped them.
+- **Fix**: one mapping in both apps, `on_refused`: door_budget waits, rate (and reach with my pass run out) goes again, size drops, every other refusal puts the forwarded passes back (`src/gui/org_mail.rs:173`, used at `src/engine/org_mail.rs:227`; twin `web/shared/org-mail.js:112`, `web/pages/orgs-app.js:581`).
+- **Held by**: `engine::org_mail_tests::a_note_refused_for_another_reason_puts_its_passes_back` (sending `other`), red: "refused as other, the forwarded pass waits again". Website: "BUG-512: a note refused for any reason but its size puts its passes back", red: "x.mail.onRefused is not a function".
+
+## BUG-513: packing waiting passes took quadratic time (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 6 (`orgdel16-pack-time`).
+- **Cause**: first-fit packing re-serialised a whole note for every pass it tried.
+- **Fix**: a linear packer: a note's carried size is additive (an empty note plus each piece's escaped size plus its comma), so each pass and object is measured once (`src/gui/org_mail.rs:116` `pack_step`, `:85` `pack_notes`; twin `web/shared/org-mail.js:67`, `:96`); a step packs only the notes the pacer has room for (`src/net/put_pacer.rs:88` `room`).
+- **Held by**: `gui::org_mail_tests::a_thousand_waiting_passes_pack_in_linear_time`, red with the build's packer in a debug build: "1,000 waiting passes packed in 739271 ms" (the linear one: 1,585 to 2,603 ms debug, both calls). Website: "BUG-513: 1,000 waiting passes pack in linear time; a step packs only the notes it can send", red: "1,000 waiting passes packed in 14262 ms".
+
+## BUG-514: two tabs of the website lost each other's objects and outbox items (FIXED 2026-12-10, found 2026-12-10)
+
+- **Found**: the delivery critic's review of v16, finding 2 (HIGH), with `orgdel16-two-tabs`.
+- **Cause**: object records were named by position, so two tabs, each counting what it had stored, overwrote each other's records (an object lost for good); and each tab wrote its own state record, the last writer's outbox winning.
+- **Fix**: each record is named by its object id, so a put is idempotent (`web/shared/org-store.js:85` `recordName`, `:95` `recordsToSave`); and one tab keeps the organisations: the tab holding the Web Locks lock `orgs:<identity>` for its life reads, writes and delivers, another tab says they are open in another tab, with "Use this tab", which takes them once that tab is closed (design v17, X5; `web/shared/org-store.js:130` `holdWriter`, `web/pages/orgs-app.js:85` `ensureWriter`).
+- **Held by**: "BUG-514: two tabs never overwrite each other's objects" (also the writer lock with a fake one-holder `navigator.locks`), red with records named by position: "a reload finds every object" (Y lost).

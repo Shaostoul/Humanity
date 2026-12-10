@@ -1,9 +1,10 @@
 // Where the Organisations page keeps its copy in this browser (rung 0, 2026-12-09;
 // docs/reference/research/2026-12-08-org-round8/design.md, section 6 and D10): IndexedDB, database
 // `humanity_orgs`, object store `parts`, one value per `<did>:<part>` ("body": the small changing state,
-// the outbox, the pinned key cards and the read positions; "o:<org tag>:<n>": ONE RECORD PER OBJECT,
-// the n-th object stored of the organisation whose BLAKE3 tag is <org tag>, sealed and put once, when
-// stored, so nothing ever rewrites the whole copy (BUG-494; X5 and section 6 of
+// the outbox, the pinned key cards and the read positions; "o:<org tag>:<object id>": ONE RECORD PER
+// OBJECT, named by its object id, of the organisation whose BLAKE3 tag is <org tag>, sealed and put
+// once, when stored, so nothing ever rewrites the whole copy and two tabs never overwrite each other's
+// objects (BUG-494, BUG-514; X5 and section 6 of
 // docs/reference/research/2026-12-08-org-round8/design.md, v16); "door": the organisation door's
 // record, apart so its marks and named tags survive even when the body cannot be opened). Each value is
 // {v: 1, iv, ct}: AES-256-GCM under window.getPqOrgsKey (HKDF-SHA-256 of the seed, info
@@ -77,33 +78,66 @@ export function getRange(db, did, prefix, KR = globalThis.IDBKeyRange) {
   });
 }
 
-/** The part name of the `n`-th object stored of the organisation whose tag is `tag` (zero-padded, so
- *  key order is the order stored). */
-export function recordName(tag, n) { return 'o:' + tag + ':' + String(n).padStart(9, '0'); }
+/** The part name of the object whose id is `objectId`, of the organisation whose tag is `tag`. An
+ *  object's record is named by its object id, so a put is idempotent and two tabs never overwrite each
+ *  other's objects (BUG-514: records named by position, "o:<tag>:<n>", let two tabs each write their
+ *  own n-th object under one name, and a reload lost one for good). */
+export function recordName(tag, objectId) { return 'o:' + tag + ':' + objectId; }
+/** The object id a record's part name carries. */
+export function recordId(part) { return part.slice(part.lastIndexOf(':') + 1); }
 
 /** What a save writes (BUG-494, v16 X5): for each organisation of `logs` ({id: [submission]}, which
- *  only grow), a record {org, sub} for each object past `saved` (a Map of id to how many are stored),
- *  and for each organisation stored and no longer kept, its records to delete. `tagOf(id)` names an
- *  organisation's records. Returns {puts: [[part, value]], gone: [part], saved: the new Map}. */
-export function recordsToSave(saved, logs, tagOf) {
+ *  only grow in a tab), a record {org, sub} for each object past those `saved` holds (a Map of
+ *  organisation id to the object ids this tab stored, or found stored, in order), named by its object
+ *  id (`idOf(sub)`; the page passes org-log.js objectIdOf), and for each organisation stored and no
+ *  longer kept, its records to delete. `tagOf(id)` names an organisation's records. Returns {puts:
+ *  [[part, value]], gone: [part], saved: the new Map}. */
+export function recordsToSave(saved, logs, tagOf, idOf = (sub) => sub) {
   const puts = [];
   const gone = [];
   const next = new Map(saved);
   for (const id of Object.keys(logs)) {
     const log = logs[id] || [];
-    const have = Math.min(next.get(id) || 0, log.length);
-    if (have === log.length) continue;
+    const have = next.get(id) || [];
+    if (have.length >= log.length) continue;
     const tag = tagOf(id);
-    for (let i = have; i < log.length; i++) puts.push([recordName(tag, i), { org: id, sub: log[i] }]);
-    next.set(id, log.length);
+    const ids = have.slice();
+    for (let i = have.length; i < log.length; i++) {
+      const oid = idOf(log[i]);
+      puts.push([recordName(tag, oid), { org: id, sub: log[i] }]);
+      ids.push(oid);
+    }
+    next.set(id, ids);
   }
-  for (const [id, n] of saved) {
+  for (const [id, ids] of saved) {
     if (id in logs) continue;
     const tag = tagOf(id);
-    for (let i = 0; i < n; i++) gone.push(recordName(tag, i));
+    for (const oid of ids) gone.push(recordName(tag, oid));
     next.delete(id);
   }
   return { puts, gone, saved: next };
+}
+
+/** The name of the lock whose holder keeps `did`'s organisations in this browser. */
+export function writerLock(did) { return 'orgs:' + did; }
+
+/** Hold the browser's lock `name` (navigator.locks: one holder at a time across every tab of this
+ *  site) for as long as this page lives, so ONE tab keeps the organisations (X5, v17: "The state
+ *  record has one writer"; BUG-514: two tabs each wrote their own copy and lost each other's objects
+ *  and outbox items). `wait` false: only when it is free now; true: as soon as the holder lets it go
+ *  (its tab closed). Resolves true once held, false when another tab holds it and `wait` is false.
+ *  A browser without locks: true. */
+export function holdWriter(nav, name, wait = false) {
+  if (!nav || !nav.locks || typeof nav.locks.request !== 'function') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    nav.locks
+      .request(name, wait ? {} : { ifAvailable: true }, (lock) => {
+        if (!lock) { resolve(false); return null; }
+        resolve(true);
+        return new Promise(() => {}); // held until the page closes
+      })
+      .catch(() => resolve(false));
+  });
 }
 
 /** Seal `value` (JSON) under the AES-256-GCM `key`: {v: 1, iv, ct}, both Uint8Array. */

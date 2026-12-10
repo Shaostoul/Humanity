@@ -14,7 +14,7 @@ use crate::relay::storage::Storage;
 use crate::relay::handlers::broadcast::*;
 use crate::relay::handlers::reach::{self, DM_KNOCKS_PER_DAY};
 use crate::relay::handlers::dm_rate;
-use crate::relay::handlers::dm_answer::{answer_dm_put, answered_ref, DmPutRefusal};
+use crate::relay::handlers::dm_answer::{answer_dm_put_stating, answered_ref, DmPutRefusal};
 
 // ── Sync handlers (raw JSON, not RelayMessage enum) ──
 
@@ -455,9 +455,12 @@ pub async fn handle_dm_put(
     door: super::door::DoorPut,
 ) {
     let answer_as = answered_ref(my_key, &to, put_ref.as_deref());
+    // A door note to someone else: its answer states the key's door bytes spent today (BUG-504).
+    let door_note = door.org_pass.is_some() && to != my_key;
     let outcome = deposit_dm(state, my_key, to, content, friend_cert, ask, file_pass, door).await;
     if let Some(r) = answer_as {
-        answer_dm_put(state, my_key, r, outcome);
+        let spent = (door_note && outcome.is_ok()).then(|| state.reach.door.spent_today(my_key, super::door::today()));
+        answer_dm_put_stating(state, my_key, r, outcome, spent);
     }
 }
 
@@ -634,6 +637,7 @@ pub async fn handle_dm_fetch(
         done,
         today: super::door::today(),
         door_day_mib: super::door::day_mib(state),
+        door_spent: state.reach.door.spent_today(my_key, super::door::today()),
         fetch_ref: fetch_ref.filter(|r| super::dm_answer::valid_put_ref(r)),
     });
 }
@@ -4481,9 +4485,9 @@ mod dm_mailbox_tests {
         assert_eq!(seen, 40, "every envelope handed out exactly once");
         assert!(pages >= 2, "five megabytes of envelopes cannot fit one page");
         // Serialized: the ref rides as `ref`, and is left out when there is none.
-        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, fetch_ref: Some("f2".into()) }).unwrap();
+        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, door_spent: 0, fetch_ref: Some("f2".into()) }).unwrap();
         assert_eq!(page["ref"], "f2");
-        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, fetch_ref: None }).unwrap();
+        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, door_spent: 0, fetch_ref: None }).unwrap();
         assert!(bare.get("ref").is_none(), "no ref field without a ref: {bare}");
         // And read from a dm_fetch as `ref`, leniently.
         let asked: RelayMessage = serde_json::from_value(serde_json::json!({ "type": "dm_fetch", "after_id": 5, "ref": "f3" })).unwrap();

@@ -73,6 +73,8 @@ struct Heard {
     /// The `dm_new` as the recipient's socket reads it.
     dm_new: Option<serde_json::Value>,
     reach_refused: usize,
+    /// The `door_spent` a `dm_put_ok` stated (a door note's), as the sender's socket reads it.
+    door_spent: Option<u64>,
 }
 
 fn put(st: &Arc<RelayState>, from: &str, to: &str, content: String, door: DoorPut) -> Heard {
@@ -82,7 +84,10 @@ fn put(st: &Arc<RelayState>, from: &str, to: &str, content: String, door: DoorPu
     let mut heard = Heard { stored: st.db.mailbox_fetch(to, 0, 10_000).unwrap().len() > before, ..Heard::default() };
     while let Ok(msg) = rx.try_recv() {
         match &msg {
-            RelayMessage::DmPutOk { .. } => heard.answer = Some(None),
+            RelayMessage::DmPutOk { .. } => {
+                heard.answer = Some(None);
+                heard.door_spent = serde_json::to_value(&msg).unwrap()["door_spent"].as_u64();
+            }
             RelayMessage::DmPutRefused { reason, .. } => heard.answer = Some(Some(reason.clone())),
             RelayMessage::DmNew { .. } => heard.dm_new = Some(serde_json::to_value(&msg).unwrap()),
             RelayMessage::ReachRefused { sender, .. } if sender == from => heard.reach_refused += 1,
@@ -270,11 +275,43 @@ fn the_page_states_the_door_budget() {
     assert_eq!(fetch("f2")["door_day_mib"].as_i64(), Some(64), "the admin's 64 MiB, stated in the page");
 }
 
+/// THE KEY'S DOOR BYTES SPENT TODAY ARE STATED (the delivery critic's finding 5, BUG-504): each door
+/// note's `dm_put_ok` states the bytes the sender's key spent through the door today, every device
+/// of it together, and so does every `dm_batch` page the key fetches; an ordinary DM's answer
+/// carries exactly type and ref.
+/// Seen red 2026-12-10 with nothing stated (the build): "assertion `left == right` failed: the
+/// first door note's answer states it / left: None / right: Some(100057)".
+#[test]
+fn the_keys_door_bytes_spent_today_are_stated() {
+    let st = fresh_state("spent_stated");
+    let p = pair(&st);
+    let today = today();
+    let ok = pass(&st, &p, today + 180, today);
+    let note = |door: DoorPut| {
+        st.dm_rate.forget(&p.bo);
+        put(&st, &p.bo, &p.ada, envelope_of(100_000), door)
+    };
+    let len = envelope_of(100_000).len() as u64;
+    assert_eq!(note(through(&ok)).door_spent, Some(len), "the first door note's answer states it");
+    assert_eq!(note(through(&ok)).door_spent, Some(2 * len), "the second's, both notes (every device's count is the key's)");
+    st.db.set_reach_settings(&p.ada, &[("message", "anyone")]).unwrap();
+    assert_eq!(note(DoorPut::default()).door_spent, None, "an ordinary DM's answer states nothing");
+    let mut rx = st.broadcast_tx.subscribe();
+    block(handle_dm_fetch(&st, &p.bo, 0, Some("f1".into())));
+    let page = std::iter::from_fn(|| rx.try_recv().ok()).find(|m| matches!(m, RelayMessage::DmBatch { .. })).expect("a page");
+    assert_eq!(serde_json::to_value(&page).unwrap()["door_spent"].as_u64(), Some(2 * len), "and the sender's page states the same count");
+}
+
 /// THE BUDGET MAP IS NEVER CLEARED (BUG-500; D2, v16): at 100,000 senders, a new sender evicts the
 /// one that spent least today, and a heavy spender's count is kept (it stays refused past its day's
 /// budget). Clearing the map reset every budget on demand for anyone able to sign in 100,000 keys.
 /// Seen red 2026-12-09 with the build's `map.clear()` at the bound: "assertion failed: the heavy
 /// spender's count is kept: refused past its budget".
+/// (2026-12-10, the delivery critic's finding 10, BUG-509) The map keys a sender by the 32-byte
+/// BLAKE3 hash of its key, and at the bound one pass evicts the smallest tenth, so the next tenth of
+/// new senders come in with no scan at all.
+/// Seen red 2026-12-10 with one sender evicted per new sender (the build): "assertion `left ==
+/// right` failed: one pass evicts the smallest tenth / left: 100000 / right: 90001".
 #[test]
 fn the_budget_map_evicts_the_smallest_spender() {
     let budget = DoorBudget::default();
@@ -282,15 +319,22 @@ fn the_budget_map_evicts_the_smallest_spender() {
     let limit = 1_000;
     assert!(budget.spend("heavy", 990, today, limit));
     for i in 0..DOOR_BUDGET_KEYS_MAX - 2 {
-        assert!(budget.spend(&format!("k{i}"), 5, today, limit));
+        assert!(budget.spend(&format!("k{i}"), 5 + (i % 7) as u64, today, limit));
     }
     assert!(budget.spend("least", 1, today, limit));
+    assert_eq!(budget.holds("least"), (DOOR_BUDGET_KEYS_MAX, true), "set up: the map is full");
     // The map is full: one more sender comes in.
     assert!(budget.spend("newcomer", 5, today, limit));
     assert!(!budget.spend("heavy", 20, today, limit), "the heavy spender's count is kept: refused past its budget");
-    let map = budget.spent.lock().unwrap();
-    assert_eq!(map.len(), DOOR_BUDGET_KEYS_MAX, "the map stays at its bound");
-    assert!(!map.contains_key("least") && map.contains_key("newcomer") && map.contains_key("heavy"), "the smallest spender was evicted");
+    assert_eq!(budget.spent_today("heavy", today), 990, "and its count stated as it is");
+    let (len, least) = budget.holds("least");
+    assert_eq!(len, DOOR_BUDGET_KEYS_MAX - DOOR_BUDGET_KEYS_MAX / 10 + 1, "one pass evicts the smallest tenth");
+    assert!(!least && budget.holds("newcomer").1 && budget.holds("heavy").1, "the smallest spender was evicted");
+    // The next new senders come in with no eviction until the map is full again.
+    for i in 0..DOOR_BUDGET_KEYS_MAX / 10 - 1 {
+        assert!(budget.spend(&format!("n{i}"), 5, today, limit));
+    }
+    assert_eq!(budget.holds("heavy"), (DOOR_BUDGET_KEYS_MAX, true), "a tenth of new senders fit before the next pass");
 }
 
 /// THE WIRE (D2, D5): `dm_put` reads `org_pass`, `door` and `carries_pass` as top-level fields;

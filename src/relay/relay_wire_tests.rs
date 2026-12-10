@@ -138,7 +138,7 @@ fn a_dm_puts_flags_make_one_ask() {
 #[test]
 fn a_dm_puts_answer_has_the_exact_shapes_the_clients_read() {
     use crate::relay::handlers::dm_answer::DmPutRefusal;
-    let ok = RelayMessage::DmPutOk { sender: "me".into(), put_ref: "pass-1".into() };
+    let ok = RelayMessage::DmPutOk { sender: "me".into(), put_ref: "pass-1".into(), door_spent: None };
     assert_eq!(
         serde_json::to_value(&ok).unwrap(),
         serde_json::json!({ "type": "dm_put_ok", "ref": "pass-1" }),

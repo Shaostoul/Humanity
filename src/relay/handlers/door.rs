@@ -73,17 +73,27 @@ impl DoorTag {
     }
 }
 
-/// Each sender's door bytes today, in memory: key -> (Unix day, bytes).
+/// A sender as the budget map keys it: the BLAKE3 hash of its key, 32 bytes (a signed-in key is
+/// 3,904 hex characters: 100,000 of them held 390 MB of text, the delivery critic's finding 10).
+type BudgetKey = [u8; 32];
+
+fn budget_key(sender: &str) -> BudgetKey {
+    *blake3::hash(sender.as_bytes()).as_bytes()
+}
+
+/// Each sender's door bytes today, in memory: BLAKE3(key) -> (Unix day, bytes).
 #[derive(Default)]
 pub struct DoorBudget {
-    spent: Mutex<HashMap<String, (i64, u64)>>,
+    spent: Mutex<HashMap<BudgetKey, (i64, u64)>>,
 }
 
 /// At most this many senders' counts are kept; past it, counts of earlier days go first (they are
-/// spent anyway), then the sender with the smallest spend today is evicted to make room (D2 of the
+/// spent anyway), then the smallest tenth of today's spenders are evicted in one pass (D2 of the
 /// round-8 design, v16). The map is never cleared: clearing it reset every sender's day, the largest
 /// spender's too, whenever about 100,000 keys holding a pass from one account sent a note each
-/// (BUG-500). A sender evicted had spent least, so it restarts from zero having lost the least.
+/// (BUG-500). A sender evicted had spent least, so it restarts from zero having lost the least; and
+/// evicting a tenth at once means the next 10,000 new senders come in without another scan (one
+/// sender at a time cost 406 to 477 microseconds a new key under the lock, BUG-509).
 pub const DOOR_BUDGET_KEYS_MAX: usize = 100_000;
 
 impl DoorBudget {
@@ -95,17 +105,15 @@ impl DoorBudget {
 
     /// [`Self::spend`] with the map held to `keys_max` senders (a test uses a small one).
     pub fn spend_within(&self, sender: &str, bytes: u64, today: i64, limit: u64, keys_max: usize) -> bool {
+        let key = budget_key(sender);
         let mut map = self.spent.lock().unwrap_or_else(|p| p.into_inner());
-        if map.len() >= keys_max && !map.contains_key(sender) {
+        if map.len() >= keys_max && !map.contains_key(&key) {
             map.retain(|_, (day, _)| *day == today);
             if map.len() >= keys_max {
-                // Evict the smallest spender (one scan of the map, only when it is full).
-                if let Some(least) = map.iter().min_by_key(|(_, (_, b))| *b).map(|(k, _)| k.clone()) {
-                    map.remove(&least);
-                }
+                evict_smallest_tenth(&mut map);
             }
         }
-        let entry = map.entry(sender.to_string()).or_insert((today, 0));
+        let entry = map.entry(key).or_insert((today, 0));
         if entry.0 != today {
             *entry = (today, 0);
         }
@@ -115,6 +123,44 @@ impl DoorBudget {
         entry.1 += bytes;
         true
     }
+
+    /// The door bytes `sender` spent on `today` (0 for a sender not counted today): the relay states
+    /// it in every `dm_batch` and in the answer to each door note, so every device of a key reckons
+    /// its reserve from the one count (BUG-504).
+    pub fn spent_today(&self, sender: &str, today: i64) -> u64 {
+        let map = self.spent.lock().unwrap_or_else(|p| p.into_inner());
+        map.get(&budget_key(sender)).filter(|(day, _)| *day == today).map_or(0, |(_, b)| *b)
+    }
+
+    /// How many senders are counted, and whether `sender` is one (for the tests).
+    #[cfg(test)]
+    pub fn holds(&self, sender: &str) -> (usize, bool) {
+        let map = self.spent.lock().unwrap_or_else(|p| p.into_inner());
+        (map.len(), map.contains_key(&budget_key(sender)))
+    }
+}
+
+/// Evict the smallest tenth of the spenders in one pass: the spend at the tenth's boundary is found
+/// by selection (linear), and everything at or under it goes, up to a tenth.
+fn evict_smallest_tenth(map: &mut HashMap<BudgetKey, (i64, u64)>) {
+    let tenth = (map.len() / 10).max(1);
+    let mut spends: Vec<u64> = map.values().map(|(_, b)| *b).collect();
+    let (below, bound, _) = spends.select_nth_unstable(tenth - 1);
+    let bound = *bound;
+    // Everything under the boundary spend goes; of those AT it, only enough to make up the tenth (a
+    // spend shared by many senders must not let one smaller go in place of a larger, so the
+    // smaller ones are never left to the map's order).
+    let mut at_bound = tenth - below.iter().filter(|b| **b < bound).count();
+    map.retain(|_, (_, b)| {
+        if *b < bound {
+            false
+        } else if *b == bound && at_bound > 0 {
+            at_bound -= 1;
+            false
+        } else {
+            true
+        }
+    });
 }
 
 /// The relay's day, in Unix days: what passes are minted from (every `dm_batch` states it) and

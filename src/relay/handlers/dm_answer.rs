@@ -87,9 +87,15 @@ pub(crate) fn answered_ref(sender: &str, to: &str, put_ref: Option<&str>) -> Opt
 
 /// Tell `sender` alone how the put named `put_ref` went.
 pub(crate) fn answer_dm_put(state: &RelayState, sender: &str, put_ref: String, outcome: Result<(), DmPutRefusal>) {
+    answer_dm_put_stating(state, sender, put_ref, outcome, None);
+}
+
+/// [`answer_dm_put`], with `door_spent` (a door note's: the door bytes the sender's key spent
+/// today, every device of it together) on a `dm_put_ok` (BUG-504).
+pub(crate) fn answer_dm_put_stating(state: &RelayState, sender: &str, put_ref: String, outcome: Result<(), DmPutRefusal>, door_spent: Option<u64>) {
     let sender = sender.to_string();
     let _ = state.broadcast_tx.send(match outcome {
-        Ok(()) => RelayMessage::DmPutOk { sender, put_ref },
+        Ok(()) => RelayMessage::DmPutOk { sender, put_ref, door_spent },
         Err(why) => RelayMessage::DmPutRefused { sender, put_ref, reason: why.word().to_string() },
     });
 }

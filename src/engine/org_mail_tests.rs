@@ -259,7 +259,7 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
         frames
     };
     let bare = passes_of_members(&org, &kb, 62);
-    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: Vec::new(), passes: bare.clone() });
+    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: Vec::new(), passes: bare.clone(), from: None });
     let mut got = Vec::new();
     for (len, put, text) in &frames {
         assert!(*len <= crate::gui::org_mail::FRAME_MAX, "a frame of {len} bytes stays under the relay's limit");
@@ -270,7 +270,7 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
     assert!(bare.iter().all(|p| got.contains(p)));
     println!("62 passes: {} frames of {:?} bytes", frames.len(), frames.iter().map(|(l, _, _)| *l).collect::<Vec<_>>());
     let passes = passes_of_members(&org, &kb, 10);
-    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: ids.clone(), passes: passes.clone() });
+    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: ids.clone(), passes: passes.clone(), from: None });
     assert!(!frames.is_empty(), "the delivery went");
     let (mut got_passes, mut got_objects) = (Vec::new(), Vec::new());
     for (len, put, text) in &frames {
@@ -297,7 +297,7 @@ fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb);
     let good = a.peer_kyber_keys.insert(kb.clone(), "not a key".into()).unwrap();
-    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes }]);
+    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, from: None }]);
     pump(&mut a, std::time::Instant::now());
     assert_eq!(opened(&sent_a, &kb, &sb).len(), 0, "nothing could go");
     let waiting: usize = (0..a.orgs_page.outbox_len()).filter_map(|i| a.orgs_page.outbox_item(i)).filter(|it| it.to == kb).map(|it| it.passes.len()).sum();
@@ -323,7 +323,7 @@ fn a_dropped_connection_sends_the_unanswered_notes_again() {
     let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb)[..3].to_vec();
-    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes }]);
+    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, from: None }]);
     for _ in 0..4 {
         a.pass_pacer = Default::default();
         pump(&mut a, std::time::Instant::now());
@@ -360,7 +360,7 @@ fn a_refused_door_note_does_not_go_round_by_the_ordinary_way() {
     let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 1);
     let send = |a: &mut GuiState, ids: &[String], passes: Vec<crate::gui::org_door::NotePass>| -> String {
-        a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids: ids.to_vec(), passes }]);
+        a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids: ids.to_vec(), passes, from: None }]);
         a.pass_pacer = Default::default();
         pump(a, std::time::Instant::now());
         let frames = opened(&sent_a, &kb, &sb);
@@ -398,30 +398,33 @@ fn a_switched_off_members_note_by_the_ordinary_path_is_not_taken() {
     deliver(&mut b, &sent_b, &mut a, &ka, &sa);
     deliver(&mut a, &sent_a, &mut b, &kb, &sb);
     assert!(state(&mut a, &org).member(&hex::decode(&kb).unwrap()).is_some(), "set up: B is a member");
-    a.orgs_page.door_edit(|r| r.set_switch(&org, &kb, true));
+    a.orgs_page.door_edit(|r| r.set_switch(&org, &kb, true, &[]));
     let n = a.orgs_page.objects(&org).len();
     b.orgs_page.sign(&sb, &org, Act::Listing { name: "Bea".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
     assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "set up: B's note reached A's app");
     assert_eq!(a.orgs_page.objects(&org).len(), n, "a switched-off member's note by the ordinary path is not taken");
 }
 
-/// One app in the join below: its state, what its socket sent, its seed and key, and whether it is
-/// online (an app offline sends nothing and is handed nothing; the relay keeps its mail).
+/// One app in the join below: its state, what its socket sent, its seed and key, whether it is
+/// online (an app offline sends nothing and is handed nothing; the relay keeps its mail), and how
+/// many puts it may send a round (None: the pacer's burst; a slow connection sends fewer).
 struct Node {
     gs: GuiState,
     sent: Receiver<String>,
     seed: Vec<u8>,
     key: String,
     online: bool,
+    puts: Option<u32>,
 }
 
-/// The relay, as far as the door goes, for `nodes` (D2): each online app pumps; a `dm_put`
-/// carrying `org_pass` is checked as the relay checks it (`verify_org_pass` with the recipient as
-/// issuer and the signed-in sender as grantee, on DAY) and handed to the recipient's door reader
-/// with the mark the relay adds; one without goes the ordinary way only between `friends`, else it
-/// is refused as reach; `cert_list` is answered with no rows. Every put is answered to its sender.
-/// Notes for an app offline wait for it. How many notes were handed over.
-fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(usize, Value)>) -> usize {
+/// The relay, as far as the door goes, for `nodes` (D2), on relay day `day`: each online app pumps
+/// (within its `puts`); a `dm_put` carrying `org_pass` is checked as the relay checks it
+/// (`verify_org_pass` with the recipient as issuer and the signed-in sender as grantee, on `day`)
+/// and handed to the recipient's door reader with the mark the relay adds; one without goes the
+/// ordinary way only between `friends`, else it is refused as reach; `cert_list` is answered with no
+/// rows and `day`. Every put is answered to its sender. Notes for an app offline wait for it. How
+/// many notes were handed over.
+fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(usize, Value)>, day: i64) -> usize {
     use crate::net::put_answers::Answer;
     let mut handed = 0;
     let keys: Vec<String> = nodes.iter().map(|n| n.key.clone()).collect();
@@ -429,19 +432,24 @@ fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(u
         if !nodes[i].online {
             continue;
         }
+        let now = std::time::Instant::now();
         nodes[i].gs.pass_pacer = Default::default();
-        pump(&mut nodes[i].gs, std::time::Instant::now());
+        if let Some(n) = nodes[i].puts {
+            nodes[i].gs.pass_pacer.spend((crate::net::put_pacer::BURST as u32).saturating_sub(n), now);
+        }
+        nodes[i].gs.orgs_page.door_live.today = Some(day);
+        pump(&mut nodes[i].gs, now);
         let frames: Vec<Value> = nodes[i].sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect();
         for f in frames {
             match f["type"].as_str() {
-                Some("cert_list") => crate::engine::org_door::on_rows(&mut nodes[i].gs, &serde_json::json!({ "type": "cert_rows", "today": DAY, "rows": [] })),
+                Some("cert_list") => crate::engine::org_door::on_rows(&mut nodes[i].gs, &serde_json::json!({ "type": "cert_rows", "today": day, "rows": [] })),
                 Some("dm_put") => {
                     let to = f["to"].as_str().unwrap_or_default().to_string();
                     let Some(j) = keys.iter().position(|k| k == &to).filter(|&j| j != i) else { continue };
                     let reference = f["ref"].as_str().unwrap_or_default().to_string();
                     let content = f["content"].as_str().unwrap_or_default().to_string();
                     let item = match f["org_pass"].as_str() {
-                        Some(p) => match humanity_protocol::pq_crypto::verify_org_pass(&to, &keys[i], p, DAY) {
+                        Some(p) => match humanity_protocol::pq_crypto::verify_org_pass(&to, &keys[i], p, day) {
                             Ok(ok) => Some(serde_json::json!({ "door": "org", "pass": ok.serial, "until": ok.until, "content": content })),
                             Err(_) => None,
                         },
@@ -476,65 +484,298 @@ fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(u
     handed
 }
 
-/// Rounds until nothing more is handed over (at most `max`).
-fn settle(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(usize, Value)>, max: usize) {
+
+/// Rounds on relay day `day` until nothing more is handed over (at most `max`).
+fn settle(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(usize, Value)>, max: usize, day: i64) {
     for _ in 0..max {
-        if relay_round(nodes, friends, held) == 0 && nodes.iter().all(|n| !n.online || n.gs.orgs_page.outbox_len() == 0) {
+        if relay_round(nodes, friends, held, day) == 0 && nodes.iter().all(|n| !n.online || n.puts == Some(0) || n.gs.orgs_page.outbox_len() == 0) {
             break;
         }
     }
 }
 
-/// THE JOIN END TO END, THE INVITER GOING OFFLINE AFTER THE FIRST ANSWERS (D10, rung 0's
-/// acceptance; D4): Ana founds and brings in Mo and Mae; then she invites Nel, a friend of hers
-/// only (Mo and Mae let only friends write, so without the door nothing of Nel's reaches them).
-/// Nel accepts; Ana, the forwarder, passes Nel's passes on; Mo and Mae answer Nel directly; then
-/// Ana goes offline. From then on Mo's change reaches Nel, and Nel's reaches Mo and Mae, through the
-/// door alone.
-/// Seen red 2026-12-09 with take_passes forwarding nothing (`member(&grantee)` made false): "Nel
-/// holds Mo's and Mae's passes" failed.
-#[test]
-fn the_join_end_to_end_with_the_inviter_going_offline() {
-    let ids: Vec<(Vec<u8>, String)> = (91..95).map(identity).collect();
-    let mut nodes: Vec<Node> = ids
-        .iter()
+/// The apps of a join test: each signed in, holding the others' key cards, on one server (a pass
+/// names its audience), on relay day DAY.
+fn nodes_for(ids: &[(Vec<u8>, String)]) -> Vec<Node> {
+    ids.iter()
         .map(|(seed, key)| {
             let others: Vec<(&[u8], &str)> = ids.iter().filter(|(_, k)| k != key).map(|(s, k)| (s.as_slice(), k.as_str())).collect();
             let (mut gs, sent) = app(seed, key, &others);
             gs.server_url = "https://door-join.example".into();
             gs.orgs_page.door_live.today = Some(DAY);
-            Node { gs, sent, seed: seed.clone(), key: key.clone(), online: true }
+            Node { gs, sent, seed: seed.clone(), key: key.clone(), online: true, puts: None }
         })
-        .collect();
-    let (ana, mo, mae, nel) = (0, 1, 2, 3);
-    // Ana knows each of them; Mo, Mae and Nel know only Ana.
-    let friends = [(ana, mo), (ana, mae), (ana, nel)];
+        .collect()
+}
+
+/// THE JOIN END TO END, THE INVITER GOING OFFLINE MID-JOIN RIGHT AFTER THE FIRST ANSWER (D10, rung
+/// 0's acceptance; D4; the delivery critic's finding 1, BUG-502): Ana founds and brings in Mo, Mae
+/// and Max; then she invites Nel, a friend of hers only (the others let only friends write, so
+/// without the door nothing of Nel's reaches them). Nel accepts. Ana's connection is slow (one note
+/// a round) while she streams Nel's join and passes Nel's passes on; the first member to get Nel's
+/// pass from her answers Nel directly, and right then Ana goes offline, the other members' passes
+/// from Nel still in her outbox. From then on the join completes through the members who answered:
+/// Nel's passes go again through them (7 days on, rotating), each member answers Nel directly, and
+/// every change reaches every member through the door alone.
+/// Seen red 2026-12-09 with take_passes forwarding nothing: "Nel holds Mo's and Mae's passes" (the
+/// test's earlier version, which took Ana offline only after the whole join settled and so passed
+/// whatever the forwarder did, as the critic found). Seen red 2026-12-10 with the build's forwarder
+/// (the inviter for every resend; members answering directly and the forwarded acceptance already
+/// in): "Nel and member 1 hold each other's passes with Ana offline (first to answer 2, stranded
+/// [1, 3])".
+#[test]
+fn the_join_end_to_end_with_the_inviter_going_offline() {
+    let ids: Vec<(Vec<u8>, String)> = (91..96).map(identity).collect();
+    let mut nodes = nodes_for(&ids);
+    let (ana, mo, mae, max, nel) = (0, 1, 2, 3, 4);
+    // Ana knows each of them; the others know only Ana.
+    let friends = [(ana, mo), (ana, mae), (ana, max), (ana, nel)];
     let mut held = Vec::new();
     let key_of = |n: &[Node], i: usize| hex::decode(&n[i].key).unwrap();
     let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
-    let join = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
+    let invite = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
         let k = key_of(nodes, who);
-        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k.clone(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-        settle(nodes, &friends, held, 20);
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        settle(nodes, &friends, held, 20, DAY);
         let (_, refused) = nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
         assert_eq!(refused, None, "the acceptance applies in its own app");
-        settle(nodes, &friends, held, 20);
     };
-    join(&mut nodes, &mut held, mo);
-    join(&mut nodes, &mut held, mae);
-    assert!(state(&mut nodes[mo].gs, &org).member(&key_of(&nodes, mae)).is_some(), "set up: Mo knows Mae is a member");
-    join(&mut nodes, &mut held, nel);
-    let nel_key = nodes[nel].key.clone();
-    let holds = |nodes: &[Node], at: usize, from: usize| nodes[at].gs.orgs_page.door().is_some_and(|r| r.held_for(&org, &nodes[from].key, DAY).is_some());
-    assert!(holds(&nodes, nel, mo) && holds(&nodes, nel, mae), "Nel holds Mo's and Mae's passes");
-    assert!(holds(&nodes, mo, nel) && holds(&nodes, mae, nel), "and they hold Nel's");
-    // Ana goes offline.
+    for who in [mo, mae, max] {
+        invite(&mut nodes, &mut held, who);
+        settle(&mut nodes, &friends, &mut held, 30, DAY);
+    }
+    assert!(state(&mut nodes[mo].gs, &org).member(&key_of(&nodes, max)).is_some(), "set up: Mo knows Max is a member");
+    let holds = |nodes: &[Node], at: usize, from: usize, day: i64| nodes[at].gs.orgs_page.door().is_some_and(|r| r.held_for(&org, &nodes[from].key, day).is_some());
+    let answered = |nodes: &[Node], m: usize| nodes[nel].gs.orgs_page.door().and_then(|r| r.given.get(&(org.clone(), nodes[m].key.clone()))).is_some_and(|g| g.used);
+    // Nel's join, Ana sending one note a round.
+    invite(&mut nodes, &mut held, nel);
+    nodes[ana].puts = Some(1);
+    let members = [mo, mae, max];
+    let mut first = None;
+    for _ in 0..80 {
+        relay_round(&mut nodes, &friends, &mut held, DAY);
+        if first.is_none() {
+            first = members.iter().copied().find(|&m| holds(&nodes, m, nel, DAY));
+            if first.is_some() {
+                nodes[ana].puts = Some(0); // her connection stalls: nothing more goes out
+            }
+        }
+        if first.is_some_and(|m| answered(&nodes, m)) {
+            break;
+        }
+    }
+    let first = first.expect("set up: a member got Nel's pass from Ana");
+    assert!(answered(&nodes, first), "set up: that member answered Nel directly");
+    let stranded: Vec<usize> = members.iter().copied().filter(|&m| !holds(&nodes, m, nel, DAY)).collect();
+    assert!(!stranded.is_empty(), "set up: Ana goes offline with other members' passes from Nel still in her outbox");
+    // Ana goes offline, right after the first answer.
     nodes[ana].online = false;
+    let mut day = DAY;
+    // The day Ana goes offline, then ONE resend (D4: weekly): D10 (v17) asks every other member
+    // connected with Nel within it.
+    for d in [DAY, DAY + 7] {
+        day = d;
+        for n in nodes.iter_mut() {
+            n.gs.orgs_page.door_live.ask = true;
+        }
+        settle(&mut nodes, &friends, &mut held, 40, day);
+    }
+    for &m in &members {
+        assert!(holds(&nodes, nel, m, day) && holds(&nodes, m, nel, day), "Nel and member {m} hold each other's passes with Ana offline (first to answer {first}, stranded {stranded:?})");
+    }
     nodes[mo].gs.orgs_page.sign(&ids[mo].0, &org, Act::Listing { name: "Mo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
     nodes[nel].gs.orgs_page.sign(&ids[nel].0, &org, Act::Listing { name: "Nel".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    settle(&mut nodes, &friends, &mut held, 20);
+    settle(&mut nodes, &friends, &mut held, 30, day);
     let listed = |nodes: &mut Vec<Node>, at: usize, name: &str| state(&mut nodes[at].gs, &org).members.values().any(|m| m.name.as_deref() == Some(name));
     assert!(listed(&mut nodes, nel, "Mo"), "Mo's change reaches Nel with Ana offline");
-    assert!(listed(&mut nodes, mo, "Nel") && listed(&mut nodes, mae, "Nel"), "Nel's change reaches Mo and Mae with Ana offline");
-    assert!(state(&mut nodes[mae].gs, &org).member(&hex::decode(&nel_key).unwrap()).is_some(), "Mae holds Nel as a member");
+    for &m in &members {
+        assert!(listed(&mut nodes, m, "Nel"), "Nel's change reaches member {m} with Ana offline");
+    }
+}
+
+/// A scratch folder for one test's files (never the person's own), emptied first.
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("hos-orgs-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+/// Ana founds an organisation, signs 18 changes (real entries, each about 7,500 to 8,000 carried
+/// bytes with its 3,904-character key and its signature) and invites Nel; Nel accepts and the
+/// acceptance reaches Ana's app, whose store is kept in files. Returns both apps, Ana's socket, the
+/// organisation and the scratch folder.
+fn join_with_a_history(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, GuiState, String, (Vec<u8>, String), (Vec<u8>, String), std::path::PathBuf) {
+    let ((sa, ka), (sn, kn)) = (identity(n.0), identity(n.1));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sn, &kn)]);
+    let (mut nel, sent_n) = app(&sn, &kn, &[(&sa, &ka)]);
+    let dir = scratch(name);
+    a.orgs_page.store_on_disk(&ka, &sa, dir.join("ana.orgs"));
+    let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
+    for i in 0..18 {
+        a.orgs_page.sign(&sa, &org, Act::Settings { name: None, about: Some(format!("Saturday cans, week {i}: {}", "at the corner of Fifth and Main, by the old bank. ".repeat(9))), directory: None }).unwrap();
+    }
+    let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kn).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    nel.orgs_page.sign(&sn, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    assert!(deliver(&mut nel, &sent_n, &mut a, &ka, &sa) >= 1, "set up: the acceptance reaches Ana");
+    assert!(state(&mut a, &org).member(&hex::decode(&kn).unwrap()).is_some(), "set up: Ana's app applied it");
+    (a, sent_a, nel, org, (sa, ka), (sn, kn), dir)
+}
+
+/// THE OUTBOX HOLDS A JOIN AS ONE STREAM ITEM, AND THE PUMP WRITES NOTHING AS IT GOES (the delivery
+/// critic's finding 3, BUG-510; section 6, B4; X5): once the acceptance applied, Ana's outbox holds
+/// the join as one item for Nel (recipient, organisation, next position), never one item per
+/// delivery; streaming it through the real send path (`pump`, real keys of 3,904 characters)
+/// writes nothing to disk, the state record being saved after a 2-second quiet spell (or on
+/// close), not after every send; and that one batch is the small state record.
+/// Seen red 2026-12-10 with the build (a flush after every send, every delivery its own item):
+/// "assertion `left == right` failed: the join waits as one stream item / left: 3 / right: 1".
+#[test]
+fn a_join_waits_as_one_stream_item_and_the_pump_writes_nothing_as_it_goes() {
+    let (mut a, sent_a, mut nel, org, _, (sn, kn), dir) = join_with_a_history("b4", (121, 122));
+    let to_nel: Vec<OutItem> = (0..a.orgs_page.outbox_len()).filter_map(|i| a.orgs_page.outbox_item(i)).filter(|i| i.to == kn).collect();
+    assert_eq!(to_nel.len(), 1, "the join waits as one stream item");
+    a.orgs_page.flush_store();
+    let before = a.orgs_page.store_bytes_written();
+    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    assert!(notes >= 3, "set up: the history went in several notes ({notes})");
+    assert_eq!(nel.orgs_page.objects(&org).len(), a.orgs_page.objects(&org).len(), "Nel holds the whole history");
+    assert_eq!(a.orgs_page.store_bytes_written() - before, 0, "the pump wrote nothing while the join streamed");
+    a.orgs_page.flush_store();
+    let batch = a.orgs_page.store_bytes_written() - before;
+    assert!(batch < 16 * 1024, "the batch after it is the small state record: {batch} bytes");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// DELIVERIES ARE CHUNKED BY BYTES (the delivery critic's finding 7, BUG-511; D6): a join's history
+/// goes in notes full by bytes, about 6 real entries a note, never chunks of 7 ids that each split
+/// into a full note and a note of one.
+/// Seen red 2026-12-10 with CHUNK_IDS 7 (the build): "the history goes in notes full by bytes: 6
+/// notes for 4 notes' worth".
+#[test]
+fn a_joins_history_goes_in_notes_full_by_bytes() {
+    let (mut a, sent_a, mut nel, org, _, (sn, kn), dir) = join_with_a_history("chunks", (123, 124));
+    let all = a.orgs_page.objects(&org).to_vec();
+    let full = crate::gui::org_mail::pack_notes(&org, &all, &[]).len();
+    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    assert_eq!(nel.orgs_page.objects(&org).len(), all.len(), "Nel holds the whole history");
+    assert!(notes <= full + 1, "the history goes in notes full by bytes: {notes} notes for {full} notes' worth");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A NOTE REFUSED FOR ANY REASON BUT ITS SIZE PUTS ITS PASSES BACK (the delivery critic's finding 4,
+/// BUG-512; D4): Ana forwards a newcomer's pass to Bo; the relay refuses the note as "other" (Bo
+/// muted Ana, say): the pass goes back on the waiting list for Bo's next note. Refused for its size,
+/// it is dropped (the packer keeps every note far below the limit).
+/// Seen red 2026-12-10 with only reach, rate and door_budget putting passes back (the build):
+/// "refused as other, the forwarded pass waits again".
+#[test]
+fn a_note_refused_for_another_reason_puts_its_passes_back() {
+    use crate::net::put_answers::Answer;
+    let ((sa, ka), (sb, kb)) = (identity(131), identity(132));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
+    let fw = crate::gui::org_door::NotePass { from: Some("cd".repeat(976)), to: None, pass: "{\"v\":1}".into() };
+    let send_one = |a: &mut GuiState| {
+        a.orgs_page.door_edit(|r| r.forward.insert((org.clone(), kb.clone()), vec![fw.clone()]));
+        a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ..OutItem::default() }]);
+        a.pass_pacer = Default::default();
+        pump(a, std::time::Instant::now());
+        let _: Vec<String> = sent_a.try_iter().collect();
+        assert!(a.orgs_page.door().is_some_and(|r| !r.forward.contains_key(&(org.clone(), kb.clone()))), "set up: the pass left with the note");
+        a.orgs_page.mail.sent.last().map(|(r, _, _)| r.clone()).expect("set up: the note waits for its answer")
+    };
+    let reference = send_one(&mut a);
+    assert!(on_answer(&mut a, &Answer::Refused(reference, "other".into())));
+    assert!(a.orgs_page.door().and_then(|r| r.forward.get(&(org.clone(), kb.clone()))).is_some_and(|ps| ps.contains(&fw)), "refused as other, the forwarded pass waits again");
+    let reference = send_one(&mut a);
+    assert!(on_answer(&mut a, &Answer::Refused(reference, "size".into())));
+    assert!(a.orgs_page.door().is_some_and(|r| !r.forward.contains_key(&(org.clone(), kb.clone()))), "refused for its size, it is dropped");
+}
+
+/// THE RESERVE IS RECKONED FROM THE RELAY'S COUNT FOR THE KEY (the delivery critic's finding 5,
+/// BUG-504): `door_spent` stated in a `dm_batch` page, and in a door note's `dm_put_ok`, is what
+/// this device reckons its reserve from: with 200 MiB spent by the key today (another device of
+/// mine streamed a join), a history waits here though this device sent nothing.
+/// Seen red 2026-12-10 with neither read (the build): "200 MiB spent by the key today: histories
+/// wait".
+#[test]
+fn the_reserve_is_reckoned_from_the_relays_count_for_the_key() {
+    const MIB: u64 = 1024 * 1024;
+    let ((sa, ka), (sb, kb)) = (identity(141), identity(142));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
+    let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    let (accept, _) = b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    let history = OutItem { org: org.clone(), to: kb.clone(), ids: vec![accept.object_id().unwrap().to_hex()], ..OutItem::default() };
+    crate::engine::org_door::note_today(&mut a, &serde_json::json!({ "type": "dm_batch", "today": DAY, "door_day_mib": 256, "door_spent": 10 * MIB }));
+    assert!(!crate::engine::org_door::waits_for_reserve(&a, &history), "set up: 10 MiB spent, histories go");
+    crate::engine::org_door::note_today(&mut a, &serde_json::json!({ "type": "dm_batch", "today": DAY, "door_day_mib": 256, "door_spent": 200 * MIB }));
+    assert!(crate::engine::org_door::waits_for_reserve(&a, &history), "200 MiB spent by the key today: histories wait");
+    // A door note's answer states it too.
+    crate::engine::put_answer::on_frame(&mut a, &serde_json::json!({ "type": "dm_put_ok", "ref": "orgs-none", "door_spent": 20 * MIB }));
+    assert!(!crate::engine::org_door::waits_for_reserve(&a, &history), "the answer's 20 MiB is the count now");
+}
+
+/// ONLY THE DEVICE THAT SIGNED THE INVITATION STREAMS THE JOIN (the delivery critic's finding 5,
+/// BUG-504; X3): Ana has two devices; the first signs Nel's invitation; Nel's acceptance reaches
+/// both (the relay hands it to every device of the key). Only the first queues Nel's history.
+/// Seen red 2026-12-10 with every device streaming (the build): "assertion `left == right` failed:
+/// the other device streams nothing / left: 1 / right: 0".
+#[test]
+fn only_the_device_that_signed_the_invitation_streams_the_join() {
+    let ((sa, ka), (sn, kn)) = (identity(151), identity(152));
+    let (mut a1, sent_a1) = app(&sa, &ka, &[(&sn, &kn)]);
+    let (mut a2, _sent_a2) = app(&sa, &ka, &[(&sn, &kn)]);
+    let (mut nel, sent_n) = app(&sn, &kn, &[(&sa, &ka)]);
+    let org = a1.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
+    let (inv, _) = a1.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kn).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    a2.orgs_page.add(&org, a1.orgs_page.objects(&org).to_vec()); // Ana's other device holds the copy
+    deliver(&mut a1, &sent_a1, &mut nel, &kn, &sn);
+    nel.orgs_page.sign(&sn, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    // Nel's notes, handed to both of Ana's devices.
+    nel.pass_pacer = Default::default();
+    pump(&mut nel, std::time::Instant::now());
+    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&sa).unwrap();
+    for put in sent_n.try_iter().map(|f| serde_json::from_str::<Value>(&f).unwrap()).filter(|v| v["type"] == "dm_put" && v["to"] == ka.as_str()) {
+        let inner: DmInner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, put["content"].as_str().unwrap()).unwrap()).unwrap();
+        assert!(screens_dm(&mut a1, &inner));
+        assert!(screens_dm(&mut a2, &inner));
+    }
+    let to_nel = |gs: &GuiState| (0..gs.orgs_page.outbox_len()).filter_map(|i| gs.orgs_page.outbox_item(i)).filter(|i| i.to == kn && !i.ids.is_empty() || i.to == kn && i.from.is_some()).count();
+    assert!(state(&mut a2, &org).member(&hex::decode(&kn).unwrap()).is_some(), "set up: the other device applied the acceptance");
+    assert!(to_nel(&a1) >= 1, "the device that signed the invitation streams the join");
+    assert_eq!(to_nel(&a2), 0, "the other device streams nothing");
+}
+
+/// "SEND MY PASS AGAIN" REACHES A MEMBER WHO LOST IT (the delivery critic's finding 15, BUG-508;
+/// D4, LV14): Bo's install was restored and holds no pass of Ana's; Ana presses "Send my pass
+/// again" on Bo's row: her pass goes to Bo in a note of its own at once, and Bo holds it.
+/// Seen red 2026-12-10 with the button doing nothing (not built): "a note goes at once".
+#[test]
+fn send_my_pass_again_reaches_a_member_who_lost_it() {
+    let ((sa, ka), (sb, kb)) = (identity(161), identity(162));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    a.server_url = "https://door-join.example".into();
+    a.orgs_page.door_live.today = Some(DAY);
+    b.orgs_page.door_live.today = Some(DAY);
+    b.server_url = "https://door-join.example".into();
+    let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
+    let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    crate::engine::org_door::on_rows(&mut a, &serde_json::json!({ "type": "cert_rows", "today": DAY, "rows": [] }));
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    let holds = |b: &GuiState| b.orgs_page.door().is_some_and(|r| r.held_for(&org, &ka, DAY).is_some());
+    assert!(holds(&b), "set up: Bo holds Ana's pass");
+    b.orgs_page.door_edit(|r| r.held.clear()); // the restored install
+    assert!(!holds(&b), "set up: lost");
+    crate::engine::org_door::send_pass_again(&mut a, &org, &kb);
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "a note goes at once");
+    assert!(holds(&b), "Bo holds Ana's pass again");
 }

@@ -82,6 +82,13 @@ impl PutPacer {
         self.refill(now);
         self.tokens = (self.tokens - f64::from(puts)).max(0.0);
     }
+
+    /// How many whole puts may go out at `now` (the organisation pump packs only the notes it can
+    /// send, gui/org_mail.rs `pack_step`).
+    pub fn room(&mut self, now: Instant) -> u32 {
+        self.refill(now);
+        (self.tokens + 1e-9).floor() as u32
+    }
 }
 
 #[cfg(test)]

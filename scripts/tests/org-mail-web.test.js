@@ -40,7 +40,7 @@ test('the marker and the note limits are the desktop app\'s', async () => {
   const num = (name) => om.match(new RegExp(`pub const ${name}: usize = ([0-9_ +-]+);`))[1].replace(/_/g, '').split(/\s*-\s*/).map(Number).reduce((a, b) => a - b);
   assert.equal(num('NOTE_BYTES_MAX'), mail.NOTE_BYTES_MAX, 'NOTE_BYTES_MAX');
   assert.equal(num('FRAME_MAX'), mail.FRAME_MAX, 'FRAME_MAX');
-  assert.equal(num('CHUNK_IDS'), mail.CHUNK_IDS, 'CHUNK_IDS');
+  assert.ok(!/pub const CHUNK_IDS/.test(om), 'no count of ids chunks deliveries on the desktop either (BUG-511)');
   assert.equal(num('PARKED_MAX'), mail.PARKED_MAX, 'PARKED_MAX');
   const chat = fs.readFileSync(path.join(REPO, 'web', 'chat', 'crypto.js'), 'utf8');
   assert.equal(chat.match(/const CTL_ORG = '([^']+)';/)[1], mail.CTL_ORG, 'the chat swallows the same marker');
@@ -153,6 +153,7 @@ function orgsMailbox(hw) {
     newRef: () => 'orgs-ref-' + ++refs,
     takeEnvelope: async (content) => { taken.push(content); return true; },
     door: { today: null, budget: null },
+    mods: {},
     saveBody: async () => {},
     saveNow: async () => {},
     render: () => {},
@@ -409,7 +410,7 @@ test('BUG-492: a refused door note does not go round by the ordinary way, and it
     kept: { outbox: [] },
     mail: { sent: new Map(), unreachable: new Set() },
     door: { today: DOOR_DAY, rec: x.door.newRecord() },
-    mods: { door: x.door },
+    mods: { door: x.door, om: x.mail },
     render: () => {}, saveDoor: async () => {}, setTimeout: () => {}, pump: () => {},
   };
   vm.createContext(ctx);
@@ -425,11 +426,91 @@ test('BUG-492: a refused door note does not go round by the ordinary way, and it
   assert.ok(ctx.mail.unreachable.has(o + '|' + to), 'they are listed as not reachable');
   assert.ok(ctx.door.rec.held.has(k), 'the pass is kept');
   assert.deepEqual(ctx.door.rec.forward.get(k).map((q) => q.pass), ['p1', 'p2'], 'the passes it forwarded wait again; mine waits in given');
-  ctx.door.today = DOOR_DAY + 20;
+  ctx.door.today = DOOR_DAY + 21; // the day after its last (BUG-506: on its last day it still holds)
   ctx.mail.sent.set('r2', { it: { org: o, to, ids: ['e1'], passes: [] }, at: 0 });
   answer({ type: 'dm_put_refused', ref: 'r2', reason: 'reach' });
   assert.ok(!ctx.door.rec.held.has(k), 'a pass that ran out by the relay\'s day is forgotten');
   assert.equal(ctx.kept.outbox.length, 1, 'and the note goes again the ordinary way');
   const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
   assert.match(src, /if \(!bound && mail\.bound && kept\) \{ unanswered\(\); saveBody\(\); \}/, 'a connection that ended sends its unanswered notes again');
+});
+
+// ── The v16 delivery critic's review (2026-12-10, docs/reference/research/2026-12-08-org-round8/
+// reviews/org-round8-v16-delivery-review.md): findings 3, 4, 6 and 7 on the page. ──────────────────
+
+// PACKING IS LINEAR IN THE PASSES WAITING; A STEP PACKS ONLY THE NOTES IT CAN SEND (finding 6,
+// BUG-513; D6): 1,000 waiting passes of the real size (4,500-byte passes, keys of 3,904 characters)
+// pack in well under a second, and one step packs its 6 notes and stops, every note within the
+// limit, the passes it took the first ones in order. The desktop's
+// gui::org_mail::tests::a_thousand_waiting_passes_pack_in_linear_time.
+// Seen red 2026-12-10 with the build's packer (first-fit, re-serialising a whole note for every pass
+// it tries): "1,000 waiting passes packed in 14262 ms".
+test('BUG-513: 1,000 waiting passes pack in linear time; a step packs only the notes it can send', async () => {
+  const x = await doorDeps();
+  const ORG = 'a'.repeat(64);
+  const ps = Array.from({ length: 1000 }, (_, i) => ({ pass: '{"v":1,"aud":"united-humanity.us","serial":"' + i.toString(16).padStart(32, '0') + '","until":20980,"sig":"' + 'S'.repeat(4412) + '"}', from: 'k'.repeat(3904) }));
+  const t0 = performance.now();
+  const all = x.mail.packNotes(ORG, [], ps);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 1000, `1,000 waiting passes packed in ${ms.toFixed(0)} ms`);
+  const step = x.mail.packStep(ORG, [], ps, 6);
+  assert.equal(step.notes.length, 6, 'a step packs only the notes it can send');
+  assert.deepEqual(step.notes.flatMap((n) => n.passes), ps.slice(0, step.passes), 'the step took the first passes, in order');
+  for (const n of [...step.notes, ...all]) assert.ok(x.mail.carriedBytes(n.text) <= x.mail.NOTE_BYTES_MAX && n.carries, 'every note within the limit');
+  assert.equal(all.reduce((a, n) => a + x.door.passesOf(n.text).length, 0), 1000, 'every pass goes once');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.doesNotMatch(src, /passesWithin/, 'the page packs each step once');
+});
+
+// A JOIN STREAMS BY BYTES, ABOUT 6 REAL ENTRIES A NOTE (finding 7, BUG-511; findings 3: the outbox
+// holds a join as one stream item per newcomer, BUG-510): the frozen real log goes as one outbox
+// item, and streamed a burst of 6 notes at a time it takes exactly the notes one packing of the
+// whole log takes, never chunks of 7 ids that each split in two.
+// Seen red 2026-12-10 before the stream existed (the build chunked by 7 ids): "mail.joinStream is not
+// a function".
+test('BUG-511: a join streams by bytes as one outbox item', async () => {
+  const { mail, org } = await deps();
+  const b = org.parseBundle(fs.readFileSync(path.join(__dirname, 'fixtures', 'org-log-v1.json'), 'utf8'));
+  const to = 'b2'.repeat(32);
+  assert.deepEqual(mail.joinStream(b.org, to), { org: b.org, to, ids: [], from: 0 }, 'one item for the whole log');
+  let from = 0; let notes = 0;
+  while (from < b.objects.length) { const s = mail.packStep(b.org, b.objects.slice(from), [], 6); from += s.objects; notes += s.notes.length; }
+  const whole = mail.packNotes(b.org, b.objects).length;
+  assert.equal(notes, whole, 'streamed a burst at a time, it takes the notes one packing takes');
+  let sevens = 0;
+  for (let i = 0; i < b.objects.length; i += 7) sevens += mail.packNotes(b.org, b.objects.slice(i, i + 7)).length;
+  assert.ok(notes < sevens, `fewer notes than chunks of 7 ids (${notes} against ${sevens})`);
+  assert.equal(mail.CHUNK_IDS, undefined, 'no count of ids is left');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /mods\.door\.streamsJoin\(door\.rec, orgId, j\.invite, after, m\.pub, now\)\) queue\(\[om\.joinStream\(orgId, org\.hex\(j\.key\)\)\]\)/, 'the page queues a join as its stream, from the device that signed the invitation');
+});
+
+// A NOTE REFUSED FOR ANY REASON BUT ITS SIZE PUTS ITS PASSES BACK (finding 4, BUG-512; D4): the page's
+// answer, taken from orgs-app.js as written. Refused as `other` (the member muted the forwarder, say),
+// the passes it forwarded wait again; refused for its size, it is dropped.
+// Seen red 2026-12-10 with the build (other and size fell through answer, no onRefused):
+// "x.mail.onRefused is not a function".
+test('BUG-512: a note refused for any reason but its size puts its passes back', async () => {
+  const x = await doorDeps();
+  assert.deepEqual(['door_budget', 'rate', 'reach', 'reach', 'size', 'other', 'mute'].map((r, i) => x.mail.onRefused(r, i === 2)),
+    ['budget_out', 'again', 'again', 'passes_back', 'drop', 'passes_back', 'passes_back'], 'what each refusal means');
+  const ctx = {
+    kept: { outbox: [] },
+    mail: { sent: new Map(), unreachable: new Set() },
+    door: { today: DOOR_DAY, rec: x.door.newRecord() },
+    mods: { door: x.door, om: x.mail },
+    render: () => {}, saveDoor: async () => {}, setTimeout: () => {}, pump: () => {},
+  };
+  vm.createContext(ctx);
+  ctx.queue = orgsFunction(ctx, 'function queue(');
+  const answer = orgsFunction(ctx, 'function answer(');
+  const [o, to] = ['o1', 'b2'.repeat(32)];
+  const k = x.door.pairKey(o, to);
+  const forwarded = [{ pass: 'p1', from: 'a1'.repeat(32) }, { pass: 'p2', to: 'c3'.repeat(32) }];
+  ctx.mail.sent.set('r1', { it: { org: o, to, ids: ['e1'], passes: [...forwarded, { pass: 'mine' }] }, at: 0 });
+  answer({ type: 'dm_put_refused', ref: 'r1', reason: 'other' });
+  assert.deepEqual((ctx.door.rec.forward.get(k) || []).map((q) => q.pass), ['p1', 'p2'], 'refused as other, the forwarded passes wait again');
+  ctx.mail.sent.set('r2', { it: { org: o, to, ids: [], passes: [{ pass: 'p3', from: 'a3'.repeat(32) }] }, at: 0 });
+  answer({ type: 'dm_put_refused', ref: 'r2', reason: 'size' });
+  assert.ok(!ctx.door.rec.forward.get(k).some((q) => q.pass === 'p3'), 'refused for its size, it is dropped');
 });

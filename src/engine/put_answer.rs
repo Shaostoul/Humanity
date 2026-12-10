@@ -40,6 +40,11 @@ pub(crate) const REQUEST_NOT_CONFIRMED: &str = "The server did not confirm the r
 /// here, even when its send was already settled), so the pump logs nothing for it.
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     let Some(answer) = Answer::read(frame) else { return false };
+    // A door note's answer states the door bytes this key spent today, every device of it together:
+    // the organisation door's reserve is reckoned from it (BUG-504).
+    if matches!(&answer, Answer::Taken(_)) {
+        crate::engine::org_door::spent_at_relay(gs, frame);
+    }
     // Refused for the relay's rate: every background put (and the outbox) slows to the pace the
     // relay holds this account to (net/put_pacer.rs `slow_down`, 2026-11-30 review, finding 4):
     // one put to others per NEW_ACCOUNT_DELAY_SECS (5) for an account under ten minutes old

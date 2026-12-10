@@ -356,6 +356,11 @@ impl OrgStore {
         }
         for it in items {
             if let Some(have) = self.outbox.iter_mut().find(|h| h.org == it.org && h.to == it.to && h.ids == it.ids) {
+                // A join's stream joins a waiting delivery to the same newcomer from the earlier
+                // position (BUG-510).
+                if let Some(f) = it.from {
+                    have.from = Some(have.from.map_or(f, |h| h.min(f)));
+                }
                 for p in it.passes {
                     if !have.passes.contains(&p) {
                         have.passes.push(p);
@@ -660,7 +665,7 @@ mod tests {
         let note = |s: &mut OrgStore, n: usize| {
             let o = &objs[n];
             s.add(&id, vec![o.clone()]);
-            s.queue(vec![OutItem { org: id.clone(), to: format!("{n:02x}"), ids: vec![o.object_id().unwrap().to_hex()], passes: Vec::new() }]);
+            s.queue(vec![OutItem { org: id.clone(), to: format!("{n:02x}"), ids: vec![o.object_id().unwrap().to_hex()], passes: Vec::new(), from: None }]);
         };
         let (w0, b0) = (s.writes(), s.bytes_written());
         for n in 1..24 {
@@ -720,9 +725,9 @@ mod tests {
         use crate::gui::org_door::NotePass;
         let mut s = OrgStore::load_at(&[3u8; 32], None);
         let p = |x: &str| NotePass { from: Some("aa".into()), to: Some(x.into()), pass: format!("pass-{x}") };
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n1")] }]);
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")] }]);
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")] }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n1")], from: None }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], from: None }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], from: None }]);
         assert_eq!(s.outbox().len(), 1, "one delivery to the forwarder");
         assert_eq!(s.outbox()[0].passes.len(), 2, "the second pass joins the waiting delivery");
     }

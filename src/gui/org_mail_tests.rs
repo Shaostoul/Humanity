@@ -4,6 +4,7 @@
 use super::*;
 use humanity_protocol::org::{build_entry, build_founding, fold, role_book_from_json, Directory, Founding, Listing, ADMIN, MEMBER};
 use humanity_protocol::pq_crypto::DilithiumKeypair;
+use crate::gui::org_door::{passes_of, NotePass};
 
 const T0: u64 = 1_800_000_000_000;
 
@@ -81,7 +82,6 @@ fn a_change_goes_in_whole_notes_and_reads_back() {
 /// stays within the limit: 196881 bytes".
 #[test]
 fn notes_are_packed_by_bytes_with_their_passes() {
-    use crate::gui::org_door::{passes_of, NotePass};
     use humanity_protocol::pq_crypto::{build_org_pass, derive_dilithium_seed, org_pass_serial};
     let (owner, a) = (key(1), key(2));
     let mut log = Log::found(&owner);
@@ -126,10 +126,43 @@ fn notes_are_packed_by_bytes_with_their_passes() {
     let alone = pack_notes(&log.org, &[], &passes);
     assert!(alone.len() >= 2, "twelve passes do not fit one note");
     assert!(alone.iter().all(|n| carried_bytes(&n.text) <= NOTE_BYTES_MAX && n.carries));
-    // At most one note for this delivery: the passes that would need a second wait.
-    let (go, later) = passes_within(&log.org, &[], &passes, 1);
-    assert!(!later.is_empty() && go.len() + later.len() == passes.len(), "the passes past the burst wait");
-    assert_eq!(pack_notes(&log.org, &[], &go).len(), 1, "and what goes fits the burst");
+    // At most one note for this step: the passes that would need a second wait.
+    let step = pack_step(&log.org, &[], &passes, 1);
+    assert!(step.notes.len() == 1 && step.passes < passes.len(), "the passes past the burst wait");
+    assert_eq!(step.notes[0].passes, passes[..step.passes].to_vec(), "and what goes is the first passes, in the one note");
+}
+
+/// PACKING IS LINEAR IN THE PASSES WAITING; A STEP PACKS ONLY THE NOTES IT CAN SEND (the delivery
+/// critic's finding 6, BUG-513; D6): 1,000 waiting passes of the real size (4,500-byte passes, keys
+/// of 3,904 characters) pack in well under a second, and one step packs its 6 notes and stops,
+/// every note within the limit, the passes it took the first ones in order.
+/// Seen red 2026-12-10 with the build's packer (first-fit, re-serialising a whole note for every
+/// pass it tries; a debug build): "1,000 waiting passes packed in 739271 ms".
+#[test]
+fn a_thousand_waiting_passes_pack_in_linear_time() {
+    let org = "a".repeat(64);
+    let one = |i: usize| NotePass {
+        from: Some("k".repeat(3904)),
+        to: None,
+        pass: format!("{{\"v\":1,\"aud\":\"united-humanity.us\",\"serial\":\"{:032x}\",\"until\":20980,\"sig\":\"{}\"}}", i, "S".repeat(4412)),
+    };
+    let passes: Vec<NotePass> = (0..1_000).map(one).collect();
+    let t = std::time::Instant::now();
+    let step = pack_step(&org, &[], &passes, 6);
+    let all = pack_notes(&org, &[], &passes);
+    let ms = t.elapsed().as_millis();
+    // Under a second in a release build. The test run is a debug build (unoptimised serde_json),
+    // where the linear packer took 1,585 to 2,603 ms for both calls and the build's packer 739,271
+    // ms, so a debug run allows 10 s: still 70 times under the quadratic packer.
+    let allowed = if cfg!(debug_assertions) { 10_000 } else { 1_000 };
+    assert!(ms < allowed, "1,000 waiting passes packed in {ms} ms");
+    assert_eq!(step.notes.len(), 6, "a step packs only the notes it can send");
+    let taken: Vec<NotePass> = step.notes.iter().flat_map(|n| n.passes.clone()).collect();
+    assert_eq!(taken, passes[..step.passes].to_vec(), "the step took the first passes, in order");
+    for n in step.notes.iter().map(|n| &n.note).chain(all.iter()) {
+        assert!(carried_bytes(&n.text) <= NOTE_BYTES_MAX && n.carries, "every note within the limit");
+    }
+    assert_eq!(all.iter().map(|n| passes_of(&n.text).len()).sum::<usize>(), 1_000, "every pass goes once");
 }
 
 /// A removed member stops receiving: the removal itself goes to them (so they learn it), nothing

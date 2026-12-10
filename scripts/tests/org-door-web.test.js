@@ -337,7 +337,7 @@ test('the copy is kept in IndexedDB as bytes, larger than localStorage allows, a
   const logs = { [org]: Array.from({ length: 1500 }, (_, i) => ({ n: i, payload_b64: 'x'.repeat(8000) })) };
   const plain = enc.encode(JSON.stringify(logs)).length;
   assert.ok(plain > 10 * 1024 * 1024, 'the copy is larger than localStorage allows');
-  const plan = x.store.recordsToSave(new Map(), logs, () => 'tag');
+  const plan = x.store.recordsToSave(new Map(), logs, () => 'tag', (s) => String(s.n).padStart(6, '0'));
   const puts = [];
   for (const [part, value] of plan.puts) puts.push([part, await x.store.seal(key, value)]);
   await x.store.putParts(db, 'did:hum:me', puts);
@@ -382,7 +382,7 @@ test('a save writes only the objects stored since the last one, and waits for a 
   const logs = { [a]: Array.from({ length: 24 }, (_, i) => obj(i)), [b]: [obj(100)] };
   const tagOf = (id) => id.slice(0, 24);
   const save = async (saved) => {
-    const plan = x.store.recordsToSave(saved, logs, tagOf);
+    const plan = x.store.recordsToSave(saved, logs, tagOf, (s) => String(s.n).padStart(6, '0'));
     const puts = [];
     for (const [part, value] of plan.puts) puts.push([part, await x.store.seal(key, value)]);
     const from = written.length;
@@ -584,10 +584,13 @@ test('BUG-497: turning all back on keeps a switch turned off by name', async () 
   await log.join(me, cy, x.org.MEMBER);
   const org = log.org;
   const rec = x.door.newRecord();
-  assert.deepEqual(x.door.setSwitch(rec, org, bo.hex, true), [bo.hex, true]);
-  assert.deepEqual(x.door.setSwitch(rec, org, x.door.ALL, true), [x.door.ALL, true], 'the whole organisation is one row');
+  // (Since BUG-505, 2026-12-10, "all" off also writes each member's own row, from "all": the frames
+  // are a list; this test holds what BUG-497 fixed, Bo's switch by name standing.)
+  const members = [bo.hex, cy.hex];
+  assert.deepEqual(x.door.setSwitch(rec, org, bo.hex, true, members), [[bo.hex, true]]);
+  assert.deepEqual(x.door.setSwitch(rec, org, x.door.ALL, true, members)[0], [x.door.ALL, true], 'the whole organisation has its own row');
   assert.ok(x.door.isOff(rec, org, cy.hex));
-  assert.deepEqual(x.door.setSwitch(rec, org, x.door.ALL, false), [x.door.ALL, false], 'and back on deletes only that row');
+  assert.ok(!x.door.setSwitch(rec, org, x.door.ALL, false, members).some(([w]) => w === bo.hex), 'and back on deletes nothing of Bo\'s');
   assert.ok(x.door.isOff(rec, org, bo.hex), 'Bo stays off');
   assert.ok(!x.door.isOff(rec, org, cy.hex), 'Cy is back on');
   const b3 = x.noble.blake3;
@@ -675,4 +678,372 @@ test('BUG-499: the reserve counts against the stated allowance', async () => {
   assert.equal(x.door.inReserve({ budget: null, spent: [DAY, 193 * MIB] }, DAY), true, 'at the default, the reserve is 64 MiB');
   const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
   assert.match(src, /door\.budget = msg\.door_day_mib \* 1024 \* 1024;/, 'the page reads the stated allowance from dm_batch');
+});
+
+// ── The v16 delivery critic's review of the built door (2026-12-10, docs/reference/research/
+// 2026-12-08-org-round8/reviews/org-round8-v16-delivery-review.md, findings 1 to 15): the desktop's
+// src/gui/org_door_tests.rs holds the same cases. ──────────────────────────────────────────────────
+
+// A VOIDED ACCEPTANCE NAMES ONLY THE LOSSES AFTER IT (finding 14, BUG-503; D5): K joins, is removed,
+// rejoins (Accept1), is removed again, and accepts a third invitation (Accept2) while another device
+// of the owner, which saw only up to Accept1, removes K dated after Accept2: Accept2 is voided, the
+// late removal refused; K's keeping entry is the second removal alone.
+// Seen red 2026-12-10 with the build's Voided branch (every applied removal of K in the whole log):
+// "only the removal in force keeps K out" (actual [remove1, remove0]).
+test('BUG-503: a voided acceptance names only the removals after it', async () => {
+  const x = await deps();
+  const [owner, k] = [who(x, 1), who(x, 2)];
+  const log = await found(x, owner);
+  await log.join(owner, k, x.org.MEMBER);
+  await log.sign(owner, { act: 'remove', who: k.pub });
+  await log.join(owner, k, x.org.MEMBER);
+  const seen = (await log.state()).heads;
+  const remove1 = await log.sign(owner, { act: 'remove', who: k.pub });
+  const inv2 = await log.invite(owner, k);
+  const accept2 = await log.sign(k, { act: 'accept', invite: inv2 });
+  const late = await signOn(x, log, owner, { act: 'remove', who: k.pub }, seen, log.clock + 5_000);
+  log.clock += 10_000;
+  const st = await log.state();
+  const refused = (id) => st.log.find((l) => l.entryId === id).refused;
+  assert.equal(refused(accept2), 'voided', 'set up: the third acceptance is voided');
+  assert.equal(refused(late), 'not_a_member', 'set up: the late removal is then refused');
+  assert.ok(x.door.isLost(st, k.pub), 'set up: K is lost');
+  assert.deepEqual(x.door.keepingEntries(st, k.pub), [remove1], 'only the removal in force keeps K out');
+});
+
+// THE FORWARDER LEAVES THE INVITER ONCE A MEMBER ANSWERED (finding 1, BUG-502; D4): Nel, invited by
+// Ana, holds Ana's pass: Ana forwards. Once Mo answered (a door note of his came through the pass
+// Nel gave him, and Nel holds his), Mo forwards; with Mae answered too, each resend takes the next.
+// Seen red 2026-12-10 with the build's forwarder (the inviter whenever her pass is held): "then the
+// member who answered" (actual Ana's key).
+test('BUG-502: the forwarder leaves the inviter once a member answered', async () => {
+  const x = await deps();
+  const [ana, mo, mae, nel] = [who(x, 1), who(x, 2), who(x, 3), who(x, 4)];
+  const log = await found(x, ana);
+  await log.join(ana, mo, x.org.MEMBER);
+  await log.join(ana, mae, x.org.MEMBER);
+  await log.join(ana, nel, x.org.MEMBER);
+  const st = await log.state();
+  const org = log.org;
+  const rec = x.door.newRecord();
+  const held = (w, until) => rec.held.set(x.door.pairKey(org, w.hex), { pass: 'p', serial: 's', until });
+  const given = (w, used) => rec.given.set(x.door.pairKey(org, w.hex), { serial: 's', until: DAY + 180, pass: 'p', sentDay: DAY, used, sends: 0 });
+  held(ana, DAY + 30);
+  assert.equal(x.door.forwarder(rec, org, st, nel.pub, DAY, 0), ana.hex, 'the inviter first');
+  held(mo, DAY + 180);
+  given(mo, false);
+  assert.equal(x.door.forwarder(rec, org, st, nel.pub, DAY, 1), ana.hex, 'a member whose pass I hold who has not answered is not yet one');
+  given(mo, true);
+  assert.equal(x.door.forwarder(rec, org, st, nel.pub, DAY, 1), mo.hex, 'then the member who answered');
+  held(mae, DAY + 180);
+  given(mae, true);
+  const turns = new Set([0, 1, 2, 3].map((t) => x.door.forwarder(rec, org, st, nel.pub, DAY, t)));
+  assert.deepEqual([...turns].sort(), [mo.hex, mae.hex].sort(), 'rotating among those who answered, never back to the inviter');
+});
+
+// THE JOIN, THE INVITER GOING OFFLINE RIGHT AFTER THE FIRST ANSWER (finding 1, BUG-502; D10), at
+// module level: the door rules of web/shared/org-door.js (forwarder, heldFor, used, the given
+// record's sends) with a fake relay that delivers a note only through the door (the sender holds the
+// recipient's pass) or between friends (Ana and each of the others). What it covers: who forwards
+// each of Nel's passes and each weekly resend, and that every member and Nel end up holding each
+// other's passes with Ana offline. What it does not: orgs-app.js's pump and its sealing (the
+// BUG-491 test in org-mail-web.test.js drives those), and the passes' signatures (held passes are
+// recorded, not verified; the desktop's end-to-end test, engine/org_mail_tests.rs, signs and checks
+// every one).
+// Seen red 2026-12-10 with the build's forwarder (the inviter for every resend): "Nel and Max hold
+// each other's passes with Ana offline".
+test('BUG-502: the join completes with the inviter offline right after the first answer (module level)', async () => {
+  const x = await deps();
+  const people = [who(x, 1), who(x, 2), who(x, 3), who(x, 4), who(x, 5)];
+  const [ana, mo, mae, max, nel] = people;
+  const log = await found(x, ana);
+  for (const w of [mo, mae, max, nel]) await log.join(ana, w, x.org.MEMBER);
+  const st = await log.state();
+  const org = log.org;
+  const k = x.door.pairKey;
+  const node = new Map(people.map((p) => [p.hex, { p, rec: x.door.newRecord(), online: true, out: [] }]));
+  const friends = (a, b) => a === ana.hex || b === ana.hex;
+  // Everyone but Nel holds each other's passes already; Nel holds Ana's (the invitation's) and Ana Nel's.
+  for (const a of people) for (const b of people) {
+    if (a === b || ((a === nel || b === nel) && a !== ana && b !== ana)) continue;
+    node.get(a.hex).rec.held.set(k(org, b.hex), { pass: 'p', serial: 's', until: DAY + 180 });
+    node.get(b.hex).rec.given.set(k(org, a.hex), { serial: 's', until: DAY + 180, pass: 'p', sentDay: DAY, used: true, sends: 0 });
+  }
+  // A send of one of my passes: direct when I hold theirs, else through the forwarder (D4), the
+  // count of earlier sends choosing the turn.
+  const sendPass = (fromHex, toHex, day) => {
+    const n = node.get(fromHex);
+    const g = n.rec.given.get(k(org, toHex)) || { serial: 's', until: day + 180, pass: 'p', sentDay: day, used: false, sends: -1 };
+    g.sends += 1;
+    g.sentDay = day;
+    n.rec.given.set(k(org, toHex), g);
+    if (x.door.heldFor(n.rec, org, toHex, day)) n.out.push({ to: toHex, passes: [{ from: null, to: null }] });
+    else {
+      const f = x.door.forwarder(n.rec, org, st, n.p.pub, day, g.sends);
+      if (f) n.out.push({ to: f, passes: [{ from: null, to: toHex }] });
+    }
+  };
+  // The relay: a note goes when its sender is online and the door (or a friendship) lets it in; it
+  // waits for a recipient offline. A kept pass from a member I gave none is answered directly (D4).
+  const inbox = [];
+  const round = (day, anaLimit = Infinity) => {
+    for (const n of node.values()) {
+      if (!n.online) continue;
+      const go = n.out.splice(0, n.p === ana ? Math.min(anaLimit, n.out.length) : n.out.length);
+      for (const note of go) {
+        const door = !!x.door.heldFor(n.rec, org, note.to, day);
+        if (door || friends(n.p.hex, note.to)) inbox.push({ from: n.p.hex, to: note.to, door, passes: note.passes });
+      }
+    }
+    for (let i = 0; i < inbox.length;) {
+      const m = inbox[i];
+      const r = node.get(m.to);
+      if (!r.online) { i++; continue; }
+      inbox.splice(i, 1);
+      if (m.door) x.door.used(r.rec, org, m.from, 's', DAY + 180);
+      for (const p of m.passes) {
+        const issuer = p.from || m.from;
+        const grantee = p.to || r.p.hex;
+        if (grantee === r.p.hex) {
+          const had = r.rec.held.has(k(org, issuer));
+          r.rec.held.set(k(org, issuer), { pass: 'p', serial: 's', until: DAY + 180 });
+          if (!had && !r.rec.given.has(k(org, issuer))) sendPass(r.p.hex, issuer, day);
+        } else r.out.push({ to: grantee, passes: [{ from: issuer, to: null }] });
+      }
+    }
+  };
+  for (const m of [mo, mae, max]) sendPass(nel.hex, m.hex, DAY);
+  // Ana sends one note a round; right after the first member answered Nel, she goes offline.
+  let first = null;
+  for (let i = 0; i < 20 && !first; i++) {
+    round(DAY, 1);
+    first = [mo, mae, max].find((m) => node.get(nel.hex).rec.given.get(k(org, m.hex)).used) || null;
+  }
+  assert.ok(first, 'set up: a member answered Nel');
+  node.get(ana.hex).online = false;
+  const stranded = [mo, mae, max].filter((m) => !node.get(m.hex).rec.held.has(k(org, nel.hex)));
+  assert.ok(stranded.length > 0, 'set up: Ana went offline with other members\' passes from Nel still waiting');
+  for (let i = 0; i < 10; i++) round(DAY); // what was already on its way
+  // ONE resend (D4, *Resend until used*: weekly): D10 (v17) asks every other member connected with
+  // Nel within it.
+  const day = DAY + 7;
+  for (const m of [mo, mae, max]) if (!node.get(nel.hex).rec.given.get(k(org, m.hex)).used) sendPass(nel.hex, m.hex, day);
+  for (let i = 0; i < 10; i++) round(day);
+  for (const [m, name] of [[mo, 'Mo'], [mae, 'Mae'], [max, 'Max']]) {
+    const both = !!node.get(nel.hex).rec.held.get(k(org, m.hex)) && !!node.get(m.hex).rec.held.get(k(org, nel.hex));
+    assert.ok(both, `Nel and ${name} hold each other's passes with Ana offline`);
+  }
+});
+
+// A PASS ON ITS LAST DAY HAS NOT RUN OUT (finding 12, BUG-506): the relay takes until == today.
+// Seen red 2026-12-10 before ranOut existed (the page compared `held.until <= door.today` inline):
+// "x.door.ranOut is not a function".
+test('BUG-506: a pass on its last day has not run out', async () => {
+  const x = await deps();
+  const rec = x.door.newRecord();
+  rec.held.set(x.door.pairKey('org', 'bo'), { pass: 'p', serial: 's', until: DAY });
+  assert.equal(x.door.ranOut(rec, 'org', 'bo', DAY), false, 'on its last day the relay still takes it');
+  assert.equal(x.door.ranOut(rec, 'org', 'bo', DAY + 1), true, 'the day after, it ran out');
+  assert.equal(x.door.ranOut(rec, 'org', 'cy', DAY + 1), false, 'none held: nothing ran out');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /dr\.ranOut\(door\.rec, it\.org, it\.to, door\.today\)/, 'the page asks ranOut');
+  assert.doesNotMatch(src, /until <= door\.today/, 'and compares no day of its own');
+});
+
+// THE ORDINARY PATH DROPS WHO LEFT, AS THE DOOR DOES (finding 11, BUG-507; D3).
+// Seen red 2026-12-10 with ordinaryGate taking any sender not lost (the build): "a member who left is
+// dropped on the ordinary path too" (actual 'take').
+test('BUG-507: the ordinary path drops who left, as the door does', async () => {
+  const x = await deps();
+  const [me, bo, cy, di] = [who(x, 1), who(x, 2), who(x, 3), who(x, 4)];
+  const log = await found(x, me);
+  await log.join(me, bo, x.org.MEMBER);
+  await log.join(me, cy, x.org.MEMBER);
+  await log.sign(bo, { act: 'leave' });
+  const st = await log.state();
+  const og = (from) => x.door.ordinaryGate(x.door.newRecord(), me.hex, log.org, st, from.hex, log.clock + 60_000);
+  assert.deepEqual(og(bo), ['drop', 'not_a_member'], 'a member who left is dropped on the ordinary path too');
+  assert.equal(og(cy), 'take', 'a current member\'s is taken');
+  assert.equal(og(di), 'take', 'a key never seen goes on to the judge');
+});
+
+// THE RESERVE RECKONS FROM THE RELAY'S COUNT FOR THE KEY, AND ONLY THE INVITING DEVICE STREAMS
+// (finding 5, BUG-504; D4, X3).
+// Seen red 2026-12-10 before the relay's count was read (the build): "x.door.spentAtRelay is not a
+// function".
+test('BUG-504: the reserve reckons from the relay\'s count; only the inviting device streams the join', async () => {
+  const x = await deps();
+  const MIB = 1024 * 1024;
+  const live = { budget: null, spent: [DAY, 10 * MIB] };
+  assert.equal(x.door.inReserve(live, DAY), false, 'set up: 10 MiB of this browser\'s own');
+  x.door.spentAtRelay(live, DAY, 200 * MIB);
+  assert.equal(x.door.inReserve(live, DAY), true, '200 MiB spent by the key leaves less than the reserve');
+  x.door.spentAtRelay(live, DAY + 1, 0);
+  assert.equal(x.door.inReserve(live, DAY + 1), false, 'a new relay day starts at the relay\'s count');
+  const [ana, nel] = [who(x, 1), who(x, 4)];
+  const log = await found(x, ana);
+  const inv = await log.invite(ana, nel);
+  await log.sign(nel, { act: 'accept', invite: inv });
+  const st = await log.state();
+  const now = log.clock + 60_000;
+  const [a, b] = [x.door.newRecord(), x.door.newRecord()];
+  x.door.noteSigned(a, log.org, inv, now + 86_400_000, now);
+  assert.equal(x.door.streamsJoin(a, log.org, inv, st, ana.pub, now), true, 'the browser that signed it streams');
+  assert.equal(x.door.streamsJoin(b, log.org, inv, st, ana.pub, now), false, 'another does not while the inviting one signed within a day');
+  assert.equal(x.door.streamsJoin(b, log.org, inv, st, ana.pub, now + 2 * 86_400_000), true, 'and does once that one signed nothing for a day');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /dr\.spentAtRelay\(door, msg\.today, msg\.door_spent\)/, 'the page reads the relay\'s count from dm_batch');
+  assert.match(src, /dr\.spentAtRelay\(door, door\.today, msg\.door_spent\)/, 'and from a door note\'s dm_put_ok');
+});
+
+// "ALL" OFF WRITES EACH MEMBER'S ROW, MARKED FROM "ALL" (finding 9, BUG-505; D5, *Kinds*): Bo off by
+// name, then "all": the "all" row and Cy's (from "all"); back on deletes the "all" row and Cy's, Bo
+// stays off; a member joining while "all" is off gets its own row at the next read.
+// Seen red 2026-12-10 with "all" writing its own row alone and one frame returned (the build): its
+// first assertion, "Expected values to be strictly deep-equal" (actual [<Bo>, true], not [[<Bo>, true]]).
+test('BUG-505: turning all off writes each member\'s row, and back on deletes those from all', async () => {
+  const x = await deps();
+  const [me, bo, cy, di] = [who(x, 1), who(x, 2), who(x, 3), who(x, 4)];
+  const log = await found(x, me);
+  await log.join(me, bo, x.org.MEMBER);
+  await log.join(me, cy, x.org.MEMBER);
+  const org = log.org;
+  const members = [bo.hex, cy.hex];
+  const rec = x.door.newRecord();
+  assert.deepEqual(x.door.setSwitch(rec, org, bo.hex, true, members), [[bo.hex, true]]);
+  assert.deepEqual(x.door.setSwitch(rec, org, x.door.ALL, true, members), [[x.door.ALL, true], [cy.hex, true]], '"all" off writes Cy\'s row too, from "all"');
+  assert.deepEqual(x.door.setSwitch(rec, org, x.door.ALL, false, members), [[x.door.ALL, false], [cy.hex, false]], 'and back on deletes the "all" row and Cy\'s, never Bo\'s');
+  assert.ok(x.door.isOff(rec, org, bo.hex) && !x.door.isOff(rec, org, cy.hex), 'Bo stays off, Cy is back on');
+  x.door.setSwitch(rec, org, x.door.ALL, true, members);
+  await log.join(me, di, x.org.MEMBER);
+  const b3 = x.noble.blake3;
+  const plan = x.door.reconcile(rec, me.keys, me.hex, [[org, await log.state()]], [], DAY, b3);
+  const diS = x.door.serialOf(me.keys, org, di.hex, b3);
+  assert.ok(plan.revoke.some(([s, kind]) => s === diS && kind === 'switch'), 'a member joining while "all" is off gets its own row');
+  assert.ok(!plan.mint.some(([, w]) => w === di.hex), 'and no pass');
+  assert.equal(x.door.setSwitch(rec, org, x.door.ALL, false, [bo.hex, cy.hex, di.hex]).length, 3, 'back on: the "all" row, Cy\'s and Di\'s');
+  x.door.setSwitch(rec, org, x.door.ALL, true, [bo.hex, cy.hex, di.hex]);
+  const back = x.door.recordFromJson(JSON.parse(JSON.stringify(x.door.recordToJson(rec))));
+  assert.deepEqual([...back.fromAll].sort(), [...rec.fromAll].sort(), 'the marks survive a reload');
+  assert.ok(back.fromAll.size === 2, 'Cy and Di, never Bo');
+});
+
+// THE MEMBERS I CANNOT REACH YET, AND UNTIL WHEN (finding 15, BUG-508; D4, LV14).
+// Seen red 2026-12-10 with nothing recorded (the build): "x.door.unreachedUntil is not a function".
+test('BUG-508: a member I cannot reach is listed until their pass reaches me', async () => {
+  const x = await deps();
+  const [me, bo] = [who(x, 1), who(x, 2)];
+  const log = await found(x, me);
+  await log.join(me, bo, x.org.MEMBER);
+  const orgs = [[log.org, await log.state()]];
+  const b3 = x.noble.blake3;
+  const rec = x.door.newRecord();
+  x.door.reconcile(rec, me.keys, me.hex, orgs, [], DAY, b3);
+  assert.deepEqual(x.door.unreachedUntil(rec, log.org), [[bo.hex, DAY + x.door.RENEW_UNDER_DAYS]], 'Bo is listed from the first read');
+  x.door.reconcile(rec, me.keys, me.hex, orgs, [], DAY + 5, b3);
+  assert.deepEqual(x.door.unreachedUntil(rec, log.org), [[bo.hex, DAY + x.door.RENEW_UNDER_DAYS]], 'a later read keeps the first day');
+  rec.held.set(x.door.pairKey(log.org, bo.hex), { pass: 'p', serial: 's', until: DAY + 180 });
+  x.door.reconcile(rec, me.keys, me.hex, orgs, [], DAY + 6, b3);
+  assert.deepEqual(x.door.unreachedUntil(rec, log.org), [], 'with Bo\'s pass held, Bo is off the list');
+});
+
+// "SEND MY PASS AGAIN" (finding 15, BUG-508; D4): with no pass given, or under half its days left, a
+// new one is owed for 180 days and minted; otherwise the pass given goes again, its resend counted
+// (so the forwarder takes its next turn). The Members page offers it on every member's row, words
+// by key with a hint, and the restored device's card lists who it cannot reach yet and until when.
+// The desktop's engine::org_mail_tests::send_my_pass_again_reaches_a_member_who_lost_it.
+// Seen red 2026-12-10 with the choice made inline in the page (the build): "x.door.passAgain is not a
+// function".
+test('BUG-508: Send my pass again renews under half its days and otherwise sends it again', async () => {
+  const x = await deps();
+  const org = 'a'.repeat(64);
+  const rec = x.door.newRecord();
+  assert.deepEqual(x.door.passAgain(rec, org, 'bo', DAY), { mint: true }, 'no pass given: one is minted');
+  assert.equal(rec.owed.get(x.door.pairKey(org, 'bo')), x.door.DAYS, 'owed for 180 days');
+  rec.given.set(x.door.pairKey(org, 'cy'), { serial: 's', until: DAY + 100, pass: 'P', sentDay: DAY - 20, used: false, sends: 2 });
+  assert.deepEqual(x.door.passAgain(rec, org, 'cy', DAY), { mint: false, pass: 'P' }, '100 days left: the same pass goes again');
+  const g = rec.given.get(x.door.pairKey(org, 'cy'));
+  assert.deepEqual([g.sentDay, g.sends], [DAY, 3], 'its resend counted, so the forwarder takes its next turn');
+  assert.equal(rec.owed.has(x.door.pairKey(org, 'cy')), false, 'nothing owed for it');
+  assert.deepEqual(x.door.passAgain(rec, org, 'cy', DAY + 20), { mint: true }, '80 days left: renewed');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /const again = dr\.passAgain\(door\.rec, orgId, w, door\.today\);/, 'the page makes the module\'s choice');
+  assert.match(src, /btn\('orgs\.door\.send_again', 'orgs\.door\.send_again_hint', async \(\) => \{ await sendPassAgain\(st\.orgId, org\.hex\(mem\.key\)\); render\(\); \}\)/, 'the Members page offers it, with a hint');
+  assert.match(src, /mods\.door\.unreachedUntil\(door\.rec, st\.orgId\)/, 'and lists who it cannot reach yet');
+  const words = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'i18n', 'en.json'), 'utf8'));
+  for (const k of ['send_again', 'send_again_hint', 'unreached_title', 'unreached_intro', 'unreached_line']) assert.ok(words.orgs.door[k], 'orgs.door.' + k + ' has words');
+});
+
+// TWO TABS NEVER OVERWRITE EACH OTHER'S OBJECTS (the delivery critic's finding 2, BUG-514; section
+// 6): two tabs of one identity, each with its own copy in memory and its own count of what it
+// stored, write to one IndexedDB. Tab A signs Y; tab B takes Z from a member, then Y's self-copy; tab
+// A then takes Z. A reload finds every object, because a record is named by its object id (a put is
+// idempotent). And the page has one writer (X5, v17): the tab holding the Web Locks lock
+// `orgs:<identity>` for its whole life reads, writes and delivers; another tab reads and writes
+// nothing and says the organisations are open in another tab, with a button that moves them there
+// once that tab is closed (so neither tab's outbox item is lost to the other's state record either).
+// Seen red 2026-12-10 with records named by position (the build's recordName(tag, n)): "a reload
+// finds every object" (the critic's orgdel16-two-tabs.mjs: Y lost).
+test('BUG-514: two tabs never overwrite each other\'s objects', async () => {
+  const x = await deps();
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const db = await x.store.openDb(fakeIdb());
+  const org = 'a'.repeat(64);
+  const idOf = (s) => x.org.hex(x.blake3(enc.encode(JSON.stringify(s))));
+  const obj = (name) => ({ name, payload_b64: 'x'.repeat(100) });
+  const tab = () => ({ logs: { [org]: [] }, saved: new Map() });
+  const take = (t, name) => { if (!t.logs[org].some((o) => o.name === name)) t.logs[org].push(obj(name)); };
+  const save = async (t) => {
+    const plan = x.store.recordsToSave(t.saved, t.logs, () => 'tag', idOf);
+    const puts = [];
+    for (const [part, value] of plan.puts) puts.push([part, await x.store.seal(key, value)]);
+    await x.store.putParts(db, 'did:hum:me', puts, plan.gone);
+    t.saved = plan.saved;
+  };
+  const reload = async () => {
+    const out = new Set();
+    for (const [, box] of await x.store.getRange(db, 'did:hum:me', 'o:', KR)) out.add((await x.store.unseal(key, box)).sub.name);
+    return [...out].sort();
+  };
+  const [a, b] = [tab(), tab()];
+  for (const t of [a, b]) { take(t, 'F'); take(t, 'X'); await save(t); }
+  take(a, 'Y'); await save(a);
+  take(b, 'Z'); await save(b);
+  take(b, 'Y'); await save(b);
+  take(a, 'Z'); await save(a);
+  assert.deepEqual(await reload(), ['F', 'X', 'Y', 'Z'], 'a reload finds every object');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /recordsToSave\(savedLen, kept\.logs, orgTag, \(s\) => mods\.org\.objectIdOf\(s, mods\.blake3\)\)/, 'naming each record by its object id');
+  // One writer: a fake navigator.locks with one holder at a time, as the browser's.
+  const locks = () => {
+    const held = new Set();
+    const waiting = [];
+    return {
+      request: async (name, opts, fn) => {
+        if (held.has(name)) {
+          if (opts.ifAvailable) return fn(null);
+          await new Promise((r) => waiting.push(r));
+        }
+        held.add(name);
+        return fn({ name });
+      },
+      release: (name) => { held.delete(name); const w = waiting.shift(); if (w) w(); },
+    };
+  };
+  const browser = locks();
+  const nav = { locks: browser };
+  assert.equal(x.store.writerLock('did:hum:me'), 'orgs:did:hum:me');
+  assert.equal(await x.store.holdWriter(nav, 'orgs:did:hum:me'), true, 'the first tab keeps the organisations');
+  assert.equal(await x.store.holdWriter(nav, 'orgs:did:hum:me'), false, 'a second tab does not');
+  const moved = x.store.holdWriter(nav, 'orgs:did:hum:me', true);
+  browser.release('orgs:did:hum:me'); // the first tab closed
+  assert.equal(await moved, true, '"Use this tab" takes them once the other tab is closed');
+  assert.equal(await x.store.holdWriter({}, 'orgs:did:hum:me'), true, 'a browser without locks keeps them in its one tab');
+  // The page: nothing read, written or delivered unless this tab holds the lock.
+  assert.match(src, /if \(writer\.held !== true\) return \{\}; \/\/ another tab keeps them/, 'load reads nothing in another tab');
+  assert.match(src, /if \(!keptFor \|\| !kept \|\| writer\.held !== true\) return saving;/, 'saveNow writes nothing there');
+  assert.match(src, /if \(!m \|\| !\(await ensureWriter\(m\.did\)\)\) return; \/\/ only the tab that keeps the organisations delivers/, 'and it delivers nothing');
+  assert.match(src, /btn\('orgs\.store\.move_here', 'orgs\.store\.move_here_hint', \(\) => moveHere\(m\.did\), 'primary'\)/, 'the other tab offers to move them, with a hint');
+  const words = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'i18n', 'en.json'), 'utf8'));
+  for (const k of ['other_tab', 'move_here', 'move_here_hint', 'waiting']) assert.ok(words.orgs.store[k], 'orgs.store.' + k + ' has words');
 });

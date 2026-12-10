@@ -46,19 +46,14 @@ fn connected(gs: &GuiState) -> bool {
     gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
-/// The `dm_put` frames of one waiting delivery (built, not sent, so a test can open them): to my
-/// own mailbox for my other devices, or sealed to the recipient's checked key card with a `ref`
-/// for the relay's answer. The notes are packed by bytes, the delivery's passes counted in them
-/// (gui/org_mail.rs `pack_notes`, D6), so a note carrying passes never grows past the limit and
-/// passes that do not fit go in notes of their own. None when it cannot be sealed yet (locked, or
-/// no card for them here).
-pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, at: u64) -> Option<Vec<(serde_json::Value, Option<String>)>> {
-    let objects = gs.orgs_page.pick(&item.org, &item.ids);
-    if objects.is_empty() && (item.passes.is_empty() || !item.ids.is_empty()) {
-        return Some(Vec::new()); // forgotten here since it was queued: nothing to send
-    }
+/// The `dm_put` frames of one step of a waiting delivery (built, not sent, so a test can open them):
+/// to my own mailbox for my other devices, or sealed to the recipient's checked key card with a
+/// `ref` for the relay's answer. The notes were packed by bytes, the delivery's passes counted in
+/// them (gui/org_mail.rs `pack_step`, D6), so a note carrying passes never grows past the limit.
+/// None when it cannot be sealed yet (locked, or no card for them here).
+pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, notes: &[mail::StepNote], at: u64) -> Option<Vec<(serde_json::Value, Option<String>)>> {
     let mut out = Vec::new();
-    for note in mail::pack_notes(&item.org, &objects, &item.passes) {
+    for note in notes.iter().map(|n| &n.note) {
         if item.to == gs.profile_public_key {
             let (mut put, _id) = crate::engine::block::note_put_text(gs, &note.text, at)?;
             crate::engine::org_door::door_of(gs, item, &mut put, false);
@@ -110,15 +105,16 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         return;
     }
     let me = gs.profile_public_key.clone();
+    let burst = crate::net::put_pacer::BURST as usize;
     let mut i = 0;
-    let mut changed = false;
     while let Some(item) = gs.orgs_page.outbox_item(i) {
         if item.to != me && !gs.peer_kyber_keys.contains_key(&item.to) {
             crate::engine::key_cards::want(gs, &item.to, false);
             i += 1;
             continue;
         }
-        if !gs.pass_pacer.has(1, now) {
+        let room = (gs.pass_pacer.room(now) as usize).min(burst);
+        if room == 0 {
             break;
         }
         if crate::engine::org_door::waits_for_reserve(gs, &item) {
@@ -126,34 +122,48 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
             continue;
         }
         // The passes owed to its recipient join it here (minted now, forwarded ones taken off the
-        // record). If it cannot be built, or the budget has no room for all its notes, it waits
-        // in the queue WITH them, so a failed build never loses a pass (BUG-491).
-        // At most a burst of notes goes for one delivery (the relay refuses past its own burst, and a
-        // refused note sends the whole delivery again); passes beyond it wait in a delivery of their
-        // own, sent next at the server's pace.
+        // record). If it cannot be built it waits in the queue WITH them, so a failed build never
+        // loses a pass (BUG-491).
         let passes = crate::engine::org_door::passes_for(gs, &item);
-        let burst = crate::net::put_pacer::BURST as usize;
-        let (go, later) = mail::passes_within(&item.org, &gs.orgs_page.pick(&item.org, &item.ids), &passes, burst);
-        let item = OutItem { passes: go, ..item };
-        let built = puts_for(gs, &item, now_ms());
-        let room = built.as_ref().is_some_and(|p| gs.pass_pacer.has(p.len().clamp(1, burst) as u32, now));
-        let Some(puts) = built.filter(|_| room) else {
-            let mut back = item;
-            back.passes.extend(later);
-            gs.orgs_page.put_back(i, back);
-            changed = true;
-            if !room {
-                break;
+        // A join's stream: the log from its position on, as this device stores it (org::merge only
+        // appends); else the entries it names.
+        let objects: Vec<Object> = match item.from {
+            Some(from) => {
+                let log = gs.orgs_page.objects(&item.org);
+                log[from.min(log.len())..].to_vec()
             }
+            None => gs.orgs_page.pick(&item.org, &item.ids),
+        };
+        if objects.is_empty() && passes.is_empty() {
+            gs.orgs_page.take_out(i); // sent, or forgotten here since it was queued
+            continue;
+        }
+        // One step packs only the notes the server's budget lets go now, at most a burst (the
+        // relay refuses past its own burst), its passes first (BUG-513: the build packed every
+        // waiting pass to send six notes).
+        let step = mail::pack_step(&item.org, &objects, &passes, room);
+        let Some(puts) = puts_for(gs, &item, &step.notes, now_ms()) else {
+            gs.orgs_page.put_back(i, OutItem { passes, ..item });
             i += 1;
             continue;
         };
-        gs.orgs_page.take_out(i);
-        if !later.is_empty() {
-            gs.orgs_page.queue(vec![OutItem { org: item.org.clone(), to: item.to.clone(), ids: Vec::new(), passes: later }]);
+        // What the step did not carry waits in this delivery, where it was: a stream moves on to the
+        // first object not sent (BUG-510), the entries and passes not sent stay with it.
+        let id_of = |o: &Object| o.object_id().ok().map(|h| h.to_hex());
+        let more = step.objects < objects.len() || step.passes < passes.len();
+        if more {
+            let rest = OutItem {
+                org: item.org.clone(),
+                to: item.to.clone(),
+                ids: if item.from.is_some() { Vec::new() } else { objects[step.objects..].iter().filter_map(id_of).collect() },
+                passes: passes[step.passes..].to_vec(),
+                from: item.from.map(|f| f + step.objects),
+            };
+            gs.orgs_page.put_back(i, rest);
+        } else {
+            gs.orgs_page.take_out(i);
         }
-        changed = true;
-        for (put, reference) in puts {
+        for ((put, reference), note) in puts.into_iter().zip(&step.notes) {
             let text = put.to_string();
             // The packer keeps every note far below this; a frame above it would make the relay
             // end the connection, so it is never sent (only one object larger than a note can be).
@@ -168,7 +178,16 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 c.send(&text);
                 crate::engine::org_door::spent(gs, &put);
                 if let Some(r) = reference {
-                    gs.orgs_page.mail.sent.push((r, item.clone(), now));
+                    // The note as sent: exactly its own entries and passes, so a refusal or a resend
+                    // touches only them.
+                    let sent = OutItem {
+                        org: item.org.clone(),
+                        to: item.to.clone(),
+                        ids: objects[note.objects.clone()].iter().filter_map(id_of).collect(),
+                        passes: note.passes.clone(),
+                        from: None,
+                    };
+                    gs.orgs_page.mail.sent.push((r, sent, now));
                 }
             }
         }
@@ -177,9 +196,9 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         let older: Vec<OutItem> = gs.orgs_page.mail.sent.drain(..over).map(|(_, item, _)| item).collect();
         gs.orgs_page.queue(older);
     }
-    if changed {
-        gs.orgs_page.flush_store();
-    }
+    // Nothing is written here: the store saves what changed with its batch (`flush_due`, a 2-second
+    // quiet spell or 10 s after the first change, and on close), never after every send (BUG-510:
+    // a flush after each delivery rewrote the outbox with every note of a join).
 }
 
 /// The relay's answer to a `dm_put` (engine/put_answer.rs `on_frame`, first). True when it answered
@@ -193,42 +212,50 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
         Answer::Taken(_) => {
             gs.orgs_page.mail.unreachable.remove(&(org_id, to));
         }
-        // The door's own refusals: the day's budget (none go until the relay's next day), and a pass
-        // of theirs that ran out (forgotten, and the note tries the ordinary way). A pass still
-        // within its day that the relay refused was withdrawn: they switched me off, or count me
-        // as removed. The note does NOT go round by the ordinary way then (BUG-492: a friend or an
-        // "anyone" setting let it in all the same); they are listed as not reachable.
-        Answer::Refused(_, reason) if reason == "door_budget" => {
-            crate::engine::org_door::budget_out(gs);
-            gs.orgs_page.queue(vec![item]);
-        }
-        Answer::Refused(_, reason) if reason == "reach" && crate::engine::org_door::forget_ran_out(gs, &item) => {
-            gs.orgs_page.queue(vec![item]);
-        }
-        Answer::Refused(_, reason) if reason == "reach" => {
-            // The passes it forwarded go back on the waiting list (D4: a pass leaves it only once
-            // the note carrying it is put); my own wait in `given` for their resend.
-            let back: Vec<crate::gui::org_door::NotePass> = item.passes.iter().filter(|p| p.from.is_some() || p.to.is_some()).cloned().collect();
-            if !back.is_empty() {
-                let key = (org_id.clone(), to.clone());
-                gs.orgs_page.door_edit(|r| {
-                    let waiting = r.forward.entry(key).or_default();
-                    for p in back {
-                        if !waiting.contains(&p) {
-                            waiting.push(p);
-                        }
+        // What the refusal means (gui/org_mail.rs `on_refused`, D4): the day's budget (none go until
+        // the relay's next day); the server's burst, or a pass of theirs that ran out by the relay's
+        // day (forgotten, so the note tries the ordinary way; on its last day it still holds,
+        // BUG-506); its size (dropped); and every other refusal (a pass still within its day was
+        // withdrawn: they switched me off, or count me as removed; a mute; an unwritable mailbox):
+        // the note does NOT go round by the ordinary way (BUG-492: a friend or an "anyone" setting
+        // let it in all the same), the passes it forwarded go back on the waiting list (D4: a pass
+        // leaves it only once the note carrying it is put; BUG-512: only reach did), and they are
+        // listed as not reachable. My own passes wait in `given` for their resend.
+        Answer::Refused(_, reason) => {
+            let today = gs.orgs_page.door_live.today.unwrap_or(0);
+            let ran_out = gs.orgs_page.door().is_some_and(|r| r.ran_out(&org_id, &to, today));
+            match mail::on_refused(reason, ran_out) {
+                mail::Refused::BudgetOut => {
+                    crate::engine::org_door::budget_out(gs);
+                    gs.orgs_page.queue(vec![item]);
+                }
+                mail::Refused::Again => {
+                    if reason == "reach" {
+                        crate::engine::org_door::forget_ran_out(gs, &item);
+                    } else {
+                        log::info!("[orgs] the server's burst refused a change; it waits to go again");
                     }
-                });
+                    gs.orgs_page.queue(vec![item]);
+                }
+                mail::Refused::Drop => log::error!("[orgs] a note was refused for its size ({reason}) and dropped"),
+                mail::Refused::PassesBack => {
+                    let back: Vec<crate::gui::org_door::NotePass> = item.passes.iter().filter(|p| p.from.is_some() || p.to.is_some()).cloned().collect();
+                    if !back.is_empty() {
+                        let key = (org_id.clone(), to.clone());
+                        gs.orgs_page.door_edit(|r| {
+                            let waiting = r.forward.entry(key).or_default();
+                            for p in back {
+                                if !waiting.contains(&p) {
+                                    waiting.push(p);
+                                }
+                            }
+                        });
+                    }
+                    log::info!("[orgs] the server refused a change for a member ({reason}); the page offers the text to copy");
+                    gs.orgs_page.mail.unreachable.insert((org_id, to));
+                }
             }
-            log::info!("[orgs] a member's message settings kept a change out; the page offers the text to copy");
-            gs.orgs_page.mail.unreachable.insert((org_id, to));
         }
-        Answer::Refused(_, reason) if reason == "rate" => {
-            // Over the server's burst: it waits in the queue and goes again at the server's pace.
-            log::info!("[orgs] the server's burst refused a change; it waits to go again");
-            gs.orgs_page.queue(vec![item]);
-        }
-        Answer::Refused(_, reason) => log::warn!("[orgs] a change was refused by the server ({reason})"),
     }
     true
 }
@@ -345,18 +372,31 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
 }
 
 /// The inviter's part: each member who joined through my invitation in this merge gets the whole
-/// log, and every other member gets their acceptance.
+/// log as ONE stream item (BUG-510), streamed by the device that signed the invitation, or by
+/// another of mine only when that one has signed nothing for a day (X3, BUG-504: every device of
+/// the inviter streamed each join against one key's door budget); every device forwards the
+/// acceptance to every other member.
 fn forward_joins(gs: &mut GuiState, org_id: &str, before: &org::OrgState, after: &org::OrgState, me: &[u8]) {
     let joined = mail::joined_by_my_invitation(before, after, me);
     if joined.is_empty() {
         return;
     }
-    let all: Vec<String> = gs.orgs_page.objects(org_id).iter().filter_map(|o| o.object_id().ok().map(|h| h.to_hex())).collect();
+    let now = now_ms();
     let mut items = Vec::new();
     for (key, accept_id) in joined {
-        items.extend(mail::chunked(org_id, &hex::encode(&key), &all));
+        let invite = after.log.iter().find(|l| l.entry_id == accept_id).and_then(|l| match &l.act {
+            Some(org::Act::Accept { invite }) => Some(invite.clone()),
+            _ => None,
+        });
+        let streams = match (gs.orgs_page.door(), invite) {
+            (Some(rec), Some(inv)) => rec.streams_join(org_id, &inv, after, me, now),
+            _ => true,
+        };
+        if streams {
+            items.push(mail::join_stream(org_id, &hex::encode(&key), 0));
+        }
         for m in after.members.values().filter(|m| m.key != key && m.key.as_slice() != me) {
-            items.extend(mail::chunked(org_id, &hex::encode(&m.key), std::slice::from_ref(&accept_id)));
+            items.push(mail::delivery(org_id, &hex::encode(&m.key), std::slice::from_ref(&accept_id)));
         }
     }
     gs.orgs_page.queue(items);

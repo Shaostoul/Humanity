@@ -52,10 +52,6 @@ pub const NOTE_BYTES_MAX: usize = 53_000;
 /// by 8,192. The packer keeps every note far below; a frame still above it is never sent (BUG-491).
 pub const FRAME_MAX: usize = 131_072 - 8_192;
 
-/// How many objects one delivery waits with (`chunked`): D6's 7 entries a note. The packer splits a
-/// delivery whose objects are larger into more notes.
-pub const CHUNK_IDS: usize = 7;
-
 /// At most this many notes wait parked in memory for the log that proves their sender.
 pub const PARKED_MAX: usize = 64;
 
@@ -82,53 +78,106 @@ pub struct Note {
     pub carries: bool,
 }
 
-/// The notes carrying `objects` of organisation `org_id` and the organisation `passes` (D6, packing
-/// by bytes): as many whole objects per note as fit [`NOTE_BYTES_MAX`] (one object always goes,
-/// even alone); each pass then goes into the first note with room left for it, counted in that
-/// note's bytes; passes that fit no note go in notes of their own (a bare note, passes only). So a
-/// note never grows past the limit however many passes wait (BUG-491: a forwarder holding ten
-/// passes for one member once built a 139,930-byte frame and the relay ended its connection).
+/// The notes carrying `objects` of organisation `org_id` and the organisation `passes` ([`pack_step`],
+/// every note). So a note never grows past the limit however many passes wait (BUG-491: a forwarder
+/// holding ten passes for one member once built a 139,930-byte frame and the relay ended its
+/// connection).
 pub fn pack_notes(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass]) -> Vec<Note> {
-    use crate::gui::org_door::with_passes;
-    let mut notes: Vec<(String, Vec<crate::gui::org_door::NotePass>)> = Vec::new();
-    let mut batch: Vec<Object> = Vec::new();
-    for o in objects {
-        batch.push(o.clone());
-        if batch.len() > 1 && carried_bytes(&note_of(org_id, &batch)) > NOTE_BYTES_MAX {
-            let last = batch.pop().expect("two or more");
-            notes.push((note_of(org_id, &batch), Vec::new()));
-            batch = vec![last];
-        }
-    }
-    if !batch.is_empty() {
-        notes.push((note_of(org_id, &batch), Vec::new()));
-    }
-    for p in passes {
-        let placed = notes.iter_mut().any(|(text, ps)| {
-            ps.push(p.clone());
-            let fits = carried_bytes(&with_passes(text, ps)) <= NOTE_BYTES_MAX;
-            if !fits {
-                ps.pop();
-            }
-            fits
-        });
-        if !placed {
-            notes.push((bare_note(org_id), vec![p.clone()]));
-        }
-    }
-    notes.into_iter().map(|(text, ps)| Note { carries: !ps.is_empty(), text: with_passes(&text, &ps) }).collect()
+    pack_step(org_id, objects, passes, usize::MAX).notes.into_iter().map(|n| n.note).collect()
 }
 
-/// The `passes` that go with `objects` in at most `max_notes` notes ([`pack_notes`]), and those
-/// that would need more (they wait for a delivery of their own).
-pub fn passes_within(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass], max_notes: usize) -> (Vec<crate::gui::org_door::NotePass>, Vec<crate::gui::org_door::NotePass>) {
-    let notes = pack_notes(org_id, objects, passes);
-    if notes.len() <= max_notes {
-        return (passes.to_vec(), Vec::new());
+/// One note of a packing step ([`pack_step`]): the note, the objects it carries (a range of the
+/// objects given) and the passes it carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepNote {
+    pub note: Note,
+    pub objects: std::ops::Range<usize>,
+    pub passes: Vec<crate::gui::org_door::NotePass>,
+}
+
+/// What one packing step packed: its notes, and how many of the objects and of the passes given
+/// they carry (always the first ones: what is left waits for the next step).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Step {
+    pub notes: Vec<StepNote>,
+    pub objects: usize,
+    pub passes: usize,
+}
+
+/// One packing step (D6, packing by bytes; the website's packStep): at most `max_notes` notes
+/// carrying the first of `objects` of organisation `org_id` and the first of the organisation
+/// `passes`, each note within [`NOTE_BYTES_MAX`] carried bytes. A note takes the waiting passes first,
+/// then as many whole objects as fit (one object always goes, alone if it must). Each object's and
+/// each pass's carried size is reckoned once and the notes are packed with a running total, so a step
+/// is linear in what waits and packs only the notes it can send (BUG-513: re-serialising a whole note
+/// for every pass tried took 14 s in a browser with 1,000 passes waiting, and the pump packed every
+/// waiting pass to send six notes). The carried size of a note is the empty note's plus each piece's
+/// escaped bytes plus a comma between two (JSON escapes character by character, so the sum is exact).
+pub fn pack_step(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass], max_notes: usize) -> Step {
+    use crate::gui::org_door::with_passes;
+    let empty = carried_bytes(&bare_note(org_id));
+    let escaped = |s: &str| carried_bytes(s).saturating_sub(2);
+    // An object's bytes inside a note: a note of it alone, less the empty note.
+    let object_size: Vec<usize> = objects.iter().map(|o| carried_bytes(&note_of(org_id, std::slice::from_ref(o))).saturating_sub(empty)).collect();
+    let pass_size: Vec<usize> = passes.iter().map(|p| escaped(&p.to_json().to_string())).collect();
+    let passes_open = escaped(",\"passes\":[]");
+    let mut step = Step::default();
+    let (mut o, mut p) = (0, 0);
+    while (o < objects.len() || p < passes.len()) && step.notes.len() < max_notes {
+        let (start_o, start_p) = (o, p);
+        let mut size = empty;
+        while p < passes.len() {
+            let add = pass_size[p] + if p > start_p { 1 } else { passes_open };
+            if p > start_p && size + add > NOTE_BYTES_MAX {
+                break;
+            }
+            size += add;
+            p += 1;
+        }
+        while o < objects.len() {
+            let add = object_size[o] + usize::from(o > start_o);
+            if (o > start_o || p > start_p) && size + add > NOTE_BYTES_MAX {
+                break;
+            }
+            size += add;
+            o += 1;
+        }
+        let ps = passes[start_p..p].to_vec();
+        let text = with_passes(&note_of(org_id, &objects[start_o..o]), &ps);
+        step.notes.push(StepNote { note: Note { carries: !ps.is_empty(), text }, objects: start_o..o, passes: ps });
     }
-    let later: Vec<_> = notes[max_notes..].iter().flat_map(|n| crate::gui::org_door::passes_of(&n.text)).collect();
-    let go = passes.iter().filter(|p| !later.contains(p)).cloned().collect();
-    (go, later)
+    step.objects = o;
+    step.passes = p;
+    step
+}
+
+/// What a refusal of an organisation note means (D4; the website's onRefused).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refused {
+    /// The day's door budget: none go until the relay's next day; it waits.
+    BudgetOut,
+    /// The server's burst, or a pass of theirs that ran out by the relay's day: it goes again (the
+    /// latter the ordinary way, the pass forgotten).
+    Again,
+    /// Every other refusal (a withdrawn pass, a mute, an unwritable mailbox: the relay's `other`):
+    /// the passes it carried for others wait again, and they are listed as not reachable.
+    PassesBack,
+    /// Its size: dropped (the packer keeps every note far below the limit).
+    Drop,
+}
+
+/// What the relay's refusal `reason` of a note means; `ran_out` whether the pass of theirs I held ran
+/// out by the relay's day. "A note refused for any reason but its size puts its passes back"
+/// (BUG-512: only reach, rate and door_budget did, and a forwarder muted by one member lost every
+/// pass it carried for them).
+pub fn on_refused(reason: &str, ran_out: bool) -> Refused {
+    match reason {
+        "door_budget" => Refused::BudgetOut,
+        "rate" => Refused::Again,
+        "reach" if ran_out => Refused::Again,
+        "size" => Refused::Drop,
+        _ => Refused::PassesBack,
+    }
 }
 
 /// The notes carrying `objects` of organisation `org_id`, no passes ([`pack_notes`]).
@@ -159,11 +208,19 @@ pub fn recipients(after: &OrgState, me: &[u8], act: &Act) -> Vec<Vec<u8>> {
     out.into_iter().collect()
 }
 
-/// Deliveries of the objects `ids` of `org_id` to `to`, [`CHUNK_IDS`] objects to a delivery (one
-/// note each for entries of the usual size, packed by bytes into more when larger), so the pump
-/// sends them a few notes at a time at the server's pace.
-pub fn chunked(org_id: &str, to: &str, ids: &[String]) -> Vec<OutItem> {
-    ids.chunks(CHUNK_IDS).map(|c| OutItem { org: org_id.to_string(), to: to.to_string(), ids: c.to_vec(), passes: Vec::new() }).collect()
+/// One delivery of the objects `ids` of `org_id` to `to`: the pump packs it by bytes into as many
+/// notes as it takes, a burst at a time at the server's pace (BUG-511: chunks of 7 ids each split
+/// into a full note and a note of one).
+pub fn delivery(org_id: &str, to: &str, ids: &[String]) -> OutItem {
+    OutItem { org: org_id.to_string(), to: to.to_string(), ids: ids.to_vec(), ..OutItem::default() }
+}
+
+/// A join's whole log for the newcomer `to`, as one outbox item (section 6, B4): the log of `org_id`
+/// from position `from` on, as this device stores it (org::merge only appends); the pump moves the
+/// position on as notes go, so the outbox holds one small item per newcomer however long the log
+/// (BUG-510: one item per 7 ids, and a write of the whole outbox after every send).
+pub fn join_stream(org_id: &str, to: &str, from: usize) -> OutItem {
+    OutItem { org: org_id.to_string(), to: to.to_string(), from: Some(from), ..OutItem::default() }
 }
 
 /// What to queue when this device signed entry `entry_id`, applied in `after`: the entry to my own
@@ -171,12 +228,12 @@ pub fn chunked(org_id: &str, to: &str, ids: &[String]) -> Vec<OutItem> {
 /// (`invitation`: the ids it carries, `OrgState::invite_bundle`'s) to the person invited.
 pub fn deliveries(after: &OrgState, me: &[u8], entry_id: &str, act: &Act, invitation: Option<&[String]>) -> Vec<OutItem> {
     let ids = [entry_id.to_string()];
-    let mut out = chunked(&after.org_id, &hex::encode(me), &ids);
+    let mut out = vec![delivery(&after.org_id, &hex::encode(me), &ids)];
     for k in recipients(after, me, act) {
-        out.extend(chunked(&after.org_id, &hex::encode(&k), &ids));
+        out.push(delivery(&after.org_id, &hex::encode(&k), &ids));
     }
     if let (Act::Invite { who, .. }, Some(chain)) = (act, invitation) {
-        out.extend(chunked(&after.org_id, &hex::encode(who), chain));
+        out.push(delivery(&after.org_id, &hex::encode(who), chain));
     }
     out
 }
@@ -256,6 +313,11 @@ pub struct OutItem {
     /// Organisation passes the note carries (the door, rung 0, gui/org_door.rs): passes I forward
     /// for a newcomer. My own owed passes are added as it goes out (engine/org_door.rs).
     pub passes: Vec<crate::gui::org_door::NotePass>,
+    /// A STREAM (a join's whole log, section 6, B4): the log of `org` from this position on, as
+    /// this device stores it (the store only appends), instead of `ids`. The outbox holds a join as
+    /// this one item per newcomer, its position moving on as notes go, so the state record stays
+    /// small however long the log (BUG-510).
+    pub from: Option<usize>,
 }
 
 impl OutItem {
@@ -264,12 +326,15 @@ impl OutItem {
         if !self.passes.is_empty() {
             v["passes"] = self.passes.iter().map(crate::gui::org_door::NotePass::to_json).collect();
         }
+        if let Some(n) = self.from {
+            v["from"] = n.into();
+        }
         v
     }
     pub fn from_json(v: &serde_json::Value) -> Option<Self> {
         let ids = v["ids"].as_array()?.iter().map(|i| i.as_str().map(str::to_string)).collect::<Option<Vec<_>>>()?;
         let passes = v["passes"].as_array().map(|a| a.iter().filter_map(crate::gui::org_door::NotePass::from_json).collect()).unwrap_or_default();
-        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids, passes })
+        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids, passes, from: v["from"].as_u64().map(|n| n as usize) })
     }
 }
 

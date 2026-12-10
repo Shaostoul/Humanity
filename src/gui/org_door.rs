@@ -41,6 +41,8 @@ use humanity_protocol::pq_crypto::{
 pub const RENEW_UNDER_DAYS: i64 = ORG_PASS_DAYS / 2;
 /// A pass not yet used goes again after this many days (D4, *Resend until used*).
 pub const RESEND_DAYS: i64 = 7;
+/// A day in milliseconds (X3's "signed nothing for a day").
+const DAY_MS: u64 = 86_400_000;
 /// The most organisation rows a key holds at the relay (storage/org_rows.rs `ORG_ROWS_MAX`): a
 /// dropped note never writes a row past it.
 pub const ROWS_MAX: usize = 4_096;
@@ -92,8 +94,9 @@ pub fn passes_of(note_text: &str) -> Vec<NotePass> {
     v["passes"].as_array().map(|list| list.iter().filter_map(NotePass::from_json).take(64).collect()).unwrap_or_default()
 }
 
-/// A pass I gave: its serial, last day and text, the relay day it last went out, and whether a door
-/// note of its grantee came through it (with that `until` or a later one) since.
+/// A pass I gave: its serial, last day and text, the relay day it last went out, whether a door
+/// note of its grantee came through it (with that `until` or a later one) since, and how many times
+/// it went (a resend through a forwarder takes the next forwarder in turn, D4).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Given {
     pub serial: String,
@@ -101,6 +104,7 @@ pub struct Given {
     pub pass: String,
     pub sent_day: i64,
     pub used: bool,
+    pub sends: u32,
 }
 
 /// A pass someone gave me: its text, serial and last day.
@@ -148,6 +152,18 @@ pub struct DoorRecord {
     pub marks: BTreeMap<String, Mark>,
     /// (org, to hex) -> passes a newcomer asked me to put in that member's note (I am its forwarder).
     pub forward: BTreeMap<(String, String), Vec<NotePass>>,
+    /// (org, member hex) whose switch row was written because "all" was turned off (not by name):
+    /// deleted when "all" turns back on (D5, *Kinds*; BUG-505).
+    pub from_all: BTreeSet<(String, String)>,
+    /// (org, entry id) this device signed itself, kept until the relay-free time in ms beside it (an
+    /// invitation while it can be accepted, anything else a day): only the device that signed an
+    /// invitation streams its join, and another device of mine only if no other device of mine has
+    /// signed anything for a day (X3; BUG-504).
+    pub signed: BTreeMap<(String, String), u64>,
+    /// (org, member hex) -> the relay day this device first saw that member current with no pass of
+    /// theirs held: the Members page says it cannot reach them yet, until about 90 days after (a
+    /// member renews its pass under `ORG_PASS_DAYS` / 2, D4's "Send my pass again", LV14).
+    pub unreached: BTreeMap<(String, String), i64>,
 }
 
 fn pair_key(v: &serde_json::Value) -> Option<(String, String)> {
@@ -159,7 +175,7 @@ impl DoorRecord {
         use serde_json::json;
         json!({
             "v": 1,
-            "given": self.given.iter().map(|((o, w), g)| json!({ "org": o, "who": w, "serial": g.serial, "until": g.until, "pass": g.pass, "sent_day": g.sent_day, "used": g.used })).collect::<Vec<_>>(),
+            "given": self.given.iter().map(|((o, w), g)| json!({ "org": o, "who": w, "serial": g.serial, "until": g.until, "pass": g.pass, "sent_day": g.sent_day, "used": g.used, "sends": g.sends })).collect::<Vec<_>>(),
             "held": self.held.iter().map(|((o, w), h)| json!({ "org": o, "who": w, "serial": h.serial, "until": h.until, "pass": h.pass })).collect::<Vec<_>>(),
             "off": self.off.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
             "confirmed": self.confirmed.iter().map(|((o, w), u)| json!({ "org": o, "who": w, "until": u })).collect::<Vec<_>>(),
@@ -168,6 +184,9 @@ impl DoorRecord {
             "lost": self.lost.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
             "marks": self.marks.iter().map(|(s, m)| json!({ "serial": s, "org": m.org, "who": m.who, "pending": m.pending, "named": m.named })).collect::<Vec<_>>(),
             "forward": self.forward.iter().map(|((o, w), ps)| json!({ "org": o, "who": w, "passes": ps.iter().map(NotePass::to_json).collect::<Vec<_>>() })).collect::<Vec<_>>(),
+            "from_all": self.from_all.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
+            "signed": self.signed.iter().map(|((o, e), keep)| json!({ "org": o, "who": e, "keep": keep })).collect::<Vec<_>>(),
+            "unreached": self.unreached.iter().map(|((o, w), d)| json!({ "org": o, "who": w, "day": d })).collect::<Vec<_>>(),
         })
     }
 
@@ -180,7 +199,8 @@ impl DoorRecord {
         for g in list("given") {
             let Some(k) = pair_key(&g) else { continue };
             let (Some(serial), Some(until), Some(pass)) = (g["serial"].as_str(), g["until"].as_i64(), g["pass"].as_str()) else { continue };
-            r.given.insert(k, Given { serial: serial.into(), until, pass: pass.into(), sent_day: g["sent_day"].as_i64().unwrap_or(0), used: g["used"].as_bool().unwrap_or(false) });
+            let sends = g["sends"].as_u64().unwrap_or(0).min(u64::from(u32::MAX)) as u32;
+            r.given.insert(k, Given { serial: serial.into(), until, pass: pass.into(), sent_day: g["sent_day"].as_i64().unwrap_or(0), used: g["used"].as_bool().unwrap_or(false), sends });
         }
         for h in list("held") {
             let Some(k) = pair_key(&h) else { continue };
@@ -204,6 +224,9 @@ impl DoorRecord {
                 r.forward.insert(k, ps);
             }
         }
+        r.from_all = list("from_all").iter().filter_map(pair_key).collect();
+        r.signed = list("signed").iter().filter_map(|s| Some((pair_key(s)?, s["keep"].as_u64()?))).collect();
+        r.unreached = list("unreached").iter().filter_map(|u| Some((pair_key(u)?, u["day"].as_i64()?))).collect();
         Some(r)
     }
 
@@ -213,12 +236,37 @@ impl DoorRecord {
     }
 
     /// Turn the door off (`off`) or on for `who` (a member's key hex, or "all" for the whole
-    /// organisation) in `org`. The switch is one row: the member's own, or the organisation's under
-    /// the serial of "all" (D5, *Kinds*). Turning "all" back on deletes only the "all" row, so a
-    /// member turned off one by one stays off (BUG-497: every member's switch was cleared with it).
-    /// Returns the frame to send: (serial owner `who`, true for `cert_revoke`, false for
-    /// `cert_restore`).
-    pub fn set_switch(&mut self, org: &str, who: &str, off: bool) -> (String, bool) {
+    /// organisation) in `org`; `members` are the organisation's other members (key hex). A member's
+    /// switch is one row, the member's own. The whole organisation's is a row under the serial of
+    /// "all" (D5, *Kinds*), which no pass carries, so the relay cannot refuse by it: turning "all"
+    /// off also writes each member's own switch row, marked as from "all" (`from_all`), and turning
+    /// "all" back on deletes those, unless that member was off by name (BUG-497 kept a member turned
+    /// off by name; BUG-505: with "all" alone, every member's pass still held at the relay for up to
+    /// 180 days, its notes downloaded and dropped). Returns the frames to send: (serial owner, true
+    /// for `cert_revoke`, false for `cert_restore`).
+    pub fn set_switch(&mut self, org: &str, who: &str, off: bool, members: &[String]) -> Vec<(String, bool)> {
+        let mut frames = vec![(who.to_string(), off)];
+        self.switch_one(org, who, off);
+        if who != ORG_PASS_ALL {
+            self.from_all.remove(&(org.to_string(), who.to_string()));
+            return frames;
+        }
+        for m in members {
+            let k = (org.to_string(), m.clone());
+            if off && !self.off.contains(&k) {
+                self.switch_one(org, m, true);
+                self.from_all.insert(k);
+                frames.push((m.clone(), true));
+            } else if !off && self.from_all.remove(&k) {
+                self.switch_one(org, m, false);
+                frames.push((m.clone(), false));
+            }
+        }
+        frames
+    }
+
+    /// One switch, as `set_switch` turns it.
+    fn switch_one(&mut self, org: &str, who: &str, off: bool) {
         let k = (org.to_string(), who.to_string());
         self.confirmed.remove(&k);
         if off {
@@ -228,12 +276,19 @@ impl DoorRecord {
             self.off.remove(&k);
             self.unswitch.insert(k);
         }
-        (who.to_string(), off)
     }
 
     /// The pass `issuer` gave me for `org`, while it is good on `today`.
     pub fn held_for(&self, org: &str, issuer: &str, today: i64) -> Option<&Held> {
         self.held.get(&(org.to_string(), issuer.to_string())).filter(|h| h.until >= today)
+    }
+
+    /// Whether the pass `issuer` gave me for `org` ran out by the relay's `today`: its last day is
+    /// before today. On its last day it still holds (the relay takes `until == today`,
+    /// pq_crypto `verify_org_pass`), so a refusal then means it was withdrawn (BUG-506: `<=` read a
+    /// withdrawal on the last day as running out, and the note went the ordinary way).
+    pub fn ran_out(&self, org: &str, issuer: &str, today: i64) -> bool {
+        self.held.get(&(org.to_string(), issuer.to_string())).is_some_and(|h| h.until < today)
     }
 
     /// Owe `who` a pass for `org` lasting `days` (the longer of two owings stands).
@@ -252,6 +307,35 @@ impl DoorRecord {
         }
         self.held.insert(key, Held { pass: pass.to_string(), serial: p.serial, until: p.until });
         true
+    }
+
+    /// This device signed entry `id` of `org` (X3): remembered until `keep_until` (ms; a day after
+    /// it was signed, or for an invitation until it can no longer be accepted), and older ones are
+    /// let go.
+    pub fn note_signed(&mut self, org: &str, id: &str, keep_until: u64, now_ms: u64) {
+        self.signed.retain(|_, keep| *keep >= now_ms);
+        self.signed.insert((org.to_string(), id.to_string()), keep_until);
+    }
+
+    /// Whether this device streams the join that came through invitation `invite` of `org` (X3: "A
+    /// join is streamed by the device that signed the invitation; another device of the inviter
+    /// streams it only if that device has signed nothing for a day"): it signed the invitation, or
+    /// no entry of my key that another device signed is under a day old in `st` (BUG-504: every
+    /// device of the inviter streamed each join, twice the bytes against one key's budget).
+    pub fn streams_join(&self, org: &str, invite: &str, st: &OrgState, me: &[u8], now_ms: u64) -> bool {
+        if self.signed.contains_key(&(org.to_string(), invite.to_string())) {
+            return true;
+        }
+        !st.log.iter().any(|l| {
+            l.act.is_some() && l.actor == me && l.at + DAY_MS >= now_ms && !self.signed.contains_key(&(org.to_string(), l.entry_id.clone()))
+        })
+    }
+
+    /// The members of `org` this device cannot reach yet (no pass of theirs held, D4), each with the
+    /// relay day by which, at the latest, a renewal of the pass they gave me reaches me (they renew
+    /// under `ORG_PASS_DAYS` / 2 remaining, LV14), sooner if any of them presses "Send my pass again".
+    pub fn unreached_until(&self, org: &str) -> Vec<(String, i64)> {
+        self.unreached.iter().filter(|((o, _), _)| o == org).map(|((_, w), d)| (w.clone(), d + RENEW_UNDER_DAYS)).collect()
     }
 
     /// A door note of `who` came through `serial` with `until` (D2 reports both): the pass I gave
@@ -354,12 +438,16 @@ pub fn keeping_entries(st: &OrgState, key: &[u8], stored: &[String]) -> Vec<Stri
         None if st.founder == key => 1,
         None => 0,
     };
-    let later = &st.log[from.min(st.log.len())..];
-    let accepts: Vec<(&str, Option<humanity_protocol::org::Refusal>)> = later
+    let from = from.min(st.log.len());
+    let later = &st.log[from..];
+    // Each acceptance of its after that joining: its invitation, why it was refused, and where it
+    // stands in the fold's order.
+    let accepts: Vec<(&str, Option<humanity_protocol::org::Refusal>, usize)> = later
         .iter()
-        .filter(|l| l.actor == key)
-        .filter_map(|l| match &l.act {
-            Some(Act::Accept { invite }) => Some((invite.as_str(), l.refused)),
+        .enumerate()
+        .filter(|(_, l)| l.actor == key)
+        .filter_map(|(i, l)| match &l.act {
+            Some(Act::Accept { invite }) => Some((invite.as_str(), l.refused, from + i)),
             _ => None,
         })
         .collect();
@@ -367,7 +455,7 @@ pub fn keeping_entries(st: &OrgState, key: &[u8], stored: &[String]) -> Vec<Stri
     for l in later.iter().filter(|l| l.refused.is_none()) {
         let loss = match &l.act {
             Some(Act::Remove { who }) => who == key,
-            Some(Act::Withdraw { invite }) => accepts.iter().any(|(i, _)| i == invite),
+            Some(Act::Withdraw { invite }) => accepts.iter().any(|(i, _, _)| i == invite),
             _ => false,
         };
         if loss {
@@ -375,10 +463,12 @@ pub fn keeping_entries(st: &OrgState, key: &[u8], stored: &[String]) -> Vec<Stri
         }
     }
     use humanity_protocol::org::Refusal;
-    for (invite, why) in &accepts {
-        // The joining itself voided (a checkpoint against the key): that checkpoint.
+    for (invite, why, at) in &accepts {
+        // The joining itself voided (a checkpoint against the key): that checkpoint, which the fold
+        // places after the acceptance it voided. Only removals and reassignments AFTER the voided
+        // acceptance count (a removal before it was undone by a rejoin, the B5 class: BUG-503).
         if matches!(why, Some(Refusal::Voided)) {
-            keep.extend(st.log.iter().filter(|l| l.refused.is_none() && against(&l.act, key)).map(|l| l.entry_id.clone()));
+            keep.extend(st.log[at + 1..].iter().filter(|l| l.refused.is_none() && against(&l.act, key)).map(|l| l.entry_id.clone()));
             continue;
         }
         // Its invitation voided, or its inviter no longer able to invite: what took the inviter's
@@ -470,10 +560,13 @@ pub fn gate(rec: &DoorRecord, seed: &[u8], me: &str, org: &str, st: Option<&OrgS
 /// The gate for an organisation note that came by the ORDINARY path, with no pass (a friend, or a
 /// member whose setting is "anyone"; engine/org_mail.rs `screens_dm`, the website's
 /// `takeEnvelope`): the door's switches and losses hold here too (BUG-492). A note from a sender I
-/// turned off (or of an organisation I turned off for everyone) is dropped, and so is one from a
-/// key that lost membership in my copy while I am a member there. Everything else goes on to rung
-/// 2's judge, which still decides what merges (an invitation for me, a member's note, a parked
-/// note from a key not known yet).
+/// turned off (or of an organisation I turned off for everyone) is dropped. While I am a member there
+/// it is judged as the door judges (D3, "or not a member, is dropped unread"; BUG-507: a key that
+/// left, or whose joining was refused, went on to the judge): taken from a current member, an open
+/// invitee or a handover's recipient; a key that lost membership is dropped and marked; one my copy
+/// has seen that is no member is dropped; a key never seen goes on (its joining may not have reached
+/// me; rung 2's judge parks it). Before I am a member, everything goes on to rung 2's judge, which
+/// still decides what merges (an invitation for me, a parked note from a key not known yet).
 pub fn ordinary_gate(rec: &DoorRecord, me: &str, org: &str, st: Option<&OrgState>, from: &str, now_ms: u64) -> Gate {
     if from == me {
         return Gate::Take;
@@ -482,11 +575,17 @@ pub fn ordinary_gate(rec: &DoorRecord, me: &str, org: &str, st: Option<&OrgState
         return Gate::Drop("switched_off");
     }
     let (Some(st), Ok(me_b), Ok(from_b)) = (st, hex::decode(me), hex::decode(from)) else { return Gate::Take };
+    if !is_member(st, &me_b) {
+        return Gate::Take;
+    }
     let back = st.open_invites(now_ms).iter().any(|i| i.who == from_b) || st.open_transfer(now_ms).is_some_and(|t| t.who == from_b);
-    if is_member(st, &me_b) && !back && is_lost(st, &from_b) {
+    if is_member(st, &from_b) || back {
+        return Gate::Take;
+    }
+    if is_lost(st, &from_b) {
         return Gate::DropAndMark;
     }
-    Gate::Take
+    if seen(st, &from_b) { Gate::Drop("not_a_member") } else { Gate::Take }
 }
 
 /// One organisation row as `cert_list` gives it.
@@ -543,12 +642,36 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
         // own beside each member's (D5, *Kinds*).
         let all_s = serial(seed, org, ORG_PASS_ALL);
         switch_state(rec, &mut plan, org, ORG_PASS_ALL, &all_s, by_serial.get(all_s.as_str()).copied(), today);
+        let all_off = rec.off.contains(&(org.clone(), ORG_PASS_ALL.to_string()));
         for key in keys {
             let who = hex::encode(&key);
             let s = serial(seed, org, &who);
             let lost = is_lost(st, &key);
             let off_key = (org.clone(), who.clone());
             let row = by_serial.get(s.as_str()).copied();
+            let current = is_member(st, &key) && !lost;
+            // "All" off: each current member has a switch row of its own (BUG-505). One with no row
+            // yet (it joined while "all" was off) is turned off here, marked from "all"; a row already
+            // there (another device of mine wrote it) is adopted by switch_state as it stands, never
+            // marked, so turning "all" back on here can only leave it off (the safe direction). "All"
+            // back on (here or on another device): the members marked from "all" are turned back on.
+            if all_off && current && !rec.off.contains(&off_key) && row.is_none() {
+                rec.switch_one(org, &who, true);
+                rec.from_all.insert(off_key.clone());
+            }
+            if !all_off && rec.from_all.remove(&off_key) {
+                rec.switch_one(org, &who, false);
+            }
+            if !rec.off.contains(&off_key) {
+                rec.from_all.remove(&off_key);
+            }
+            // Whether I can reach this current member (a pass of theirs held): the Members page says
+            // which I cannot yet, from the first read that saw it (D4, LV14; BUG-508).
+            if current && rec.held_for(org, &who, today).is_none() {
+                rec.unreached.entry(off_key.clone()).or_insert(today);
+            } else {
+                rec.unreached.remove(&off_key);
+            }
             if row.is_none_or(|r| r.kind == "switch") {
                 switch_state(rec, &mut plan, org, &who, &s, row, today);
             }
@@ -646,16 +769,33 @@ fn switch_state(rec: &mut DoorRecord, plan: &mut Plan, org: &str, who: &str, s: 
     }
 }
 
-/// The forwarder for a newcomer's passes (D4): the inviter first, else any member whose pass I hold.
-pub fn forwarder(rec: &DoorRecord, org: &str, st: &OrgState, me: &[u8], today: i64) -> Option<String> {
+/// The forwarder for a pass of mine that cannot go straight to its grantee (D4): the inviter only
+/// until a member who holds my pass has answered me (a door note of theirs came through the pass I
+/// gave them, `Given::used`, and I hold theirs); then that member, rotating on each resend (`turn`:
+/// how many times this pass went before) among those who have, so an inviter who goes offline
+/// mid-join stalls nothing past one resend (the delivery critic's finding 1, BUG-502: the inviter
+/// stayed the forwarder for every resend while it was a member). With neither, any member whose pass
+/// I hold.
+pub fn forwarder(rec: &DoorRecord, org: &str, st: &OrgState, me: &[u8], today: i64, turn: u32) -> Option<String> {
     let inviter = st.log.iter().rev().find_map(|l| match &l.act {
         Some(Act::Accept { invite }) if l.actor == me => st.invites.get(invite).map(|i| hex::encode(&i.by)),
         _ => None,
     });
     let holds = |k: &str| rec.held_for(org, k, today).is_some();
-    inviter.filter(|k| holds(k) && hex::decode(k).is_ok_and(|b| is_member(st, &b))).or_else(|| {
-        st.members.values().filter(|m| m.key.as_slice() != me).map(|m| hex::encode(&m.key)).find(|k| holds(k))
-    })
+    let member = |k: &str| hex::decode(k).is_ok_and(|b| is_member(st, &b) && b != me);
+    // The other members in key order (the website's forwarder walks the same order).
+    let mut members: Vec<String> = st.members.values().filter(|m| m.key.as_slice() != me).map(|m| hex::encode(&m.key)).collect();
+    members.sort();
+    let mut answered: Vec<String> = members
+        .iter()
+        .filter(|k| Some(*k) != inviter.as_ref() && holds(k) && rec.given.get(&(org.to_string(), (*k).clone())).is_some_and(|g| g.used))
+        .cloned()
+        .collect();
+    if !answered.is_empty() {
+        let at = turn as usize % answered.len();
+        return Some(answered.swap_remove(at));
+    }
+    inviter.filter(|k| holds(k) && member(k)).or_else(|| members.into_iter().find(|k| holds(k)))
 }
 
 /// The door's memory for one run of the app (engine/org_door.rs), never saved: the relay's day, when
@@ -675,7 +815,8 @@ pub struct DoorLive {
     pub blocked: BTreeSet<String>,
     /// The relay day this device's door notes were refused for the budget (none go until the next).
     pub budget_out: Option<i64>,
-    /// (relay day, bytes) this device put through the door today (D4, *A reserve*).
+    /// (relay day, bytes) put through the door today (D4, *A reserve*): the relay's own count for
+    /// this key when it stated one ([`DoorLive::spent_at_relay`]), plus this device's sends since.
     pub spent: (i64, u64),
     /// The relay refused a switch: every row a switch (D5, *Places*).
     pub full: bool,
@@ -696,6 +837,13 @@ impl DoorLive {
             self.spent = (today, 0);
         }
         self.spent.1 += bytes;
+    }
+    /// The relay stated `bytes` spent through the door today by this KEY, every device of it (its
+    /// `door_spent` in `dm_batch` and `dm_put_ok`): the count the reserve reckons from from now on
+    /// (BUG-504: each device counted only its own sends, in memory, so two devices streaming at once
+    /// both passed the key's budget).
+    pub fn spent_at_relay(&mut self, today: i64, bytes: u64) {
+        self.spent = (today, bytes);
     }
     /// Whether answering and streaming histories should wait (D4, *A reserve*): less than the
     /// reserve is left of the day's allowance (the relay's stated one, else `default`), or the
