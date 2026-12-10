@@ -2271,6 +2271,11 @@
       "date": "2026-12-10",
       "decision": "Door finish ready to merge: branch worktree-agent-a430c2192b82bd05f tip 53506eeb2 (BUG-502..514; MEMBER_CAP removed again per scope change; agent ran native+relay checks, 471 lib tests, verify-relay, lints, 142 web tests, doc links on its final tree). Squash blocked by another session's local edits in shared files (en.json, glossary, navigation); background wait running. Before committing: review the 18 removed test lines (git diff main...BRANCH | grep removed asserts), rerun the door web tests on the merged tree. X1 own-devices-first self-copy still unbuilt. Operator approved the door carrying events and group chat (1d8ec83fc).",
       "why": "Keep the pending merge across a compaction."
+    },
+    {
+      "date": "2026-12-10",
+      "decision": "Door (organisations rung 0) finished and merged: 751ec2951 (BUG-502..514). Checked on the merged tree: native + relay checks zero warnings, 471 lib tests, lints, 122 web tests, script versions, doc links 0 broken, encoding, verify-relay ok. Removed test lines reviewed: all replaced by stricter ones. Still unbuilt: X1 own-devices-first self-copy. NEXT (weekly usage 99% until 2026-12-11 03:00 UTC): dispatch rungs 3a (event record + store), 3c (fold learns event/announce) and 3w (website org engine shared) in parallel per docs/design/organisations.md 8c.10; then 3b, 3d, 3e, 3f, 3g.",
+      "why": "Usage cap; the plan is ready and the door no longer blocks 3w."
     }
   ],
   "active_scopes_to_avoid": [
@@ -2319,7 +2324,7 @@
     "Renderer: finer terrain costs about +6 ms per patch drawn and every depth-15+ patch carries the forest (maps 2b measurements, whole-earth-maps.md 6.4); batching patch draws would let the full-detail reach widen past 100 m."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-10T11:30:00-08:00",
+  "last_updated": "2026-12-10T15:30:00-08:00",
   "focus": "v0.1111.1 shipped (the 2026-08-03/04 vegetation marathon, v0.1109.4-v0.1111.1). Landed: leaf tufts stopped being cubes (golden-angle azimuths + solved per-card tilts, measured 100% parallel pairs on conifers and 67% perpendicular on broadleaves before); distant cards stopped out-shining mesh trees (4-8x, three multiplying causes, then the residual 28% conifer excess traced to the odd component of the shading normals and cancelled at source - all species now 1.00 flat across the sky); standing still stopped depending on the frame rate (the frame-lock sampled terrain one frame of planetary spin behind the player, 33,360 m/s of ground slip, so altitude read as a function of fps and flipped stand height by 2.45 m); the card-hide radius stopped promising models that never drew (BUG-068); forest density stopped being a process-global read separately by two streams (BUG-069); and the card cutoff is now clamped to the terrain reach that actually exists. Foliage-card arrangement extracted to renderer/tree_cards.rs under the size ratchet, and the ratchet budget came DOWN.",
   "overnight_plan_2026_08_01": {
     "directive": "Operator (heading to bed, full trust granted): PERMANENT versions only, no half fixes. Full PBR textures (not just diffuse). Real full canopies of leaves and flowers. Photorealism is the goal - screenshots good enough to land donations/grants; money is tight. 8-10 hours unattended.",
