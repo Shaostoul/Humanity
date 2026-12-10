@@ -138,8 +138,9 @@ test("the signed inner is padded, ordered and signed as dm_pq.rs build_signed_in
     return { inner, bare, len: Buffer.byteLength(inner), pad: v.pad.length };
   };
   const seen = new Set();
-  // Signatures up to 26,000 bytes: past the last bucket (32,768 since 2026-10-12) with room to spare.
-  for (let n = 0; n < 26000; n += 13) {
+  // Signatures up to 52,000 bytes (about 69,300 once base64): past the last bucket (65,536 since
+  // 2026-12-09, organisation notes; 32,768 before) with room to spare.
+  for (let n = 0; n < 52000; n += 13) {
     const { bare, len, pad } = sized(n);
     const bucket = DM.DM_PAD_BUCKETS.find((b) => bare + 12 <= b);
     if (bucket) {

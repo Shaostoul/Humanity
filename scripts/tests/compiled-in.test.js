@@ -279,6 +279,21 @@ test("RULES: a test-support gate is test code; the same shape with another featu
   assert.ok(!a.problems.some((p) => /fixture_[ab]\.rs/.test(p)), a.problems.join("\n"));
 });
 
+// Platform-or-test gates (2026-12-09): the phone camera's parsers in src/gui/scan sit under
+// `any(target_os = "android", test)`, compiled into the phone's product build and into tests. That
+// is shipped code, so an include under it is analysed as shipped (never test-only), and the shape is
+// not reported. Seen red first: before compiled-in.js knew it, the real tree's three scan gates were
+// each "a test cfg this check does not understand", and this test failed on its first assertion.
+test("RULES: a platform-or-test gate is shipped code, not test code, and is not reported", () => {
+  const a = analyse({
+    "src/phone_a.rs": '#[cfg(any(target_os = "android", test))]\npub fn phone_a() -> &\'static str { include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ph_a.ron")) }\n',
+    "src/phone_b.rs": '#[cfg(any(test, target_os = "android"))]\npub fn phone_b() -> &\'static str { include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ph_b.ron")) }\n',
+  });
+  assert.ok(!a.problems.some((p) => /phone_[ab]\.rs/.test(p)), a.problems.join("\n"));
+  assert.strictEqual(cls(a, "data/ph_a.ron"), "UNCLASSIFIED");
+  assert.strictEqual(cls(a, "data/ph_b.ron"), "UNCLASSIFIED");
+});
+
 // ── Critic review 2 (2026-10-03): shapes the first version could not see ──────
 //
 // RED FIRST (2026-10-03, these tests against the compiled-in.js of c15a4be8b):

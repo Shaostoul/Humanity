@@ -1158,10 +1158,20 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
         .expect("ship_stores.ron parses");
     let file = ship_file();
     let has = |text: &str, part: &str, why: &str| assert!(text.contains(part), "the opening's line {text:?} names {part:?}: {why}");
-    // The keys it names are the World keys (data/keymaps.ron).
-    assert!(keys.contains("(action: \"Inventory\", keys: \"I\")"), "I opens the Inventory");
-    assert!(keys.contains("(action: \"Menu / back\", keys: \"Esc\")"), "Esc opens the menu");
-    assert!(keys.contains("keys: \"E (look at a target)\""), "E opens what the player looks at");
+    // The keys it names are the World keys. Since 2026-12-08 data/keymaps.ron names each key by
+    // its action's id (`{inventory}`) and data/keybinds.toml holds the default key for that id, so
+    // both are read: the F1 list shows that action, and that action's default key, as a person
+    // reads it (`key_words`: "I", "Esc", "E"), is the key the opening's words name.
+    use humanity_core::input::bindings::{GameAction, Keybinds};
+    let defaults = humanity_core::input::keymap_file::parse_defaults(&String::from_utf8(read("keybinds.toml")).unwrap())
+        .expect("data/keybinds.toml reads");
+    let kb = Keybinds::from_defaults(std::sync::Arc::new(defaults));
+    assert!(keys.contains("(action: \"Inventory\", keys: \"{inventory}\")"), "the F1 list shows the Inventory key");
+    assert_eq!(kb.key_words(GameAction::Inventory), "I", "I opens the Inventory");
+    assert!(keys.contains("(action: \"Menu / back\", keys: \"{menu_back}\")"), "the F1 list shows the menu key");
+    assert_eq!(kb.key_words(GameAction::MenuBack), "Esc", "Esc opens the menu");
+    assert!(keys.contains("keys: \"{interact} (look at a target)\""), "the F1 list shows the interact key");
+    assert_eq!(kb.key_words(GameAction::Interact), "E", "E opens what the player looks at");
     assert!(
         nav.desktop.iter().flat_map(|c| &c.items).any(|b| b.page == crate::gui::GuiPage::Crafting && humanity_core::i18n::t_dyn(&b.label) == "Crafting"),
         "the menu has a Crafting button"

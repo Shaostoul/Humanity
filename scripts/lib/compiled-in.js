@@ -92,6 +92,12 @@ const ALLOWLIST = {
   // first, the built-in copy only when it is missing or does not parse (noted in the log). The
   // tour card draws over pages, never over the 3D world a rig judges.
   "data/onboarding/tour.json": "tour steps, disk first (src/gui/first_minutes.rs steps); never drawn over the world",
+  // The default keys (2026-12-08, data/keybinds.toml). src/config/keybinds_file.rs `read` and
+  // `load_at_boot` read the data folder's copy first and note the built-in one when it is missing or
+  // does not read; Keymap::shipped's other readers are Keybinds::default (the keys until boot reads
+  // the files, and tests) and "Open the defaults", which writes the built-in copy out only where the
+  // folder has none. A rig's data/ is the tree's, so the keys it plays with come from disk.
+  "data/keybinds.toml": "default keys, disk first (src/config/keybinds_file.rs read, load_at_boot, noted); the built-in copy only until boot reads the files, or written out where the folder has none; a rig reads the tree's data/keybinds.toml",
 };
 
 // Shipped fns that read an embedded copy with no disk read in their own body, but
@@ -275,10 +281,13 @@ function itemEnd(code, from) {
 // pack builder, turned on only for its `build_map_packs` example, never by a product feature.
 // (In the code-only text a string's inside is blanked, so the feature's name is checked on the
 // text with comments removed: `isTestSupport`.)
+// `any(target_os = "...", test)` (either order; the phone camera's parsers in src/gui/scan,
+// 2026-12-09) is understood too, as SHIPPED code: it compiles into that platform's product build,
+// so TEST_ATTR leaves it out and its includes are analysed like any other product code.
 // Any OTHER cfg mentioning test (not via `not(`) is reported, never guessed at.
 const TEST_SUPPORT = String.raw`any\s*\(\s*test\s*,\s*feature\s*=\s*"[^"]*"\s*\)`;
 const TEST_ATTR = new RegExp(String.raw`#\[\s*(?:test|cfg\s*\(\s*test\s*\)|cfg\s*\(\s*all\s*\(\s*test\s*,[^\]]*\)\s*\)|cfg\s*\(\s*${TEST_SUPPORT}\s*\)|cfg\s*\(\s*all\s*\(\s*${TEST_SUPPORT}\s*,[^\]]*\)\s*\))\s*\]`, "g");
-const KNOWN_TEST_CFG = new RegExp(String.raw`^#\[\s*(?:cfg\s*\(\s*test\s*\)|cfg\s*\(\s*all\s*\(\s*test\s*,[^\]]*\)\s*\)|cfg\s*\(\s*any\s*\(\s*test\s*,\s*feature\s*=\s*"(?:test-support|map-build)"\s*\)\s*\)|cfg\s*\(\s*all\s*\(\s*any\s*\(\s*test\s*,\s*feature\s*=\s*"test-support"\s*\)\s*,[^\]]*\)\s*\))\s*\]$`);
+const KNOWN_TEST_CFG = new RegExp(String.raw`^#\[\s*(?:cfg\s*\(\s*test\s*\)|cfg\s*\(\s*all\s*\(\s*test\s*,[^\]]*\)\s*\)|cfg\s*\(\s*any\s*\(\s*test\s*,\s*feature\s*=\s*"(?:test-support|map-build)"\s*\)\s*\)|cfg\s*\(\s*all\s*\(\s*any\s*\(\s*test\s*,\s*feature\s*=\s*"test-support"\s*\)\s*,[^\]]*\)\s*\)|cfg\s*\(\s*any\s*\(\s*target_os\s*=\s*"[^"]*"\s*,\s*test\s*\)\s*\)|cfg\s*\(\s*any\s*\(\s*test\s*,\s*target_os\s*=\s*"[^"]*"\s*\)\s*\))\s*\]$`);
 /** Is this attribute (comments removed, strings intact) of the `any(test, feature = ...)` shape? */
 const isTestSupportShape = (t) => /\bany\s*\(\s*test\s*,\s*feature\s*=/.test(t);
 const ANY_TEST_CFG = /#\[\s*cfg\s*\((?![^\]]*\bnot\s*\()[^\]]*\btest\b[^\]]*\]/g;
