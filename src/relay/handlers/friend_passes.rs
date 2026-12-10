@@ -85,9 +85,13 @@ pub async fn handle_cert_revoke(state: &Arc<RelayState>, my_key: &str, raw: &ser
     if my_key.starts_with("bot_") {
         return;
     }
+    // An organisation pass's withdrawal (`org` named): counted apart (handlers/door.rs).
+    if super::door::handle_org_revoke(state, my_key, raw, serial) {
+        return;
+    }
     match state.db.withdraw_friend_cert(my_key, serial, today()) {
         Ok(FriendCertWithdrawal::Recorded | FriendCertWithdrawal::AlreadyWithdrawn) => {
-            let _ = state.broadcast_tx.send(RelayMessage::CertRevoked { to: my_key.to_string(), serial: serial.to_string() });
+            let _ = state.broadcast_tx.send(RelayMessage::CertRevoked { to: my_key.to_string(), serial: serial.to_string(), org: None, org_until: None });
         }
         Ok(FriendCertWithdrawal::TooMany) => {
             tell("Withdrawal refused: this server already keeps the most pass and permit withdrawals it holds for one account.");

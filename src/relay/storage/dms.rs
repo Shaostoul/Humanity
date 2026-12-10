@@ -97,7 +97,25 @@ pub fn unix_day_now() -> i64 {
 pub struct DmMailRow {
     pub id: i64,
     pub content: String,
+    /// What the relay checked on a door note (the organisation door, rung 0): None on any other DM.
+    pub door: Option<DoorMark>,
 }
+
+/// What the relay checked on a note that came through the organisation door (handlers/door.rs),
+/// kept on its row and delivered back to the recipient: the door word (`org`, or `org-pass` for a
+/// note its sender marks as carrying a pass, which waits the DM lifetime instead of the door's), and
+/// the pass's serial and last day (both None on a self-copy, which needs no pass).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoorMark {
+    pub door: String,
+    pub serial: Option<String>,
+    pub until: Option<i64>,
+}
+
+/// The door word of an organisation note.
+pub const DOOR_ORG: &str = "org";
+/// The door word of an organisation note its sender marks as carrying a pass (waits the DM lifetime).
+pub const DOOR_ORG_PASS: &str = "org-pass";
 
 /// The next number in `to_key`'s mailbox on `day`: one past the mailbox's highest (its marker
 /// included, after a clear), and never below the day's own base, `day << DAY_SHIFT`. So the first
@@ -113,14 +131,20 @@ fn next_number(conn: &rusqlite::Connection, to_key: &str, day: i64) -> Result<i6
 impl Storage {
     /// Deposit a sealed envelope into `to_key`'s mailbox. Returns its number in that mailbox.
     pub fn mailbox_put(&self, to_key: &str, content: &str) -> Result<i64, rusqlite::Error> {
+        self.mailbox_put_door(to_key, content, None)
+    }
+
+    /// Deposit a sealed envelope, with what the relay checked on it when it came through the
+    /// organisation door (`door`, None for any other DM). Returns its number in that mailbox.
+    pub fn mailbox_put_door(&self, to_key: &str, content: &str, door: Option<&DoorMark>) -> Result<i64, rusqlite::Error> {
         let day = unix_day_now();
         // The writer connection is one, behind its lock, so the number read and the row written
         // cannot interleave with another put.
         self.with_conn(|conn| {
             let id = next_number(conn, to_key, day)?;
             conn.execute(
-                "INSERT INTO dm_mailbox (id, to_key, content, received_day) VALUES (?1, ?2, ?3, ?4)",
-                params![id, to_key, content, day],
+                "INSERT INTO dm_mailbox (id, to_key, content, received_day, door, door_serial, door_until) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![id, to_key, content, day, door.map(|d| d.door.as_str()), door.and_then(|d| d.serial.as_deref()), door.and_then(|d| d.until)],
             )?;
             Ok(id)
         })
@@ -138,13 +162,14 @@ impl Storage {
         // Read-only: pure SELECT. Read pool.
         self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT id, content FROM dm_mailbox
+                "SELECT id, content, door, door_serial, door_until FROM dm_mailbox
                  WHERE to_key = ?1 AND id > ?2 AND content <> ''
                  ORDER BY id ASC LIMIT ?3",
             )?;
             let rows = stmt
                 .query_map(params![to_key, after_id, limit as i64], |row| {
-                    Ok(DmMailRow { id: row.get(0)?, content: row.get(1)? })
+                    let door = row.get::<_, Option<String>>(2)?.map(|door| DoorMark { door, serial: row.get(3).ok().flatten(), until: row.get(4).ok().flatten() });
+                    Ok(DmMailRow { id: row.get(0)?, content: row.get(1)?, door })
                 })?
                 .filter_map(|r| r.ok())
                 .collect();
@@ -183,13 +208,18 @@ impl Storage {
 
     /// Expire mail older than `ttl_days`. Called from the periodic
     /// maintenance loop and at relay boot. Returns rows deleted.
-    pub fn mailbox_expire(&self, ttl_days: i64) -> Result<usize, rusqlite::Error> {
+    ///
+    /// A door note (`door = 'org'`, self-copies included) expires after `org_ttl_days` instead (the
+    /// organisation door's D7, `org_mail_ttl_days`, 7 by default); a note its sender marks as
+    /// carrying a pass (`org-pass`) waits the DM lifetime like any DM.
+    pub fn mailbox_expire(&self, ttl_days: i64, org_ttl_days: i64) -> Result<usize, rusqlite::Error> {
         let cutoff = unix_day_now() - ttl_days.max(1);
+        let org_cutoff = unix_day_now() - org_ttl_days.max(1);
         self.with_conn(|conn| {
             let n = conn.execute(
-                "DELETE FROM dm_mailbox WHERE received_day < ?1",
+                "DELETE FROM dm_mailbox WHERE received_day < ?1 AND (door IS NULL OR door <> 'org')",
                 params![cutoff],
-            )?;
+            )? + conn.execute("DELETE FROM dm_mailbox WHERE door = 'org' AND received_day < ?1", params![org_cutoff])?;
             if n > 0 {
                 self.wal_truncate(conn);
             }
@@ -282,11 +312,51 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        let removed = db.mailbox_expire(30).unwrap();
+        let removed = db.mailbox_expire(30, 7).unwrap();
         assert_eq!(removed, 1);
         let rows = db.mailbox_fetch("bob", 0, 100).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].content, "fresh");
+    }
+
+    /// THE ORGANISATION DOOR'S ROWS (rung 0, D2 and D7): a door note keeps what the relay checked
+    /// (the door word, the pass's serial, its last day) and gives it back on fetch; an ordinary DM
+    /// carries none. A door note expires after the door's lifetime (7 days), a self-copy too; one its
+    /// sender marks as carrying a pass waits the DM lifetime (30).
+    /// Seen red 2026-12-09 with the expiry still one rule for every row: "assertion `left == right`
+    /// failed: door notes go after 7 days, a pass note after 30 / left: [\"dm-8\", \"door-8\",
+    /// \"pass-8\", ...] / right: [\"dm-8\", \"pass-8\", ...]".
+    #[test]
+    fn door_marks_round_trip_and_door_notes_expire_sooner() {
+        let db = fresh_db();
+        let mark = DoorMark { door: DOOR_ORG.into(), serial: Some("ab".repeat(16)), until: Some(21_000) };
+        db.mailbox_put_door("bob", "door-note", Some(&mark)).unwrap();
+        db.mailbox_put("bob", "plain").unwrap();
+        let rows = db.mailbox_fetch("bob", 0, 100).unwrap();
+        assert_eq!(rows[0].door.as_ref(), Some(&mark), "what the relay checked comes back");
+        assert_eq!(rows[1].door, None, "an ordinary DM carries no mark");
+        // Rows of every kind at 8 and 31 days old.
+        let put = |content: &str, age: i64, door: Option<&str>| {
+            let day = unix_day_now() - age;
+            db.with_conn(|conn| -> Result<(), rusqlite::Error> {
+                let id = next_number(conn, "carol", day)?;
+                conn.execute(
+                    "INSERT INTO dm_mailbox (id, to_key, content, received_day, door) VALUES (?1, 'carol', ?2, ?3, ?4)",
+                    params![id, content, day, door],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        };
+        for (age, tag) in [(31, "31"), (8, "8")] {
+            put(&format!("dm-{tag}"), age, None);
+            put(&format!("door-{tag}"), age, Some(DOOR_ORG));
+            put(&format!("pass-{tag}"), age, Some(DOOR_ORG_PASS));
+        }
+        put("door-fresh", 0, Some(DOOR_ORG));
+        db.mailbox_expire(30, 7).unwrap();
+        let left: Vec<String> = db.mailbox_fetch("carol", 0, 100).unwrap().into_iter().map(|r| r.content).collect();
+        assert_eq!(left, ["dm-8", "pass-8", "door-fresh"], "door notes go after 7 days, a pass note after 30");
     }
 
     /// Every row as a copy of the database shows it, in the order the file keeps them (no ORDER
@@ -379,8 +449,13 @@ mod tests {
                 .unwrap()
                 .filter_map(|r| r.ok())
                 .collect();
-            let expected: Vec<String> =
-                ["id", "to_key", "content", "received_day"].iter().map(|s| s.to_string()).collect();
+            // The organisation door's mark (2026-12-09, D7 of docs/reference/research/2026-12-08-org-round8/
+            // design.md): the door word, the recipient's own pass serial (keyed by their seed, opaque
+            // here) and its day, kept so the recipient's app can gate the note. Nothing names a sender.
+            let expected: Vec<String> = ["id", "to_key", "content", "received_day", "door", "door_serial", "door_until"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect();
             assert_eq!(cols, expected);
             for c in &cols {
                 assert!(

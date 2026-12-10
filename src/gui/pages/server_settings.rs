@@ -1979,6 +1979,21 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             int_input(ui, &mut draft.dm_mailbox_ttl_days, 1, 365);
         });
 
+        // The organisation door (rung 0, 2026-12-09, relay/handlers/door.rs): how long notes that
+        // came in through an organisation pass wait, and each sender's daily allowance of them.
+        ui.add_space(theme.spacing_md);
+        widgets::subsection_label(ui, theme, t("orgs.door.server_title"));
+        widgets::body_hint(ui, theme, t("orgs.door.server_intro"));
+        widgets::form_row(ui, theme, t("orgs.door.server_ttl"), |ui| {
+            int_input(ui, &mut draft.org_mail_ttl_days, 1, 365);
+        });
+        widgets::body_hint(ui, theme, t("orgs.door.server_ttl_hint"));
+        let (lo, hi) = crate::relay::storage::DOOR_DAY_MIB_RANGE;
+        widgets::form_row(ui, theme, t("orgs.door.server_budget"), |ui| {
+            int_input(ui, &mut draft.door_day_mib, lo, hi);
+        });
+        widgets::body_hint(ui, theme, t("orgs.door.server_budget_hint"));
+
         ui.add_space(theme.spacing_md);
         widgets::subsection_label(ui, theme, "Public message retention (days)");
         widgets::body_hint(
@@ -2649,6 +2664,9 @@ pub(crate) fn settings_update_frame(draft: &crate::relay::storage::ServerSetting
         "server_name":                    draft.server_name,
         // Sealed-sender DM mailbox TTL (2026-08-23).
         "dm_mailbox_ttl_days":            draft.dm_mailbox_ttl_days,
+        // The organisation door (2026-12-09).
+        "org_mail_ttl_days":              draft.org_mail_ttl_days,
+        "door_day_mib":                   draft.door_day_mib,
         // Public message retention (2026-08-24).
         "message_retention_days":         draft.message_retention_days,
         // Erased accounts remembered: days and cap (BUG-135, 2026-10-04).

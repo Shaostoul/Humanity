@@ -42,10 +42,16 @@ impl Storage {
     /// folders of its own rather than in the checkout's data folder.
     pub fn run_expiry_sweeps_in(&self, folders: super::files::Folders) {
         let s = self.get_server_settings().unwrap_or_default();
-        match self.mailbox_expire(s.dm_mailbox_ttl_days) {
+        match self.mailbox_expire(s.dm_mailbox_ttl_days, s.org_mail_ttl_days) {
             Ok(0) => {}
-            Ok(n) => tracing::info!("DM mailbox: expired {n} envelope(s) past the {}-day TTL", s.dm_mailbox_ttl_days),
+            Ok(n) => tracing::info!("DM mailbox: expired {n} envelope(s) past the {}-day TTL (door notes {})", s.dm_mailbox_ttl_days, s.org_mail_ttl_days),
             Err(e) => tracing::error!("DM mailbox TTL sweep failed: {e}"),
+        }
+        // The organisation door's rows past their day (storage/org_rows.rs).
+        match self.expire_org_rows(super::dms::unix_day_now()) {
+            Ok(0) => {}
+            Ok(n) => tracing::info!("Organisation passes: {n} withdrawal row(s) past their day deleted"),
+            Err(e) => tracing::error!("Organisation pass row sweep failed: {e}"),
         }
         match self.expire_messages_in(s.message_retention_days, folders) {
             Ok(0) => {}

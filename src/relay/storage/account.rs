@@ -127,7 +127,11 @@ impl Storage {
             // the server never knew it. The erase below leaves these (they name nobody, and
             // keeping them stops a sign-up with the same key from reviving withdrawn passes), so
             // export is wider than erase here, as the lint allows.
-            grab("friend_pass_withdrawals", "SELECT serial, revoked_day FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 ORDER BY revoked_day ASC", &[&withdrawal_fingerprint]);
+            grab("friend_pass_withdrawals", "SELECT serial, revoked_day FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND org_until IS NULL ORDER BY revoked_day ASC", &[&withdrawal_fingerprint]);
+            // The organisation passes they turned off or count someone removed from (2026-12-09,
+            // storage/org_rows.rs), labelled apart: each row's kind, its last day, and a removal
+            // row's tag (keyed with their own key; it names nobody to anyone else).
+            grab("org_pass_withdrawals", "SELECT serial, org, org_until, tag, under_until, revoked_day FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND org_until IS NOT NULL ORDER BY revoked_day ASC", &[&withdrawal_fingerprint]);
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);

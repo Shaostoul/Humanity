@@ -113,7 +113,7 @@ impl Storage {
                 return Ok(FriendCertWithdrawal::AlreadyWithdrawn);
             }
             let have: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
+                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND org_until IS NULL",
                 params![fp],
                 |r| r.get(0),
             )?;
@@ -156,7 +156,7 @@ impl Storage {
         let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
         self.with_read_conn(|conn| {
             conn.query_row(
-                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
+                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND org_until IS NULL",
                 params![fp],
                 |r| r.get::<_, i64>(0),
             )
@@ -213,7 +213,7 @@ mod tests {
                 Ok((cols, fps))
             })
             .unwrap();
-        assert_eq!(cols, ["issuer_fingerprint", "serial", "revoked_day"]);
+        assert_eq!(cols, ["issuer_fingerprint", "serial", "revoked_day", "org", "org_until", "tag", "under_until"], "the organisation door's columns are its own (storage/org_rows.rs); none holds the key");
         let lower = ada.to_lowercase();
         assert!(stored.iter().all(|v| !v.to_lowercase().contains(humanity_core::text::prefix(&lower, 8)) && v.len() == 64), "a stored value holds the key: {stored:?}");
         assert_eq!(stored, vec![db.friend_pass_withdrawal_fingerprint(ada)]);

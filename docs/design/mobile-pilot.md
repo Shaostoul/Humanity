@@ -579,7 +579,10 @@ v0.1589.0.
   default. Since 2026-12-05 the decisions rung has been built on a branch and refused by two critics
   more than once, then redesigned; on 2026-12-08 its round-eight design was still under review on
   paper, with more questions for the operator once it survives (a first-build size, the words for
-  the organisation door that lets members reach you, a book by default) (the journal). Nothing on
+  the organisation door that lets members reach you, a book by default) (the journal). The door itself
+  (rung 0, its own separable part of that design) was built on 2026-12-09 in both apps: members'
+  change notes reach you through passes whatever your message setting (`src/relay/handlers/door.rs`,
+  `src/gui/org_door.rs`, `web/shared/org-door.js`). Nothing on
   main counts a vote per organisation yet (`crates/humanity-protocol/src/org.rs` has no question or
   vote), and server-wide votes still weigh by trust.
 

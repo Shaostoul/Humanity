@@ -452,9 +452,10 @@ pub async fn handle_dm_put(
     ask: reach::DmAsk,
     put_ref: Option<String>,
     file_pass: Option<serde_json::Value>,
+    door: super::door::DoorPut,
 ) {
     let answer_as = answered_ref(my_key, &to, put_ref.as_deref());
-    let outcome = deposit_dm(state, my_key, to, content, friend_cert, ask, file_pass).await;
+    let outcome = deposit_dm(state, my_key, to, content, friend_cert, ask, file_pass, door).await;
     if let Some(r) = answer_as {
         answer_dm_put(state, my_key, r, outcome);
     }
@@ -471,6 +472,7 @@ async fn deposit_dm(
     friend_cert: Option<String>,
     ask: reach::DmAsk,
     file_pass: Option<serde_json::Value>,
+    door: super::door::DoorPut,
 ) -> Result<(), DmPutRefusal> {
     if content.is_empty() || to.is_empty() {
         return Err(DmPutRefusal::Other);
@@ -530,7 +532,10 @@ async fn deposit_dm(
     // limiter below, so a send it slows down spends nothing. No admin has to grant anyone the
     // right to write (the no-gatekeeper default, 2026-09-06): the audience is the recipient's own
     // choice.
-    let cost = if is_self_copy {
+    // The organisation door (handlers/door.rs): a note carrying the recipient's org pass comes in
+    // free whatever their audience; an invalid one is refused as reach.
+    let door_mark = super::door::check(state, my_key, &to, &door)?;
+    let cost = if is_self_copy || door_mark.is_some() {
         reach::Cost::Free
     } else {
         match reach::dm_gate(state, my_key, &to, friend_cert.as_deref(), ask, &user_role, file_pass.as_ref()) {
@@ -550,8 +555,9 @@ async fn deposit_dm(
     if !reach::pay(state, my_key, cost).await {
         return Err(DmPutRefusal::Rate);
     }
+    super::door::spend(state, my_key, &to, door_mark.as_ref(), content.len())?;
 
-    let id = match state.db.mailbox_put(&to, &content) {
+    let id = match state.db.mailbox_put_door(&to, &content, door_mark.as_ref()) {
         Ok(id) => id,
         Err(e) => {
             tracing::error!("Failed to store DM envelope: {e}");
@@ -566,13 +572,15 @@ async fn deposit_dm(
         target: Some(to.clone()),
         id,
         content,
+        door: super::door::DoorTag::of(door_mark.as_ref()),
     });
 
     // Push notification for an offline recipient. Deliberately generic:
     // the push payload transits Google/Mozilla/Apple push infrastructure,
     // so it must not carry the sender's name or any message preview. Only when the person's DM
     // switch is on (docs/design/notifications.md, 2026-10-30).
-    if !is_self_copy && state.db.wants_push(&to, crate::relay::storage::PushKind::Dm) {
+    // Never for a door note: nothing through the door is ever shown as a message (D3).
+    if !is_self_copy && door_mark.is_none() && state.db.wants_push(&to, crate::relay::storage::PushKind::Dm) {
         let target_online = state.peers.read().await.contains_key(&to);
         if !target_online {
             state.send_push_notification(
@@ -618,12 +626,13 @@ pub async fn handle_dm_fetch(
     rows.truncate(keep);
     let messages: Vec<DmMailItem> = rows
         .into_iter()
-        .map(|r| DmMailItem { id: r.id, content: r.content })
+        .map(|r| DmMailItem { id: r.id, door: super::door::DoorTag::of(r.door.as_ref()), content: r.content })
         .collect();
     let _ = state.broadcast_tx.send(RelayMessage::DmBatch {
         target: Some(my_key.to_string()),
         messages,
         done,
+        today: super::door::today(),
         fetch_ref: fetch_ref.filter(|r| super::dm_answer::valid_put_ref(r)),
     });
 }
@@ -4139,7 +4148,7 @@ mod dm_mailbox_tests {
         let st = fresh_state();
         let (alice, bob, cert) = friends(&st);
         let mut rx = st.broadcast_tx.subscribe();
-        block(handle_dm_put(&st, &alice, bob.clone(), envelope(), Some(cert), reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, &alice, bob.clone(), envelope(), Some(cert), reach::DmAsk::Ordinary, None, None, Default::default()));
         // Delivered live, targeted at Bob's mailbox key only.
         let mut saw_dm_new = false;
         while let Ok(msg) = rx.try_recv() {
@@ -4181,10 +4190,10 @@ mod dm_mailbox_tests {
         st.db.set_role(&dave, "verified").unwrap();
         let (carol_pass, _) = crate::relay::handlers::friend_passes::test_pass(&st, &dave_seed, &dave, &carol);
         let mut rx = st.broadcast_tx.subscribe();
-        block(handle_dm_put(&st, &alice, bob.clone(), envelope(), Some(alice_pass), reach::DmAsk::Ordinary, None, None));
-        block(handle_dm_put(&st, &alice, alice.clone(), envelope(), None, reach::DmAsk::Ordinary, None, None));
-        block(handle_dm_put(&st, &carol, dave.clone(), envelope(), Some(carol_pass), reach::DmAsk::Ordinary, None, None));
-        block(handle_dm_put(&st, &carol, carol.clone(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, &alice, bob.clone(), envelope(), Some(alice_pass), reach::DmAsk::Ordinary, None, None, Default::default()));
+        block(handle_dm_put(&st, &alice, alice.clone(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
+        block(handle_dm_put(&st, &carol, dave.clone(), envelope(), Some(carol_pass), reach::DmAsk::Ordinary, None, None, Default::default()));
+        block(handle_dm_put(&st, &carol, carol.clone(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         let mut live: Vec<(String, i64)> = Vec::new();
         while let Ok(msg) = rx.try_recv() {
             if let RelayMessage::DmNew { target, id, .. } = msg {
@@ -4211,8 +4220,8 @@ mod dm_mailbox_tests {
         let st = fresh_state();
         let (alice, bob, cert) = friends(&st);
         let mut rx = st.broadcast_tx.subscribe();
-        block(handle_dm_put(&st, &alice, bob.clone(), "hi bob, plaintext".to_string(), Some(cert.clone()), reach::DmAsk::Ordinary, None, None));
-        block(handle_dm_put(&st, &alice, bob.clone(), r#"{"v":1,"r":{},"s":{}}"#.to_string(), Some(cert), reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, &alice, bob.clone(), "hi bob, plaintext".to_string(), Some(cert.clone()), reach::DmAsk::Ordinary, None, None, Default::default()));
+        block(handle_dm_put(&st, &alice, bob.clone(), r#"{"v":1,"r":{},"s":{}}"#.to_string(), Some(cert), reach::DmAsk::Ordinary, None, None, Default::default()));
         assert!(st.db.mailbox_fetch(&bob, 0, 10).unwrap().is_empty(), "nothing may be stored");
         let mut refusals = 0;
         while let Ok(msg) = rx.try_recv() {
@@ -4245,7 +4254,7 @@ mod dm_mailbox_tests {
             "precondition: muting does not set a role, which is what hid this"
         );
         let mut rx = st.broadcast_tx.subscribe();
-        block(handle_dm_put(&st, "loud_key", "quiet_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "loud_key", "quiet_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert!(
             st.db.mailbox_fetch("quiet_key", 0, 10).unwrap().is_empty(),
             "a muted sender's DM must not land"
@@ -4261,7 +4270,7 @@ mod dm_mailbox_tests {
         assert!(told, "and they must be told why, not silently dropped");
         // Unmuting restores the ability to write.
         st.db.unmute_user("loud_key").unwrap();
-        block(handle_dm_put(&st, "loud_key", "quiet_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "loud_key", "quiet_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert_eq!(
             st.db.mailbox_fetch("quiet_key", 0, 10).unwrap().len(),
             1,
@@ -4286,7 +4295,7 @@ mod dm_mailbox_tests {
             "precondition: the newcomer holds no granted role"
         );
         let mut rx = st.broadcast_tx.subscribe();
-        block(handle_dm_put(&st, "newcomer_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "newcomer_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert_eq!(
             st.db.mailbox_fetch("stranger_key", 0, 10).unwrap().len(),
             1,
@@ -4304,7 +4313,7 @@ mod dm_mailbox_tests {
         for _ in 0..(DM_KNOCKS_PER_DAY + 5) {
             block(async {
                 st.dm_rate.forget("newcomer_key");
-                handle_dm_put(&st, "newcomer_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None).await;
+                handle_dm_put(&st, "newcomer_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()).await;
             });
         }
         assert_eq!(
@@ -4326,7 +4335,7 @@ mod dm_mailbox_tests {
         st.db.register_name("Stranger", "stranger_key").unwrap();
         st.db.set_reach_settings("stranger_key", &[("message", "anyone")]).unwrap(); // takes strangers' mail (handlers/reach.rs)
         // Self-copy: unlimited, no cert, no knock budget spent.
-        block(handle_dm_put(&st, "loner_key", "loner_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "loner_key", "loner_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert_eq!(st.db.mailbox_fetch("loner_key", 0, 10).unwrap().len(), 1);
         // Certless knocks land until the daily budget is spent, then stop.
         // (The DM send limiter, handlers/dm_rate.rs, is reset between sends: it
@@ -4335,7 +4344,7 @@ mod dm_mailbox_tests {
         for _ in 0..(DM_KNOCKS_PER_DAY + 5) {
             block(async {
                 st.dm_rate.forget("loner_key");
-                handle_dm_put(&st, "loner_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None).await;
+                handle_dm_put(&st, "loner_key", "stranger_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()).await;
             });
         }
         let landed = st.db.mailbox_fetch("stranger_key", 0, 200).unwrap().len();
@@ -4353,7 +4362,7 @@ mod dm_mailbox_tests {
                 Some("Zm9yZ2VkLXNpZw==".to_string()),
                 reach::DmAsk::Ordinary,
                 None,
-                None,
+                None, Default::default(),
             )
             .await;
         });
@@ -4369,7 +4378,7 @@ mod dm_mailbox_tests {
         let (cert, _) = crate::relay::handlers::friend_passes::test_pass(&st, &recipient_seed, &recipient_hex, "loner_key");
         block(async {
             st.dm_rate.forget("loner_key");
-            handle_dm_put(&st, "loner_key", recipient_hex.clone(), envelope(), Some(cert), reach::DmAsk::Ordinary, None, None).await;
+            handle_dm_put(&st, "loner_key", recipient_hex.clone(), envelope(), Some(cert), reach::DmAsk::Ordinary, None, None, Default::default()).await;
         });
         assert_eq!(
             st.db.mailbox_fetch(&recipient_hex, 0, 10).unwrap().len(),
@@ -4388,12 +4397,12 @@ mod dm_mailbox_tests {
         st.db.register_name("Newbie", "newbie_key").unwrap();
         st.db.register_name("Target", "target_key").unwrap();
         st.db.set_reach_settings("target_key", &[("message", "anyone")]).unwrap(); // takes strangers' mail (handlers/reach.rs)
-        block(handle_dm_put(&st, "bot_helper", "target_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "bot_helper", "target_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert!(
             st.db.mailbox_fetch("target_key", 0, 10).unwrap().is_empty(),
             "a bot has no seal keypair, so it can never deposit a sealed DM"
         );
-        block(handle_dm_put(&st, "newbie_key", "target_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None));
+        block(handle_dm_put(&st, "newbie_key", "target_key".to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, Default::default()));
         assert_eq!(
             st.db.mailbox_fetch("target_key", 0, 10).unwrap().len(),
             1,
@@ -4415,7 +4424,7 @@ mod dm_mailbox_tests {
         block(handle_dm_fetch(&st, "bob_key", 0, Some("fetch-1".into())));
         let mut first_page = None;
         while let Ok(msg) = rx.try_recv() {
-            if let RelayMessage::DmBatch { target, messages, done, fetch_ref } = msg {
+            if let RelayMessage::DmBatch { target, messages, done, fetch_ref, .. } = msg {
                 assert_eq!(target.as_deref(), Some("bob_key"));
                 // Spec 10o: the page carries the asking device's ref, so only that device counts
                 // it as its own (every device of Bob's receives it).
@@ -4471,9 +4480,9 @@ mod dm_mailbox_tests {
         assert_eq!(seen, 40, "every envelope handed out exactly once");
         assert!(pages >= 2, "five megabytes of envelopes cannot fit one page");
         // Serialized: the ref rides as `ref`, and is left out when there is none.
-        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, fetch_ref: Some("f2".into()) }).unwrap();
+        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, fetch_ref: Some("f2".into()) }).unwrap();
         assert_eq!(page["ref"], "f2");
-        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, fetch_ref: None }).unwrap();
+        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, fetch_ref: None }).unwrap();
         assert!(bare.get("ref").is_none(), "no ref field without a ref: {bare}");
         // And read from a dm_fetch as `ref`, leniently.
         let asked: RelayMessage = serde_json::from_value(serde_json::json!({ "type": "dm_fetch", "after_id": 5, "ref": "f3" })).unwrap();

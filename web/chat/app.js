@@ -1350,8 +1350,10 @@ function dmInOrder(fn) {
 /** One sealed-sender envelope, live-delivered (`dm_new`). */
 async function handleDmNew(msg) {
   // The wire carries NO sender: decrypt with our own key and trust only the
-  // Dilithium-verified inner payload (crypto.js pqOpenDmEnvelope).
-  const inner = await pqOpenDmEnvelope(msg.content);
+  // Dilithium-verified inner payload (crypto.js pqOpenDmEnvelope). Door mail (the
+  // relay marked it "door":"org": an organisation note through a pass, 2026-12-09)
+  // is the Organisations page's, never opened or shown here.
+  const inner = msg.door === 'org' ? null : await pqOpenDmEnvelope(msg.content);
   // The read position moves on a live DM only once this connection's own
   // mailbox fetch is finished (10o O1): with a backlog over one page, a live
   // DM's id lies past rows not read yet (choice notes among them), and moving
@@ -1467,7 +1469,7 @@ async function handleDmBatch(msg) {
   let ingested = 0;
   for (const item of items) {
     if (item.id > lastId) lastId = item.id;
-    if (!item.content) continue;
+    if (!item.content || item.door === 'org') continue; // door mail: the Organisations page's
     const inner = await pqOpenDmEnvelope(item.content);
     if (!inner) continue; // undecryptable/spoofed — skip, high-water still advances
     if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) continue;

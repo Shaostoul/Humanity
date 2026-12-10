@@ -24,7 +24,7 @@ const vm = require("node:vm");
 const { REPO, keysOf, chatPage } = require("../lib/chat-pq-page.js");
 
 const WEB = process.env.HOS_WEB_DIR || path.join(REPO, "web");
-const BUCKETS = [256, 1024, 4096, 16384, 32768]; // dm_pq.rs DM_PAD_BUCKETS (reach-web.test.js holds the copies to it)
+const BUCKETS = [256, 1024, 4096, 16384, 32768, 65536]; // dm_pq.rs DM_PAD_BUCKETS (reach-web.test.js holds the copies to it)
 const bytes = (s) => Buffer.byteLength(s, "utf8");
 
 /** The desktop's rule (dm_pq.rs): the padded inner's byte length for a bare inner of `bare` bytes. */

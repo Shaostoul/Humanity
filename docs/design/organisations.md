@@ -301,7 +301,9 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
   (the relay refuses the note, reason `reach`); the page names them and offers Share the latest. The
   desktop's notes carry the friendship pass the member gave the sender, as every control message does;
   **the website's do not yet** (the passes live in the chat's own store), so from the website a member
-  whose setting is "friends" is reached only through the fallback for now.
+  whose setting is "friends" is reached only through the fallback for now. **Since 2026-12-09 (rung 0,
+  the organisation door) both apps' notes carry the member's organisation pass instead**, so a member
+  who joined with the accept card's box ticked gets them whatever the setting (below, *Decided*).
 - **Proof**: `org::tests` (held then applied, a backdated change voided, a handover needs both
   signatures, the frozen log), `org_mail_tests` in `src/gui` (whole notes, a removed member stops
   receiving, who is taken, the inviter forwards, the website's notes of one delivery applied here),
@@ -325,8 +327,13 @@ and guilds retire into organisations.
 Asked on 2026-11-15 whether joining an organisation lets its members reach you past a "friends
 only" message setting (the rung 2 builder's recommendation: a box on the accept card, ticked by
 default, giving each member a pass that carries only that organisation's change notes, never
-ordinary messages, and that can be turned off later), the operator answered: "Yes." Not built
-yet: today delivery respects the setting and such a member needs the copied text.
+ordinary messages, and that can be turned off later), the operator answered: "Yes." **Built
+2026-12-09 as rung 0, the organisation door** (docs/reference/research/2026-12-08-org-round8/design.md,
+section 3, D1 to D10), in both apps: the box on the accept card, the passes, the relay's door,
+the gate on door mail, and the switches under Me > Updates from members. Not built in rung 0:
+a catch-up for a removal row whose tag names an entry this device does not hold (X2; the row is
+left and no pass is renewed under it), the volumes rung's newcomer stream, and snapshots of the
+accept card and the switches.
 
 ## 9. Questions for the operator (each with a recommendation)
 

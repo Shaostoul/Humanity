@@ -149,7 +149,8 @@ fn cases() -> Vec<Case> {
         plain("friendship_pass_note", 2, CTL_FRIEND_CERT, Some(CERT)),
         repeat("at_the_16384_edge", 3, 'x', at_edge),
         repeat("one_byte_past_the_16384_edge", 4, 'x', at_edge + 1),
-        repeat("past_the_largest_bucket", 5, 'y', 24_000),
+        // Past the 65,536 bucket (the largest since 2026-12-09, the organisation door's D6).
+        repeat("past_the_largest_bucket", 5, 'y', 56_000),
     ]
 }
 
@@ -324,7 +325,7 @@ fn the_pinned_envelopes_open_and_the_edges_are_where_they_should_be() {
     assert_eq!(len_of("one_byte_past_the_16384_edge"), 32_768 - 3, "one byte more pads to 32,768");
     let past = all.iter().find(|c| c.name == "past_the_largest_bucket").expect("the case");
     let past_inner = inner_of(past);
-    assert!(bare_len(&past_inner) + 12 > 32_768, "the long case is past the largest bucket");
+    assert!(bare_len(&past_inner) + 12 > 65_536, "the long case is past the largest bucket");
     assert_eq!(past_inner.len(), bare_len(&past_inner) + 9, "and goes unpadded (an empty pad field)");
 }
 

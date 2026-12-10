@@ -18,6 +18,9 @@
 //!   shown as a message. It is judged (gui/org_mail.rs `judge`), merged, and the fold checks every
 //!   entry; the inviter's app forwards an acceptance of its invitation and sends the new member
 //!   the whole log.
+//! - The organisation door (rung 0, engine/org_door.rs): each note to a member whose pass I hold
+//!   carries it (`org_pass`), so it comes in whatever their message setting; the passes I owe ride
+//!   in the notes; door mail arrives through `org_door::door_item`, never through chat.
 
 use std::time::Instant;
 
@@ -48,16 +51,22 @@ fn connected(gs: &GuiState) -> bool {
 /// for the relay's answer. None when it cannot be sealed yet (locked, or no card for them here).
 pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, at: u64) -> Option<Vec<(serde_json::Value, Option<String>)>> {
     let objects = gs.orgs_page.pick(&item.org, &item.ids);
-    if objects.is_empty() {
+    if objects.is_empty() && (item.passes.is_empty() || !item.ids.is_empty()) {
         return Some(Vec::new()); // forgotten here since it was queued: nothing to send
     }
     let mut out = Vec::new();
-    for text in mail::note_texts(&item.org, &objects) {
+    let texts = if objects.is_empty() { vec![mail::bare_note(&item.org)] } else { mail::note_texts(&item.org, &objects) };
+    for (n, bare) in texts.into_iter().enumerate() {
+        // The passes ride in the first note (gui/org_door.rs `with_passes`).
+        let carried: &[crate::gui::org_door::NotePass] = if n == 0 { &item.passes } else { &[] };
+        let text = crate::gui::org_door::with_passes(&bare, carried);
         if item.to == gs.profile_public_key {
-            let (put, _id) = crate::engine::block::note_put_text(gs, &text, at)?;
+            let (mut put, _id) = crate::engine::block::note_put_text(gs, &text, at)?;
+            crate::engine::org_door::door_of(gs, item, &mut put, false);
             out.push((put, None));
         } else {
             let (mut theirs, _ours) = crate::engine::dm::control_puts_at(gs, &item.to, &text, None, at)?;
+            crate::engine::org_door::door_of(gs, item, &mut theirs, !carried.is_empty());
             let reference = crate::net::put_answers::new_ref()?;
             theirs["ref"] = serde_json::Value::String(reference.clone());
             out.push((theirs, Some(reference)));
@@ -70,7 +79,11 @@ pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, at: u64) -> Option<Vec<(se
 pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
     // The store is opened here too (once per identity), so what waited from an earlier run goes out
     // without the page ever being opened.
-    if !connected(gs) || !crate::engine::dm::mailbox_read(gs) || !ensure(gs) || gs.orgs_page.outbox_len() == 0 {
+    if !connected(gs) || !crate::engine::dm::mailbox_read(gs) || !ensure(gs) {
+        return;
+    }
+    crate::engine::org_door::tick(gs, now);
+    if gs.orgs_page.outbox_len() == 0 {
         return;
     }
     let me = gs.profile_public_key.clone();
@@ -85,6 +98,12 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         if !gs.pass_pacer.has(1, now) {
             break;
         }
+        if crate::engine::org_door::waits_for_reserve(gs, &item) {
+            i += 1;
+            continue;
+        }
+        let passes = crate::engine::org_door::passes_for(gs, &item);
+        let item = OutItem { passes, ..item };
         let Some(puts) = puts_for(gs, &item, now_ms()) else {
             i += 1;
             continue;
@@ -97,6 +116,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 crate::engine::block::to_my_mailboxes(gs, &put.to_string());
             } else if let Some(c) = gs.ws_client.as_ref() {
                 c.send(&put.to_string());
+                crate::engine::org_door::spent(gs, &put);
                 if let Some(r) = reference {
                     gs.orgs_page.mail.sent.push((r, item.clone()));
                 }
@@ -120,6 +140,15 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
     match answer {
         Answer::Taken(_) => {
             gs.orgs_page.mail.unreachable.remove(&(org_id, to));
+        }
+        // The door's own refusals: the day's budget (none go until the relay's next day), and a pass
+        // of theirs that no longer holds (forgotten, and the note tries the ordinary way).
+        Answer::Refused(_, reason) if reason == "door_budget" => {
+            crate::engine::org_door::budget_out(gs);
+            gs.orgs_page.queue(vec![item]);
+        }
+        Answer::Refused(_, reason) if reason == "reach" && crate::engine::org_door::forget_held(gs, &item) => {
+            gs.orgs_page.queue(vec![item]);
         }
         Answer::Refused(_, reason) if reason == "reach" => {
             log::info!("[orgs] a member's message settings kept a change out; the page offers the text to copy");
@@ -160,12 +189,18 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !ensure(gs) {
         return true;
     }
-    take(gs, &org_id, &inner.from, objects);
+    let passes = crate::gui::org_door::passes_of(&inner.text);
+    take(gs, &org_id, &inner.from, objects, passes);
     true
 }
 
+/// Take a door note the gate let in (engine/org_door.rs `door_item`): judged and merged as any note.
+pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>) {
+    take(gs, org_id, from_hex, objects, passes);
+}
+
 /// Judge and take one note's objects (and any parked note it lets in).
-fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>) {
+fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>) {
     let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
     let from = hex::decode(from_hex).unwrap_or_default();
     let now = now_ms();
@@ -174,12 +209,15 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>) {
         Take::Merge => {
             let before = org::fold(org_id, &mine, now).ok();
             let was_known = !mine.is_empty();
-            if gs.orgs_page.add(org_id, objects) == 0 {
+            let added = gs.orgs_page.add(org_id, objects);
+            crate::engine::org_door::take_passes(gs, org_id, from_hex, &passes);
+            if added == 0 {
                 return;
             }
             let after = org::fold(org_id, gs.orgs_page.objects(org_id), now).ok();
             if let (Some(b), Some(a)) = (before.as_ref(), after.as_ref()) {
                 forward_joins(gs, org_id, b, a, &me);
+                crate::engine::org_door::after_change(gs, org_id, b, a);
             }
             if !was_known {
                 if let Ok(st) = org::fold_invitation(org_id, gs.orgs_page.objects(org_id), now) {
@@ -194,7 +232,7 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>) {
                 these
             };
             for (o, f, objs) in parked {
-                take(gs, &o, &f, objs);
+                take(gs, &o, &f, objs, Vec::new());
             }
         }
         Take::Park => {

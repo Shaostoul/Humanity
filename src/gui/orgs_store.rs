@@ -12,6 +12,10 @@
 //! (`gui::org_mail::OutItem`, an optional field: a body without it opens with nothing waiting). No
 //! server holds any of it.
 //!
+//! THE DOOR'S RECORD (rung 0, 2026-12-09, gui/org_door.rs): passes given and held, switches, marks
+//! and named tags, in a file of its own beside it, `<hash>.door`, sealed the same way under the same
+//! key, so it is saved even when the organisations file cannot be (D5, *Reconciling*).
+//!
 //! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of src/gui/mine_tasks.rs): it is
 //! renamed aside to `<name>.unreadable-<unix seconds>` and the page says so.
 
@@ -23,6 +27,7 @@ use aes_gcm::Aes256Gcm;
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
 
+use crate::gui::org_door::DoorRecord;
 use crate::gui::org_mail::OutItem;
 
 /// The key-derivation domain of the file's key.
@@ -49,6 +54,8 @@ pub struct OrgStore {
     /// Bumped on every change: the page refolds an organisation when it moves.
     version: u64,
     problem: Option<StoreProblem>,
+    /// The organisation door's record (gui/org_door.rs), saved to `<hash>.door`.
+    door: DoorRecord,
 }
 
 /// The organisations in a body's JSON text (`{"v": 1, "orgs": [...]}`), each as (id, objects).
@@ -82,6 +89,25 @@ fn body_text(logs: &BTreeMap<String, Vec<Object>>, outbox: &[OutItem]) -> String
     serde_json::json!({ "v": BODY_VERSION, "orgs": orgs, "outbox": outbox }).to_string()
 }
 
+/// AES-256-GCM under `key`, a random 96-bit nonce first.
+fn seal(key: &[u8; 32], plain: &[u8]) -> Option<Vec<u8>> {
+    let nonce = Nonce::<Aes256Gcm>::generate();
+    let ct = Aes256Gcm::new(key.into()).encrypt(&nonce, plain).ok()?;
+    let mut bytes = nonce.as_slice().to_vec();
+    bytes.extend_from_slice(&ct);
+    Some(bytes)
+}
+
+/// Open what [`seal`] made, as text.
+fn open_sealed(key: &[u8; 32], raw: &[u8]) -> Option<String> {
+    if raw.len() <= 12 {
+        return None;
+    }
+    let (nonce, ct) = raw.split_at(12);
+    let plain = Aes256Gcm::new(key.into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
+    String::from_utf8(plain).ok()
+}
+
 fn set_aside(path: &Path) -> StoreProblem {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -108,8 +134,15 @@ impl OrgStore {
 
     /// A store at `path` (`None`: kept in memory only, as for a test or no identity yet).
     pub fn load_at(seed: &[u8], path: Option<PathBuf>) -> Self {
-        let mut s = Self { path, key: blake3::derive_key(FILE_KEY_DOMAIN, seed), logs: BTreeMap::new(), outbox: Vec::new(), version: 0, problem: None };
+        let mut s = Self { path, key: blake3::derive_key(FILE_KEY_DOMAIN, seed), logs: BTreeMap::new(), outbox: Vec::new(), version: 0, problem: None, door: DoorRecord::default() };
         let Some(path) = s.path.clone() else { return s };
+        // The door's record opens on its own: a file of it that does not open starts empty.
+        s.door = std::fs::read(path.with_extension("door"))
+            .ok()
+            .and_then(|raw| open_sealed(&s.key, &raw))
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .and_then(|v| DoorRecord::from_json(&v))
+            .unwrap_or_default();
         let raw = match std::fs::read(&path) {
             Ok(raw) => raw,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return s,
@@ -199,6 +232,25 @@ impl OrgStore {
     /// Save now (after [`take_out`] and the sends it led to).
     pub fn flush(&self) {
         self.save();
+    }
+
+    /// The organisation door's record.
+    pub fn door(&self) -> &DoorRecord {
+        &self.door
+    }
+
+    /// Change the door's record and save it at once (its own file: saved even when the
+    /// organisations file cannot be).
+    pub fn door_edit<T>(&mut self, f: impl FnOnce(&mut DoorRecord) -> T) -> T {
+        let out = f(&mut self.door);
+        if let Some(path) = self.path.as_ref() {
+            if let Some(bytes) = seal(&self.key, self.door.to_json().to_string().as_bytes()) {
+                if let Err(e) = humanity_core::atomic_write::write_atomic(&path.with_extension("door"), &bytes) {
+                    log::warn!("[orgs] could not save the door record: {e}");
+                }
+            }
+        }
+        out
     }
 
     /// The objects of `org_id` whose ids are `ids`, in the log's order.

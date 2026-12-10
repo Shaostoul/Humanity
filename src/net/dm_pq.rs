@@ -451,8 +451,11 @@ pub fn build_signed_inner_ext(
 
 /// Plaintext size buckets (bytes) for DM padding. Must match web. The 32,768 bucket (2026-10-12):
 /// a household permit note (two Dilithium3 keys and two signatures, about 20.8 KB) was past the
-/// largest bucket and went unpadded, so its size alone told it apart from every other DM.
-pub const DM_PAD_BUCKETS: [usize; 5] = [256, 1024, 4096, 16384, 32768];
+/// largest bucket and went unpadded, so its size alone told it apart from every other DM. The
+/// 65,536 bucket (2026-12-09, the organisation door's D6): an organisation note packs up to about
+/// 53,000 bytes of entries; only organisation notes reach it. Five copies of this list must match
+/// (scripts/tests/reach-web.test.js reads each).
+pub const DM_PAD_BUCKETS: [usize; 6] = [256, 1024, 4096, 16384, 32768, 65536];
 
 /// Seal an inner payload (or any plaintext) into a v2 wire envelope for
 /// the holder of `recipient_pub_b64`.
@@ -681,6 +684,20 @@ mod tests {
         let env_b = seal_v2(&bob_kp.public_base64(), &long_b).unwrap();
         assert_eq!(env_a.len(), env_b.len(), "their envelopes are the same size");
         assert_eq!(parse_verify_inner(&open_v2(&bob_kp, &env_b).unwrap()).unwrap().text, "b".repeat(12000));
+    }
+
+    /// The organisation door's sixth bucket (D6, 2026-12-09): a note past 32,768 pads to 65,536, so
+    /// an organisation note's size does not tell one packing from another.
+    /// Seen red 2026-12-09 with the last bucket 32,768: "an organisation note pads to 65,536:
+    /// 42280".
+    #[test]
+    fn a_dm_past_the_32k_bucket_pads_to_64k() {
+        let (alice_seed, alice_hex, _) = party(11);
+        let (_b, bob_hex, _) = party(22);
+        let a = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 1, &"a".repeat(30_000)).unwrap();
+        let b = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 2, &"b".repeat(50_000)).unwrap();
+        assert!(a.len() <= 65_536 && a.len() > 65_536 - 12, "an organisation note pads to 65,536: {}", a.len());
+        assert_eq!(a.len(), b.len(), "and a longer one to the same size");
     }
 
     /// Encrypted attachment: roundtrip, wrong key fails, marker survives.

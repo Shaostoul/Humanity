@@ -38,6 +38,9 @@ pub enum DmPutRefusal {
     /// Anything else: an empty field, not a sealed v2 envelope, a bot, a muted sender, the mailbox
     /// could not be written, or the owner switched chat off.
     Other,
+    /// The sender's door notes today reached the server's `door_day_mib` (handlers/door.rs): the
+    /// same note can go tomorrow.
+    DoorBudget,
 }
 
 impl DmPutRefusal {
@@ -47,6 +50,7 @@ impl DmPutRefusal {
             DmPutRefusal::Reach => "reach",
             DmPutRefusal::Size => "size",
             DmPutRefusal::Other => "other",
+            DmPutRefusal::DoorBudget => "door_budget",
         }
     }
 }

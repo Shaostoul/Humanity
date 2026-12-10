@@ -126,7 +126,7 @@ fn an_answer_with_the_file_pass_reaches_a_sender_who_takes_messages_from_friends
         let before = st.db.mailbox_fetch(&ann.key, 0, 1_000).unwrap().len();
         block(async {
             st.dm_rate.forget(&bo.key);
-            handle_dm_put(&st, &bo.key, ann.key.clone(), envelope(), None, DmAsk::Ordinary, None, pass).await;
+            handle_dm_put(&st, &bo.key, ann.key.clone(), envelope(), None, DmAsk::Ordinary, None, pass, Default::default()).await;
         });
         st.db.mailbox_fetch(&ann.key, 0, 1_000).unwrap().len() > before
     };

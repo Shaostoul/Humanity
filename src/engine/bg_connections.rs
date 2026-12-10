@@ -513,14 +513,17 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     if raw_env.is_empty() {
         return None;
     }
+    // Door mail (engine/org_door.rs) is taken or dropped there, whichever relay carried it.
+    let door = crate::engine::org_door::door_item(gs, val);
     let mut store = bg_dm_store(gs, ci)?;
     let live = gs.connections.get(ci).map_or(Live::Hold, |c| c.mailbox.live(mail_id, store.high_water()));
     let mut fresh = None;
     let mut newly_requested = None;
-    match crate::engine::dm::open_verify_dm(raw_env, gs) {
+    match (!door).then(|| crate::engine::dm::open_verify_dm(raw_env, gs)) {
+        None => {}
         // Step B: a contact request, or a DM our settings there would refuse, goes to that
         // server's Requests and is never stored as a message (nor is a note to ourselves).
-        Ok(inner) => {
+        Some(Ok(inner)) => {
             let listed_before = crate::engine::notify::requested(Some(&store), &inner.from);
             if !bg_screen(gs, &mut store, &inner) && store.insert(&inner) {
                 fresh = Some(inner);
@@ -531,7 +534,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
         }
         // Not ours, or spoofed: dropped. Once the fetch is done the read position still moves
         // past it, so a poison envelope cannot wedge fetches.
-        Err(e) => log::warn!("Parked-server DM envelope {mail_id} dropped: {e}"),
+        Some(Err(e)) => log::warn!("Parked-server DM envelope {mail_id} dropped: {e}"),
     }
     if live == Live::Move {
         store.set_high_water(mail_id);
@@ -563,7 +566,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
     let mut fresh: Vec<crate::net::dm_pq::DmInner> = Vec::new();
     for m in val.get("messages").and_then(|v| v.as_array()).into_iter().flatten() {
         let raw = m.get("content").and_then(|v| v.as_str()).unwrap_or("");
-        if raw.is_empty() {
+        if raw.is_empty() || crate::engine::org_door::door_item(gs, m) {
             continue;
         }
         if let Ok(inner) = crate::engine::dm::open_verify_dm(raw, gs) {

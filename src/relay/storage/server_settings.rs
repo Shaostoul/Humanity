@@ -126,6 +126,16 @@ pub struct ServerSettings {
     /// days of pseudonymous, sender-less ciphertext blobs. Minimum 1.
     #[serde(default = "default_dm_mailbox_ttl_days")]
     pub dm_mailbox_ttl_days: i64,
+    /// Days a note that came through the organisation door waits in a mailbox (rung 0, D7,
+    /// handlers/door.rs), self-copies included; a note its sender marks as carrying a pass waits
+    /// `dm_mailbox_ttl_days` instead. Default 7, 1 to 365.
+    #[serde(default = "default_org_mail_ttl_days")]
+    pub org_mail_ttl_days: i64,
+    /// MiB of door notes one sender may put in a day (rung 0, D2): past it, `dm_put_refused` reason
+    /// `door_budget` until the next day. Kept in memory per sender; a restart starts it again.
+    /// Default 256, 1 to 65,536.
+    #[serde(default = "default_door_day_mib")]
+    pub door_day_mib: i64,
     /// Days to keep public channel messages before auto-expiring them
     /// (privacy maximization, 2026-08-24). 0 = keep forever (the default,
     /// preserving current behavior). Pinned messages are always kept.
@@ -215,6 +225,11 @@ fn default_uploads_kept_mod() -> i64 { 100 }
 fn default_uploads_kept_admin() -> i64 { 500 }
 fn default_local_channel_enabled() -> bool { true }
 fn default_dm_mailbox_ttl_days() -> i64 { 30 }
+fn default_org_mail_ttl_days() -> i64 { 7 }
+fn default_door_day_mib() -> i64 { 256 }
+
+/// The range `door_day_mib` is held to (MiB a sender may put through the door in a day).
+pub const DOOR_DAY_MIB_RANGE: (i64, i64) = (1, 65_536);
 fn default_erased_accounts_ttl_days() -> i64 { 30 }
 fn default_erased_accounts_cap() -> i64 { 100_000 }
 fn default_media_visibility() -> String { "public".to_string() }
@@ -320,6 +335,8 @@ impl Default for ServerSettings {
             server_name: String::new(),
             local_channel_enabled: default_local_channel_enabled(),
             dm_mailbox_ttl_days: default_dm_mailbox_ttl_days(),
+            org_mail_ttl_days: default_org_mail_ttl_days(),
+            door_day_mib: default_door_day_mib(),
             message_retention_days: 0,
             erased_accounts_ttl_days: default_erased_accounts_ttl_days(),
             erased_accounts_cap: default_erased_accounts_cap(),
@@ -399,7 +416,8 @@ impl Storage {
                         world_time_scale,
                         fleet_supply_mode,
                         media_visibility, media_budget_mb, media_per_person_mb, media_public_previews_only,
-                        gameplay_preset, gameplay_levels, funding_figures
+                        gameplay_preset, gameplay_levels, funding_figures,
+                        org_mail_ttl_days, door_day_mib
                  FROM server_settings WHERE id = 1",
                 [],
                 |row| {
@@ -456,6 +474,8 @@ impl Storage {
                         media_members_note: media_members_note(),
                         gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(37)?, &row.get::<_, String>(38)?),
                         funding_figures: super::FundingFigures::from_column(&row.get::<_, String>(39)?),
+                        org_mail_ttl_days: row.get::<_, i64>(40)?.clamp(1, 365),
+                        door_day_mib: row.get::<_, i64>(41)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                     })
                 },
             ) {
@@ -521,6 +541,8 @@ impl Storage {
                     gameplay_preset                 = ?38,
                     gameplay_levels                 = ?39,
                     funding_figures                 = ?40,
+                    org_mail_ttl_days               = ?41,
+                    door_day_mib                    = ?42,
                     updated_at               = ?15,
                     updated_by               = ?16
                  WHERE id = 1",
@@ -567,6 +589,8 @@ impl Storage {
                     s.gameplay_rules.preset,
                     s.gameplay_rules.levels_column(),
                     s.funding_figures.column(),
+                    s.org_mail_ttl_days.clamp(1, 365),
+                    s.door_day_mib.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                 ],
             )?;
             Ok(rows > 0)

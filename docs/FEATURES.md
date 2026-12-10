@@ -1665,7 +1665,20 @@ follow (`prev`): one that arrives early waits (held), and a removal, demotion or
 the person it took a role from signed unseen (checkpoints). The owner hands the organisation on
 (`transfer`, accepted by the named member with `accept_transfer`; both signatures). Guilds retired into
 Organisations. Every action is in the admin action registry as `orgs.*`, `"run": "device"`. The
-whole plan and its nine rungs: `docs/design/organisations.md`.
+whole plan and its nine rungs: `docs/design/organisations.md`. **Rung 0, the organisation door
+(2026-12-09):** joining (a box on the accept card, ticked by default) gives every member a signed
+organisation pass, so that organisation's change notes reach you whatever your message setting, and
+nothing else does: the relay checks the pass (`org_pass` on `dm_put`), lets the note in free of the
+budget yet still muted and paced, marks it `"door":"org"`, keeps it 7 days and caps each sender's
+door bytes a day (`org_mail_ttl_days`, `door_day_mib` in Server Settings); every app takes door mail
+into the organisation layer only (never chat, never the board), and only from the organisation the
+pass was given for. Me > Updates from members turns the door off for the whole organisation, one
+member, or a former member who can still send; a removal writes a removal row at your server
+(`cert_revoke` with `org` and a tag), and both apps reconcile their rows (`cert_list`,
+`cert_restore`) across your devices. The website's copy moved to IndexedDB, kept as bytes, with
+`navigator.storage.persist()` asked. Design: `docs/reference/research/2026-12-08-org-round8/design.md`,
+section 3.
+- Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`), engine `src/engine/org_door.rs`, controls `src/gui/pages/orgs_door.rs`, record `src/gui/orgs_store.rs` (`.door`); web `web/shared/org-door.js`, `web/shared/org-store.js`, the Door section of `web/pages/orgs-app.js`; test `scripts/tests/org-door-web.test.js`
 - Rules: `crates/humanity-protocol/src/org.rs` (+ `org_tests.rs`), web twin `web/shared/org-log.js`; frozen cross-language log `scripts/tests/fixtures/org-log-v1.json` (`scripts/gen-org-fixture.mjs`), tests `scripts/tests/org-log-web.test.js`
 - Native: `src/gui/pages/orgs.rs` (+ `orgs_tests.rs`), `src/gui/orgs_store.rs`; Chat > Organisations
 - Delivery (rung 2): `src/gui/org_mail.rs` (+ `org_mail_tests.rs`, the rules), `src/engine/org_mail.rs` (+ `org_mail_tests.rs`, two apps end to end), web `web/shared/org-mail.js` and the Delivery section of `web/pages/orgs-app.js`; marker `CTL_ORG` in `src/net/dm_pq.rs` and `web/chat/crypto.js`; cross-language note fixture `scripts/tests/fixtures/org-note-v1.json` (`scripts/gen-org-note-fixture.mjs`), test `scripts/tests/org-mail-web.test.js`

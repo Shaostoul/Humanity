@@ -63,12 +63,17 @@ fn fetch_again(gs: &mut GuiState) {
 /// moved to its last id, then the next page asked for from there, or, on the last page, the
 /// mailbox counted read and the pass sweep that waited for it run (10n N7).
 pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
+    crate::engine::org_door::note_today(gs, frame); // the relay's day, whoever's page it is
     let Page::Own { last_id, next, read } = gs.dm_fetch.page(frame) else { return };
     let mut ingested = 0usize;
     let mut dropped = 0usize;
     for m in frame.get("messages").and_then(Value::as_array).into_iter().flatten() {
         let raw = m.get("content").and_then(Value::as_str).unwrap_or("");
         if raw.is_empty() {
+            continue;
+        }
+        // Door mail (organisation notes through a pass) never reaches chat (engine/org_door.rs).
+        if crate::engine::org_door::door_item(gs, m) {
             continue;
         }
         match crate::engine::dm::open_verify_dm(raw, gs) {
@@ -120,8 +125,11 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
     if raw.is_empty() {
         return None;
     }
-    let ding = match crate::engine::dm::open_verify_dm(raw, gs) {
-        Ok(inner) => {
+    // Door mail (engine/org_door.rs) is taken or dropped there, never shown, never a notification.
+    let opened = if crate::engine::org_door::door_item(gs, frame) { None } else { Some(crate::engine::dm::open_verify_dm(raw, gs)) };
+    let ding = match opened {
+        None => None,
+        Some(Ok(inner)) => {
             // A contact request (or a DM our own setting refused) is listed under Requests, never
             // stored as a message: the one newly listed by this live DM is a candidate (rung 2).
             crate::engine::dm::ensure_dm_store(gs);
@@ -136,7 +144,7 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
                 None
             }
         }
-        Err(e) => {
+        Some(Err(e)) => {
             // Not ours, tampered, or a spoofed sender: never shown. Once the fetch is done the
             // read position still moves past it, so a poison envelope cannot wedge every fetch.
             log::warn!("DM envelope {mail_id} dropped: {e}");

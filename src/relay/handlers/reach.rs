@@ -204,6 +204,8 @@ pub struct ReachState {
     /// Group reports sent today: sender key -> (Unix day, count). Sender-scoped, never per pair,
     /// so it says nothing about whom anyone reported (10j: the relay stores nothing of that).
     group_reports: Mutex<HashMap<String, (i64, u32)>>,
+    /// The organisation door's bytes each sender put today (handlers/door.rs, `door_day_mib`).
+    pub door: super::door::DoorBudget,
 }
 
 /// The id of the call between `a` and `b`, the same whichever of them is first.

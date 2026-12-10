@@ -1029,7 +1029,7 @@ async function mineTakeBatch(m) {
   let changed = false;
   for (const item of m.messages || []) {
     if (item.id > lastId) lastId = item.id;
-    if (!item.content) continue;
+    if (!item.content || item.door === 'org') continue; // door mail: the Organisations page's
     if (list.apply(await HosMineTasks.takeEnvelope(item.content, mine.ids))) changed = true;
   }
   if (lastId > (list.hw[location.host] || 0)) list.hw[location.host] = lastId;
@@ -1044,7 +1044,7 @@ async function mineTakeBatch(m) {
 async function mineTakeLive(m) {
   if (mineState !== 'open' || !m.content) return;
   const list = mine.store.list;
-  const changed = list.apply(await HosMineTasks.takeEnvelope(m.content, mine.ids));
+  const changed = m.door !== 'org' && list.apply(await HosMineTasks.takeEnvelope(m.content, mine.ids)); // door mail: the Organisations page's
   // The read position moves on live mail only once this page's own fetch is
   // done (the chat's rule, 10o O1): rows before it may not have been read yet.
   // And only to the very next number (BUG-466, 2026-12-08; the chat's

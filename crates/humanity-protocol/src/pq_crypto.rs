@@ -886,6 +886,216 @@ pub fn verify_file_pass(
     Ok(pass)
 }
 
+// ── Organisation passes: the organisation door (rung 0, 2026-12-09) ──
+// docs/reference/research/2026-12-08-org-round8/design.md, section 3 (D1, D5), the operator's
+// approval of 2026-11-15 (docs/design/organisations.md, "Decided"): joining an organisation gives
+// each member a pass that carries only that organisation's change notes, never ordinary messages.
+//
+//   preimage = "hum/org-pass/v1\n{audience}\n{issuer}\n{grantee}\n{serial}\n{until}"
+//   pass     = {"v":1,"aud":"...","serial":"...","until":<Unix day>,"sig":"<base64 Dilithium3>"}
+//
+// - The ISSUER is the person who receives the notes (whose mailbox they land in), the GRANTEE the
+//   member who sends them. The relay takes `aud` only when it is one of its own names the presenter
+//   may use (relay/audience.rs `pass_is_for_here`, the friendship pass's rule) and rebuilds the rest
+//   from its own facts (issuer = the frame's `to`, grantee = the signed-in socket's key).
+// - `until` is a Unix DAY carried in the pass, minted from the RELAY's day (every `dm_batch` states
+//   it as `today`), never the phone's clock. The relay refuses a pass whose `until` is before its
+//   today or more than [`ORG_PASS_DAYS`] + [`ORG_PASS_SLACK_DAYS`] after it; the minting refuses one
+//   more than [`ORG_PASS_DAYS`] ahead. A renewal keeps its serial and carries a later `until`, so one
+//   withdrawal covers every renewal.
+// - It names NO ORGANISATION. Its serial is DERIVED, the same on every device of the key:
+//   [`org_pass_serial`], the first 16 bytes (32 lowercase hex characters) of BLAKE3 keyed with
+//   `derive_key("hum/org-pass-serial/v1", seed)` over two length-prefixed fields ([`lp`]): the
+//   organisation id (the founding's object id string as entries carry it) and the grantee's key in
+//   lowercase hex, or the word `all` for the whole organisation (`all` can never be a key). So any
+//   device of the key can withdraw or check a pass another device gave.
+// - A REMOVAL ROW's tag ([`org_pass_tag`]) names the entry that keeps a member out, keyed with a
+//   derive context of its own, `hum/org-pass-tag/v1`, over the keeping entry's id and the grantee's
+//   key: opaque to the relay, and never equal to a serial by construction.
+//
+// MINT AND CHECK LIVE TOGETHER (the friendship pass's and the file pass's rule): the minting refuses
+// what the check would refuse. The shared fixture scripts/tests/fixtures/org-pass-v1.json holds one
+// pass minted here from fixed seeds, a key's serial, the serial of `all` and one tag; both apps hold
+// their builders to it byte for byte (`org_pass_fixture_matches_the_builder` below,
+// scripts/tests/org-door-web.test.js).
+
+/// Organisation-pass signature domain: the first line of what is signed. Both apps MUST use the
+/// identical string.
+pub const ORG_PASS_DOMAIN: &str = "hum/org-pass/v1";
+
+/// The `v` an organisation pass's JSON carries.
+pub const ORG_PASS_VERSION: u64 = 1;
+
+/// The derive context of the serial key (BLAKE3 `derive_key`).
+pub const ORG_PASS_SERIAL_CONTEXT: &str = "hum/org-pass-serial/v1";
+
+/// The derive context of the removal-row tag key (BLAKE3 `derive_key`).
+pub const ORG_PASS_TAG_CONTEXT: &str = "hum/org-pass-tag/v1";
+
+/// The grantee word that names a whole organisation in a serial (the switch for every member).
+pub const ORG_PASS_ALL: &str = "all";
+
+/// How long a member's pass runs, days (renewed when under half remains).
+pub const ORG_PASS_DAYS: i64 = 180;
+
+/// How long the pass sent with an invitation runs, days (shown on the accept card).
+pub const ORG_PASS_INVITE_DAYS: i64 = 30;
+
+/// How much past [`ORG_PASS_DAYS`] the CHECK allows, days (the minting allows none).
+pub const ORG_PASS_SLACK_DAYS: i64 = 7;
+
+/// How long an organisation withdrawal row stands after its last write, days: past any `until`
+/// minted before it ([`ORG_PASS_DAYS`] + [`ORG_PASS_SLACK_DAYS`]), so every pass under the serial has
+/// run out before the relay drops the row.
+pub const ORG_ROW_DAYS: i64 = ORG_PASS_DAYS + ORG_PASS_SLACK_DAYS;
+
+/// The longest organisation pass the check reads, bytes (the friendship pass's ceiling).
+pub const ORG_PASS_MAX_LEN: usize = 8_192;
+
+/// What an issuer signs to let `grantee_hex` bring its organisation notes to the issuer's mailbox
+/// at the server the issuer's app opened as `audience`, until Unix day `until`.
+pub fn org_pass_preimage(audience: &str, issuer_hex: &str, grantee_hex: &str, serial: &str, until: i64) -> String {
+    format!("{ORG_PASS_DOMAIN}\n{audience}\n{issuer_hex}\n{grantee_hex}\n{serial}\n{until}")
+}
+
+/// Why an organisation pass was not minted, or does not count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrgPassError {
+    /// Not the v1 JSON shape (or too long to read), an `aud` not in its canonical form, or an issuer
+    /// or grantee that is empty or holds a line break.
+    Malformed,
+    /// A serial that is not 16 bytes of lowercase hex.
+    BadSerial,
+    /// Its `until` is before the checker's today.
+    Expired,
+    /// Its `until` is further ahead than the rules allow.
+    TooLong,
+    /// The issuer's key or the signature is not well formed, or not the issuer's over these words.
+    BadSignature,
+}
+
+/// An organisation pass that checked out (or was read): its server address, serial and last day.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OrgPass {
+    pub aud: String,
+    pub serial: String,
+    pub until: i64,
+}
+
+/// The house length prefix: a 4-byte big-endian length, then the bytes.
+pub fn lp(out: &mut Vec<u8>, bytes: &[u8]) {
+    out.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+    out.extend_from_slice(bytes);
+}
+
+/// The first 16 bytes of BLAKE3 keyed with `derive_key(context, seed)` over `lp(a) || lp(b)`, as 32
+/// lowercase hex characters.
+fn keyed_two(context: &str, seed: &[u8], a: &str, b: &str) -> String {
+    let key = blake3::derive_key(context, seed);
+    let mut msg = Vec::with_capacity(8 + a.len() + b.len());
+    lp(&mut msg, a.as_bytes());
+    lp(&mut msg, b.as_bytes());
+    let out = blake3::keyed_hash(&key, &msg);
+    out.as_bytes()[..FRIEND_CERT_SERIAL_BYTES].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The serial of MY pass for `grantee` (a key in lowercase hex, or [`ORG_PASS_ALL`]) in organisation
+/// `org_id`: the same on every device holding my `seed`.
+pub fn org_pass_serial(seed: &[u8], org_id: &str, grantee: &str) -> String {
+    keyed_two(ORG_PASS_SERIAL_CONTEXT, seed, org_id, &grantee.to_ascii_lowercase())
+}
+
+/// The tag of MY removal row for `grantee_hex`, naming `keeping_entry` (the entry that keeps them
+/// out, an object id as entries carry it).
+pub fn org_pass_tag(seed: &[u8], keeping_entry: &str, grantee_hex: &str) -> String {
+    keyed_two(ORG_PASS_TAG_CONTEXT, seed, keeping_entry, &grantee_hex.to_ascii_lowercase())
+}
+
+/// Does a pass ending on day `until` keep the rules on `today`, with `slack` days allowed past
+/// [`ORG_PASS_DAYS`]?
+fn org_pass_window(until: i64, today: i64, slack: i64) -> std::result::Result<(), OrgPassError> {
+    if until < today {
+        return Err(OrgPassError::Expired);
+    }
+    if until - today > ORG_PASS_DAYS + slack {
+        return Err(OrgPassError::TooLong);
+    }
+    Ok(())
+}
+
+/// Read an organisation pass's JSON without checking its signature: its audience, serial and last
+/// day, and the signature. Only the v1 shape is read.
+pub fn parse_org_pass(text: &str) -> std::result::Result<(OrgPass, String), OrgPassError> {
+    if text.len() > ORG_PASS_MAX_LEN {
+        return Err(OrgPassError::Malformed);
+    }
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return Err(OrgPassError::Malformed) };
+    if v.get("v").and_then(|x| x.as_u64()) != Some(ORG_PASS_VERSION) {
+        return Err(OrgPassError::Malformed);
+    }
+    let (Some(aud), Some(serial), Some(until), Some(sig)) = (
+        v.get("aud").and_then(|x| x.as_str()),
+        v.get("serial").and_then(|x| x.as_str()),
+        v.get("until").and_then(|x| x.as_i64()),
+        v.get("sig").and_then(|x| x.as_str()),
+    ) else {
+        return Err(OrgPassError::Malformed);
+    };
+    if !pass_audience_ok(aud) {
+        return Err(OrgPassError::Malformed);
+    }
+    if !friend_cert_serial_ok(serial) {
+        return Err(OrgPassError::BadSerial);
+    }
+    Ok((OrgPass { aud: aud.to_string(), serial: serial.to_string(), until }, sig.to_string()))
+}
+
+/// Mint MY organisation pass for `grantee_hex` at the server my app opened as `audience`, under
+/// `serial` ([`org_pass_serial`]), good through day `until`; `today` is the RELAY's day. The JSON
+/// text, keys in the spec's order (`v`, `aud`, `serial`, `until`, `sig`). Refused whenever the check
+/// would refuse it: a bad audience, key or serial, an `until` before today or more than
+/// [`ORG_PASS_DAYS`] ahead.
+pub fn build_org_pass(
+    seed: &[u8],
+    audience: &str,
+    my_hex: &str,
+    grantee_hex: &str,
+    serial: &str,
+    until: i64,
+    today: i64,
+) -> std::result::Result<String, OrgPassError> {
+    use base64::{engine::general_purpose::STANDARD as B64, Engine};
+    if !pass_audience_ok(audience) || ![my_hex, grantee_hex].into_iter().all(friend_cert_field_ok) {
+        return Err(OrgPassError::Malformed);
+    }
+    if !friend_cert_serial_ok(serial) {
+        return Err(OrgPassError::BadSerial);
+    }
+    org_pass_window(until, today, 0)?;
+    let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(seed));
+    let sig = B64.encode(kp.sign(org_pass_preimage(audience, my_hex, grantee_hex, serial, until).as_bytes()));
+    // By hand so the keys keep the spec's order; nothing in it needs escaping.
+    Ok(format!("{{\"v\":{ORG_PASS_VERSION},\"aud\":\"{audience}\",\"serial\":\"{serial}\",\"until\":{until},\"sig\":\"{sig}\"}}"))
+}
+
+/// Did `issuer_hex` really give `grantee_hex` this organisation pass, and is it good on `today`
+/// (the checker's day)? Stateless: whether the audience is one of THIS relay's names, and whether
+/// the issuer WITHDREW the serial, are the relay's questions (handlers/door.rs). `issuer_hex` and
+/// `grantee_hex` must be the checker's own facts. Cheapest first: shape, day window, signature.
+pub fn verify_org_pass(issuer_hex: &str, grantee_hex: &str, text: &str, today: i64) -> std::result::Result<OrgPass, OrgPassError> {
+    use base64::{engine::general_purpose::STANDARD as B64, Engine};
+    let (pass, sig_b64) = parse_org_pass(text)?;
+    if ![issuer_hex, grantee_hex].into_iter().all(friend_cert_field_ok) {
+        return Err(OrgPassError::Malformed);
+    }
+    org_pass_window(pass.until, today, ORG_PASS_SLACK_DAYS)?;
+    let Ok(issuer_pk) = hex_decode_str(issuer_hex) else { return Err(OrgPassError::BadSignature) };
+    let Ok(sig) = B64.decode(sig_b64.trim()) else { return Err(OrgPassError::BadSignature) };
+    let words = org_pass_preimage(&pass.aud, issuer_hex, grantee_hex, &pass.serial, pass.until);
+    verify_dilithium(&issuer_pk, words.as_bytes(), &sig).map_err(|_| OrgPassError::BadSignature)?;
+    Ok(pass)
+}
+
 // =========================================================================
 // Reports the admins can check (2026-10-09, docs/design/blocking-and-safe-mode.md 10e)
 // =========================================================================
@@ -1658,6 +1868,124 @@ pub(crate) mod tests {
     /// Seen red 2026-10-11 with `build_file_pass` writing `expiry` before `id`: "the builder
     /// reproduces the fixture's pass byte for byte" failed (left `{"v":1,"expiry":1760604800,..`,
     /// right `{"v":1,"id":"0011..`).
+    /// THE ORGANISATION PASS (the door, rung 0, D1). The words are pinned; a pass minted for a grantee
+    /// checks for that issuer and grantee only, on that server address, through its last day and not
+    /// after; a far-future one is refused by both halves; a renewal under the same serial carries a
+    /// later day and checks too. The serial is the same for every device of the key and differs per
+    /// organisation and grantee; `all` never equals a key's; a tag never equals the serial of the same
+    /// two fields (its own derive context).
+    /// Seen red 2026-12-09 with the window's slack left out of the check (the assertion "a pass
+    /// minted on the relay's day plus the slack checks" failed) and with the tag keyed with the
+    /// serial's context ("assertion `left != right` failed: a tag is not a serial", both
+    /// "caf4dea008a60986201c02ba2cae9eaa").
+    #[test]
+    fn org_pass_roundtrip_window_serial_and_tag() {
+        assert_eq!(
+            org_pass_preimage("relay.example", "AABB", "CCDD", "00112233445566778899aabbccddeeff", 20_976),
+            "hum/org-pass/v1\nrelay.example\nAABB\nCCDD\n00112233445566778899aabbccddeeff\n20976"
+        );
+        let seed = [0x11u8; 32];
+        let (issuer, grantee, other) = (key_hex_of(0x11), key_hex_of(0x22), key_hex_of(0x33));
+        let org = "a".repeat(64);
+        let serial = org_pass_serial(&seed, &org, &grantee);
+        assert!(friend_cert_serial_ok(&serial), "a serial is a serial: {serial}");
+        assert_eq!(serial, org_pass_serial(&seed, &org, &grantee.to_uppercase()), "the same key in upper case is the same grantee");
+        assert_ne!(serial, org_pass_serial(&seed, &"b".repeat(64), &grantee), "another organisation");
+        assert_ne!(serial, org_pass_serial(&seed, &org, &other), "another member");
+        assert_ne!(serial, org_pass_serial(&[0x12u8; 32], &org, &grantee), "another person's serial");
+        assert_ne!(org_pass_serial(&seed, &org, ORG_PASS_ALL), serial, "the whole organisation's serial is not a member's");
+        assert_ne!(org_pass_tag(&seed, &org, &grantee), serial, "a tag is not a serial");
+        let today = 20_796;
+        let until = today + ORG_PASS_DAYS;
+        let text = build_org_pass(&seed, "a.example", &issuer, &grantee, &serial, until, today).expect("minted");
+        assert!(text.starts_with(&format!("{{\"v\":1,\"aud\":\"a.example\",\"serial\":\"{serial}\",\"until\":{until},\"sig\":\"")), "the spec's key order");
+        let ok = Ok(OrgPass { aud: "a.example".into(), serial: serial.clone(), until });
+        assert_eq!(verify_org_pass(&issuer, &grantee, &text, today), ok);
+        assert_eq!(verify_org_pass(&issuer, &grantee, &text, until), ok, "good through its last day");
+        assert_eq!(verify_org_pass(&issuer, &grantee, &text, until + 1), Err(OrgPassError::Expired), "and not after");
+        let bad = Err(OrgPassError::BadSignature);
+        assert_eq!(verify_org_pass(&other, &grantee, &text, today), bad, "another issuer");
+        assert_eq!(verify_org_pass(&issuer, &other, &text, today), bad, "another grantee");
+        assert_eq!(verify_org_pass(&grantee, &issuer, &text, today), bad, "the wrong way round");
+        let swapped = text.replace(&format!("\"until\":{until}"), &format!("\"until\":{}", until - 1));
+        assert_eq!(verify_org_pass(&issuer, &grantee, &swapped, today), bad, "another last day is another pass");
+        // The window: the check takes the slack, the minting none; a far-future pass is refused.
+        let slack = until + ORG_PASS_SLACK_DAYS;
+        assert_eq!(build_org_pass(&seed, "a.example", &issuer, &grantee, &serial, slack, today), Err(OrgPassError::TooLong), "minted no further than ORG_PASS_DAYS");
+        assert!(build_org_pass(&seed, "a.example", &issuer, &grantee, &serial, today - 1, today).is_err(), "nor in the past");
+        let minted_early = build_org_pass(&seed, "a.example", &issuer, &grantee, &serial, slack, today + ORG_PASS_SLACK_DAYS).expect("minted on a later day");
+        assert!(verify_org_pass(&issuer, &grantee, &minted_early, today).is_ok(), "a pass minted on the relay's day plus the slack checks");
+        assert_eq!(verify_org_pass(&issuer, &grantee, &minted_early, today - 1), Err(OrgPassError::TooLong), "one day more is far-future");
+        // A renewal keeps the serial and carries a later day.
+        let renewed = build_org_pass(&seed, "a.example", &issuer, &grantee, &serial, until + 30, today + 30).expect("renewed");
+        assert_eq!(verify_org_pass(&issuer, &grantee, &renewed, today + 30).map(|p| (p.serial, p.until)), Ok((serial.clone(), until + 30)));
+        assert_eq!(parse_org_pass("{\"v\":1}").map(|_| ()), Err(OrgPassError::Malformed));
+        assert_eq!(parse_org_pass(&"x".repeat(ORG_PASS_MAX_LEN + 1)).map(|_| ()), Err(OrgPassError::Malformed));
+        let mut lp_out = Vec::new();
+        lp(&mut lp_out, b"ab");
+        assert_eq!(lp_out, [0, 0, 0, 2, b'a', b'b'], "four bytes big-endian, then the bytes");
+    }
+
+    /// Prints the shared fixture (run with `--ignored --nocapture` to rebuild it on purpose).
+    #[test]
+    #[ignore]
+    fn print_org_pass_fixture() {
+        println!("{}", serde_json::to_string_pretty(&org_pass_fixture_value()).unwrap());
+    }
+
+    /// What scripts/tests/fixtures/org-pass-v1.json holds, from the builder.
+    fn org_pass_fixture_value() -> serde_json::Value {
+        let (ib, gb) = (7u8, 9u8);
+        let seed = [ib; 32];
+        let (issuer, grantee) = (key_hex_of(ib), key_hex_of(gb));
+        let aud = "united-humanity.us";
+        let org = blake3::hash(b"the org-pass-v1 fixture's organisation").to_hex().to_string();
+        let keeping = blake3::hash(b"the org-pass-v1 fixture's keeping entry").to_hex().to_string();
+        let today = 20_796i64;
+        let until = today + ORG_PASS_DAYS;
+        let serial = org_pass_serial(&seed, &org, &grantee);
+        let pass_text = build_org_pass(&seed, aud, &issuer, &grantee, &serial, until, today).unwrap();
+        let (_, sig) = parse_org_pass(&pass_text).unwrap();
+        serde_json::json!({
+            "about": "One organisation pass and its derived values (the organisation door, rung 0, 2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md D1 and D5). Minted by crates/humanity-protocol/src/pq_crypto.rs build_org_pass (ML-DSA signing there is deterministic; the website reproduces it with noble's extraEntropy: false) from the BIP39 seed [issuer_master_byte; 32] for the grantee whose seed is [grantee_master_byte; 32], at the server address `aud`, on the relay's day `today`, good through `until` (today + 180). `preimage` is the exact text signed; `pass_text` the pass exactly as the builder writes it (keys v, aud, serial, until, sig). `serial` is the issuer's serial for the grantee in organisation `org` (BLAKE3 keyed with derive_key(\"hum/org-pass-serial/v1\", seed) over lp(org) || lp(grantee hex), first 16 bytes as hex); `serial_all` the same for the word `all`; `tag` the removal tag for the grantee naming `keeping_entry` (derive_key(\"hum/org-pass-tag/v1\", seed)). lp = a 4-byte big-endian length, then the bytes. Checked by pq_crypto.rs org_pass_fixture_matches_the_builder and scripts/tests/org-door-web.test.js.",
+            "issuer_master_byte": ib,
+            "grantee_master_byte": gb,
+            "issuer": issuer,
+            "grantee": grantee,
+            "aud": aud,
+            "today": today,
+            "until": until,
+            "org": org,
+            "serial": serial,
+            "serial_all": org_pass_serial(&seed, &org, ORG_PASS_ALL),
+            "keeping_entry": keeping,
+            "tag": org_pass_tag(&seed, &keeping, &grantee),
+            "preimage": org_pass_preimage(aud, &issuer, &grantee, &serial, until),
+            "sig": sig,
+            "pass_text": pass_text,
+        })
+    }
+
+    /// The shared fixture is the builder's output, byte for byte, and the frozen pass verifies.
+    /// Seen red 2026-12-09 with the fixture still `{}`: "assertion `left == right` failed: the
+    /// fixture's issuer / left: Null".
+    #[test]
+    fn org_pass_fixture_matches_the_builder() {
+        let fx: serde_json::Value =
+            serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/org-pass-v1.json"))).expect("the fixture is JSON");
+        let want = org_pass_fixture_value();
+        for k in ["issuer", "grantee", "aud", "today", "until", "org", "keeping_entry", "preimage"] {
+            assert_eq!(fx[k], want[k], "the fixture's {k}");
+        }
+        assert_eq!(fx["serial"], want["serial"], "the serial");
+        assert_eq!(fx["serial_all"], want["serial_all"], "the serial of all");
+        assert_eq!(fx["tag"], want["tag"], "the tag");
+        assert_eq!(fx["pass_text"], want["pass_text"], "the builder reproduces the pass byte for byte");
+        assert_eq!(fx["sig"], want["sig"]);
+        let (issuer, grantee, text) = (fx["issuer"].as_str().unwrap(), fx["grantee"].as_str().unwrap(), fx["pass_text"].as_str().unwrap());
+        assert!(verify_org_pass(issuer, grantee, text, fx["today"].as_i64().unwrap()).is_ok(), "the frozen pass verifies");
+    }
+
     #[test]
     fn file_pass_fixture_matches_the_builder() {
         let fx: serde_json::Value =

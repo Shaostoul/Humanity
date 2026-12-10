@@ -75,6 +75,11 @@ pub fn note_texts(org_id: &str, objects: &[Object]) -> Vec<String> {
     notes
 }
 
+/// A note carrying no objects, only passes (the organisation door, gui/org_door.rs `with_passes`).
+pub fn bare_note(org_id: &str) -> String {
+    note_of(org_id, &[])
+}
+
 /// The organisation id and objects a note carries, or `None` when it is not a readable note.
 pub fn parse_note(text: &str) -> Option<(String, Vec<Object>)> {
     org::parse_bundle(text.strip_prefix(CTL_ORG)?).ok()
@@ -96,7 +101,7 @@ pub fn recipients(after: &OrgState, me: &[u8], act: &Act) -> Vec<Vec<u8>> {
 /// Deliveries of the objects `ids` of `org_id` to `to`, two objects to a delivery (one note each:
 /// an entry is about 7 KB of text), so the pump sends them one at a time at the server's pace.
 pub fn chunked(org_id: &str, to: &str, ids: &[String]) -> Vec<OutItem> {
-    ids.chunks(2).map(|c| OutItem { org: org_id.to_string(), to: to.to_string(), ids: c.to_vec() }).collect()
+    ids.chunks(2).map(|c| OutItem { org: org_id.to_string(), to: to.to_string(), ids: c.to_vec(), passes: Vec::new() }).collect()
 }
 
 /// What to queue when this device signed entry `entry_id`, applied in `after`: the entry to my own
@@ -181,20 +186,28 @@ pub fn joined_by_my_invitation(before: &OrgState, after: &OrgState, me: &[u8]) -
 /// One delivery waiting to go: the objects `ids` of organisation `org`, to the person whose key is
 /// `to` (lowercase hex; my own key: my other devices). Kept in the organisations file until sent
 /// (src/gui/orgs_store.rs), so a crash or a closed app loses nothing.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct OutItem {
     pub org: String,
     pub to: String,
     pub ids: Vec<String>,
+    /// Organisation passes the note carries (the door, rung 0, gui/org_door.rs): passes I forward
+    /// for a newcomer. My own owed passes are added as it goes out (engine/org_door.rs).
+    pub passes: Vec<crate::gui::org_door::NotePass>,
 }
 
 impl OutItem {
     pub fn to_json(&self) -> serde_json::Value {
-        serde_json::json!({ "org": self.org, "to": self.to, "ids": self.ids })
+        let mut v = serde_json::json!({ "org": self.org, "to": self.to, "ids": self.ids });
+        if !self.passes.is_empty() {
+            v["passes"] = self.passes.iter().map(crate::gui::org_door::NotePass::to_json).collect();
+        }
+        v
     }
     pub fn from_json(v: &serde_json::Value) -> Option<Self> {
         let ids = v["ids"].as_array()?.iter().map(|i| i.as_str().map(str::to_string)).collect::<Option<Vec<_>>>()?;
-        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids })
+        let passes = v["passes"].as_array().map(|a| a.iter().filter_map(crate::gui::org_door::NotePass::from_json).collect()).unwrap_or_default();
+        Some(Self { org: v["org"].as_str()?.to_string(), to: v["to"].as_str()?.to_string(), ids, passes })
     }
 }
 

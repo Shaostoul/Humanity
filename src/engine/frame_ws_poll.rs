@@ -725,6 +725,12 @@ pub(crate) fn on_frame(
                 crate::engine::owner::on_users(gs); // a check that waited to know the owner
             }
         }
+        // The organisation door (engine/org_door.rs): my own rows, read and changed; a row written
+        // is confirmed by the next read, so its cert_revoked needs nothing more.
+        Some("cert_revoked") if val.get("org").is_some() => {}
+        Some("cert_rows") => crate::engine::org_door::on_rows(gs, &val),
+        Some("cert_restored") => crate::engine::org_door::on_restored(gs, &val),
+        Some("cert_refused") => crate::engine::org_door::on_refused(gs, &val),
         Some("cert_revoked") => crate::engine::dm::withdrawal_confirmed(gs, &val),
         // Key cards asked for (2026-10-22): each checked here before its key is used.
         Some("key_cards") => crate::engine::key_cards::on_key_cards_frame(gs, &val),

@@ -84,6 +84,13 @@ pub struct OrgsPage {
     /// Delivery's memory (rung 2, engine/org_mail.rs): sends awaiting answers, members the server
     /// could not reach, notes parked for the log that proves their sender.
     pub(crate) mail: MailState,
+    /// The organisation door's memory for this run (engine/org_door.rs): never saved.
+    pub(crate) door_live: crate::gui::org_door::DoorLive,
+    /// The accept card's box (D4): members may send this app the organisation's updates. Ticked by
+    /// default for every invitation shown.
+    pub(crate) door_box: bool,
+    /// Switches turned on this page, (org, member hex or "all", off), for engine/org_door.rs to apply.
+    pub(crate) door_todo: Vec<(String, String, bool)>,
     /// The member a handover is being offered to (the Settings tab), as key hex.
     handover_to: String,
 }
@@ -120,6 +127,9 @@ impl Default for OrgsPage {
             status: String::new(),
             roles_book: None,
             mail: MailState::default(),
+            door_live: Default::default(),
+            door_box: true,
+            door_todo: Vec::new(),
             handover_to: String::new(),
         }
     }
@@ -270,6 +280,18 @@ impl OrgsPage {
             s.flush();
         }
     }
+    /// The organisation door's record (rung 0, gui/org_door.rs), when a store is open.
+    pub(crate) fn door(&self) -> Option<&crate::gui::org_door::DoorRecord> {
+        self.store.as_ref().map(|s| s.door())
+    }
+    /// Change the door's record and save it at once (its own file).
+    pub(crate) fn door_edit<T>(&mut self, f: impl FnOnce(&mut crate::gui::org_door::DoorRecord) -> T) -> Option<T> {
+        self.store.as_mut().map(|s| s.door_edit(f))
+    }
+    /// The ids of the organisations this device holds.
+    pub(crate) fn org_ids(&self) -> Vec<String> {
+        self.store.as_ref().map(|s| s.ids()).unwrap_or_default()
+    }
     /// How many deliveries of `org_id` wait to go.
     fn waiting_for(&self, org_id: &str) -> usize {
         self.store.as_ref().map_or(0, |s| s.outbox().iter().filter(|i| i.org == org_id).count())
@@ -359,8 +381,38 @@ impl OrgsPage {
             };
             let items = org_mail::deliveries(st, &kp.public_key(), &id, &act, invitation.as_deref());
             self.queue(items);
+            self.door_owed(org_id, st, &act);
         }
         Ok((o, refused))
+    }
+
+    /// The passes a change of mine owes (D4): an invitation owes the invitee a 30-day pass (it rides
+    /// in the invitation's note); an acceptance owes the inviter a full pass when the accept card's
+    /// box is ticked, and turns the whole organisation's door off when it is not.
+    fn door_owed(&mut self, org_id: &str, st: &OrgState, act: &Act) {
+        match act {
+            Act::Invite { who, .. } => {
+                let who = hex::encode(who);
+                self.door_edit(|r| r.owe(org_id, &who, crate::gui::org_door::INVITE_DAYS));
+            }
+            Act::Accept { invite } => {
+                if let Some(by) = st.invites.get(invite).map(|i| hex::encode(&i.by)) {
+                    if self.door_box {
+                        self.door_edit(|r| r.owe(org_id, &by, humanity_protocol::pq_crypto::ORG_PASS_DAYS));
+                    } else {
+                        self.door_todo.push((org_id.to_string(), humanity_protocol::pq_crypto::ORG_PASS_ALL.to_string(), true));
+                    }
+                }
+                self.door_box = true;
+            }
+            // A member I removed waits for its removal row (D5, *Removal rows follow membership*).
+            Act::Remove { who } if crate::gui::org_door::is_lost(st, who) => {
+                let who = hex::encode(who);
+                self.door_edit(|r| r.lost.insert((org_id.to_string(), who)));
+            }
+            _ => {}
+        }
+        self.door_live.ask = true; // the next read of my rows follows this change
     }
 
     /// Open a carried text: merge it in and look for an invitation for `me`. How many were new.
@@ -581,9 +633,11 @@ fn draw_invitation(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mu
         let inviter = shown_word(&Shown::Named { did: humanity_protocol::did::did_for_pubkey(&inv.by), name: st.member(&inv.by).and_then(|m| m.name.clone()), role: None });
         let words = tf("orgs.invited", &[("inviter", &inviter), ("org", &st.name), ("role", &role_word(st, &inv.role))]);
         let until = tf("orgs.invited_until", &[("when", &when(inv.until))]);
+        let inviter_hex = hex::encode(&inv.by);
         widgets::card(ui, theme, |ui| {
             crate::gui::widgets::emoji::label(ui, RichText::new(words).color(theme.text_primary()));
             ui.label(RichText::new(until).size(theme.font_size_small).color(theme.text_muted()));
+            door_ui::accept_box(ui, theme, page, &org_id, &inviter_hex, &inviter);
             ui.horizontal(|ui| {
                 if widgets::Button::primary(t("orgs.accept")).hint("orgs.accept_hint").show(ui, theme) {
                     if let Some(seed) = state.private_key_bytes.clone() {
@@ -924,6 +978,7 @@ fn draw_me(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page: &mu
     if widgets::Button::primary(t("orgs.me_submit")).hint("orgs.me_submit_hint").show(ui, theme) {
         *todo = Some(Act::Listing { name: page.my_name.trim().to_string(), level: page.my_level });
     }
+    door_ui::draw_door(ui, theme, st, me, page);
     ui.add_space(theme.spacing_md);
     if m.role == org::OWNER {
         ui.label(RichText::new(t("orgs.leave_owner")).size(theme.font_size_small).color(theme.text_muted()));
@@ -1020,6 +1075,9 @@ fn forget_button(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, page: &mut Org
         page.view = View::List;
     }
 }
+
+#[path = "orgs_door.rs"]
+mod door_ui;
 
 #[cfg(test)]
 #[path = "orgs_tests.rs"]

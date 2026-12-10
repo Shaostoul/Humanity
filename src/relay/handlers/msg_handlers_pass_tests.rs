@@ -38,7 +38,7 @@ fn connect(st: &Arc<RelayState>, key: &str) {
 fn dm(st: &Arc<RelayState>, from: &str, to: &str, pass: Option<&str>) {
     block(async {
         st.dm_rate.forget(from);
-        handle_dm_put(st, from, to.to_string(), envelope(), pass.map(str::to_string), reach::DmAsk::Ordinary, None, None).await;
+        handle_dm_put(st, from, to.to_string(), envelope(), pass.map(str::to_string), reach::DmAsk::Ordinary, None, None, Default::default()).await;
     });
 }
 
@@ -54,7 +54,7 @@ fn revoke(st: &Arc<RelayState>, who: &str, serial: &str) -> (Vec<String>, Vec<St
     let (mut acks, mut told) = (Vec::new(), Vec::new());
     while let Ok(m) = rx.try_recv() {
         match m {
-            RelayMessage::CertRevoked { to, serial } if to == who => acks.push(serial),
+            RelayMessage::CertRevoked { to, serial, .. } if to == who => acks.push(serial),
             RelayMessage::Private { to, message } if to == who => told.push(message),
             _ => {}
         }

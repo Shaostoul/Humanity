@@ -1183,6 +1183,24 @@ impl Storage {
             info!("Migration: dropped {old} DM mailbox rows still numbered in arrival order");
         }
 
+        // Guarded ALTERs (the organisation door, rung 0, 2026-12-09, storage/dms.rs): what the relay
+        // checked on a door note, delivered back to its recipient: `door` ('org', or 'org-pass' for a
+        // note its sender marks as carrying a pass), the pass's serial and its last day. AFTER the
+        // BUG-259 rebuild above, which recreates the table without them, and named by nothing before
+        // this point (BUG-046). NULL on every ordinary DM.
+        if conn.prepare("SELECT door FROM dm_mailbox LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE dm_mailbox ADD COLUMN door TEXT;")?;
+            info!("Migration: added door (dm_mailbox)");
+        }
+        if conn.prepare("SELECT door_serial FROM dm_mailbox LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE dm_mailbox ADD COLUMN door_serial TEXT;")?;
+            info!("Migration: added door_serial (dm_mailbox)");
+        }
+        if conn.prepare("SELECT door_until FROM dm_mailbox LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE dm_mailbox ADD COLUMN door_until INTEGER;")?;
+            info!("Migration: added door_until (dm_mailbox)");
+        }
+
         // Migration (privacy hardening, 2026-08-23): DROP the plaintext
         // buyer-seller listing_messages table. Marketplace contact rides
         // sealed-sender E2EE DMs now; this correspondence class stops
@@ -1447,6 +1465,8 @@ impl Storage {
                 gameplay_levels           TEXT    NOT NULL DEFAULT '{}',
                 funding_figures           TEXT    NOT NULL DEFAULT '',
                 operator                  TEXT    NOT NULL DEFAULT '',
+                org_mail_ttl_days         INTEGER NOT NULL DEFAULT 7,
+                door_day_mib              INTEGER NOT NULL DEFAULT 256,
                 updated_at               INTEGER NOT NULL DEFAULT 0,
                 updated_by                TEXT
             );
@@ -1610,6 +1630,11 @@ impl Storage {
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
+            // The organisation door (rung 0, 2026-12-09, handlers/door.rs): days a door note waits in a
+            // mailbox (a note carrying a pass waits dm_mailbox_ttl_days instead), and the MiB of door
+            // notes one sender may put in a day. Server Settings, beside the DM lifetime.
+            ("org_mail_ttl_days", "ALTER TABLE server_settings ADD COLUMN org_mail_ttl_days INTEGER NOT NULL DEFAULT 7;"),
+            ("door_day_mib", "ALTER TABLE server_settings ADD COLUMN door_day_mib INTEGER NOT NULL DEFAULT 256;"),
         ] {
             if conn.prepare(&format!("SELECT {column} FROM server_settings LIMIT 0")).is_err() {
                 conn.execute_batch(add)?;
@@ -1666,6 +1691,28 @@ impl Storage {
                 PRIMARY KEY (issuer_fingerprint, serial)
             ) WITHOUT ROWID;"
         )?;
+        // Guarded ALTERs (the organisation door, rung 0, 2026-12-09, storage/org_rows.rs): an
+        // organisation pass's withdrawal, counted apart from friendship ones. `org` is 'switch' or
+        // 'removal' (NULL on a friendship row, which never lapses); `org_until` the relay's day plus
+        // 187, after which the row is deleted; `tag` a removal row's opaque tag; `under_until` the
+        // `org_until` of the removal row a switch was written over (whose `tag` it keeps). AFTER the
+        // CREATE above, named by nothing before this point (BUG-046).
+        if conn.prepare("SELECT org FROM friend_cert_revocations LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN org TEXT;")?;
+            info!("Migration: added org (friend_cert_revocations)");
+        }
+        if conn.prepare("SELECT org_until FROM friend_cert_revocations LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN org_until INTEGER;")?;
+            info!("Migration: added org_until (friend_cert_revocations)");
+        }
+        if conn.prepare("SELECT tag FROM friend_cert_revocations LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN tag TEXT;")?;
+            info!("Migration: added tag (friend_cert_revocations)");
+        }
+        if conn.prepare("SELECT under_until FROM friend_cert_revocations LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN under_until INTEGER;")?;
+            info!("Migration: added under_until (friend_cert_revocations)");
+        }
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
         // audience a person chose for each kind of contact. No row means the safe default for that
@@ -3357,7 +3404,7 @@ mod server_settings;
 pub use server_settings::{
     clamp_world_time_scale, default_world_time_scale, fleet_supply_mode_of, media_visibility_of, ServerSettings,
     DEFAULT_FLEET_SUPPLY_MODE, MEDIA_MB_RANGE, MEDIA_MEMBERS_NOTE,
-    ERASED_ACCOUNTS_CAP_RANGE, ERASED_ACCOUNTS_TTL_DAYS_RANGE,
+    ERASED_ACCOUNTS_CAP_RANGE, ERASED_ACCOUNTS_TTL_DAYS_RANGE, DOOR_DAY_MIB_RANGE,
 };
 mod roles;
 pub use roles::RoleDef;
@@ -3400,6 +3447,8 @@ pub use fleet_ledger::{Adjusted, FleetBalance, FleetEntry, FleetGiveRecord, Flee
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).
 mod friend_passes;
 pub use friend_passes::{FriendCertWithdrawal, FRIEND_CERT_WITHDRAWALS_MAX};
+mod org_rows;
+pub use org_rows::{OrgKind, OrgRestore, OrgRow, OrgWithdrawal, ORG_ROWS_MAX};
 // "Who can reach me": the audience each person chose per kind of contact (2026-10-09, 10c).
 mod reach;
 pub mod reports;

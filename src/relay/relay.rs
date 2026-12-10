@@ -1107,6 +1107,8 @@ pub enum RelayMessage {
         /// (sealed-sender cutover, 2026-08-23).
         #[serde(default)]
         dm_mailbox_ttl_days: Option<i64>,
+        /// The organisation door (rung 0): door notes' days in a mailbox, MiB one sender may put a day.
+        #[serde(default)] org_mail_ttl_days: Option<i64>, #[serde(default)] door_day_mib: Option<i64>,
         /// Days to keep public messages (0 = forever). Privacy
         /// maximization, 2026-08-24.
         #[serde(default)]
@@ -1343,6 +1345,8 @@ pub enum RelayMessage {
         /// (handlers/reach.rs `dm_gate`; files-showcase.md, the review's rule 4). Never stored.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         file_pass: Option<serde_json::Value>,
+        /// The organisation door (rung 0, handlers/door.rs): `org_pass`, `door`, `carries_pass`.
+        #[serde(flatten)] door: crate::relay::handlers::door::DoorPut,
     },
 
     /// Server -> the sender alone (spec 10l): their `dm_put` to someone else, carrying `ref`, is
@@ -1393,6 +1397,8 @@ pub enum RelayMessage {
         target: Option<String>,
         id: i64,
         content: String,
+        /// A door note's `door`, `pass` and `until` (handlers/door.rs); nothing on an ordinary DM.
+        #[serde(flatten)] door: crate::relay::handlers::door::DoorTag,
     },
 
     /// Server → client: a page of mailbox rows in reply to `dm_fetch`.
@@ -1404,6 +1410,8 @@ pub enum RelayMessage {
         target: Option<String>,
         messages: Vec<DmMailItem>,
         done: bool,
+        /// The relay's day (Unix days): what organisation passes are minted from (handlers/door.rs).
+        #[serde(default)] today: i64,
         /// The fetch's `ref`, when it carried a valid one (spec 10o).
         #[serde(default, rename = "ref", skip_serializing_if = "Option::is_none")]
         fetch_ref: Option<String>,
@@ -1464,8 +1472,17 @@ pub enum RelayMessage {
 
     /// Server → the issuer: the friendship pass `serial` is withdrawn here (the answer to
     /// `cert_revoke {serial}`, handlers/friend_passes.rs), so the client stops resending it.
+    /// For an organisation row (handlers/door.rs) also its kind and the day it lapses.
     #[serde(rename = "cert_revoked")]
-    CertRevoked { to: String, serial: String },
+    CertRevoked { to: String, serial: String, #[serde(default, skip_serializing_if = "Option::is_none")] org: Option<String>, #[serde(default, skip_serializing_if = "Option::is_none")] org_until: Option<i64> },
+    /// Server -> the key alone (handlers/door.rs): its own organisation rows (`cert_list`), a row
+    /// deleted or turned back into a removal row (`cert_restore`; `kept` = that row's day), a row refused.
+    #[serde(rename = "cert_rows")]
+    CertRows { #[serde(skip)] to: String, today: i64, rows: Vec<serde_json::Value> },
+    #[serde(rename = "cert_restored")]
+    CertRestored { #[serde(skip)] to: String, serial: String, org: String, kept: Option<i64> },
+    #[serde(rename = "cert_refused")]
+    CertRefused { #[serde(skip)] to: String, serial: String, reason: String },
 
     /// Server -> the asker alone: the key cards asked for with `key_card_request {keys}`
     /// (handlers/key_cards.rs, 2026-10-22), each exactly as its owner signed it, and the keys
@@ -2646,6 +2663,8 @@ pub struct ThreadMessageData {
 pub struct DmMailItem {
     pub id: i64,
     pub content: String,
+    /// A door note's `door`, `pass` and `until` (handlers/door.rs); nothing on an ordinary DM.
+    #[serde(flatten)] pub door: crate::relay::handlers::door::DoorTag,
 }
 
 /// A single reaction record sent during sync.
@@ -3597,7 +3616,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             }
 
             // VoiceCall, WebrtcSignal and a pass withdrawal's answer: only deliver to the target.
-            if let RelayMessage::VoiceCall { ref to, .. } | RelayMessage::WebrtcSignal { ref to, .. } | RelayMessage::CertRevoked { ref to, .. } = msg {
+            if let RelayMessage::VoiceCall { ref to, .. } | RelayMessage::WebrtcSignal { ref to, .. } | RelayMessage::CertRevoked { ref to, .. } | RelayMessage::CertRows { ref to, .. } | RelayMessage::CertRestored { ref to, .. } | RelayMessage::CertRefused { ref to, .. } = msg {
                 if to != &my_key_for_broadcast {
                     continue;
                 }
@@ -3960,6 +3979,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             Some("cert_revoke") => { crate::relay::handlers::friend_passes::handle_cert_revoke(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("cert_list") => { crate::relay::handlers::door::handle_cert_list(&state_clone, &my_key_for_recv); continue; }
+                            Some("cert_restore") => { crate::relay::handlers::door::handle_cert_restore(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
@@ -5833,9 +5854,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 handle_profile_sign(&state_clone, &my_key_for_recv, at, signature).await;
                             }
                             // DM — deposit a sealed envelope into a mailbox.
-                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, voice_message, put_ref, file_pass } => {
+                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, voice_message, put_ref, file_pass, door } => {
                                 let ask = crate::relay::handlers::reach::DmAsk::from_flags(contact_request, group_report, voice_message);
-                                handle_dm_put(&state_clone, &my_key_for_recv, to, content, friend_cert, ask, put_ref, file_pass).await;
+                                handle_dm_put(&state_clone, &my_key_for_recv, to, content, friend_cert, ask, put_ref, file_pass, door).await;
                             }
                             // DM fetch — page the caller's own mailbox.
                             RelayMessage::DmFetch { after_id, fetch_ref } => {

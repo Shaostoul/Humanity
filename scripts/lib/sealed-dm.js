@@ -38,7 +38,7 @@ const DM_AES_DOMAIN = "hum/dm-aes/v1";
 /** The domain a DM's inner signature covers (dm_pq.rs DM_SIG_DOMAIN). */
 const DM_SIG_DOMAIN = "hum/dm/v2";
 /** Sealed plaintext size buckets, bytes (dm_pq.rs DM_PAD_BUCKETS; the web's are the same). */
-const DM_PAD_BUCKETS = Object.freeze([256, 1024, 4096, 16384, 32768]);
+const DM_PAD_BUCKETS = Object.freeze([256, 1024, 4096, 16384, 32768, 65536]);
 /** What dm_pq.rs allows for the `,"pad":""` it adds, bytes (`bare.len() + 12 <= *b`). */
 const DM_PAD_OVERHEAD = 12;
 /** AES-GCM nonce and tag, bytes. */

@@ -410,6 +410,19 @@ test("the buckets match and a request is the marker and a pass", async () => {
   const { ctx } = await loadChat();
   const webBuckets = Array.from(vm.runInContext("DM_PAD_BUCKETS", ctx));
   assert.deepEqual(webBuckets, rustBuckets, "web and native pad to the same buckets");
+  // Every other copy of the list (the organisation door's D6, 2026-12-09: five copies and the test
+  // list). Seen red 2026-12-09 with web/shared/mine-tasks.js left at five buckets: "web/shared/mine-tasks.js
+  // pads to the same buckets as dm_pq.rs".
+  for (const [rel, re] of [
+    ["web/pages/orgs-app.js", /const bucket = \[([^\]]+)\]/],
+    ["web/shared/mine-tasks.js", /DM_PAD_BUCKETS = \[([^\]]+)\]/],
+    ["scripts/lib/sealed-dm.js", /DM_PAD_BUCKETS = Object\.freeze\(\[([^\]]+)\]/],
+    ["scripts/tests/dm-padding-web.test.js", /const BUCKETS = \[([^\]]+)\]/],
+  ]) {
+    const hit = fs.readFileSync(path.join(ROOT, ...rel.split("/")), "utf8").match(re);
+    assert.ok(hit, `${rel} still declares its bucket list`);
+    assert.deepEqual(hit[1].split(",").map((s) => Number(s.trim())), rustBuckets, `${rel} pads to the same buckets as dm_pq.rs`);
+  }
 
   // The request's words (10c as amended): the marker, then {name, pass}.
   assert.equal(reach.CONTACT_REQUEST_MARKER, "[[hum:contact-request:v1]]");

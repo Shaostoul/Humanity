@@ -53,6 +53,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         server_name,
         local_channel_enabled,
         dm_mailbox_ttl_days,
+        org_mail_ttl_days, door_day_mib,
         message_retention_days,
         erased_accounts_ttl_days, erased_accounts_cap,
         world_time_scale,
@@ -164,6 +165,10 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         if let Some(v) = dm_mailbox_ttl_days {
             current.dm_mailbox_ttl_days = v.clamp(1, 365);
         }
+        // The organisation door (rung 0, handlers/door.rs): door notes' days, and each sender's MiB a day.
+        if let Some(v) = org_mail_ttl_days { current.org_mail_ttl_days = v.clamp(1, 365); }
+        use crate::relay::storage::DOOR_DAY_MIB_RANGE as DOOR;
+        if let Some(v) = door_day_mib { current.door_day_mib = v.clamp(DOOR.0, DOOR.1); }
         // Message retention: 0 = forever, else clamp to a year.
         if let Some(v) = message_retention_days {
             current.message_retention_days = if v <= 0 { 0 } else { v.min(3650) };

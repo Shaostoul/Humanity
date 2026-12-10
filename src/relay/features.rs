@@ -462,6 +462,9 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // server's answer that it is done. Withdrawing consent must work whatever the owner offers,
     // for the same reason as privacy and account security above.
     "cert_revoke", "cert_revoked",
+    // The organisation door's rows (2026-12-09, handlers/door.rs): reading your own, turning a
+    // door back on, and the answers. Turning consent off and on again is the same protection.
+    "cert_list", "cert_rows", "cert_restore", "cert_restored", "cert_refused",
     // Choosing who can reach you, and the server's answers (2026-10-09, handlers/reach.rs): the
     // settings and the refusal a sender is given. Changing who can reach you must work whatever
     // the owner offers, for the same reason: it is a person's own protection.

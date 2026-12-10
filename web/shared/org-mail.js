@@ -31,6 +31,9 @@ export function isNote(text) { return typeof text === 'string' && text.startsWit
 
 function noteOf(orgId, subs) { return CTL_ORG + bundleText(orgId, subs); }
 
+/** A note carrying no objects, only passes (the organisation door, /shared/org-door.js withPasses). */
+export function bareNote(orgId) { return noteOf(orgId, []); }
+
 /** The notes carrying `subs` of `orgId`: as many whole objects per note as fit (one always goes). */
 export function noteTexts(orgId, subs) {
   const notes = [];
