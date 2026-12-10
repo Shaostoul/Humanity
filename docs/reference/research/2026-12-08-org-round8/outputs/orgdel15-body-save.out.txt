@@ -1,0 +1,4 @@
+1000 entries: body 8.5 MB, one save's stringify+encrypt 37 ms here
+4000 entries: body 34.0 MB, one save's stringify+encrypt 151 ms here
+8200 entries: body 69.7 MB, one save's stringify+encrypt 302 ms here
+a join of 8,200 entries, 2 a note, saving the whole body after each note: 9.4 minutes of stringify+encrypt here, 143 GB written to IndexedDB

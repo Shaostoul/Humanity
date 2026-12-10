@@ -1,0 +1,14 @@
+(a) The critic's absorbed flood: stored 317 (flooder F 152), MAX 260, FILL 213
+  v15 (literal): NEVER ENDS: F is the heaviest signer every round and every F entry is held by others
+  v16: ends after leaving out 3 heads (A, M1, M2); T's past 242 (at least FILL: the turn is signed); F's entries still in it 152; honest entries left out 75; the close kept
+  (a counted flood takes the honest entries that carried it: those members' newest changes wait for volume v+1, offered to re-sign as P1 rule 9 says; V3 and Q8 say so)
+
+(b) Positive control, an unheld flood (F's chain after all other activity): stored 308
+  v15: ends, past 157; only F's entries left out: true
+  v16: ends, past 157; only F's entries left out: true
+
+(c) Sweep of 500 random groups (one to three flooders, some carried by closes); 500 passed MAX
+  v15 (literal) never ends in 456 of 500
+  v16 ends under the cap in 500 of 500, and gives the same set walked in reverse order in 500 of 500
+
+Summary: the unheld-flood control leaves out only the flooder under both (1 of 1); v15's literal rule fails to end in 2 of 2 checks; v16 ends, deterministically, in 2 of 2.

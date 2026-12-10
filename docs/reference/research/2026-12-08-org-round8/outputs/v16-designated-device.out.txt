@@ -1,0 +1,23 @@
+(1) Positive control: Ana founds the group on her laptop
+  v15: designated device ana-laptop
+  v16: designated device ana-laptop
+
+(2) Ana hands the group to Ben, who joined on his phone and accepted the ownership on his tablet; no organisers
+  v15: designated device NONE: by the letter no device turns, and a group with no organisers stops at the ceiling
+  v16: designated device ben-tablet
+
+(3) Cara is made an organiser (she joined on her phone)
+  v15: designated device NONE (undefined: "organisers' devices" names no one device, so every device of hers may turn at her rung)
+  v16: designated device cara-phone
+
+(4) Ben moves the role to his laptop from his phone (counter 1) and, before that self-copy arrives, to his desktop from his tablet (counter 1); later from his laptop to his laptop again (counter 2) in a second run
+  two moves, same counter, v15: the three devices disagree on the designated device (so two of them may each turn) in 6 of 8 delivery orders
+  two moves, same counter, v16: the three devices disagree on the designated device (so two of them may each turn) in 0 of 8 delivery orders
+  three moves, v15: the three devices disagree on the designated device (so two of them may each turn) in 144 of 216 delivery orders
+  three moves, v16: the three devices disagree on the designated device (so two of them may each turn) in 0 of 216 delivery orders
+
+(5) Ana restores her identity on a new laptop (a new install secret): no record names it, and her old laptop is gone
+  v15: undefined (the "first device" no longer exists; the group stops if she is the only one who could turn)
+  v16: the app asks her whether to start new volumes on this device; yes signs a move record (counter above any it holds)
+
+Summary: the founding control names the same device under both (1 of 1); v15 leaves a device undefined or lets a person's devices disagree in 4 of 4 checks; v16 names one device, the same on every device of the person, in 4 of 4.

@@ -124,7 +124,7 @@ book, anyone with an old copy can quietly undo an organiser's acts or change a c
 | 1 | No book: removing an organiser | It undoes what they did at that moment, their invitees' votes included. | It undoes what the remover had not seen, closes included, even signed later from an old copy. |
 | 2 | No book: counted votes | A counted vote is never removed; only the voter can replace it. | A voter and an organiser together can change a counted result long afterwards. |
 | 3 | No book: late votes | The app lists late votes on the result. | The app cannot tell which votes came late. |
-| 4 | No book: same result everywhere | Phones with the same messages show the same result. | That holds once each phone has caught up with the close. |
+| 4 | No book: same result everywhere | Phones with the same messages show the same result. | That holds once each phone has caught up with the close, within one volume; across a new volume, once every member's phone follows the same one (v16). |
 | 5 | No book: two handovers | Nobody owns the group until a taker declines, never back to the giver. | The same, except later removals can end it and hand it back. |
 | 6 | Book: two versions of a page | The version more members built on wins; a tie waits for "Keep this page". | The version more members chose last wins; undecided members are asked to choose. |
 | 7 | Book: what takes "final" away | Only a clerk, former clerk or owner signing two versions. | Final needs a majority; the clerk with someone behind both versions, or the founder with co-founders, can take it away. |
@@ -133,7 +133,8 @@ book, anyone with an old copy can quietly undo an organiser's acts or change a c
 
 - Both kinds of group stay, chosen once at creation ("Both, group's choice"), shown side by side on the founding form.
 - With a book, a result on your phone is final, disputed or provisional, never a different one; page versions are settled by "Members' signed activity".
-- Without a book, nobody needs to be online, and phones holding the same messages still agree on the result.
+- Without a book, nobody needs to be online, and phones holding the same messages still agree on the result (v16:
+  within one volume, as row 4 of the table above now says).
 
 ## His answers (2026-12-09)
 
@@ -160,3 +161,32 @@ bother putting arbitrary limits if these groups are meant to survive forever?"
   after about 9,500 changes and its history stays readable.
 - **Q8: accepted as written** (the plain-words text members are told when a new volume starts, design v15
   section 10), verbatim: "Okay. Sounds good."
+
+**What the reviews of v15 found after you answered (design v16, 2026-12-09).** None of this is a new choice: each
+line is what your answers already cost, now said plainly, and nothing you chose changes. A minute book, already the
+default for new groups, avoids all of the Q9 lines.
+
+- **Beside Q9 (option A), three things the words did not say:**
+  - "Nobody else can quietly reset the group" is not quite true. An organiser who was just removed, or an owner who
+    just handed the group over, can still start a new volume on the phones that have not yet heard of the removal
+    or the handover, and those phones stay in that volume even after they hear, until their person chooses.
+  - **The group can split in two.** If an organiser is removed at about the moment their app starts a new volume,
+    the phones that heard of the new volume first stay in it, and the others carry on in another leader's new
+    volume. Both halves then hold the same messages but sit in different volumes, for good, until people choose.
+    An organiser who is allowed to remove another can cause this on purpose. The app shows everyone on the removed
+    organiser's side who started each volume and that the starter was removed, and asks them to choose; it never
+    moves anyone by itself, because that would let whoever signs a removal move everyone. So "phones with the same
+    messages show the same result" now holds within one volume (the table below, row 4).
+  - **A disputed ownership no longer stops the group.** If an owner hands the group to two people at once and
+    nobody owns it, the former owner's app keeps starting new volumes until the dispute ends; without that, a group
+    with no organisers would have stopped for good.
+- **Beside Q8:** "No clerk can prevent that" is now true in every case (before, a clerk who filled the last page to
+  the very brim could still stop it; the owner's appointment of a new clerk now always goes through). Two sentences
+  are added to what members are told: if one member filled the volume with changes that a vote had already
+  counted, the new volume may also leave out other members' newest changes, and their apps offer to sign them again;
+  and a phone or browser that lost its copy gets it at once from another device of the same person, or, with no
+  other device and no friend in the group, cannot send to the group until a member's app renews its permission
+  (within about three months) or a member presses "Send my pass again".
+- **Beside Q4:** in the first build a group can have up to 3,400 members. Past that, the summary every newcomer
+  downloads at each new volume would be too big for phones to take in one piece; the app says so and invites no
+  one more. This is not a limit on how long a group lives; it is lifted when village scale is built.

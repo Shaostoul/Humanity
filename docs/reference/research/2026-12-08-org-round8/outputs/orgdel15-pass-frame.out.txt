@@ -1,0 +1,15 @@
+one pass: 4513 characters; a key in hex: 3904
+bare note +  0 passes: content 23381, frame 31938
+bare note +  1 passes: content 45225, frame 53782
+bare note +  5 passes: content 88917, frame 97474
+bare note + 10 passes: content 131373, frame 139930  OVER 131,072: the relay ends the connection
+bare note + 15 passes: content 188009, frame 196566  OVER 131,072: the relay ends the connection
+bare note + 16 passes: content 199333, frame 207890  OVER 131,072: the relay ends the connection
+bare note + 17 passes: content 210661, frame 219218  OVER 131,072: the relay ends the connection
+bare note + 18 passes: content 221989, frame 230546  OVER 131,072: the relay ends the connection
+bare note + 19 passes: content 233313, frame 241870  OVER 131,072: the relay ends the connection
+bare note + 20 passes: content 244641, frame 253198  OVER 131,072: the relay ends the connection
+bare note + 25 passes: content 301273, frame 309830  OVER 131,072: the relay ends the connection
+bare note + 40 passes: content 471173, frame 479730  OVER 131,072: the relay ends the connection
+bare note + 62 passes: content 720361, frame 728918  OVER 131,072: the relay ends the connection
+smallest number of passes on a bare note that ends the sender's connection: 10

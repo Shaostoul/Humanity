@@ -1,0 +1,22 @@
+
+(1) Positive control: a friend among the members
+  v15: she can send to one member by day 0 at worst (mean day 0.0), to every member by day 0 at worst (200 seeds)
+  v16: she can send to one member by day 0 at worst (mean day 0.0), to every member by day 0 at worst (200 seeds)
+
+(2) A second device of hers holds the copy (she cleared the website)
+  v15: she can send to one member by never within 400 days at worst (mean never), to every member by never within 400 days at worst (200 seeds)
+  v16: she can send to one member by day 0 at worst (mean day 0.0), to every member by day 0 at worst (200 seeds)
+
+(3) One device, no friend among the members; their passes for her minted the week she joined (renewals in step)
+  v15: she can send to one member by never within 400 days at worst (mean never), to every member by never within 400 days at worst (200 seeds)
+  v16: she can send to one member by day 83 at worst (mean day 40.9), to every member by day 89 at worst (200 seeds)
+
+(4) One device, no friend; renewals spread over the 90 days
+  v15: she can send to one member by never within 400 days at worst (mean never), to every member by never within 400 days at worst (200 seeds)
+  v16: she can send to one member by day 8 at worst (mean day 0.9), to every member by day 89 at worst (200 seeds)
+
+(5) As (3), and on day 2 she tells a member by phone, who presses "Send my pass again" (v16 only)
+  v15: she can send to one member by never within 400 days at worst (mean never), to every member by never within 400 days at worst (200 seeds)
+  v16: she can send to one member by day 2 at worst (mean day 1.9), to every member by day 89 at worst (200 seeds)
+
+Summary: the friend control sends at once under both (1 of 1); v15 leaves her unable to send in 4 of 4 cases; v16 bounds it at 90 days (LV14's stated bound for one device and no friend among the members, shorter where renewals are spread or a member presses "Send my pass again") in 4 of 4.

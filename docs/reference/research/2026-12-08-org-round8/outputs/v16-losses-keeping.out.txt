@@ -1,0 +1,10 @@
+
+Positive control: Bob removed once (r1), nothing voided
+  v15: D2's dropped-note writes name r1; rows written 1, deleted by D3 0; Bob's door through Alice's pass open 0 days of 81
+  v16: D2's dropped-note writes name r1; rows written 1, deleted by D3 0; Bob's door through Alice's pass open 0 days of 81
+
+Bob removed by the owner (r1) and by Cara (rC); Cara's removal voided (vC); D3 behind on r1 until day 90
+  v15: D2's dropped-note writes name rC then r1; rows written 2, deleted by D3 1; Bob's door through Alice's pass open 1 days of 81
+  v16: D2's dropped-note writes name r1; rows written 1, deleted by D3 0; Bob's door through Alice's pass open 0 days of 81
+
+Summary: the control keeps the door shut under both (2 of 2); v15's listed-entries rule names the voided rC first, D3 (holding rC and its voiding, Bob current there) deletes the row, and the door opens until D2 writes again (red 1 of 1); v16 names only r1, which D3 does not hold, and nothing is deleted (green 1 of 1). Each wasted write also spends one of D2's once-per-tag writes.

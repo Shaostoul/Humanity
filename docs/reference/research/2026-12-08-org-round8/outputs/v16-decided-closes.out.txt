@@ -1,0 +1,24 @@
+
+Positive control: one close naming all three votes
+  N2 in the fold of the turn's past: 1 yes, 2 no
+  v15 Sigma: close c7a1, 1 yes, 2 no
+  v16 Sigma: closes c7a1, 1 yes, 2 no
+
+Two counting closes: O1 names A's vote (id c1f0), O2 names B's and C's (id c9e2)
+  N2 in the fold of the turn's past: 1 yes, 2 no
+  v15 Sigma: close c1f0, 1 yes, 0 no (DIFFERS from N2: a newcomer starting from the turn shows another result than the members who hold the volume)
+  v16 Sigma: closes c1f0, c9e2, 1 yes, 2 no
+
+The same with the ids the other way round (O1 c9e2, O2 c1f0)
+  N2 in the fold of the turn's past: 1 yes, 2 no
+  v15 Sigma: close c1f0, 0 yes, 2 no (DIFFERS from N2: a newcomer starting from the turn shows another result than the members who hold the volume)
+  v16 Sigma: closes c1f0, c9e2, 1 yes, 2 no
+
+Part two, V11's Keep: Ana's laptop signed at depth 40 on Ben's side of volume 3; she chooses Ana's side and her app moves her there as a new device (P1 rule 11)
+  her new device's deepest entry at depth 12: S3' ranks the old-side entry first by depth across the two roots, so her support counts on Ben's turn (v15's "stays counted where it was" holds so far)
+  her new device's deepest entry at depth 39: S3' ranks the old-side entry first by depth across the two roots, so her support counts on Ben's turn (v15's "stays counted where it was" holds so far)
+  her new device's deepest entry at depth 41: S3' ranks the new-side entry first by depth across the two roots, so her support counts on Ana's turn (it has moved: v15's words are false from here)
+  her new device's deepest entry at depth 60: S3' ranks the new-side entry first by depth across the two roots, so her support counts on Ana's turn (it has moved: v15's words are false from here)
+  each move takes one of her 16 device places (S3'), and past 16 devices her lowest-ranked device's entry is dropped; v16 states both.
+
+Summary: the one-close control agrees under both (1 of 1); v15's Sigma differs from N2 in 2 of 2 cases; v16's agrees in 2 of 2. Part two shows the Keep wording v16 corrects (no rule changes there).

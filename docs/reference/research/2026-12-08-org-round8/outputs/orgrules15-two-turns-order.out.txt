@@ -1,0 +1,5 @@
+second turn    0 s after the first; 30% of apps open; 50% with an open vote to re-sign: carried on in the owner's volume 7.5%, in the organiser's 7.3%, abstaining and asked 85.2%
+second turn   60 s after the first; 30% of apps open; 50% with an open vote to re-sign: carried on in the owner's volume 15.1%, in the organiser's 0.0%, abstaining and asked 84.9%
+second turn  600 s after the first; 30% of apps open; 50% with an open vote to re-sign: carried on in the owner's volume 15.3%, in the organiser's 0.0%, abstaining and asked 84.7%
+second turn    0 s after the first; 10% of apps open; 20% with an open vote to re-sign: carried on in the owner's volume 0.9%, in the organiser's 1.0%, abstaining and asked 98.1%
+second turn 3600 s after the first; 50% of apps open; 80% with an open vote to re-sign: carried on in the owner's volume 42.0%, in the organiser's 0.0%, abstaining and asked 58.0%

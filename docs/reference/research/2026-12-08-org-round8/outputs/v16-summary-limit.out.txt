@@ -1,0 +1,16 @@
+V15's receiver cap: 2136902 bytes. v16: SUMMARY_LIMIT 8388608 bytes (8 MiB); the full-volume untrimmable summary fits it up to 3474 members, so MEMBER_CAP 3400.
+    64 members, honest volume: the untrimmable summary 0.14 MiB (4 parts); v15 receiver assembles it; v16 receiver assembles it
+    64 members, full volume  : the untrimmable summary 1.01 MiB (27 parts); v15 receiver assembles it; v16 receiver assembles it
+   250 members, honest volume: the untrimmable summary 0.50 MiB (14 parts); v15 receiver assembles it; v16 receiver assembles it
+   250 members, full volume  : the untrimmable summary 1.39 MiB (37 parts); v15 receiver assembles it; v16 receiver assembles it
+   564 members, honest volume: the untrimmable summary 1.10 MiB (30 parts); v15 receiver assembles it; v16 receiver assembles it
+   564 members, full volume  : the untrimmable summary 2.04 MiB (54 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  1050 members, honest volume: the untrimmable summary 2.04 MiB (54 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  1050 members, full volume  : the untrimmable summary 3.04 MiB (81 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  2500 members, honest volume: the untrimmable summary 4.83 MiB (128 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  2500 members, full volume  : the untrimmable summary 6.00 MiB (159 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  3400 members, honest volume: the untrimmable summary 6.57 MiB (174 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  3400 members, full volume  : the untrimmable summary 7.85 MiB (207 parts); v15 receiver REFUSES it: no newcomer can start from this turn; v16 receiver assembles it
+  past MEMBER_CAP: the fold applies no acceptance, so no group reaches 3401 members; a writer whose turn states a larger summary_len is refused before any part is fetched
+
+Summary: at 64 members both receivers assemble (2 of 2 controls); v15's receiver refuses a summary an honest writer must send in 7 of 10 larger cases; v16's assembles it in 10 of 10. Join cost of the largest summary at MEMBER_CAP: 207 parts of 53,000 characters, beside the join's 1,176 notes.

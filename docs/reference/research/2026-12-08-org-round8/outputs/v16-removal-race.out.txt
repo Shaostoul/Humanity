@@ -1,0 +1,62 @@
+
+Positive control: no removal; A turns and every phone hears it
+  v15: every phone stores the same set: true (71 objects); volumes followed: the turn by A
+     Oph  follows the turn by A
+     A    follows the turn by A
+     B    follows the turn by A
+     P1   follows the turn by A
+     P2   follows the turn by A
+     P3   follows the turn by A
+     P4   follows the turn by A
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): holds
+  v16: every phone stores the same set: true (71 objects); volumes followed: the turn by A
+     Oph  follows the turn by A
+     A    follows the turn by A
+     B    follows the turn by A
+     P1   follows the turn by A
+     P2   follows the turn by A
+     P3   follows the turn by A
+     P4   follows the turn by A
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): holds
+
+Honest race: the owner removes organiser A just as A's device turns
+  v15: every phone stores the same set: true (73 objects); volumes followed: the turn by B and the turn by A
+     Oph  follows the turn by B
+     A    follows the turn by A
+     B    follows the turn by B
+     P1   follows the turn by A
+     P2   follows the turn by A
+     P3   follows the turn by B
+     P4   follows the turn by B
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): FAILS
+  v16: every phone stores the same set: true (73 objects); volumes followed: the turn by B and the turn by A
+     Oph  follows the turn by B
+     A    follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     B    follows the turn by B
+     P1   follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     P2   follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     P3   follows the turn by B
+     P4   follows the turn by B
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): holds
+
+On purpose: organiser B sees A's turn and signs A's removal from its own heads, sending it to P3 and P4 first
+  v15: every phone stores the same set: true (73 objects); volumes followed: the turn by B and the turn by A
+     Oph  follows the turn by B
+     A    follows the turn by A
+     B    follows the turn by B
+     P1   follows the turn by A
+     P2   follows the turn by A
+     P3   follows the turn by B
+     P4   follows the turn by B
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): FAILS
+  v16: every phone stores the same set: true (73 objects); volumes followed: the turn by B and the turn by A
+     Oph  follows the turn by B
+     A    follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     B    follows the turn by B
+     P1   follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     P2   follows the turn by A; ASKED, shown: A's turn: A is not a member; B's turn: B is an organiser
+     P3   follows the turn by B
+     P4   follows the turn by B
+     the property (same set: same turn, or every phone whose turn's writer is gone in its fold is asked, all shown the same facts): holds
+
+Summary: the control holds with nobody asked under both (2 of 2); the race fails the property under v15 in 2 of 2 variants and holds under v16 in 2 of 2. The split itself stays (no rule can order a removal and a turn without a witness of time): it is stated in 5.4 (x), section 9 and Q9, and ends when the asked people choose "Keep this volume".

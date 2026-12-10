@@ -1,0 +1,36 @@
+B2. Alice switches Bob off. His door put is refused; his app falls back to an ordinary put with its friendship pass, which the relay delivers as an ordinary message.
+  control (Bob switched on): v15 taken, v16 taken
+  switched off: v15 path ordinary, Alice's copy UPDATES (against "With this off, your copy of the organisation stops updating"); v16 path none (no fallback while its pass is within its until), dropped
+  -> control holds; v15 reading red; v16 green
+
+B3. A website newcomer's app queues 62 passes for members, all routed through its forwarder in bare notes (no entries).
+  control (each item carries its own entry): v15 62 items, 62 passes; v16 62 items, 62 passes
+  bare notes: v15 1 item carrying 1 pass (61 members never get the newcomer's pass that week); v16 1 item carrying 62 passes, packed into frames by D6's bytes
+  -> control holds; v15 reading red; v16 green
+
+B6. Alice's laptop turned Carol off (row until day 187). Her phone, offline from day 10 to day 200, finds no row on day 200.
+  control (the laptop turned Carol back on on day 50): v15 on, v16 on
+  the row lapsed on day 188: v15 on (Carol re-enabled and minted a pass); v16 off (row written again)
+  -> control holds; v15 reading red; v16 green
+
+B7. Alice turns Carol off, then the whole organisation off, then the whole organisation back on.
+  control (no one switched off alone): still off after "all" on: v15 [], v16 []
+  Carol switched off alone first: still off after "all" on: v15 []; v16 [Carol]
+  -> control holds; v15 reading red; v16 green
+
+B9. The admin sets door_day_mib to 64. An app streams a history and then signs its own change.
+  control (default 256): v15 streams 192 MiB, own change sent; v16 streams 192 MiB, own change sent
+  budget 64: v15 streams 64 MiB, own change REFUSED by the relay (door_budget); v16 streams 48 MiB, own change sent
+  -> control holds; v15 reading red; v16 green
+
+B10. A heavy sender has spent 250 MiB today; an attacker signs in 100,000 throwaway keys, each sending one small note.
+  control (no flood): the heavy sender's count stays 250 under both
+  after the flood: v15 the heavy sender's count is 0 MiB (reset: it may send 256 more today); v16 250 MiB (the smallest spenders evicted)
+  -> control holds; v15 reading red; v16 green
+
+D5. A device stores, in one batch, Eve's joining and her removal (it was offline through both).
+  control (it held Eve's joining before): row written v15 true, v16 true
+  joining and removal together: row written, the build's reading false (her pass stays open until a note is dropped); v16's is_lost(after, k) && !is_lost(before, k) over the keys after knows: true
+  -> control holds; v15 reading red; v16 green
+
+Summary: controls hold in 7 of 7; v15's reading red in 7 of 7; v16 green in 7 of 7.

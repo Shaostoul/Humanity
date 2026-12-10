@@ -1,0 +1,61 @@
+Real caps: VOLUME_FILL 8,192; organisers A from 8,704, B from 8,768; the owner's designated device away from entry 7,000.
+
+(1) Positive control: nobody reaches an organiser's rung while the owner's device is away (the group stops at 8,500 entries); it comes back
+  v15, folds of    105: first turn by O at 8260 stored; no second turn; phones end in: one volume (turn by O) -> the owner turns (live)
+  v15, folds of 100000: first turn by O at 8500 stored; no second turn; phones end in: one volume (turn by O) -> the owner turns (live)
+  v16, folds of    105: first turn by O at 8500 stored; no second turn; phones end in: one volume (turn by O) -> the owner turns (live)
+  v16, folds of 100000: first turn by O at 8500 stored; no second turn; phones end in: one volume (turn by O) -> the owner turns (live)
+
+(2) The critic's trace: organiser A turns while the owner's device is away; the owner's device comes back
+  mailbox    folds of     64: v15 first turn by A at 8704 stored; SECOND TURN by O at 8216; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  mailbox    folds of    105: v15 first turn by A at 8704 stored; SECOND TURN by O at 8260; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  mailbox    folds of    256: v15 first turn by A at 8704 stored; SECOND TURN by O at 8280; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  mailbox    folds of    511: v15 first turn by A at 8704 stored; SECOND TURN by O at 8533; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  mailbox    folds of   1024: v15 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  mailbox    folds of 100000: v15 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of     64: v15 first turn by A at 8704 stored; SECOND TURN by O at 8216; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of    105: v15 first turn by A at 8704 stored; SECOND TURN by O at 8260; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of    256: v15 first turn by A at 8704 stored; SECOND TURN by O at 8280; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of    511: v15 first turn by A at 8704 stored; SECOND TURN by O at 8533; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by A, M1 turn by A, M2 turn by A, M3 turn by A, M4 turn by A
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of   1024: v15 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+  told-first folds of 100000: v15 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+                              v16 first turn by A at 8704 stored; no second turn; phones end in: one volume (turn by A)
+
+(3) Organiser against organiser: the owner's device and A's are away, B turns; both come back
+  mailbox    folds of     64: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8216, A at 8714; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  mailbox    folds of    105: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8260, A at 8725; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  mailbox    folds of    256: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8280, A at 8714; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  mailbox    folds of    511: v15 first turn by B at 8768 stored; SECOND TURN by O at 8533; phones end in: SPLIT: Olap turn by O, A abstains, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  mailbox    folds of   1024: v15 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  mailbox    folds of 100000: v15 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of     64: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8216, A at 8714; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of    105: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8260, A at 8725; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of    256: v15 first turn by B at 8768 stored; SECOND TURNS by O at 8280, A at 8714; phones end in: SPLIT: Olap turn by O, A turn by A, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of    511: v15 first turn by B at 8768 stored; SECOND TURN by O at 8533; phones end in: SPLIT: Olap turn by O, A abstains, B turn by B, M1 turn by B, M2 turn by B, M3 turn by B, M4 turn by B
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of   1024: v15 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+  told-first folds of 100000: v15 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+                              v16 first turn by B at 8768 stored; no second turn; phones end in: one volume (turn by B)
+
+Summary: the positive control turns under both rules in 4 of 4 runs; v15 signs a second turn in 16 of 24 runs of cases (2) and (3); v16 signs none, and every phone ends in one volume, in 24 of 24.

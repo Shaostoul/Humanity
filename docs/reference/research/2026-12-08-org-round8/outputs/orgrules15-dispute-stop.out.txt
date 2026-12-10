@@ -1,0 +1,7 @@
+state on every phone: dispute true, owner null, organisers 0; the giver before the dispute: Ana
+a turn by Ana (who owned before the dispute): S2 VALID (the dispute clause); followed by a phone whose state has Ana a plain member: NO
+  Ben: P1 rule 13 signs a turn on its device: no
+  Ana2: P1 rule 13 signs a turn on its device: no
+  Cara: P1 rule 13 signs a turn on its device: no
+  Dev: P1 rule 13 signs a turn on its device: no
+So no device signs a turn and no phone would follow one; honest apps stop at the ceiling (P1 rule 5) and stay stopped while Ana2 never declines. The S2 clause admits a turn nothing signs or follows.

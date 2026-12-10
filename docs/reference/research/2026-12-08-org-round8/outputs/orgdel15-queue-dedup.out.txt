@@ -1,0 +1,8 @@
+shipped queue():
+function queue(items) {
+    for (const it of items) {
+      if (!kept.outbox.some((x) => x.org === it.org && x.to === it.to && x.ids.join() === it.ids.join())) kept.outbox.push(it);
+    }
+  }
+
+passes routed through the forwarder: 62; outbox items to the forwarder: 1 ; passes those items carry: 1

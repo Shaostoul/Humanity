@@ -1,0 +1,6 @@
+Positive control, noble with extraEntropy false (what the v15 test runs): two signatures equal: true; object ids 2259d5f3a450d7dd and 2259d5f3a450d7dd
+v15, through the shipped web/chat/pq.js pqSignMessage: two signatures equal: false; object ids c85d5579649b7369 and 7a109b6f95f2163a (two objects for one turn: V4 fails on the website while its test passes)
+  each verifies: true
+v16, through a shipped turn signer passing { extraEntropy: false }: two signatures equal: true; object ids 2259d5f3a450d7dd and 2259d5f3a450d7dd; equal to noble's deterministic signature (and so to Rust's, pq-cross): true
+
+Summary: the control is deterministic (true); the shipped path as it is makes two objects of one turn (red: true); v16's shipped turn signer makes one, byte-identical with the test's (green: true). (v16-shipped-signer patches pq.js only in this script's memory to show the shape; the code change is the implementation round's.)

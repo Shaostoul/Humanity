@@ -1,0 +1,11 @@
+one pass: 4513 characters; a key in hex: 3904
+a 19,000-character note (two entries) + 0 forwarded passes: frame 53782
+a 19,000-character note (two entries) + 1 forwarded passes: frame 97474
+a 19,000-character note (two entries) + 4 forwarded passes: frame 97474
+a 19,000-character note (two entries) + 5 forwarded passes: frame 108482
+a 19,000-character note (two entries) + 6 forwarded passes: frame 119806
+a 19,000-character note (two entries) + 7 forwarded passes: frame 131134  OVER 131,072: the relay ends the connection
+a 19,000-character note (two entries) + 8 forwarded passes: frame 142462  OVER 131,072: the relay ends the connection
+a 19,000-character note (two entries) + 9 forwarded passes: frame 153786  OVER 131,072: the relay ends the connection
+a typical join from a turn (8,198 entries, section 6): 4099 notes of about 53782 bytes, 210 MiB (past D2 less D4: 192 MiB a day from one inviter); 72 min idle, 4.5 h busy at v13's rates
+rung 0 today: a full 10,000-entry log (D4): 5000 notes of about 53782 bytes, 256 MiB (past D2 less D4: 192 MiB a day from one inviter); 88 min idle, 5.5 h busy at v13's rates

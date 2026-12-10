@@ -1,0 +1,28 @@
+One pass: 4513 characters; frames limited to 131072 (the relay ends the connection above it); v16 packs to 122880.
+Positive control, one pass on a bare note: v15 frame 53782, v16 frame 53782: both fit
+
+a bare note:
+   1 waiting passes: v15 one frame of 53782; v16 1 frame, largest 53782, every pass carried
+   5 waiting passes: v15 one frame of 97474; v16 1 frame, largest 97474, every pass carried
+   7 waiting passes: v15 one frame of 105950; v16 1 frame, largest 105950, every pass carried
+  10 waiting passes: v15 one frame of 139930 OVER: the connection ends and the passes are lost; v16 2 frames, largest 117278, every pass carried
+  20 waiting passes: v15 one frame of 253198 OVER: the connection ends and the passes are lost; v16 3 frames, largest 117278, every pass carried
+  62 waiting passes: v15 one frame of 728918 OVER: the connection ends and the passes are lost; v16 8 frames, largest 117278, every pass carried
+
+a note of 19,000 characters (today's packer, two entries):
+   1 waiting passes: v15 one frame of 97474; v16 1 frame, largest 97474, every pass carried
+   5 waiting passes: v15 one frame of 108482; v16 1 frame, largest 108482, every pass carried
+   7 waiting passes: v15 one frame of 131134 OVER: the connection ends and the passes are lost; v16 2 frames, largest 119806, every pass carried
+  10 waiting passes: v15 one frame of 165114 OVER: the connection ends and the passes are lost; v16 2 frames, largest 119806, every pass carried
+  20 waiting passes: v15 one frame of 278382 OVER: the connection ends and the passes are lost; v16 3 frames, largest 119806, every pass carried
+  62 waiting passes: v15 one frame of 754102 OVER: the connection ends and the passes are lost; v16 8 frames, largest 119806, every pass carried
+
+a full D6 note (53,000 bytes of entries):
+   1 waiting passes: v15 one frame of 108658; v16 1 frame, largest 108658, every pass carried
+   5 waiting passes: v15 one frame of 153966 OVER: the connection ends and the passes are lost; v16 2 frames, largest 119986, every pass carried
+   7 waiting passes: v15 one frame of 176618 OVER: the connection ends and the passes are lost; v16 2 frames, largest 119986, every pass carried
+  10 waiting passes: v15 one frame of 210598 OVER: the connection ends and the passes are lost; v16 2 frames, largest 119986, every pass carried
+  20 waiting passes: v15 one frame of 323866 OVER: the connection ends and the passes are lost; v16 4 frames, largest 119986, every pass carried
+  62 waiting passes: v15 one frame of 799586 OVER: the connection ends and the passes are lost; v16 9 frames, largest 119986, every pass carried
+
+Summary: the control fits under both (1 of 1); v15's packer sends a frame over the limit in 12 of 18 cases; v16's keeps every frame under it, carrying every pass, in 18 of 18.

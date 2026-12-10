@@ -1,0 +1,5 @@
+Owner away; organiser A turns; catch-up in folds of 105 entries (one relay page)
+  told seeds first, line "not while told of or holding a followable turn": the owner device signs none, ends in turn by A
+  mailbox order (no told seeds before the crossing), the same line: the owner device SIGNS A SECOND TURN at 8260, ends in turn by O
+  mailbox order, line "only once caught up (last page fetched)": the owner device signs none, ends in turn by A
+  mailbox order, both lines: the owner device signs none, ends in turn by A

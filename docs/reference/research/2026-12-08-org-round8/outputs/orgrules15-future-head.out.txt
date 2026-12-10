@@ -1,0 +1,4 @@
+heads the owner's phone stores: 3, among them M's entry dated 2099-01-01
+V3's turn names every head: its created_at is 2099-01-01; may an honest app sign it under rule 3? NO
+if it is signed anyway, the first entry of the new volume (any member's re-signed vote, P1 rule 9): rule 3 allows it? NO: every honest app is frozen in the new volume until 2099
+with the line "leave out heads rule 3 forbids, and what follows them": turn dated 2026-12-30, rule 3 allows it: true; left out: M's one entry

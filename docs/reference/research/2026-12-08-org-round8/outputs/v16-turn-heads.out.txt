@@ -1,0 +1,18 @@
+(a) One member's entry dated 2099-01-01, stored by every phone (no store rule reads dates, C1)
+  positive control, without that entry v15: the turn is dated 2026-12-30; an honest app may sign it under rule 3: yes
+  positive control, without that entry v16: the turn is dated 2026-12-30; an honest app may sign it under rule 3: yes
+  with it                              v15: the turn is dated 2099-01-01; an honest app may sign it under rule 3: NO (and signed anyway, every honest entry of the new volume is forbidden until 2099)
+  with it                              v16: the turn is dated 2026-12-30; an honest app may sign it under rule 3: yes
+  sweep of 300 random groups (questions, votes, closes, one member's entry dated 1 to 70 years ahead): v15's turn is forbidden by rule 3 in 300; v16's is allowed in 300, and its Sigma equals the fold of what the writer stores less that entry and what follows it in 300
+
+(b) An organiser's close that the owner's removal of that organiser did not see (the close is voided, so the question is open again), and (c) a removed member's vote from an old copy
+  the writer's received state: {"members":[["M","member"],["O","owner"],["V","member"]],"open":[[6,["M:2","V:1"]],[7,["X:0"]]],"decided":[]}
+  rule 4 applied to the turn (red): T names 3 heads, not the voided close; Sigma equals the received state: NO ({"members":[["M","member"],["O","owner"],["V","member"]],"open":[[6,["M:2"]],[7,["X:0"]]],"decided":[]})
+  v16 (rule 4 does not apply)   : T names 4 heads, the voided close among them; Sigma equals the received state: yes
+  (V's vote on the reopened question is held only by the voided close; X's old-copy vote is kept either way, by rule 4's exception for an electorate member's vote)
+
+(d) Organiser B holds A's turn but would not follow it (A removed in B's state) and turns
+  v15: B's turn names 2 heads; its past holds A's turn: YES (an entry of B's volume then carries on from both turns, so "the turn it first carried on from" is undefined)
+  v16: B's turn names 3 heads; its past holds A's turn: no
+
+Summary: v15 (or rule 4 read onto the turn) red in 4 of 4 checks; v16 green in 4 of 4.

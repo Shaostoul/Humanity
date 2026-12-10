@@ -1,0 +1,29 @@
+Real caps: VOLUME_FILL 8,192; organisers from 8,704 (+64 each); the owner's designated device away from entry 7,000.
+
+Owner away; organiser A turns
+  catch-up in folds of     64 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device SIGNS A SECOND TURN at 8216 stored and ends in: turn by O; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of     64 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    105 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device SIGNS A SECOND TURN at 8260 stored and ends in: turn by O; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    105 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    256 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device SIGNS A SECOND TURN at 8280 stored and ends in: turn by O; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    256 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    511 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device SIGNS A SECOND TURN at 8533 stored and ends in: turn by O; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of    511 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of   1024 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of   1024 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of 100000 entries, rule 13 as written: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+  catch-up in folds of 100000 entries, rule 13 with the proposed line: first turn by A at 8704 stored; the owner's device signs none and ends in: turn by A; the online phones: turn by A, turn by A, turn by A, turn by A, turn by A, turn by A
+
+Owner and organiser A away; organiser B turns; then A returns as well (A not modelled returning)
+  catch-up in folds of     64 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device SIGNS A SECOND TURN at 8216 stored and ends in: turn by O; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of     64 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    105 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device SIGNS A SECOND TURN at 8260 stored and ends in: turn by O; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    105 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    256 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device SIGNS A SECOND TURN at 8280 stored and ends in: turn by O; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    256 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    511 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device SIGNS A SECOND TURN at 8533 stored and ends in: turn by O; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of    511 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of   1024 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of   1024 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of 100000 entries, rule 13 as written: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B
+  catch-up in folds of 100000 entries, rule 13 with the proposed line: first turn by B at 8768 stored; the owner's device signs none and ends in: turn by B; the online phones: turn by B, turn by B, turn by B, turn by B, turn by B

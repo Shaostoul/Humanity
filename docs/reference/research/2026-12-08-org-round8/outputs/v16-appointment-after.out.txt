@@ -1,0 +1,31 @@
+Real caps: MAX_ENTRIES 10000, VOLUME_FILL 8192, honest ceiling 9488; the keeper writes P and stops.
+
+H(P) 8198, the owner's unrecorded entries 40:
+  v15: the app builds the appointment naming after P, past 8238: SIGNED; the appointee's turn [P, appointment] past 8239: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+  v16: the app builds the appointment naming after P, past 8238: SIGNED; the appointee's turn [P, appointment] past 8239: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 8198, the owner's unrecorded entries 0, one entry naming P:
+  v15: the app builds the appointment naming after P, past 8199: SIGNED; the appointee's turn [P, appointment] past 8200: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+  v16: the app builds the appointment naming after P, past 8199: SIGNED; the appointee's turn [P, appointment] past 8200: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 9487, the owner's unrecorded entries 40:
+  v15: the app builds the appointment naming after P, past 9527: not signed (past rule 5's ceiling; the app waits for a turn that never comes); no turn can follow P: the group stops (no keeper, no appointment)
+  v16: the app builds the appointment naming after P-1, past 8040: SIGNED; the appointee's turn [P, appointment] past 9528: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 9487, the owner's unrecorded entries 0, one entry naming P:
+  v15: the app builds the appointment naming after P, past 9488: SIGNED; the appointee's turn [P, appointment] past 9489: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+  v16: the app builds the appointment naming after P, past 9488: SIGNED; the appointee's turn [P, appointment] past 9489: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 9488, the owner's unrecorded entries 40:
+  v15: the app builds the appointment naming after P, past 9528: not signed (past rule 5's ceiling; the app waits for a turn that never comes); no turn can follow P: the group stops (no keeper, no appointment)
+  v16: the app builds the appointment naming after P-1, past 8040: SIGNED; the appointee's turn [P, appointment] past 9529: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 9488, the owner's unrecorded entries 0, one entry naming P:
+  v15: the app builds the appointment naming after P, past 9489: not signed (past rule 5's ceiling; the app waits for a turn that never comes); no turn can follow P: the group stops (no keeper, no appointment)
+  v16: the app builds the appointment naming after P-1, past 9489: SIGNED; the appointee's turn [P, appointment] past 9490: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+H(P) 10000 (past 9,999), the owner's unrecorded entries 40:
+  v15: the app builds the appointment naming after P, past 10040: not signed (past rule 5's ceiling; the app waits for a turn that never comes); no turn can follow P: the group stops (no keeper, no appointment)
+  v16: the app builds the appointment naming after P-1, past 8040: SIGNED; the appointee's turn [P, appointment] past 10041: B1 valid, S4 admitted (the turn exemption), within 2 x MAX_ENTRIES true
+
+Summary: the ordinary crossing page lets both rules appoint and turn (2 of 2 controls); after a full crossing page v15's app cannot appoint in 4 of 5 cases (it can only where the owner had already named P within the ceiling) and v16's appoints and the appointee turns in 5 of 5.

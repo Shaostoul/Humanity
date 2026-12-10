@@ -1,0 +1,2 @@
+as pq.js calls it, two signatures equal: false
+with extraEntropy: false, two signatures equal: true

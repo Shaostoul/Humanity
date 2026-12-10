@@ -1,0 +1,2 @@
+honest volume (60 decisions, 30 waiting pages, as v15-volume-costs part 2): the untrimmable summary passes the receiver's cap (2136902 bytes) at 1050 members (2.04 MiB); at 250: 0.50 MiB, at 500: 0.98 MiB
+a full volume of decisions (4,744) and PENDING_MAX waiting pages (1,024): the untrimmable summary passes the receiver's cap (2136902 bytes) at 564 members (2.04 MiB); at 250: 1.39 MiB, at 500: 1.91 MiB

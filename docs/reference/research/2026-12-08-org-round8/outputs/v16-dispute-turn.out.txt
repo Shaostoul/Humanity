@@ -1,0 +1,23 @@
+
+(1) Positive control: a single handover Ana to Ben, no dispute, no organisers
+  state on every phone: dispute false, owner Ben, the giver before it Ana
+  v15: Ben turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+  v16: Ben turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+
+(2) The critic's trace: Ana hands to Ben, then from an old copy to Ana2 (a dispute while Ana2 will not decline); no organisers
+  state on every phone: dispute true, owner null, the giver before it Ana
+  v15: no device turns; the group stops at the ceiling (120 entries)
+  v16: Ana turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+  v16: Sigma at Ana's turn carries dispute true and the giver Ana, so volume v+1 keeps going the same way (V6) until the dispute ends
+
+(3) The same with Cara an organiser
+  state on every phone: dispute true, owner null, the giver before it Ana
+  v15: Cara turns at 68 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+  v16: Ana turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+
+(4) The dispute ended: Ana2 declined, Ben owns
+  state on every phone: dispute false, owner Ben, the giver before it Ana
+  v15: Ben turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+  v16: Ben turns at 64 entries; every phone follows: yes; a newcomer starting from it accepts its writer (V6): yes
+
+Summary: controls hold under both rules (2 of 2); in the critic's trace v15 stops (red 1 of 1) and v16 turns by the giver and every phone follows (green); once the dispute ends v16 leaves the giver out (green); v16 green in 2 of 2.

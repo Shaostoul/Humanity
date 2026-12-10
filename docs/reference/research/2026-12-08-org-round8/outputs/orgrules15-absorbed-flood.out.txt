@@ -1,0 +1,9 @@
+largest honest entry past 192 (each under MAX, so S4 admitted every one)
+stored 317 entries (flooder F 152); FILL 213, MAX 260; F's chain held by the close and by every member's later entries: true
+  leave out F's unheld entries: T's past now 317
+  leave out A's unheld entries: T's past now 292
+  leave out M1's unheld entries: T's past now 267
+  leave out M2's unheld entries: T's past now 242
+turnPast's reading: signers left out F, A, M1, M2; F's entries still in T's past 152; honest entries left out 75 (the close kept); T's past 242 >= VOLUME_FILL 213
+literal reading: the heaviest signer is F every round and F has 0 entries no other signer's entry holds, so each round leaves out nothing and the rule never ends
+for comparison, leaving out the heads with the largest pasts until S4 admits: 3 heads left out, T's past 242, honest entries left out 75

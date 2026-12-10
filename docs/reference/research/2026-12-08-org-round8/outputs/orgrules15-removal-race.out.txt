@@ -1,0 +1,22 @@
+
+Honest race: the owner (on a non-designated phone) removes organiser A just as A's device turns
+  every phone stores the same set: true (73 objects, both turns and the removal)
+  Oph  follows the turn by B; in that volume A is not a member
+  A    follows the turn by A; in that volume A is organiser
+  B    follows the turn by B; in that volume A is not a member
+  P1   follows the turn by A; in that volume A is organiser
+  P2   follows the turn by A; in that volume A is organiser
+  P3   follows the turn by B; in that volume A is not a member
+  P4   follows the turn by B; in that volume A is not a member
+  q, closed in each new volume by that volume's writer counting the votes re-signed there (P1 rule 9) plus Σ's: in A's volume the phones show "yes" 3-0 from re-signed votes (P3, P4, B, O never sign there); in B's volume "no" 4-0. Same messages, two results, for good (V10 freezes the removal out of A's volume).
+
+On purpose: organiser B sees A's turn and signs A's removal from its own heads, sending it to P3 and P4 first
+  every phone stores the same set: true (73 objects, both turns and the removal)
+  Oph  follows the turn by B; in that volume A is not a member
+  A    follows the turn by A; in that volume A is organiser
+  B    follows the turn by B; in that volume A is not a member
+  P1   follows the turn by A; in that volume A is organiser
+  P2   follows the turn by A; in that volume A is organiser
+  P3   follows the turn by B; in that volume A is not a member
+  P4   follows the turn by B; in that volume A is not a member
+  q, closed in each new volume by that volume's writer counting the votes re-signed there (P1 rule 9) plus Σ's: in A's volume the phones show "yes" 3-0 from re-signed votes (P3, P4, B, O never sign there); in B's volume "no" 4-0. Same messages, two results, for good (V10 freezes the removal out of A's volume).
