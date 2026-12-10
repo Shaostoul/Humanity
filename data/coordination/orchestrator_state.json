@@ -2251,6 +2251,11 @@
       "date": "2026-12-09",
       "decision": "Operator answers (afternoon): org Q9 = option A (no-book volumes started only by owner or organisers), Q8 accepted; intro may name Silverdale publicly, Q1 nobody hurt agreed, Q2 gantry and liftoff at I+360 s agreed with one big asteroid plus smaller pieces breaking off on the descent, Q12 (The Dream) undecided: first make the 250 m collision look real from the summit, else a dream sequence of any size with real physics; Q3-11, 13, 14 unanswered (recommendations are working assumptions). Calls over 443 live on united-humanity.us.",
       "why": "His replies 2026-12-09 afternoon; the intro agent is recording them and adding fragmentation before its merge."
+    },
+    {
+      "date": "2026-12-09",
+      "decision": "Evening: intro design merged (dfb73666c; Silverdale public with his go-ahead; fragments section 4.9 not yet critic-checked; rung 1 reads Collins 2017 before relying on companion booms). Camera test gate fix pushed (c3d49788a): 09bd856b0 had broken the relay-feature TEST build (CI Verify red); lesson: after a merge that gates code to native, run verify-relay or the relay test build, not only cargo check. Org rung 0, the door, merged (8f648f005). In flight: seam fixes agent a99a459fcb2c67dab (BUG-478..490: large-WebM privacy, refused key file kept, storage switch carries identity.json and person files via SQLite online backup on a worker thread, planet snapshot, phone sweep, phone Controls card, Portable watch, web root CSVs, desktop map packs); v15 rules and delivery critics (also judging the built door). Next after them: org rung 1 (the harness) per design section 11; public.guide calls-443 steps after the next release.",
+      "why": "Operator: resume; communication first then organise and vote. Weekly usage 87%, resets 2026-12-11 03:00 UTC."
     }
   ],
   "active_scopes_to_avoid": [
@@ -2299,7 +2304,7 @@
     "Renderer: finer terrain costs about +6 ms per patch drawn and every depth-15+ patch carries the forest (maps 2b measurements, whole-earth-maps.md 6.4); batching patch draws would let the full-detail reach widen past 100 m."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-09T15:45:00-08:00",
+  "last_updated": "2026-12-09T20:45:00-08:00",
   "focus": "v0.1111.1 shipped (the 2026-08-03/04 vegetation marathon, v0.1109.4-v0.1111.1). Landed: leaf tufts stopped being cubes (golden-angle azimuths + solved per-card tilts, measured 100% parallel pairs on conifers and 67% perpendicular on broadleaves before); distant cards stopped out-shining mesh trees (4-8x, three multiplying causes, then the residual 28% conifer excess traced to the odd component of the shading normals and cancelled at source - all species now 1.00 flat across the sky); standing still stopped depending on the frame rate (the frame-lock sampled terrain one frame of planetary spin behind the player, 33,360 m/s of ground slip, so altitude read as a function of fps and flipped stand height by 2.45 m); the card-hide radius stopped promising models that never drew (BUG-068); forest density stopped being a process-global read separately by two streams (BUG-069); and the card cutoff is now clamped to the terrain reach that actually exists. Foliage-card arrangement extracted to renderer/tree_cards.rs under the size ratchet, and the ratchet budget came DOWN.",
   "overnight_plan_2026_08_01": {
     "directive": "Operator (heading to bed, full trust granted): PERMANENT versions only, no half fixes. Full PBR textures (not just diffuse). Real full canopies of leaves and flowers. Photorealism is the goal - screenshots good enough to land donations/grants; money is tight. 8-10 hours unattended.",
