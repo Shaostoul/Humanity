@@ -57,7 +57,6 @@
       "items": [
         { "id": "watch", "label": "nav.watch", "hint": "nav.watch_hint", "icon": "video", "page": "watch", "web": "/watch" },
         { "id": "studio", "label": "nav.studio", "hint": "nav.studio_hint", "icon": "monitor", "page": "studio", "web": null, "desktop_only": true },
-        { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
         { "id": "orgs", "label": "nav.orgs", "hint": "nav.orgs_hint", "icon": "users", "page": "orgs", "web": "/orgs" }
       ]
     },
@@ -68,7 +67,15 @@
       "items": [
         { "id": "profile", "label": "nav.profile", "hint": "nav.profile_hint", "icon": "profile", "page": "profile", "web": "/profile" },
         { "id": "tasks", "label": "nav.tasks", "hint": "nav.tasks_hint", "icon": "tasklist", "page": "tasks", "web": "/tasks" },
-        { "id": "maps", "label": "nav.maps", "hint": "nav.maps_hint", "icon": "map", "page": "maps", "web": "/maps" },
+        { "id": "maps", "label": "nav.maps", "hint": "nav.maps_hint", "icon": "map", "page": "maps", "web": "/maps" }
+      ]
+    },
+    {
+      "id": "stuff", "label": "nav.stuff", "hint": "nav.stuff_hint", "icon": "box", "colour": "nav_cat_stuff",
+      "page": "stuff", "web": "/stuff",
+      "_note": "Added 2026-12-10 (docs/design/stuff.md; the operator, asked whether Stuff should name the possessions page and a category holding Files, Wallet and Market: \"Yes, use Stuff\"). Its page is your real possessions, how many and where each is kept (docs/design/two-realities.md); its row is everything else you have: your files (from Chat's row), your money and the market (from Life's row).",
+      "items": [
+        { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
         { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
         { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
           "_note": "One page since 2026-11-27: the Trade page joined it (the listings, your trades in progress at the top, a trade started from a listing or with a person, the finished ones in your history). The Trade page and its address are gone, with no redirect." }
@@ -159,7 +166,7 @@
       { "class": "nav-group-red", "items": ["humanity"] },
       { "class": "nav-group-red", "items": ["chat"] },
       { "class": "nav-group-red", "items": ["watch", "files"] },
-      { "class": "nav-group-green", "items": ["profile", "own_life"] },
+      { "class": "nav-group-green", "items": ["profile", "own_life", "stuff"] },
       { "class": "nav-group-sim", "items": ["onboarding", "tasks", "inventory", "crafting", "maps"] },
       { "class": "nav-group-blue", "items": ["dev"] },
       { "class": "nav-group-red", "items": ["library", "how_to"] },

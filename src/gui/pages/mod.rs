@@ -92,6 +92,7 @@ mod market_trades_tests;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;
+pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
 pub mod civilization;
 pub mod wallet;
 pub mod crafting;

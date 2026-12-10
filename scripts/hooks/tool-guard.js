@@ -21,6 +21,11 @@
 //      and emptied text in PRIORITIES.md twice on 2026-10-22. Only a single backslash (\`)
 //      escapes one: through Claude Code's shell tool `\\\`` RAN (2026-11-08), so a backtick after
 //      two or more backslashes is refused too.
+//   5. On Windows, cargo's output filtered by a path written with forward slashes only
+//      (`cargo check 2>&1 | grep "^src/.*error"`): cargo and rustc print `src\gui\x.rs` there, so
+//      the filter matches nothing and a build with errors looks clean (2026-12-10: six type errors
+//      hidden, a second ten-minute compile to find them; the operator: "This seems to come up a
+//      lot"). Filtering on the message, or a path pattern that takes both separators, passes.
 //
 // Exit 2 refuses the command and shows the reason to the agent; exit 0 lets it run. Any error
 // inside this script lets the command run (fail open): a broken guard must never stop work.
@@ -308,6 +313,35 @@ function checkBackticks(command) {
  * The command without its heredoc bodies: text fed to a program (a commit message, a script) is
  * data, so a body that mentions "git commit -a" or "cargo fmt" is not a command. Bash only.
  */
+/** A command that prints cargo's or rustc's messages: cargo, rustc, or a just recipe (they run cargo). */
+const CARGO_CMD = /(^|[\\/])(cargo|rustc)(\.exe)?$/i;
+/** A filter run on the output. */
+const FILTER_CMD = /^(grep|egrep|rg)$/i;
+/** A source path written with a forward slash, also as the end of a group: `(src|crates)/`. */
+const SLASH_PATH = /\b(src|crates|tests|vendor|benches|examples)\)?\//;
+/** A pattern that also takes a backslash: a class holding both separators, or an escaped backslash. */
+const BOTH_SEPARATORS = /\[[^\]]*\/[^\]]*\\[^\]]*\]|\[[^\]]*\\[^\]]*\/[^\]]*\]|\\\\/;
+
+/**
+ * Rule 5: on Windows, cargo's output filtered by a forward-slash path. `platform` is for the tests.
+ */
+function checkCargoPathFilter(command, platform = process.platform) {
+  if (platform !== 'win32') return [];
+  const segs = segments(command);
+  const at = segs.findIndex((seg) => {
+    const t = tokens(seg).filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x));
+    return t.some((x) => CARGO_CMD.test(x)) || /^just$/i.test(t[0] || '');
+  });
+  if (at < 0) return [];
+  for (const seg of segs.slice(at + 1)) {
+    const first = tokens(seg)[0] || '';
+    if (FILTER_CMD.test(first) && SLASH_PATH.test(seg) && !BOTH_SEPARATORS.test(seg)) {
+      return ['On Windows cargo and rustc print paths with backslashes (src\\gui\\x.rs:12:5: error[E0308]), so this filter for a forward-slash path matches nothing and a build with errors looks clean (2026-12-10, six errors hidden). Filter on the message instead: grep -E "error|warning|Finished|could not compile" (the last line proves the filter saw the end); to match a path, take both separators: src[/\\\\]. docs/ai/builds.md, "Filtering cargo\'s output".'];
+    }
+  }
+  return [];
+}
+
 function withoutHeredocBodies(command) {
   const kept = [];
   let tag = null;
@@ -335,11 +369,11 @@ function review(input) {
   // only its cmdlets: a `>` in that command line is bash's own, which writes bytes unchanged.
   if (tool === 'PowerShell') problems.push(...checkPowerShellWrites(command, true));
   else if (POWERSHELL_CALL.test(command)) problems.push(...checkPowerShellWrites(command, false));
-  if (tool === 'Bash') problems.push(...checkBackticks(command));
+  if (tool === 'Bash') problems.push(...checkBackticks(command), ...checkCargoPathFilter(commandsOnly));
   return [...new Set(problems)];
 }
 
-module.exports = { review, checkGit, checkFmt, checkPowerShellWrites, checkBackticks };
+module.exports = { review, checkGit, checkFmt, checkPowerShellWrites, checkBackticks, checkCargoPathFilter };
 
 if (require.main === module) {
   let raw = '';

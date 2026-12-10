@@ -1,7 +1,7 @@
 //! The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the
 //! desktop's two rows, the same day).
 //!
-//! `data/gui/navigation.json` holds the design's eight categories and every page placed in them,
+//! `data/gui/navigation.json` holds the design's categories (eight, and Stuff the ninth since 2026-12-10) and every page placed in them,
 //! what a person can reach that the design's rows leave out (`outside`, each with its reason), the
 //! desktop's timings (the second row's preview), and what the website's
 //! single row shows until rung 5 draws its two rows (`today_row`). Both apps draw from it: the
@@ -389,6 +389,7 @@ pub fn colour_of(name: &str) -> Option<fn(&Theme) -> Color32> {
         "nav_cat_play" => Theme::nav_cat_play,
         "nav_cat_chat" => Theme::nav_cat_chat,
         "nav_cat_own_life" => Theme::nav_cat_own_life,
+        "nav_cat_stuff" => Theme::nav_cat_stuff,
         "nav_cat_apps" => Theme::nav_cat_apps,
         "nav_cat_library" => Theme::nav_cat_library,
         "nav_cat_dev" => Theme::nav_cat_dev,

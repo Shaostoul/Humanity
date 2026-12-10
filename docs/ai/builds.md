@@ -84,6 +84,17 @@ heuristic `Committed_AS` routinely passes the limit and would hold every compile
 from `/proc/<pid>/stat` and a compile's tree is walked every 200 ms. macOS has no gate yet and every
 compile there says so. The wrapper's header has the detail; docs/design/cross-platform-dev.md the plan.
 
+## Filtering cargo's output: by the message, never by a path (2026-12-10)
+
+On Windows cargo and rustc print paths with BACKSLASHES (`src\gui\pages\stuff.rs:289:5: error[E0308]`),
+so a filter like `grep -E "^(src|crates)/.*error"` matches nothing and a build with errors looks
+clean (2026-12-10: six type errors hidden, a second ten-minute compile to find them; it had happened
+before). Filter on the message: `grep -E "error|warning|Finished|could not compile"`, so the last line
+also proves the filter saw the end; to match a path, accept both separators (`src[/\\]`). Never take
+an empty filtered result as a pass without that final line or the exit code. The tool guard
+(`scripts/hooks/tool-guard.js`, rule 5) refuses, on Windows, a grep or rg of cargo's or a just
+recipe's output for a forward-slash source path that does not also take a backslash.
+
 ## Tests: never rerun a pass, and a flake costs one test, not the suite
 
 `just test-lib` (scripts/lib-tests.js) and `just verify` apply the policy CLAUDE.md asks for:

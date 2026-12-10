@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.stuff">Stuff, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.stuff" content="Keep a list of what you own, how many, and where each thing is kept, locked with your key in this browser. No server ever sees it.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.stuff" content="Stuff, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.stuff" content="Keep a list of what you own, how many, and where each thing is kept, locked with your key in this browser. No server ever sees it.">
+  <meta property="og:url" content="https://united-humanity.us/stuff">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* Stuff, the website's mirror of the desktop page (src/gui/pages/stuff.rs; docs/design/stuff.md).
+       One column, as the desktop draws it. Theme tokens only. */
+    body { background: var(--bg); color: var(--text); line-height: 1.55; margin: 0; }
+    .sf { max-width: 48rem; margin: 0 auto; padding: var(--space-xl) 16px var(--space-3xl); }
+    .sf h1 { margin: 0 0 var(--space-sm); color: var(--text-strong); }
+    .sf h2 { font-size: var(--text-md); margin: var(--space-lg) 0 var(--space-xs); color: var(--text-strong); }
+    .sf .muted { color: var(--text-muted); }
+    .sf .small { font-size: var(--text-sm); }
+    .sf .row { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; margin: var(--space-sm) 0; }
+    .sf .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); }
+    .sf .notice.error { border-color: var(--danger); }
+    .sf input[type=text], .sf input[type=search], .sf input[type=number], .sf textarea { box-sizing: border-box; padding: var(--space-sm); background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
+    .sf #sf-new { flex: 1 1 14rem; }
+    .sf #sf-search { width: 100%; }
+    .sf textarea { width: 100%; min-height: 5rem; }
+    .sf button { padding: var(--space-sm) var(--space-md); background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font: inherit; }
+    .sf button:hover, .sf button:focus-visible { border-color: var(--border-focus); }
+    .sf button.primary { background: var(--accent); color: var(--text-on-accent, var(--bg)); border-color: var(--accent); }
+    .sf button.danger { border-color: var(--danger); color: var(--danger); }
+    .sf button.active { border-color: var(--accent); color: var(--accent); }
+    .sf button:disabled { opacity: 0.5; cursor: default; }
+    .sf .thing { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin: var(--space-xs) 0; }
+    .sf .thing.open { border-color: var(--accent); }
+    .sf .thing .name { background: none; border: none; padding: var(--space-xs); font-weight: 600; color: var(--text-strong); text-align: left; }
+    .sf .tag { font-size: var(--text-sm); color: var(--text-secondary); }
+    .sf .tag.runs-out { color: var(--warning); }
+    .sf .tag.lent { color: var(--info); }
+    .sf .fields label { display: block; margin: var(--space-sm) 0 var(--space-xs); color: var(--text-secondary); }
+    .sf .fields input[type=text] { width: 100%; max-width: 26rem; }
+    .sf .fields input[type=number] { width: 7rem; }
+    .sf [hidden] { display: none !important; }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js" data-active="stuff"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/pq-identity.js"></script>
+<script src="/chat/pq.js?v=20261122"></script>
+<script src="/shared/pq-relay-auth.js?v=20261210"></script>
+<script src="/shared/stuff-store.js?v=20261210"></script>
+<main class="sf" id="page-app">
+  <h1 data-i18n="stuff.title">Your stuff</h1>
+  <p data-i18n="stuff.intro">What you own, how many, and where each thing is kept.</p>
+  <p class="muted small" data-i18n="stuff.private_note">Kept on this device, locked with your key. No server ever sees it.</p>
+  <p class="notice" id="sf-locked" role="status" hidden data-i18n="stuff.locked">Your stuff is locked. Unlock your key to see and change it.</p>
+  <p class="notice error" id="sf-problem" role="alert" hidden></p>
+  <div id="sf-open" hidden>
+    <div class="row">
+      <input type="text" id="sf-new" maxlength="120" data-i18n-placeholder="stuff.add_placeholder" placeholder="What is it? A drill, a coat, a bag of rice..." data-i18n-tip="stuff.add_field_hint" data-tip-desc="Type the name of something you own, then press Add.">
+      <button type="button" id="sf-add" class="primary" disabled data-i18n="stuff.add" data-i18n-tip="stuff.add_hint" data-tip-desc="Puts this on your list and opens it, so you can say how many you have and where it is kept.">Add</button>
+    </div>
+    <input type="search" id="sf-search" data-i18n-placeholder="stuff.search_placeholder" placeholder="Find something" data-i18n-tip="stuff.search_hint" data-tip-desc="Shows only the things whose name, place, notes or borrower have these words in them.">
+    <div class="row" id="sf-filters">
+      <button type="button" data-filter="all" class="active" data-i18n="stuff.filter_all" data-i18n-tip="stuff.filter_all_hint" data-tip-desc="Shows everything you own.">All</button>
+      <button type="button" data-filter="lasts" data-i18n="stuff.filter_lasts" data-i18n-tip="stuff.filter_lasts_hint" data-tip-desc="Shows the things that last, like tools, furniture and clothes.">Lasts</button>
+      <button type="button" data-filter="runs_out" data-i18n="stuff.filter_runs_out" data-i18n-tip="stuff.filter_runs_out_hint" data-tip-desc="Shows the things that get used up, like food, fuel and batteries.">Runs out</button>
+      <button type="button" data-filter="lent" data-i18n="stuff.filter_lent" data-i18n-tip="stuff.filter_lent_hint" data-tip-desc="Shows the things you lent to someone, and who has them.">Lent out</button>
+      <span class="muted" id="sf-count" aria-live="polite"></span>
+    </div>
+    <div id="sf-list"></div>
+  </div>
+</main>
+<script src="/pages/stuff-app.js?v=20261210"></script>
+</body>
+</html>

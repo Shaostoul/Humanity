@@ -1,0 +1,50 @@
+{
+  "_what": "Your stuff's record (docs/design/stuff.md), the bytes both apps seal: the desktop's src/gui/stuff_store.rs (stuff_store_tests.rs) and the website's web/shared/stuff-store.js (scripts/tests/stuff-web.test.js) each write `items` as exactly `written` and read `written` back as `items`. Field order id, name, count, place, runs_out, lent_to, notes, created_at, updated_at; a count of 1, false and empty words are left out. Added after the review of rung 1 found the desktop always wrote count while the website left it out at 1, 2026-12-10.",
+  "items": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Cordless drill",
+      "count": 1,
+      "place": "Garage, shelf 3",
+      "runs_out": false,
+      "lent_to": "Marcus",
+      "notes": "",
+      "created_at": 1765300000,
+      "updated_at": 1765300100
+    },
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "Rice (kg)",
+      "count": 12,
+      "place": "Pantry",
+      "runs_out": true,
+      "lent_to": "",
+      "notes": "The big bag first.\nThen the jars.",
+      "created_at": 1765300200,
+      "updated_at": 1765300200
+    },
+    {
+      "id": "cccccccccccccccccccccccccccccccc",
+      "name": "Lantern",
+      "count": 0,
+      "place": "",
+      "runs_out": false,
+      "lent_to": "",
+      "notes": "",
+      "created_at": 1765300300,
+      "updated_at": 1765300400
+    },
+    {
+      "id": "dddddddddddddddddddddddddddddddd",
+      "name": "Café chairs « bistro »",
+      "count": 4,
+      "place": "Back porch",
+      "runs_out": false,
+      "lent_to": "",
+      "notes": "",
+      "created_at": 1765300500,
+      "updated_at": 1765300500
+    }
+  ],
+  "written": "{\"v\":1,\"items\":[{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"name\":\"Cordless drill\",\"place\":\"Garage, shelf 3\",\"lent_to\":\"Marcus\",\"created_at\":1765300000,\"updated_at\":1765300100},{\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"name\":\"Rice (kg)\",\"count\":12,\"place\":\"Pantry\",\"runs_out\":true,\"notes\":\"The big bag first.\\nThen the jars.\",\"created_at\":1765300200,\"updated_at\":1765300200},{\"id\":\"cccccccccccccccccccccccccccccccc\",\"name\":\"Lantern\",\"count\":0,\"created_at\":1765300300,\"updated_at\":1765300400},{\"id\":\"dddddddddddddddddddddddddddddddd\",\"name\":\"Café chairs « bistro »\",\"count\":4,\"place\":\"Back porch\",\"created_at\":1765300500,\"updated_at\":1765300500}]}"
+}

@@ -45,6 +45,7 @@
     { "file": "web/pages/roadmap.html", "path": "/roadmap", "description": "page_meta.roadmap" },
     { "file": "web/pages/rules.html", "path": "/rules", "description": "page_meta.rules" },
     { "file": "web/pages/settings.html", "path": "/settings", "description": "page_meta.settings" },
+    { "file": "web/pages/stuff.html", "path": "/stuff", "description": "page_meta.stuff" },
     { "file": "web/pages/tasks.html", "path": "/tasks", "description": "page_meta.tasks" },
     { "file": "web/pages/wallet.html", "path": "/wallet", "description": "page_meta.wallet" },
     { "file": "web/pages/wallet-guide.html", "path": "/wallet-guide", "description": "page_meta.wallet_guide" },

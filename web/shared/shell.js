@@ -1115,7 +1115,8 @@
     ] },
     { cls: "nav-group-green", tabs: [
       { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", active: "profile" }, // i18n-exempt: en.json's words for its key
-      { id: "own_life", href: "/home", icon: "home", label: "Home", key: "nav.home", active: "home" } // i18n-exempt: en.json's words for its key
+      { id: "own_life", href: "/home", icon: "home", label: "Home", key: "nav.home", active: "home" }, // i18n-exempt: en.json's words for its key
+      { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", active: "stuff" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-sim", tabs: [
       { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", active: "quests" }, // i18n-exempt: en.json's words for its key
@@ -1153,13 +1154,15 @@
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
       { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks, your maps and your money.", hintKey: "nav.home_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks and your maps.", hintKey: "nav.home_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
       { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
       { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },

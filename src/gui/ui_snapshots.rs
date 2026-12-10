@@ -6983,6 +6983,55 @@ fn snapshot_quests_can_it() {
 page_snapshot!(snapshot_calendar, "calendar", calendar, 1280, 900);
 page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
 
+/// Your stuff (docs/design/stuff.md rung 1) for an unlocked identity: things in three places and one
+/// with no place yet, one lent out, one that runs out, and the drill open for changing.
+fn stuff_sample(state: &mut GuiState) {
+    use crate::gui::stuff_store::{Item, Keep};
+    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.profile_public_key = "ab12cd34".into();
+    let mut drill = Item::new("Cordless drill", 1);
+    drill.id = "a".repeat(32);
+    drill.place = "Garage, shelf 3".into();
+    drill.lent_to = "Marcus".into();
+    drill.notes = "18 V. The charger is in the kitchen drawer.".into();
+    let mut ladder = Item::new("Ladder", 2);
+    ladder.place = "Garage, shelf 3".into();
+    let mut rice = Item::new("Rice, 1 kg bags", 3);
+    rice.place = "Pantry".into();
+    rice.count = 12;
+    rice.runs_out = true;
+    let mut coat = Item::new("Winter coat", 4);
+    coat.place = "Hall closet".into();
+    let lamp = Item::new("Camping lantern", 5);
+    state.stuff = Keep::in_memory_for("ab12cd34", vec![drill, ladder, rice, coat, lamp]);
+    crate::gui::pages::stuff::open_for_test(Some(&"a".repeat(32)));
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_stuff() {
+    render_page_png("stuff", 1280, 1000, |ctx, theme, state| {
+        if state.stuff.items.is_empty() {
+            stuff_sample(state);
+        }
+        crate::gui::pages::stuff::draw(ctx, theme, state);
+    });
+}
+
+/// The same on the operator's phone held upright (412 x 915 points, drawn at 200%): one column.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_stuff_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_covered("stuff_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        if state.stuff.items.is_empty() {
+            stuff_sample(state);
+        }
+        crate::gui::pages::stuff::draw(ctx, theme, state);
+    });
+}
+
 /// Performance page (resource budgets increment 1): the four live pies.
 ///
 /// Headless, so there is no renderer writing real costs into the store. This

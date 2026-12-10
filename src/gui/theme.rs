@@ -425,6 +425,8 @@ pub struct Theme {
     pub nav_cat_chat: C,
     #[serde(default = "default_nav_cat_own_life")]
     pub nav_cat_own_life: C,
+    #[serde(default = "default_nav_cat_stuff")]
+    pub nav_cat_stuff: C,
     #[serde(default = "default_nav_cat_apps")]
     pub nav_cat_apps: C,
     #[serde(default = "default_nav_cat_library")]
@@ -659,6 +661,7 @@ impl Theme {
     pub fn nav_cat_play(&self) -> Color32 { Self::c32(&self.nav_cat_play) }
     pub fn nav_cat_chat(&self) -> Color32 { Self::c32(&self.nav_cat_chat) }
     pub fn nav_cat_own_life(&self) -> Color32 { Self::c32(&self.nav_cat_own_life) }
+    pub fn nav_cat_stuff(&self) -> Color32 { Self::c32(&self.nav_cat_stuff) }
     pub fn nav_cat_apps(&self) -> Color32 { Self::c32(&self.nav_cat_apps) }
     pub fn nav_cat_library(&self) -> Color32 { Self::c32(&self.nav_cat_library) }
     pub fn nav_cat_dev(&self) -> Color32 { Self::c32(&self.nav_cat_dev) }
@@ -1106,6 +1109,8 @@ fn default_nav_cat_humanity() -> C { default_nav_reality() }
 fn default_nav_cat_play()     -> C { default_nav_sim() }
 fn default_nav_cat_chat()     -> C { default_section_cyan() }
 fn default_nav_cat_own_life() -> C { default_nav_legacy_green() }
+// Stuff (2026-12-10, docs/design/stuff.md): cardboard, a box of your things, unlike every other category.
+fn default_nav_cat_stuff()    -> C { (0.784, 0.584, 0.369, 1.0) } // #C8955E
 fn default_nav_cat_apps()     -> C { default_nav_tools() }
 fn default_nav_cat_library()  -> C { default_section_magenta() }
 fn default_nav_cat_dev()      -> C { default_nav_dev() }
@@ -1314,6 +1319,7 @@ fn default_theme() -> Theme {
         nav_cat_play: default_nav_cat_play(),
         nav_cat_chat: default_nav_cat_chat(),
         nav_cat_own_life: default_nav_cat_own_life(),
+        nav_cat_stuff: default_nav_cat_stuff(),
         nav_cat_apps: default_nav_cat_apps(),
         nav_cat_library: default_nav_cat_library(),
         nav_cat_dev: default_nav_cat_dev(),

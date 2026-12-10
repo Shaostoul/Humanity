@@ -205,7 +205,7 @@ still, in 2026-03, a "Private | H | Public" header with drop-downs was proposed 
    rows can, with a category's pages one hover away (section 4), so for a mouse the second level
    costs no extra click.
 
-## 3. The menus: eight categories, every page placed
+## 3. The menus: eight categories, every page placed (nine since Stuff, 2026-12-10)
 
 Each category is a page of its own, its button labelled with that page's name (the naming rule,
 ui-navigation-map.md: "The nav button label is the page's name"). The secondary row lists the
@@ -217,8 +217,9 @@ twice and no label stands for two pages. The colours are one per category (new t
 |---|---|---|---|
 | 1 | **Humanity**: the overview (the bands You, Your character and Us; the six question cards; the latest updates) | red (`nav_reality`) | Mission · People *(new)* · Governance · Laws · Rules *(new on the desktop)* · Donate · Roadmap *(new on the desktop)* · Devlog *(new on the desktop)* |
 | 2 | **Play**: the world, first person, with the character and world played last (its hint names them, C1) | purple (`nav_sim`) | Characters · Worlds *(new)* · Servers *(new)* · Quests · Inventory · Crafting |
-| 3 | **Chat**: the chat | cyan (`section_cyan`) | Watch · Studio · Files · Organisations (Guilds retired into it, 2026-11-15) |
-| 4 | **Home**: your home and your real life (two-realities.md: "Home = your real life") | green (`nav_legacy_green`) | Profile · Tasks · Maps · Wallet · Market · Trade |
+| 3 | **Chat**: the chat | cyan (`section_cyan`) | Watch · Studio · Organisations (Guilds retired into it, 2026-11-15; Files moved to Stuff, 2026-12-10) |
+| 4 | **Home**: your home and your real life (two-realities.md: "Home = your real life"; shown as "Life" since rung 2) | green (`nav_legacy_green`) | Profile · Tasks · Maps (Wallet and Market moved to Stuff, 2026-12-10; Trade joined Market, 2026-11-27) |
+| 4b | **Stuff** *(added 2026-12-10, docs/design/stuff.md)*: what you own and where each thing is kept | cardboard tan (`nav_cat_stuff`, #C8955E) | Files · Wallet · Market |
 | 5 | **Apps**: every program in one place | blue (`nav_tools`) | Notes · Calendar · Calculator · Browser |
 | 6 | **Library**: everything to read | magenta (`section_magenta`) | How-to |
 | 7 | **Dev**: the developer's tools (the creature spawner and friends, today's Dev section) | amber (`nav_dev`) | Bugs · Testing · Performance · Planet Tuner · Claude · Journal |
@@ -1032,6 +1033,7 @@ until he answers.
 - **Question 8, Rules beside Laws now.** "Yes"
 - **Question 9, the Dev page's sections as row pages, Bugs also in the help panel.** "Yes."
 - **Question 10, the phone's rows always visible.** "Yes."
+- **Stuff, a ninth category (2026-12-10).** He asked whether "stuff" and "things" could be two pages and what each would hold; the recommendation kept Stuff (what you have) and dropped Things (a near-synonym that would only list other pages, the trap of section 2.4), and asked "Should Stuff become the name of the possessions page and a menu category holding Files, Wallet and Market?" His answer: "Yes, use Stuff". Built the same day: the category between Life and Apps, its page the real-possessions list two-realities.md planned (docs/design/stuff.md), its row Files (from Chat), Wallet and Market (from Life).
 
 On the mock-up of the Files page (`nav_double_tv_hover.png`): "I feel like that first image should
 be ordered as your private local files files, your publicly shared files, then files by

@@ -5,14 +5,15 @@
 > feature, it is the lens every feature passes through.
 
 **Where it stands (checked against the code on 2026-12-01).** There is no Real/Sim switch
-anywhere in the app. Its top row is Humanity, Play, Chat, Life, Apps, Library, Dev and
+anywhere in the app. Its top row is Humanity, Play, Chat, Life, Stuff, Apps, Library, Dev and
 Settings. Your real life is under **Life**: your Profile (its private body, notes and
-interests sections stay on your device, sealed on the desktop), Tasks, Maps, Wallet and
-Market. The game is under **Play**: your game home, characters, worlds, quests, inventory,
-crafting and the ship. On a phone the Play page says the 3D world is not on phones yet. Not
-built yet: a list of your real possessions and where each is kept (the Inventory page under
-Play is the game's), and the family backup slots described below (today's settings sync keeps
-one person's own sealed copy).
+interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
+is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, how many and
+where each is kept, encrypted on your device (the Inventory page under Play is the game's),
+with your Files, Wallet and Market in its row. The game is under **Play**: your game home,
+characters, worlds, quests, inventory, crafting and the ship. On a phone the Play page says the
+3D world is not on phones yet. Not built yet: the family backup slots described below (today's
+settings sync keeps one person's own sealed copy).
 
 ## The axiom
 
@@ -54,6 +55,7 @@ The game side already exists (the sim). The real-life side is under-built and is
 - **Real inventory / possessions.** A list of things you own, how many, and WHERE they are
   stored ("garage, shelf 3", "storage unit A", "lent to Marcus"), with optional value. This
   is the real counterpart to the character's game inventory. Same slot/container UI, real data.
+  **Built as the Stuff page, 2026-12-10** (docs/design/stuff.md: rung 1 the list; value in rung 3).
 - **Real body / health / fitness / diet ("Real Me").** Height, weight, strength capacity,
   measurements, resting heart rate, etc., tracked over time (trends). Diet/nutrition and
   workouts. The real counterpart to the character sheet + in-game vitals. An all-in-one

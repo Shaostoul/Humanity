@@ -22,7 +22,7 @@
 use super::pages::{
     apps, browser, bugs, calculator, calendar, chat, crafting, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
-    files, relay_control, server_settings, settings, studio, tasks, testing,
+    files, relay_control, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, ship_status, your_home,
 };
 use super::theme::Theme;
@@ -63,6 +63,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Calendar => calendar::draw(ctx, theme, state),
         GuiPage::Crafting => crafting::draw(ctx, theme, state),
         GuiPage::Wallet => wallet::draw(ctx, theme, state),
+        GuiPage::Stuff => stuff::draw(ctx, theme, state),
         GuiPage::Orgs => orgs::draw(ctx, theme, state),
         GuiPage::BugReport => bugs::draw(ctx, theme, state),
         GuiPage::Donate => donate::draw(ctx, theme, state),
@@ -121,6 +122,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Calendar => "calendar",
         GuiPage::Crafting => "crafting",
         GuiPage::Wallet => "wallet",
+        GuiPage::Stuff => "stuff",
         GuiPage::Orgs => "orgs",
         GuiPage::BugReport => "bugs",
         GuiPage::Donate => "donate",
@@ -177,6 +179,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Calendar,
     GuiPage::Crafting,
     GuiPage::Wallet,
+    GuiPage::Stuff,
     GuiPage::Orgs,
     GuiPage::BugReport,
     GuiPage::Donate,

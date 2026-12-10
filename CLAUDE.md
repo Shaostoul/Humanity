@@ -444,8 +444,10 @@ Each entry is the rule and its one-line why; the full incident stories are in
 `.claude/settings.json`):** `scripts/hooks/tool-guard.js` refuses, before they run, a sweep of the
 shared checkout (`git add -A`/`.`/`-u`, `git commit -a`, a pathless `git stash`, `git reset
 --hard`, `git checkout -- .`; all allowed inside your own worktree, and `git add -A -- <paths>` is
-fine anywhere), `cargo fmt`/`rustfmt`, a PowerShell write to a repo file, and a backtick inside a
-double-quoted bash string or an unquoted heredoc; `scripts/hooks/post-edit-encoding.js` checks each
+fine anywhere), `cargo fmt`/`rustfmt`, a PowerShell write to a repo file, a backtick inside a
+double-quoted bash string or an unquoted heredoc, and on Windows cargo's output filtered by a
+forward-slash path (cargo prints `src\gui\x.rs` there, so the filter hides errors; filter on the
+message, `docs/ai/builds.md`); `scripts/hooks/post-edit-encoding.js` checks each
 edited file's encoding. A refusal names the rule and the alternative. A false refusal is a bug in
 the guard: add the case to `scripts/tests/tool-guard.test.js` and fix it, never work around it.
 

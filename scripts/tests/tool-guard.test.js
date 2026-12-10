@@ -1,7 +1,7 @@
 // Tests for scripts/hooks/tool-guard.js (the PreToolUse guard). Run: node scripts/tests/tool-guard.test.js
 'use strict';
 const assert = require('assert');
-const { review } = require('../hooks/tool-guard.js');
+const { review, checkCargoPathFilter } = require('../hooks/tool-guard.js');
 const MAIN = 'C:/Humanity';
 const WT = 'C:/Humanity/.claude/worktrees/agent-x';
 const bash = (command, cwd = MAIN) => review({ tool_name: 'Bash', tool_input: { command }, cwd });
@@ -77,6 +77,17 @@ const cases = [
   ['a real sweep after an unquoted pipe is still refused', bash('echo x | git add -A'), true],
   ['a real sweep after a semicolon in single quotes is still refused', bash("echo 'a;b'; git add ."), true],
   ['powershell call with a bash redirect of its output', bash("powershell -NoProfile -Command 'Get-Date' > out.txt"), false],
+  // Rule 5, 2026-12-10: on Windows cargo prints src\gui\x.rs, so a forward-slash path filter hid six
+  // errors (the first command below is the one that did). Checked as on Windows and as on Linux.
+  ['cargo output filtered by src/ on Windows', checkCargoPathFilter('cargo check -p humanity-engine --lib --tests --message-format=short 2>&1 | grep -E "^(src|crates|tests)/.*(error|warning)" | head -20', 'win32'), true],
+  ['a just recipe filtered by src/ on Windows', checkCargoPathFilter('just test-lib stuff 2>&1 | grep "src/gui"', 'win32'), true],
+  ['cargo after cd and an env assignment', checkCargoPathFilter('cd /c/Humanity && CARGO_TARGET_DIR=x cargo build 2>&1 | rg "crates/humanity-core"', 'win32'), true],
+  ['the same filter on Linux, where cargo prints forward slashes', checkCargoPathFilter('cargo check 2>&1 | grep -E "^src/.*error"', 'linux'), false],
+  ['cargo output filtered by the message', checkCargoPathFilter('cargo check 2>&1 | grep -E "error|warning|Finished|could not compile" | head -20', 'win32'), false],
+  ['a path pattern taking both separators', checkCargoPathFilter('cargo check 2>&1 | grep -E "src[/\\\\]gui"', 'win32'), false],
+  ['a path pattern with the backslash first', checkCargoPathFilter('cargo check 2>&1 | grep -E "src[\\\\/]gui"', 'win32'), false],
+  ['a grep for src/ with no cargo in the line', checkCargoPathFilter('git diff --stat | grep "src/gui"', 'win32'), false],
+  ['a grep for src/ BEFORE cargo is not a filter of its output', checkCargoPathFilter('grep -rn "src/gui" docs | head -3; cargo check', 'win32'), false],
 ];
 let failed = 0;
 for (const [name, result, expected] of cases) {

@@ -1866,7 +1866,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 }
             });
 
-            // The top menu's eight categories (navigation rung 2, 2026-11-03), each row named with
+            // The top menu's categories (navigation rung 2, 2026-11-03; Stuff the ninth, 2026-12-10), each row named with
             // its category's own words (data/gui/navigation.json names these tokens).
             ui.add_space(theme.spacing_md);
             ui.separator();
@@ -1880,14 +1880,17 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("nav.play"),     &mut theme.nav_cat_play as *mut _),
                     (t("nav.chat"),     &mut theme.nav_cat_chat as *mut _),
                     (t("nav.own_life"), &mut theme.nav_cat_own_life as *mut _),
+                    (t("nav.stuff"),    &mut theme.nav_cat_stuff as *mut _),
                     (t("nav.apps"),     &mut theme.nav_cat_apps as *mut _),
                     (t("nav.library"),  &mut theme.nav_cat_library as *mut _),
                     (t("nav.dev"),      &mut theme.nav_cat_dev as *mut _),
                     (t("nav.settings"), &mut theme.nav_cat_settings as *mut _),
                 ];
+                // Half in each column, the first taking the odd one (nine since Stuff).
+                let per_col = cats.len().div_ceil(2);
                 for (i, (label, ptr)) in cats.into_iter().enumerate() {
                     let color_tuple = unsafe { &mut *ptr };
-                    if color_row(&mut cols[i / 4], label, color_tuple, label_color) {
+                    if color_row(&mut cols[i / per_col], label, color_tuple, label_color) {
                         any_color_changed = true;
                     }
                 }

@@ -29,11 +29,12 @@ fn the_shipped_navigation_file_parses() {
     let disk = shipped();
     let exe = parse(humanity_core::embedded_data::NAVIGATION_JSON).unwrap_or_else(|e| panic!("the exe's copy reads: {e}"));
     for (whose, m) in [("data/", &disk), ("the exe's", &exe)] {
-        assert_eq!(m.file.categories.len(), 8, "{whose}: the design's eight categories");
-        assert_eq!(m.desktop.len(), 8, "{whose}: the desktop draws all eight");
+        // Nine since Stuff joined between Life and Apps (2026-12-10, docs/design/stuff.md).
+        assert_eq!(m.file.categories.len(), 9, "{whose}: the design's nine categories");
+        assert_eq!(m.desktop.len(), 9, "{whose}: the desktop draws all nine");
     }
     let ids: Vec<&str> = disk.file.categories.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(ids, ["humanity", "play", "chat", "own_life", "apps", "library", "dev", "settings"], "in the design's order (section 3)");
+    assert_eq!(ids, ["humanity", "play", "chat", "own_life", "stuff", "apps", "library", "dev", "settings"], "in the design's order (section 3)");
     // The own-life category's name is open (16.1): its id stays neutral and its words are one key,
     // "Life" since rung 2 as a working name.
     let own = &disk.file.categories[3];
@@ -92,9 +93,11 @@ fn every_page_in_the_rows_exists() {
     let want: Vec<(&str, Vec<&str>)> = vec![
         ("humanity", vec!["directory", "governance", "laws", "donate"]),
         ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
-        ("chat", vec!["watch", "studio", "files", "orgs"]),
+        ("chat", vec!["watch", "studio", "orgs"]),
         // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
-        ("own_life", vec!["profile", "tasks", "maps", "wallet", "market"]),
+        ("own_life", vec!["profile", "tasks", "maps"]),
+        // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Wallet and Market from Life.
+        ("stuff", vec!["files", "wallet", "market"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "browser"]),
         ("library", vec!["how_to"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
@@ -182,7 +185,8 @@ fn a_malformed_row_fails_loudly() {
         }, "the entry `people` is a page not built yet (`new`), so it opens no desktop page"),
         ("a colour that is not a token", |v| entry(v, "chat")["colour"] = "nav_cat_chatt".into(), "the category `chat`: `nav_cat_chatt` is not a theme token"),
         ("a category with no page", |v| entry(v, "library")["page"] = serde_json::Value::Null, "the category `library` opens no whole desktop page"),
-        ("a category with no desktop picture", |v| entry(v, "apps")["icon"] = "grid".into(), "the category `apps`: its icon `grid` has no desktop picture"),
+        // A name no picture will ever have: "grid" stood here until a grid picture was drawn (2026-12-10).
+        ("a category with no desktop picture", |v| entry(v, "apps")["icon"] = "no_such_picture".into(), "the category `apps`: its icon `no_such_picture` has no desktop picture"),
         ("a preview that waits a minute", |v| v["timings"]["preview_rest_ms"] = 60000.into(), "timings: `preview_rest_ms` is 60000 ms"),
         // Play's press and hold was taken out on 2026-11-11 (a press on Play only opens its hub):
         // a file still giving it a length is refused, not quietly read.

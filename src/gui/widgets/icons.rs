@@ -1061,6 +1061,8 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "network" => paint_server,
         "compass" => paint_compass,
         "inventory" => paint_bag,
+        // Stuff (2026-12-10): a cardboard box of your things, unlike the game Inventory's bag.
+        "box" => paint_box,
         "crafting" => paint_hammer,
         "image" => paint_picture,
         "tasklist" => paint_checklist,

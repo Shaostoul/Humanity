@@ -1597,6 +1597,16 @@ Tasks grouped by project with color/icon pickers.
 
 ---
 
+## Stuff: what you own, and where it is
+
+### Your stuff, both apps (2026-12-10, docs/design/stuff.md rung 1)
+The operator, reworking the menu for people with low tech skills, asked whether "Stuff" and "Things" could be two pages; the answer kept Stuff (what you have) and dropped Things (a near-synonym with no page of its own), and he chose: "Yes, use Stuff". The **Stuff page** is your real possessions, the real side of the game's Inventory (docs/design/two-realities.md): add a thing by name, then its name, how many (fewer, the number, more), where it is kept (the places already used as one-tap picks), whether it lasts or runs out, who has it if you lent it, and notes; Done, or Delete after "Delete <name>? This cannot be undone." Things are grouped by where they are kept, "No place yet" last; a search reads every word (the borrower too); the filters are All, Lasts, Runs out and Lent out, with how many are shown. One column, so a phone held upright and the TV show the same page. Kept **encrypted on the device, never sent**: a list of what someone owns and where it is kept is a map for a thief. Desktop `<data folder>/stuff/<hash>.stuff` under BLAKE3 `derive_key("hum/stuff/v1", seed)`; the website in IndexedDB `humanity_stuff` under HKDF-SHA-256 info `hum/stuff-web/v1`; locked, nothing is read or written and the page says so; a file or record that does not open is set aside, never written over, and the page says so; a write that fails is said, tried once per change. Each app keeps its own list until rung 2 carries changes between a person's devices as sealed notes to themselves. **The Stuff category** (the ninth, between Life and Apps, cardboard tan `nav_cat_stuff`, a box icon): its page is this list, its row Files (from Chat's), Wallet and Market (from Life's).
+- Native: `src/gui/pages/stuff.rs` (`draw`, `draw_list`, `draw_item`, `draw_fields`), `src/gui/stuff_store.rs` (`Item`, `Keep`, `sync`, `save_if_changed`), `src/gui/sealed_file.rs` (the rule every private store shares: `path_in`, `key`, `seal`, `open`, `read_json`, `write`)
+- Web: `web/pages/stuff.html`, `web/pages/stuff-app.js`, `web/shared/stuff-store.js` (`openStore`, `clamped`, `groups`, `body`), `web/shared/pq-relay-auth.js` (`getPqStuffKey`)
+- Menu: `data/gui/navigation.json` (category `stuff`), `data/gui/theme.ron` (`nav_cat_stuff`), `src/gui/widgets/icons.rs` (`box`)
+- Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
+- Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `src/gui/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
+
 ## Marketplace
 
 ### Listings

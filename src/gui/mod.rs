@@ -136,6 +136,8 @@ pub(crate) mod personal_store;
 pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
+pub mod sealed_file; // one encrypted file per identity on this device, the rule the private stores share
+pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
 pub use state_types::*;
@@ -368,6 +370,9 @@ pub enum GuiPage {
     Calendar,
     Crafting,
     Wallet,
+    /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
+    /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
+    Stuff,
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)
@@ -890,6 +895,9 @@ pub struct GuiState {
     pub profile_private_notes: String, // kept on this device, encrypted (`private_profile`)
     /// The private sections' file: which identity's it holds, what was last written (`private_profile`).
     pub private_profile: crate::gui::private_profile::Keep,
+    /// Your stuff (the Stuff page): what you own and where it is kept, and whose file it came from
+    /// (`stuff_store`, encrypted on this device, never sent).
+    pub stuff: crate::gui::stuff_store::Keep,
     pub profile_network_bio: String,
     pub profile_network_avatar: String,
     /// Whether to appear in the server's public member directory. On sends profile privacy
@@ -3399,6 +3407,7 @@ impl Default for GuiState {
             profile_website: String::new(),
             profile_private_notes: String::new(),
             private_profile: Default::default(),
+            stuff: Default::default(),
             profile_network_bio: String::new(),
             profile_network_avatar: String::new(),
             profile_directory_listed: false, // BUG-241: nobody is listed until they choose it
