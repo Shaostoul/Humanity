@@ -59,7 +59,7 @@
 100 src/gui/pages/inventory.rs
 1 src/gui/pages/keymap.rs
 27 src/gui/pages/library.rs
-50 src/gui/pages/title.rs
+44 src/gui/pages/title.rs
 7 src/gui/pages/maps/body_list.rs
 6 src/gui/pages/maps/controls.rs
 10 src/gui/pages/maps/galaxy_view.rs

@@ -1032,46 +1032,66 @@ fn where_you_start(state: &GuiState) -> &'static str {
 }
 
 /// Returning user hub (after onboarding is complete).
+///
+/// Every word by key (2026-12-10): the first run asks the language first, so the screen right after
+/// it reads in that language. The card is the theme's dialog width (`modal_width`) and as tall as
+/// what it holds, so a larger text size or a longer translation grows it instead of being cut off
+/// (it was a fixed 360 by 380); on the TV the whole app's zoom scales it, and on a phone
+/// `show_fitted` keeps it on the screen. The buttons are one even column the card's width, so each
+/// is a whole row to aim at, in the theme's large size.
 fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
     crate::gui::layers::window(ctx, egui::Id::unique("hub_menu"), "hub_menu", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
-        .fixed_size(Vec2::new(360.0, 380.0))
-        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
+        .min_width(theme.modal_width)
+        .max_width(theme.modal_width)
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()).inner_margin(theme.spacing_lg))
         .show_fitted(ctx, |ui| {
             ui.vertical_centered(|ui| {
-                ui.add_space(20.0);
-                ui.label(RichText::new("HumanityOS").size(theme.font_size_title).color(theme.accent()));
-                ui.add_space(4.0);
-                ui.label(RichText::new("End poverty. Unite humanity.").size(theme.font_size_body).color(theme.text_secondary()));
-                ui.add_space(8.0);
+                ui.add_space(theme.spacing_xl);
+                ui.label(RichText::new("HumanityOS").size(theme.font_size_title).color(theme.accent())); // i18n-exempt: the app's name
+                ui.add_space(theme.spacing_sm);
+                ui.label(RichText::new(t("humanity.mission")).size(theme.font_size_body).color(theme.text_secondary()));
+                ui.add_space(theme.spacing_sm);
 
-                let status = if state.server_connected { "Online" } else { "Offline" };
-                ui.label(RichText::new(status).size(12.0).color(theme.text_muted()));
+                let status = if state.server_connected { t("title.online") } else { t("title.offline") };
+                ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
 
-                ui.add_space(24.0);
+                ui.add_space(theme.spacing_xl);
 
-                // A phone has no 3D world yet (Android rung A1): Play's hub says why.
-                if humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
-                    && widgets::primary_button(ui, theme, "  Enter World  ")
-                {
-                    state.enter_world();
+                // The theme's large buttons: four choices alone on the screen, each easy to hit
+                // with a finger or from the sofa across the room.
+                let big = widgets::ButtonSize::Large;
+                // Enter World goes in with the home the start loaded, not Play's pairing (the "three
+                // doors into the world" of docs/design/top-menu-and-game-pages.md section 3), so it
+                // keeps its own words and hint rather than Play's "Enter the world".
+                use humanity_core::platform::device::{self, Capability};
+                if device::has(Capability::World3d) {
+                    if widgets::Button::primary(t("title.enter_world")).size(big).full_width().hint("title.enter_world_hint").show(ui, theme) {
+                        state.enter_world();
+                    }
+                } else {
+                    // A phone has no 3D world yet (Android rung A1), nor a computer whose graphics
+                    // draw only the pages: the button's place says why, what it needs and what works
+                    // instead, as Play's hub does (CLAUDE.md's hardware-notice rule).
+                    widgets::alert(ui, theme, widgets::AlertKind::Info, &t(device::notice_key(Capability::World3d)));
                 }
-                ui.add_space(6.0);
-                if widgets::secondary_button(ui, theme, "  Chat  ") {
+                ui.add_space(theme.spacing_sm);
+                if widgets::Button::secondary(t("nav.chat")).size(big).full_width().hint("nav.chat_hint").show(ui, theme) {
                     state.go(GuiPage::Chat, crate::gui::How::Beside);
                 }
-                ui.add_space(6.0);
-                if widgets::secondary_button(ui, theme, "  Settings  ") {
+                ui.add_space(theme.spacing_sm);
+                if widgets::Button::secondary(t("nav.settings")).size(big).full_width().hint("nav.settings_hint").show(ui, theme) {
                     state.go(GuiPage::Settings, crate::gui::How::Beside);
                 }
-                ui.add_space(6.0);
-                if widgets::danger_button(ui, theme, "  Quit  ") {
+                ui.add_space(theme.spacing_sm);
+                if widgets::Button::danger(t("title.quit")).size(big).full_width().hint("title.quit_hint").show(ui, theme) {
                     state.quit_requested = true;
                 }
 
-                ui.add_space(20.0);
+                ui.add_space(theme.spacing_xl);
                 ui.label(RichText::new(format!("v{}", shown_version())).size(theme.font_size_small).color(theme.text_muted()));
             });
         });

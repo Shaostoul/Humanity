@@ -1,8 +1,11 @@
 // Where the Organisations page keeps its copy in this browser (rung 0, 2026-12-09;
 // docs/reference/research/2026-12-08-org-round8/design.md, section 6 and D10): IndexedDB, database
-// `humanity_orgs`, object store `parts`, one value per `<did>:<part>` ("body": the logs, the outbox,
-// the pinned key cards and the read positions; "door": the organisation door's record, apart so its
-// marks and named tags survive even when the body cannot be opened). Each value is
+// `humanity_orgs`, object store `parts`, one value per `<did>:<part>` ("body": the small changing state,
+// the outbox, the pinned key cards and the read positions; "o:<org tag>:<n>": ONE RECORD PER OBJECT,
+// the n-th object stored of the organisation whose BLAKE3 tag is <org tag>, sealed and put once, when
+// stored, so nothing ever rewrites the whole copy (BUG-494; X5 and section 6 of
+// docs/reference/research/2026-12-08-org-round8/design.md, v16); "door": the organisation door's
+// record, apart so its marks and named tags survive even when the body cannot be opened). Each value is
 // {v: 1, iv, ct}: AES-256-GCM under window.getPqOrgsKey (HKDF-SHA-256 of the seed, info
 // hum/orgs-web/v1), the iv and the ciphertext kept as BYTES (Uint8Array), never arrays of numbers
 // (an array of numbers takes about three times the room: web/chat/chat-dm-store.js:186's
@@ -47,6 +50,61 @@ function inTx(db, mode, fn) {
 export async function getPart(db, did, part) { return (await inTx(db, 'readonly', (s) => s.get(partKey(did, part)))) || null; }
 /** Store `box` as `<did>:<part>`. */
 export function putPart(db, did, part, box) { return inTx(db, 'readwrite', (s) => s.put(box, partKey(did, part))); }
+/** Store each [part, box] of `puts` and delete each part of `gone`, all in ONE transaction (the
+ *  Organisations page's batch, BUG-494: the objects stored since the last write, each once, and the
+ *  small state record). */
+export function putParts(db, did, puts, gone = []) {
+  return inTx(db, 'readwrite', (s) => {
+    for (const [part, box] of puts) s.put(box, partKey(did, part));
+    for (const part of gone) s.delete(partKey(did, part));
+    return null;
+  });
+}
+
+/** Every [part, value] of `<did>:<prefix>...`, in key order (IndexedDB orders keys as strings). `KR`
+ *  is IDBKeyRange (a test passes its own). */
+export function getRange(db, did, prefix, KR = globalThis.IDBKeyRange) {
+  const lo = partKey(did, prefix);
+  const range = KR.bound(lo, lo + '\uffff');
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const s = tx.objectStore(STORE);
+    const keys = s.getAllKeys(range);
+    const vals = s.getAll(range);
+    tx.oncomplete = () => resolve(keys.result.map((k, i) => [String(k).slice(did.length + 1), vals.result[i]]));
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/** The part name of the `n`-th object stored of the organisation whose tag is `tag` (zero-padded, so
+ *  key order is the order stored). */
+export function recordName(tag, n) { return 'o:' + tag + ':' + String(n).padStart(9, '0'); }
+
+/** What a save writes (BUG-494, v16 X5): for each organisation of `logs` ({id: [submission]}, which
+ *  only grow), a record {org, sub} for each object past `saved` (a Map of id to how many are stored),
+ *  and for each organisation stored and no longer kept, its records to delete. `tagOf(id)` names an
+ *  organisation's records. Returns {puts: [[part, value]], gone: [part], saved: the new Map}. */
+export function recordsToSave(saved, logs, tagOf) {
+  const puts = [];
+  const gone = [];
+  const next = new Map(saved);
+  for (const id of Object.keys(logs)) {
+    const log = logs[id] || [];
+    const have = Math.min(next.get(id) || 0, log.length);
+    if (have === log.length) continue;
+    const tag = tagOf(id);
+    for (let i = have; i < log.length; i++) puts.push([recordName(tag, i), { org: id, sub: log[i] }]);
+    next.set(id, log.length);
+  }
+  for (const [id, n] of saved) {
+    if (id in logs) continue;
+    const tag = tagOf(id);
+    for (let i = 0; i < n; i++) gone.push(recordName(tag, i));
+    next.delete(id);
+  }
+  return { puts, gone, saved: next };
+}
 
 /** Seal `value` (JSON) under the AES-256-GCM `key`: {v: 1, iv, ct}, both Uint8Array. */
 export async function seal(key, value, subtle = crypto.subtle) {

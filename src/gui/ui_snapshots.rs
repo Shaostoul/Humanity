@@ -4616,6 +4616,41 @@ fn snapshot_title() {
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
+
+/// The returning player's title screen on a phone (412 x 915 points, drawn at 2x, the status and
+/// navigation bars painted as grey strips): the card fits the width, and has no Enter World, since a
+/// phone has no 3D world yet (2026-12-10, every word by key and every button hinted).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_title_phone() {
+    struct PreviewOff;
+    impl Drop for PreviewOff {
+        fn drop(&mut self) {
+            humanity_core::platform::device::set_phone_preview(false);
+            crate::gui::pages::title::set_version_for_snapshot(None);
+        }
+    }
+    humanity_core::platform::device::set_phone_preview(true);
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    let _off = PreviewOff;
+    render_page_png_covered("title_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        state.onboarding_complete = true;
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The same card on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads from
+/// the sofa. The whole app grows with Settings > Appearance > Font Size, this card with it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_title_tv() {
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    render_page_png("title_tv", 2560, 1440, |ctx, theme, state| {
+        state.onboarding_complete = true;
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+    crate::gui::pages::title::set_version_for_snapshot(None);
+}
 page_snapshot!(snapshot_humanity, "humanity", humanity, 1280, 900);
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 

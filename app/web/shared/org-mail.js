@@ -20,9 +20,18 @@
 // merged. Whatever is taken, the fold checks every signature, rank and order.
 
 import { bundleText, parseBundle, foldInvitation, memberOf, openInvites, openTransfer, hex } from './org-log.js';
+import { withPasses, passesOf } from './org-door.js';
 
 export const CTL_ORG = '[[hum:org:v1]]';
-export const NOTE_TEXT_MAX = 19000;
+// D6 of docs/reference/research/2026-12-08-org-round8/design.md, packing by bytes (BUG-491), the
+// desktop's src/gui/org_mail.rs constants (scripts/tests/org-mail-web.test.js pins them):
+// NOTE_BYTES_MAX, the most bytes of text one note carries as the sealed inner payload carries it
+// (JSON-escaped, passes included), so the inner fits the 65,536 padding bucket; FRAME_MAX, the largest
+// dm_put frame sent (the relay ends a socket whose message passes 131,072); CHUNK_IDS, the objects one
+// delivery waits with (D6's 7 entries a note).
+export const NOTE_BYTES_MAX = 53000;
+export const FRAME_MAX = 131072 - 8192;
+export const CHUNK_IDS = 7;
 export const PARKED_MAX = 64;
 
 const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -31,23 +40,49 @@ export function isNote(text) { return typeof text === 'string' && text.startsWit
 
 function noteOf(orgId, subs) { return CTL_ORG + bundleText(orgId, subs); }
 
+/** The bytes `text` takes inside the sealed inner payload: its JSON string, quotes and escapes included. */
+export function carriedBytes(text) { return new TextEncoder().encode(JSON.stringify(text)).length; }
+
 /** A note carrying no objects, only passes (the organisation door, /shared/org-door.js withPasses). */
 export function bareNote(orgId) { return noteOf(orgId, []); }
 
-/** The notes carrying `subs` of `orgId`: as many whole objects per note as fit (one always goes). */
-export function noteTexts(orgId, subs) {
+/**
+ * The notes carrying `subs` of `orgId` and the organisation `passes` (D6, packing by bytes; the
+ * desktop's pack_notes): as many whole objects per note as fit NOTE_BYTES_MAX (one always goes), then
+ * each pass into the first note with room for it, counted in that note's bytes; passes that fit no
+ * note go in notes of their own. [{text, carries}]. So a note never grows past the limit however
+ * many passes wait (BUG-491: ten passes in one note made a 139,930-byte frame and the relay ended
+ * the connection).
+ */
+export function packNotes(orgId, subs, passes = []) {
   const notes = [];
   let batch = [];
   for (const s of subs) {
     batch.push(s);
-    if (batch.length > 1 && noteOf(orgId, batch).length > NOTE_TEXT_MAX) {
+    if (batch.length > 1 && carriedBytes(noteOf(orgId, batch)) > NOTE_BYTES_MAX) {
       const last = batch.pop();
-      notes.push(noteOf(orgId, batch));
+      notes.push({ text: noteOf(orgId, batch), ps: [] });
       batch = [last];
     }
   }
-  if (batch.length) notes.push(noteOf(orgId, batch));
-  return notes;
+  if (batch.length) notes.push({ text: noteOf(orgId, batch), ps: [] });
+  for (const p of passes) {
+    const at = notes.find((n) => carriedBytes(withPasses(n.text, [...n.ps, p])) <= NOTE_BYTES_MAX);
+    if (at) at.ps.push(p); else notes.push({ text: bareNote(orgId), ps: [p] });
+  }
+  return notes.map((n) => ({ text: withPasses(n.text, n.ps), carries: n.ps.length > 0 }));
+}
+
+/** The notes carrying `subs` of `orgId`, no passes (packNotes). */
+export function noteTexts(orgId, subs) { return packNotes(orgId, subs).map((n) => n.text); }
+
+/** The `passes` that go with `subs` in at most `maxNotes` notes, and those that would need more. */
+export function passesWithin(orgId, subs, passes, maxNotes) {
+  const notes = packNotes(orgId, subs, passes);
+  if (notes.length <= maxNotes) return { go: passes.slice(), later: [] };
+  const later = notes.slice(maxNotes).flatMap((n) => passesOf(n.text));
+  const same = (a, b) => a.pass === b.pass && (a.from || null) === (b.from || null) && (a.to || null) === (b.to || null);
+  return { go: passes.filter((p) => !later.some((l) => same(l, p))), later };
 }
 
 /** `{org, objects}` of a note, or null. */
@@ -68,8 +103,20 @@ export function recipients(after, me, act) {
 /** Deliveries of `ids` of `orgId` to `to` (hex), two objects to a delivery. */
 export function chunked(orgId, to, ids) {
   const out = [];
-  for (let i = 0; i < ids.length; i += 2) out.push({ org: orgId, to, ids: ids.slice(i, i + 2) });
+  for (let i = 0; i < ids.length; i += CHUNK_IDS) out.push({ org: orgId, to, ids: ids.slice(i, i + CHUNK_IDS) });
   return out;
+}
+
+/**
+ * The `dm_put` frame of one note (the half of orgs-app.js `sealedPut` with no socket, so a test can
+ * build real frames): the sealed envelope `content` for `to`, its `ref`, and the door fields (the
+ * recipient's `org_pass` for me, `carries_pass`). `seal(text)` is web/chat/pq.js pqDmSeal's result.
+ */
+export function noteFrame(to, content, ref, door) {
+  const put = { type: 'dm_put', to, content, ref };
+  if (door && door.orgPass) { put.org_pass = door.orgPass; if (door.carries) put.carries_pass = true; }
+  if (door && door.self) put.door = 'org';
+  return put;
 }
 
 /** What to queue when this browser signed `entryId`, applied in `after` (see the file's WHO GETS WHAT). */

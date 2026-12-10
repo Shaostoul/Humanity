@@ -3870,6 +3870,14 @@ window.HOS_I18N_EN = {
     "words": "Words to know",
     "yes": "yes"
   },
+  "title": {
+    "enter_world": "Enter World",
+    "enter_world_hint": "Goes into the 3D world where you last played, or into your new home the first time.",
+    "offline": "Offline",
+    "online": "Online",
+    "quit": "Quit",
+    "quit_hint": "Closes HumanityOS. What you changed in the world is saved first."
+  },
   "tour": {
     "card_name": "The first five minutes",
     "counter": "Step {{n}} of {{total}}",
