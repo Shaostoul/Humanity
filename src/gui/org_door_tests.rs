@@ -350,7 +350,7 @@ fn the_record_survives_a_restart_beside_an_unreadable_copy() {
     assert!(again.problem().is_some(), "the organisations file did not open");
     assert_eq!(again.door(), &want, "the record survives a restart");
     let _ = std::fs::remove_file(path.with_extension("door"));
-    if let Some(crate::gui::orgs_store::StoreProblem::KeptAside(p)) = again.problem() {
+    if let Some(humanity_core::sealed_file::Problem::KeptAside(p)) = again.problem() {
         let _ = std::fs::remove_file(p);
     }
 }

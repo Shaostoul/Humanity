@@ -13,10 +13,10 @@
 //! page says so and shows nothing. Web mirror: web/pages/stuff.html + stuff-app.js.
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
+use humanity_core::sealed_file::Problem;
 use std::cell::RefCell;
 
 use crate::gui::stuff_store::{self, Item, COUNT_MAX, LENT_MAX, NAME_MAX, NOTES_MAX, PLACE_MAX};
-use crate::gui::sealed_file::Problem;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, AlertKind, Button, Hint};
 use crate::gui::GuiState;

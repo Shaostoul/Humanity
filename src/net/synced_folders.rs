@@ -24,11 +24,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use aes_gcm::{
-    aead::{Aead, Generate, KeyInit, Nonce},
-    Aes256Gcm,
-};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use humanity_core::sealed_file::{self, Problem};
 use serde::{Deserialize, Serialize};
 
 use crate::net::dm_pq::CTL_FILES;
@@ -733,17 +730,6 @@ struct Body {
     partial: Vec<Partial>,
 }
 
-/// Why the state kept on this device did not open as it was (the Settings row says so).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OpenProblem {
-    /// The file was there but did not open: renamed aside to this path, and the folders start
-    /// empty (each is added again; its files are all still in it).
-    KeptAside(PathBuf),
-    /// The file could not be read for a reason other than not being there, or could not be set
-    /// aside: nothing is saved over it until the app starts again. Why, in the system's words.
-    Unreadable(String),
-}
-
 /// The synced folders of one identity on this device.
 pub struct Synced {
     /// None for state kept in memory only (tests, page snapshots): never written.
@@ -754,7 +740,10 @@ pub struct Synced {
     pub dev: String,
     pub folders: Vec<Folder>,
     partial: Vec<Partial>,
-    problem: Option<OpenProblem>,
+    /// Set when the state file did not open as it was (sealed_file's rule; the Settings row says
+    /// so): kept aside, the folders start empty (each is added again; its files are all still in
+    /// it), or, unreadable, nothing is saved over it this session.
+    problem: Option<Problem>,
 }
 
 /// This computer and this state file's place, as 16 hex: the computer's name (or Linux's machine id)
@@ -775,36 +764,9 @@ fn machine_tag(path: &Path) -> String {
     humanity_core::text::prefix(&h.to_hex(), 16).to_string()
 }
 
-fn open_body(key: &[u8; 32], raw: &[u8]) -> Option<Body> {
-    if raw.len() <= 12 {
-        return None;
-    }
-    let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new(key.into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
-    serde_json::from_slice::<Body>(&plain).ok()
-}
-
-/// Rename a file that does not open to `<name>.unreadable-<unix seconds>` beside it, so nothing is
-/// ever written over it (the tasks file's own rule, gui/mine_tasks.rs).
-fn set_aside(path: &Path) -> OpenProblem {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut aside = path.with_file_name(format!("{name}.unreadable-{secs}"));
-    let mut n = 1;
-    while aside.exists() {
-        aside = path.with_file_name(format!("{name}.unreadable-{secs}-{n}"));
-        n += 1;
-    }
-    match std::fs::rename(path, &aside) {
-        Ok(()) => {
-            log::warn!("[synced] the synced folders' state did not open; kept aside as {}", aside.display());
-            OpenProblem::KeptAside(aside)
-        }
-        Err(e) => {
-            log::warn!("[synced] the synced folders' state did not open and could not be set aside ({e}); not saving over it");
-            OpenProblem::Unreadable(format!("could not be set aside: {e}"))
-        }
-    }
+/// This identity's state file in `home`: `<24 hex of BLAKE3("synced-folders\n<identity>")>.state`.
+pub(crate) fn path_in(home: &Path, identity_hex: &str) -> PathBuf {
+    sealed_file::path_in(home, "synced-folders", identity_hex, "state")
 }
 
 impl Synced {
@@ -813,15 +775,13 @@ impl Synced {
     /// portable install or `HUMANITY_DATA_DIR` keeps its own). The file's name is a hash of the
     /// identity, so a copied file names nobody.
     pub fn load(seed: &[u8], identity_hex: &str, home: &Path) -> Self {
-        let tag = blake3::hash(format!("synced-folders\n{identity_hex}").as_bytes());
-        let file = home.join(format!("{}.state", humanity_core::text::prefix(&tag.to_hex(), 24)));
-        Self::load_at(seed, identity_hex, Some(file))
+        Self::load_at(seed, identity_hex, Some(path_in(home, identity_hex)))
     }
 
     pub(crate) fn load_at(seed: &[u8], identity_hex: &str, path: Option<PathBuf>) -> Self {
         let mut s = Self {
             path,
-            key: blake3::derive_key(FILE_KEY_DOMAIN, seed),
+            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
             me: identity_hex.to_string(),
             dev: random_id(),
             folders: Vec::new(),
@@ -829,17 +789,8 @@ impl Synced {
             problem: None,
         };
         let Some(path) = s.path.clone() else { return s };
-        let raw = match std::fs::read(&path) {
-            Ok(raw) => raw,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return s,
-            Err(e) => {
-                log::warn!("[synced] the synced folders' state could not be read ({e}); not saving over it");
-                s.problem = Some(OpenProblem::Unreadable(e.to_string()));
-                return s;
-            }
-        };
-        match open_body(&s.key, &raw) {
-            Some(body) => {
+        match sealed_file::read_json::<Body>(&path, &s.key, |_| true, "synced") {
+            Ok(Some(body)) => {
                 if is_folder_id(&body.dev) && body.machine == machine_tag(&path) {
                     s.dev = body.dev;
                 } else if is_folder_id(&body.dev) {
@@ -848,7 +799,8 @@ impl Synced {
                 s.folders = body.folders;
                 s.partial = body.partial;
             }
-            None => s.problem = Some(set_aside(&path)),
+            Ok(None) => {}
+            Err(problem) => s.problem = Some(problem),
         }
         s
     }
@@ -863,28 +815,19 @@ impl Synced {
         &self.me
     }
 
-    pub fn problem(&self) -> Option<&OpenProblem> {
+    pub fn problem(&self) -> Option<&Problem> {
         self.problem.as_ref()
     }
 
-    /// Persist: encrypt, then write crash-safely. Called after every change.
+    /// Persist: seal, then write crash-safely (sealed_file). Called after every change.
     pub fn save(&self) {
         let Some(path) = self.path.as_ref() else { return };
-        if matches!(self.problem, Some(OpenProblem::Unreadable(_))) {
+        if self.problem.as_ref().is_some_and(Problem::blocks_saving) {
             return;
         }
         let body = Body { dev: self.dev.clone(), machine: machine_tag(path), folders: self.folders.clone(), partial: self.partial.clone() };
         let Ok(json) = serde_json::to_vec(&body) else { return };
-        let cipher = Aes256Gcm::new((&self.key).into());
-        let nonce = Nonce::<Aes256Gcm>::generate();
-        let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
-        let mut out = Vec::with_capacity(12 + ct.len());
-        out.extend_from_slice(nonce.as_slice());
-        out.extend_from_slice(&ct);
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        if let Err(e) = humanity_core::atomic_write::write_atomic(path, &out) {
+        if let Err(e) = sealed_file::write(path, &self.key, &json) {
             log::warn!("[synced] the synced folders' state was not saved: {e}");
         }
     }

@@ -78,6 +78,49 @@ function segments(command) {
   return out;
 }
 
+/**
+ * The command's pipelines: split on `;`, `&&`, `||` and new lines outside quotes, a single `|`
+ * kept (so each pipeline's own segments come from `segments`).
+ */
+function pipelines(command) {
+  const out = [];
+  let cur = '';
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (quote) {
+      cur += c;
+      if (c === '\\' && quote === '"' && i + 1 < command.length) cur += command[++i];
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '\\' && i + 1 < command.length) {
+      cur += c + command[++i];
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      quote = c;
+      cur += c;
+      continue;
+    }
+    const pair = command.slice(i, i + 2);
+    if (pair === '||' || pair === '&&') {
+      out.push(cur);
+      cur = '';
+      i++;
+      continue;
+    }
+    if (c === ';' || c === '\n') {
+      out.push(cur);
+      cur = '';
+      continue;
+    }
+    cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
 /** True when `dir` is inside an agent worktree (one agent's alone) rather than the shared checkout. */
 function inWorktree(dir) {
   return /[\\/]\.claude[\\/]worktrees[\\/]/i.test(String(dir || '') + path.sep);
@@ -327,19 +370,21 @@ const BOTH_SEPARATORS = /\[[^\]]*\/[^\]]*\\[^\]]*\]|\[[^\]]*\\[^\]]*\/[^\]]*\]|\
  */
 function checkCargoPathFilter(command, platform = process.platform) {
   if (platform !== 'win32') return [];
-  const segs = segments(command);
-  const at = segs.findIndex((seg) => {
-    const t = tokens(seg).filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x));
-    return t.some((x) => CARGO_CMD.test(x)) || /^just$/i.test(t[0] || '');
+  // Only a filter cargo's output flows into counts: one later in the SAME pipeline. A grep after
+  // `;`, `&&`, `||` or a new line reads its own file (a false refusal of 2026-12-10).
+  const bad = pipelines(command).some((pipeline) => {
+    const segs = segments(pipeline);
+    const at = segs.findIndex((seg) => {
+      const t = tokens(seg).filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x));
+      return t.some((x) => CARGO_CMD.test(x)) || /^just$/i.test(t[0] || '');
+    });
+    return at >= 0 && segs.slice(at + 1).some((seg) => {
+      const first = tokens(seg)[0] || '';
+      return FILTER_CMD.test(first) && SLASH_PATH.test(seg) && !BOTH_SEPARATORS.test(seg);
+    });
   });
-  if (at < 0) return [];
-  for (const seg of segs.slice(at + 1)) {
-    const first = tokens(seg)[0] || '';
-    if (FILTER_CMD.test(first) && SLASH_PATH.test(seg) && !BOTH_SEPARATORS.test(seg)) {
-      return ['On Windows cargo and rustc print paths with backslashes (src\\gui\\x.rs:12:5: error[E0308]), so this filter for a forward-slash path matches nothing and a build with errors looks clean (2026-12-10, six errors hidden). Filter on the message instead: grep -E "error|warning|Finished|could not compile" (the last line proves the filter saw the end); to match a path, take both separators: src[/\\\\]. docs/ai/builds.md, "Filtering cargo\'s output".'];
-    }
-  }
-  return [];
+  if (!bad) return [];
+  return ['On Windows cargo and rustc print paths with backslashes (src\\gui\\x.rs:12:5: error[E0308]), so this filter for a forward-slash path matches nothing and a build with errors looks clean (2026-12-10, six errors hidden). Filter on the message instead: grep -E "error|warning|Finished|could not compile" (the last line proves the filter saw the end); to match a path, take both separators: src[/\\\\]. docs/ai/builds.md, "Filtering cargo\'s output".'];
 }
 
 function withoutHeredocBodies(command) {

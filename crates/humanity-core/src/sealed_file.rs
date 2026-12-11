@@ -1,12 +1,24 @@
 //! One encrypted file per identity on this device, for a person's own records that no server ever
-//! holds (2026-12-10, written for the Stuff page, docs/design/stuff.md).
+//! holds (2026-12-10, written for the Stuff page, docs/design/stuff.md, as `gui::sealed_file`).
 //!
-//! WHY A HELPER. Three stores grew the same code each (src/gui/mine_tasks.rs, src/gui/orgs_store.rs,
-//! src/gui/private_profile.rs): a key derived from the seed under the store's own domain, AES-256-GCM
-//! with a random 96-bit nonce per save, a file named by a hash of the identity, a crash-safe write,
-//! and the rule that a file which does not open is never written over. The Stuff store is the
-//! fourth, so the rule lives here once; moving the other three onto it is planned work
-//! (docs/design/stuff.md, "Planned work beside the rungs").
+//! WHY A HELPER. Four stores grew the same code each (src/gui/mine_tasks.rs, src/gui/orgs_store.rs,
+//! src/gui/private_profile.rs, src/net/synced_folders.rs): a key derived from the seed under the
+//! store's own domain, AES-256-GCM with a random 96-bit nonce per save, a file named by a hash of the
+//! identity, a crash-safe write, and the rule that a file which does not open is never written over.
+//! The Stuff store would have been the fifth, so the rule was written here once and the four moved
+//! onto it the same day: one copy of the cipher, the naming and the set-aside rule, so a fix lands
+//! in every store at once. (Before the move, the organisations and Profile stores named a copy kept
+//! aside by the second alone, so a second copy set aside in the same second replaced the first.)
+//!
+//! WHY THE CORE. The synced folders' state is the network code's (`net`), which sits below the GUI
+//! in the crate split (docs/design/crate-split.md: humanity-net needs only core and protocol), so
+//! the helper lives here, beside the crash-safe write it uses, and both sides reach it.
+//!
+//! USED BY src/gui/mine_tasks.rs, src/gui/orgs_store.rs (its main file, its door's record and each
+//! record of an organisation's part), src/gui/private_profile.rs, src/gui/stuff_store.rs and
+//! src/net/synced_folders.rs. Their bytes and names did not change in the move: the frozen-file tests
+//! of My tasks, Organisations and the Profile open files sealed outside this crate (Node's AES-GCM),
+//! and each store's name test pins the file name web/shared/blake3.js gives.
 //!
 //! THE FILE. `<dir>/<24 hex of BLAKE3("<tag>\n<identity>")>.<ext>`: the name holds no name or key in
 //! plain sight (anyone who already has the public key, which is public, can work out whose it is;
@@ -47,7 +59,7 @@ impl Problem {
 /// This identity's file in `dir`: `tag` names the store in the hash, `ext` is the file's ending.
 pub fn path_in(dir: &Path, tag: &str, identity_hex: &str, ext: &str) -> PathBuf {
     let hash = blake3::hash(format!("{tag}\n{identity_hex}").as_bytes());
-    dir.join(format!("{}.{ext}", humanity_core::text::prefix(&hash.to_hex(), 24)))
+    dir.join(format!("{}.{ext}", crate::text::prefix(&hash.to_hex(), 24)))
 }
 
 /// The store's key: BLAKE3 `derive_key(domain, seed)`.
@@ -75,8 +87,9 @@ pub fn open(key: &[u8; 32], raw: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// Rename a file that does not open to `<name>.unreadable-<unix seconds>` beside it (another number
-/// after it when that name is taken), so nothing is ever written over it.
-fn set_aside(path: &Path, log_tag: &str) -> Problem {
+/// after it when that name is taken), so nothing is ever written over it. [`read_json`] does it
+/// itself; a store that reads its own way (an organisation's part of appended records) calls it.
+pub fn set_aside(path: &Path, log_tag: &str) -> Problem {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut aside = path.with_file_name(format!("{name}.unreadable-{secs}"));
@@ -117,13 +130,15 @@ pub fn read_json<T: DeserializeOwned>(path: &Path, key: &[u8; 32], valid: impl F
 }
 
 /// Seal `plain` and write it to `path` crash-safely (a crash leaves the whole old file or the whole
-/// new one), making its folder first. The error in the system's words.
-pub fn write(path: &Path, key: &[u8; 32], plain: &[u8]) -> Result<(), String> {
+/// new one), making its folder first. How many bytes the file holds now, or the error in the
+/// system's words.
+pub fn write(path: &Path, key: &[u8; 32], plain: &[u8]) -> Result<usize, String> {
     let bytes = seal(key, plain).ok_or_else(|| "the file could not be sealed".to_string())?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    humanity_core::atomic_write::write_atomic(path, &bytes).map_err(|e| e.to_string())
+    crate::atomic_write::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
+    Ok(bytes.len())
 }
 
 #[cfg(test)]

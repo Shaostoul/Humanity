@@ -140,7 +140,8 @@ fn draw_body_measurements(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
 /// (gui/private_profile.rs), under a line saying where its words go. Locked, or with no identity yet, nothing can be read or kept,
 /// so the boxes draw read-only under a line saying why; a file that did not open says so too.
 fn private_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body: impl FnOnce(&mut egui::Ui, &Theme, &mut GuiState)) {
-    use crate::gui::private_profile::{self, Problem};
+    use crate::gui::private_profile;
+    use humanity_core::sealed_file::Problem;
     private_profile::sync(state);
     let ready = private_profile::ready(state);
     let small = |ui: &mut egui::Ui, words: &str, c: egui::Color32| {

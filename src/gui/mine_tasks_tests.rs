@@ -52,15 +52,35 @@ fn the_note_is_the_shared_fixture() {
 /// BLAKE3 `derive_key("hum/tasks-mine/v1", seed)`, made independently with Node's crypto (OpenSSL's
 /// AES-256-GCM, the key from the vendored noble BLAKE3), opens to its task and its unsent id.
 ///
-/// Seen green on aes-gcm 0.10.3 before the upgrade.
+/// Seen green on aes-gcm 0.10.3 before the upgrade. Since the move onto humanity_core::sealed_file
+/// (2026-12-10) it is read the way a restart reads it, through the store's own load.
 #[test]
 fn a_frozen_tasks_file_opens() {
     let raw = hex::decode("404142434445464748494a4bbc8fdecf6118f26be3e437f12bd24dadd32d8cb9be41c9d8a37a82151a8e85662b13555bee7701ea569fb26108a274969766720efc9bde459201b82ec213975cfc9098285b85a1096571a6c76db9e3bc5e335960a3ff9a654d282d6c12a75f8fd180a3b3a0471cf880676124a5e7e4bd6b0ce29149435bb6f9a1755f3b6c32817af89e9deca0d0315c2a5f9bb26a35c622c8b294b03d4d4e84d7eacbbd9233f586510c17b6f5b773777f").unwrap();
-    let body = open_body(&blake3::derive_key(FILE_KEY_DOMAIN, &[7u8; 32]), &raw).expect("the frozen file opens");
-    assert_eq!(body.records.len(), 1);
-    assert_eq!((body.records[0].id.as_str(), body.records[0].title.as_str(), body.records[0].updated_at), ("0123456789abcdef0123456789abcdef", "sealed before the upgrade", 100));
-    assert_eq!(body.unsent, vec!["0123456789abcdef0123456789abcdef".to_string()]);
-    assert!(open_body(&blake3::derive_key(FILE_KEY_DOMAIN, &[8u8; 32]), &raw).is_none(), "another identity");
+    let path = temp_path("frozen");
+    std::fs::write(&path, &raw).unwrap();
+    let list = MineTasks::at_path_for_test(&[7u8; 32], "frozen", path.clone());
+    assert_eq!(list.problem(), None, "the frozen file opens");
+    let records = list.records();
+    assert_eq!(records.len(), 1);
+    assert_eq!((records[0].id.as_str(), records[0].title.as_str(), records[0].updated_at), ("0123456789abcdef0123456789abcdef", "sealed before the upgrade", 100));
+    assert_eq!(list.unsent(), ["0123456789abcdef0123456789abcdef".to_string()]);
+    let other = MineTasks::at_path_for_test(&[8u8; 32], "frozen", path.clone());
+    assert!(matches!(other.problem(), Some(Problem::KeptAside(_))), "another identity opens nothing: {:?}", other.problem());
+    for p in asides(&path) {
+        let _ = std::fs::remove_file(p);
+    }
+    let _ = std::fs::remove_file(&path);
+}
+
+/// THE FILE'S NAME DID NOT MOVE (2026-12-10, the move onto sealed_file): a person's tasks
+/// file is found where every earlier version put it. The name was worked out by the JS BLAKE3
+/// (web/shared/blake3.js) from `tasks-mine\n<identity>`, not by this crate, so any change to the tag,
+/// the hash or the length shows here.
+#[test]
+fn the_file_keeps_its_name() {
+    let path = path_in(std::path::Path::new("tasks"), &"ab".repeat(32));
+    assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("d8896535a42515dcc4522bf7.mine"));
 }
 
 /// THE MERGE: the later change wins in any order of arrival; at the same time a deletion wins,
@@ -170,7 +190,7 @@ fn the_file_keeps_my_tasks_encrypted_across_a_restart() {
     }
     let other = m.reopened(&[72u8; 32]);
     assert!(other.tasks().is_empty(), "another seed reads nothing");
-    let Some(OpenProblem::KeptAside(aside)) = other.problem().cloned() else { panic!("a file another seed cannot open is kept aside") };
+    let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("a file another seed cannot open is kept aside") };
     assert_eq!(std::fs::read(&aside).unwrap(), raw, "kept as it was");
     let _ = std::fs::remove_file(aside);
     m.remove_file_for_test();
@@ -205,7 +225,7 @@ fn a_damaged_file_is_kept_aside_and_never_written_over() {
     let mut m = MineTasks::at_path_for_test(&seed, "me", path.clone());
     assert!(m.tasks().is_empty(), "the list starts empty from there");
     let aside = match m.problem() {
-        Some(OpenProblem::KeptAside(p)) => p.clone(),
+        Some(Problem::KeptAside(p)) => p.clone(),
         other => panic!("a copy was kept aside: {other:?}"),
     };
     assert_eq!(asides(&path), vec![aside.clone()], "beside it, named for it");
@@ -246,7 +266,7 @@ fn a_file_that_cannot_be_read_is_never_saved_over() {
     std::fs::create_dir_all(&path).unwrap();
     std::fs::write(path.join("inside"), b"kept").unwrap();
     let mut m = MineTasks::at_path_for_test(&seed, "me", path.clone());
-    assert!(matches!(m.problem(), Some(OpenProblem::Unreadable(_))), "a read that failed keeps the session from saving over it: {:?}", m.problem());
+    assert!(matches!(m.problem(), Some(Problem::Unreadable(_))), "a read that failed keeps the session from saving over it: {:?}", m.problem());
     m.add("Oil the hinges", "", TaskPriority::Medium, vec![], None, 1);
     m.save();
     assert!(path.is_dir() && std::fs::read(path.join("inside")).unwrap() == b"kept", "nothing was saved over it");

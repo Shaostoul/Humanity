@@ -88,6 +88,13 @@ const cases = [
   ['a path pattern with the backslash first', checkCargoPathFilter('cargo check 2>&1 | grep -E "src[\\\\/]gui"', 'win32'), false],
   ['a grep for src/ with no cargo in the line', checkCargoPathFilter('git diff --stat | grep "src/gui"', 'win32'), false],
   ['a grep for src/ BEFORE cargo is not a filter of its output', checkCargoPathFilter('grep -rn "src/gui" docs | head -3; cargo check', 'win32'), false],
+  // A false refusal of 2026-12-10: a grep AFTER the pipeline ends (;, &&, ||, a new line) reads its
+  // own file, not cargo's output. Only the filters cargo's output flows into count.
+  ['a grep of a file after ; is not a filter of cargo output', checkCargoPathFilter('just test-lib --crate humanity-core x 2>&1 | grep -E "test result|FAILED"; grep -c "while" crates/humanity-core/src/sealed_file.rs', 'win32'), false],
+  ['a grep of a file after && is not a filter of cargo output', checkCargoPathFilter('cargo check 2>&1 | tail -3 && grep -n "fn" src/gui/x.rs', 'win32'), false],
+  ['a grep of a file on the next line is not a filter of cargo output', checkCargoPathFilter('cargo check\ngrep -n "fn" src/gui/x.rs', 'win32'), false],
+  ['a path filter after tee in the same pipeline is still refused', checkCargoPathFilter('cargo check 2>&1 | tee log.txt | grep "src/gui"', 'win32'), true],
+  ['a second pipeline that runs cargo again is still checked', checkCargoPathFilter('echo a; cargo check 2>&1 | grep "src/gui"', 'win32'), true],
 ];
 let failed = 0;
 for (const [name, result, expected] of cases) {

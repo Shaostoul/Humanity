@@ -13,11 +13,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use egui::{Frame, RichText, ScrollArea};
 use humanity_core::i18n::{t, t_dyn, tf, tn};
+use humanity_core::sealed_file::Problem;
 use humanity_protocol::object::Object;
 use humanity_protocol::org::{self, Act, Directory, Listing, OrgState, ReadRefusal, Role, Shown};
 
 use crate::gui::org_mail::{self, MailState, OutItem};
-use crate::gui::orgs_store::{OrgStore, StoreProblem};
+use crate::gui::orgs_store::OrgStore;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
@@ -532,10 +533,10 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &mut 
         return;
     }
     match page.store.as_ref().and_then(|s| s.problem().cloned()) {
-        Some(StoreProblem::KeptAside(p)) => {
+        Some(Problem::KeptAside(p)) => {
             ui.label(RichText::new(tf("orgs.store.kept_aside", &[("path", &p.display())])).color(theme.warning()));
         }
-        Some(StoreProblem::Unreadable(e)) => {
+        Some(Problem::Unreadable(e)) => {
             ui.label(RichText::new(tf("orgs.store.unreadable", &[("why", &e)])).color(theme.danger()));
         }
         None => {}

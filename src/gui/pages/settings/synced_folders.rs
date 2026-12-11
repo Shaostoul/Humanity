@@ -9,11 +9,12 @@
 
 use egui::RichText;
 use humanity_core::i18n::{t, t_marked, tf, tn};
+use humanity_core::sealed_file::Problem;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiState, HintDisplay};
-use crate::net::synced_folders::{Folder, OpenProblem};
+use crate::net::synced_folders::Folder;
 
 /// Where a typed value waits between frames (`what` names the box, `id` the folder or "new").
 fn typed_id(what: &str, id: &str) -> egui::Id {
@@ -116,8 +117,8 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     }
     let Some(synced) = state.synced_folders.state.as_ref() else { return };
     match synced.problem() {
-        Some(OpenProblem::KeptAside(path)) => small(ui, theme, &tf("settings.synced.kept_aside", &[("path", &path.display())]), theme.warning()),
-        Some(OpenProblem::Unreadable(reason)) => small(ui, theme, &tf("settings.synced.unreadable", &[("reason", reason)]), theme.warning()),
+        Some(Problem::KeptAside(path)) => small(ui, theme, &tf("settings.synced.kept_aside", &[("path", &path.display())]), theme.warning()),
+        Some(Problem::Unreadable(reason)) => small(ui, theme, &tf("settings.synced.unreadable", &[("reason", reason)]), theme.warning()),
         None => {}
     }
 

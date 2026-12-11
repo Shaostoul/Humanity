@@ -100,6 +100,13 @@ And 321 more items, 1,315 references (`node scripts/crate-cards.js --interface h
   [cryptography.md](../reference/cryptography.md) (its "Auto-unlock" row) before changing it or
   naming an algorithm, and update the table in the same commit. Source: [CLAUDE.md](../../CLAUDE.md),
   Cryptography.
+- **`sealed_file` is how a private store keeps its file on the device** (2026-12-10, moved down from
+  the GUI so the network code reaches it): one file per identity named by a hash, AES-256-GCM under
+  BLAKE3 `derive_key(<the store's domain>, seed)`, a crash-safe write, and a file that does not open
+  renamed aside, never written over. My tasks, Organisations, the Profile's private sections, Stuff
+  and the synced folders use it; a new private store does too, never a copy of its own, and its
+  domain gets a row in [cryptography.md](../reference/cryptography.md). Source: the module's own
+  notes, and [stuff.md](../design/stuff.md), "Planned work beside the rungs".
 
 ## How to test it
 

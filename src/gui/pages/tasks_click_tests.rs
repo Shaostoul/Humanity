@@ -94,7 +94,7 @@ fn the_page_says_when_my_saved_tasks_did_not_open() {
     state.profile_public_key = "me".into();
     state.mine_tasks = Some(MineTasks::at_path_for_test(&[9u8; 32], "me", damaged.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "the page says the file was kept aside");
-    if let Some(crate::gui::mine_tasks::OpenProblem::KeptAside(aside)) = state.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {
+    if let Some(humanity_core::sealed_file::Problem::KeptAside(aside)) = state.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {
         let _ = std::fs::remove_file(aside);
     }
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-notice-dir-{nanos}.mine"));

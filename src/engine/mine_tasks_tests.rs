@@ -158,7 +158,7 @@ fn an_unreadable_file_still_sends_my_changes_to_my_other_devices() {
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-locked-{nanos}.mine"));
     std::fs::create_dir_all(&folder).unwrap();
     gs.mine_tasks = Some(MineTasks::at_path_for_test(&seed, &me, folder.clone()));
-    assert!(matches!(mine(&gs).problem(), Some(crate::gui::mine_tasks::OpenProblem::Unreadable(_))));
+    assert!(matches!(mine(&gs).problem(), Some(humanity_core::sealed_file::Problem::Unreadable(_))));
     let id = add(&mut gs, "Water the seedlings", "", TaskPriority::Medium, vec![], None).unwrap();
     let out = frames(&sent);
     assert_eq!(out.len(), 1, "my change still went to my own mailbox");

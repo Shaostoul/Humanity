@@ -46,6 +46,11 @@ pub mod i18n;
 pub mod build_permission;
 /// The crash-safe file write (was `persistence::write_atomic`).
 pub mod atomic_write;
+/// One encrypted file per identity on this device, the rule every private store shares (2026-12-10,
+/// was `gui::sealed_file`): My tasks, Organisations, the Profile's private sections, Stuff and the
+/// synced folders' state.
+#[cfg(feature = "native")]
+pub mod sealed_file;
 /// The live weather map's size, 1440 x 720 (was the renderer's).
 pub mod weather_map;
 /// Calendar dates from day counts (was `relay::epoch_days_to_ymd`).

@@ -6,13 +6,13 @@
 //! website's Profile page keeps the same boxes in this browser (web/pages/profile-app.js,
 //! localStorage `humanity_profile_full_v1`), and says they are never transmitted. Here they are
 //! the person's own and never sent anywhere, so they are kept encrypted where the app keeps its
-//! other private things (the rule of src/gui/orgs_store.rs and src/gui/mine_tasks.rs), never in a
-//! plain file: a measurement or a note can be as private as a medical record.
+//! other private things (sealed_file, shared with My tasks, Organisations and Stuff),
+//! never in a plain file: a measurement or a note can be as private as a medical record.
 //!
 //! WHERE THEY LIVE. One encrypted file per identity, `<data folder>/profile/<hash>.private`
-//! (beside config.json, so a portable install or `HUMANITY_DATA_DIR` keeps its own), written
-//! crash-safely (`humanity_core::atomic_write::write_atomic`): AES-256-GCM with a random 96-bit
-//! nonce per save, under BLAKE3 `derive_key("hum/profile-private/v1", seed)` (its own domain,
+//! (beside config.json, so a portable install or `HUMANITY_DATA_DIR` keeps its own), sealed and
+//! written crash-safely by humanity_core::sealed_file: AES-256-GCM with a random 96-bit nonce per
+//! save, under BLAKE3 `derive_key("hum/profile-private/v1", seed)` (its own domain,
 //! docs/reference/cryptography.md, "The Profile's private sections"), the file named by 24 hex of
 //! BLAKE3(`profile-private\n{identity}`). That name holds no name or key in plain sight, but anyone
 //! who already has the public key (it is public: every server a person uses shows it) can work it
@@ -28,7 +28,7 @@
 //! the words change, as Notes and Calendar are (gui/personal_store.rs). Locked, nothing can be read
 //! or written, and the page draws the boxes read-only with a line saying why.
 //!
-//! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of src/gui/mine_tasks.rs): it is
+//! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of humanity_core::sealed_file): it is
 //! renamed aside to `<name>.unreadable-<unix seconds>` and the page says so; one that cannot be read
 //! at all keeps this session from saving.
 //!
@@ -38,8 +38,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use aes_gcm::aead::{Aead, Generate, KeyInit, Nonce};
-use aes_gcm::Aes256Gcm;
+use humanity_core::sealed_file::{self, Problem};
 
 use crate::gui::GuiState;
 
@@ -95,16 +94,6 @@ body_fields! {
     "shoe_size" => profile_shoe_size,
     "shirt_size" => profile_shirt_size,
     "pants_size" => profile_pants_size,
-}
-
-/// Why the file on disk could not be used this run.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Problem {
-    /// It did not open (damaged, or another identity's) and was renamed to this path; the
-    /// sections started empty and save to a new file.
-    KeptAside(PathBuf),
-    /// It could not be read or set aside; nothing is saved this session.
-    Unreadable(String),
 }
 
 /// What the app keeps about the private sections' file (`GuiState::private_profile`).
@@ -174,45 +163,9 @@ fn dir() -> PathBuf {
     crate::config::AppConfig::config_path().with_file_name("profile")
 }
 
-/// This identity's file in `dir`.
+/// This identity's file in `dir`: `<24 hex of BLAKE3("profile-private\n<identity>")>.private`.
 pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
-    let tag = blake3::hash(format!("profile-private\n{identity_hex}").as_bytes());
-    dir.join(format!("{}.private", humanity_core::text::prefix(&tag.to_hex(), 24)))
-}
-
-fn seal(seed: &[u8], text: &str) -> Option<Vec<u8>> {
-    let key = blake3::derive_key(FILE_KEY_DOMAIN, seed);
-    let nonce = Nonce::<Aes256Gcm>::generate();
-    let ct = Aes256Gcm::new((&key).into()).encrypt(&nonce, text.as_bytes()).ok()?;
-    let mut bytes = nonce.as_slice().to_vec();
-    bytes.extend_from_slice(&ct);
-    Some(bytes)
-}
-
-fn open(seed: &[u8], raw: &[u8]) -> Option<Record> {
-    if raw.len() <= 12 {
-        return None;
-    }
-    let key = blake3::derive_key(FILE_KEY_DOMAIN, seed);
-    let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new((&key).into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
-    serde_json::from_slice::<Record>(&plain).ok().filter(|r| r.v == BODY_VERSION)
-}
-
-fn set_aside(path: &Path) -> Problem {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let aside = path.with_file_name(format!("{name}.unreadable-{secs}"));
-    match std::fs::rename(path, &aside) {
-        Ok(()) => {
-            log::warn!("[profile] the private profile file did not open; kept aside as {}", aside.display());
-            Problem::KeptAside(aside)
-        }
-        Err(e) => {
-            log::warn!("[profile] the private profile file did not open and could not be set aside ({e}); not saving over it");
-            Problem::Unreadable(e.to_string())
-        }
-    }
+    sealed_file::path_in(dir, "profile-private", identity_hex, "private")
 }
 
 /// Read this identity's file in `dir` into the sections, once per identity: what is there opens
@@ -222,19 +175,10 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
     if state.private_profile.loaded_for.as_deref() == Some(key.as_str()) {
         return;
     }
-    let path = path_in(dir, &key);
-    let mut problem = None;
-    let record = match std::fs::read(&path) {
-        Ok(raw) => open(&seed, &raw).unwrap_or_else(|| {
-            problem = Some(set_aside(&path));
-            Record::default()
-        }),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Record::default(),
-        Err(e) => {
-            log::warn!("[profile] the private profile file could not be read: {e}");
-            problem = Some(Problem::Unreadable(e.to_string()));
-            Record::default()
-        }
+    let file_key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    let (record, problem) = match sealed_file::read_json::<Record>(&path_in(dir, &key), &file_key, |r| r.v == BODY_VERSION, "profile") {
+        Ok(record) => (record.unwrap_or_default(), None),
+        Err(problem) => (Record::default(), Some(problem)),
     };
     apply(state, &record);
     state.private_profile = Keep { loaded_for: Some(key), last: Some(record_text(state)), problem, failed: None };
@@ -243,7 +187,7 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
 /// Write the sections to this identity's file in `dir` when they changed since the last read or
 /// write. Nothing while locked, before the file was read, or after it could not be read.
 pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
-    if !ready(state) || matches!(state.private_profile.problem, Some(Problem::Unreadable(_))) {
+    if !ready(state) || state.private_profile.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
     let Some((seed, key)) = identity(state) else { return Save::Nothing };
@@ -255,11 +199,8 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
     {
         return Save::Nothing;
     }
-    let Some(bytes) = seal(&seed, &text) else { return Save::Nothing };
-    let path = path_in(dir, &key);
-    let made = std::fs::create_dir_all(dir).map_err(|e| e.to_string());
-    match made.and_then(|()| humanity_core::atomic_write::write_atomic(&path, &bytes)) {
-        Ok(()) => {
+    match sealed_file::write(&path_in(dir, &key), &sealed_file::key(FILE_KEY_DOMAIN, &seed), text.as_bytes()) {
+        Ok(_) => {
             state.private_profile.last = Some(text);
             state.private_profile.failed = None;
             Save::Written
@@ -307,14 +248,33 @@ mod tests {
 
     /// A FILE SEALED BEFORE A LIBRARY UPGRADE STILL OPENS (2026-12-06, the cryptography upgrade):
     /// nonce(12) || AES-256-GCM under BLAKE3 derive_key("hum/profile-private/v1", seed), made by
-    /// Node's own AES-GCM and the vendored BLAKE3, not by this crate.
+    /// Node's own AES-GCM and the vendored BLAKE3, not by this crate. Since the move onto
+    /// sealed_file (2026-12-10) it is read the way the page reads it, through `sync_at`.
     #[test]
     fn a_frozen_private_profile_opens() {
         let raw = hex::decode("606162636465666768696a6b398d524829dfb5d7952f6477d7e78267f602e821caa7587a6f66f11a7f47d341b327955fa7e2c19d5bad6e666963b175f2a71943d430f72c40ed7ab62d85604a607d06453e083678d403eeeb7a7527968590a0bbcab9").unwrap();
-        let r = open(&[7u8; 32], &raw).expect("the frozen file opens");
-        assert_eq!(r.notes, "sealed before the upgrade");
-        assert_eq!(r.body.get("height").map(String::as_str), Some("180 cm"));
-        assert!(open(&[8u8; 32], &raw).is_none(), "another seed opens nothing");
+        let dir = temp_dir("frozen");
+        std::fs::write(path_in(&dir, "frozen"), &raw).unwrap();
+        let mut s = unlocked(7, "frozen");
+        sync_at(&mut s, &dir);
+        assert_eq!(s.private_profile.problem(), None, "the frozen file opens");
+        assert_eq!(s.profile_private_notes, "sealed before the upgrade");
+        assert_eq!(s.profile_height, "180 cm");
+        let mut other = unlocked(8, "frozen");
+        sync_at(&mut other, &dir);
+        assert!(matches!(other.private_profile.problem(), Some(Problem::KeptAside(_))), "another seed opens nothing: {:?}", other.private_profile.problem());
+        assert!(other.profile_private_notes.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// THE FILE'S NAME DID NOT MOVE (2026-12-10, the move onto sealed_file): a person's
+    /// private sections are found where every earlier version put them. The name was worked out by
+    /// the JS BLAKE3 (web/shared/blake3.js) from `profile-private\n<identity>`, not by this crate, so
+    /// any change to the tag, the hash or the length shows here.
+    #[test]
+    fn the_file_keeps_its_name() {
+        let path = path_in(Path::new("profile"), &"ab".repeat(32));
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("eb675028716c1c390595fea0.private"));
     }
 
     fn unlocked(seed: u8, key: &str) -> GuiState {

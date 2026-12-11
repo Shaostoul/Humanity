@@ -766,13 +766,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             });
             let who = if kind == Kind::Mine { t("tasks.kind_mine_who") } else { t("tasks.kind_board_who") };
             ui.label(RichText::new(who).color(theme.text_secondary()).size(theme.font_size_small));
-            // My saved tasks did not open as they were (gui/mine_tasks.rs `OpenProblem`): say so,
+            // My saved tasks did not open as they were (sealed_file `Problem`): say so,
             // and that tasks from my other devices come back as their notes arrive.
             if kind == Kind::Mine {
                 if let Some(problem) = state.mine_tasks.as_ref().and_then(|m| m.problem()) {
                     let (words, hint) = match problem {
-                        crate::gui::mine_tasks::OpenProblem::KeptAside(_) => ("tasks.mine_kept_aside", "tasks.mine_kept_aside_hint"),
-                        crate::gui::mine_tasks::OpenProblem::Unreadable(_) => ("tasks.mine_unreadable", "tasks.mine_unreadable_hint"),
+                        humanity_core::sealed_file::Problem::KeptAside(_) => ("tasks.mine_kept_aside", "tasks.mine_kept_aside_hint"),
+                        humanity_core::sealed_file::Problem::Unreadable(_) => ("tasks.mine_unreadable", "tasks.mine_unreadable_hint"),
                     };
                     ui.add(egui::Label::new(RichText::new(t(words)).color(theme.warning()).size(theme.font_size_small)).wrap())
                         .hint(hint);

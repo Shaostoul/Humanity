@@ -120,8 +120,11 @@ person's own `<name>.tmp` is never written over.
 ## Where it lives on this device
 
 `<data folder>/synced/<hash of the identity>.state`: this device's id, the folders, each file's
-current version, versions waiting to go, and parts still being joined. AES-256-GCM under BLAKE3 `derive_key("hum/synced-folders/v1", seed)`, written crash-
-safely, set aside (never written over) if it does not open, the tasks file's own rules.
+current version, versions waiting to go, and parts still being joined. AES-256-GCM under BLAKE3
+`derive_key("hum/synced-folders/v1", seed)`, the file named by 24 hex of BLAKE3(`synced-folders\n{identity}`),
+written crash-safely, set aside (never written over) if it does not open: the rule every private
+store shares, `crates/humanity-core/src/sealed_file.rs` (since 2026-12-10; the cryptography table's
+"Synced folders" row).
 
 ## Code
 

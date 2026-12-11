@@ -626,12 +626,22 @@ fn the_state_file_round_trips_and_one_that_does_not_open_is_kept_aside() {
     assert_eq!(again.folders, s.folders);
     assert_eq!(again.dev, s.dev, "the device keeps its id");
     let other = Synced::load_at(&[8u8; 32], "me", Some(path.clone()));
-    assert!(matches!(other.problem(), Some(OpenProblem::KeptAside(_))));
+    assert!(matches!(other.problem(), Some(Problem::KeptAside(_))));
     assert!(other.folders.is_empty());
-    if let Some(OpenProblem::KeptAside(aside)) = other.problem() {
+    if let Some(Problem::KeptAside(aside)) = other.problem() {
         assert!(aside.exists() && !path.exists(), "renamed aside, never written over");
         let _ = std::fs::remove_file(aside);
     }
+}
+
+// Catches: the state file's name moving (2026-12-10, the move onto humanity_core::sealed_file), so
+// a device's synced folders would be lost from where every earlier version put them. The name was
+// worked out by web/shared/blake3.js from `synced-folders\n<identity>`, not by this crate, so any
+// change to the tag, the hash or the length shows here.
+#[test]
+fn the_state_file_keeps_its_name() {
+    let path = path_in(std::path::Path::new("synced"), &"ab".repeat(32));
+    assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("728a9d87a60cb661935aa375.state"));
 }
 
 // Catches: the limits read unclamped: scan_seconds = 0 made the worker spin.

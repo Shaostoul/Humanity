@@ -4,18 +4,19 @@
 //! acts on the app and the sockets is src/engine/mine_tasks.rs.
 //!
 //! WHERE THEY LIVE. One encrypted file per identity, `<data folder>/tasks/<hash>.mine` (beside
-//! config.json, so a portable install or `HUMANITY_DATA_DIR` keeps its own), written crash-safely
-//! (`humanity_core::atomic_write::write_atomic`). AES-256-GCM under a key derived from the seed
-//! (BLAKE3 `derive_key("hum/tasks-mine/v1", seed)`, its own domain), and the file's name is a hash
-//! of the identity, so a copied file names nobody and says nothing without the seed. No server
-//! holds any of it.
+//! config.json, so a portable install or `HUMANITY_DATA_DIR` keeps its own), sealed and written
+//! by humanity_core::sealed_file: AES-256-GCM under a key derived from the seed (BLAKE3
+//! `derive_key("hum/tasks-mine/v1", seed)`, its own domain), written crash-safely, and the file's
+//! name is a hash of the identity (`tasks-mine` its tag), so a copied file names nobody and says
+//! nothing without the seed. No server holds any of it.
 //!
 //! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (2026-11-02, the review of rung 1). Only a file
 //! that is not there is an ordinary empty start. One that is there but does not open (damaged, or
 //! not ours) is renamed aside first, to `<name>.unreadable-<unix seconds>` beside it (a rename,
 //! never a delete), and the list starts empty from there; one that cannot be read at all (a lock,
 //! a permission), or cannot be set aside, keeps this session from saving over it. Either way the
-//! page says so ([`MineTasks::problem`]), and changes still go to my other devices as notes.
+//! page says so ([`MineTasks::problem`]), and changes still go to my other devices as notes. The
+//! rule is sealed_file.rs's, shared by every private store.
 //!
 //! HOW THEY TRAVEL. A change goes to my other devices as a sealed note to myself, the block
 //! list's own way (net/block_list.rs): `[[hum:task:v1]]{"tasks":[...]}`, one or more records,
@@ -31,10 +32,7 @@
 
 use std::path::{Path, PathBuf};
 
-use aes_gcm::{
-    aead::{Aead, Generate, KeyInit, Nonce},
-    Aes256Gcm,
-};
+use humanity_core::sealed_file::{self, Problem};
 use serde::{Deserialize, Serialize};
 
 use crate::gui::{GuiTask, TaskPriority, TaskStatus};
@@ -316,17 +314,6 @@ struct Body {
     unsent: Vec<String>,
 }
 
-/// Why the tasks kept on this device did not open as they were (the Tasks page says so).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OpenProblem {
-    /// The file was there but did not open (damaged, or not ours): it was renamed aside to this
-    /// path, kept as it was, and the list started empty.
-    KeptAside(PathBuf),
-    /// The file could not be read (for a reason other than not being there), or could not be set
-    /// aside: nothing is saved over it until the app starts again. Why, in the system's words.
-    Unreadable(String),
-}
-
 /// The tasks of my own on this device, for one identity.
 pub struct MineTasks {
     /// None for a list kept in memory only (a page snapshot): it is never written.
@@ -340,55 +327,25 @@ pub struct MineTasks {
     unsent: Vec<String>,
     /// Set when the file did not open as it was (see the module's words); `Unreadable` stops
     /// every save.
-    problem: Option<OpenProblem>,
+    problem: Option<Problem>,
 }
 
-/// The body of a file's bytes, or None when they do not open (too short, not this key's, or not
-/// the body's JSON).
-fn open_body(key: &[u8; 32], raw: &[u8]) -> Option<Body> {
-    if raw.len() <= 12 {
-        return None;
-    }
-    let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new(key.into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
-    serde_json::from_slice::<Body>(&plain).ok()
-}
-
-/// Rename a file that does not open to `<name>.unreadable-<unix seconds>` beside it (another
-/// number after it when that name is taken), so nothing is ever written over it.
-fn set_aside(path: &Path) -> OpenProblem {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut aside = path.with_file_name(format!("{name}.unreadable-{secs}"));
-    let mut n = 1;
-    while aside.exists() {
-        aside = path.with_file_name(format!("{name}.unreadable-{secs}-{n}"));
-        n += 1;
-    }
-    match std::fs::rename(path, &aside) {
-        Ok(()) => {
-            log::warn!("[tasks] the file of my own tasks did not open; kept aside as {}", aside.display());
-            OpenProblem::KeptAside(aside)
-        }
-        Err(e) => {
-            log::warn!("[tasks] the file of my own tasks did not open and could not be set aside ({e}); not saving over it");
-            OpenProblem::Unreadable(format!("could not be set aside: {e}"))
-        }
-    }
+/// This identity's file in `dir`: `<24 hex of BLAKE3("tasks-mine\n<identity>")>.mine`.
+pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
+    sealed_file::path_in(dir, "tasks-mine", identity_hex, "mine")
 }
 
 impl MineTasks {
     /// Load (or start empty) the tasks of `identity_hex`, keyed by its seed.
     pub fn load(seed: &[u8], identity_hex: &str) -> Self {
-        let tag = blake3::hash(format!("tasks-mine\n{identity_hex}").as_bytes());
         let dir = crate::config::AppConfig::config_path().with_file_name("tasks");
-        Self::load_at(seed, identity_hex, Some(dir.join(format!("{}.mine", humanity_core::text::prefix(&tag.to_hex(), 24)))))
+        Self::load_at(seed, identity_hex, Some(path_in(&dir, identity_hex)))
     }
 
     fn load_at(seed: &[u8], identity_hex: &str, path: Option<PathBuf>) -> Self {
         let mut list = Self {
             path,
-            key: blake3::derive_key(FILE_KEY_DOMAIN, seed),
+            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
             me: identity_hex.to_string(),
             tasks: Vec::new(),
             gone: Vec::new(),
@@ -396,24 +353,15 @@ impl MineTasks {
             problem: None,
         };
         let Some(path) = list.path.clone() else { return list };
-        let raw = match std::fs::read(&path) {
-            Ok(raw) => raw,
-            // Only a file that is not there is an ordinary empty start.
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return list,
-            // Anything else (a lock, a permission) may pass: never save over the file this session.
-            Err(e) => {
-                log::warn!("[tasks] the file of my own tasks could not be read ({e}); not saving over it");
-                list.problem = Some(OpenProblem::Unreadable(e.to_string()));
-                return list;
-            }
-        };
-        match open_body(&list.key, &raw) {
-            Some(body) => {
+        // No file is an ordinary empty start; one there that does not open is kept aside before
+        // anything is written, and one that cannot be read at all stops every save this session.
+        match sealed_file::read_json::<Body>(&path, &list.key, |_| true, "tasks") {
+            Ok(Some(body)) => {
                 list.apply(body.records);
                 list.unsent = body.unsent;
             }
-            // There but not opening: kept aside before anything is written, and an empty start.
-            None => list.problem = Some(set_aside(&path)),
+            Ok(None) => {}
+            Err(problem) => list.problem = Some(problem),
         }
         list
     }
@@ -425,7 +373,7 @@ impl MineTasks {
     }
 
     /// Why the tasks kept on this device did not open as they were, if they did not.
-    pub fn problem(&self) -> Option<&OpenProblem> {
+    pub fn problem(&self) -> Option<&Problem> {
         self.problem.as_ref()
     }
 
@@ -459,25 +407,16 @@ impl MineTasks {
         Self::load_at(&[0u8; 32], identity_hex, None)
     }
 
-    /// Persist: encrypt, then write crash-safely. Called after every change.
+    /// Persist: seal, then write crash-safely (sealed_file.rs). Called after every change.
     pub fn save(&self) {
         let Some(path) = self.path.as_ref() else { return };
         // A file that could not be read is never saved over (it may be whole, behind a lock).
-        if matches!(self.problem, Some(OpenProblem::Unreadable(_))) {
+        if self.problem.as_ref().is_some_and(Problem::blocks_saving) {
             return;
         }
         let body = Body { records: self.records(), unsent: self.unsent.clone() };
         let Ok(json) = serde_json::to_vec(&body) else { return };
-        let cipher = Aes256Gcm::new((&self.key).into());
-        let nonce = Nonce::<Aes256Gcm>::generate();
-        let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
-        let mut out = Vec::with_capacity(12 + ct.len());
-        out.extend_from_slice(nonce.as_slice());
-        out.extend_from_slice(&ct);
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        if let Err(e) = humanity_core::atomic_write::write_atomic(path, &out) {
+        if let Err(e) = sealed_file::write(path, &self.key, &json) {
             log::warn!("[tasks] my own tasks were not saved: {e}");
         }
     }

@@ -93,7 +93,9 @@ before). Filter on the message: `grep -E "error|warning|Finished|could not compi
 also proves the filter saw the end; to match a path, accept both separators (`src[/\\]`). Never take
 an empty filtered result as a pass without that final line or the exit code. The tool guard
 (`scripts/hooks/tool-guard.js`, rule 5) refuses, on Windows, a grep or rg of cargo's or a just
-recipe's output for a forward-slash source path that does not also take a backslash.
+recipe's output for a forward-slash source path that does not also take a backslash. Only a
+filter in the same pipeline counts: a grep after `;`, `&&`, `||` or a new line reads its own file
+and is allowed (a false refusal of the same day, fixed with its test cases).
 
 ## Tests: never rerun a pass, and a flake costs one test, not the suite
 

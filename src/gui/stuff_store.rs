@@ -4,7 +4,7 @@
 //!
 //! WHY ENCRYPTED. A list of what someone owns and where each thing is kept is a map for a thief, and
 //! what they lent to whom says who they know. It is the person's own and never sent anywhere, so it
-//! is kept the way the app keeps its other private things (src/gui/sealed_file.rs), never in a plain
+//! is kept the way the app keeps its other private things (sealed_file), never in a plain
 //! file: `<data folder>/stuff/<hash>.stuff`, AES-256-GCM under BLAKE3
 //! `derive_key("hum/stuff/v1", seed)` (docs/reference/cryptography.md, "Your stuff"). Inside, JSON
 //! `{"v": 1, "items": [...]}`.
@@ -19,9 +19,9 @@
 
 use std::path::{Path, PathBuf};
 
+use humanity_core::sealed_file::{self, Problem};
 use serde::{Deserialize, Serialize};
 
-use crate::gui::sealed_file::{self, Problem};
 use crate::gui::GuiState;
 
 /// The key-derivation domain of the file's key.
@@ -235,7 +235,7 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
     }
     let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
     match sealed_file::write(&path_in(dir, &me), &key, text.as_bytes()) {
-        Ok(()) => {
+        Ok(_) => {
             state.stuff.last = Some(text);
             state.stuff.failed = None;
             Save::Written

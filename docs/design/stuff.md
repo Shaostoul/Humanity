@@ -62,7 +62,7 @@ device under a key from their seed, the way their own tasks and their organisati
 
 - Desktop: `<data folder>/stuff/<hash>.stuff`, AES-256-GCM (a fresh random 96-bit nonce per save)
   under BLAKE3 `derive_key("hum/stuff/v1", seed)`, the file named by 24 hex of BLAKE3(`stuff\n{identity}`),
-  written crash-safely (src/gui/stuff_store.rs on src/gui/sealed_file.rs).
+  written crash-safely (src/gui/stuff_store.rs on crates/humanity-core/src/sealed_file.rs).
 - Website: IndexedDB `humanity_stuff` (store `parts`, one record per identity keyed by SHA-256 of
   `{identity}\nstuff`), AES-256-GCM under HKDF-SHA-256 of the seed (empty salt, info
   `hum/stuff-web/v1`, non-extractable): web/shared/stuff-store.js. Every save reads the record
@@ -137,9 +137,13 @@ Each rung is a piece of the full feature, never a throwaway.
 
 ## 7. Planned work beside the rungs
 
-- **One sealed-file helper for every private store.** src/gui/sealed_file.rs holds the rule once;
-  src/gui/mine_tasks.rs, src/gui/orgs_store.rs and src/gui/private_profile.rs each still carry their
-  own copy of it, to move onto the helper (KISS, the operator's 2026-11-24 rule).
+- **One sealed-file helper for every private store: done the same day (2026-12-10).** The helper
+  moved down to `crates/humanity-core/src/sealed_file.rs` so the network code could use it too, and
+  My tasks, Organisations, the Profile's private sections and the synced folders' state dropped their
+  own copies of the cipher, the naming and the set-aside rule (KISS, the operator's 2026-11-24 rule).
+  Their files' bytes and names did not change; a name test in each store pins its file name, and
+  BUG-515 (a second copy set aside in the same second replaced the first) is gone from the two
+  stores that had it.
 - **The Profile page's Wallet and Market sections** repeat the two pages Stuff's row now opens (the
   no-duplicate-pages rule, 2026-12-10); whether Profile keeps them is the Profile page's own
   question.

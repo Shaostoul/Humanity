@@ -3,10 +3,12 @@
 //! `humanity_protocol::org`.
 //!
 //! WHERE THEY LIVE. Encrypted files per identity in `<data folder>/orgs/` (beside config.json),
-//! each written crash-safely (`humanity_core::atomic_write::write_atomic`): AES-256-GCM with a
-//! random 96-bit nonce per save, under BLAKE3 `derive_key("hum/orgs/v1", seed)` (its own domain;
-//! docs/reference/cryptography.md, "Organisations"), every name made from a hash of the identity,
-//! so a copied file names nobody and says nothing without the seed. No server holds any of it.
+//! sealed by sealed_file: AES-256-GCM with a random 96-bit nonce per seal, under BLAKE3
+//! `derive_key("hum/orgs/v1", seed)` (its own domain; docs/reference/cryptography.md,
+//! "Organisations"), every name made from a hash of the identity (`orgs` its tag), so a copied file
+//! names nobody and says nothing without the seed. The main file and the door's record are written
+//! whole and crash-safely by `sealed_file::write`; a part is appended to, each record sealed by
+//! `sealed_file::seal`. No server holds any of it.
 //! - `<hash>.orgs`: JSON `{"v": 2, "outbox": [...]}`, the deliveries not sent yet (rung 2,
 //!   `gui::org_mail::OutItem`).
 //! - `<hash>.<org hash>.org`, ONE RECORD PER OBJECT (2026-12-09, BUG-494; X5 and section 6 of
@@ -28,17 +30,16 @@
 //! note (the website: 10.2 minutes of sealing, 143 GB written); one record per object writes about
 //! the copy once (v16-store-parts: 204 MB).
 //!
-//! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of src/gui/mine_tasks.rs): it is
-//! renamed aside to `<name>.unreadable-<unix seconds>` and the page says so. A main file of the
-//! earlier shape (`"v": 1`, every log inside) is one that does not open: kept aside, never read
-//! (no compatibility code before v1.0).
+//! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER (the rule of sealed_file, shared by every private
+//! store): it is renamed aside to `<name>.unreadable-<unix seconds>` and the page says so. A main
+//! file of the earlier shape (`"v": 1`, every log inside) is one that does not open: kept aside,
+//! never read (no compatibility code before v1.0).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use aes_gcm::aead::{Aead, Generate, KeyInit, Nonce};
-use aes_gcm::Aes256Gcm;
+use humanity_core::sealed_file::{self, Problem};
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
 
@@ -57,15 +58,6 @@ const AT_MOST: Duration = Duration::from_secs(10);
 /// a torn or foreign file).
 const RECORD_MAX: usize = 16 * 1024 * 1024;
 
-/// Why the file on disk could not be used.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum StoreProblem {
-    /// It did not open (damaged, or another identity's) and was renamed to this path.
-    KeptAside(PathBuf),
-    /// It could not be read or set aside; this session does not save over it.
-    Unreadable(String),
-}
-
 /// Every organisation log this identity keeps.
 pub struct OrgStore {
     path: Option<PathBuf>,
@@ -75,7 +67,7 @@ pub struct OrgStore {
     outbox: Vec<OutItem>,
     /// Bumped on every change: the page refolds an organisation when it moves.
     version: u64,
-    problem: Option<StoreProblem>,
+    problem: Option<Problem>,
     /// The organisation door's record (gui/org_door.rs), saved to `<hash>.door`.
     door: DoorRecord,
     /// What changed since the last write (BUG-494): organisations with objects not yet on disk, the
@@ -98,14 +90,20 @@ pub struct OrgStore {
     bytes_written: u64,
 }
 
-/// The deliveries waiting in a main file's JSON text (`{"v": 2, "outbox": [...]}`). None for any
-/// other shape, an earlier version's included.
-fn parse_main(text: &str) -> Option<Vec<OutItem>> {
-    let v: serde_json::Value = serde_json::from_str(text).ok()?;
-    if v["v"].as_u64() != Some(BODY_VERSION) {
-        return None;
-    }
-    Some(v["outbox"].as_array().map(|a| a.iter().filter_map(OutItem::from_json).collect()).unwrap_or_default())
+/// Whether a main file's JSON is this version's shape (`{"v": 2, "outbox": [...]}`); an earlier
+/// version's is one that does not open.
+fn is_main(v: &serde_json::Value) -> bool {
+    v["v"].as_u64() == Some(BODY_VERSION)
+}
+
+/// The deliveries waiting in a main file's JSON.
+fn outbox_of(v: &serde_json::Value) -> Vec<OutItem> {
+    v["outbox"].as_array().map(|a| a.iter().filter_map(OutItem::from_json).collect()).unwrap_or_default()
+}
+
+/// What sealed bytes hold, as text (None when they do not open, or are not UTF-8).
+fn open_text(key: &[u8; 32], raw: &[u8]) -> Option<String> {
+    String::from_utf8(sealed_file::open(key, raw)?).ok()
 }
 
 fn main_text(outbox: &[OutItem]) -> String {
@@ -134,61 +132,31 @@ fn open_records(key: &[u8; 32], raw: &[u8]) -> (Vec<(String, Object)>, usize) {
         if len > RECORD_MAX || raw.len() < at + 4 + len {
             break;
         }
-        let Some(rec) = open_sealed(key, &raw[at + 4..at + 4 + len]).and_then(|t| parse_record(&t)) else { break };
+        let Some(rec) = open_text(key, &raw[at + 4..at + 4 + len]).and_then(|t| parse_record(&t)) else { break };
         out.push(rec);
         at += 4 + len;
     }
     (out, at)
 }
 
-/// AES-256-GCM under `key`, a random 96-bit nonce first.
-fn seal(key: &[u8; 32], plain: &[u8]) -> Option<Vec<u8>> {
-    let nonce = Nonce::<Aes256Gcm>::generate();
-    let ct = Aes256Gcm::new(key.into()).encrypt(&nonce, plain).ok()?;
-    let mut bytes = nonce.as_slice().to_vec();
-    bytes.extend_from_slice(&ct);
-    Some(bytes)
-}
-
-/// Open what [`seal`] made, as text.
-fn open_sealed(key: &[u8; 32], raw: &[u8]) -> Option<String> {
-    if raw.len() <= 12 {
-        return None;
-    }
-    let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new(key.into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
-    String::from_utf8(plain).ok()
-}
-
-fn set_aside(path: &Path) -> StoreProblem {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let aside = path.with_file_name(format!("{name}.unreadable-{secs}"));
-    match std::fs::rename(path, &aside) {
-        Ok(()) => {
-            log::warn!("[orgs] the organisations file did not open; kept aside as {}", aside.display());
-            StoreProblem::KeptAside(aside)
-        }
-        Err(e) => {
-            log::warn!("[orgs] the organisations file did not open and could not be set aside ({e}); not saving over it");
-            StoreProblem::Unreadable(e.to_string())
-        }
-    }
+/// This identity's main file in `dir`: `<24 hex of BLAKE3("orgs\n<identity>")>.orgs` (its parts
+/// and its door's record are named after it).
+pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
+    sealed_file::path_in(dir, "orgs", identity_hex, "orgs")
 }
 
 impl OrgStore {
     /// This identity's store from its file (an empty one when there is none yet).
     pub fn load(seed: &[u8], identity_hex: &str) -> Self {
-        let tag = blake3::hash(format!("orgs\n{identity_hex}").as_bytes());
         let dir = crate::config::AppConfig::config_path().with_file_name("orgs");
-        Self::load_at(seed, Some(dir.join(format!("{}.orgs", humanity_core::text::prefix(&tag.to_hex(), 24)))))
+        Self::load_at(seed, Some(path_in(&dir, identity_hex)))
     }
 
     /// A store at `path` (`None`: kept in memory only, as for a test or no identity yet).
     pub fn load_at(seed: &[u8], path: Option<PathBuf>) -> Self {
         let mut s = Self {
             path,
-            key: blake3::derive_key(FILE_KEY_DOMAIN, seed),
+            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
             logs: BTreeMap::new(),
             outbox: Vec::new(),
             version: 0,
@@ -207,7 +175,7 @@ impl OrgStore {
         // The door's record opens on its own: a file of it that does not open starts empty.
         s.door = std::fs::read(path.with_extension("door"))
             .ok()
-            .and_then(|raw| open_sealed(&s.key, &raw))
+            .and_then(|raw| open_text(&s.key, &raw))
             .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
             .and_then(|v| DoorRecord::from_json(&v))
             .unwrap_or_default();
@@ -219,7 +187,7 @@ impl OrgStore {
             let (records, good) = open_records(&s.key, &raw);
             let id = records.first().map(|(id, _)| id.clone());
             let Some(id) = id.filter(|id| s.part_path(id).as_ref() == Some(&part) && records.iter().all(|(r, _)| r == id)) else {
-                s.problem = Some(set_aside(&part));
+                s.problem = Some(sealed_file::set_aside(&part, "orgs"));
                 continue;
             };
             if good < raw.len() {
@@ -233,13 +201,10 @@ impl OrgStore {
             s.saved.insert(id.clone(), log.len());
             s.logs.insert(id, log);
         }
-        match std::fs::read(&path) {
-            Ok(raw) => match open_sealed(&s.key, &raw).and_then(|t| parse_main(&t)) {
-                Some(outbox) => s.outbox = outbox,
-                None => s.problem = Some(set_aside(&path)),
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => s.problem = Some(StoreProblem::Unreadable(e.to_string())),
+        match sealed_file::read_json::<serde_json::Value>(&path, &s.key, is_main, "orgs") {
+            Ok(Some(main)) => s.outbox = outbox_of(&main),
+            Ok(None) => {}
+            Err(problem) => s.problem = Some(problem),
         }
         s
     }
@@ -301,7 +266,7 @@ impl OrgStore {
         }
     }
 
-    pub fn problem(&self) -> Option<&StoreProblem> {
+    pub fn problem(&self) -> Option<&Problem> {
         self.problem.as_ref()
     }
     pub fn version(&self) -> u64 {
@@ -412,14 +377,14 @@ impl OrgStore {
         if door {
             self.write(&path.with_extension("door"), self.door.to_json().to_string().as_bytes(), "the door record");
         }
-        if matches!(self.problem, Some(StoreProblem::Unreadable(_))) {
+        if self.problem.as_ref().is_some_and(Problem::blocks_saving) {
             return;
         }
         for id in orgs {
             let (Some(part), Some(log)) = (self.part_path(&id), self.logs.get(&id)) else { continue };
             let from = self.saved.get(&id).copied().unwrap_or(0).min(log.len());
             let count = log.len();
-            let sealed: Option<Vec<Vec<u8>>> = log[from..].iter().map(|o| seal(&self.key, record_text(&id, o).as_bytes())).collect();
+            let sealed: Option<Vec<Vec<u8>>> = log[from..].iter().map(|o| sealed_file::seal(&self.key, record_text(&id, o).as_bytes())).collect();
             let Some(sealed) = sealed else {
                 self.dirty_orgs.insert(id);
                 continue;
@@ -461,16 +426,12 @@ impl OrgStore {
         self.objects(org_id).iter().filter(|o| o.object_id().is_ok_and(|h| want.contains(h.to_hex().as_str()))).cloned().collect()
     }
 
-    /// Seal `plain` and write it crash-safely to `path`.
+    /// Seal `plain` and write it crash-safely to `path` (sealed_file.rs), counting the write.
     fn write(&mut self, path: &Path, plain: &[u8], what: &str) {
-        let Some(bytes) = seal(&self.key, plain) else { return };
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        match humanity_core::atomic_write::write_atomic(path, &bytes) {
-            Ok(()) => {
+        match sealed_file::write(path, &self.key, plain) {
+            Ok(len) => {
                 self.writes += 1;
-                self.bytes_written += bytes.len() as u64;
+                self.bytes_written += len as u64;
             }
             Err(e) => log::warn!("[orgs] could not save {what}: {e}"),
         }
@@ -598,14 +559,25 @@ mod tests {
         assert_eq!(s.problem(), None, "the frozen file opens");
         assert!(s.ids().is_empty() && s.outbox().is_empty());
         let other = OrgStore::load_at(&[8u8; 32], Some(path.clone()));
-        let Some(StoreProblem::KeptAside(aside)) = other.problem().cloned() else { panic!("another seed does not open it") };
+        let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("another seed does not open it") };
         let _ = std::fs::remove_file(aside);
         let v1 = hex::decode("505152535455565758595a5b6c89a31accf7709f4d93c82b2bc732409de185b25e52dacbcc9f2e5848524e1ac86439ebe3846616e288d1d101").unwrap();
         std::fs::write(&path, &v1).unwrap();
         let old = OrgStore::load_at(&[7u8; 32], Some(path.clone()));
-        assert!(matches!(old.problem(), Some(StoreProblem::KeptAside(_))), "a version-1 file is kept aside, never read");
+        assert!(matches!(old.problem(), Some(Problem::KeptAside(_))), "a version-1 file is kept aside, never read");
         drop((s, other, old));
         remove_all(&path);
+    }
+
+    /// THE FILES' NAMES DID NOT MOVE (2026-12-10, the move onto sealed_file): a person's
+    /// organisations are found where every earlier version put them. The name was worked out by the
+    /// JS BLAKE3 (web/shared/blake3.js) from `orgs\n<identity>`, not by this crate; the parts and the
+    /// door's record are named after it. Any change to the tag, the hash or the length shows here.
+    #[test]
+    fn the_files_keep_their_names() {
+        let path = path_in(Path::new("orgs"), &"ab".repeat(32));
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("931c8fc3ff644cadab217050.orgs"));
+        assert_eq!(path.with_extension("door").file_name().and_then(|n| n.to_str()), Some("931c8fc3ff644cadab217050.door"));
     }
 
     /// A part another identity saved does not open, and is set aside, never written over.
@@ -619,7 +591,7 @@ mod tests {
         let part = s.part_path(&id).unwrap();
         drop(s);
         let other = OrgStore::load_at(&[2u8; 32], Some(path.clone()));
-        let Some(StoreProblem::KeptAside(aside)) = other.problem().cloned() else { panic!("set aside") };
+        let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("set aside") };
         assert!(aside.exists() && !part.exists());
         drop(other);
         remove_all(&path);

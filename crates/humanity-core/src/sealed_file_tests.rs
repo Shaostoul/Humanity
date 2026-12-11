@@ -1,4 +1,4 @@
-// Child of gui/sealed_file.rs (#[path]): the encrypted file a store keeps on this device. Every test
+// Child of sealed_file.rs (#[path]): the encrypted file a store keeps on this device. Every test
 // works in a folder of its own under the temp directory, never the person's data folder.
 
 use super::*;
@@ -58,6 +58,24 @@ fn a_file_another_seed_sealed_is_set_aside_whole() {
         }
         other => panic!("expected the file set aside, got {other:?}"),
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// TWO COPIES SET ASIDE IN THE SAME SECOND ARE BOTH KEPT (BUG-515, 2026-12-10): the second gets a
+/// number after the seconds instead of replacing the first (a rename replaces its target, on Windows
+/// as elsewhere). The organisations and Profile stores lost the first copy this way before they
+/// moved onto this file.
+#[test]
+fn two_copies_set_aside_in_one_second_are_both_kept() {
+    let dir = scratch("twice");
+    let path = path_in(&dir, "test-store", "abc123", "rec");
+    std::fs::write(&path, b"first").unwrap();
+    let Problem::KeptAside(one) = set_aside(&path, "test") else { panic!("the first is set aside") };
+    std::fs::write(&path, b"second").unwrap();
+    let Problem::KeptAside(two) = set_aside(&path, "test") else { panic!("the second is set aside") };
+    assert_ne!(one, two, "two names");
+    assert_eq!(std::fs::read(&one).unwrap(), b"first", "the first copy is kept as it was");
+    assert_eq!(std::fs::read(&two).unwrap(), b"second");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
