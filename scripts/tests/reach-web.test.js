@@ -414,7 +414,7 @@ test("the buckets match and a request is the marker and a pass", async () => {
   // list). Seen red 2026-12-09 with web/shared/mine-tasks.js left at five buckets: "web/shared/mine-tasks.js
   // pads to the same buckets as dm_pq.rs".
   for (const [rel, re] of [
-    ["web/pages/orgs-app.js", /const bucket = \[([^\]]+)\]/],
+    ["web/shared/org-engine.js", /const bucket = \[([^\]]+)\]/],
     ["web/shared/mine-tasks.js", /DM_PAD_BUCKETS = \[([^\]]+)\]/],
     ["scripts/lib/sealed-dm.js", /DM_PAD_BUCKETS = Object\.freeze\(\[([^\]]+)\]/],
     ["scripts/tests/dm-padding-web.test.js", /const BUCKETS = \[([^\]]+)\]/],

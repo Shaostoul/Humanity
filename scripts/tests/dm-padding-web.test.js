@@ -11,7 +11,7 @@
 //   - web/chat/crypto.js pqBuildDmPuts (Chat; the real page code with the vendored bundle,
 //     scripts/lib/chat-pq-page.js),
 //   - web/shared/mine-tasks.js sealSelfNote (notes to myself from the Tasks page),
-//   - web/pages/orgs-app.js sealedPut (organisation changes to each member; a page script with no
+//   - web/shared/org-engine.js sealedPut (organisation changes to each member, rung 3w; no
 //     exports, so its function is taken from the file and run with recorded signing and sealing).
 // For each, an ASCII, a mixed and a CJK text of the same shape must seal to the same number of
 // bytes, the size the desktop's rule gives.
@@ -88,11 +88,11 @@ test("Tasks (mine-tasks.js sealSelfNote) pads by UTF-8 bytes", async () => {
   assertPadded(sealed, "the Tasks page's sealSelfNote");
 });
 
-/** orgs-app.js's sealedPut, taken from the file as written (from its line to its closing brace). */
+/** org-engine.js's sealedPut (orgs-app.js's until rung 3w), taken from the file as written (from its line to its closing brace). */
 function orgsSealedPut(ctx) {
-  const src = fs.readFileSync(path.join(WEB, "pages", "orgs-app.js"), "utf8").replace(/\r\n/g, "\n");
+  const src = fs.readFileSync(path.join(WEB, "shared", "org-engine.js"), "utf8").replace(/\r\n/g, "\n");
   const start = src.indexOf("  async function sealedPut(");
-  assert.ok(start >= 0, "orgs-app.js has sealedPut");
+  assert.ok(start >= 0, "org-engine.js has sealedPut");
   const end = src.indexOf("\n  }\n", start);
   assert.ok(end > start, "and its end");
   vm.createContext(ctx);
@@ -101,7 +101,7 @@ function orgsSealedPut(ctx) {
 
 // Seen red 2026-11-20 before the fix: "the Organisations page's sealedPut: padded to the desktop's
 // size in bytes" failed.
-test("Organisations (orgs-app.js sealedPut) pads by UTF-8 bytes", async () => {
+test("Organisations (org-engine.js sealedPut) pads by UTF-8 bytes", async () => {
   const sealed = [];
   const ctx = {
     TextEncoder,

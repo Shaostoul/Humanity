@@ -364,11 +364,11 @@ test('the copy is kept in IndexedDB as bytes, larger than localStorage allows, a
 });
 
 // ONE RECORD PER OBJECT, SAVED PER BATCH (BUG-494; X5 and section 6 of the round-8 design, v16):
-// the page's save (orgs-app.js saveNow, through /shared/org-store.js recordsToSave) puts the
+// the page's save (org-engine.js saveNow, through /shared/org-store.js recordsToSave) puts the
 // objects stored since the last write, each once, beside the small state; a note's save writes its
 // objects, never the log again. An organisation forgotten takes its records with it. The small state
 // is written after a 2-second quiet spell, or 10 s after the first change for a stream that never
-// pauses (orgs-app.js saveBody, taken from the file as written).
+// pauses (org-engine.js saveBody, taken from the file as written).
 // Seen red 2026-12-09 with recordsToSave putting every object of a changed log (the build's one part
 // per organisation, rewritten whole): "one more note writes its one object" (actual 26 records,
 // expected 1).
@@ -409,7 +409,7 @@ test('a save writes only the objects stored since the last one, and waits for a 
   const timers = [];
   const ctx = { keptFor: 'did:hum:me', saveTimer: null, firstChange: 0, saveNow: () => {}, Date: { now: () => now }, Math, Promise, setTimeout: (f, ms) => { timers.push(ms); return timers.length; }, clearTimeout: () => {} };
   vm.createContext(ctx);
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8').replace(/\r\n/g, '\n');
   const start = src.indexOf('  function saveBody(');
   const end = src.indexOf('\n  }\n', start);
   const saveBody = vm.runInContext(`(${src.slice(start, end + 4).trim()})`, ctx);
@@ -431,7 +431,7 @@ test('every website mailbox reader drops door mail; the organisations copy is no
   const tasks = read('web', 'pages', 'tasks-app.js');
   assert.match(tasks, /if \(!item\.content \|\| item\.door === 'org'\) continue;/, 'the board\'s mailbox pages drop door mail');
   assert.match(tasks, /m\.door !== 'org' && list\.apply/, 'the board\'s live reader drops door mail');
-  const orgs = read('web', 'pages', 'orgs-app.js');
+  const orgs = read('web', 'pages', 'orgs-app.js') + read('web', 'shared', 'org-engine.js');
   assert.match(orgs, /item\.door === 'org' \? takeDoor\(item\)/, 'the organisations page gates door mail');
   assert.doesNotMatch(orgs, /localStorage\.(get|set)Item\(/, 'no organisations copy in localStorage');
 });
@@ -660,7 +660,7 @@ test('BUG-492: the ordinary path drops switched-off and lost senders', async () 
   const all = x.door.newRecord();
   x.door.setSwitch(all, log.org, x.door.ALL, true);
   assert.deepEqual(og(all, st, di), ['drop', 'switched_off'], 'an organisation switched off for everyone');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /const v = dr\.ordinaryGate\(door\.rec, o\.m\.hex, o\.note\.org, st, o\.inner\.from, Date\.now\(\)\);/, 'the page\'s takeEnvelope applies it');
   assert.match(src, /if \(v !== 'take'\) return false;/);
 });
@@ -676,7 +676,7 @@ test('BUG-499: the reserve counts against the stated allowance', async () => {
   assert.equal(x.door.inReserve({ budget: 64 * MIB, spent: [DAY, 49 * MIB] }, DAY), true, '49 MiB spent of a 64 MiB allowance is within the reserve');
   assert.equal(x.door.inReserve({ budget: null, spent: [DAY, 150 * MIB] }, DAY), false, 'with none stated, the default stands');
   assert.equal(x.door.inReserve({ budget: null, spent: [DAY, 193 * MIB] }, DAY), true, 'at the default, the reserve is 64 MiB');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /door\.budget = msg\.door_day_mib \* 1024 \* 1024;/, 'the page reads the stated allowance from dm_batch');
 });
 
@@ -746,7 +746,7 @@ test('BUG-502: the forwarder leaves the inviter once a member answered', async (
 // record's sends) with a fake relay that delivers a note only through the door (the sender holds the
 // recipient's pass) or between friends (Ana and each of the others). What it covers: who forwards
 // each of Nel's passes and each weekly resend, and that every member and Nel end up holding each
-// other's passes with Ana offline. What it does not: orgs-app.js's pump and its sealing (the
+// other's passes with Ana offline. What it does not: org-engine.js's pump and its sealing (the
 // BUG-491 test in org-mail-web.test.js drives those), and the passes' signatures (held passes are
 // recorded, not verified; the desktop's end-to-end test, engine/org_mail_tests.rs, signs and checks
 // every one).
@@ -845,7 +845,7 @@ test('BUG-506: a pass on its last day has not run out', async () => {
   assert.equal(x.door.ranOut(rec, 'org', 'bo', DAY), false, 'on its last day the relay still takes it');
   assert.equal(x.door.ranOut(rec, 'org', 'bo', DAY + 1), true, 'the day after, it ran out');
   assert.equal(x.door.ranOut(rec, 'org', 'cy', DAY + 1), false, 'none held: nothing ran out');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8') + fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /dr\.ranOut\(door\.rec, it\.org, it\.to, door\.today\)/, 'the page asks ranOut');
   assert.doesNotMatch(src, /until <= door\.today/, 'and compares no day of its own');
 });
@@ -891,7 +891,7 @@ test('BUG-504: the reserve reckons from the relay\'s count; only the inviting de
   assert.equal(x.door.streamsJoin(a, log.org, inv, st, ana.pub, now), true, 'the browser that signed it streams');
   assert.equal(x.door.streamsJoin(b, log.org, inv, st, ana.pub, now), false, 'another does not while the inviting one signed within a day');
   assert.equal(x.door.streamsJoin(b, log.org, inv, st, ana.pub, now + 2 * 86_400_000), true, 'and does once that one signed nothing for a day');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /dr\.spentAtRelay\(door, msg\.today, msg\.door_spent\)/, 'the page reads the relay\'s count from dm_batch');
   assert.match(src, /dr\.spentAtRelay\(door, door\.today, msg\.door_spent\)/, 'and from a door note\'s dm_put_ok');
 });
@@ -966,7 +966,7 @@ test('BUG-508: Send my pass again renews under half its days and otherwise sends
   assert.deepEqual([g.sentDay, g.sends], [DAY, 3], 'its resend counted, so the forwarder takes its next turn');
   assert.equal(rec.owed.has(x.door.pairKey(org, 'cy')), false, 'nothing owed for it');
   assert.deepEqual(x.door.passAgain(rec, org, 'cy', DAY + 20), { mint: true }, '80 days left: renewed');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8') + fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /const again = dr\.passAgain\(door\.rec, orgId, w, door\.today\);/, 'the page makes the module\'s choice');
   assert.match(src, /btn\('orgs\.door\.send_again', 'orgs\.door\.send_again_hint', async \(\) => \{ await sendPassAgain\(st\.orgId, org\.hex\(mem\.key\)\); render\(\); \}\)/, 'the Members page offers it, with a hint');
   assert.match(src, /mods\.door\.unreachedUntil\(door\.rec, st\.orgId\)/, 'and lists who it cannot reach yet');
@@ -1012,7 +1012,7 @@ test('BUG-514: two tabs never overwrite each other\'s objects', async () => {
   take(b, 'Y'); await save(b);
   take(a, 'Z'); await save(a);
   assert.deepEqual(await reload(), ['F', 'X', 'Y', 'Z'], 'a reload finds every object');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8') + fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /recordsToSave\(savedLen, kept\.logs, orgTag, \(s\) => mods\.org\.objectIdOf\(s, mods\.blake3\)\)/, 'naming each record by its object id');
   // One writer: a fake navigator.locks with one holder at a time, as the browser's.
   const locks = () => {

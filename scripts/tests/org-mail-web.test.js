@@ -111,13 +111,13 @@ test('a change goes in whole notes no longer than the limit', async () => {
   assert.equal(notes.flatMap((t) => mail.parseNote(t).objects).length, all.length);
 });
 
-// ── BUG-466: a note skipped on the way (web/pages/orgs-app.js) ──────────────────────────────────
+// ── BUG-466: a note skipped on the way (web/shared/org-engine.js since rung 3w; web/pages/orgs-app.js before) ──────────────────────────────────
 // A socket that falls behind the relay's broadcast channel skips the live mail it missed
 // (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 the page moved its read position to a
 // live note's own number, so when note N was skipped and N+1 came, N was never fetched, not even on
 // the next connection. Now live mail moves it only to the very next number; one past that fetches
 // the mailbox again from the read position (the desktop's net/mailbox_fetch.rs MailboxFetch::live,
-// the chat's handleDmNew, the Tasks page's mineTakeLive). orgs-app.js is a page script with no
+// the chat's handleDmNew, the Tasks page's mineTakeLive). org-engine.js keeps them inside its closure, with no
 // exports, so its fetchMail, takeBatch and takeLive are taken from the file as written (from their
 // line to their closing brace, as dm-padding-web.test.js takes sealedPut) and run on one shared
 // state, the relay played by the test.
@@ -127,11 +127,11 @@ test('a change goes in whole notes no longer than the limit', async () => {
 
 const vm = require('node:vm');
 
-/** orgs-app.js's function starting `head`, as written, compiled in `ctx`. */
+/** org-engine.js's function (the delivery code moved there from orgs-app.js in rung 3w) starting `head`, as written, compiled in `ctx`. */
 function orgsFunction(ctx, head) {
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8').replace(/\r\n/g, '\n');
   const start = src.indexOf('  ' + head);
-  assert.ok(start >= 0, 'orgs-app.js has ' + head);
+  assert.ok(start >= 0, 'org-engine.js has ' + head);
   const end = src.indexOf('\n  }\n', start);
   assert.ok(end > start, 'and its end');
   return vm.runInContext(`(${src.slice(start, end + 4).trim()})`, ctx);
@@ -229,13 +229,13 @@ test('BUG-466: a resync fetches the mailbox again, and a note on its way goes ba
   assert.deepEqual(p.ctx.kept.outbox, [item], 'the note waits to go again, once');
   await p.takeBatch({ type: 'dm_batch', ref: p.fetches()[0].ref, done: true, messages: [] });
   assert.equal(p.pumped(), 1, 'and goes once that fetch is read');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /msg\.type === 'resync'\) inOrder\(\(\) => resync\(\)\)/, "the page's socket hands `resync` to it, in order with the mail");
 });
 
 // ── The organisation door's delivery on the page (BUG-491, BUG-492, BUG-493; D4, D6 and D10 of
 // docs/reference/research/2026-12-08-org-round8/design.md, v16). The page's own pump, sealedPut,
-// doorFields, queue, unanswered and answer, taken from orgs-app.js as written, as above. ──────────
+// doorFields, queue, unanswered and answer, taken from org-engine.js as written, as above. ──────────
 
 const DOOR_DAY = 20_800;
 const T_DOOR = 1_800_000_000_000;
@@ -431,7 +431,7 @@ test('BUG-492: a refused door note does not go round by the ordinary way, and it
   answer({ type: 'dm_put_refused', ref: 'r2', reason: 'reach' });
   assert.ok(!ctx.door.rec.held.has(k), 'a pass that ran out by the relay\'s day is forgotten');
   assert.equal(ctx.kept.outbox.length, 1, 'and the note goes again the ordinary way');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /if \(!bound && mail\.bound && kept\) \{ unanswered\(\); saveBody\(\); \}/, 'a connection that ended sends its unanswered notes again');
 });
 
@@ -458,7 +458,7 @@ test('BUG-513: 1,000 waiting passes pack in linear time; a step packs only the n
   assert.deepEqual(step.notes.flatMap((n) => n.passes), ps.slice(0, step.passes), 'the step took the first passes, in order');
   for (const n of [...step.notes, ...all]) assert.ok(x.mail.carriedBytes(n.text) <= x.mail.NOTE_BYTES_MAX && n.carries, 'every note within the limit');
   assert.equal(all.reduce((a, n) => a + x.door.passesOf(n.text).length, 0), 1000, 'every pass goes once');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8') + fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.doesNotMatch(src, /passesWithin/, 'the page packs each step once');
 });
 
@@ -481,12 +481,12 @@ test('BUG-511: a join streams by bytes as one outbox item', async () => {
   for (let i = 0; i < b.objects.length; i += 7) sevens += mail.packNotes(b.org, b.objects.slice(i, i + 7)).length;
   assert.ok(notes < sevens, `fewer notes than chunks of 7 ids (${notes} against ${sevens})`);
   assert.equal(mail.CHUNK_IDS, undefined, 'no count of ids is left');
-  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
   assert.match(src, /mods\.door\.streamsJoin\(door\.rec, orgId, j\.invite, after, m\.pub, now\)\) queue\(\[om\.joinStream\(orgId, org\.hex\(j\.key\)\)\]\)/, 'the page queues a join as its stream, from the device that signed the invitation');
 });
 
 // A NOTE REFUSED FOR ANY REASON BUT ITS SIZE PUTS ITS PASSES BACK (finding 4, BUG-512; D4): the page's
-// answer, taken from orgs-app.js as written. Refused as `other` (the member muted the forwarder, say),
+// answer, taken from org-engine.js as written. Refused as `other` (the member muted the forwarder, say),
 // the passes it forwarded wait again; refused for its size, it is dropped.
 // Seen red 2026-12-10 with the build (other and size fell through answer, no onRefused):
 // "x.mail.onRefused is not a function".

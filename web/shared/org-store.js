@@ -6,7 +6,9 @@
 // once, when stored, so nothing ever rewrites the whole copy and two tabs never overwrite each other's
 // objects (BUG-494, BUG-514; X5 and section 6 of
 // docs/reference/research/2026-12-08-org-round8/design.md, v16); "door": the organisation door's
-// record, apart so its marks and named tags survive even when the body cannot be opened). Each value is
+// record, apart so its marks and named tags survive even when the body cannot be opened; "h:<when>:<id>":
+// a handoff from a tab that does not keep the organisations, named and read by /shared/org-engine.js,
+// rung 3w). Each value is
 // {v: 1, iv, ct}: AES-256-GCM under window.getPqOrgsKey (HKDF-SHA-256 of the seed, info
 // hum/orgs-web/v1), the iv and the ciphertext kept as BYTES (Uint8Array), never arrays of numbers
 // (an array of numbers takes about three times the room: web/chat/chat-dm-store.js:186's

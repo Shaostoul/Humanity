@@ -2,13 +2,13 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c).** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rung 3w (the website's organisation engine shared) built 2026-12-10.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
-device), `web/shared/org-log.js` and `web/pages/orgs-app.js` (the same rules and the page on the
-website), `data/orgs/roles.json` (the roles a new organisation starts with, and every permission). Rung 2's
+device), `web/shared/org-log.js`, `web/shared/org-engine.js` and `web/pages/orgs-app.js` (the same rules, the shared engine and the page
+on the website), `data/orgs/roles.json` (the roles a new organisation starts with, and every permission). Rung 2's
 delivery: `src/gui/org_mail.rs` (the rules) and `src/engine/org_mail.rs` (the sockets) on the
-desktop, `web/shared/org-mail.js` and the Delivery section of `web/pages/orgs-app.js` on the website.
+desktop, `web/shared/org-mail.js` and the Delivery section of `web/shared/org-engine.js` on the website.
 Algorithms: `docs/reference/cryptography.md` ("Organisations").
 
 ## Why, in the operator's words
@@ -319,6 +319,8 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; the other rungs planned.
+
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
 
@@ -539,7 +541,12 @@ and Can't go, never "RSVP". `data/admin/actions.json` (category `orgs`, run on t
 - **The website's organisation engine:** rung 3w moves the store, delivery and door code (roughly the first 900 lines
   of `orgs-app.js`) into `web/shared/org-engine.js`, loaded by the Organisations, Calendar and Chat pages, using the
   page's `relay-session.js` connection when there is one. Only one tab sends and writes the state record, under a Web
-  Lock; any tab may sign, adding its entries and outbox items to the store for the lock holder to send.
+  Lock; any tab may sign, adding its entries and outbox items to the store for the lock holder to send. **Built
+  2026-12-10:** the other tab puts its entry's record and a handoff record (`h:<when>:<id>`: the entries, any outbox
+  items, the accept card's box) in one transaction; the keeping tab, told over a BroadcastChannel and once a minute,
+  queues each entry's deliveries from its own copy as for one it signed, writes them with the state record and
+  deletes the handoff in one transaction, then sends: the change goes once (`scripts/tests/org-engine-web.test.js`).
+  The Organisations page in a tab without the lock still says they are open in another tab, as before.
 
 ### 8c.9 Cut, or left for later
 
