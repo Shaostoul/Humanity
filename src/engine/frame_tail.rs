@@ -474,6 +474,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // A key changed on Settings > Controls: the person's own key file is written (never
     // config.json, 2026-12-08: config/keybinds_file.rs).
     crate::config::keybinds_file::save_if_changed(&mut state.gui_state);
+    // The Cheats page's switch changed (2026-12-11): the theme file keeps it (`Theme::cheats_enabled`).
+    if std::mem::take(&mut state.gui_state.pending_theme_save) {
+        state.theme.save();
+    }
     // ── Apply settings changes from GUI to engine ──
     if state.gui_state.settings_dirty {
         state.gui_state.settings_dirty = false;

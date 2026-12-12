@@ -212,7 +212,7 @@ still, in 2026-03, a "Private | H | Public" header with drop-downs was proposed 
    rows can, with a category's pages one hover away (section 4), so for a mouse the second level
    costs no extra click.
 
-## 3. The menus: eight categories, every page placed (nine since Stuff, 2026-12-10)
+## 3. The menus: eight categories, every page placed (nine since Stuff, 2026-12-10; ten since Cheats, 2026-12-11)
 
 Each category is a page of its own, its button labelled with that page's name (the naming rule,
 ui-navigation-map.md: "The nav button label is the page's name"). The secondary row lists the
@@ -220,23 +220,26 @@ category's **other** pages; the category's own page is its primary button, so no
 twice and no label stands for two pages. The colours are one per category (new theme tokens
 `nav_cat_<id>`, section 13), never alone: every button carries its words.
 
-**The table below is the design's intent of 2026-11-02, kept as written with later moves noted.
-The menu as built is `data/gui/navigation.json`** (checked 2026-12-11): it also places Your home
+**The table below is the menu in the operator's order of 2026-12-11** (16.1: Life, Stuff, Chat,
+Humanity, Apps, Library, Play, Dev, Cheats, Settings), its rows the design's intent of 2026-11-02
+with later moves noted (the # column is the place in that order). **The menu as built is
+`data/gui/navigation.json`** (checked 2026-12-11): it also places Your home
 and Ship status under Play, Music under Apps, AI under Dev (with the website-only Ops and Widget
 Playground), and Directory under Humanity until People takes it in;
 [ui-navigation-map.md](../reference/ui-navigation-map.md) draws it as a tree.
 
 | # | Category: its page | Colour (default) | Secondary row (the category's other pages) |
 |---|---|---|---|
-| 1 | **Humanity**: the overview (the bands You, Your character and Us; the six question cards; the latest updates) | red (`nav_reality`) | Mission · People *(new)* · Governance · Laws · Rules *(new on the desktop)* · Donate · Roadmap *(new on the desktop)* · Devlog *(new on the desktop)* |
-| 2 | **Play**: the world, first person, with the character and world played last (its hint names them, C1) | purple (`nav_sim`) | Characters · Worlds *(new)* · Servers *(new)* · Quests · Inventory · Crafting |
+| 1 | **Home**: your home and your real life (two-realities.md: "Home = your real life"; shown as "Life" since rung 2) | green (`nav_legacy_green`) | Profile · Tasks · Maps (Wallet and Market moved to Stuff, 2026-12-10; Trade joined Market, 2026-11-27) |
+| 2 | **Stuff** *(added 2026-12-10, docs/design/stuff.md)*: what you own and where each thing is kept | cardboard tan (`nav_cat_stuff`, #C8955E) | Files · Wallet · Market |
 | 3 | **Chat**: the chat | cyan (`section_cyan`) | Watch · Studio · Organisations (Guilds retired into it, 2026-11-15; Files moved to Stuff, 2026-12-10) |
-| 4 | **Home**: your home and your real life (two-realities.md: "Home = your real life"; shown as "Life" since rung 2) | green (`nav_legacy_green`) | Profile · Tasks · Maps (Wallet and Market moved to Stuff, 2026-12-10; Trade joined Market, 2026-11-27) |
-| 4b | **Stuff** *(added 2026-12-10, docs/design/stuff.md)*: what you own and where each thing is kept | cardboard tan (`nav_cat_stuff`, #C8955E) | Files · Wallet · Market |
+| 4 | **Humanity**: the overview (the bands You, Your character and Us; the six question cards; the latest updates) | red (`nav_reality`) | Mission · People *(new)* · Governance · Laws · Rules *(new on the desktop)* · Donate · Roadmap *(new on the desktop)* · Devlog *(new on the desktop)* |
 | 5 | **Apps**: every program in one place | blue (`nav_tools`) | Notes · Calendar · Calculator · Browser |
 | 6 | **Library**: everything to read | magenta (`section_magenta`) | How-to |
-| 7 | **Dev**: the developer's tools (the creature spawner and friends, today's Dev section) | amber (`nav_dev`) | Bugs · Testing · Performance · Planet Tuner · Claude · Journal |
-| 8 | **Settings**: this app's settings, with their side list of sections | grey (`nav_settings`) | Server settings |
+| 7 | **Play**: the world, first person, with the character and world played last (its hint names them, C1) | purple (`nav_sim`) | Characters · Worlds *(new)* · Servers *(new)* · Quests · Inventory · Crafting |
+| 8 | **Dev**: the developer's tools (the creature spawner and friends, today's Dev section) | amber (`nav_dev`) | Bugs · Testing · Performance · Planet Tuner · Claude · Journal |
+| 9 | **Cheats** *(added 2026-12-11, docs/design/cheats.md)*: every cheat in one place (spawn, travel, fly through walls, stock), its switch and the play mode it needs; desktop only (the website lists it dimmed, opening `/download`) | lime (`nav_cat_cheats`, #A3E635) | none: the page is the whole category |
+| 10 | **Settings**: this app's settings, with their side list of sections | grey (`nav_settings`) | Server settings |
 
 **Every page today, and where it goes (none lost, none twice):**
 
@@ -260,7 +263,7 @@ Playground), and Directory under Humanity until People takes it in;
 - *New:* People, Worlds, Servers, and on the desktop Roadmap, Devlog and Rules (section 9 says
   why each).
 
-**Why these eight.** They are A1's seven groups with Apps on its own: the collective (Humanity), the
+**Why these eight** (ten since Stuff and Cheats). They are A1's seven groups with Apps on its own: the collective (Humanity), the
 game (Play), talking and sharing (Chat), your own life (Home), the programs (Apps), reading
 (Library), the developer (Dev) and the settings. Real and Sim stay apart by navigation, as
 two-realities.md requires: the game's pages are all under Play, your real life under Home.
@@ -1051,6 +1054,7 @@ until he answers.
 - **Question 9, the Dev page's sections as row pages, Bugs also in the help panel.** "Yes."
 - **Question 10, the phone's rows always visible.** "Yes."
 - **Stuff, a ninth category (2026-12-10).** He asked whether "stuff" and "things" could be two pages and what each would hold; the recommendation kept Stuff (what you have) and dropped Things (a near-synonym that would only list other pages, the trap of section 2.4), and asked "Should Stuff become the name of the possessions page and a menu category holding Files, Wallet and Market?" His answer: "Yes, use Stuff". Built the same day: the category between Life and Apps, its page the real-possessions list two-realities.md planned (docs/design/stuff.md), its row Files (from Chat), Wallet and Market (from Life).
+- **The order, and Cheats, a tenth category (2026-12-11).** Asked about the order "Life · Stuff · Chat · Humanity · Apps · Library · Play · Dev · Settings", he answered: "I like your suggestion. Let's add a dedicated cheats button between dev and settings. That way we can trim some of the stuff from dev that's mostly just cheats. Like teleportation, immortality, no clipping, spawning items, whatever." Built the same day: the categories in that order, and Cheats between Dev and Settings, its page holding every cheat out of Dev (the spawner, travel, fly mode, the provisioning buttons) with the cheats switch and the play mode they need (docs/design/cheats.md). Desktop only, so the website's Menu page lists it dimmed with "In the desktop app", opening `/download`.
 
 On the mock-up of the Files page (`nav_double_tv_hover.png`): "I feel like that first image should
 be ordered as your private local files files, your publicly shared files, then files by

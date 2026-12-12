@@ -35,10 +35,14 @@ window.HOS_I18N_EN = {
     "home": "Home",
     "chat": "Chat",
     "profile": "Profile",
+    "cheats": "Cheats",
+    "cheats_hint": "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.",
     "civilization": "Civilization",
     "stuff": "Stuff",
     "stuff_hint": "Your stuff: what you own and where each thing is kept, your files, your money and the market.",
     "tasks": "Tasks",
+    "in_desktop_app": "In the desktop app",
+    "in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page.",
     "inventory": "Inventory",
     "maps": "Maps",
     "market": "Market",
@@ -2072,6 +2076,21 @@ window.HOS_I18N_EN = {
     "why_built_hint": "Opens or closes this part: why each piece of HumanityOS is built the way it is.",
     "protects_hint": "Opens or closes this part: the freedoms HumanityOS protects, and how.",
     "every_situation_hint": "Opens or closes this part: how HumanityOS keeps working when things go wrong."
+  },
+  "cheats": {
+    "change_mode": "Change the play mode",
+    "change_mode_hint": "Opens Settings > Gameplay, where the play mode is chosen.",
+    "intro": "Cheats bend the game's rules, to test the game quickly or just for fun. They work in the 3D world on this computer, and only while the play mode is Dev and the cheats switch below is on.",
+    "mode_explained": "Cheats need the Dev mode. Normal plays by the survival rules, and Creative gives free materials without cheats.",
+    "mode_heading": "Play mode",
+    "mode_now": "This game plays in the {{mode}} mode.",
+    "need_dev_mode": "Cheats need the Dev play mode, and this game plays in {{mode}}. Change it with the button under Play mode above.",
+    "ready": "Cheats are on.",
+    "switch": "Cheats on",
+    "switch_heading": "The cheats switch",
+    "switch_hint": "Turns every cheat on this page on or off at once, and keeps your choice. Turn it off for a clean demo on a game in the Dev mode.",
+    "switched_off": "The cheats switch is off. Turn it on at the top of this page.",
+    "title": "Cheats"
   },
   "civilization": {
     "refresh_hint": "Asks the server again for the latest community numbers.",
@@ -6052,6 +6071,11 @@ window.HOS_I18N_EN = {
     "channels_none": "This server has no channels yet.",
     "channels_read_hint": "Who can read this channel.",
     "channels_post_hint": "Who can post in this channel."
+  },
+  "play_mode": {
+    "creative": "Creative",
+    "dev": "Dev",
+    "normal": "Normal"
   },
   "preserving": {
     "band_above": "{{v}} above",

@@ -153,6 +153,9 @@ pub mod maps;
 // agent_sessions table) is unaffected — only the UI surface is gone.
 pub mod testing;
 pub mod browser;
+/// The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place, under the Dev
+/// play mode and the cheats switch it carries.
+pub mod cheats;
 pub mod dev;
 /// The Dev page's Music card: the danger knob and what the music is doing (2026-11-06).
 pub mod dev_music;

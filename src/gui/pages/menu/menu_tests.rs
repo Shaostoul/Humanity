@@ -377,10 +377,14 @@ fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
     for ch in &menu.file.menu.chapters_after {
         let _ = ch; // the chapters after are drawn below the pages; their radios are tested by the a11y walk
     }
-    // The first row (Humanity) is on screen: tap it.
-    let row = drawn(&ctx, Id::unique(("menu_page_row", "humanity"))).expect("Humanity's row");
+    // The first row is on screen: tap it. It is the first category of data/gui/navigation.json
+    // (Life since 2026-12-11, when the order became Life, Stuff, Chat, Humanity...), read from the
+    // data so a new order does not need this test edited.
+    let first = &menu.desktop[0].button;
+    let want = first.page;
+    let row = drawn(&ctx, Id::unique(("menu_page_row", first.id.as_str()))).expect("the first row");
     click(&ctx, &mut theme, &mut state, PHONE, row.center());
-    assert_eq!(state.active_page, GuiPage::Humanity, "a tap on a row opens its page");
+    assert_eq!(state.active_page, want, "a tap on a row opens its page");
     assert!(state.back());
     assert_eq!(state.active_page, GuiPage::Notes, "and Back returns to the page the Menu covered");
 }
@@ -404,7 +408,8 @@ fn the_menu_takes_the_keyboard_and_gives_it_back() {
     assert_eq!(state.active_page, GuiPage::Menu, "Enter on the Menu button opens the Menu");
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
-    assert_eq!(ctx.memory(|m| m.focused()), Some(Id::unique(("menu_page_row", "humanity"))), "the keyboard is on the Menu's first row");
+    let first = crate::gui::navigation::menu().desktop[0].button.id.clone();
+    assert_eq!(ctx.memory(|m| m.focused()), Some(Id::unique(("menu_page_row", first.as_str()))), "the keyboard is on the Menu's first row");
     assert!(state.back());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());

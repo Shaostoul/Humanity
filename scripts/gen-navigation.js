@@ -45,6 +45,9 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const SHELL_PATH = path.join(WEB, 'shared', 'shell.js');
 const ICONS_PATH = path.join(WEB, 'shared', 'icons.js');
 
+/** Where a desktop-only page sends the website's visitor: the desktop app's Download page. */
+const DOWNLOAD = '/download';
+
 const BEGIN = '  // BEGIN GENERATED NAVIGATION';
 const END = '  // END GENERATED NAVIGATION';
 
@@ -147,6 +150,7 @@ const BAR_KEYS = [
   'nav.back', 'nav.back_hint', 'nav.forward', 'nav.forward_hint', 'nav.menu', 'nav.menu_name', 'nav.menu_hint',
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
+  'nav.in_desktop_app', 'nav.in_desktop_app_hint',
 ];
 
 /**
@@ -155,7 +159,9 @@ const BAR_KEYS = [
  *  - tree: each category with a website address, its page and the items that have one, in the
  *    file's order: { id, href, icon, label, key, hint, hintKey, items: [same, no items] }. An item
  *    with no website page (the desktop-only ones, and the pages not built yet) is left out: a row
- *    shows only pages that exist, as on the desktop.
+ *    shows only pages that exist, as on the desktop. A category that is `desktop_only` (Cheats,
+ *    2026-12-11) is in the tree with `desktop: true`, opening /download and no items: the Menu page
+ *    lists it dimmed with "In the desktop app" (nav.in_desktop_app), and no path ever names it.
  *  - outside: the entries outside the rows that have a website address and words (the Menu page,
  *    Onboarding), so the path can name them.
  *  - separators, home (the category the H opens), sep (the default separator's id), chapters
@@ -190,7 +196,14 @@ function webNav(navText, enText) {
       hint: hintKey ? need(hintKey, who) : '', hintKey: hintKey || '',
     };
   };
-  const tree = (nav.categories || []).filter((c) => c.web).map((c) => {
+  const tree = (nav.categories || []).filter((c) => c.web || c.desktop_only).map((c) => {
+    if (c.desktop_only) {
+      if (c.web) throw new Error('the entry `' + c.id + '` is on the desktop only, so it has no website address');
+      const e = entry(Object.assign({}, c, { web: DOWNLOAD }));
+      e.desktop = true;
+      e.items = [];
+      return e;
+    }
     const e = entry(c);
     e.items = (c.items || []).filter((i) => i.web).map(entry);
     return e;
@@ -236,7 +249,7 @@ function block(row, web) {
   if (web) {
     const EX = ' // i18n-exempt: en.json\'s words for its key';
     const one = (e) => '{ id: ' + q(e.id) + ', href: ' + q(e.href) + ', icon: ' + q(e.icon) + ', label: ' + q(e.label) +
-      ', key: ' + q(e.key) + ', hint: ' + q(e.hint) + ', hintKey: ' + q(e.hintKey);
+      ', key: ' + q(e.key) + ', hint: ' + q(e.hint) + ', hintKey: ' + q(e.hintKey) + (e.desktop ? ', desktop: true' : '');
     lines.push('  // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.');
     lines.push('  var NAV_TREE = [');
     web.tree.forEach((c, ci) => {

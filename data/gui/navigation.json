@@ -2,7 +2,7 @@
   "_comment": [
     "THE TOP MENU, for both apps (docs/design/navigation.md, sections 3 and 13; rung 1 built 2026-11-03, rung 2, the desktop's two rows, the same day). Infinite-of-X: a category or a page in it is a row here, never code.",
     "Read by the desktop app (src/gui/navigation.rs: once at start and again when this file is saved, never each frame; a copy is built into the exe for a data folder without it) and by the website through scripts/gen-navigation.js, which writes the website's part into web/shared/shell.js (a test fails while that is out of date: run `node scripts/gen-navigation.js` after editing this file or a word it names).",
-    "categories: the design's eight, in order, each a page of its own; `items` are the category's other pages. THE DESKTOP DRAWS THEM AS TWO ROWS (rung 2): the categories in the primary row, and under it the items of the category of the page on screen (or of another category while the pointer rests on its button: `timings`). Every entry has an `id` (unique in this file), `label` and `hint` (keys in data/i18n/en.json), `icon` (a name in web/shared/icons.js; `humanity` is the brand H; the desktop draws its own picture for each name, src/gui/widgets/icons.rs `named`), `page` (the desktop page: an id src/gui/dispatch.rs `page_id` gives, `none` for the world, or null when the desktop has no page for it yet), an optional `section` (the part of that page it opens: one of the Dev page's parts, such as `claude`; on the world, `picker` is the character picker), and `web` (the website address, or null when the website has no page for it). A category also has `colour`, a theme token (data/gui/theme.ron, `nav_cat_<its id>`). An item may say `desktop_only` (no website page by nature; the website will show it dimmed and open /download), `web_only`, and `new` (a page this design adds and has not built yet).",
+    "categories: the design's ten, in order (the operator's order of 2026-12-11: Life, Stuff, Chat, Humanity, Apps, Library, Play, Dev, Cheats, Settings), each a page of its own; `items` are the category's other pages (none is fine: Cheats has no row). A category may say `desktop_only` (no website page by nature, `web` null): the website's Menu page lists it dimmed with \"In the desktop app\", opening /download, and never in a path. THE DESKTOP DRAWS THEM AS TWO ROWS (rung 2): the categories in the primary row, and under it the items of the category of the page on screen (or of another category while the pointer rests on its button: `timings`). Every entry has an `id` (unique in this file), `label` and `hint` (keys in data/i18n/en.json), `icon` (a name in web/shared/icons.js; `humanity` is the brand H; the desktop draws its own picture for each name, src/gui/widgets/icons.rs `named`), `page` (the desktop page: an id src/gui/dispatch.rs `page_id` gives, `none` for the world, or null when the desktop has no page for it yet), an optional `section` (the part of that page it opens: one of the Dev page's parts, such as `claude`; on the world, `picker` is the character picker), and `web` (the website address, or null when the website has no page for it). A category also has `colour`, a theme token (data/gui/theme.ron, `nav_cat_<its id>`). An item may say `desktop_only` (no website page by nature; the website will show it dimmed and open /download), `web_only`, and `new` (a page this design adds and has not built yet).",
     "A ROW SHOWS ONLY PAGES THAT EXIST (rung 2): an item with no desktop `page` is not drawn on the desktop, and a page that does not exist yet never borrows another page's name (\"The nav button label is the page's name\"). Waiting for rung 7, the pages the design adds (`new`): Mission on the desktop (until then the Humanity page IS the Mission Dashboard), People (the Directory stands in its place under its own name until People takes it in), Rules, Roadmap and Devlog on the desktop, Worlds, and Servers (the Relay Control page, the servers you run, is opened from the chat's sidebar until it becomes Servers' Yours part).",
     "THE OWN-LIFE CATEGORY'S NAME IS OPEN (section 16.1, question 1: \"Home\" clashes with the player homes). Its id is the neutral `own_life` and its words are the key `nav.own_life`, \"Life\" since rung 2 as a working name the operator may change: renaming it is one word in data/i18n/en.json.",
     "outside: what a person can reach that the design's two rows leave out, each with `why` (the world itself, the title screen, the website's own pages). A test holds every desktop page and every website page to exactly one place in this file (categories, items or outside): none lost, none twice.",
@@ -12,6 +12,36 @@
     "today_row: what the WEBSITE's single row shows until rung 5 draws its two rows (the desktop's two rows replaced its own single row in rung 2). `web` is web/shared/shell.js's groups (a CSS class each, a divider between); `web_active` maps an entry to the older key the website lights its tab by, where the two differ (the pages' data-active and shell.js's address list); `web_label` maps an entry to the words the website's tab still shows, where they differ from the entry's (the own-life category is \"Life\" on the desktop; the website's tab opens its Home page, so it says Home until rung 5); and Play is Download on the website, where it opens /download (the operator, 2026-11-04: \"on the web I think we should rename play to download, since it takes the user to the download page anyways\"). `web_icon` likewise gives the website tab its own icon where it differs. The website's breadcrumb and Menu page (2026-12-01, docs/design/navigation-redesign.md section 11) use the same words and icons, with the hint `<web_label>_hint` where en.json has one, EXCEPT where those words are the path's own Home (`nav.breadcrumb_home`): the own-life category keeps its own word there, Life, as on the phone app, so the path never says Home for two places."
   ],
   "categories": [
+    {
+      "id": "own_life", "label": "nav.own_life", "hint": "nav.home_hint", "icon": "home", "colour": "nav_cat_own_life",
+      "page": "homes", "web": "/home",
+      "_note": "Its name is open (see the comment at the top). Its page today is the Home page (your homestead).",
+      "items": [
+        { "id": "profile", "label": "nav.profile", "hint": "nav.profile_hint", "icon": "profile", "page": "profile", "web": "/profile" },
+        { "id": "tasks", "label": "nav.tasks", "hint": "nav.tasks_hint", "icon": "tasklist", "page": "tasks", "web": "/tasks" },
+        { "id": "maps", "label": "nav.maps", "hint": "nav.maps_hint", "icon": "map", "page": "maps", "web": "/maps" }
+      ]
+    },
+    {
+      "id": "stuff", "label": "nav.stuff", "hint": "nav.stuff_hint", "icon": "box", "colour": "nav_cat_stuff",
+      "page": "stuff", "web": "/stuff",
+      "_note": "Added 2026-12-10 (docs/design/stuff.md; the operator, asked whether Stuff should name the possessions page and a category holding Files, Wallet and Market: \"Yes, use Stuff\"). Its page is your real possessions, how many and where each is kept (docs/design/two-realities.md); its row is everything else you have: your files (from Chat's row), your money and the market (from Life's row).",
+      "items": [
+        { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
+        { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
+        { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
+          "_note": "One page since 2026-11-27: the Trade page joined it (the listings, your trades in progress at the top, a trade started from a listing or with a person, the finished ones in your history). The Trade page and its address are gone, with no redirect." }
+      ]
+    },
+    {
+      "id": "chat", "label": "nav.chat", "hint": "nav.chat_hint", "icon": "chat", "colour": "nav_cat_chat",
+      "page": "chat", "web": "/chat",
+      "items": [
+        { "id": "watch", "label": "nav.watch", "hint": "nav.watch_hint", "icon": "video", "page": "watch", "web": "/watch" },
+        { "id": "studio", "label": "nav.studio", "hint": "nav.studio_hint", "icon": "monitor", "page": "studio", "web": null, "desktop_only": true },
+        { "id": "orgs", "label": "nav.orgs", "hint": "nav.orgs_hint", "icon": "users", "page": "orgs", "web": "/orgs" }
+      ]
+    },
     {
       "id": "humanity", "label": "nav.humanity", "hint": "nav.humanity_hint", "icon": "humanity", "colour": "nav_cat_humanity",
       "page": "humanity", "web": "/humanity",
@@ -35,53 +65,6 @@
       ]
     },
     {
-      "id": "play", "label": "nav.play", "hint": "nav.play_hint", "icon": "games", "colour": "nav_cat_play",
-      "page": "play", "web": "/download",
-      "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opens Play's page, the game's hub: the world you will enter with its Enter the world button, and a card for each item of this row that opens something (pages/play.rs reads this row). No game runs in a browser, so the website's Play opens /download.",
-      "items": [
-        { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": null, "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet); the website mirrors it in rung 12." },
-        { "id": "characters", "label": "nav.characters", "hint": "nav.characters_hint", "icon": "user", "page": "none", "section": "picker", "web": null, "desktop_only": true },
-        { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
-          "_note": "New on the desktop (section 8, rung 7)." },
-        { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "network", "page": null, "web": null, "new": true,
-          "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." },
-        { "id": "quests", "label": "nav.quests", "hint": "nav.quests_hint", "icon": "compass", "page": "quests", "web": null, "desktop_only": true },
-        { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" },
-        { "id": "crafting", "label": "nav.crafting", "hint": "nav.crafting_hint", "icon": "crafting", "page": "crafting", "web": "/crafting" },
-        { "id": "ship_status", "label": "nav.ship_status", "hint": "nav.ship_status_hint", "icon": "rocket", "page": "ship_status", "web": null, "desktop_only": true }
-      ]
-    },
-    {
-      "id": "chat", "label": "nav.chat", "hint": "nav.chat_hint", "icon": "chat", "colour": "nav_cat_chat",
-      "page": "chat", "web": "/chat",
-      "items": [
-        { "id": "watch", "label": "nav.watch", "hint": "nav.watch_hint", "icon": "video", "page": "watch", "web": "/watch" },
-        { "id": "studio", "label": "nav.studio", "hint": "nav.studio_hint", "icon": "monitor", "page": "studio", "web": null, "desktop_only": true },
-        { "id": "orgs", "label": "nav.orgs", "hint": "nav.orgs_hint", "icon": "users", "page": "orgs", "web": "/orgs" }
-      ]
-    },
-    {
-      "id": "own_life", "label": "nav.own_life", "hint": "nav.home_hint", "icon": "home", "colour": "nav_cat_own_life",
-      "page": "homes", "web": "/home",
-      "_note": "Its name is open (see the comment at the top). Its page today is the Home page (your homestead).",
-      "items": [
-        { "id": "profile", "label": "nav.profile", "hint": "nav.profile_hint", "icon": "profile", "page": "profile", "web": "/profile" },
-        { "id": "tasks", "label": "nav.tasks", "hint": "nav.tasks_hint", "icon": "tasklist", "page": "tasks", "web": "/tasks" },
-        { "id": "maps", "label": "nav.maps", "hint": "nav.maps_hint", "icon": "map", "page": "maps", "web": "/maps" }
-      ]
-    },
-    {
-      "id": "stuff", "label": "nav.stuff", "hint": "nav.stuff_hint", "icon": "box", "colour": "nav_cat_stuff",
-      "page": "stuff", "web": "/stuff",
-      "_note": "Added 2026-12-10 (docs/design/stuff.md; the operator, asked whether Stuff should name the possessions page and a category holding Files, Wallet and Market: \"Yes, use Stuff\"). Its page is your real possessions, how many and where each is kept (docs/design/two-realities.md); its row is everything else you have: your files (from Chat's row), your money and the market (from Life's row).",
-      "items": [
-        { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
-        { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
-        { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
-          "_note": "One page since 2026-11-27: the Trade page joined it (the listings, your trades in progress at the top, a trade started from a listing or with a person, the finished ones in your history). The Trade page and its address are gone, with no redirect." }
-      ]
-    },
-    {
       "id": "apps", "label": "nav.apps", "hint": "nav.apps_hint", "icon": "apps", "colour": "nav_cat_apps",
       "page": "apps", "web": "/apps",
       "items": [
@@ -97,6 +80,23 @@
       "page": "library", "web": "/library",
       "items": [
         { "id": "how_to", "label": "nav.how_to", "hint": "nav.how_to_hint", "icon": "steps", "page": "how_to", "web": "/how-to" }
+      ]
+    },
+    {
+      "id": "play", "label": "nav.play", "hint": "nav.play_hint", "icon": "games", "colour": "nav_cat_play",
+      "page": "play", "web": "/download",
+      "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opens Play's page, the game's hub: the world you will enter with its Enter the world button, and a card for each item of this row that opens something (pages/play.rs reads this row). No game runs in a browser, so the website's Play opens /download.",
+      "items": [
+        { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": null, "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet); the website mirrors it in rung 12." },
+        { "id": "characters", "label": "nav.characters", "hint": "nav.characters_hint", "icon": "user", "page": "none", "section": "picker", "web": null, "desktop_only": true },
+        { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
+          "_note": "New on the desktop (section 8, rung 7)." },
+        { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "network", "page": null, "web": null, "new": true,
+          "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." },
+        { "id": "quests", "label": "nav.quests", "hint": "nav.quests_hint", "icon": "compass", "page": "quests", "web": null, "desktop_only": true },
+        { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" },
+        { "id": "crafting", "label": "nav.crafting", "hint": "nav.crafting_hint", "icon": "crafting", "page": "crafting", "web": "/crafting" },
+        { "id": "ship_status", "label": "nav.ship_status", "hint": "nav.ship_status_hint", "icon": "rocket", "page": "ship_status", "web": null, "desktop_only": true }
       ]
     },
     {
@@ -116,6 +116,12 @@
         { "id": "widgets", "label": "nav.widgets", "hint": "nav.widgets_hint", "icon": "cube", "page": null, "web": "/widgets", "web_only": true,
           "_note": "On the desktop the widget test bench is a part of Settings (Settings > Widgets)." }
       ]
+    },
+    {
+      "id": "cheats", "label": "nav.cheats", "hint": "nav.cheats_hint", "icon": "unlock", "colour": "nav_cat_cheats",
+      "page": "cheats", "web": null, "desktop_only": true,
+      "_note": "Added 2026-12-11 (the operator: \"Let's add a dedicated cheats button between dev and settings. That way we can trim some of the stuff from dev that's mostly just cheats. Like teleportation, immortality, no clipping, spawning items, whatever.\"). Its page gathers every cheat in one place (src/gui/pages/cheats.rs, docs/design/cheats.md), under the Dev play mode and the cheats switch on that page; it has no row of its own. Desktop only: the game runs there, so the website lists it dimmed, opening /download.",
+      "items": []
     },
     {
       "id": "settings", "label": "nav.settings", "hint": "nav.settings_hint", "icon": "settings", "colour": "nav_cat_settings",

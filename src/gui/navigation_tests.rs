@@ -29,19 +29,25 @@ fn the_shipped_navigation_file_parses() {
     let disk = shipped();
     let exe = parse(humanity_core::embedded_data::NAVIGATION_JSON).unwrap_or_else(|e| panic!("the exe's copy reads: {e}"));
     for (whose, m) in [("data/", &disk), ("the exe's", &exe)] {
-        // Nine since Stuff joined between Life and Apps (2026-12-10, docs/design/stuff.md).
-        assert_eq!(m.file.categories.len(), 9, "{whose}: the design's nine categories");
-        assert_eq!(m.desktop.len(), 9, "{whose}: the desktop draws all nine");
+        // Nine since Stuff joined (2026-12-10, docs/design/stuff.md), ten since Cheats (2026-12-11).
+        assert_eq!(m.file.categories.len(), 10, "{whose}: the design's ten categories");
+        assert_eq!(m.desktop.len(), 10, "{whose}: the desktop draws all ten");
     }
     let ids: Vec<&str> = disk.file.categories.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(ids, ["humanity", "play", "chat", "own_life", "stuff", "apps", "library", "dev", "settings"], "in the design's order (section 3)");
-    // The own-life category's name is open (16.1): its id stays neutral and its words are one key,
-    // "Life" since rung 2 as a working name.
-    let own = &disk.file.categories[3];
+    // The operator's order of 2026-12-11 (section 16.1): "I like your suggestion. Let's add a
+    // dedicated cheats button between dev and settings."
+    assert_eq!(ids, ["own_life", "stuff", "chat", "humanity", "apps", "library", "play", "dev", "cheats", "settings"], "in the operator's order (section 3)");
+    // The own-life category's id stays neutral and its words are one key, "Life" (16.1).
+    let own = &disk.file.categories[0];
     assert_eq!((own.id.as_str(), own.label.as_str()), ("own_life", "nav.own_life"));
     assert_eq!(humanity_core::i18n::t("nav.own_life"), "Life", "the working name (section 16.1)");
     // A tap on Play opens Play's own page (16.1, question 2).
-    assert_eq!(disk.desktop[1].button.page, GuiPage::Play, "Play's button opens Play's page");
+    assert_eq!(disk.desktop[6].button.page, GuiPage::Play, "Play's button opens Play's page");
+    // Cheats opens its own page, desktop only, with no row of its own (2026-12-11).
+    let cheats = &disk.desktop[8];
+    assert_eq!((cheats.id.as_str(), cheats.button.page, cheats.items.len()), ("cheats", GuiPage::Cheats, 0));
+    let file_cheats = &disk.file.categories[8];
+    assert!(file_cheats.desktop_only && file_cheats.web.is_none(), "Cheats is desktop only: the website lists it dimmed, opening /download");
     assert_eq!(disk.file.timings, Timings { preview_rest_ms: 200, preview_leave_ms: 300 });
 }
 
@@ -90,17 +96,21 @@ fn every_desktop_page_is_in_the_menu_file_once() {
 fn every_page_in_the_rows_exists() {
     let menu = shipped();
     let drawn: Vec<(&str, Vec<&str>)> = menu.desktop.iter().map(|c| (c.id.as_str(), c.items.iter().map(|b| b.id.as_str()).collect())).collect();
+    // The operator's order of 2026-12-11: Life, Stuff, Chat, Humanity, Apps, Library, Play, Dev,
+    // Cheats, Settings.
     let want: Vec<(&str, Vec<&str>)> = vec![
-        ("humanity", vec!["directory", "governance", "laws", "donate"]),
-        ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
-        ("chat", vec!["watch", "studio", "orgs"]),
         // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
         ("own_life", vec!["profile", "tasks", "maps"]),
         // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Wallet and Market from Life.
         ("stuff", vec!["files", "wallet", "market"]),
+        ("chat", vec!["watch", "studio", "orgs"]),
+        ("humanity", vec!["directory", "governance", "laws", "donate"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "browser"]),
         ("library", vec!["how_to"]),
+        ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
+        // Cheats (2026-12-11): its page holds every cheat, so it has no row.
+        ("cheats", vec![]),
         ("settings", vec!["server_settings"]),
     ];
     assert_eq!(drawn, want, "the two rows as drawn (docs/design/navigation.md, rung 2)");

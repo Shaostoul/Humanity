@@ -1,7 +1,8 @@
 //! The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the
 //! desktop's two rows, the same day).
 //!
-//! `data/gui/navigation.json` holds the design's categories (eight, and Stuff the ninth since 2026-12-10) and every page placed in them,
+//! `data/gui/navigation.json` holds the design's categories (eight, Stuff the ninth since 2026-12-10,
+//! Cheats the tenth since 2026-12-11, in the operator's order of that day) and every page placed in them,
 //! what a person can reach that the design's rows leave out (`outside`, each with its reason), the
 //! desktop's timings (the second row's preview), and what the website's
 //! single row shows until rung 5 draws its two rows (`today_row`). Both apps draw from it: the
@@ -66,6 +67,11 @@ pub struct Category {
     /// The website address, or none.
     #[serde(default)]
     pub web: Option<String>,
+    /// No website page, by nature (Cheats, 2026-12-11: the game runs on the desktop). The website's
+    /// Menu page lists it dimmed with "In the desktop app", opening /download.
+    #[serde(default)]
+    pub desktop_only: bool,
+    /// Its other pages; none is fine (Cheats has no row).
     #[serde(default)]
     pub items: Vec<Item>,
     #[serde(default, rename = "_note")]
@@ -283,7 +289,7 @@ impl File {
                 page: c.page.as_deref(),
                 section: c.section.as_deref(),
                 web: c.web.as_deref(),
-                desktop_only: false,
+                desktop_only: c.desktop_only,
                 web_only: false,
                 new: false,
             });
@@ -412,6 +418,7 @@ pub fn colour_of(name: &str) -> Option<fn(&Theme) -> Color32> {
         "nav_cat_apps" => Theme::nav_cat_apps,
         "nav_cat_library" => Theme::nav_cat_library,
         "nav_cat_dev" => Theme::nav_cat_dev,
+        "nav_cat_cheats" => Theme::nav_cat_cheats,
         "nav_cat_settings" => Theme::nav_cat_settings,
         _ => return None,
     })

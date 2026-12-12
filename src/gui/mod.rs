@@ -452,6 +452,9 @@ pub enum GuiPage {
     /// replaced the Platform tab (v0.360), whose Calculator, Notes, Calendar
     /// and Browser are on the Apps page and whose Recovery is in Settings.
     Dev,
+    /// Cheats (2026-12-11, the category between Dev and Settings; docs/design/cheats.md): every
+    /// cheat in one place, its switch and the play mode they need. pages/cheats.rs. Desktop only.
+    Cheats,
     /// Humanity — the collective / mission tab (v0.360): section_nav folds the
     /// Community/Mission Dashboard (Civilization) + Governance, Directory
     /// (Identity), Donate. What the H button opens, and the first-boot landing.
@@ -2126,6 +2129,9 @@ pub struct GuiState {
     pub character_name: String,
     /// reuse: a request: settings were changed this frame (signals lib.rs to apply them).
     pub settings_dirty: bool,
+    /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
+    /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
+    pub pending_theme_save: bool,
     /// Request to quit the application.
     pub quit_requested: bool,
     /// Set to true when identity has been restored from the recovery phrase and WS needs reconnect.
@@ -3906,6 +3912,7 @@ impl Default for GuiState {
             cosmetics_list: Vec::new(),
             character_name: "Wanderer".to_string(),
             settings_dirty: false,
+            pending_theme_save: false,
             quit_requested: false,
             identity_recovered: false,
             private_key_bytes: None,

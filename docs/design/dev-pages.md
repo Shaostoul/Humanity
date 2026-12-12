@@ -59,8 +59,8 @@ opts in").
 | AI | `dev_ai.rs` | The AI engine: which one (installed or the developer's fake), its state, process, job object, priority and memory; Start, Stop, Stop as a crash, Try again, a test question, status; the reuse switch's effect live; "pretend this PC has {n} GB free" so Settings > AI shows every memory notice |
 
 The developer's tools are gated twice: Play mode must allow dev tools ("Switch Play mode to Dev in
-Settings > Gameplay"), and the cheats switch must be on (`theme.cheats_enabled`, Settings >
-Animations). The page names whichever blocks it. The tools only set requests on `GuiState`
+Settings > Gameplay"), and the cheats switch must be on (`theme.cheats_enabled`, on the Cheats
+page since 2026-12-11, [cheats.md](cheats.md)). The page names whichever blocks it. The tools only set requests on `GuiState`
 (`pending_dev_spawn`, `pending_dev_teleport`); the engine applies them on the next frame, since the
 page has no handle on the world.
 

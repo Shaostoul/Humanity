@@ -249,8 +249,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                     ui.label(
                         RichText::new(
-                            "Enable cheats in Settings to use the tuner; it edits the \
-                             same data files mods use.",
+                            "Turn on the cheats switch on the Cheats page to use the tuner; \
+                             it edits the same data files mods use.",
                         )
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),

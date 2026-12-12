@@ -273,6 +273,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Media showcase (design, 2026-10-10), now the Files page](files-showcase.md)
 - [The Apps page: your games, HumanityOS's tools, other programs and help, in six coloured parts](apps-page.md)
 - [The developer pages: the tools for building, debugging and inspecting HumanityOS from inside it](dev-pages.md)
+- [Cheats: one page for every cheat, its switch, and what it grows into](cheats.md)
 - [Unlocking the key and handling the recovery phrase: the screens a person sees](unlock-and-recovery-phrase-ui.md)
 - [Chat layout: web view rebuilt to mirror native (sync backbone)](chat-layout.md)
 - [Notifications](notifications.md)

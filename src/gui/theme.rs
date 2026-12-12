@@ -416,7 +416,7 @@ pub struct Theme {
     // sections 3 and 13): the primary button's tint and edge, the bar that runs down from it, and
     // the secondary row's tint while it shows that category. Never alone: every button carries
     // its words. The defaults are the design's: Humanity red, Play purple, Chat cyan, the own-life
-    // category green, Apps blue, Library magenta, Dev amber, Settings grey.
+    // category green, Apps blue, Library magenta, Dev amber, Cheats lime (2026-12-11), Settings grey.
     #[serde(default = "default_nav_cat_humanity")]
     pub nav_cat_humanity: C,
     #[serde(default = "default_nav_cat_play")]
@@ -433,6 +433,8 @@ pub struct Theme {
     pub nav_cat_library: C,
     #[serde(default = "default_nav_cat_dev")]
     pub nav_cat_dev: C,
+    #[serde(default = "default_nav_cat_cheats")]
+    pub nav_cat_cheats: C,
     #[serde(default = "default_nav_cat_settings")]
     pub nav_cat_settings: C,
 
@@ -490,11 +492,10 @@ pub struct Theme {
     /// toggled in Settings → Account → Developer mode.
     #[serde(default = "default_nav_dev_visible")]
     pub nav_dev_visible: bool,
-    /// Master switch for the in-app dev/debug CHEATS — the "Dev:" provisioning
-    /// buttons across the app (stock all materials, stock seeds, grow all crops,
-    /// max skills). ON during development so every loop is testable in one click;
-    /// turn OFF for a clean demo or a public server where players shouldn't be
-    /// able to conjure resources. Toggle in Settings -> Animations -> Developer cheats.
+    /// The cheats switch: every cheat on the Cheats page (pages/cheats.rs, 2026-12-11) at once.
+    /// ON during development so every loop is testable in one click; turn OFF for a clean demo or
+    /// a public server where players shouldn't be able to conjure resources. Its one control is
+    /// on the Cheats page (until 2026-12-11 it was Settings > Animations > Developer cheats).
     /// Since the play-mode system (task #50) every dev tool ALSO requires
     /// PlayMode::Dev (Settings > Gameplay), see `GuiState::dev_cheats_active`;
     /// this flag remains the extra kill-switch on top of the mode.
@@ -665,6 +666,7 @@ impl Theme {
     pub fn nav_cat_apps(&self) -> Color32 { Self::c32(&self.nav_cat_apps) }
     pub fn nav_cat_library(&self) -> Color32 { Self::c32(&self.nav_cat_library) }
     pub fn nav_cat_dev(&self) -> Color32 { Self::c32(&self.nav_cat_dev) }
+    pub fn nav_cat_cheats(&self) -> Color32 { Self::c32(&self.nav_cat_cheats) }
     pub fn nav_cat_settings(&self) -> Color32 { Self::c32(&self.nav_cat_settings) }
     pub fn section_yellow_bg(&self) -> Color32 { Self::c32(&self.section_yellow_bg) }
     pub fn section_yellow(&self) -> Color32 { Self::c32(&self.section_yellow) }
@@ -1114,6 +1116,8 @@ fn default_nav_cat_stuff()    -> C { (0.784, 0.584, 0.369, 1.0) } // #C8955E
 fn default_nav_cat_apps()     -> C { default_nav_tools() }
 fn default_nav_cat_library()  -> C { default_section_magenta() }
 fn default_nav_cat_dev()      -> C { default_nav_dev() }
+// Cheats (2026-12-11, docs/design/cheats.md): lime, the rules bent, unlike Dev's amber beside it.
+fn default_nav_cat_cheats()   -> C { (0.639, 0.902, 0.208, 1.0) } // #A3E635
 fn default_nav_cat_settings() -> C { default_nav_settings() }
 fn default_nav_separator_height() -> f32 { 3.0 }
 fn default_nav_active_border_width() -> f32 { 2.0 }
@@ -1323,6 +1327,7 @@ fn default_theme() -> Theme {
         nav_cat_apps: default_nav_cat_apps(),
         nav_cat_library: default_nav_cat_library(),
         nav_cat_dev: default_nav_cat_dev(),
+        nav_cat_cheats: default_nav_cat_cheats(),
         nav_cat_settings: default_nav_cat_settings(),
         nav_separator_height: default_nav_separator_height(),
         nav_active_border_width: default_nav_active_border_width(),

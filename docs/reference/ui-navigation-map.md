@@ -24,8 +24,9 @@ How the frame draws it: [gui-architecture.md](../design/gui-architecture.md).
 
 ## The native tree (the product; the website mirrors it)
 
-Two rows since navigation rung 2 (2026-11-03). The PRIMARY row: Back and Forward, the nine
-categories in the file's order (each a page of its own), the Aa cycle, the notices bell and help.
+Two rows since navigation rung 2 (2026-11-03). The PRIMARY row: Back and Forward, the ten
+categories in the file's order (the operator's of 2026-12-11: Life, Stuff, Chat, Humanity, Apps,
+Library, Play, Dev, Cheats, Settings) (each a page of its own), the Aa cycle, the notices bell and help.
 The SECOND row: the items of the category of the page on screen, or of another category while the
 pointer rests on its button (the preview, 200 ms; it goes 300 ms after the pointer leaves); what
 does not fit goes under More. An item with no desktop page is not drawn. On a phone, and on a
@@ -35,12 +36,30 @@ button and the breadcrumb.
 ```
 HumanityOS (native top menu, from data/gui/navigation.json)
 |
+|- Life           -> Homes page ("Life" is a working name, the operator's to choose)
+|   |- Profile           -> Profile page
+|   |- Tasks             -> Tasks page
+|   |- Maps              -> Maps page (Planet | Solar System | Galaxy | Night Sky)
+|- Stuff          -> Stuff page (what you own and where it is kept, 2026-12-10)
+|   |- Files             -> Files page
+|   |- Wallet            -> Wallet page
+|   |- Market            -> Market page (listings, the directory, trades; Trade joined it 2026-11-27)
+|- Chat           -> Chat page
+|   |  (in the page: the server's cog -> Server settings; the servers you run -> the Relay
+|   |   Control page, "Servers you run", outside the rows until Servers is built)
+|   |- Watch             -> Watch page
+|   |- Studio            -> Studio page
+|   |- Organisations     -> Orgs page
 |- Humanity       -> Humanity page (the Mission Dashboard)
 |   |- Directory         -> Identity page
 |   |- Governance        -> Governance page
 |   |- Laws              -> Laws page
 |   |- Donate            -> Donate page
 |   |  (planned, `new`, not drawn: Mission, People, Rules, Roadmap, Devlog)
+|- Apps           -> Apps page
+|   |- Notes | Calendar | Calculator | Music | Browser
+|- Library        -> Library page
+|   |- How-to            -> How-to page
 |- Play           -> Play page, the game's hub (Enter the world is on it; a press on Play never
 |   |                 goes into the world, since 2026-11-11)
 |   |- Your home         -> Your home page (read only)
@@ -50,28 +69,12 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Crafting          -> Crafting page
 |   |- Ship status       -> Ship status page
 |   |  (planned, `new`, not drawn: Worlds, Servers)
-|- Chat           -> Chat page
-|   |  (in the page: the server's cog -> Server settings; the servers you run -> the Relay
-|   |   Control page, "Servers you run", outside the rows until Servers is built)
-|   |- Watch             -> Watch page
-|   |- Studio            -> Studio page
-|   |- Organisations     -> Orgs page
-|- Life           -> Homes page ("Life" is a working name, the operator's to choose)
-|   |- Profile           -> Profile page
-|   |- Tasks             -> Tasks page
-|   |- Maps              -> Maps page (Planet | Solar System | Galaxy | Night Sky)
-|- Stuff          -> Stuff page (what you own and where it is kept, 2026-12-10)
-|   |- Files             -> Files page
-|   |- Wallet            -> Wallet page
-|   |- Market            -> Market page (listings, the directory, trades; Trade joined it 2026-11-27)
-|- Apps           -> Apps page
-|   |- Notes | Calendar | Calculator | Music | Browser
-|- Library        -> Library page
-|   |- How-to            -> How-to page
 |- Dev            -> Dev page
 |   |- Bugs              -> Bug report page
 |   |- Testing           -> Testing page
 |   |- Performance | Planet Tuner | Claude | Journal | AI   (parts of the Dev page)
+|- Cheats         -> Cheats page (every cheat in one place, 2026-12-11; desktop only, no row:
+|                     the website's /menu lists it dimmed, opening /download)
 |- Settings       -> Settings page, 18 sections:
 |   |   Account | Appearance | Animations | Widgets | Notifications | Wallet | Audio | Music
 |   |   Graphics | Gameplay | Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
@@ -110,7 +113,8 @@ united-humanity.us (web, wider than 768 px)
 **768 px and narrower, or by choice: the phone bar and /menu** (built 2026-12-01): one row with
 Back, Forward (the browser's history), the Menu button and the breadcrumb (H, the parent, the
 page). The Menu button opens `/menu`, every category as a chapter with its pages that have a
-website address (`NAV_TREE`), then the Help chapter and How buttons show. The notices bell is not
+website address (`NAV_TREE`; Cheats, desktop only, as one dimmed row saying "In the desktop app"
+that opens `/download`), then the Help chapter and How buttons show. The notices bell is not
 in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
@@ -119,7 +123,8 @@ website pages already: `/mission`, `/rules`, `/roadmap`, `/devlog`); Play `/down
 (`/inventory`, `/crafting`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/web`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
-`/dev#claude`, and the website-only `/ops` and `/widgets`); Settings `/settings` (`/admin`, Server
+`/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
+it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/admin`, Server
 settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`, `/civilization`,
 `/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 

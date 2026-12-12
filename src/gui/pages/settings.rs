@@ -1877,7 +1877,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 }
             });
 
-            // The top menu's categories (navigation rung 2, 2026-11-03; Stuff the ninth, 2026-12-10), each row named with
+            // The top menu's categories (navigation rung 2, 2026-11-03; Stuff the ninth, 2026-12-10; Cheats the tenth, 2026-12-11), each row named with
             // its category's own words (data/gui/navigation.json names these tokens).
             ui.add_space(theme.spacing_md);
             ui.separator();
@@ -1895,9 +1895,10 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("nav.apps"),     &mut theme.nav_cat_apps as *mut _),
                     (t("nav.library"),  &mut theme.nav_cat_library as *mut _),
                     (t("nav.dev"),      &mut theme.nav_cat_dev as *mut _),
+                    (t("nav.cheats"),   &mut theme.nav_cat_cheats as *mut _),
                     (t("nav.settings"), &mut theme.nav_cat_settings as *mut _),
                 ];
-                // Half in each column, the first taking the odd one (nine since Stuff).
+                // Half in each column, the first taking the odd one (ten since Cheats, 2026-12-11).
                 let per_col = cats.len().div_ceil(2);
                 for (i, (label, ptr)) in cats.into_iter().enumerate() {
                     let color_tuple = unsafe { &mut *ptr };
@@ -2069,7 +2070,6 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     let mut atk_style = theme.attack_indicator_style;
     let mut atk_speed = theme.attack_indicator_speed;
     let mut dev_visible = theme.nav_dev_visible;
-    let mut cheats_on = theme.cheats_enabled;
 
     // ── Master switch ──
     frame().show(ui, |ui| {
@@ -2150,20 +2150,8 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         }
     });
 
-    // ── Developer cheats (the "Dev:" provisioning buttons across the app) ──
-    frame().show(ui, |ui| {
-        ui.label(RichText::new("Developer cheats").size(body_size).color(text_primary).strong());
-        ui.label(RichText::new(
-            "Show the in-app cheat buttons (stock all materials, stock seeds, \
-             grow all crops, max skills) that let you test every loop instantly. \
-             Since the play-mode system (task #50) these ALSO require the Dev \
-             play mode (Settings > Gameplay); this switch is the extra \
-             kill-switch for a clean demo on a Dev-mode install."
-        ).size(small_size).color(text_muted));
-        if widgets::toggle(ui, theme, "Enable dev cheats", &mut cheats_on) {
-            changed = true;
-        }
-    });
+    // (The cheats switch, `theme.cheats_enabled`, moved to the Cheats page on 2026-12-11:
+    // pages/cheats.rs, one switch beside the cheats it turns on.)
 
     // Write back any edits.
     theme.animations_enabled = anim_enabled;
@@ -2173,7 +2161,6 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     theme.attack_indicator_style = atk_style;
     theme.attack_indicator_speed = atk_speed;
     theme.nav_dev_visible = dev_visible;
-    theme.cheats_enabled = cheats_on;
 
     // Auto-clear the test attack pulse after 3 seconds.
     if state.attack_pulse_active {

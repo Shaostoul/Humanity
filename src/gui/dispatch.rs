@@ -20,7 +20,7 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, browser, bugs, calculator, calendar, chat, crafting, donate, governance,
+    apps, browser, bugs, calculator, calendar, chat, cheats, crafting, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
     files, relay_control, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, ship_status, your_home,
@@ -33,7 +33,8 @@ use super::{GuiPage, GuiState};
 /// whose drawing needs `EngineState` and stays inline in `lib.rs`.
 ///
 /// `theme` is `&mut` only because the Settings page edits the live theme in
-/// place (the appearance editor); every other page reads it.
+/// place (the appearance editor) and the Cheats page holds the cheats switch
+/// (`Theme::cheats_enabled`); every other page reads it.
 pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, state: &mut GuiState) -> bool {
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
@@ -55,6 +56,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Market => market::draw(ctx, theme, state),
         GuiPage::Profile => profile_page::draw(ctx, theme, state),
         GuiPage::Dev => dev_tab::draw(ctx, theme, state),
+        GuiPage::Cheats => cheats::draw(ctx, theme, state),
         GuiPage::Humanity => humanity::draw(ctx, theme, state),
         GuiPage::Library => library::draw(ctx, theme, state),
         GuiPage::Calculator => calculator::draw(ctx, theme, state),
@@ -113,6 +115,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Market => "market",
         GuiPage::Profile => "profile",
         GuiPage::Dev => "dev",
+        GuiPage::Cheats => "cheats",
         GuiPage::Humanity => "humanity",
         GuiPage::Library => "library",
         GuiPage::Calculator => "calculator",
@@ -170,6 +173,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Market,
     GuiPage::Profile,
     GuiPage::Dev,
+    GuiPage::Cheats,
     GuiPage::Humanity,
     GuiPage::Library,
     GuiPage::Calculator,

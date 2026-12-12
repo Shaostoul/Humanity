@@ -15,9 +15,10 @@ a file safely.
 
 ## What is the top menu?
 
-The app sorts its pages into nine sections, called categories in the file: Humanity, Play, Chat,
-Life, Stuff, Apps, Library, Dev and Settings. Each category is a page of its own, and holds other
-pages (its items): Apps holds Notes, Calendar, Calculator, Music and Browser, for example.
+The app sorts its pages into ten sections, called categories in the file: Life, Stuff, Chat,
+Humanity, Apps, Library, Play, Dev, Cheats and Settings. Each category is a page of its own, and
+most hold other pages (their items): Apps holds Notes, Calendar, Calculator, Music and Browser, for
+example. Cheats holds none: its page is the whole category.
 
 On a computer the top bar shows them as **two rows**: the categories along the top, and under them
 the pages of the category you are in. You can switch to the one-row bar a phone uses (Back,
@@ -34,7 +35,7 @@ The file starts with a `_comment` that explains every field. The parts:
 
 | Part | What it holds |
 |---|---|
-| `categories` | The nine categories, in the order they are drawn, each with its `items`. |
+| `categories` | The ten categories, in the order they are drawn, each with its `items` (none is fine). |
 | `outside` | Pages a person can reach that the rows leave out (the world itself, the title screen, the Menu page), each with `why`. |
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
@@ -97,7 +98,7 @@ The same way, while the app runs, you can:
   0 to 5000. (To turn the preview off altogether there is a switch in Settings, Appearance.)
 - **Change an icon, or which words an entry uses**, to an icon name or a word key the app
   already has.
-- **Change which of the nine colours a category uses.** The colours themselves are theme colours:
+- **Change which of the ten colours a category uses.** The colours themselves are theme colours:
   Settings, Appearance can change each one.
 
 ## What needs a restart, and what needs a developer
@@ -111,9 +112,9 @@ same reason: see [Translating HumanityOS](translations.md).)
 
 - A new page. `page` must name a page the app has; the file only places pages, it cannot make them.
 - A new part of a page (`section`).
-- A tenth colour. A category's `colour` must be one of the nine: `nav_cat_humanity`,
+- An eleventh colour. A category's `colour` must be one of the ten: `nav_cat_humanity`,
   `nav_cat_play`, `nav_cat_chat`, `nav_cat_own_life`, `nav_cat_stuff`, `nav_cat_apps`,
-  `nav_cat_library`, `nav_cat_dev`, `nav_cat_settings`.
+  `nav_cat_library`, `nav_cat_dev`, `nav_cat_cheats`, `nav_cat_settings`.
 - A new picture for a category. A category's `icon` must be one the desktop app can draw.
 
 **The website** does not read your data folder. Its menu is written into `web/shared/shell.js`
@@ -139,7 +140,7 @@ entry. The usual causes:
 - A field name the file does not know (a typing mistake in `label`, say).
 - A word key that is not in `en.json`.
 - A `page` the app does not have, or a page or website address in two entries.
-- A `colour` not among the nine, or a category `icon` the desktop cannot draw.
+- A `colour` not among the ten, or a category `icon` the desktop cannot draw.
 - A timing outside its range.
 
 When the file is read, the log says `data/gui/navigation.json was saved: the top menu was read again`.

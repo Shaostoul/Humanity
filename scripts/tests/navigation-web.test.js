@@ -248,3 +248,29 @@ test('the path never says Home for two places, and Play is Download on the websi
   assert.strictEqual(cat('play').hint, words('nav.download_hint'), 'with the Download page\'s own hint');
   assert.strictEqual(cat('play').icon, 'download');
 });
+
+// A DESKTOP-ONLY CATEGORY (Cheats, 2026-12-11; the operator: "Let's add a dedicated cheats button
+// between dev and settings"): the game runs on the desktop, so the website's Menu page lists it
+// dimmed with "In the desktop app", opening /download, and no breadcrumb path ever names it (its
+// /download is Play's page here).
+// Seen red 2026-12-11 with gen-navigation.js still dropping categories without a website address:
+// "Cheats is in the website's tree", undefined.
+test('a desktop-only category is listed dimmed, opens /download, and is never in a path', () => {
+  const web = GEN.webNav(NAV_TEXT, fs.readFileSync(GEN.EN_PATH, 'utf8'));
+  const cheats = web.tree.find((c) => c.id === 'cheats');
+  assert.ok(cheats, 'Cheats is in the website\'s tree');
+  assert.strictEqual(cheats.desktop, true, 'marked as the desktop app\'s');
+  assert.strictEqual(cheats.href, '/download', 'it opens the Download page');
+  assert.deepStrictEqual(cheats.items, [], 'no row of its own');
+  assert.strictEqual(cheats.label, words('nav.cheats'));
+  assert.ok(!web.tree.some((c) => c.id !== 'cheats' && c.desktop), 'only the desktop-only categories are marked');
+  const ids = web.tree.map((c) => c.id);
+  assert.deepStrictEqual(ids.slice(-3), ['dev', 'cheats', 'settings'], 'between Dev and Settings, as the operator asked');
+  const { ctx } = loadShell({ path: '/download', active: 'play', icons: true });
+  const roles = Array.from(ctx.hosNav.crumbs('/download', ''), (l) => l.role + ' ' + l.e.id);
+  assert.deepStrictEqual(roles, ['home humanity', 'current play'], '/download is Play\'s page in a path, never Cheats');
+  assert.strictEqual(words('nav.in_desktop_app'), 'In the desktop app');
+  const broken = JSON.parse(NAV_TEXT);
+  broken.categories.find((c) => c.id === 'cheats').web = '/cheats';
+  assert.throws(() => GEN.webNav(JSON.stringify(broken), fs.readFileSync(GEN.EN_PATH, 'utf8')), /on the desktop only/, 'a desktop-only category with an address is refused');
+});

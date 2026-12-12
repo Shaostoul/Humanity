@@ -185,8 +185,10 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             crate::gui::widgets::icons::paint_arrow_left(p, Rect::from_min_size(egui::pos2(r.left() + 6.0, r.center().y - icon / 2.0), Vec2::splat(icon)), theme.text_primary());
             p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
             if resp.hint("menu.back_hint").clicked() && !state.back() {
-                // Nothing under the Menu (it was the first step): Home.
-                let home = crate::gui::navigation::menu().desktop.first().map(|c| c.button.clone());
+                // Nothing under the Menu (it was the first step): Home, the breadcrumb's home
+                // category (the first category is Life since the order of 2026-12-11).
+                let menu = crate::gui::navigation::menu();
+                let home = menu.desktop.iter().find(|c| c.id == menu.file.breadcrumb.home).or(menu.desktop.first()).map(|c| c.button.clone());
                 if let Some(b) = home {
                     choose(state, &b);
                 }

@@ -1022,6 +1022,8 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // is retired (operator: "only have a single H/Humanity page").
         P::Humanity => paint_humanity,
         P::Dev      => paint_wrench,
+        // The Cheats page (2026-12-11): the open padlock its category's button draws ("unlock").
+        P::Cheats   => paint_unlock,
         P::Library  => paint_scroll,
         P::HowTo    => paint_stairs,
         P::Quests   => paint_compass,
@@ -1067,6 +1069,8 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "journal" => paint_scroll,
         "tool" => paint_wrench,
         "settings" => paint_cog,
+        // Cheats (2026-12-11): an open lock, the game's rules unlocked.
+        "unlock" => paint_unlock,
         // The pages' own icons that a picture here already means (the Menu page's rows and the
         // breadcrumb, 2026-11-30); a name with none is drawn as words alone, never a wrong picture.
         "key" => paint_key,
