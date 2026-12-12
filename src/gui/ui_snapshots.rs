@@ -4685,6 +4685,17 @@ fn snapshot_icons_named() {
     });
 }
 
+/// The splash (gui/splash.rs, shown by engine/splash.rs, BUG-029): what the window shows from the moment it opens until the
+/// first real frame, on the operator's 2560 x 1440 TV, where it used to be white for three seconds.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_splash() {
+    let icon = image::load_from_memory(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/icon.png"))).expect("the icon decodes");
+    render_page_png("splash", 2560, 1440, |ctx, theme, _state| {
+        let mark = crate::gui::splash::mark(ctx, &icon);
+        crate::gui::splash::paint(ctx, &ctx.layer_painter(egui::LayerId::background()), ctx.content_rect(), theme, &mark);
+    });
+}
 /// The title screen on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads
 /// from the sofa. The whole app grows with Settings > Appearance > Font Size, this screen with it.
 #[test]

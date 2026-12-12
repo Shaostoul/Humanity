@@ -229,11 +229,12 @@ All known bugs and their resolution status. Check here BEFORE fixing any bug to 
 - **Fix**: Always copy `target/release/HumanityOS.exe`. Added to SOP.md. Ran `cargo clean` to remove stale artifacts.
 
 ### BUG-029: White window flash on startup
-- **Status**: Partially Fixed
+- **Status**: Fixed (v0.1589.7, 2026-12-10; partly fixed in v0.89.0)
 - **Version Found**: v0.88.0
-- **Version Fixed**: v0.89.0
+- **Version Fixed**: v0.1589.7
 - **Description**: Windows OS paints new windows white before the first GPU frame renders. Briefly visible as a white flash before the chat UI appears.
 - **Fix**: Window starts hidden (`with_visible(false)`), renderer initializes, then `set_visible(true)`. Most heavy init is deferred (3D world loads lazily). A brief dark flash may still occur between window show and first egui frame on some systems.
+- **Came back (2026-12-10)**: the window was still shown right after the GPU was ready, and the start-up work after that grew to about 3.3 s, all before the first frame. The operator's run log: "first frame drawn 4070 ms after the window opened", a bright white window for three seconds ("it goes to a bright white screen then to the black background"). **Fix (v0.1589.7)**: `src/engine/splash.rs` (with `src/gui/splash.rs`, its look) draws a splash (the theme's background, the HumanityOS mark and "Starting HumanityOS") into the window before it is shown and once more right after, and the window keeps that picture until the first real frame. `snapshot_splash` renders it at 2560 x 1440.
 
 ### BUG-030: name_taken error on reconnect
 - **Status**: Fixed

@@ -220,11 +220,18 @@ reused). **But the build scripts' output is shared too (2026-12-10):** cargo has
 place in the workspace, not its folder, so the scratch tree and the checkout are the same packages
 to the shared target, and `HUMANITY_REPO_ROOT` (written by `build.rs` and `crates/repo_root.rs`)
 names whichever tree ran them last. Once that tree is deleted, every build anywhere fails with
-`couldn't read <deleted tree>/data/items.csv` (seen that day, another session's scratch tree). So
-`touch crates/repo_root.rs build.rs` in the scratch tree before its build, and the same in
-`C:\Humanity` after deleting the scratch tree (the mtime alone; nothing changes in git), so each
-build reruns them with its own folder. A `node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`,
-never `rm -rf` through it.
+`couldn't read <deleted tree>/data/items.csv` (seen that day, another session's scratch tree).
+While the scratch tree lives, the other sessions' builds in the shared target meet its outputs too
+(the Menu session's report, 2026-12-11). So **give a scratch tree its own `CARGO_TARGET_DIR` inside
+the scratch folder** (a full first build and 8 to 10 GB, deleted with the tree), never
+`C:\Humanity\target`. A tree that did build into the shared target: `touch crates/repo_root.rs
+build.rs` in `C:\Humanity` right after deleting it (the mtime alone; nothing changes in git), so the
+next build reruns them with the checkout's folder. Two more traps of such a tree: `checkout-index`
+writes CRLF under this machine's `core.autocrlf`, so a script matching LF text there finds nothing
+(keep each file's own endings); and copying its bundled `app/web` back changes files whose bytes
+differ only in line endings, so put those back to HEAD's bytes before rewriting the manifest. A
+`node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`, never `rm -rf`
+through it.
 
 **A merge conflict in a GENERATED file is resolved by regenerating it, never by
 hand (2026-11-14).** Resolve its SOURCE first, then run the generator and stage

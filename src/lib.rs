@@ -974,7 +974,8 @@ mod native_app {
             let window_attrs = window_attrs
                 .with_active(!background)
                 // EVERY launch creates the window HIDDEN and shows it once the
-                // renderer is ready (no white flash). Background launches used
+                // splash is drawn in it (engine/splash.rs, BUG-029: Windows
+                // fills an undrawn window with white). Background launches used
                 // to be created visible-but-inactive (v0.1069), but a VISIBLE
                 // creation is activated by the system whenever no foreground
                 // input lock is held -- measured stealing focus from sample 0
@@ -992,17 +993,8 @@ mod native_app {
             );
             boot_timer.since("window_create", t_boot);
 
-            // Set window icon from embedded PNG
-            {
-                let icon_bytes = include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/icon.png"));
-                if let Ok(img) = image::load_from_memory(icon_bytes) {
-                    let rgba = img.to_rgba8();
-                    let (w, h) = (rgba.width(), rgba.height());
-                    if let Ok(icon) = winit::window::Icon::from_rgba(rgba.into_raw(), w, h) {
-                        window.set_window_icon(Some(icon));
-                    }
-                }
-            }
+            // The window icon, its image kept for the splash (engine/splash.rs).
+            let icon_image = crate::engine::splash::window_icon(&window);
 
             // Initialize renderer (block on async): the device and the surface, which is all the
             // pages need; the 3D world's renderer is built beside the pages after the first frame, on
@@ -1011,28 +1003,18 @@ mod native_app {
             let t_boot = std::time::Instant::now();
             let config = crate::config::AppConfig::load_if_exists();
             let prep = crate::engine::world_prep::init(config.as_ref().map_or("", |c| c.world_prep.as_str()));
-            let renderer = match pollster::block_on(crate::engine::renderer_slot::RendererSlot::new_native(window.clone(), prep)) {
+            let mut renderer = match pollster::block_on(crate::engine::renderer_slot::RendererSlot::new_native(window.clone(), prep)) {
                 Ok(r) => r,
                 // No adapter could draw even the pages: say so without a GPU (engine/no_gpu.rs).
                 Err(none) => return crate::engine::no_gpu::stop(event_loop, &none, config.as_ref().map_or("", |c| c.server_url.as_str())),
             };
             boot_timer.since("renderer_init", t_boot);
 
-            // Both modes were created hidden. A human launch shows normally
-            // (activating); a background launch shows WITHOUT activation, at
-            // the bottom of the Z order (raw SW_SHOWNOACTIVATE -- winit's
-            // set_visible always activates on Windows).
-            if !background {
-                window.set_visible(true);
-            } else {
-                crate::engine::launch_focus::show_window_behind(&window);
-            }
-
             // ── DEFERRED: 3D world init is skipped here, done lazily on first Enter World ──
             // Only set up the data directory path for later use.
             // Initialize egui
             let egui_ctx = egui::Context::default();
-            let egui_state = egui_winit::State::new(
+            let mut egui_state = egui_winit::State::new(
                 egui_ctx.clone(),
                 egui_ctx.viewport_id(),
                 &window,
@@ -1045,6 +1027,16 @@ mod native_app {
                 renderer.surface_format(), // display-format: egui draws on the swapchain, after the present pass
                 egui_wgpu::RendererOptions { msaa_samples: 1, dithering: false, ..Default::default() },
             );
+            // The window shown with the splash in it (engine/splash.rs, BUG-029). Both modes were
+            // created hidden. A human launch shows normally (activating); a background launch shows
+            // WITHOUT activation, at the bottom of the Z order (raw SW_SHOWNOACTIVATE -- winit's
+            // set_visible always activates on Windows).
+            let t_boot = std::time::Instant::now();
+            crate::engine::splash::show_window(&window, &mut renderer, &egui_ctx, &mut egui_state, &mut egui_renderer, icon_image.as_ref(), || {
+                if !background { window.set_visible(true) } else { crate::engine::launch_focus::show_window_behind(&window) }
+            });
+            boot_timer.since("splash", t_boot);
+
             // The 3D model viewer's pipelines (gui/model_view/gpu.rs): its paint callback finds them here.
             egui_renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(
                 &renderer.device,

@@ -3927,7 +3927,8 @@ window.HOS_I18N_EN = {
     "offline": "Offline",
     "online": "Online",
     "quit": "Quit",
-    "quit_hint": "Closes HumanityOS. What you changed in the world is saved first."
+    "quit_hint": "Closes HumanityOS. What you changed in the world is saved first.",
+    "starting": "Starting HumanityOS"
   },
   "tour": {
     "card_name": "The first five minutes",

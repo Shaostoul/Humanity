@@ -27,11 +27,11 @@ export const CTL_ORG = '[[hum:org:v1]]';
 // desktop's src/gui/org_mail.rs constants (scripts/tests/org-mail-web.test.js pins them):
 // NOTE_BYTES_MAX, the most bytes of text one note carries as the sealed inner payload carries it
 // (JSON-escaped, passes included), so the inner fits the 65,536 padding bucket; FRAME_MAX, the largest
-// dm_put frame sent (the relay ends a socket whose message passes 131,072); CHUNK_IDS, the objects one
-// delivery waits with (D6's 7 entries a note).
+// dm_put frame sent (the relay ends a socket whose message passes 131,072). Deliveries are chunked by
+// bytes, not by a count of ids (about 6 typical entries a note, org-log-v1's mean 8,533 carried bytes;
+// BUG-511: CHUNK_IDS 7 split every window of 7 real entries into a full note and a note of one).
 export const NOTE_BYTES_MAX = 53000;
 export const FRAME_MAX = 131072 - 8192;
-export const CHUNK_IDS = 7;
 export const PARKED_MAX = 64;
 
 const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -46,43 +46,74 @@ export function carriedBytes(text) { return new TextEncoder().encode(JSON.string
 /** A note carrying no objects, only passes (the organisation door, /shared/org-door.js withPasses). */
 export function bareNote(orgId) { return noteOf(orgId, []); }
 
+/** The bytes `s` adds inside a JSON string (carriedBytes without the two quotes). */
+const escapedBytes = (s) => carriedBytes(s) - 2;
+/** A pass as a note's `passes` list writes it (/shared/org-door.js withPasses). */
+function passJson(p) { const o = { pass: p.pass }; if (p.from) o.from = p.from; if (p.to) o.to = p.to; return o; }
+const PASSES_OPEN = escapedBytes(',"passes":[]');
+
 /**
- * The notes carrying `subs` of `orgId` and the organisation `passes` (D6, packing by bytes; the
- * desktop's pack_notes): as many whole objects per note as fit NOTE_BYTES_MAX (one always goes), then
- * each pass into the first note with room for it, counted in that note's bytes; passes that fit no
- * note go in notes of their own. [{text, carries}]. So a note never grows past the limit however
- * many passes wait (BUG-491: ten passes in one note made a 139,930-byte frame and the relay ended
- * the connection).
+ * One packing step (D6, packing by bytes; the desktop's pack_step): at most `maxNotes` notes carrying
+ * the first of `subs` of `orgId` and the first of the organisation `passes`, each note within
+ * NOTE_BYTES_MAX carried bytes. A note takes the waiting passes first, then as many whole objects as
+ * fit (one object always goes, alone if it must). Each object's and each pass's carried size is
+ * reckoned once and the notes are packed with a running total, so a step is linear in what waits and
+ * packs only the notes it can send (BUG-513: re-serialising a whole note for every pass tried froze a
+ * page 14 s with 1,000 passes waiting). The carried size of a note is the empty note's plus each
+ * piece's escaped bytes plus a comma between two (JSON escapes character by character).
+ * {notes: [{text, carries, objects: [start, end], passes}], objects, passes}: how many of the objects
+ * and of the passes the notes carry; the rest wait for the next step.
+ */
+export function packStep(orgId, subs, passes = [], maxNotes = Infinity) {
+  const empty = carriedBytes(bareNote(orgId));
+  const objSize = subs.map((s) => escapedBytes(JSON.stringify(s)));
+  const passSize = passes.map((p) => escapedBytes(JSON.stringify(passJson(p))));
+  const notes = [];
+  let o = 0; let p = 0;
+  while ((o < subs.length || p < passes.length) && notes.length < maxNotes) {
+    let size = empty;
+    const start = o; const ps = [];
+    while (p < passes.length) {
+      const add = passSize[p] + (ps.length ? 1 : PASSES_OPEN);
+      if (ps.length && size + add > NOTE_BYTES_MAX) break;
+      size += add; ps.push(passes[p]); p++;
+    }
+    while (o < subs.length) {
+      const add = objSize[o] + (o > start ? 1 : 0);
+      if ((o > start || ps.length) && size + add > NOTE_BYTES_MAX) break;
+      size += add; o++;
+    }
+    notes.push({ text: withPasses(noteOf(orgId, subs.slice(start, o)), ps), carries: ps.length > 0, objects: [start, o], passes: ps });
+  }
+  return { notes, objects: o, passes: p };
+}
+
+/**
+ * The notes carrying `subs` of `orgId` and the organisation `passes` (packStep, every note): [{text,
+ * carries}]. So a note never grows past the limit however many passes wait (BUG-491: ten passes in
+ * one note made a 139,930-byte frame and the relay ended the connection).
  */
 export function packNotes(orgId, subs, passes = []) {
-  const notes = [];
-  let batch = [];
-  for (const s of subs) {
-    batch.push(s);
-    if (batch.length > 1 && carriedBytes(noteOf(orgId, batch)) > NOTE_BYTES_MAX) {
-      const last = batch.pop();
-      notes.push({ text: noteOf(orgId, batch), ps: [] });
-      batch = [last];
-    }
-  }
-  if (batch.length) notes.push({ text: noteOf(orgId, batch), ps: [] });
-  for (const p of passes) {
-    const at = notes.find((n) => carriedBytes(withPasses(n.text, [...n.ps, p])) <= NOTE_BYTES_MAX);
-    if (at) at.ps.push(p); else notes.push({ text: bareNote(orgId), ps: [p] });
-  }
-  return notes.map((n) => ({ text: withPasses(n.text, n.ps), carries: n.ps.length > 0 }));
+  return packStep(orgId, subs, passes).notes.map((n) => ({ text: n.text, carries: n.carries }));
 }
 
 /** The notes carrying `subs` of `orgId`, no passes (packNotes). */
 export function noteTexts(orgId, subs) { return packNotes(orgId, subs).map((n) => n.text); }
 
-/** The `passes` that go with `subs` in at most `maxNotes` notes, and those that would need more. */
-export function passesWithin(orgId, subs, passes, maxNotes) {
-  const notes = packNotes(orgId, subs, passes);
-  if (notes.length <= maxNotes) return { go: passes.slice(), later: [] };
-  const later = notes.slice(maxNotes).flatMap((n) => passesOf(n.text));
-  const same = (a, b) => a.pass === b.pass && (a.from || null) === (b.from || null) && (a.to || null) === (b.to || null);
-  return { go: passes.filter((p) => !later.some((l) => same(l, p))), later };
+/**
+ * What a refusal of a note means (D4; the desktop's on_refused): 'budget_out' (the day's door budget:
+ * none go until the relay's next day; it waits), 'again' (the server's burst, or a pass of theirs
+ * that ran out: it goes again, the ordinary way for the latter), 'drop' (its size: the packer keeps
+ * every note far below the limit) and, for every other refusal (a withdrawn pass, a mute, an
+ * unwritable mailbox: the relay's `other`), 'passes_back': the passes it carried for others wait
+ * again. "A note refused for any reason but its size puts its passes back" (BUG-512: only reach,
+ * rate and door_budget did, and a forwarder muted by one member lost every pass for them).
+ */
+export function onRefused(reason, ranOut) {
+  if (reason === 'door_budget') return 'budget_out';
+  if (reason === 'rate' || (reason === 'reach' && ranOut)) return 'again';
+  if (reason === 'size') return 'drop';
+  return 'passes_back';
 }
 
 /** `{org, objects}` of a note, or null. */
@@ -100,12 +131,12 @@ export function recipients(after, me, act) {
   return [...out.keys()].sort().map((k) => out.get(k));
 }
 
-/** Deliveries of `ids` of `orgId` to `to` (hex), two objects to a delivery. */
-export function chunked(orgId, to, ids) {
-  const out = [];
-  for (let i = 0; i < ids.length; i += CHUNK_IDS) out.push({ org: orgId, to, ids: ids.slice(i, i + CHUNK_IDS) });
-  return out;
-}
+/**
+ * A join's whole log for the newcomer `to`, as one outbox item (section 6, B4): the log of `orgId`
+ * from position `from` on, as this browser stores it; the pump moves the position on as notes go, so
+ * the outbox holds one small item per newcomer however long the log (BUG-510).
+ */
+export function joinStream(orgId, to, from = 0) { return { org: orgId, to, ids: [], from }; }
 
 /**
  * The `dm_put` frame of one note (the half of orgs-app.js `sealedPut` with no socket, so a test can
@@ -121,9 +152,9 @@ export function noteFrame(to, content, ref, door) {
 
 /** What to queue when this browser signed `entryId`, applied in `after` (see the file's WHO GETS WHAT). */
 export function deliveries(after, me, entryId, act, invitation) {
-  const out = chunked(after.orgId, hex(me), [entryId]);
-  for (const k of recipients(after, me, act)) out.push(...chunked(after.orgId, hex(k), [entryId]));
-  if (act.act === 'invite' && invitation) out.push(...chunked(after.orgId, hex(act.who), invitation));
+  const out = [{ org: after.orgId, to: hex(me), ids: [entryId] }];
+  for (const k of recipients(after, me, act)) out.push({ org: after.orgId, to: hex(k), ids: [entryId] });
+  if (act.act === 'invite' && invitation) out.push({ org: after.orgId, to: hex(act.who), ids: invitation.slice() });
   return out;
 }
 
@@ -147,14 +178,14 @@ export async function judge(orgId, mine, incoming, me, from, nowMs, deps) {
   return wider && known(wider) ? 'merge' : 'park';
 }
 
-/** Members whose joining applied in `after` but not `before`, through an invitation `me` made: [{key, accept}]. */
+/** Members whose joining applied in `after` but not `before`, through an invitation `me` made: [{key, accept, invite}]. */
 export function joinedByMyInvitation(before, after, me) {
   const out = [];
   for (const m of after.members.values()) {
     if (before.members.has(m.did)) continue;
     const line = after.log.find((l) => !l.refused && sameBytes(l.actor, m.key) && l.act && l.act.act === 'accept'
       && after.invites.has(l.act.invite) && sameBytes(after.invites.get(l.act.invite).by, me));
-    if (line) out.push({ key: m.key, accept: line.entryId });
+    if (line) out.push({ key: m.key, accept: line.entryId, invite: line.act.invite });
   }
   return out;
 }

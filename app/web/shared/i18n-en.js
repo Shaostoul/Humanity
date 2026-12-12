@@ -3927,7 +3927,8 @@ window.HOS_I18N_EN = {
     "offline": "Offline",
     "online": "Online",
     "quit": "Quit",
-    "quit_hint": "Closes HumanityOS. What you changed in the world is saved first."
+    "quit_hint": "Closes HumanityOS. What you changed in the world is saved first.",
+    "starting": "Starting HumanityOS"
   },
   "tour": {
     "card_name": "The first five minutes",
@@ -9586,6 +9587,8 @@ window.HOS_I18N_EN = {
       "full": "Every place your server keeps for these choices is in use. Turn one back on to make room for another.",
       "intro": "Members' apps send this organisation's changes straight to yours with a pass your app gave them. Turning someone off drops their updates at once, and your server is told to refuse them too.",
       "member_hint": "Off: this member's updates of this organisation no longer come into your app through their pass.",
+      "send_again": "Send my pass again",
+      "send_again_hint": "Sends this member your pass for this organisation now, in a note of its own, so their app can send you its updates. Use it when they set their app up again, or lost theirs.",
       "server_budget": "Each person's daily allowance (MiB)",
       "server_budget_hint": "How much of organisation updates one person may send through passes in a day. Past it, their updates wait for the next day.",
       "server_intro": "Members of an organisation send each other its changes through passes. These notes wait here only until devices fetch them, and each person may send only so much a day.",
@@ -9593,6 +9596,9 @@ window.HOS_I18N_EN = {
       "server_ttl": "Days before organisation updates expire",
       "server_ttl_hint": "Organisation notes that came in through a pass are deleted after this many days, fetched or not. The organisation's history lives on its members' devices.",
       "title": "Updates from members",
+      "unreached_intro": "Your app holds no pass from these members yet, so their updates cannot come in through the door. Each member's app sends a new pass at the latest by the day shown; any of them can press Send my pass again to send it sooner.",
+      "unreached_line": "{{who}}: by {{when}} at the latest",
+      "unreached_title": "Members your app cannot reach yet",
       "whole": "Take this organisation's updates from its members",
       "whole_hint": "Off: no member's updates of this organisation come into your app through their pass. Their ordinary messages follow your message settings as before."
     },
@@ -9774,8 +9780,12 @@ window.HOS_I18N_EN = {
     "signed": "Signed and saved.",
     "store": {
       "kept_aside": "The organisations file on this device did not open and was set aside as {{path}}. Starting empty.",
+      "move_here": "Use this tab",
+      "move_here_hint": "Moves your organisations to this tab as soon as the other tab is closed. Close the other tab, or leave this one waiting.",
+      "other_tab": "Your organisations are open in another tab of this browser. One tab at a time keeps them, so nothing one tab saves is lost by another.",
       "persist_denied": "This browser may clear your organisations here when it runs short of space. Your other devices keep their own copies.",
       "unreadable": "The organisations file could not be read, so nothing will be saved this session: {{why}}",
+      "waiting": "Waiting for the other tab to close.",
       "web": "On the website your organisations are kept in this browser only."
     },
     "tab": {

@@ -74,6 +74,9 @@ pub mod navigation;
 /// Back and Forward (navigation rung 4): the one way between places, `GuiState::go`.
 #[cfg(feature = "native")]
 pub mod history;
+/// What the splash looks like, the first picture in the window (engine/splash.rs shows it, BUG-029).
+#[cfg(feature = "native")]
+pub mod splash;
 /// The gameplay settings' levels (2026-11-11): data/gameplay/levels.json, which Settings >
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]

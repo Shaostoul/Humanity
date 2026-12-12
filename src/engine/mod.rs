@@ -255,6 +255,9 @@ pub mod no_gpu;
 /// When the 3D world is prepared: the desktop starts pages-first and builds the world beside the
 /// pages, gradually (2026-11-20; Settings > Graphics > Prepare the 3D world).
 pub mod world_prep;
+/// The splash: the theme's background and the HumanityOS mark, drawn into the window before it is
+/// shown, so it never opens white while the start-up work runs (BUG-029, 2026-12-10).
+pub mod splash;
 /// Drawing a frame only when something changed, for the pages on a phone: input, egui's own
 /// requests, the network, a dev request (Android rung A1, 2026-11-20).
 pub mod redraw;
