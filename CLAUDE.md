@@ -308,10 +308,12 @@ controls without a hint, than its budget (`tests/i18n_lint.rs`, `scripts/tests/i
 `hints-web.test.js`, `glossary-terms.test.js`, `a11y-web.test.js`). How: `docs/design/ui-system.md`
 (Words, The glossary on every page, Hints).
 
-**Same rule for the in-app Library.** `data/library/*.md` is a curated copy of `docs/accord/*.md`
-(only `data/` ships with the exe). After editing `docs/accord/`, run `node scripts/build-library.js`
-to resync it and its `index.json`. It drifted silently for months; `node
-scripts/check-library-fresh.js` (in `just preflight`) now refuses a stale copy.
+**Same rule for the in-app Library.** `data/library/*.md` is a curated copy of every document
+`data/library/catalog.json` lists (about 300: `docs/accord/`, the user and contributor guides,
+`CREDITS.md` and more; only `data/` ships with the exe). After editing ANY of them, run `node
+scripts/build-library.js` and commit the regenerated copies with the source. It drifted silently
+for months; `node scripts/check-library-fresh.js` (in `just preflight` and CI's Verify) now
+refuses a stale copy (two commits went red on it on 2026-12-12, this line having named only the Accord).
 
 **Infinite-of-X.** Anything that can exist more than once is a data file, not code: no hardcoded
 arrays of domain objects, no `vec![Thing::a(), Thing::b(), Thing::c()]`. The checklist every new
