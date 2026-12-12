@@ -369,6 +369,20 @@ fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[Stri
     gone
 }
 
+/// Whether the page holds words kept nowhere yet (src/gui/drafts.rs, so the phone's install by
+/// itself waits): a name typed in the add box and not yet added, or a list whose last write failed.
+/// A thing's own fields, its notes included, are written as typed (`stuff_store::save_if_changed`,
+/// each frame the page draws), so an open thing is not one by itself.
+pub(crate) fn unsent(state: &GuiState) -> bool {
+    with_local(|l| !l.new_name.trim().is_empty()) || state.stuff.failed.is_some()
+}
+
+/// Type `name` into the add box (the drafts test).
+#[cfg(test)]
+pub(crate) fn set_new_name_for_test(name: &str) {
+    with_local(|l| l.new_name = name.to_string());
+}
+
 /// Open the thing named `id` (the page snapshots draw an open one).
 #[cfg(test)]
 pub(crate) fn open_for_test(id: Option<&str>) {

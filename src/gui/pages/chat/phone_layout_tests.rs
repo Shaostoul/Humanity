@@ -205,7 +205,9 @@ fn the_header_is_one_row_on_a_phone() {
 ///
 /// Seen red 2026-11-27: "portrait: 2 More buttons are drawn" (one in each row, as the operator's
 /// screenshots showed). Since 2026-11-30 a phone shows the one-row bar by default (pages/menu/bar.rs);
-/// the two rows are a choice there, and this holds them when chosen.
+/// the two rows are a choice there, and this holds them when chosen. The Chat row's tabs are read
+/// from data/gui/navigation.json: seen red 2026-12-11 with them written here, "portrait: the
+/// secondary row lost Files", after Files moved to the Stuff row (0014f113d).
 #[test]
 fn one_more_on_a_phone() {
     for stance in ALL.into_iter().filter(|s| !s.keyboard) {
@@ -215,8 +217,12 @@ fn one_more_on_a_phone() {
         let out = settled(&ctx, &theme, &mut state, &stance);
         let mores = texts_exactly(&out, humanity_core::i18n::t("nav.more")).len();
         assert!(mores <= 1, "{}: {mores} More buttons are drawn", stance.name);
-        // The Chat category's own tabs are all reachable in its row (Watch, Studio, Files, Orgs).
-        for page in ["Watch", "Studio", "Files"] {
+        // The Chat category's own tabs are all reachable in its row, whichever the menu file lists.
+        let menu = crate::gui::navigation::menu();
+        let chat = menu.desktop.iter().find(|c| c.button.page == crate::gui::GuiPage::Chat).expect("the menu has a Chat category");
+        assert!(!chat.items.is_empty(), "the menu's Chat category has no tabs to check");
+        for item in &chat.items {
+            let page = humanity_core::i18n::t_dyn(&item.label);
             assert!(!texts_exactly(&out, page).is_empty() || text_containing(&out, page).is_some(), "{}: the secondary row lost {page}", stance.name);
         }
     }

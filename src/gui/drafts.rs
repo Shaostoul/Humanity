@@ -106,6 +106,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
         },
     },
     Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.qa_test_note.values().any(|n| words(n)) },
+    Draft { name: "Stuff page's add box, or a list not yet written", files: &["src/gui/pages/stuff.rs"], unsent: |gs| crate::gui::pages::stuff::unsent(gs) },
 ];
 
 /// Whether the person holds words not yet sent or saved anywhere in the app ([`DRAFTS`]).
@@ -212,6 +213,14 @@ mod tests {
         state.profile_links.add_text = "https://example.org/me".into();
         assert!(unsent_words(&state), "a link typed on the profile and not added is not words left behind");
         state.profile_links.add_text.clear();
+        // The Stuff page writes a thing's fields as typed; a name in its add box is kept nowhere yet,
+        // and nor is a list whose write failed.
+        crate::gui::pages::stuff::set_new_name_for_test("Torque wrench");
+        assert!(unsent_words(&state), "a thing's name typed on the Stuff page and not added is not words left behind");
+        crate::gui::pages::stuff::set_new_name_for_test("");
+        state.stuff.failed = Some(("{}".into(), "the disk is full".into()));
+        assert!(unsent_words(&state), "a Stuff list whose write failed is not words left behind");
+        state.stuff.failed = None;
         crate::gui::pages::bugs::set_draft_for_test("It crashed when", "");
         assert!(unsent_words(&state), "a bug report being written is not words left behind");
         crate::gui::pages::bugs::set_draft_for_test("", "");

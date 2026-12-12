@@ -75,7 +75,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | `identity.json` and its kept copies | beside `config.json` | `src/config/identity_file.rs` |
 | `keybinds.toml` and `keybinds.kept-<n>.toml` | beside `config.json` | `src/config/keybinds_file.rs:45` |
 | the other files beside `config.json` | `personal.json`, `protected_setup.json`, `media_from_here.json`, `file_picker.json`, `config.identity-kept.json` | `storage::PERSON_FILES` (`storage.rs:550`) |
-| folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/` | `storage::PERSON_DIRS` (`storage.rs:568`) |
+| folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/`, `stuff/` (what you own, sealed), `synced/` (synced folders' state and kept copies) | `storage::PERSON_DIRS` (`storage.rs:568`) |
 | `saves/` | beside the exe when Portable, else the OS folder | `persistence::saves_dir` (`crates/humanity-systems/src/persistence.rs:553`) |
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |
 | `logs/` (`run.log`, `run.prev.log`, `crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |

@@ -563,9 +563,9 @@ pub const PERSON_FILES: &[&str] = &[
 /// read (`keybinds.kept-<n>.toml`, BUG-479).
 pub const PERSON_FILE_PREFIXES: &[&str] = &["identity.kept-", "keybinds.kept-"];
 
-/// Folders beside config.json that are the person's own: the private profile, organisations,
-/// tasks, the desktop's own relay (its database and keys) and music (favourites, own scores).
-pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music"];
+/// Folders beside config.json that are the person's own: the private profile, organisations, tasks,
+/// the desktop's own relay, music, the sealed list of what they own (stuff) and synced folders' state.
+pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "synced"];
 
 /// Is `name` beside config.json one of the person's own files or folders?
 fn is_person_entry(name: &str, is_dir: bool) -> bool {
@@ -889,6 +889,8 @@ pub(crate) mod tests {
             ("tasks/today.json", "t"),
             ("relay/relay.db", "db"),
             ("music/favourites.json", "m"),
+            ("stuff/0a1b2c.stuff", "sealed"),
+            ("synced/0a1b2c.state", "y"),
         ];
         for (name, text) in files {
             let p = from.join(name);
