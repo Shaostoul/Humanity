@@ -42,6 +42,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ciborium::Value;
 
+use crate::calendar;
 use crate::did::did_for_pubkey;
 use crate::encoding::{cbor_bytes, cbor_int, cbor_map, cbor_text, from_canonical_bytes_strict};
 use crate::object::{Object, ObjectBuilder};
@@ -79,17 +80,12 @@ pub const ROLES_MAX: usize = 64;
 
 /// An event's or an announcement's id: this many lowercase hex digits (128 random bits).
 pub const ITEM_ID_HEX: usize = 32;
-/// An event's title, in characters (at least one).
-pub const TITLE_MAX: usize = 120;
-/// An event's place, in characters.
-pub const PLACE_MAX: usize = 200;
-/// An event's details, in characters.
-pub const DETAILS_MAX: usize = 2_000;
+/// An event's limits and its repeats are the Calendar's own, one copy (rung 3d): the title (at least
+/// one character), the place, the details, and the latest `at` or `until` (2^53 - 1, the largest
+/// whole number the website's numbers hold exactly, so both apps compare the two the same way).
+pub use crate::calendar::{Repeat, DETAILS_MAX, PLACE_MAX, TIME_MAX, TITLE_MAX};
 /// An announcement's text, in characters (at least one).
 pub const ANNOUNCE_MAX: usize = 4_000;
-/// The latest `at` or `until` (Unix ms) an event may name: 2^53 - 1, the largest whole number the
-/// website's numbers hold exactly, so both apps compare the two the same way.
-pub const TIME_MAX: u64 = (1 << 53) - 1;
 
 /// The rung of the plan whose fold this is (docs/design/organisations.md, section 7). Every
 /// permission `data/orgs/roles.json` lists with `enforced_from` this rung or lower is one
@@ -207,36 +203,6 @@ pub struct Founding {
     pub roles: Vec<Role>,
 }
 
-/// How an event repeats (rung 3c). Occurrences step in the reader's own calendar from the first
-/// one's local date and time (section 8c.2): the Calendar's to work out, not the fold's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Repeat {
-    Daily,
-    Weekly,
-    Monthly,
-    Yearly,
-}
-
-impl Repeat {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Repeat::Daily => "daily",
-            Repeat::Weekly => "weekly",
-            Repeat::Monthly => "monthly",
-            Repeat::Yearly => "yearly",
-        }
-    }
-    pub fn parse(s: &str) -> Option<Self> {
-        match s {
-            "daily" => Some(Repeat::Daily),
-            "weekly" => Some(Repeat::Weekly),
-            "monthly" => Some(Repeat::Monthly),
-            "yearly" => Some(Repeat::Yearly),
-            _ => None,
-        }
-    }
-}
-
 /// An organisation's event (rung 3c, docs/design/organisations.md section 8c.2): the fields one
 /// `event` entry carries, named as on the wire. Each later applied entry with the same id replaces
 /// all of them. The Calendar's own event record (rung 3a) has the same fields and adds `remind`,
@@ -270,6 +236,46 @@ pub struct OrgEvent {
 }
 
 impl OrgEvent {
+    /// The fields the Calendar's record shares, borrowed: what the one set of rules
+    /// ([`calendar::shape_problem`] under [`calendar::ORG`]) and the one repeat expander
+    /// ([`calendar::occurrences`]) read (rung 3d).
+    pub fn fields(&self) -> calendar::Fields<'_> {
+        calendar::Fields {
+            id: &self.id,
+            title: &self.title,
+            day: self.day.as_deref(),
+            last_day: self.last_day.as_deref(),
+            at: self.at,
+            until: self.until,
+            repeat: self.repeat,
+            repeat_until: self.repeat_until.as_deref(),
+            place: self.place.as_deref().unwrap_or(""),
+            details: self.details.as_deref().unwrap_or(""),
+            color: self.color.as_deref(),
+            cancelled: self.cancelled,
+        }
+    }
+
+    /// The event a calendar form made, as an organisation's entry carries it: my own fields
+    /// (`remind`, `updated_at`, `deleted`) left out, an empty place or details absent.
+    pub fn from_calendar(e: &calendar::Event) -> OrgEvent {
+        let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
+        OrgEvent {
+            id: e.id.clone(),
+            title: e.title.clone(),
+            day: e.day.clone(),
+            last_day: e.last_day.clone(),
+            at: e.at,
+            until: e.until,
+            repeat: e.repeat,
+            repeat_until: e.repeat_until.clone(),
+            place: some(&e.place),
+            details: some(&e.details),
+            color: e.color.clone(),
+            cancelled: e.cancelled,
+        }
+    }
+
     /// The event as JSON, with its wire names (what the frozen log's record writes, and the shape my
     /// own calendar keeps, section 8c.2): absent fields left out, `cancelled` always there.
     pub fn to_json(&self) -> serde_json::Value {
@@ -341,13 +347,13 @@ impl Act {
 
 /// Whether `s` holds no control character (a line break included) and at most `max` characters.
 fn plain(s: &str, max: usize) -> bool {
-    s.chars().count() <= max && !s.chars().any(|c| c.is_control())
+    calendar::words_ok(s, max, false)
 }
 
 /// Whether `s` holds no control character but line breaks and tabs, and at most `max` characters
-/// (an event's details, an announcement's text).
+/// (an announcement's text).
 fn lines(s: &str, max: usize) -> bool {
-    s.chars().count() <= max && !s.chars().any(|c| c.is_control() && c != '\n' && c != '\t')
+    calendar::words_ok(s, max, true)
 }
 
 /// Whether `s` is exactly `n` lowercase hex digits.
@@ -356,84 +362,24 @@ fn hex_of_len(s: &str, n: usize) -> bool {
 }
 
 /// Whether `s` is a real date written `YYYY-MM-DD` (the Gregorian calendar: 29 February only in a
-/// leap year). Two such dates compare as text the way they do in time.
+/// leap year): the Calendar's own date reader. Two such dates compare as text the way they do in time.
 pub fn is_date(s: &str) -> bool {
-    let b = s.as_bytes();
-    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
-        return false;
-    }
-    // Every byte of a range is checked to be an ASCII digit before the text is sliced there.
-    let num = |r: std::ops::Range<usize>| -> Option<u32> { b[r.clone()].iter().all(u8::is_ascii_digit).then(|| s[r].parse().ok()).flatten() };
-    let (Some(y), Some(m), Some(d)) = (num(0..4), num(5..7), num(8..10)) else { return false };
-    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-    let days = match m {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    (1..=days).contains(&d)
-}
-
-/// Whether `s` is a colour written `#rrggbb`.
-fn is_color(s: &str) -> bool {
-    s.len() == 7 && s.starts_with('#') && s.bytes().skip(1).all(|b| b.is_ascii_hexdigit())
+    calendar::parse_date(s).is_some()
 }
 
 /// What makes an event unreadable, or `None`: the field's name. The fold refuses such an entry as
-/// [`Refusal::Malformed`] (the website's `eventShapeProblem` gives the same answer).
+/// [`Refusal::Malformed`] (the website's `eventShapeProblem` gives the same answer). The rules are
+/// the Calendar's one set ([`calendar::shape_problem`]) under the organisation's three
+/// ([`calendar::ORG`]: a timed event needs its end, a colour in either case, a repeat may not stop
+/// before its first day).
 pub fn event_shape_problem(ev: &OrgEvent) -> Option<&'static str> {
-    if !hex_of_len(&ev.id, ITEM_ID_HEX) {
-        return Some("id");
-    }
-    if !plain(&ev.title, usize::MAX) {
-        return Some("title");
-    }
-    match (&ev.day, ev.at) {
-        (Some(day), None) => {
-            if !is_date(day) || ev.until.is_some() || ev.last_day.as_ref().is_some_and(|l| !is_date(l) || l < day) {
-                return Some("when");
-            }
-        }
-        (None, Some(at)) => {
-            if ev.last_day.is_some() || at > TIME_MAX || !ev.until.is_some_and(|u| u > at && u <= TIME_MAX) {
-                return Some("when");
-            }
-        }
-        _ => return Some("when"),
-    }
-    if let Some(r) = &ev.repeat_until {
-        if ev.repeat.is_none() || !is_date(r) || ev.day.as_ref().is_some_and(|d| r < d) {
-            return Some("repeat");
-        }
-    }
-    if ev.place.as_ref().is_some_and(|p| !plain(p, usize::MAX)) {
-        return Some("place");
-    }
-    if ev.details.as_ref().is_some_and(|d| !lines(d, usize::MAX)) {
-        return Some("details");
-    }
-    if ev.color.as_ref().is_some_and(|c| !is_color(c)) {
-        return Some("color");
-    }
-    None
+    calendar::shape_problem(&ev.fields(), calendar::ORG).map(calendar::Field::name)
 }
 
 /// Which of an event's fields is empty where words are needed or longer than its limit, or `None`.
 /// The fold refuses such an entry as [`Refusal::OverLimit`] (the website's `eventLimitProblem`).
 pub fn event_limit_problem(ev: &OrgEvent) -> Option<&'static str> {
-    let n = |s: &str| s.chars().count();
-    if ev.title.is_empty() || n(&ev.title) > TITLE_MAX {
-        return Some("title");
-    }
-    if ev.place.as_deref().is_some_and(|p| n(p) > PLACE_MAX) {
-        return Some("place");
-    }
-    if ev.details.as_deref().is_some_and(|d| n(d) > DETAILS_MAX) {
-        return Some("details");
-    }
-    None
+    calendar::limit_problem(&ev.fields()).map(calendar::Field::name)
 }
 
 /// Everything wrong with an event, its shape first, or `None`: what an app checks before signing one.

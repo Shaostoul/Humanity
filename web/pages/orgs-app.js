@@ -299,6 +299,48 @@
     view.append(c);
   }
 
+  /** Coming up (rung 3d): the organisation's next three events, each with a link that opens the one
+   *  Calendar on its day with this organisation shown (/calendar#org=<id>&day=..., the fragment
+   *  never sent to a server); a called-off one struck through. The desktop's twin is
+   *  src/gui/pages/orgs_coming_up.rs. */
+  function drawComingUp(view, orgId, st) {
+    const CAL = window.HosCalendarEvent;
+    const CORG = window.HosCalendarOrgs;
+    if (!CAL || !CORG) return;
+    const c = el('div', 'card');
+    c.append(el('strong', '', t('orgs.coming_up')));
+    const next = CORG.comingUp([...st.events.values()].map((r) => r.event), Date.now(), 3);
+    if (!next.length) c.append(el('p', 'muted small', t('orgs.coming_up_none')));
+    const pad = (n) => String(n).padStart(2, '0');
+    const clock = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const dateWords = (day) => { const [, mo, d] = CAL.civilFromDays(day); return t('calendar.date_short', { month: t('calendar.month_' + mo), day: d }); };
+    // The same line as the Calendar's card says (calendar.rs when_line), after the day.
+    const whenLine = (o) => {
+      if (o.start !== undefined) {
+        if (o.end <= o.start) return clock(o.start);
+        const endDay = CAL.localDay(o.end, CAL.localOffsetSecs);
+        if (endDay === CAL.localDay(o.start, CAL.localOffsetSecs)) return t('calendar.when_times', { start: clock(o.start), end: clock(o.end) });
+        return t('calendar.when_times_days', { start: clock(o.start), end: clock(o.end), end_day: dateWords(endDay) });
+      }
+      if (o.last_day > o.first_day) return t('calendar.when_days', { first: dateWords(o.first_day), last: dateWords(o.last_day) });
+      return t('calendar.all_day');
+    };
+    for (const { e, o } of next) {
+      const title = el('div', e.cancelled ? 'name cancelled' : 'name', e.title);
+      const when = o.start === undefined && o.last_day > o.first_day ? whenLine(o) : t('orgs.coming_up_when', { day: dateWords(o.first_day), when: whenLine(o) });
+      const line = el('div', 'row');
+      line.append(el('span', 'muted small', when));
+      if (e.cancelled) line.append(el('span', 'muted small', t('calendar.cancelled')));
+      const a = el('a', '', t('orgs.open_in_calendar'));
+      a.href = CORG.link(orgId, CAL.dateString(o.first_day));
+      a.setAttribute('data-i18n-tip', 'orgs.open_in_calendar_hint');
+      a.setAttribute('data-tip-desc', t('orgs.open_in_calendar_hint'));
+      line.append(a);
+      c.append(title, line);
+    }
+    view.append(c);
+  }
+
   async function renderOrg(view, m, logs) {
     const orgId = ui.selected;
     const { org } = mods;
@@ -315,6 +357,7 @@
     if (st.waiting) view.append(el('p', 'muted small', tn('orgs.waiting', st.waiting)));
     deliveryLines(view, st);
     outCard(view);
+    if (mine) drawComingUp(view, orgId, st);
     const tabs = el('div', 'row');
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', t('orgs.tab_label'));

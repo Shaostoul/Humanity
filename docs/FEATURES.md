@@ -1742,6 +1742,13 @@ A field over its limit is refused as `over_limit`; an unreadable event is refuse
 removed admin's event the remover had not seen is voided by the checkpoint like any other change.
 Settings shows "Changes used: N of 10,000" to every member in both apps. Registry: `orgs.event`,
 `orgs.announce`. Events show in the Calendar from rung 3d; this rung keeps them in the record only.
+**Rung 3d, organisations' events in the one Calendar (2026-12-10):** both apps' Calendar shows the events of
+every organisation I belong to beside my own, ticked to show or hide; an organiser (`calendar.edit`) adds,
+edits and calls one off from the Calendar, signed and sent to every member; everyone else reads it. An
+organisation's page has a Coming up card (next three events) opening the Calendar on that day (the website by
+`/calendar#org=<id>&day=YYYY-MM-DD`, a fragment). The event rules are one set in
+`humanity_protocol::calendar` and `calendar-event.js`, which `org.rs` and `org-log.js` now use (no format
+changed). See the Calendar entries.
 - Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`, with `web_pass_text`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`: `DoorBudget`, `spent_today`, `evict_smallest_tenth`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`: `gate`, `ordinary_gate`, `keeping_entries`, `turned_lost`, `in_reserve`, `forwarder`, `streams_join`, `set_switch`, `unreached_until`), engine `src/engine/org_door.rs` (`send_pass_again`, `spent_at_relay`), delivery `src/engine/org_mail.rs` (+ `org_mail_tests.rs`: the frame test, the join end to end with the inviter going offline after the first member's answer, the store writes during a join), packing `src/gui/org_mail.rs` (`pack_step`, `pack_notes`, `on_refused`, `join_stream`, `NOTE_BYTES_MAX`, `FRAME_MAX`), pacing `src/net/put_pacer.rs` (`room`), controls `src/gui/pages/orgs_door.rs` (`send_again`, `draw_unreached`), store `src/gui/orgs_store.rs` (one record per object, `.door`); web `web/shared/org-door.js`, `web/shared/org-mail.js` (`packStep`, `onRefused`, `joinStream`), `web/shared/org-store.js` (`recordsToSave`, `recordName` by object id, `holdWriter`, `getRange`), the Door and Delivery sections of `web/shared/org-engine.js`; tests `scripts/tests/org-door-web.test.js`, `scripts/tests/org-mail-web.test.js`
 - Rules: `crates/humanity-protocol/src/org.rs` (+ `org_tests.rs`; rung 3c: `OrgEvent`, `event_problem`, `announce_problem`, `is_date`, `OrgState::changes_used`), web twin `web/shared/org-log.js` (`eventProblem`, `announceProblem`, `isDate`, `changesUsed`); frozen cross-language log `scripts/tests/fixtures/org-log-v1.json` (`scripts/gen-org-fixture.mjs`), tests `scripts/tests/org-log-web.test.js`
 - Native: `src/gui/pages/orgs.rs` (+ `orgs_tests.rs`), `src/gui/orgs_store.rs`; Chat > Organisations
@@ -2050,9 +2057,23 @@ The events are the record the desktop keeps (`web/shared/calendar-event.js`, the
 store, IndexedDB `humanity_dms` / `meta`, AES-256-GCM under `hum/calendar-mine-web/v1`); without the identity
 Chat keeps in this browser the page says my events open with it. The old localStorage store is gone (no
 migration). Quests with a due day still show as chips.
-- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`
+**Organisations' events (rung 3d, 2026-12-10):** the organisations I belong to show in this same Calendar
+(no calendar page of their own). A row of ticks above the views shows or hides each calendar (Mine, then each
+organisation A to Z; the choice kept, sealed, with my own events, `hidden`); each event says which calendar it is
+in; an organisation's event opens read-only ("Only the organisation's organisers change this event.") unless my
+role holds `calendar.edit`, which gives Save and Cancel event (after a hold) or Put it back on, each signed as an
+`event` entry through the shared engine and sent to every member and my own mailbox; the form's Calendar choice
+puts a new event in mine or such an organisation's (absent when there is none; no Remind me for an
+organisation's yet, rung 3f). The page starts the organisation engine (`web/shared/org-engine.js`) like the
+Organisations page; in a tab that does not keep the organisations it reads what the keeping tab wrote, hands
+its change over, and waits in the background to keep them once that tab closes. `/calendar#org=<id>&day=
+YYYY-MM-DD` (the Organisations page's Coming up link, in the fragment, never sent to a server) opens that day
+with that organisation shown. Every view's days are worked out once a render (`web/shared/calendar-orgs.js`
+`buckets`, the zone read per year by `frameZone`, its last span remembered for the render): 1,000 weekly events
+over a month's 42 days in about 0.5 ms in Node.
+- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`, `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`)
 - Data: `data/calendar/event_form.json` (the reminder and colour choices, both apps)
-- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
+- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
 
 ### Notes/Journal
 Local-first note editor with auto-save, search, markdown preview, export.
@@ -3749,9 +3770,22 @@ February skips other years). Kept per identity in `<data folder>/calendar/<name>
 `hum/calendar-mine/v1`; a file that does not open is set aside, never written over; locked, the page says my
 events open with the identity. The old `personal.json` calendar part is gone (no migration; it keeps the notes).
 On a phone the month and the day stack.
-- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`)
-- Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; an
-  organisation's events use it from rung 3d)
+**Organisations' events (rung 3d, 2026-12-10):** the same in native UI: the ticks above the month (kept in the
+sealed file, `hidden`), each card naming its calendar, an organisation's read-only for anyone without
+`calendar.edit` and with Edit and Cancel event (asked first) or Put it back on for an organiser, each signed as an
+`event` entry through the Organisations page's `sign` and queued for every member and my own mailbox, and the
+form's Calendar choice. An organisation's page has a Coming up card (its next three events, a called-off one
+struck through) whose "Open in the Calendar" opens that day with the organisation ticked on. THE MONTH IS WORKED
+OUT ONCE A FRAME (`calendar_month::build`): every shown event borrowed, expanded once over the grid's 42 days,
+each day counted in one pass, the zone read per year by `FrameZone` (Windows' offset is an OS call, 1.4 us) and
+its last span remembered for the frame; 1,000 weekly events in 0.40 ms in a release build (median of 200 frames,
+2026-12-11; 1.11 ms before the span was remembered), the test holding a debug build to 10 ms and the zone to 60
+asks, nothing kept between frames.
+- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card)
+- Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; since
+  rung 3d also the ONE set of event rules both records use: `Fields`, `Rules` `MINE`/`ORG`, `shape_problem`,
+  `limit_problem`; an organisation's three differences kept as rules: a timed event needs an end, its colour may
+  be any case, its repeat may not stop before it starts)
 
 ### Notes Page
 Notes/journal in native UI.

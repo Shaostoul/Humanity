@@ -500,6 +500,34 @@ fn scenes() -> Vec<Scene> {
         }),
         draw: page_draw(GuiPage::Calendar),
     });
+    // The Calendar with organisations' events (rung 3d, 2026-12-10): the ticks above the month (Mine and
+    // two organisations with long names, wrapping at a phone's width), an organisation's card I may
+    // change (Edit, Cancel event) and one I may only read, and the form's Calendar choice; held at no
+    // fault.
+    out.push(Scene {
+        name: "page_calendar_org_events".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            use crate::gui::calendar_orgs::tests::{all_day, org_of_two, person, seed, share};
+            use humanity_protocol::org::{Act, OrgEvent};
+            let (y, m, d) = CALENDAR_TODAY;
+            let today = format!("{y:04}-{m:02}-{d:02}");
+            let (mut me, mut them) = (person(17), person(18));
+            let garden = org_of_two(&mut me, &mut them, "Community garden on Fifth Street");
+            let bank = org_of_two(&mut them, &mut me, "Kitsap food bank volunteers");
+            let party = OrgEvent { place: Some("The shed behind the greenhouse".into()), ..all_day('a', "Work party: compost, beds and the new rain barrels", &today) };
+            me.orgs_page.sign(&seed(&me), &garden, Act::Event { event: party }).unwrap();
+            let shift = OrgEvent { day: None, at: Some(1_790_506_800_000), until: Some(1_790_517_600_000), ..all_day('b', "Saturday sorting shift", &today) };
+            them.orgs_page.sign(&seed(&them), &bank, Act::Event { event: shift }).unwrap();
+            share(&them, &mut me, &bank);
+            s.orgs_page = std::mem::take(&mut me.orgs_page);
+            s.private_key_bytes = me.private_key_bytes.clone();
+            s.profile_public_key = me.profile_public_key.clone();
+            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile_public_key, Vec::new());
+            s.go(GuiPage::Calendar, crate::gui::How::Replace);
+        }),
+        draw: page_draw(GuiPage::Calendar),
+    });
     // The Menu page (2026-11-30, docs/design/navigation-redesign.md section 4), opened over Notes:
     // where a phone finds every page, so held at no fault.
     out.push(Scene {

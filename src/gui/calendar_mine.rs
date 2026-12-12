@@ -22,6 +22,12 @@
 //! an older copy arriving from another device cannot bring the event back. [`Keep::apply`] is that
 //! merge (`calendar::wins`), ready for the notes rung 3b carries.
 //!
+//! WHICH CALENDARS SHOW (rung 3d, 2026-12-10). The Calendar's ticks (Mine, then each organisation I
+//! belong to) are kept in the same sealed text, as `"hidden"`: the calendars ticked off, left out
+//! while none is (so a body with nothing hidden is the fixture's bytes). Kept here, sealed, rather
+//! than in config.json, because the organisations' ids would tell anyone holding the file which
+//! organisations I belong to. They stay on this device: rung 3b carries records, not this list.
+//!
 //! WHEN. Read the first frame the Calendar draws with the identity unlocked (and again if the
 //! identity changes); written on the frame the list changed, once per change. Locked, nothing is
 //! read or written and the page says my events open with the identity. Test builds never touch the
@@ -40,6 +46,15 @@ use crate::gui::GuiState;
 const FILE_KEY_DOMAIN: &str = "hum/calendar-mine/v1";
 /// The record's version.
 const BODY_VERSION: u32 = 1;
+/// The id of my own calendar among the ticks (an organisation's is its id).
+pub const MINE: &str = "mine";
+/// The most calendars kept ticked off (far more than anyone belongs to; a guard for the file).
+const HIDDEN_MAX: usize = 1_000;
+
+/// A calendar's id as the ticks keep it: [`MINE`], or an organisation's id (64 lowercase hex).
+pub fn is_calendar_id(id: &str) -> bool {
+    id == MINE || (id.len() == 64 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+}
 
 /// What is read from the file: the events as JSON first, so one record that does not read drops
 /// only itself.
@@ -48,6 +63,9 @@ struct BodyIn {
     v: u32,
     #[serde(default)]
     events: Vec<serde_json::Value>,
+    /// The calendars ticked off (the module's words).
+    #[serde(default)]
+    hidden: Vec<String>,
 }
 
 /// What is written.
@@ -55,11 +73,14 @@ struct BodyIn {
 struct BodyOut<'a> {
     v: u32,
     events: &'a [Event],
+    #[serde(skip_serializing_if = "<[String]>::is_empty")]
+    hidden: &'a [String],
 }
 
-/// The text sealed into the file for `records` (the fixture's `body` for its records).
-pub(crate) fn body_text(records: &[Event]) -> String {
-    serde_json::to_string(&BodyOut { v: BODY_VERSION, events: records }).unwrap_or_default()
+/// The text sealed into the file for `records` and the calendars ticked off (with none, the
+/// fixture's `body` for its records).
+pub(crate) fn body_text(records: &[Event], hidden: &[String]) -> String {
+    serde_json::to_string(&BodyOut { v: BODY_VERSION, events: records, hidden }).unwrap_or_default()
 }
 
 /// My own events as GuiState keeps them: every record (live and deleted), whose file they came
@@ -68,6 +89,8 @@ pub(crate) fn body_text(records: &[Event]) -> String {
 pub struct Keep {
     /// Every record held, live events and deletions, in the order made here or read.
     records: Vec<Event>,
+    /// The calendars ticked off on this device (the module's words), sorted.
+    hidden: Vec<String>,
     /// The identity whose file was read; None before the first read (or while locked).
     loaded_for: Option<String>,
     /// The file's text as last read or written, so an unchanged frame writes nothing.
@@ -83,8 +106,24 @@ impl Keep {
     /// tests). Records that break a rule are dropped.
     pub fn in_memory_for(identity_hex: &str, records: Vec<Event>) -> Keep {
         let records: Vec<Event> = records.into_iter().filter_map(|r| r.normalized().ok()).collect();
-        let last = Some(body_text(&records));
-        Keep { records, loaded_for: Some(identity_hex.to_lowercase()), last, problem: None, failed: None }
+        let last = Some(body_text(&records, &[]));
+        Keep { records, hidden: Vec::new(), loaded_for: Some(identity_hex.to_lowercase()), last, problem: None, failed: None }
+    }
+
+    /// Whether the calendar `id` (`MINE` or an organisation's) is ticked to show.
+    pub fn shows(&self, id: &str) -> bool {
+        !self.hidden.iter().any(|h| h == id)
+    }
+
+    /// Tick the calendar `id` on or off; saved with the file like any change.
+    pub fn set_shown(&mut self, id: &str, on: bool) {
+        match (on, self.hidden.binary_search_by(|h| h.as_str().cmp(id))) {
+            (true, Ok(i)) => {
+                self.hidden.remove(i);
+            }
+            (false, Err(i)) if is_calendar_id(id) && self.hidden.len() < HIDDEN_MAX => self.hidden.insert(i, id.to_string()),
+            _ => {}
+        }
     }
 
     /// The live events, in the order they were made or read.
@@ -189,20 +228,25 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
         return;
     }
     let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
-    let (records, problem) = match sealed_file::read_json::<BodyIn>(&path_in(dir, &me), &key, |b| b.v == BODY_VERSION, "calendar") {
+    let (records, mut hidden, problem) = match sealed_file::read_json::<BodyIn>(&path_in(dir, &me), &key, |b| b.v == BODY_VERSION, "calendar") {
         Ok(Some(body)) => (
             body.events
                 .into_iter()
                 .filter_map(|v| serde_json::from_value::<Event>(v).ok())
                 .filter_map(|e| e.normalized().ok())
                 .collect(),
+            body.hidden,
             None,
         ),
-        Ok(None) => (Vec::new(), None),
-        Err(p) => (Vec::new(), Some(p)),
+        Ok(None) => (Vec::new(), Vec::new(), None),
+        Err(p) => (Vec::new(), Vec::new(), Some(p)),
     };
-    let last = Some(body_text(&records));
-    state.calendar = Keep { records, loaded_for: Some(me), last, problem, failed: None };
+    hidden.retain(|h| is_calendar_id(h));
+    hidden.sort();
+    hidden.dedup();
+    hidden.truncate(HIDDEN_MAX);
+    let last = Some(body_text(&records, &hidden));
+    state.calendar = Keep { records, hidden, loaded_for: Some(me), last, problem, failed: None };
 }
 
 /// What a save did.
@@ -220,7 +264,7 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
         return Save::Nothing;
     }
     let Some((seed, me)) = identity(state) else { return Save::Nothing };
-    let text = body_text(&state.calendar.records);
+    let text = body_text(&state.calendar.records, &state.calendar.hidden);
     if state.calendar.last.as_deref() == Some(text.as_str()) || state.calendar.failed.as_ref().is_some_and(|(t, _)| *t == text) {
         return Save::Nothing;
     }

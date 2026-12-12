@@ -36,6 +36,16 @@
 //! `updated_at` wins, and at the same time a deletion wins. Two different versions at the same time
 //! (two devices changed one event in the same millisecond) keep the one whose written JSON sorts
 //! later byte by byte, so every device ends with the same one whatever order they arrived in.
+//!
+//! ONE SET OF RULES FOR BOTH RECORDS (rung 3d, 2026-12-10). An organisation's `event` entry
+//! (`org::OrgEvent`, rung 3c) carries these same fields, so the limits, the date reader, the
+//! repeats and the field checks live here once: [`shape_problem`] and [`limit_problem`] read a
+//! borrowed [`Fields`] from either record, and [`occurrences`] expands either. The two records
+//! were frozen before they met and differ in exactly three rules, kept as [`Rules`] rather than
+//! changed (each is in a fixture the other app reads, so changing one would change what a file or a
+//! signed entry already accepted): an organisation's timed event needs its `until`, takes a colour
+//! in either case, and may not stop repeating before its first day; my own events are freer on all
+//! three. web/shared/calendar-event.js holds the same, and web/shared/org-log.js uses it there.
 
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +85,11 @@ impl Repeat {
             Repeat::Monthly => "monthly",
             Repeat::Yearly => "yearly",
         }
+    }
+
+    /// The repeat a word names, or None.
+    pub fn parse(s: &str) -> Option<Repeat> {
+        Repeat::ALL.into_iter().find(|r| r.as_str() == s)
     }
 }
 
@@ -155,6 +170,20 @@ pub enum Invalid {
     Time,
 }
 
+impl From<Field> for Invalid {
+    fn from(f: Field) -> Invalid {
+        match f {
+            Field::Id => Invalid::Id,
+            Field::Title => Invalid::Title,
+            Field::When => Invalid::When,
+            Field::Repeat => Invalid::Repeat,
+            Field::Place => Invalid::Place,
+            Field::Details => Invalid::Details,
+            Field::Color => Invalid::Color,
+        }
+    }
+}
+
 /// An event id: exactly 32 lowercase hex.
 pub fn is_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -167,13 +196,169 @@ pub fn is_color(c: &str) -> bool {
 
 /// Does `text` hold a control character (Unicode's Cc), the line break and the tab allowed when
 /// `lines`?
-fn has_control(text: &str, lines: bool) -> bool {
+pub fn has_control(text: &str, lines: bool) -> bool {
     text.chars().any(|c| c.is_control() && !(lines && (c == '\n' || c == '\t')))
 }
 
-/// Within a length in characters, with no control character but the allowed ones.
-fn words_ok(text: &str, max: usize, lines: bool) -> bool {
+/// Within a length in characters, with no control character but the allowed ones (the line break
+/// and the tab, when `lines`). The organisation's own texts (a name, an About) use it too.
+pub fn words_ok(text: &str, max: usize, lines: bool) -> bool {
     text.chars().count() <= max && !has_control(text, lines)
+}
+
+// ── The field rules, one copy for both records ────────────────────────────────────────────────
+
+/// An event's fields as both records hold them, borrowed (an absent text is empty), so one check
+/// and one expansion read either. `cancelled` is shown, never checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fields<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    pub day: Option<&'a str>,
+    pub last_day: Option<&'a str>, // reuse: not a reuse: the event's last date, borrowed from its record
+    pub at: Option<u64>,
+    pub until: Option<u64>,
+    pub repeat: Option<Repeat>,
+    pub repeat_until: Option<&'a str>,
+    pub place: &'a str,
+    pub details: &'a str,
+    pub color: Option<&'a str>,
+    pub cancelled: bool,
+}
+
+impl Fields<'_> {
+    /// The fields as a record of their own (a calendar's card, its form): no reminder, no stamp; the
+    /// colour lowercased, as the forms write it.
+    pub fn to_event(&self) -> Event {
+        Event {
+            id: self.id.to_string(),
+            deleted: false,
+            title: self.title.to_string(),
+            day: self.day.map(str::to_string),
+            last_day: self.last_day.map(str::to_string),
+            at: self.at,
+            until: self.until,
+            repeat: self.repeat,
+            repeat_until: self.repeat_until.map(str::to_string),
+            place: self.place.to_string(),
+            details: self.details.to_string(),
+            color: self.color.map(str::to_ascii_lowercase),
+            cancelled: self.cancelled,
+            remind: None,
+            updated_at: 0,
+        }
+    }
+}
+
+/// Which field breaks a rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    Id,
+    Title,
+    When,
+    Repeat,
+    Place,
+    Details,
+    Color,
+}
+
+impl Field {
+    /// The field's name as the organisation's record of changes and both apps' checks say it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Field::Id => "id",
+            Field::Title => "title",
+            Field::When => "when",
+            Field::Repeat => "repeat",
+            Field::Place => "place",
+            Field::Details => "details",
+            Field::Color => "color",
+        }
+    }
+}
+
+/// The three rules where the two records differ (the module's words): everything else is one rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rules {
+    /// A timed event must have its `until`.
+    pub until_needed: bool,
+    /// The colour may be written in capitals.
+    pub color_any_case: bool,
+    /// `repeat_until` may not fall before an all-day event's first day.
+    pub repeat_until_from_day: bool,
+}
+
+/// My own events (rung 3a): an end is optional, the colour lowercase, `repeat_until` any date.
+pub const MINE: Rules = Rules { until_needed: false, color_any_case: false, repeat_until_from_day: false };
+/// An organisation's `event` entry (rung 3c).
+pub const ORG: Rules = Rules { until_needed: true, color_any_case: true, repeat_until_from_day: true };
+
+/// What makes an event unreadable, its shape (a field of the wrong form, a control character, a date
+/// that does not exist, both or neither of `day` and `at`), or None. Checked before the limits, in
+/// this order, so both records name the same field for the same fault.
+pub fn shape_problem(f: &Fields, rules: Rules) -> Option<Field> {
+    if !is_id(f.id) {
+        return Some(Field::Id);
+    }
+    if has_control(f.title, false) {
+        return Some(Field::Title);
+    }
+    match (f.day, f.at) {
+        (Some(day), None) => {
+            let Some(first) = parse_date(day) else { return Some(Field::When) };
+            if f.until.is_some() || f.last_day.is_some_and(|l| parse_date(l).is_none_or(|l| l < first)) {
+                return Some(Field::When);
+            }
+        }
+        (None, Some(at)) => {
+            if f.last_day.is_some() || at > TIME_MAX {
+                return Some(Field::When);
+            }
+            match f.until {
+                None if rules.until_needed => return Some(Field::When),
+                Some(u) if u <= at || u > TIME_MAX => return Some(Field::When),
+                _ => {}
+            }
+        }
+        _ => return Some(Field::When),
+    }
+    if let Some(until) = f.repeat_until {
+        let Some(last) = parse_date(until) else { return Some(Field::Repeat) };
+        if f.repeat.is_none() || (rules.repeat_until_from_day && f.day.and_then(parse_date).is_some_and(|d| last < d)) {
+            return Some(Field::Repeat);
+        }
+    }
+    if has_control(f.place, false) {
+        return Some(Field::Place);
+    }
+    if has_control(f.details, true) {
+        return Some(Field::Details);
+    }
+    let color_ok = |c: &str| if rules.color_any_case { c.len() == 7 && c.starts_with('#') && c.bytes().skip(1).all(|b| b.is_ascii_hexdigit()) } else { is_color(c) };
+    if f.color.is_some_and(|c| !color_ok(c)) {
+        return Some(Field::Color);
+    }
+    None
+}
+
+/// Which words are empty where words are needed (the title) or longer than their limit, or None.
+pub fn limit_problem(f: &Fields) -> Option<Field> {
+    let n = |s: &str| s.chars().count();
+    if f.title.is_empty() || n(f.title) > TITLE_MAX {
+        return Some(Field::Title);
+    }
+    if n(f.place) > PLACE_MAX {
+        return Some(Field::Place);
+    }
+    if n(f.details) > DETAILS_MAX {
+        return Some(Field::Details);
+    }
+    None
+}
+
+/// Everything wrong with an event's fields, its shape first, or None.
+pub fn problem(f: &Fields, rules: Rules) -> Option<Field> {
+    shape_problem(f, rules).or_else(|| limit_problem(f))
 }
 
 impl Event {
@@ -199,7 +384,8 @@ impl Event {
     }
 
     /// The record as it may be kept, or which rule it broke. A deletion keeps its id and time and
-    /// nothing else; every other record is kept exactly as it is or refused (the module's words).
+    /// nothing else; every other record is kept exactly as it is or refused (the module's words):
+    /// the field rules both records share ([`problem`], under [`MINE`]), then my own fields.
     pub fn normalized(self) -> Result<Event, Invalid> {
         if !is_id(&self.id) {
             return Err(Invalid::Id);
@@ -210,50 +396,31 @@ impl Event {
         if self.deleted {
             return Ok(Event::gone(&self.id, self.updated_at));
         }
-        let title_len = self.title.chars().count();
-        if title_len == 0 || !words_ok(&self.title, TITLE_MAX, false) {
-            return Err(Invalid::Title);
-        }
-        match (&self.day, self.at) {
-            (Some(day), None) => {
-                let first = parse_date(day).ok_or(Invalid::When)?;
-                if self.until.is_some() {
-                    return Err(Invalid::When);
-                }
-                if let Some(last) = &self.last_day {
-                    if parse_date(last).is_none_or(|l| l < first) {
-                        return Err(Invalid::When);
-                    }
-                }
-            }
-            (None, Some(at)) => {
-                if at > TIME_MAX || self.last_day.is_some() {
-                    return Err(Invalid::When);
-                }
-                if self.until.is_some_and(|u| u <= at || u > TIME_MAX) {
-                    return Err(Invalid::When);
-                }
-            }
-            _ => return Err(Invalid::When),
-        }
-        match (self.repeat, &self.repeat_until) {
-            (None, Some(_)) => return Err(Invalid::Repeat),
-            (Some(_), Some(until)) if parse_date(until).is_none() => return Err(Invalid::Repeat),
-            _ => {}
-        }
-        if !words_ok(&self.place, PLACE_MAX, false) {
-            return Err(Invalid::Place);
-        }
-        if !words_ok(&self.details, DETAILS_MAX, true) {
-            return Err(Invalid::Details);
-        }
-        if self.color.as_deref().is_some_and(|c| !is_color(c)) {
-            return Err(Invalid::Color);
+        if let Some(field) = problem(&self.fields(), MINE) {
+            return Err(field.into());
         }
         if self.remind.is_some_and(|m| m > REMIND_MAX) {
             return Err(Invalid::Remind);
         }
         Ok(self)
+    }
+
+    /// The fields both records share, borrowed (what the rules and the repeats read).
+    pub fn fields(&self) -> Fields<'_> {
+        Fields {
+            id: &self.id,
+            title: &self.title,
+            day: self.day.as_deref(),
+            last_day: self.last_day.as_deref(),
+            at: self.at,
+            until: self.until,
+            repeat: self.repeat,
+            repeat_until: self.repeat_until.as_deref(),
+            place: &self.place,
+            details: &self.details,
+            color: self.color.as_deref(),
+            cancelled: self.cancelled,
+        }
     }
 
     /// The event as an organisation's entry carries it (rung 3c): my own fields (`remind`,
@@ -403,22 +570,23 @@ fn step(first: i64, (fy, fm, fd): (i64, u32, u32), repeat: Repeat, n: i64) -> Op
 /// built to make a reader spin, never reached by a real one).
 const STEPS_MAX: u32 = 100_000;
 
-/// The occurrences of `event` that touch the local days `from_day ..= to_day` (day numbers), in
-/// order, for a reader whose zone is `offset` (see [`local_day`]). A deletion has none; a cancelled
-/// event keeps them (it is shown struck through). Each call starts at the first occurrence that can
-/// reach the window rather than at the event's first, so a daily event begun years ago costs only
-/// the days shown.
-pub fn occurrences(event: &Event, from_day: i64, to_day: i64, offset: &dyn Fn(i64) -> i64) -> Vec<Occurrence> {
+/// The occurrences of an event (either record's [`Fields`]: the one expander both share) that touch
+/// the local days `from_day ..= to_day` (day numbers), in order, for a reader whose zone is `offset`
+/// (see [`local_day`]). A deletion has none (it holds neither a day nor a start); a cancelled event
+/// keeps them (it is shown struck through). Each call starts at the first occurrence that can reach
+/// the window rather than at the event's first, so a daily event begun years ago costs only the days
+/// shown.
+pub fn occurrences(event: &Fields, from_day: i64, to_day: i64, offset: &dyn Fn(i64) -> i64) -> Vec<Occurrence> {
     let mut out = Vec::new();
-    if event.deleted || from_day > to_day {
+    if from_day > to_day {
         return out;
     }
     // The first occurrence: its local day, how many days past it any occurrence can reach, and a
     // timed event's start, local time of day and length.
-    let (first, reach, timed) = match (&event.day, event.at) {
+    let (first, reach, timed) = match (event.day, event.at) {
         (Some(day), None) => {
             let Some(f) = parse_date(day) else { return out };
-            let last = event.last_day.as_deref().and_then(parse_date).unwrap_or(f).max(f);
+            let last = event.last_day.and_then(parse_date).unwrap_or(f).max(f);
             (f, last - f, None)
         }
         (None, Some(at)) => {
@@ -448,7 +616,7 @@ pub fn occurrences(event: &Event, from_day: i64, to_day: i64, offset: &dyn Fn(i6
         return out;
     };
     let ymd = civil_from_days(first);
-    let until_day = event.repeat_until.as_deref().and_then(parse_date);
+    let until_day = event.repeat_until.and_then(parse_date);
     // The first step that can still reach the window (never past it: one step early is harmless).
     let reach_from = from_day - reach;
     let mut n = match repeat {

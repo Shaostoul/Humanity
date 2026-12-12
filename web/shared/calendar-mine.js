@@ -22,6 +22,13 @@
 //   transaction, and the list starts empty; a read or copy the browser refused
 //   keeps the page from saving at all. problem() says which: null,
 //   {kind: 'kept', key} or {kind: 'unreadable'}.
+// - WHICH CALENDARS SHOW (rung 3d, 2026-12-10): the ticks above the month
+//   (Mine, then each organisation I belong to) are kept in the same sealed
+//   text as `"hidden"`, the calendars ticked off, left out while none is
+//   (so the fixture's body is unchanged); sealed because organisations' ids
+//   would tell anyone reading the browser's storage which ones I belong to. A
+//   page takes in another page's ticks unless it changed its own since it last
+//   saved.
 //
 // A classic script in the browser (its names land on window.HosCalendarMine),
 // a CommonJS module under Node (scripts/tests/calendar-mine-web.test.js).
@@ -34,14 +41,26 @@
     : root.HosCalendarEvent;
   const VERSION = 1;
   const KEY_INFO = 'hum/calendar-mine-web/v1';
+  // My own calendar among the ticks (an organisation's is its id: 64 lowercase hex).
+  const MINE = 'mine';
+  const HIDDEN_MAX = 1000;
+  const isCalendarId = (id) => id === MINE || (typeof id === 'string' && /^[0-9a-f]{64}$/.test(id));
 
   function hex(u8) {
     return Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  /** The body as sealed: the desktop's text for these records. */
-  function bodyText(records) {
-    return JSON.stringify({ v: VERSION, events: records.map((r) => C.normalize(r) || r) });
+  /** The body as sealed: the desktop's text for these records and the calendars ticked off. */
+  function bodyText(records, hidden) {
+    const body = { v: VERSION, events: records.map((r) => C.normalize(r) || r) };
+    if (hidden && hidden.length) body.hidden = hidden;
+    return JSON.stringify(body);
+  }
+
+  /** The calendars a body has ticked off, kept to the rules, sorted (as the desktop keeps them). */
+  function hiddenOf(b) {
+    const h = b && Array.isArray(b.hidden) ? b.hidden.filter(isCalendarId) : [];
+    return [...new Set(h)].sort().slice(0, HIDDEN_MAX);
   }
 
   /** The records a body holds, each that keeps the rules; null when it is not a body of this version. */
@@ -70,7 +89,20 @@
   function list(records) {
     const l = {
       records: (records || []).map(C.normalize).filter(Boolean),
+      hidden: [],
+      // Ticks changed here since the last save (a read then keeps them rather than the record's).
+      hiddenChanged: false,
       events() { return l.records.filter((r) => !r.deleted); },
+      /** Whether the calendar `id` (MINE or an organisation's) is ticked to show. */
+      shows(id) { return !l.hidden.includes(id); },
+      /** Tick the calendar `id` on or off. */
+      setShown(id, on) {
+        const has = l.hidden.includes(id);
+        if (on && has) l.hidden = l.hidden.filter((h) => h !== id);
+        else if (!on && !has && isCalendarId(id) && l.hidden.length < HIDDEN_MAX) l.hidden = [...l.hidden, id].sort();
+        else return;
+        l.hiddenChanged = true;
+      },
       get(id) { return l.events().find((e) => e.id === id) || null; },
       stamp(id, now) {
         const held = l.records.find((r) => r.id === id);
@@ -165,8 +197,9 @@
       if (row === undefined || row === null) return { state: 'none' };
       try {
         const plain = await root.crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(row.iv) }, key, new Uint8Array(row.ct));
-        const records = recordsOf(JSON.parse(new TextDecoder().decode(plain)));
-        if (records) return { state: 'ok', records };
+        const body = JSON.parse(new TextDecoder().decode(plain));
+        const records = recordsOf(body);
+        if (records) return { state: 'ok', records, hidden: hiddenOf(body) };
       } catch { /* damaged, below */ }
       return { state: 'damaged', row };
     };
@@ -192,7 +225,10 @@
     const take = async (r) => {
       if (r.state === 'error') { problem = { kind: 'unreadable' }; return false; }
       if (r.state === 'damaged') return keepAside(r.row);
-      if (r.state === 'ok') store.apply(r.records);
+      if (r.state === 'ok') {
+        store.apply(r.records);
+        if (!store.hiddenChanged) store.hidden = r.hidden;
+      }
       return true;
     };
 
@@ -215,13 +251,14 @@
           try {
             if (!await take(await read())) throw new Error('the browser would not read your events back first');
             const iv = root.crypto.getRandomValues(new Uint8Array(12));
-            const plain = new TextEncoder().encode(bodyText(store.records));
+            const plain = new TextEncoder().encode(bodyText(store.records, store.hidden));
             const ct = new Uint8Array(await root.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
             const tx = db.transaction('meta', 'readwrite');
             const done = txDone(tx);
             tx.objectStore('meta').put({ scope, v: VERSION, iv, ct });
             await done;
             failed = null;
+            store.hiddenChanged = false;
             return true;
           } catch (e) {
             failed = String((e && e.message) || e);
@@ -235,7 +272,7 @@
     return store;
   }
 
-  const api = { VERSION, KEY_INFO, bodyText, recordsOf, keyFromSeed, list, openStore };
+  const api = { VERSION, KEY_INFO, MINE, isCalendarId, bodyText, recordsOf, hiddenOf, keyFromSeed, list, openStore };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosCalendarMine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -96,6 +96,9 @@ pub struct OrgsPage {
     pub(crate) pass_again_todo: Vec<(String, String)>,
     /// The member a handover is being offered to (the Settings tab), as key hex.
     handover_to: String,
+    /// "Open in the Calendar" pressed on the Coming up card (rung 3d): the organisation and the day
+    /// number, for `draw` to open once the page is put back.
+    open_in_calendar: Option<(String, i64)>,
 }
 
 impl Default for OrgsPage {
@@ -135,6 +138,7 @@ impl Default for OrgsPage {
             door_todo: Vec::new(),
             pass_again_todo: Vec::new(),
             handover_to: String::new(),
+            open_in_calendar: None,
         }
     }
 }
@@ -363,6 +367,12 @@ impl OrgsPage {
         self.folded.get(org_id).and_then(|(_, r)| r.as_ref().ok())
     }
 
+    /// The fold of `org_id` as [`Self::state_of`] last made it, without refolding: for reading
+    /// several organisations' at once (the Calendar, gui/calendar_orgs.rs, rung 3d).
+    pub(crate) fn folded(&self, org_id: &str) -> Option<&OrgState> {
+        self.folded.get(org_id).and_then(|(_, r)| r.as_ref().ok())
+    }
+
     /// Start an organisation: sign its founding with `seed`'s key. Its id.
     pub fn found(&mut self, seed: &[u8], name: &str, about: &str, directory: Directory) -> Result<String, String> {
         let roles = self.book().map(|b| b.roles.clone()).ok_or("data/orgs/roles.json")?;
@@ -507,7 +517,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| draw_body(ui, theme, state, &mut page));
     }));
+    let open = page.open_in_calendar.take();
     state.orgs_page = page;
+    if let Some((org_id, day)) = open {
+        crate::gui::calendar_orgs::open_day(state, &org_id, day);
+    }
 }
 
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &mut OrgsPage) {
@@ -729,6 +743,11 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
     }
     draw_delivery(ui, theme, &st, page);
     draw_out_text(ui, theme, page);
+    if my_role.is_some() {
+        if let Some(day) = coming_up::draw(ui, theme, &st) {
+            page.open_in_calendar = Some((org_id.clone(), day));
+        }
+    }
     ui.add_space(theme.spacing_sm);
     ui.horizontal_wrapped(|ui| {
         for (tab, label, hint) in [
@@ -1131,6 +1150,9 @@ fn forget_button(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, page: &mut Org
 
 #[path = "orgs_door.rs"]
 mod door_ui;
+
+#[path = "orgs_coming_up.rs"]
+mod coming_up;
 
 #[cfg(test)]
 #[path = "orgs_tests.rs"]

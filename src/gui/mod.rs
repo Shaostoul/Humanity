@@ -137,6 +137,9 @@ pub(crate) mod personal_store;
 /// My own events on the Calendar (organisations rung 3a, 2026-12-10): kept on this device encrypted
 /// per identity; the record and its rules are humanity_protocol::calendar.
 pub mod calendar_mine;
+/// The Calendar's month worked out once a frame, and organisations' events in it (rung 3d).
+pub mod calendar_month;
+pub mod calendar_orgs;
 /// Tasks of my own (docs/design/tasks.md, 2026-11-02): kept on this device encrypted, carried to my
 /// other devices by sealed notes to myself (engine/mine_tasks.rs), never readable by a server.
 pub mod mine_tasks;

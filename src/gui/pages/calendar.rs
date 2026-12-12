@@ -11,6 +11,14 @@
 //! The operator's rule behind it, 2026-12-10: "I want to avoid as many duplicate pages as
 //! possible": an organisation's events come to this same page (rung 3d), not a page of their own.
 //!
+//! ORGANISATIONS' EVENTS (rung 3d, 2026-12-10). A row of ticks above the month, Mine and then each
+//! organisation I belong to, shows or hides each calendar (kept, sealed, on this device). Each
+//! card names its calendar. On an organisation's event, a member whose role holds `calendar.edit`
+//! has Edit and Cancel event (each signs an `event` entry, sent to every member); everyone else
+//! reads that only the organisation's organisers change it. The form's Calendar choice puts a new
+//! event in my own calendar or in an organisation's where I hold `calendar.edit`. The month is
+//! worked out once a frame by gui/calendar_month.rs, the calendars by gui/calendar_orgs.rs.
+//!
 //! Wide, the month and the day's column sit side by side; narrower than both (a phone held
 //! upright), they stack: the month first, then the day's events and the form, each the whole width,
 //! with day cells a finger's height. Web mirror: web/pages/calendar.html + calendar-app.js.
@@ -20,7 +28,9 @@ use humanity_protocol::calendar::{self as rules, Event, Occurrence, Repeat, DAY_
 use std::cell::RefCell;
 use std::sync::OnceLock;
 
-use crate::gui::calendar_mine;
+use crate::gui::calendar_mine::{self, MINE};
+use crate::gui::calendar_month::{self, DayItem, FrameZone, Month};
+use crate::gui::calendar_orgs::{self, Cal};
 use humanity_core::sealed_file::Problem;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, AlertKind, Button, Hint};
@@ -64,6 +74,8 @@ fn form_file() -> &'static FormFile {
 struct Form {
     /// The event being changed; None for a new one.
     editing: Option<String>,
+    /// The calendar it goes in: None for mine, else the organisation's id (rung 3d).
+    cal: Option<String>,
     /// The defaults (the reminder) are filled in: false for a fresh form.
     started: bool,
     title: String,
@@ -79,10 +91,12 @@ struct Form {
     remind: Option<u32>,
     color: Option<[u8; 3]>,
     details: String,
-    /// What the form could not keep, as a word key.
-    error: Option<&'static str>,
+    /// What the form could not keep, in words.
+    error: Option<String>,
     /// The event whose Delete was pressed, waiting for Delete it or Keep it.
     confirm_delete: Option<String>,
+    /// The organisation's event whose Cancel event was pressed, waiting for Call it off or Keep it.
+    confirm_cancel: Option<String>,
 }
 
 thread_local! {
@@ -110,8 +124,9 @@ fn now_ms() -> u64 {
 }
 
 /// The zone times are shown in at Unix ms `ms`, in seconds east of UTC: this computer's own (its
-/// daylight saving included), or UTC when Settings > Time zone says so (and in the lib tests).
-fn zone_offset(ms: i64) -> i64 {
+/// daylight saving included), or UTC when Settings > Time zone says so (and in the lib tests). Each
+/// call can be a call to the operating system: a frame reads it through a [`FrameZone`].
+pub(crate) fn zone_offset(ms: i64) -> i64 {
     use crate::gui::pages::chat::{local_offset_secs, timestamp_zone, TimestampZone};
     match timestamp_zone() {
         TimestampZone::Utc => 0,
@@ -160,13 +175,13 @@ fn event_color(theme: &Theme, e: &Event) -> Color32 {
 }
 
 /// "June 21" for a day number.
-fn date_short(day: i64) -> String {
+pub(crate) fn date_short(day: i64) -> String {
     let (_, m, d) = rules::civil_from_days(day);
     tf("calendar.date_short", &[("month", &month_name(m)), ("day", &d)])
 }
 
 /// When an occurrence is, as its card says it.
-fn when_line(o: &Occurrence) -> String {
+pub(crate) fn when_line(o: &Occurrence) -> String {
     match (o.start, o.end) {
         (Some(s), Some(e)) => {
             let sl = s + zone_offset(s) * 1000;
@@ -244,7 +259,8 @@ fn form_from(e: &Event) -> Form {
 }
 
 /// The event the form makes, from the version it changes (`kept`, None for a new one), or the key
-/// of the words saying what to fix.
+/// of the words saying what to fix. An organisation's event is made the same way and signed as one
+/// (`keep_form`).
 fn form_event(f: &Form, kept: Option<&Event>) -> Result<Event, &'static str> {
     let title = clean(&f.title, false);
     if title.is_empty() {
@@ -333,36 +349,55 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Error, &tf("calendar.not_saved", &[("why", why)]));
     }
 
-    // The month's occurrences, once a frame: what each day's dots and the picked day's list show.
+    // The calendars (mine, then each organisation I belong to) and their ticks, then the month
+    // worked out once a frame: what each day's dots and the picked day's cards show.
+    let cals = if ready { calendar_orgs::calendars(state) } else { Vec::new() };
+    if cals.len() > 1 || cals.iter().any(|c| !c.shown) {
+        draw_ticks(ui, theme, state, &cals);
+    }
     let month_first = rules::days_from_civil(state.cal_year as i64, state.cal_month, 1);
-    let month_last = month_first + days_in_month(state.cal_year, state.cal_month) as i64 - 1;
-    let shown: Vec<(Occurrence, Event)> = if ready {
-        state
-            .calendar
-            .events()
-            .flat_map(|e| rules::occurrences(e, month_first, month_last, &zone_offset).into_iter().map(move |o| (o, e.clone())))
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let picked = month_first + state.cal_selected_day as i64 - 1;
+    let zone = FrameZone::new(&zone_offset);
+    let month = calendar_month::build(calendar_orgs::sources(state, &cals), calendar_month::grid_first(month_first), picked, &|ms| zone.offset(ms));
 
-    if ui.available_width() < STACK_BELOW {
-        draw_month(ui, theme, state, &shown, true);
+    // The width the person can see, never more: something too wide stretches the page's scroll area
+    // sideways, and the next frame would take the stretched width for a wide screen.
+    if ui.available_width().min(ui.clip_rect().width()) < STACK_BELOW {
+        draw_month(ui, theme, state, &month, true);
         ui.add_space(theme.spacing_md);
-        draw_day(ui, theme, state, &shown, ready);
+        draw_day(ui, theme, state, &month, &cals, ready);
     } else {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_min_width(330.0);
-                draw_month(ui, theme, state, &shown, false);
+                draw_month(ui, theme, state, &month, false);
             });
             ui.add_space(theme.spacing_md);
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width().clamp(280.0, 460.0));
-                draw_day(ui, theme, state, &shown, ready);
+                draw_day(ui, theme, state, &month, &cals, ready);
             });
         });
     }
+}
+
+/// The ticks above the month: a row per calendar, each showing or hiding its events (kept, sealed,
+/// on this device). A long name wraps inside the page: in one wrapped line of ticks an
+/// organisation's long name ran past a phone's edge, and the page grew sideways out of the stacked
+/// layout (the phone path sweep's page_calendar_org_events, 2026-12-11).
+fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal]) {
+    ui.label(RichText::new(t("calendar.calendars")).color(theme.text_secondary()));
+    for c in cals {
+        let mut on = c.shown;
+        ui.horizontal(|ui| {
+            let changed = widgets::hint::with_name(ui, &c.name, |ui| with_hint(ui, "calendar.show_calendar_hint", |ui| widgets::custom_checkbox(ui, theme, &mut on)));
+            ui.add(widgets::emoji::Label::new(RichText::new(&c.name).color(theme.text_primary())).wrap());
+            if changed {
+                state.calendar.set_shown(&c.id, on);
+            }
+        });
+    }
+    ui.add_space(theme.spacing_sm);
 }
 
 /// Back a month, the month's name, forward a month, Today.
@@ -403,7 +438,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The month's grid: weekday names, then a cell per day with its dots, today ringed and the picked
 /// day filled. `wide` cells share the whole width (the stacked layout).
-fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &[(Occurrence, Event)], wide: bool) {
+fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Month, wide: bool) {
     let gap = 2.0;
     let cell_w = if wide { ((ui.available_width() - 6.0 * gap) / 7.0).clamp(44.0, 64.0) } else { 44.0 };
     // A finger's height on a phone (the theme's touch size), 40 points with a mouse.
@@ -437,7 +472,7 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &[(
             let is_today = (state.cal_year, state.cal_month, day) == today;
             let is_selected = day == state.cal_selected_day;
             let n = month_first + day as i64 - 1;
-            let event_count = shown.iter().filter(|(o, _)| o.first_day <= n && n <= o.last_day).count();
+            let event_count = month.count(n) as usize;
 
             // allocate_exact_size's own first step, so the hint can sit on the cell's statement; a
             // grid cell is never stretched, so its rect is exactly the size asked for.
@@ -486,8 +521,15 @@ fn draw_month(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &[(
     });
 }
 
-/// The picked day: its events, each with Edit and Delete, then the form.
-fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &[(Occurrence, Event)], ready: bool) {
+/// What a card's buttons asked for, done once the cards are drawn.
+enum CardAct {
+    Edit(Event, Option<String>),
+    Delete(String),
+    Cancel(String, String, bool),
+}
+
+/// The picked day: its events, each naming its calendar and with what I may do to it, then the form.
+fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Month, cals: &[Cal], ready: bool) {
     ui.label(
         RichText::new(tf("calendar.events_for", &[("month", &month_name(state.cal_month)), ("day", &state.cal_selected_day), ("year", &state.cal_year)]))
             .size(theme.font_size_heading)
@@ -499,87 +541,129 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &[(Oc
     ui.label(RichText::new(t("calendar.private_note")).size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_sm);
 
-    let picked = rules::days_from_civil(state.cal_year as i64, state.cal_month, state.cal_selected_day);
-    let mut today_list: Vec<&(Occurrence, Event)> = shown.iter().filter(|(o, _)| o.first_day <= picked && picked <= o.last_day).collect();
-    // All-day events first, then by start.
-    today_list.sort_by_key(|(o, _)| (o.start.is_some(), o.start.unwrap_or(0)));
-
-    let mut edit: Option<Event> = None;
-    let mut delete: Option<String> = None;
-    if today_list.is_empty() {
+    let mut act: Option<CardAct> = None;
+    if month.picked.is_empty() {
         ui.label(RichText::new(t("calendar.no_events_day")).color(theme.text_muted()));
     }
-    for (o, e) in today_list {
+    for item in &month.picked {
+        let Some(cal) = cals.get(item.cal) else { continue };
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 let (dot_rect, _) = ui.allocate_exact_size(Vec2::new(10.0, 10.0), egui::Sense::hover());
-                ui.painter().circle_filled(dot_rect.center(), 5.0, event_color(theme, e));
-                ui.vertical(|ui| {
-                    let mut title = RichText::new(&e.title).size(theme.font_size_body).color(theme.text_primary());
-                    if e.cancelled {
-                        title = title.strikethrough();
-                    }
-                    ui.label(title);
-                    if e.cancelled {
-                        ui.label(RichText::new(t("calendar.cancelled")).size(theme.font_size_small).color(theme.warning()));
-                    }
-                    ui.label(RichText::new(when_line(o)).size(theme.font_size_small).color(theme.text_muted()));
-                    if let Some(r) = repeat_line(e) {
-                        ui.label(RichText::new(r).size(theme.font_size_small).color(theme.text_muted()));
-                    }
-                    for words in [&e.place, &e.details] {
-                        if !words.is_empty() {
-                            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
-                        }
-                    }
-                    let confirming = with_local(|f| f.confirm_delete.as_deref() == Some(e.id.as_str()));
-                    ui.horizontal_wrapped(|ui| {
-                        if confirming {
-                            ui.label(RichText::new(t("calendar.delete_confirm")).color(theme.text_primary()));
-                            if Button::danger(t("calendar.delete_yes")).hint("calendar.delete_yes_hint").show(ui, theme) {
-                                delete = Some(e.id.clone());
-                            }
-                            if Button::secondary(t("calendar.keep")).hint("calendar.keep_hint").show(ui, theme) {
-                                with_local(|f| f.confirm_delete = None);
-                            }
-                        } else {
-                            if Button::secondary(t("calendar.edit")).hint("calendar.edit_hint").show(ui, theme) {
-                                edit = Some(e.clone());
-                            }
-                            if Button::danger(t("calendar.delete")).hint("calendar.delete_hint").show(ui, theme) {
-                                with_local(|f| f.confirm_delete = Some(e.id.clone()));
-                            }
-                        }
-                    });
-                });
+                ui.painter().circle_filled(dot_rect.center(), 5.0, event_color(theme, &item.event));
+                ui.vertical(|ui| draw_card(ui, theme, item, cal, &mut act));
             });
         });
         ui.add_space(2.0);
     }
-    if let Some(e) = edit {
-        with_local(|f| *f = form_from(&e));
-    }
-    if let Some(id) = delete {
-        state.calendar.delete(&id, now_ms());
-        with_local(|f| {
-            f.confirm_delete = None;
-            if f.editing.as_deref() == Some(id.as_str()) {
-                *f = Form::default();
-            }
-        });
+    match act {
+        Some(CardAct::Edit(e, cal)) => with_local(|f| {
+            *f = form_from(&e);
+            f.cal = cal;
+        }),
+        Some(CardAct::Delete(id)) => {
+            state.calendar.delete(&id, now_ms());
+            with_local(|f| {
+                f.confirm_delete = None;
+                if f.editing.as_deref() == Some(id.as_str()) {
+                    *f = Form::default();
+                }
+            });
+        }
+        Some(CardAct::Cancel(org, id, off)) => {
+            let done = calendar_orgs::set_cancelled(state, &org, &id, off);
+            with_local(|f| {
+                f.confirm_cancel = None;
+                f.error = done.err();
+            });
+        }
+        None => {}
     }
 
     ui.add_space(theme.spacing_md);
     ui.separator();
     ui.add_space(theme.spacing_sm);
-    draw_form(ui, theme, state);
+    draw_form(ui, theme, state, cals);
+}
+
+/// One card's words and buttons: mine have Edit and Delete; an organisation's have Edit and Cancel
+/// event for a member whose role holds `calendar.edit`, and for everyone else the line saying only
+/// the organisers change it.
+fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, act: &mut Option<CardAct>) {
+    let e = &item.event;
+    let mut title = RichText::new(&e.title).size(theme.font_size_body).color(theme.text_primary());
+    if e.cancelled {
+        title = title.strikethrough();
+    }
+    widgets::emoji::label(ui, title);
+    if e.cancelled {
+        ui.label(RichText::new(t("calendar.cancelled")).size(theme.font_size_small).color(theme.warning()));
+    }
+    ui.label(RichText::new(when_line(&item.when)).size(theme.font_size_small).color(theme.text_muted()));
+    if let Some(r) = repeat_line(e) {
+        ui.label(RichText::new(r).size(theme.font_size_small).color(theme.text_muted()));
+    }
+    for words in [&e.place, &e.details] {
+        if !words.is_empty() {
+            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+    }
+    widgets::emoji::label(ui, RichText::new(tf("calendar.in_calendar", &[("name", &cal.name)])).size(theme.font_size_small).color(theme.text_muted()));
+    if !cal.edit {
+        ui.label(RichText::new(t("calendar.org_read_only")).size(theme.font_size_small).color(theme.text_muted()));
+        return;
+    }
+    let org = (!cal.is_mine()).then(|| cal.id.clone());
+    let (confirm_delete, confirm_cancel) = with_local(|f| (f.confirm_delete.as_deref() == Some(e.id.as_str()), f.confirm_cancel.as_deref() == Some(e.id.as_str())));
+    ui.horizontal_wrapped(|ui| {
+        if confirm_delete && org.is_none() {
+            ui.label(RichText::new(t("calendar.delete_confirm")).color(theme.text_primary()));
+            if Button::danger(t("calendar.delete_yes")).hint("calendar.delete_yes_hint").show(ui, theme) {
+                *act = Some(CardAct::Delete(e.id.clone()));
+            }
+            if Button::secondary(t("calendar.keep")).hint("calendar.keep_hint").show(ui, theme) {
+                with_local(|f| f.confirm_delete = None);
+            }
+            return;
+        }
+        if let (true, Some(org)) = (confirm_cancel, &org) {
+            ui.label(RichText::new(t("calendar.org_cancel_confirm")).color(theme.text_primary()));
+            if Button::danger(t("calendar.org_cancel_yes")).hint("calendar.org_cancel_yes_hint").show(ui, theme) {
+                *act = Some(CardAct::Cancel(org.clone(), e.id.clone(), true));
+            }
+            if Button::secondary(t("calendar.keep")).hint("calendar.keep_hint").show(ui, theme) {
+                with_local(|f| f.confirm_cancel = None);
+            }
+            return;
+        }
+        if Button::secondary(t("calendar.edit")).hint("calendar.edit_hint").show(ui, theme) {
+            *act = Some(CardAct::Edit(e.clone(), org.clone()));
+        }
+        match &org {
+            None => {
+                if Button::danger(t("calendar.delete")).hint("calendar.delete_hint").show(ui, theme) {
+                    with_local(|f| f.confirm_delete = Some(e.id.clone()));
+                }
+            }
+            Some(org) if e.cancelled => {
+                if Button::secondary(t("calendar.org_uncancel")).hint("calendar.org_uncancel_hint").show(ui, theme) {
+                    *act = Some(CardAct::Cancel(org.clone(), e.id.clone(), false));
+                }
+            }
+            Some(_) => {
+                if Button::danger(t("calendar.org_cancel")).hint("calendar.org_cancel_hint").show(ui, theme) {
+                    with_local(|f| f.confirm_cancel = Some(e.id.clone()));
+                }
+            }
+        }
+    });
 }
 
 /// The form that adds an event to the picked day, or changes the one being edited.
-fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal]) {
     let picked = rules::date_string(rules::days_from_civil(state.cal_year as i64, state.cal_month, state.cal_selected_day));
-    let editing = with_local(|f| {
+    let (editing, org) = with_local(|f| {
         if !f.started {
             f.started = true;
             f.remind = form_file().remind_default;
@@ -588,13 +672,38 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if f.editing.is_none() && !f.date_typed {
             f.date = picked.clone();
         }
-        f.editing.is_some()
+        // A calendar no longer offered (ticked off a role, left the organisation) goes back to mine.
+        if f.editing.is_none() && f.cal.as_ref().is_some_and(|c| !cals.iter().any(|k| !k.is_mine() && k.edit && &k.id == c)) {
+            f.cal = None;
+        }
+        (f.editing.is_some(), f.cal.clone())
     });
     ui.label(RichText::new(t(if editing { "calendar.edit_event" } else { "calendar.add_event" })).size(theme.font_size_heading).color(theme.text_primary()));
     ui.add_space(theme.spacing_xs);
     let wide = ui.available_width().min(320.0);
 
     with_local(|f| {
+        // Which calendar: mine, or an organisation's where my role holds calendar.edit. Absent when
+        // no organisation is one; an event being changed stays in its own.
+        let orgs: Vec<&Cal> = cals.iter().filter(|c| !c.is_mine() && c.edit).collect();
+        if !editing && !orgs.is_empty() {
+            widgets::form_row(ui, theme, t("calendar.field_calendar"), |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if Button::secondary(t("calendar.mine")).active(f.cal.is_none()).hint("calendar.calendar_mine_hint").show(ui, theme) {
+                        f.cal = None;
+                    }
+                    for c in &orgs {
+                        if Button::secondary(&c.name).active(f.cal.as_deref() == Some(c.id.as_str())).hint("calendar.calendar_org_hint").show(ui, theme) {
+                            f.cal = Some(c.id.clone());
+                        }
+                    }
+                });
+            });
+        } else if let Some(c) = org.as_ref().and_then(|o| cals.iter().find(|c| &c.id == o)) {
+            widgets::form_row(ui, theme, t("calendar.field_calendar"), |ui| {
+                widgets::emoji::label(ui, RichText::new(&c.name).color(theme.text_primary()));
+            });
+        }
         widgets::form_row(ui, theme, t("calendar.field_title"), |ui| {
             widgets::emoji::text_box::show(
                 egui::TextEdit::singleline(&mut f.title)
@@ -645,18 +754,21 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.add(egui::TextEdit::singleline(&mut f.repeat_until).desired_width(110.0).char_limit(10).hint_text(t("calendar.date_example"))).hint("calendar.repeat_until_hint");
             });
         }
-        widgets::form_row(ui, theme, t("calendar.remind"), |ui| {
-            ui.horizontal_wrapped(|ui| {
-                if Button::secondary(t("calendar.remind_none")).active(f.remind.is_none()).hint("calendar.remind_hint").show(ui, theme) {
-                    f.remind = None;
-                }
-                for m in &form_file().remind_minutes {
-                    if Button::secondary(&remind_label(*m)).active(f.remind == Some(*m)).hint("calendar.remind_hint").show(ui, theme) {
-                        f.remind = Some(*m);
+        // Reminders are my own events' (an organisation's come in rung 3f).
+        if f.cal.is_none() {
+            widgets::form_row(ui, theme, t("calendar.remind"), |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if Button::secondary(t("calendar.remind_none")).active(f.remind.is_none()).hint("calendar.remind_hint").show(ui, theme) {
+                        f.remind = None;
                     }
-                }
+                    for m in &form_file().remind_minutes {
+                        if Button::secondary(&remind_label(*m)).active(f.remind == Some(*m)).hint("calendar.remind_hint").show(ui, theme) {
+                            f.remind = Some(*m);
+                        }
+                    }
+                });
             });
-        });
+        }
         widgets::form_row(ui, theme, t("calendar.color"), |ui| {
             let mut c = f.color.or_else(|| form_file().default_color.as_deref().and_then(color_of)).unwrap_or([52, 152, 219]);
             if ui.color_edit_button_srgb(&mut c).hint("calendar.color_hint").changed() {
@@ -677,8 +789,8 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .response
             .hint("calendar.details_hint");
         });
-        if let Some(key) = f.error {
-            ui.label(RichText::new(t(key)).color(theme.danger()));
+        if let Some(words) = &f.error {
+            ui.label(RichText::new(words).color(theme.danger()));
         }
     });
 
@@ -696,22 +808,27 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// Keep what the form says: a new event, or the new version of the one being edited. On success
-/// the form empties and the calendar goes to the event's day; otherwise the form says what to fix.
+/// Keep what the form says: a new event, or the new version of the one being edited, in my own
+/// calendar or (signed, sent to every member) in an organisation's. On success the form empties and
+/// the calendar goes to the event's day, its calendar ticked to show; otherwise the form says what
+/// to fix.
 fn keep_form(state: &mut GuiState) {
-    let made = with_local(|f| {
-        let kept = f.editing.as_deref().and_then(|id| state.calendar.get(id)).cloned();
-        if f.editing.is_some() && kept.is_none() {
-            // Deleted meanwhile: nothing to change.
-            *f = Form::default();
-            return None;
-        }
-        match form_event(f, kept.as_ref()) {
-            Ok(e) => Some(e),
-            Err(key) => {
-                f.error = Some(key);
-                None
-            }
+    let (editing, cal) = with_local(|f| (f.editing.clone(), f.cal.clone()));
+    let kept = match (&editing, &cal) {
+        (Some(id), None) => state.calendar.get(id).cloned(),
+        (Some(id), Some(org)) => calendar_orgs::org_event(state, org, id).map(|e| e.fields().to_event()),
+        (None, _) => None,
+    };
+    if editing.is_some() && kept.is_none() {
+        // Deleted meanwhile: nothing to change.
+        with_local(|f| *f = Form::default());
+        return;
+    }
+    let made = with_local(|f| match form_event(f, kept.as_ref()) {
+        Ok(e) => Some(e),
+        Err(key) => {
+            f.error = Some(t_dyn(key).to_string());
+            None
         }
     });
     let Some(event) = made else { return };
@@ -719,9 +836,14 @@ fn keep_form(state: &mut GuiState) {
         let at = at as i64;
         (at + zone_offset(at) * 1000).div_euclid(DAY_MS)
     }));
-    match state.calendar.save_event(event, now_ms()) {
+    let done = match &cal {
+        None => state.calendar.save_event(event, now_ms()).map_err(|_| t("calendar.bad_event").to_string()),
+        Some(org) => calendar_orgs::sign_event(state, org, humanity_protocol::org::OrgEvent::from_calendar(&event)),
+    };
+    match done {
         Ok(()) => {
             with_local(|f| *f = Form::default());
+            state.calendar.set_shown(cal.as_deref().unwrap_or(MINE), true);
             if let Some(day) = first {
                 let (y, m, d) = rules::civil_from_days(day);
                 state.cal_year = y as i32;
@@ -729,7 +851,7 @@ fn keep_form(state: &mut GuiState) {
                 state.cal_selected_day = d;
             }
         }
-        Err(_) => with_local(|f| f.error = Some("calendar.bad_event")),
+        Err(words) => with_local(|f| f.error = Some(words)),
     }
 }
 

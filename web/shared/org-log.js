@@ -17,9 +17,16 @@
 // payload must be exactly the canonical encoding of what it holds (decodeCanonicalCborStrict); an
 // object's fields are read by submissionFields as org.rs object_from_json reads them; a carried text
 // is refused for what serde_json refuses. scripts/tests/fixtures/org-canonical-v1.json holds the cases.
+//
+// Rung 3d (2026-12-10): an event's rules, its limits and its date reader are the Calendar's one set,
+// web/shared/calendar-event.js (the twin of calendar.rs, which org.rs uses the same way), imported
+// for its effect: a classic script, it puts its interface on globalThis.HosCalendarEvent.
 
 import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCborStrict, encodeObjectCanonical } from './canonical-cbor.js';
 import { buildSignedObject } from './pq-object.js';
+import './calendar-event.js';
+
+const CAL = globalThis.HosCalendarEvent;
 
 export const FOUNDING_TYPE = 'org_v1';
 export const ENTRY_TYPE = 'org_entry_v1';
@@ -32,10 +39,11 @@ export const ADMIN = 'admin';
 export const MEMBER = 'member';
 export const TOP_RANK = 100;
 export const LIMITS = { name: 80, about: 500, roleName: 40, roleId: 32, listingName: 60, perms: 64, roles: 64 };
-// Rung 3c: an event's or an announcement's id is 32 lowercase hex digits; the rest are characters.
-export const ITEM_LIMITS = { idHex: 32, title: 120, place: 200, details: 2000, announce: 4000 };
+// Rung 3c: an event's or an announcement's id is 32 lowercase hex digits; the rest are characters
+// (an event's are the Calendar's own, calendar-event.js).
+export const ITEM_LIMITS = { idHex: 32, title: CAL.TITLE_MAX, place: CAL.PLACE_MAX, details: CAL.DETAILS_MAX, announce: 4000 };
 // The latest `at` or `until` an event may name (org.rs TIME_MAX): every such number is exact here.
-export const TIME_MAX = Number.MAX_SAFE_INTEGER;
+export const TIME_MAX = CAL.TIME_MAX;
 // The rung whose fold this is: data/orgs/roles.json's `enforced_from` up to it is ENFORCED.
 export const FOLD_RUNG = 3;
 
@@ -53,7 +61,7 @@ export const ENFORCED = Object.values(PERM);
 
 const DIRECTORY = ['members', 'organisers', 'public'];
 const LISTING = ['members', 'organisers'];
-const REPEAT = ['daily', 'weekly', 'monthly', 'yearly'];
+const REPEAT = CAL.REPEATS;
 // CBOR's `true` (major type 7, simple value 21): the one boolean an entry writes.
 const CBOR_TRUE = new Uint8Array([0xf5]);
 
@@ -73,39 +81,15 @@ function lines(s, max) {
 }
 const isItemId = (s) => typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
 
-/** Whether `s` is a real date written YYYY-MM-DD (the Gregorian calendar), as org.rs is_date. */
-export function isDate(s) {
-  if (typeof s !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return false;
-  const y = Number(s.slice(0, 4)); const m = Number(s.slice(5, 7)); const d = Number(s.slice(8, 10));
-  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
-  return days !== undefined && d >= 1 && d <= days;
-}
+/** Whether `s` is a real date written YYYY-MM-DD (the Gregorian calendar): the Calendar's reader. */
+export function isDate(s) { return CAL.parseDate(s) !== null; }
 
-/** What makes an event unreadable (the field's name), or null: the fold refuses it as malformed. */
-export function eventShapeProblem(ev) {
-  if (!isItemId(ev.id)) return 'id';
-  if (!plain(ev.title, Infinity)) return 'title';
-  const hasDay = ev.day != null; const hasAt = ev.at != null;
-  if (hasDay && !hasAt) {
-    if (!isDate(ev.day) || ev.until != null || (ev.last_day != null && (!isDate(ev.last_day) || ev.last_day < ev.day))) return 'when';
-  } else if (hasAt && !hasDay) {
-    if (ev.last_day != null || ev.at > TIME_MAX || !(ev.until != null && ev.until > ev.at && ev.until <= TIME_MAX)) return 'when';
-  } else return 'when';
-  if (ev.repeat_until != null && (ev.repeat == null || !isDate(ev.repeat_until) || (hasDay && ev.repeat_until < ev.day))) return 'repeat';
-  if (ev.place != null && !plain(ev.place, Infinity)) return 'place';
-  if (ev.details != null && !lines(ev.details, Infinity)) return 'details';
-  if (ev.color != null && !/^#[0-9a-fA-F]{6}$/.test(ev.color)) return 'color';
-  return null;
-}
+/** What makes an event unreadable (the field's name), or null: the fold refuses it as malformed. The
+ *  Calendar's one set of rules under the organisation's three (calendar-event.js RULES.org). */
+export function eventShapeProblem(ev) { return CAL.shapeProblem(ev, CAL.RULES.org); }
 
 /** Which field is empty where words are needed or over its limit, or null: refused as over_limit. */
-export function eventLimitProblem(ev) {
-  if (!ev.title || chars(ev.title) > ITEM_LIMITS.title) return 'title';
-  if (ev.place != null && chars(ev.place) > ITEM_LIMITS.place) return 'place';
-  if (ev.details != null && chars(ev.details) > ITEM_LIMITS.details) return 'details';
-  return null;
-}
+export function eventLimitProblem(ev) { return CAL.limitProblem(ev); }
 
 /** Everything wrong with an event, its shape first, or null: what the page checks before signing. */
 export function eventProblem(ev) { return eventShapeProblem(ev) || eventLimitProblem(ev); }

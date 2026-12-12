@@ -4,8 +4,8 @@
 // crates/humanity-protocol/src/calendar.rs. The same record, the same limits,
 // the same refusals, the same repeats and the same merge, held to the desktop
 // app's bytes by scripts/tests/fixtures/calendar-event-v1.json. My own events
-// use it on the Calendar page now (web/shared/calendar-mine.js keeps them);
-// an organisation's events will in rungs 3c and 3d.
+// use it on the Calendar page (web/shared/calendar-mine.js keeps them), and
+// an organisation's events use its rules and its repeats (rung 3d, below).
 //
 // - THE RECORD: id (32 lowercase hex), title (1 to 120 characters), exactly one
 //   of day (YYYY-MM-DD, with last_day) or at (Unix ms, with until after it),
@@ -25,9 +25,18 @@
 //   two different versions at the same time keep the one whose written JSON
 //   sorts later BY ITS UTF-8 BYTES (the desktop's order; JavaScript's own string
 //   order is by UTF-16 units, which differs past U+FFFF).
+// - ONE SET OF RULES FOR BOTH RECORDS (rung 3d, 2026-12-10): an organisation's
+//   `event` entry carries the same fields, so its checks are shapeProblem and
+//   limitProblem here, with the three rules the two records were frozen with
+//   apart (RULES.org: a timed event needs its end, a colour in either case, a
+//   repeat may not stop before its first day; RULES.mine is freer on all three),
+//   and its repeats are occurrences here. web/shared/org-log.js imports this
+//   file for them, as calendar.rs serves org.rs.
 //
 // A classic script in the browser (its names land on window.HosCalendarEvent),
-// a CommonJS module under Node (scripts/tests/calendar-event-web.test.js).
+// a CommonJS module under Node (scripts/tests/calendar-event-web.test.js); an
+// ES module that imports it for its effect (org-log.js) reads
+// globalThis.HosCalendarEvent, set in every case.
 // ──────────────────────────────────────────────────────────────────────────
 (function (root) {
   'use strict';
@@ -117,7 +126,66 @@
     return out;
   }
 
-  const wordsOk = (s, max, lines) => chars(s) <= max && !(lines ? CONTROL_BUT_LINES : CONTROL).test(s);
+  const wordsOk = (s, max, lines) => typeof s === 'string' && chars(s) <= max && !(lines ? CONTROL_BUT_LINES : CONTROL).test(s);
+
+  // ── The field rules, one copy for both records (calendar.rs shape_problem) ──
+
+  /** The three rules where the two records differ (the file's words). */
+  const RULES = {
+    mine: { untilNeeded: false, colorAnyCase: false, repeatUntilFromDay: false },
+    org: { untilNeeded: true, colorAnyCase: true, repeatUntilFromDay: true },
+  };
+  const COLOR_ANY_CASE_RE = /^#[0-9a-fA-F]{6}$/;
+  const given = (x) => x !== undefined && x !== null;
+
+  /**
+   * What makes an event unreadable, its shape, as the field's name ('id',
+   * 'title', 'when', 'repeat', 'place', 'details', 'color'), or null; checked
+   * before the limits, in calendar.rs's order. `e` holds either record's fields
+   * (an absent one undefined or null; a place or details may also be '').
+   */
+  function shapeProblem(e, rules) {
+    if (!isId(e.id)) return 'id';
+    if (!wordsOk(e.title, Infinity, false)) return 'title';
+    const day = given(e.day) ? e.day : null;
+    const at = given(e.at) ? e.at : null;
+    const until = given(e.until) ? e.until : null;
+    if (day !== null && at === null) {
+      const first = parseDate(day);
+      if (first === null || until !== null) return 'when';
+      if (given(e.last_day)) {
+        const last = parseDate(e.last_day);
+        if (last === null || last < first) return 'when';
+      }
+    } else if (day === null && at !== null) {
+      if (given(e.last_day) || !isTime(at)) return 'when';
+      if (until === null ? rules.untilNeeded : !isTime(until) || until <= at) return 'when';
+    } else {
+      return 'when';
+    }
+    if (given(e.repeat_until)) {
+      const last = parseDate(e.repeat_until);
+      if (last === null || !given(e.repeat)) return 'repeat';
+      if (rules.repeatUntilFromDay && day !== null && last < parseDate(day)) return 'repeat';
+    }
+    if (given(e.place) && !wordsOk(e.place, Infinity, false)) return 'place';
+    if (given(e.details) && !wordsOk(e.details, Infinity, true)) return 'details';
+    if (given(e.color) && !(typeof e.color === 'string' && (rules.colorAnyCase ? COLOR_ANY_CASE_RE : COLOR_RE).test(e.color))) return 'color';
+    return null;
+  }
+
+  /** Which words are empty where words are needed (the title) or over their limit, or null. */
+  function limitProblem(e) {
+    if (!e.title || chars(e.title) > TITLE_MAX) return 'title';
+    if (given(e.place) && chars(e.place) > PLACE_MAX) return 'place';
+    if (given(e.details) && chars(e.details) > DETAILS_MAX) return 'details';
+    return null;
+  }
+
+  /** Everything wrong with an event's fields, its shape first, or null. */
+  function problem(e, rules) {
+    return shapeProblem(e, rules) || limitProblem(e);
+  }
 
   /**
    * The record as it may be kept, in the desktop's field order with empty ones
@@ -140,33 +208,16 @@
     if (r.deleted === true) return gone(r.id, updatedAt);
 
     const title = r.title || '';
-    if (!title || !wordsOk(title, TITLE_MAX, false)) return null;
     const day = optional('day') ? null : r.day;
     const at = optional('at') ? null : r.at;
     const lastDay = optional('last_day') ? null : r.last_day;
     const until = optional('until') ? null : r.until;
-    if (day !== null && at === null) {
-      const first = parseDate(day);
-      if (first === null || until !== null) return null;
-      if (lastDay !== null) {
-        const last = parseDate(lastDay);
-        if (last === null || last < first) return null;
-      }
-    } else if (day === null && at !== null) {
-      if (lastDay !== null) return null;
-      if (until !== null && until <= at) return null;
-    } else {
-      return null;
-    }
     const repeat = optional('repeat') ? null : r.repeat;
     const repeatUntil = optional('repeat_until') ? null : r.repeat_until;
-    if (repeat === null && repeatUntil !== null) return null;
-    if (repeatUntil !== null && parseDate(repeatUntil) === null) return null;
     const place = r.place || '';
     const details = r.details || '';
-    if (!wordsOk(place, PLACE_MAX, false) || !wordsOk(details, DETAILS_MAX, true)) return null;
     const color = optional('color') ? null : r.color;
-    if (color !== null && !isColor(color)) return null;
+    if (problem({ id: r.id, title, day, last_day: lastDay, at, until, repeat, repeat_until: repeatUntil, place, details, color }, RULES.mine)) return null;
     const remind = optional('remind') ? null : r.remind;
     if (remind !== null && remind > REMIND_MAX) return null;
 
@@ -319,9 +370,10 @@
   const api = {
     TITLE_MAX, PLACE_MAX, DETAILS_MAX, REMIND_MAX, TIME_MAX, DAY_MS, REPEATS,
     isId, isColor, isLeap, daysInMonth, daysFromCivil, civilFromDays, parseDate, dateString,
+    RULES, shapeProblem, limitProblem, problem,
     gone, normalize, toJson, shared, compareUtf8, wins,
     localOffsetSecs, localDay, utcOfLocal, occurrences, newId,
   };
+  root.HosCalendarEvent = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else root.HosCalendarEvent = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

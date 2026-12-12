@@ -129,7 +129,7 @@ fn another_identity_reads_its_own_file() {
 fn the_file_holds_the_websites_bytes() {
     let f: serde_json::Value = serde_json::from_str(FIXTURE).expect("the fixture reads");
     let records: Vec<Event> = serde_json::from_value(f["records"].clone()).expect("records");
-    assert_eq!(body_text(&records), f["body"].as_str().expect("the body"));
+    assert_eq!(body_text(&records, &[]), f["body"].as_str().expect("the body"));
 
     let dir = temp_dir("mixed");
     let s = unlocked(8, "fff");
@@ -170,4 +170,37 @@ fn changes_are_stamped_and_merged() {
     let mut same_time = event('a', "Zebra", "2026-03-01");
     same_time.updated_at = 301;
     assert!(!k.apply(vec![same_time]), "at the same time the deletion wins");
+}
+
+/// THE TICKS ARE KEPT WITH MY EVENTS (rung 3d): a calendar ticked off stays off after a restart,
+/// sealed in the same file (`hidden`), written only when it changes, and anything that is not a
+/// calendar's id is never kept. Seen red with `body_text` writing `hidden: &[]` (the tick was not
+/// saved): "a tick is a change" found Nothing written.
+#[test]
+fn the_ticks_are_kept_with_my_events() {
+    let dir = temp_dir("ticks");
+    let org = "c".repeat(64);
+    let mut a = unlocked(7, "abc123");
+    sync_at(&mut a, &dir);
+    assert!(a.calendar.shows(&org) && a.calendar.shows(MINE), "every calendar shows at first");
+    a.calendar.set_shown(&org, false);
+    a.calendar.set_shown("not a calendar", false);
+    a.calendar.set_shown(MINE, false);
+    a.calendar.set_shown(MINE, true);
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a tick is a change");
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Nothing);
+    let raw = std::fs::read(path_in(&dir, "abc123")).expect("the file was written");
+    assert!(!String::from_utf8_lossy(&raw).contains(&org), "sealed like the events");
+
+    let mut b = unlocked(7, "abc123");
+    sync_at(&mut b, &dir);
+    assert!(!b.calendar.shows(&org), "still ticked off after a restart");
+    assert!(b.calendar.shows(MINE) && b.calendar.shows("not a calendar"), "only a calendar's id is kept");
+    b.calendar.set_shown(&org, true);
+    assert_eq!(save_if_changed_at(&mut b, &dir), Save::Written);
+    let mut c = unlocked(7, "abc123");
+    sync_at(&mut c, &dir);
+    assert!(c.calendar.shows(&org), "ticked on again");
+    assert_eq!(body_text(c.calendar.records(), &[]), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
+    let _ = std::fs::remove_dir_all(&dir);
 }

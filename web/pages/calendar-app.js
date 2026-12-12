@@ -8,14 +8,31 @@
 // (/shared/calendar-mine.js), never sent. Until then they sat in this browser's localStorage in
 // plain sight; that is no longer read (no migration before v1.0). Without the identity Chat keeps
 // in this browser, the page says my events open with it and adds nothing.
+//
+// Since rung 3d (2026-12-10) ORGANISATIONS' EVENTS show here too, from the shared organisation
+// engine (/shared/org-engine.js, started by this page as by the Organisations page): a row of ticks
+// above the views shows or hides each calendar (Mine, then each organisation I belong to; kept,
+// sealed, with my own events); an organisation's event opens read-only unless my role holds
+// calendar.edit, which gives Save and Cancel event, each signed as an `event` entry and sent to
+// every member; the form's Calendar choice puts a new event in mine or such an organisation's. The
+// Organisations page's Coming up card links here as /calendar#org=<id>&day=YYYY-MM-DD (the
+// fragment, never sent to a server). ONE KEEPING TAB (8c.8): in a tab that does not hold the
+// engine's lock the organisations are read from what the keeping tab wrote, a change is signed and
+// handed to it, and this tab waits in the background to keep them once that tab closes.
+// The days a view shows are worked out once a render (/shared/calendar-orgs.js `buckets`).
 // ─────────────────────────────────────────────
 // Data
 // ─────────────────────────────────────────────
 const CAL = window.HosCalendarEvent;
 const MINE = window.HosCalendarMine;
+const CORG = window.HosCalendarOrgs;
 // My events' store once open (calendar-mine.js openStore), and how opening went.
 let store = null;
 let mineState = 'opening'; // 'opening', 'open' or 'locked'
+// The organisations I belong to, from the engine: [{id, name, edit, events}] (loadOrgs).
+let orgCals = [];
+// The calendar the open form's event is in: null for mine, else the organisation's id.
+let editingCal = null;
 // The form's choices, from /data/calendar/event_form.json (the desktop reads the same file).
 let formFile = { remind_minutes: [], remind_default: null, colors: [], default_color: '#3498db' };
 let editingId = null;
@@ -32,8 +49,13 @@ function cleanWords(s, lines) {
   return String(s || '').replace(lines ? /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g : /[\u0000-\u001F\u007F-\u009F]/g, '').trim();
 }
 
-/** What the views show of one occurrence of one of my events on day `day` (a day number). */
-function occurrenceView(e, o, day) {
+/** The calendars shown and offered: mine, then each organisation I belong to (calendar-orgs.js). */
+function calendars() {
+  return CORG ? CORG.calendars(i18n.t('calendar.mine'), orgCals, (id) => !store || store.shows(id)) : [];
+}
+
+/** What the views show of one occurrence of an event on day `day` (a day number), and its calendar. */
+function occurrenceView(e, o, day, cal) {
   const timed = o.start !== undefined && o.first_day === day;
   let startTime = null;
   let endTime = null;
@@ -45,17 +67,20 @@ function occurrenceView(e, o, day) {
     id: e.id, title: e.title, color: e.color || formFile.default_color, notes: e.details || '', place: e.place || '',
     allday: !timed, startTime, endTime, cancelled: !!e.cancelled, _recurring: !!e.repeat,
     cls: e.cancelled ? ' cancelled' : '', // i18n-exempt: a CSS class name (struck through), not words
+    calName: cal ? cal.name : '', org: cal && cal.id !== CORG.MINE ? cal.id : null,
   };
 }
 
-function eventsOn(dateStr) {
-  const out = [];
-  const day = CAL ? CAL.parseDate(dateStr) : null;
-  if (store && day !== null) {
-    for (const e of store.events()) {
-      for (const o of CAL.occurrences(e, day, day)) out.push(occurrenceView(e, o, day));
-    }
-  }
+/** The views of each day from `fromStr` for `n` days: every shown calendar's events expanded once. */
+function daysFrom(fromStr, n) {
+  const from = CAL ? CAL.parseDate(fromStr) : null;
+  if (!store || from === null) return Array.from({ length: n }, () => []);
+  const cals = calendars();
+  return CORG.buckets(cals, store.events(), from, from + n - 1).map((items, i) => items.map((x) => occurrenceView(x.e, x.o, from + i, cals[x.cal])));
+}
+
+function eventsOn(dateStr, views) {
+  const out = views || daysFrom(dateStr, 1)[0];
   // Include quests with due dates on this day.
   try {
     const qs = JSON.parse(localStorage.getItem('hos_quests_v1') || '[]');
@@ -133,6 +158,7 @@ function setView(v) {
 // ─────────────────────────────────────────────
 function render() {
   updateTitle();
+  renderTicks();
   if (view === 'month') renderMonth();
   else if (view === 'week') renderWeek();
   else renderDay();
@@ -150,6 +176,42 @@ function showProblem() {
   else if (failed) words = i18n.t('calendar.not_saved', { why: failed });
   box.textContent = words;
   box.hidden = !words;
+}
+
+/** The ticks above the views: one per calendar, each showing or hiding its events (kept, sealed,
+ *  with my own events). Shown once there is more than my own calendar, or mine is ticked off. */
+function renderTicks() {
+  const box = document.getElementById('cal-ticks');
+  if (!box) return;
+  const cals = store ? calendars() : [];
+  box.textContent = '';
+  if (!(cals.length > 1 || cals.some((c) => !c.shown))) { box.hidden = true; return; }
+  // Built as elements, never markup: an organisation's name is somebody else's words.
+  const label = document.createElement('span');
+  label.className = 'cal-ticks-label';
+  label.textContent = i18n.t('calendar.calendars');
+  box.appendChild(label);
+  for (const c of cals) {
+    const row = document.createElement('label');
+    i18n.hint(row, 'calendar.show_calendar_hint');
+    row.className = 'cal-tick';
+    const tick = document.createElement('input');
+    i18n.hint(tick, 'calendar.show_calendar_hint');
+    tick.type = 'checkbox';
+    tick.checked = c.shown;
+    tick.addEventListener('change', () => setShown(c.id, tick.checked));
+    row.append(tick, ' ' + c.name);
+    box.appendChild(row);
+  }
+  box.hidden = false;
+}
+
+/** Tick a calendar on or off: kept with my own events, the views drawn again. */
+function setShown(id, on) {
+  if (!store) return;
+  store.setShown(id, !!on);
+  store.save().then(showProblem);
+  render();
 }
 
 function renderTodaySidebar() {
@@ -224,28 +286,31 @@ function renderMonth() {
   let html = `<div class="weekday-header">${[0,1,2,3,4,5,6].map(d=>`<div>${esc(dayName(d))}</div>`).join('')}</div>
     <div class="month-grid">`;
 
+  // The 42 days shown, worked out once (calendar-orgs.js buckets), not once per day.
+  const days = daysFrom(fmtDate(new Date(year, month, 1 - startDow)), 42);
+  let cell = 0;
   // leading days from prev month
   const prevLast = new Date(year, month, 0);
   for (let i = startDow - 1; i >= 0; i--) {
     const d = new Date(year, month-1, prevLast.getDate() - i);
-    html += dayCell(d, true, td);
+    html += dayCell(d, true, td, days[cell++]);
   }
   // current month
   for (let d = 1; d <= last.getDate(); d++) {
-    html += dayCell(new Date(year, month, d), false, td);
+    html += dayCell(new Date(year, month, d), false, td, days[cell++]);
   }
   // trailing days
   const trail = 42 - (startDow + last.getDate());
   for (let d = 1; d <= trail; d++) {
-    html += dayCell(new Date(year, month+1, d), true, td);
+    html += dayCell(new Date(year, month+1, d), true, td, days[cell++]);
   }
 
   el.innerHTML = html + '</div>';
 }
 
-function dayCell(d, otherMonth, todayStr) {
+function dayCell(d, otherMonth, todayStr, views) {
   const ds = fmtDate(d);
-  const evs = eventsOn(ds);
+  const evs = eventsOn(ds, views);
   const isToday = ds === todayStr;
   const maxShow = 3;
 
@@ -276,6 +341,7 @@ function renderWeek() {
   const ws = weekStart(cursor);
   const td = todayStr();
   const days = Array.from({length:7}, (_,i) => { const x=new Date(ws); x.setDate(ws.getDate()+i); return x; });
+  const weekViews = daysFrom(fmtDate(ws), 7);
 
   let header = `<div class="week-header"><div style="border-right:1px solid var(--bg-secondary)"></div>`;
   days.forEach(d => {
@@ -298,7 +364,7 @@ function renderWeek() {
   const openHint = hintWords('calendar.event_open_hint');
   let daysCols = days.map((d, di) => {
     const ds = fmtDate(d);
-    const dayEvs = eventsOn(ds).filter(e => !e.allday && e.startTime);
+    const dayEvs = eventsOn(ds, weekViews[di]).filter(e => !e.allday && e.startTime);
     let cells = '';
     for (let h = 0; h < 24; h++) {
       cells += `<div role="button" tabindex="0" aria-label="${hourHint}" class="week-hour-cell" ${hosOn.attr('click', `dayHourClick(${hosArg(ds)},${hosNum(h)})`)} data-i18n-tip="calendar.hour_add_hint" data-tip-desc="${hourHint}"></div>`;
@@ -327,7 +393,8 @@ function renderWeek() {
 function renderDay() {
   const el = document.getElementById('day-view');
   const ds = fmtDate(cursor);
-  const dayEvs = eventsOn(ds).filter(e => !e.allday && e.startTime);
+  const dayViews = eventsOn(ds);
+  const dayEvs = dayViews.filter(e => !e.allday && e.startTime);
 
   const hourHint = hintWords('calendar.hour_add_hint');
   const openHint = hintWords('calendar.event_open_hint');
@@ -345,7 +412,7 @@ function renderDay() {
     return `<div role="button" tabindex="0" class="day-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}<br><span style="opacity:.7;font-size:.65rem">${esc(e.startTime)}-${esc(e.endTime||'')}</span></div>`;
   }).join('');
 
-  const allDay = eventsOn(ds).filter(e => e.allday);
+  const allDay = dayViews.filter(e => e.allday);
   const allDayBar = allDay.length ? `<div style="padding:.4rem .8rem;border-bottom:1px solid var(--bg-secondary);display:flex;gap:.4rem;flex-wrap:wrap">
     ${allDay.map(e=>`<span role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')};cursor:pointer" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</span>`).join('')}
   </div>` : '';
@@ -443,10 +510,62 @@ function toggleRepeatUntil() {
   document.getElementById('ef-recur-until-field').style.display = document.getElementById('ef-recur').value ? '' : 'none';
 }
 
-function showFormError(key) {
+function showFormError(key, vars) {
   const box = document.getElementById('ef-error');
-  box.textContent = key ? i18n.t(key) : '';
+  box.textContent = key ? i18n.t(key, vars) : '';
   box.hidden = !key;
+}
+
+/** The form's Calendar choice: Mine, then each organisation where my role holds calendar.edit.
+ *  Absent when there is none; fixed to its own calendar while an event is edited. */
+function fillCalendarChoice(fixed) {
+  const field = document.getElementById('ef-cal-field');
+  const sel = document.getElementById('ef-cal');
+  const cals = calendars().filter((c) => c.id === CORG.MINE || c.edit || c.id === fixed);
+  sel.textContent = '';
+  for (const c of cals) {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    sel.appendChild(o);
+  }
+  sel.value = fixed || CORG.MINE;
+  sel.disabled = !!editingId;
+  field.style.display = cals.length > 1 || fixed ? '' : 'none';
+  toggleCalendar();
+}
+
+/** The form for the calendar chosen: Remind me is my own events' (an organisation's come in 3f). */
+function toggleCalendar() {
+  const org = document.getElementById('ef-cal').value;
+  document.getElementById('ef-remind-field').style.display = org && org !== CORG.MINE ? 'none' : '';
+}
+
+/** The event with this id and its calendar: mine, or an organisation's I belong to. */
+function findEvent(id) {
+  const mine = store && store.get(id);
+  if (mine) return { ev: mine, cal: null, edit: true };
+  for (const c of orgCals) {
+    const ev = c.events.find((e) => e.id === id);
+    if (ev) return { ev, cal: c.id, edit: c.edit, name: c.name };
+  }
+  return null;
+}
+
+/** The form's controls, on, or off for an organisation's event I may only read. */
+function setReadOnly(off) {
+  for (const id of ['ef-title', 'ef-date', 'ef-allday', 'ef-start', 'ef-end', 'ef-place', 'ef-recur', 'ef-recur-until', 'ef-remind', 'ef-notes']) document.getElementById(id).disabled = off;
+  document.getElementById('ef-readonly').hidden = !off;
+  document.getElementById('ev-save-btn').style.display = off ? 'none' : '';
+}
+
+/** Which of Delete (mine), Cancel event and Put it back on (an organisation's) the form offers. */
+function showEventButtons(found) {
+  const mine = found && !found.cal;
+  const org = found && found.cal && found.edit;
+  document.getElementById('ev-delete-btn').style.display = mine ? '' : 'none';
+  document.getElementById('ev-cancel-btn').style.display = org && !found.ev.cancelled ? '' : 'none';
+  document.getElementById('ev-uncancel-btn').style.display = org && found.ev.cancelled ? '' : 'none';
 }
 
 function openModal() {
@@ -459,6 +578,7 @@ function openModal() {
 function openAddEvent(dateStr, startTime, endTime) {
   if (!store) return; // locked: the page says why (#cal-locked)
   editingId = null;
+  editingCal = null;
   document.getElementById('ev-modal-title').textContent = i18n.t('calendar.new_event');
   document.getElementById('ef-title').value = '';
   document.getElementById('ef-date').value = dateStr || fmtDate(cursor);
@@ -470,7 +590,9 @@ function openAddEvent(dateStr, startTime, endTime) {
   document.getElementById('ef-recur').value = '';
   document.getElementById('ef-recur-until').value = '';
   document.getElementById('ef-remind').value = formFile.remind_default == null ? '' : String(formFile.remind_default);
-  document.getElementById('ev-delete-btn').style.display = 'none';
+  showEventButtons(null);
+  setReadOnly(false);
+  fillCalendarChoice(null);
   selectedColor = formFile.default_color;
   buildColorPicker();
   openModal();
@@ -478,9 +600,11 @@ function openAddEvent(dateStr, startTime, endTime) {
 }
 
 function openEditEvent(id) {
-  const ev = store && store.get(id);
-  if (!ev) return;
+  const found = findEvent(id);
+  if (!found) return;
+  const ev = found.ev;
   editingId = id;
+  editingCal = found.cal;
   document.getElementById('ev-modal-title').textContent = i18n.t('calendar.edit_event');
   document.getElementById('ef-title').value = ev.title;
   const timed = ev.at != null;
@@ -493,8 +617,10 @@ function openEditEvent(id) {
   document.getElementById('ef-recur').value = ev.repeat || '';
   document.getElementById('ef-recur-until').value = ev.repeat_until || '';
   document.getElementById('ef-remind').value = ev.remind == null ? '' : String(ev.remind);
-  document.getElementById('ev-delete-btn').style.display = '';
-  selectedColor = ev.color || formFile.default_color;
+  showEventButtons(found);
+  setReadOnly(!found.edit);
+  fillCalendarChoice(found.cal);
+  selectedColor = (ev.color || formFile.default_color).toLowerCase();
   buildColorPicker();
   openModal();
 }
@@ -502,6 +628,7 @@ function openEditEvent(id) {
 function closeModal() {
   document.getElementById('ev-backdrop').classList.remove('open');
   editingId = null;
+  editingCal = null;
 }
 
 function closeBdrop(e) {
@@ -515,14 +642,18 @@ function momentOf(dateStr, hhmm, addDays) {
   return new Date(y, m - 1, d + (addDays || 0), h, mi).getTime();
 }
 
-function saveEvent() {
+async function saveEvent() {
   if (!store) return;
+  const cal = editingId ? editingCal : (document.getElementById('ef-cal').value || CORG.MINE);
+  const org = cal && cal !== CORG.MINE ? cal : null;
+  if (editingId && org && !(findEvent(editingId) || {}).edit) return; // read-only: no Save
   const title = cleanWords(document.getElementById('ef-title').value, false);
   if (!title) { showFormError('calendar.bad_title'); document.getElementById('ef-title').focus(); return; }
   const date = document.getElementById('ef-date').value;
   if (CAL.parseDate(date) === null) { showFormError('calendar.bad_date'); return; }
   const allday = document.getElementById('ef-allday').value === '1';
-  const base = editingId ? store.get(editingId) : null;
+  const found = editingId ? findEvent(editingId) : null;
+  const base = found ? found.ev : null;
   const ev = Object.assign({}, base || { id: CAL.newId() });
   ev.title = title;
   ev.place = cleanWords(document.getElementById('ef-place').value, false);
@@ -549,14 +680,56 @@ function saveEvent() {
     // An end at or before the start is the next day's (a night shift).
     ev.until = end ? momentOf(date, end, end <= start ? 1 : 0) : null;
   }
+  if (org) {
+    // Signed into the organisation (sent to every member), checked as its fold will check it.
+    const oe = CORG.orgEventFrom(ev);
+    const why = await signOrgEvent(org, oe);
+    if (why) return;
+    if (!store.shows(org)) { store.setShown(org, true); store.save().then(showProblem); }
+    closeModal();
+    render();
+    return;
+  }
   if (!store.saveEvent(ev, Date.now())) { showFormError('calendar.bad_event'); return; }
+  if (!store.shows(CORG.MINE)) store.setShown(CORG.MINE, true);
   store.save().then(showProblem);
   closeModal();
   render();
 }
 
+/** Sign an organisation's event (a new one, a change, or calling it off) through the engine, which
+ *  keeps it and sends it to every member (or hands it to the tab that keeps the organisations).
+ *  The form says why when it is not one or the fold did not apply it: the words' key, else null. */
+async function signOrgEvent(orgId, oe) {
+  const E = window.HosOrgEngine;
+  try {
+    const { org } = await E.deps();
+    const field = org.eventProblem(oe);
+    if (field) { const key = { title: 'calendar.bad_title', when: 'calendar.org_bad_when', repeat: 'calendar.bad_repeat_until' }[field] || 'calendar.bad_event'; showFormError(key); return key; }
+    const r = await E.sign(orgId, { act: 'event', event: oe });
+    if (r && r.refused) { showFormError('orgs.not_applied', { why: i18n.t('orgs.refused.' + r.refused) }); return 'orgs.not_applied'; }
+  } catch (e) {
+    showFormError('orgs.sign_failed', { why: String((e && e.message) || e) });
+    return 'orgs.sign_failed';
+  }
+  await loadOrgs();
+  return null;
+}
+
+/** Call the organisation's event being shown off for every member (after the hold), or put it
+ *  back on: every other field as it is. */
+async function setCancelled(off) {
+  const found = editingId && findEvent(editingId);
+  if (!found || !found.cal || !found.edit) return;
+  if (off && !await holdConfirm(i18n.t('calendar.org_cancel_confirm'), { seconds: 3 })) return;
+  const oe = Object.assign({}, found.ev, { cancelled: !!off });
+  if (await signOrgEvent(found.cal, oe)) return;
+  closeModal();
+  render();
+}
+
 async function deleteEvent() {
-  if (!editingId || !store) return;
+  if (!editingId || !store || editingCal) return;
   if (!await holdConfirm(i18n.t('calendar.delete_confirm'), { seconds: 3 })) return;
   store.remove(editingId, Date.now());
   store.save().then(showProblem);
@@ -622,7 +795,79 @@ async function openMine() {
     document.getElementById('add-event-btn').disabled = true;
   }
   showProblem();
+  openFragment();
   render();
+  if (store) startOrgs();
+}
+
+/** The organisations I belong to, read through the engine: this tab's kept copy where it keeps
+ *  them, else what the keeping tab wrote (8c.8). Each with its name, whether my role holds
+ *  calendar.edit, and its events (the fold's). The engine says 'changed' often (each mailbox page),
+ *  so a read asked for while one runs is one more read after it, not one each. */
+let orgsLoading = null;
+let orgsAgain = false;
+function loadOrgs() {
+  if (orgsLoading) { orgsAgain = true; return orgsLoading; }
+  orgsLoading = (async () => {
+    do { orgsAgain = false; await readOrgs(); } while (orgsAgain);
+    orgsLoading = null;
+  })();
+  return orgsLoading;
+}
+async function readOrgs() {
+  const E = window.HosOrgEngine;
+  if (!E || !store) return;
+  try {
+    const m = await E.me();
+    if (!m) return;
+    const { org } = await E.deps();
+    const logs = await E.logs(m.did);
+    const out = [];
+    for (const id of Object.keys(logs)) {
+      const st = await E.stateOf(logs, id);
+      if (!st || !org.memberOf(st, m.pub)) continue;
+      out.push({ id, name: st.name, edit: org.can(st, m.pub, org.PERM.CALENDAR), events: [...st.events.values()].map((r) => r.event) });
+    }
+    orgCals = out;
+  } catch (e) {
+    console.info('[calendar] the organisations are not open here:', e && e.message);
+  }
+  render();
+}
+
+/** Start the organisation engine (as the Organisations page does): it signs in on a relay session
+ *  of its own and, in the tab holding its lock, delivers. A tab without the lock reads what the
+ *  keeping tab writes (its `stored`) and waits in the background to keep the organisations once
+ *  that tab is closed (no page did so by itself before this rung), so their mail does not stop. */
+let orgsStarted = false;
+async function startOrgs() {
+  const E = window.HosOrgEngine;
+  if (!E || orgsStarted) return;
+  orgsStarted = true;
+  E.subscribe((ev) => { if (ev.type === 'changed' || ev.type === 'stored') loadOrgs(); });
+  try {
+    await E.start();
+    await loadOrgs();
+    const m = await E.me();
+    if (m && !(await E.keepsHere(m.did))) E.moveHere(m.did);
+  } catch (e) {
+    console.info('[calendar] the organisation engine did not start:', e && e.message);
+  }
+}
+
+/** /calendar#org=<id>&day=YYYY-MM-DD (an organisation's Coming up card): that day, in the day view,
+ *  with that organisation ticked to show. The fragment is then taken off the address, so a reload
+ *  does not tick it again. */
+function openFragment() {
+  const f = CORG && CORG.parseFragment(window.location && window.location.hash);
+  if (!f || (!f.org && !f.day)) return;
+  if (f.org && store && !store.shows(f.org)) { store.setShown(f.org, true); store.save().then(showProblem); }
+  if (f.day) {
+    const [y, m, d] = f.day.split('-').map(Number);
+    cursor = new Date(y, m - 1, d);
+    origSetView('day'); // shown, not kept as the view this page opens on
+  }
+  try { window.history.replaceState(null, '', window.location.pathname); } catch (_e) { /* no history here */ }
 }
 
 // Back to this tab: take in what another tab wrote meanwhile (each save merges too).

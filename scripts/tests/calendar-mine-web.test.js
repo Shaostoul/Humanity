@@ -37,52 +37,9 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const M = require(path.join(WEB, 'shared', 'calendar-mine.js'));
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'calendar-event-v1.json'), 'utf8'));
 
-/** An in-memory IndexedDB with in-line keys, enough for the store; `refuse(key)` fails that read. */
-function fakeIdb({ refuse } = {}) {
-  const dbs = new Map();
-  const later = (f) => setTimeout(f, 0);
-  return {
-    dbs,
-    open(name) {
-      const req = {};
-      later(() => {
-        let data = dbs.get(name);
-        const fresh = !data;
-        if (fresh) { data = new Map(); dbs.set(name, data); }
-        const db = {
-          objectStoreNames: { contains: (s) => data.has(s) },
-          createObjectStore: (s, opts) => { const m = new Map(); m.keyPath = opts && opts.keyPath; data.set(s, m); return { createIndex() {} }; },
-          transaction: (s) => {
-            const tx = {};
-            let pending = 0;
-            tx.objectStore = () => {
-              const store = data.get(s);
-              const op = (f, refused) => {
-                const r = {};
-                pending++;
-                later(() => {
-                  if (refused) { r.error = new Error('refused'); if (r.onerror) r.onerror(); } else { r.result = f(); if (r.onsuccess) r.onsuccess(); }
-                  if (--pending === 0) later(() => { if (tx.oncomplete) tx.oncomplete(); });
-                });
-                return r;
-              };
-              return {
-                get: (k) => op(() => (store.has(k) ? structuredClone(store.get(k)) : undefined), refuse && refuse(k)),
-                put: (v) => op(() => { store.set(v[store.keyPath], structuredClone(v)); return v[store.keyPath]; }),
-                delete: (k) => op(() => { store.delete(k); }),
-              };
-            };
-            return tx;
-          },
-        };
-        req.result = db;
-        if (fresh && req.onupgradeneeded) req.onupgradeneeded();
-        if (req.onsuccess) req.onsuccess();
-      });
-      return req;
-    },
-  };
-}
+// The stand-in IndexedDB and the Calendar page run in a context of its own: scripts/tests/calendar-page-harness.js
+// (shared with calendar-orgs-web.test.js, rung 3d).
+const { fakeIdb, calendarPage, settle, fill } = require('./calendar-page-harness.js');
 
 const seed = (b) => new Uint8Array(32).fill(b);
 const meta = (idb) => idb.dbs.get('humanity_dms').get('meta');
@@ -207,66 +164,6 @@ test('the key is HKDF-SHA-256 of the seed under the label the cryptography table
 
 // ── The Calendar page on the store ──────────────────────────────────────────────────────────
 
-const vm = require('node:vm');
-
-/** One element of the stand-in page: what calendar-app.js reads and writes, no more. */
-function element(id) {
-  const classes = new Set();
-  let text = '';
-  const el = {
-    id, value: '', innerHTML: '', hidden: id === 'cal-locked' || id === 'cal-problem', disabled: false, style: {}, children: [],
-    classList: {
-      add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
-      toggle: (c, on) => { if (on === undefined ? !classes.has(c) : on) classes.add(c); else classes.delete(c); },
-    },
-    insertAdjacentHTML() {}, focus() {}, setAttribute() {}, getAttribute() { return null; },
-    appendChild(c) { el.children.push(c); return c; },
-  };
-  Object.defineProperty(el, 'textContent', { get: () => text, set: (v) => { text = String(v); el.children = []; } });
-  return el;
-}
-
-/** The Calendar page run in a fresh context on `idb`; `identity` false runs it locked. */
-async function calendarPage(idb, { identity = true, confirm = true } = {}) {
-  const els = new Map();
-  const byId = (id) => { if (!els.has(id)) els.set(id, element(id)); return els.get(id); };
-  const store = new Map();
-  const formFile = fs.readFileSync(path.join(ROOT, 'data', 'calendar', 'event_form.json'), 'utf8');
-  const sandbox = {
-    console: { info() {}, log() {}, warn() {}, error: console.error },
-    setTimeout, clearTimeout, crypto, TextEncoder, TextDecoder, Uint8Array, structuredClone,
-    indexedDB: idb,
-    document: {
-      getElementById: byId, createElement: () => element(null),
-      querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, visibilityState: 'visible',
-    },
-    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    fetch: async (url) => (url === '/data/calendar/event_form.json'
-      ? { ok: true, json: async () => JSON.parse(formFile) }
-      : { ok: false, status: 404 }),
-    i18n: { t: (k) => k, tn: (k, n) => `${k}:${n}`, getLanguage: () => 'en' },
-    hosOn: { attr: () => '' }, hosArg: (v) => JSON.stringify(v), hosNum: (n) => String(n),
-    holdConfirm: async () => confirm,
-    getPqIdentity: async () => (identity ? { dilithiumPublicHex: 'ab12cd34' } : null),
-    getPqRecoverySeed: async () => (identity ? seed(9) : null),
-  };
-  sandbox.window = sandbox;
-  const ctx = vm.createContext(sandbox);
-  for (const f of ['shared/calendar-event.js', 'shared/calendar-mine.js', 'pages/calendar-app.js']) {
-    vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
-  }
-  const run = (code) => vm.runInContext(code, ctx);
-  for (let i = 0; i < 200 && run('mineState') === 'opening'; i++) await new Promise((r) => setTimeout(r, 5));
-  return { run, el: byId, sandbox };
-}
-
-/** Wait for the page's save (a few turns of the IndexedDB stand-in). */
-const settle = () => new Promise((r) => setTimeout(r, 60));
-
-/** Fill the open form as a person would. */
-function fill(page, fields) {
-  for (const [id, v] of Object.entries(fields)) page.el(id).value = v;
-}
 
 /** Seen red with openMine() setting the state but never showing the `#cal-locked` notice or turning
  * Add Event off. */
@@ -378,7 +275,7 @@ test('the page\'s markup: the new controls carry hints, the scripts load in orde
     assert.match(html, new RegExp(`id="${id}"[^>]*data-i18n-tip="${hint}"`), `${id} carries its hint`);
   }
   assert.match(html, /id="cal-locked"[^>]*hidden[^>]*data-i18n="calendar\.locked_web"/, 'the locked notice, hidden until needed');
-  const order = ['/chat/pq.js?v=', '/shared/pq-relay-auth.js?v=', '/shared/calendar-event.js?v=', '/shared/calendar-mine.js?v=', '/pages/calendar-app.js?v='].map((s) => html.indexOf(s));
+  const order = ['/chat/pq.js?v=', '/shared/pq-relay-auth.js?v=', '/shared/calendar-event.js?v=', '/shared/calendar-mine.js?v=', '/shared/calendar-orgs.js?v=', '/shared/org-engine.js?v=', '/pages/calendar-app.js?v='].map((s) => html.indexOf(s));
   assert.ok(order.every((i) => i > 0), 'every script is loaded, versioned');
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in that order');
   for (const f of ['pages/calendar-app.js', 'pages/calendar.html', 'pages/settings-app.js', 'pages/settings.html']) {

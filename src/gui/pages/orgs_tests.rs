@@ -119,3 +119,70 @@ fn role_ids_and_times() {
     assert_eq!(when(0), "1970-01-01 00:00");
     assert_eq!(when(1_800_000_000_000), "2027-01-15 08:00");
 }
+
+/// COMING UP (rung 3d): an organisation's page lists its next three events, a called-off one struck
+/// through, and "Open in the Calendar" opens the one Calendar on that event's day with this
+/// organisation ticked on. Seen red with `draw` dropping the click (`open_in_calendar` never taken):
+/// "in the Calendar" found the page the test began on (Title). And with `open_day` not ticking the
+/// organisation: "with the Choir ticked on" failed.
+#[test]
+fn coming_up_opens_the_calendar_on_that_day_with_the_organisation_shown() {
+    use crate::gui::calendar_orgs::tests::{all_day, org_of_two, person, seed, share};
+    let (mut me, mut bo) = (person(91), person(92));
+    let choir = org_of_two(&mut bo, &mut me, "Choir");
+    // Days from today on the computer's own clock (the card's), so the test never goes stale.
+    let today = humanity_protocol::calendar::local_day(now_ms() as i64, &crate::gui::pages::calendar::zone_offset);
+    let date = |n: i64| humanity_protocol::calendar::date_string(today + n);
+    let mut off = all_day('2', "Called off", &date(3));
+    off.cancelled = true;
+    for ev in [all_day('1', "Rehearsal", &date(2)), off, all_day('3', "Concert", &date(9)), all_day('4', "Party", &date(20))] {
+        bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
+    }
+    share(&bo, &mut me, &choir);
+    me.calendar.set_shown(&choir, false);
+    me.orgs_page.view = View::Org;
+    me.orgs_page.selected = Some(choir.clone());
+
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let size = egui::vec2(1280.0, 1600.0);
+    let frame = |me: &mut GuiState, events: Vec<egui::Event>| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+        ctx.run_pass(input, |ctx| draw(ctx, &theme, me))
+    };
+    let texts = |out: &egui::FullOutput| {
+        let mut found: Vec<(String, egui::Rect)> = Vec::new();
+        fn visit(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, out)),
+                _ => {}
+            }
+        }
+        for cs in &out.shapes {
+            visit(&cs.shape, &mut found);
+        }
+        found
+    };
+    for _ in 0..3 {
+        frame(&mut me, Vec::new());
+    }
+    let out = frame(&mut me, Vec::new());
+    let shown = texts(&out);
+    let has = |s: &str| shown.iter().any(|(w, _)| w == s);
+    assert!(has(t("orgs.coming_up")) && has("Rehearsal") && has("Called off") && has("Concert"), "the next three");
+    assert!(!has("Party"), "and no more");
+    let opens: Vec<egui::Rect> = shown.iter().filter(|(w, _)| w == t("orgs.open_in_calendar")).map(|(_, r)| *r).collect();
+    assert_eq!(opens.len(), 3, "one Open in the Calendar for each");
+    let pos = opens.into_iter().min_by(|a, b| a.top().total_cmp(&b.top())).unwrap().center();
+    let m = egui::Modifiers::default();
+    frame(&mut me, vec![egui::Event::PointerMoved(pos)]);
+    frame(&mut me, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+    frame(&mut me, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+    assert_eq!(me.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
+    let (y, mo, d) = humanity_protocol::calendar::civil_from_days(today + 2);
+    assert_eq!((me.cal_year, me.cal_month, me.cal_selected_day), (y as i32, mo, d), "on the rehearsal's day");
+    assert!(me.calendar.shows(&choir), "with the Choir ticked on");
+}

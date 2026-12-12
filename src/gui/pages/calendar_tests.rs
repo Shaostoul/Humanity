@@ -303,3 +303,93 @@ fn times_are_read_as_hours_and_minutes() {
     }
     assert_eq!(hhmm(rules::days_from_civil(2026, 6, 21) * DAY_MS + 545 * 60_000), "09:05");
 }
+
+// ── Organisations' events (rung 3d) ──────────────────────────────────────────────────────────
+
+use crate::gui::calendar_orgs::tests::{all_day, org_of_two, person, seed, share};
+
+/// Me with Bo: my own Allotment (I founded it, so I hold calendar.edit; Bo is a member) and Bo's
+/// Choir (I am a member without calendar.edit), whose rehearsal is on the 21st. The calendar on
+/// 21 June 2026. (my state, the Allotment's id, the Choir's id, Bo's key)
+fn me_with_orgs(n: u8) -> (GuiState, String, String, String) {
+    let (mut me, mut bo) = (person(n), person(n + 1));
+    let allotment = org_of_two(&mut me, &mut bo, "Allotment");
+    let choir = org_of_two(&mut bo, &mut me, "Choir");
+    bo.orgs_page.sign(&seed(&bo), &choir, humanity_protocol::org::Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
+    share(&bo, &mut me, &choir);
+    me.cal_year = 2026;
+    me.cal_month = 6;
+    me.cal_selected_day = 21;
+    (me, allotment, choir, bo.profile_public_key.clone())
+}
+
+/// AN ORGANISATION'S EVENT IN THE ONE CALENDAR: its card names its calendar, and for a member
+/// without calendar.edit says only the organisers change it, with no Edit or Cancel event; the
+/// form's Calendar choice offers mine and the Allotment, never the Choir. Seen red with every
+/// organisation's calendar marked editable (`edit: true` in `calendars`): "only the organisers
+/// change it" failed.
+#[test]
+fn an_organisations_event_is_read_only_without_calendar_edit() {
+    let p = Page::new(egui::vec2(1400.0, 1600.0));
+    let (mut me, ..) = me_with_orgs(81);
+    let out = p.settled(&mut me);
+    assert!(drawn(&out, "Rehearsal"), "the Choir's rehearsal shows on its day");
+    assert!(drawn(&out, &tf("calendar.in_calendar", &[("name", &"Choir")])), "its card names its calendar");
+    assert!(drawn(&out, t("calendar.org_read_only")), "only the organisers change it");
+    assert!(!drawn(&out, t("calendar.edit")) && !drawn(&out, t("calendar.org_cancel")), "no Edit, no Cancel event");
+    assert!(drawn(&out, t("calendar.field_calendar")), "the Calendar choice, as I organise the Allotment");
+    assert_eq!(all_at(&out, "Allotment").len(), 2, "the Allotment: its tick and its choice");
+    assert_eq!(all_at(&out, "Choir").len(), 1, "the Choir: its tick only, never a choice");
+}
+
+/// AN ORGANISER ADDS AN EVENT FROM THE FORM AND CALLS IT OFF: the event goes into the organisation
+/// (signed, queued for Bo and my own mailbox), not into my own events, shows with its calendar's
+/// name, and Cancel event after asking signs it called off, struck through with Put it back on.
+/// Seen red with `keep_form` keeping every event as my own (`state.calendar.save_event` whatever
+/// the calendar): "kept in the Allotment" found nothing.
+#[test]
+fn an_organiser_adds_an_event_to_the_organisation_and_calls_it_off() {
+    let p = Page::new(egui::vec2(1400.0, 1600.0));
+    let (mut me, allotment, _, bo) = me_with_orgs(83);
+    p.click(&mut me, "Allotment");
+    p.type_into(&mut me, t("calendar.title_placeholder"), "Dig day");
+    p.type_into(&mut me, t("calendar.start_time_example"), "09:00");
+    p.type_into(&mut me, t("calendar.end_time_example"), "11:00");
+    let before = me.orgs_page.outbox_len();
+    p.click(&mut me, t("calendar.add_event"));
+    let st = me.orgs_page.state_of(&allotment).unwrap().clone();
+    let rec = st.events.values().find(|r| r.event.title == "Dig day").expect("kept in the Allotment");
+    assert_eq!((rec.event.at, rec.event.until), (Some(june_21(9 * 60)), Some(june_21(11 * 60))));
+    assert_eq!(me.calendar.events().count(), 0, "not in my own events");
+    let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
+    to.sort();
+    let mut want = vec![me.profile_public_key.clone(), bo];
+    want.sort();
+    assert_eq!(to, want, "queued for Bo and my own mailbox");
+    let out = p.settled(&mut me);
+    assert!(drawn(&out, "Dig day") && drawn(&out, &tf("calendar.in_calendar", &[("name", &"Allotment")])));
+
+    p.click(&mut me, t("calendar.org_cancel"));
+    assert!(drawn(&p.settled(&mut me), t("calendar.org_cancel_confirm")), "asked first");
+    p.click(&mut me, t("calendar.org_cancel_yes"));
+    let id = rec.event.id.clone();
+    assert!(me.orgs_page.state_of(&allotment).unwrap().events[&id].event.cancelled, "signed called off");
+    let out = p.settled(&mut me);
+    assert!(drawn(&out, t("calendar.cancelled")) && drawn(&out, t("calendar.org_uncancel")), "struck through, with Put it back on");
+}
+
+/// THE TICKS: ticking the Choir off hides its events, and the choice is kept with my own events.
+/// Seen red with the tick's change not handed to the store (`set_shown` left out): "ticked off,
+/// kept with my own events" failed.
+#[test]
+fn ticking_a_calendar_off_hides_its_events() {
+    let p = Page::new(egui::vec2(1400.0, 1600.0));
+    let (mut me, _, choir, _) = me_with_orgs(85);
+    let out = p.settled(&mut me);
+    let name = all_at(&out, "Choir").into_iter().min_by(|a, b| a.top().total_cmp(&b.top())).expect("the Choir's tick");
+    // The box is just left of its name.
+    let gap = p.ctx.global_style().spacing.item_spacing.x;
+    p.click_at(&mut me, egui::pos2(name.left() - gap - p.theme.checkbox_size / 2.0, name.center().y));
+    assert!(!me.calendar.shows(&choir), "ticked off, kept with my own events");
+    assert!(!drawn(&p.settled(&mut me), "Rehearsal"), "its events hidden");
+}

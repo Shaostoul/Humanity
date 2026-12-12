@@ -779,3 +779,53 @@ fn send_my_pass_again_reaches_a_member_who_lost_it() {
     assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "a note goes at once");
     assert!(holds(&b), "Bo holds Ana's pass again");
 }
+
+/// AN ORGANISATION'S EVENT MADE IN ONE APP'S CALENDAR SHOWS IN THE OTHER MEMBER'S (rung 3d): A
+/// founds the Allotment with B a member; A adds an event through the Calendar's own rule
+/// (calendar_orgs `sign_event`); the sealed note reaches B's app, whose Calendar shows it on its day
+/// named by its calendar, read-only for B; A calls it off and B's Calendar shows it called off.
+/// Seen red with `sign_event` keeping the event in A's own calendar (`state.calendar.save_event`):
+/// "the event reaches B" found no note.
+#[test]
+fn an_event_made_in_one_apps_calendar_shows_in_the_other_members_calendar() {
+    use crate::gui::{calendar_mine, calendar_month, calendar_orgs};
+    use humanity_protocol::calendar as rules;
+    let ((sa, ka), (sb, kb)) = (identity(71), identity(72));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let org = a.orgs_page.found(&sa, "Allotment", "", Directory::Members).expect("founds");
+    let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+
+    let dig = humanity_protocol::org::OrgEvent {
+        id: "d1".repeat(16),
+        title: "Dig day".into(),
+        day: Some("2026-06-21".into()),
+        last_day: None,
+        at: None,
+        until: None,
+        repeat: None,
+        repeat_until: None,
+        place: Some("Plot 4".into()),
+        details: None,
+        color: None,
+        cancelled: false,
+    };
+    calendar_orgs::sign_event(&mut a, &org, dig.clone()).expect("signed in A's Calendar");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "the event reaches B");
+
+    let on_21st = |gs: &mut GuiState| {
+        calendar_mine::sync(gs);
+        let cals = calendar_orgs::calendars(gs);
+        let d = rules::days_from_civil(2026, 6, 21);
+        let month = calendar_month::build(calendar_orgs::sources(gs, &cals), calendar_month::grid_first(d - 14), d, &|_| 0);
+        month.picked.iter().map(|i| (i.event.title.clone(), cals[i.cal].name.clone(), cals[i.cal].edit, i.event.cancelled)).collect::<Vec<_>>()
+    };
+    assert_eq!(on_21st(&mut b), vec![("Dig day".to_string(), "Allotment".to_string(), false, false)], "in B's Calendar, read-only for B");
+    calendar_orgs::set_cancelled(&mut a, &org, &dig.id, true).expect("called off");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1);
+    assert_eq!(on_21st(&mut b), vec![("Dig day".to_string(), "Allotment".to_string(), false, true)], "called off in B's Calendar too");
+}

@@ -7017,8 +7017,20 @@ fn snapshot_quests_can_it() {
 /// of three days) and the form ready for a new one.
 fn calendar_sample(state: &mut GuiState) {
     use humanity_protocol::calendar::{Event, Repeat};
-    state.private_key_bytes = Some(vec![7u8; 32]);
-    state.profile_public_key = "ab12cd34".into();
+    // Organisations' events (rung 3d): my own Cart crew (I organise it: Edit and Cancel event) with
+    // its route on the 21st, and the Community garden (I am a member: read-only) with its work party.
+    use crate::gui::calendar_orgs::tests::{all_day, org_of_two, person, seed, share};
+    use humanity_protocol::org::{Act, OrgEvent};
+    let (mut me, mut them) = (person(7), person(8));
+    let crew = org_of_two(&mut me, &mut them, "Cart crew");
+    let garden = org_of_two(&mut them, &mut me, "Community garden");
+    let route = OrgEvent { day: None, at: Some(1_782_050_400_000), until: Some(1_782_057_600_000), place: Some("From the hall".into()), color: Some("#e74c3c".into()), ..all_day('e', "Cart route", "2026-06-21") };
+    me.orgs_page.sign(&seed(&me), &crew, Act::Event { event: route }).unwrap();
+    them.orgs_page.sign(&seed(&them), &garden, Act::Event { event: all_day('f', "Work party", "2026-06-21") }).unwrap();
+    share(&them, &mut me, &garden);
+    state.orgs_page = std::mem::take(&mut me.orgs_page);
+    state.private_key_bytes = me.private_key_bytes.clone();
+    state.profile_public_key = me.profile_public_key.clone();
     state.cal_year = 2026;
     state.cal_month = 6;
     state.cal_selected_day = 21;
@@ -7049,7 +7061,7 @@ fn calendar_sample(state: &mut GuiState) {
     fair.day = Some("2026-06-19".into());
     fair.last_day = Some("2026-06-21".into());
     fair.color = Some("#9b59b6".into());
-    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for("ab12cd34", vec![harvest, volunteer, market, fair]);
+    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile_public_key, vec![harvest, volunteer, market, fair]);
 }
 
 #[test]
@@ -7997,6 +8009,13 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
     join(&mut page, 2, 4, "member", "Sam", Listing::Organisers);
     page.sign(&seed(3), &org, Act::Remove { who: key(4) }).unwrap();
     page.sign(&seed(2), &org, Act::Invite { who: key(5), role: "member".into(), until: u64::MAX / 2 }).unwrap();
+    // Coming up (rung 3d): three events from today on the computer's clock, one called off.
+    let today = humanity_protocol::calendar::local_day(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0), &crate::gui::pages::calendar::zone_offset);
+    let date = |n: i64| humanity_protocol::calendar::date_string(today + n);
+    for (id, title, n, cancelled) in [('a', "Tuesday delivery route", 2, false), ('b', "Can drive at the market", 5, true), ('c', "Volunteers' meeting", 9, false)] {
+        let event = crate::gui::calendar_orgs::tests::all_day(id, title, &date(n));
+        page.sign(&seed(1), &org, Act::Event { event: humanity_protocol::org::OrgEvent { cancelled, ..event } }).unwrap();
+    }
     page.view = View::Org;
     page.selected = Some(org);
     page.tab = tab;
