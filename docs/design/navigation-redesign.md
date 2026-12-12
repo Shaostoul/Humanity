@@ -481,7 +481,14 @@ and out of it.
    become real life's bar; the bell moves to the bottom right beside chat; the title screen shows
    the three realms as three coloured blocks with chat.
 7. **The bottom right holds three while real life is open:** the game's button, chat and the bell.
-   Proposed order from the corner inward: the bell, chat, the game's button.
+   Five drafts, drawn for him on 2026-12-12 ("Draft the different ideas so we can see what they'd look
+   like."), each in the world and with real life open: (1) in a row, the bell at the corner, the
+   game's button moving from the bottom left to beside chat; (2) the game takes the bottom middle,
+   the hotkeys in the world and its button outside it; (3) the game folds where it is, at the bottom
+   left, so nothing moves but it sits on the page's left column; (4) one dock that never changes,
+   the game, chat and the bell side by side in both views, with words beside the icons where there
+   is room (the words rule); (5) the game as a tab on the free right edge. Recommended: (4), because
+   nothing ever moves; then (2). Waiting on his choice.
 
 ### 13.3 Zones grow to fill, instead of switching at once
 
