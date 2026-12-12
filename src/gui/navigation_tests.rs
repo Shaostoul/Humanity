@@ -249,3 +249,29 @@ fn place_of_finds_each_page_in_its_row() {
     assert_eq!(menu.place_of(GuiPage::RelayControl, ""), None);
     assert_eq!(menu.place_of(GuiPage::Title, ""), None);
 }
+
+/// THE BOOT PAGE'S CHOICES (Settings > Account; operator 2026-12-11, "Yes, open Title"): the title
+/// screen first, then every page of the rows, each once, never the world, each named by words that
+/// are in en.json. Seen red in the same run: the file without the title screen's words lists no
+/// title screen first.
+#[test]
+fn boot_pages_start_with_the_title_screen() {
+    let menu = shipped();
+    let pages: Vec<GuiPage> = menu.boot_pages().iter().map(|b| b.page).collect();
+    assert_eq!(pages.first(), Some(&GuiPage::Title), "the title screen is the first choice: {pages:?}");
+    assert!(!pages.contains(&GuiPage::None), "the world is never a boot page: {pages:?}");
+    assert!(pages.iter().enumerate().all(|(i, p)| !pages[..i].contains(p)), "each page once: {pages:?}");
+    for c in &menu.desktop {
+        for b in std::iter::once(&c.button).chain(c.items.iter()).filter(|b| b.page != GuiPage::None) {
+            assert!(pages.contains(&b.page), "{} ({:?}) in the rows is a choice: {pages:?}", b.id, b.page);
+        }
+    }
+    for b in menu.boot_pages() {
+        assert!(humanity_core::i18n::has(&b.label), "{}: its words `{}` are in en.json", b.id, b.label);
+    }
+    let words = "\"label\": \"nav.title_screen\", \"hint\": \"nav.title_screen_hint\", ";
+    let bare = shipped_text().replace(words, "");
+    assert_ne!(bare, shipped_text(), "the title screen's words were found in the file to take out");
+    let bare = parse(&bare).unwrap_or_else(|e| panic!("the file reads without them: {e}"));
+    assert_ne!(bare.boot_pages().first().map(|b| b.page), Some(GuiPage::Title), "without its words the title screen is no choice");
+}

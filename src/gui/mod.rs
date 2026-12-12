@@ -378,7 +378,7 @@ pub enum GuiPage {
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)
-    // v0.415.0 removed Resources (into the Library) and Onboarding (into Humanity and Quests); their config strings migrate in config_str_to_page.
+    // v0.415.0 removed Resources (into the Library) and Onboarding (into Humanity and Quests).
     Library,
     Donate,
     Studio,
@@ -478,53 +478,6 @@ pub enum GuiPage {
     // top-level Settings tab); the stranded working pages Calculator/Files
     // (then in Platform; on Apps since the Platform tab went, 2026-10-20) and Trade/Guilds (Trade now in Real; Guilds retired into Orgs, 2026-11-15) were rehomed in the
     // same release. See the 2026-07-04 page-access audit.
-}
-
-/// Pages that can be selected as the startup boot page.
-#[cfg(feature = "native")]
-pub const BOOT_PAGE_OPTIONS: &[(GuiPage, &str)] = &[
-    (GuiPage::Humanity, "Humanity (Mission Dashboard)"),
-    (GuiPage::Chat, "Chat"),
-    (GuiPage::Tasks, "Tasks"),
-    // NOTE: GuiPage::Cosmos was listed here too ("Cosmos") until v0.1144;
-    // Maps and Cosmos render the IDENTICAL page, so the dropdown offered the
-    // same destination under two names.
-    (GuiPage::Maps, "Maps"),
-    (GuiPage::Notes, "Notes"),
-    (GuiPage::Calendar, "Calendar"),
-    (GuiPage::Library, "Library"),
-];
-
-#[cfg(feature = "native")]
-pub fn page_to_config_str(page: GuiPage) -> &'static str {
-    match page {
-        GuiPage::Humanity => "humanity",
-        GuiPage::Chat => "chat",
-        GuiPage::Tasks => "tasks",
-        GuiPage::Maps => "maps",
-        GuiPage::Notes => "notes",
-        GuiPage::Calendar => "calendar",
-        GuiPage::Library => "library",
-        _ => "humanity",
-    }
-}
-
-#[cfg(feature = "native")]
-pub fn config_str_to_page(s: &str) -> GuiPage {
-    match s {
-        "humanity" => GuiPage::Humanity,
-        "chat" => GuiPage::Chat,
-        "tasks" => GuiPage::Tasks,
-        "maps" => GuiPage::Maps,
-        "notes" => GuiPage::Notes,
-        "calendar" => GuiPage::Calendar,
-        "library" => GuiPage::Library,
-        // Retired pages saved in old configs land on their successors:
-        // the Resources directory lives in the Library; the onboarding
-        // landing is the Mission Dashboard (also the unknown-id default).
-        "resources" => GuiPage::Library,
-        _ => GuiPage::Humanity,
-    }
 }
 
 /// Tracks all GUI state for the native app.
@@ -3367,7 +3320,8 @@ impl Default for GuiState {
             first_minutes: first_minutes::FirstMinutes::default(),
             wip_mute: None,
             chat_footer: Default::default(),
-            default_page: GuiPage::Humanity,
+            // The title screen, the Boot page's default (operator 2026-12-11, "Yes, open Title").
+            default_page: GuiPage::Title,
 
             // Task board defaults
             board_tasks: Vec::new(),

@@ -841,21 +841,30 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             }
         });
 
-        widgets::form_row(ui, theme, "Boot page", |ui| {
-            let current_label = crate::gui::BOOT_PAGE_OPTIONS.iter()
-                .find(|(p, _)| *p == state.default_page)
-                .map(|(_, l)| *l)
-                .unwrap_or("Onboarding");
+        // The page the app opens on: the title screen (the default, 2026-12-11) or any page of the
+        // menu's rows, named by the menu's own words (navigation::Menu::boot_pages).
+        widgets::form_row(ui, theme, humanity_core::i18n::t("settings.boot_page"), |ui| {
+            use crate::gui::widgets::Hint;
+            let menu = crate::gui::navigation::menu();
+            let choices = menu.boot_pages();
+            // A page written into config.json by hand that is not a choice shows its id.
+            let current = choices
+                .iter()
+                .find(|b| b.page == state.default_page)
+                .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())
+                .unwrap_or_else(|| crate::gui::dispatch::page_id(state.default_page).to_string());
             egui::ComboBox::from_id_salt("boot_page_combo")
-                .selected_text(current_label)
-                .width(200.0)
+                .selected_text(current)
+                .width(240.0)
                 .show_ui(ui, |ui| {
-                    for &(page, label) in crate::gui::BOOT_PAGE_OPTIONS {
-                        if ui.selectable_value(&mut state.default_page, page, label).changed() {
+                    for b in &choices {
+                        if ui.selectable_value(&mut state.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
                             crate::config::AppConfig::from_gui_state(state).save();
                         }
                     }
-                });
+                })
+                .response
+                .hint("settings.boot_page_hint");
         });
         // When the computer opens it at all: the start-up entry (2026-12-09).
         start_at_sign_in::row(ui, theme, state);

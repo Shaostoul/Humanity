@@ -98,11 +98,10 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
 /// variant. `page_from_id` is the inverse; the test below round-trips every
 /// variant through both.
 ///
-/// This is deliberately a SEPARATE table from `page_to_config_str` /
-/// `config_str_to_page` in `gui/mod.rs`: those two serve the boot-page
-/// dropdown (seven pages, unknown falls back to Humanity), and a screen must
-/// be able to name any tool page and must NOT silently turn a typo into the
-/// mission dashboard. Unknown ids here are an error the caller reports.
+/// The Boot page is saved by these ids too (`AppConfig::default_page`, since
+/// 2026-12-11; its own seven-page table is gone). Unknown ids here are an error
+/// the caller reports: a screen names a missing page loudly, and the boot page
+/// warns and opens the title screen (config.rs).
 pub fn page_id(page: GuiPage) -> &'static str {
     match page {
         GuiPage::None => "none",

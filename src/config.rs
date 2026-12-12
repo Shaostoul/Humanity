@@ -1191,10 +1191,11 @@ pub struct AppConfig {
     /// Active top-tier category when nav_two_tier is on.
     #[serde(default = "default_nav_top_category")]
     pub nav_top_category: String,
-    /// Which page to show after startup (v0.220.0). Stored as a string
-    /// key ("chat", "onboarding", "tasks", etc.) so the config file
-    /// stays readable. Defaults to "onboarding" for new installs;
-    /// existing configs without this field also get "onboarding".
+    /// Which page to show after startup (v0.220.0), Settings > Account > Boot page: the page's
+    /// id (`gui::dispatch::page_id`: "title", "chat", "tasks" ...), readable and editable in a
+    /// text editor. "title", the title screen, by default (operator 2026-12-11, "Yes, open
+    /// Title"); any page but the world may be written here by hand, and an id no page has opens
+    /// the title screen with a warning in the log.
     #[serde(default = "default_boot_page")]
     pub default_page: String,
     /// The WHO of the last pairing you entered: the save name the character
@@ -1216,7 +1217,41 @@ fn default_precip_density_cfg() -> f32 { 1.0 }
 fn default_fog_density_cfg() -> f32 { 1.0 }
 fn default_server_url() -> String { crate::gui::OFFICIAL_SERVER.to_string() }
 fn default_nav_top_category() -> String { "reality".to_string() }
-fn default_boot_page() -> String { "onboarding".to_string() }
+fn default_boot_page() -> String { "title".to_string() }
+
+/// The page a saved Boot page id names (`AppConfig::default_page`): any page but the world, and the
+/// title screen for an id no page has, warned, so a typo in config.json does not pass unnoticed.
+#[cfg(feature = "native")]
+fn boot_page(id: &str) -> crate::gui::GuiPage {
+    use crate::gui::GuiPage;
+    match crate::gui::dispatch::page_from_id(id) {
+        Some(page) if page != GuiPage::None => page,
+        _ => {
+            log::warn!("config: unknown default_page {id:?}, opening the title screen");
+            GuiPage::Title
+        }
+    }
+}
+
+/// THE BOOT PAGE READS BACK, AND A WRONG ONE OPENS THE TITLE SCREEN (2026-12-11): a new config says
+/// "title"; every choice in Settings saves as its id and reads back as itself; the world and an id
+/// no page has open the title screen. Seen red with the old default, "onboarding", which no page has.
+#[cfg(all(test, feature = "native"))]
+mod boot_page_tests {
+    use super::{boot_page, default_boot_page};
+    use crate::gui::{dispatch, GuiPage};
+
+    #[test]
+    fn the_boot_page_reads_back_and_opens_the_title_screen_by_default() {
+        assert_eq!(dispatch::page_from_id(&default_boot_page()), Some(GuiPage::Title), "a new config opens the title screen");
+        for b in crate::gui::navigation::menu().boot_pages() {
+            assert_eq!(boot_page(dispatch::page_id(b.page)), b.page, "{}: saved as {:?}, read back as itself", b.id, dispatch::page_id(b.page));
+        }
+        assert_eq!(boot_page("none"), GuiPage::Title, "the world is never a boot page");
+        assert_eq!(boot_page("no-such-page"), GuiPage::Title, "an unknown id opens the title screen");
+        assert_eq!(boot_page("chat"), GuiPage::Chat, "a saved Chat stays Chat");
+    }
+}
 
 /// Serializable donation address entry for config persistence.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -1896,7 +1931,7 @@ impl AppConfig {
             }).collect(),
             nav_two_tier: state.nav_two_tier,
             nav_top_category: state.nav_top_category.clone(),
-            default_page: crate::gui::page_to_config_str(state.default_page).to_string(),
+            default_page: crate::gui::dispatch::page_id(state.default_page).to_string(),
             default_character: state.launcher_last_character.clone(),
             last_world: state.launcher_last_world.clone(),
         }
@@ -2295,7 +2330,7 @@ impl AppConfig {
             state.nav_top_category = self.nav_top_category.clone();
         }
         if !self.default_page.is_empty() {
-            state.default_page = crate::gui::config_str_to_page(&self.default_page);
+            state.default_page = boot_page(&self.default_page);
         }
         // The last pairing Play repeats. An empty `last_world` (every config
         // written before the WHO/WHERE restructure) means "no pairing yet", so

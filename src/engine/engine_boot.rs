@@ -271,7 +271,8 @@ impl EngineState {
         //   - !onboarding_complete: stay on Title (identity / seed setup)
         //   - onboarding_complete && !concept_tour_seen: land on Humanity once
         //     (and mark the tour seen — the dashboard IS the orientation now)
-        //   - onboarding_complete && concept_tour_seen: user's chosen boot page
+        //   - onboarding_complete && concept_tour_seen: user's chosen boot page, the title screen
+        //     unless they chose another (2026-12-11, Settings > Account > Boot page)
         if gui_state.onboarding_complete {
             let first = if gui_state.concept_tour_seen {
                 gui_state.default_page

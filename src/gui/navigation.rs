@@ -379,6 +379,25 @@ impl Menu {
         }
         self.desktop.iter().position(|c| c.button.page == page).map(|ci| (ci, None))
     }
+
+    /// The Boot page's choices (Settings > Account; operator 2026-12-11, "Yes, open Title"): the
+    /// title screen first, its default, then every page of the rows in the file's order, each page
+    /// once (the Dev page's parts are the Dev page) and never the world. Read from this file so a
+    /// page added to the rows is a choice by itself (infinite-of-x), named by its own words.
+    pub fn boot_pages(&self) -> Vec<&NavButton> {
+        let title = self.outside.iter().filter(|b| b.page == GuiPage::Title);
+        let rows = self.desktop.iter().flat_map(|c| std::iter::once(&c.button).chain(c.items.iter()));
+        let mut seen = Vec::new();
+        let mut out = Vec::new();
+        for b in title.chain(rows) {
+            if b.page == GuiPage::None || seen.contains(&b.page) {
+                continue;
+            }
+            seen.push(b.page);
+            out.push(b);
+        }
+        out
+    }
 }
 
 /// The theme tokens a menu category may name (data/gui/theme.ron): one per category. A name not

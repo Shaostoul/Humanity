@@ -22,11 +22,11 @@
 //!
 //! WHAT DELIBERATELY STAYED in `gui/mod.rs`, and why in each case:
 //!
-//!   * `GuiPage`, `BOOT_PAGE_OPTIONS`, `page_to_config_str` and
-//!     `config_str_to_page`. `tests/page_registry_lint.rs` reads the `GuiPage`
-//!     enum out of `src/gui/mod.rs` by hand to check every variant is in
-//!     docs/PAGES.md, so that enum's home is load-bearing, and its three
-//!     config-string helpers belong beside it.
+//!   * `GuiPage`. `tests/page_registry_lint.rs` reads the `GuiPage` enum out of
+//!     `src/gui/mod.rs` by hand to check every variant is in docs/PAGES.md, so
+//!     that enum's home is load-bearing. (The Boot page's list and its own two
+//!     id tables went on 2026-12-11: the choices are the menu's pages,
+//!     `navigation::Menu::boot_pages`, saved by `dispatch::page_id`.)
 //!   * `PassphraseMode`, `ServerInfo`, `LauncherWhere`, `LauncherHome` and
 //!     `DonateAddress`: app-shell types rather than page vocabulary, and they
 //!     sit with the module-level helpers that use them. (`CatalogEntry` stayed too
