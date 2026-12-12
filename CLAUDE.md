@@ -130,7 +130,9 @@ design that does the job wins; a refactor pass for needless nesting and complexi
 (never trimming dev or debug tooling, the rule below). **No duplicate pages (operator, 2026-12-10):** "I
 want to avoid as many duplicate pages as possible." A new feature folds into the page that already does
 that job (an organisation's events in the one Calendar, its chat in the one Chat); a new page only when
-none fits.
+none fits. **One working before many (operator, 2026-12-11):** "Like adding the full row of homes before
+we even have 1 home working properly." Get one instance working and checked before multiplying its
+variants (homes, layouts, household sizes); the home's minimum is `docs/design/minimum-home.md`.
 
 **Nobody is using the platform yet (operator, restated 2026-07-31).** Do NOT weigh "live users" in
 engineering decisions until launch: prefer the RIGHT fix over the fast patch, never spend tokens or
