@@ -1,6 +1,7 @@
 # The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees
 
-Status: **direction approved by the operator, 2026-12-11; the details are a proposal.** Nothing here
+Status: **direction approved by the operator, 2026-12-11; two levels decided 2026-12-12; the details
+are a proposal.** Nothing here
 is built yet. Section 16 lists what is decided and what is still open.
 
 The operator, 2026-12-11, in order:
@@ -35,6 +36,7 @@ The operator, 2026-12-11, in order:
 6. "We need to figure out how we can have multiple green houses for multiple different types of
    plants. Also we want to think about the fact we can also use multiple floors." (the rest is quoted
    in section 5)
+7. "Two levels" (2026-12-12, choosing between one level and two after section 5 set out the case)
 
 **Where the numbers come from.** The life-support numbers are from work already in the repository:
 
@@ -74,7 +76,7 @@ arithmetic.
 
 **The whole one-person homestead (sections 5 and 6)**
 
-- **Two levels.** On the surface: a small house over the trunk (40 m2), the greenhouses and open
+- **Two levels (decided 2026-12-12).** On the surface: a small house over the trunk (40 m2), the greenhouses and open
   grass. Below deck: life support, the makers, storage, the mushroom room and the freight hatch onto
   the ship's utility corridor. Crops go up because the sunline lights the surface already; machines
   go down because they need no light, and waste falls to the machines that treat it.
@@ -229,6 +231,11 @@ maybe with the bedrooms and living space. Then going below deck is all the other
 industry, crafting, transport, etc. That way there's more ranch/grassland. However I like the idea
 of having small houses exposed on the surface for aesthetics. I'm still not sure on the design. I
 figure we get the technical details out might help."
+
+**Decided 2026-12-12:** asked whether to build one level or two once this section was written,
+the operator answered "Two levels". Growing, the grass and the house stay on the surface;
+industry, crafting, storage and freight go below deck. The layout in section 5.1 is still a
+proposal.
 
 It is the layering he set out for the whole ship ([mothership-master-plan.md](mothership-master-plan.md)
 section 1): "The ranch/gardens/parks and maybe the homes are present on the inside of the ring able
@@ -915,7 +922,7 @@ Each rung leaves the game working.
 
 ## 16. Decided, and open
 
-**Decided by the operator, 2026-12-11:**
+**Decided by the operator** (2026-12-11 unless dated):
 
 - the minimalist habitat as the base to work up from
 - cattle aboard, with everything scaled for them, lines included
@@ -924,18 +931,17 @@ Each rung leaves the game working.
 - the garden behind glass, and the glass openable to air the whole house (section 6.1)
 - the best air possible (section 6.1)
 - several greenhouses, one per kind of plant, so the temperate one has its own winter (section 6)
+- two levels, 2026-12-12 ("Two levels"): growing, the grass and the house on the surface; industry,
+  crafting, storage and freight below deck (section 5)
 
 **Still open:**
 
-1. **One level or two.** The operator is "still not sure on the design". Section 5 sets out what each
-   level is good for. The recommendation is two levels: crops where the sunline already shines,
-   machines below, and the small house on the surface that he likes the look of.
-2. **The house's look.** The surface house is 40 m2 over the trunk. Its style, a second storey (a
+1. **The house's look.** The surface house is 40 m2 over the trunk. Its style, a second storey (a
    bedroom loft would free more grass), and how the greenhouses join it are his to choose.
-3. **Cattle per household or per neighbourhood.** A Dexter unit on the acre, or standard cattle in
+2. **Cattle per household or per neighbourhood.** A Dexter unit on the acre, or standard cattle in
    the farm band's shared pasture? The recommendation is both: the farm band as the default, because
    it shares light the drum pays for anyway, and the acre for a household that wants its own.
-4. **Hens on the one-person plot,** and how many. The range is sized (10 m2 a hen); the number waits
+3. **Hens on the one-person plot,** and how many. The range is sized (10 m2 a hen); the number waits
    for an egg-yield source.
 
 **Kept, and why:** the Cabin start stays. It is the crew room with meals in the mess hall for a
