@@ -13,6 +13,9 @@ This is a STRATEGIC north-star, captured for staging. The local home utility sim
 conduit node-graph, per-island flow gating) is the bottom tier of it; this doc says how it scales up to a
 whole mothership and how the teaching framing works. Build it in stages; nothing here is one increment.
 
+**Checked against the code 2026-12-11:** the staging below read as all future; parts of S1, S2 and
+S4 are built, and the new "As built" section after the staging says which, with where.
+
 ## The tiers (bottom to top)
 1. **Appliance/port** -- a machine's IN/OUT ports (the `Port` model, the v0.627 sphere + in/out arrow
    node gizmo). The atom: a thing that draws or supplies a utility.
@@ -65,6 +68,35 @@ as a node every lower island reaches through its service entrance.
   chain; the conduit `tier` drives routing (trunk-and-branch, the Stage-2 hierarchy in conduits-node-graph).
 - **S4:** fleet bus + contribution economy -- surplus export credited; the mothership supply/demand margin
   as a shared, visible civic stat. The "simulate a civilization" milestone.
+
+## As built (checked 2026-12-11)
+
+- **S1, the service entrance: the data and its marker.** `ConduitNode::grid_tie` (v0.632, 2026-06-29,
+  `crates/humanity-ship/src/machines.rs`) marks a node as where a home meets the outside line, drawn as
+  an amber double ring in the build editor (`src/engine/frame_build_helpers.rs`). Pipes still end at
+  each machine's floor anchor, not at port nodes, and no shipped home places a node.
+- **The home's tie to the ship's reactor (2026-09-27).** Every power island of a home has a feed tap
+  to the ship's bus (`crates/humanity-systems/src/ship_power.rs`, spawned by
+  `src/engine/home_spawn.rs` `spawn_home_feed_taps`). In the default Station-supplied mode the
+  reactor covers what the island's own generation and batteries do not, and the island's surplus goes
+  back to the ship; in the Realistic mode the tie is off. Islands of the ship's own machines are tapped
+  as the ship's (`SHIP_MACHINES`, 2026-11-21). Detail: [ship-life-support.md](ship-life-support.md)
+  section 8.
+- **S2, metering: built.** Per-utility meters with a self-sufficiency share (`MachineHome::utility_meters`,
+  v0.630), and since 2026-10-22 each machine's measured draw over its last game day
+  (`MachineHome::day_draw`, recorded by `crates/humanity-ship/src/machines/day_energy.rs`), the data's
+  figure standing in only until a machine has run a whole day. Each home's draw from and return to the
+  reactor is metered in `ship_power::ShipSupplyLedger`, saved with the home. A household's figures count
+  only its own machines (`crates/humanity-ship/src/machines/owner.rs`, 2026-11-21).
+- **S4, the contribution ledger: the per-player half.** Since 2026-10-04 the relay keeps each
+  player's fleet ledger, what they used and contributed, in CR (`src/relay/storage/fleet_ledger.rs`,
+  kinds in `data/ship/fleet_ledger.ron`, Inventory > The fleet in the app). While in a server's shared
+  world the game reports the power its home drew from and returned to the reactor once a minute
+  (`game_fleet_power`, `src/engine/fleet.rs`), written as `power_drawn` and `power_returned` lines.
+  Not built: substations (S3), the reactor's output shared among homes rather than offered whole to
+  each, the fleet-wide supply/demand margin as a civic stat, and water and air on the ledger.
+
+How the home's machines load, run and are metered: [home-machines.md](home-machines.md).
 
 ## Open questions
 - Performance at fleet scale: thousands of meters can't tick per-frame -- aggregate per tier on a coarse

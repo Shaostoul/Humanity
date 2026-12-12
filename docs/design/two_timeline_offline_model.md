@@ -1,5 +1,7 @@
 # Two-Timeline Offline Model With Explicit Merge Rules
 
+> **Superseded (2026-12-11):** by [characters-and-servers.md](characters-and-servers.md), which describes per-server saves as built (2026-10-12): each server you play on keeps its own save on your device, made fresh from the start you choose there, with only your name, look and outfit crossing over (the operator's rule of 2026-10-04 that server worlds start every player fresh), so no local progress is proposed to or merged into a server. Kept as a record of the February 2026 two-timeline decision (a local timeline plus a canonical shard timeline, with events merged by deterministic rules), which was marked Accepted but never built.
+
 ## Status
 Accepted
 

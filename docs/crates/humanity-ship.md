@@ -1,5 +1,7 @@
 # humanity-ship
 
+**Checked against the code 2026-12-11:** the Rules line on walls (`assembly.rs` is dormant: only its own tests call it).
+
 ## What it is for
 
 The home and the ship as places a person stands in. It holds the home's walls, doors, storeys and
@@ -74,8 +76,11 @@ And 213 more items, 441 references (`node scripts/crate-cards.js --interface hum
 - **A saved shape changes outright.** Home designs and saves are persisted formats: no migration
   code before v1.0, except version-tagged blueprint schemas that must keep loading old player saves.
   Source: [CLAUDE.md](../../CLAUDE.md), "No backwards-compatibility debt before launch".
-- **Build the real thing.** Walls are real assemblies (`assembly.rs`), pipes carry real marking
-  bands (`pipe_marking.rs`), the station keeps a real orbit. Source: [CLAUDE.md](../../CLAUDE.md),
+- **Build the real thing.** Pipes carry real marking bands (`pipe_marking.rs`), the station keeps a
+  real orbit, and walls are to be real assemblies: `assembly.rs` expands a drawn line and a
+  `data/assemblies/*.ron` recipe into ordered placement steps and a bill of materials, but it is
+  DORMANT (checked 2026-12-11: only its own tests call it; no home or editor code builds a wall
+  through it yet). Source: [CLAUDE.md](../../CLAUDE.md),
   "Realistic-first".
 - **Every row of a run catalog names its source** (data/piping/run_rules.ron, fittings.ron,
   anchors.ron, benders.ron, and the core's pipe_materials.ron): a finding R1..R44 or D1..D19 of the

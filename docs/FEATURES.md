@@ -87,7 +87,7 @@ and proposing from the web on 2026-09-06 (6966e3bf0).
 ### Laws (location-aware rules and rights) (v0.496, chips v0.661)
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> locality); pick where you live and see the rules that apply, broadest first. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.
 - Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `kind_chip` + category chip row), loader `src/gui/laws.rs`
-- Data: `data/laws/laws.json` (jurisdictions + rules + categories, hot-reloadable)
+- Data: `data/laws/laws.json` (jurisdictions + rules + categories; read the first time it is needed and kept for the run, `gui::laws::install`, so an edit needs a restart: `docs/design/hot-reload.md`)
 - Design: `docs/design/laws.md`. Web mirror is a follow-up.
 
 ### How-to (step-by-step procedures, with runs) (increment 1, 2026-10-23)
@@ -1343,10 +1343,12 @@ messages says what that means and what to do, with "Got it" remembered in this b
 (`web/chat/chat-storage-card.js`, shown by `crypto.js` `requestPersistentStorage`; tests
 `scripts/tests/storage-card-web.test.js`).
 
-### Key Rotation
-Rotate keypair with dual-signed certificate (old + new keys).
-- Web: `web/chat/crypto.js`
-- Server: `src/relay/storage/key_rotation.rs`
+### Key Rotation (REMOVED)
+Removed with the post-quantum cutover (Inc5b, v0.265.0): the Ed25519 dual-signed rotation handler is
+gone, and keys derive from the recovery phrase, so "rotation" means restoring from a new phrase. The
+relay still compiles `src/relay/storage/key_rotation.rs` and keeps the inert `key_rotations` table,
+which erasure and export still sweep (`src/relay/storage/account.rs`); both are dead code (checked
+2026-12-11, `docs/design/identity.md`).
 
 ### Signed Profiles
 Profiles are cryptographically signed objects. Any server can cache and serve them.
@@ -2853,8 +2855,8 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 - Data: `data/gui/theme.ron`
 
 ### Title
-The title screen, a table of contents of the whole app (2026-12-10): Enter World, then every page by chapter read from `data/gui/navigation.json` (the top menu's and the Menu page's file), in columns as the width allows, then Quit. Where the 3D world cannot run, Enter World and Characters stay greyed with a lock and open to say why. Overlays on the 3D scene.
-- Native: `src/gui/pages/title.rs` (`draw_hub`, `toc_columns`, `split_columns`), tests `src/gui/pages/title_toc_tests.rs`
+The title screen, a table of contents of the whole app (2026-12-10): Enter World, then every page by chapter read from `data/gui/navigation.json` (the top menu's and the Menu page's file), in columns as the width allows, then Quit. Where the 3D world cannot run, Enter World and Characters stay greyed with a lock and open to say why. Overlays on the 3D scene. It is what the app opens on (2026-12-11, the operator: "Yes, open Title"): Settings > Account > Boot page lists the title screen first, its default, then every page of the menu's rows by their own words, saved in config.json `default_page` as the page's id (an id no page has opens the title screen, with a warning in the log).
+- Native: `src/gui/pages/title.rs` (`draw_hub`, `toc_columns`, `split_columns`), tests `src/gui/pages/title_toc_tests.rs`; the Boot page: `src/gui/navigation.rs` `Menu::boot_pages`, `src/config.rs` `boot_page`, tests `boot_pages_start_with_the_title_screen` and `the_boot_page_reads_back_and_opens_the_title_screen_by_default`
 
 ### A control that cannot be used here, and says why (2026-12-10)
 Greyed in its place with a lock, opening on hover, a tap or the keyboard to write the reason under its words; never left out silently.
@@ -5199,7 +5201,7 @@ Raycast from camera, find nearest interactable entity.
 - Native: `crates/humanity-systems/src/interaction.rs`
 
 ### Day/Night Cycle
-One game clock (2026-09-27, decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed.
+One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed.
 - Native: `crates/humanity-systems/src/time.rs`, `src/gui/pages/settings_time.rs` (Settings > Gameplay > Time)
 
 ### Weather System
@@ -7100,10 +7102,10 @@ name is not the route), keys from `data/keymaps.ron` on native and
 - Web: `initHelpPanel` in `web/shared/shell.js` (`#hos-help-toggle` / `#hos-help-panel`)
 - Snapshots: `tests/snapshots/help_button_closed.png`, `help_panel_open.png`, `help_f1_world.png`, `help_f1_prose_page.png`
 
-### Real/Sim Help Icon
-Built-in help topic `real-sim` explains the context toggle. Rendered as a `?` next to the Real/Sim pill in both the native nav bar and the web hub nav.
-- Native: `src/gui/pages/escape_menu.rs`
-- Web: `web/shared/shell.js` (buildContextToggle)
+### Real/Sim Help Icon (REMOVED)
+The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
+`docs/design/two-realities.md`), and its help topic `real-sim` left `data/help/topics.json` on
+2026-12-11. The help system itself: the entry above.
 
 ### Onboarding Page (dual UI)
 First-run orientation plus permanent reference. Four core concepts, core-pages overview, data-driven quest chains. Progress tracked locally per step.

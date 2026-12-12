@@ -1,74 +1,53 @@
-# Shader Library
+# Shaders
 
-All shaders use WGSL (WebGPU Shading Language) and follow consistent binding conventions.
+**Checked against the code 2026-12-11.** This folder ships beside the program in every release.
+The design (material types, shader classes, pipelines, bind groups, hot reload, the Windows shader
+compilers) is [docs/design/materials-and-pipelines.md](../../docs/design/materials-and-pipelines.md);
+the passes that use these shaders, in frame order, are
+[docs/design/render-frame.md](../../docs/design/render-frame.md); how to add a material is
+[docs/dev/adding-shaders.md](../../docs/dev/adding-shaders.md).
 
-## Binding Group Convention
+All shaders are WGSL. Of the 73 `.wgsl` files here, 37 are loaded and 36 are loaded by nothing.
 
-| Group | Purpose | Typical Contents |
-|-------|---------|-----------------|
-| 0 | Camera/view | view_proj, camera position |
-| 1 | Object/mesh | model matrix, mesh transform |
-| 2 | Textures OR lights | texture/sampler pairs, or light arrays |
-| 3 | Material + extras | material uniforms, additional lights |
+## The megashader: `pbr/`
 
-## Standard Vertex Layout
+Thirteen numbered parts, joined in name order into one module (`src/renderer/shader_loader.rs`
+`PBR_PARTS`). It draws almost everything lit in the 3D world: walls and props, terrain, trees and
+grass, water, the atmosphere and cloud shells, the Sun, people. A surface's look is picked by its
+material type (0 to 27), not by a separate shader file. Saving a part while the game runs
+hot-reloads it; at start the copy compiled into the program is used.
 
-All meshes use: position (vec3), normal (vec3), tangent (vec3), bitangent (vec3), uv (vec2).
+## Other live shaders, and what loads them
 
----
+All compiled into the program (an edit needs a rebuild), except the three star shaders, which
+`src/renderer/stars.rs` reads from this folder at start.
 
-## Core Shaders
+| Shader | Loaded by (`src/renderer/`) |
+|---|---|
+| `skinning_vs.wgsl`, `skinning.wgsl` | `skinning.rs`, `shadow_pool.rs` |
+| `taa.wgsl` | `taa.rs` |
+| `present.wgsl` | `scene_target.rs` |
+| `sun_vis.wgsl` | `sun_glare.rs` |
+| `godrays.wgsl` | `godrays.rs` |
+| `ssao.wgsl` | `ssao.rs` |
+| `bloom.wgsl` | `bloom.rs` (built, never applied: bloom is dormant) |
+| `cloud_resolve.wgsl`, `cloud_composite.wgsl` | `cloud_resolve.rs`, `cloud_composite.rs` |
+| `sky_view_lut.wgsl` | `sky_view.rs` |
+| `film_blur.wgsl` | `film_blur.rs` |
+| `shadow_atlas_instanced.wgsl`, `shadow_atlas_cutout.wgsl`, `shadow_atlas_sway.wgsl`, `shadow_cull.wgsl` | `shadow_gpu.rs`, `local_shadows.rs` |
+| `shadow_transmit.wgsl` | `shadow_transmit.rs` |
+| `tree_card_cull.wgsl` | `tree_card_cull.rs` |
+| `room_probes_update.wgsl` | `room_probes_gpu.rs` |
+| `particles.wgsl`, `particle_sim.wgsl` | `particles.rs`, `particles_gpu.rs` |
+| `stars.wgsl`, `star_halo.wgsl`, `galaxy_glow.wgsl` | `stars.rs` |
 
-| Shader | Purpose |
-|--------|---------|
-| `basic.wgsl` | Minimal passthrough for debug geometry and colored meshes |
-| `pbr.wgsl` | Full PBR with albedo, metallic, roughness, normal map, AO, emission textures |
-| `procedural_material.wgsl` | Zero-texture PBR foundation -- all properties generated from noise |
-| `ghost_preview.wgsl` | Semi-transparent placement preview overlay |
+## Unused files (loaded by nothing)
 
-## Space / Celestial
+`astro_turf`, `basic`, `carpet_tile`, `constellation_lines`, `drywall`, `earth`, `ghost_preview`,
+`granite_tile`, `hexagon_marble`, `jupiter`, `mars`, `mercury`, `moon`, `neptune`, `orbit_ring`,
+`particle`, `pbr`, `planet_clouds`, `planet_surface`, `plank_wood`, `pluto`, `polished_concrete`,
+`procedural_material`, `rubber_flooring`, `saturn`, `star`, `steel`, `stone_sapphire`, `uranus`,
+`venus`, and `procedural/` (`aperiodic`, `brick`, `concrete`, `fabric`, `metal`, `wood`).
 
-| Shader | Purpose |
-|--------|---------|
-| `star.wgsl` | Point-based stars with magnitude-driven brightness |
-| `constellation_lines.wgsl` | Vertex-colored line overlays for constellations |
-| `sun_vis.wgsl` | How much of the Sun's disc a view can see (depth taps), for its glare |
-
-The Sun's disc and corona are material type 17 in the PBR megashader, its
-disc through the air is drawn by the scattering shell, and its glare is added
-in `present.wgsl` (`src/renderer/sun_disc.rs`). The unused `sun_surface.wgsl`
-and `sun_glow.wgsl` from the v0.8.0 port were deleted on 2026-10-21.
-
-## Planet Shaders
-
-| Shader | Purpose |
-|--------|---------|
-| `planet_surface.wgsl` | Generic configurable planet (rocky/ocean/desert/ice via uniforms) |
-| `planet_clouds.wgsl` | Animated cloud layer overlay (semi-transparent sphere) |
-| `mercury.wgsl` | Cratered, airless, temperature-variable surface |
-| `venus.wgsl` | Thick sulfuric acid clouds, volcanic plains |
-| `earth.wgsl` | Continents, oceans, biomes, atmospheric scattering |
-| `moon.wgsl` | Craters and dark maria (basaltic plains) |
-| `mars.wgsl` | Red surface, volcanoes, dust storms, polar ice caps |
-| `jupiter.wgsl` | Gas giant bands, Great Red Spot, white ovals |
-| `saturn.wgsl` | Pale yellow bands, hexagonal north pole storm |
-| `uranus.wgsl` | Blue-green ice giant, subtle bands, polar regions |
-| `neptune.wgsl` | Deep blue, Great Dark Spot, methane ice clouds |
-| `pluto.wgsl` | Nitrogen ice plains (Tombaugh Regio), tholin highlands |
-
-## Procedural Materials
-
-All use PBR lighting (Cook-Torrance BRDF) with up to 16 point lights.
-
-| Shader | Purpose |
-|--------|---------|
-| `steel.wgsl` | Industrial steel -- uniform metallic surface |
-| `granite_tile.wgsl` | Speckled granite with grout lines |
-| `hexagon_marble.wgsl` | White marble hexagonal tiles with veining |
-| `stone_sapphire.wgsl` | White stone with sapphire blue veins |
-| `polished_concrete.wgsl` | Polished concrete with aggregate and expansion joints |
-| `plank_wood.wgsl` | Wood plank flooring with grain and per-plank variation |
-| `carpet_tile.wgsl` | Office carpet with fiber texture and tile seams |
-| `rubber_flooring.wgsl` | Lab/gym rubber with grip dots |
-| `drywall.wgsl` | Painted drywall with paper texture and brush strokes |
-| `astro_turf.wgsl` | Artificial grass with blade patterns and seams |
+Editing one of these changes nothing in the game. The planets, procedural floors and stars they once
+drew are material types in the megashader and `stars.wgsl` today.

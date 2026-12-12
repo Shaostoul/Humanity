@@ -17,6 +17,12 @@ hair, the look), [graphics-settings.md](graphics-settings.md) (every control's w
 The upscaler scan with its licences quoted: [2026-11-12 upscalers and anti-aliasing](../reference/research/2026-11-12-upscalers-and-anti-aliasing/README.md).
 Engine rules for anyone building a rung: [docs/ai/renderer.md](../ai/renderer.md).
 
+**Checked against the code 2026-12-11:** section 1's constraints updated for the wgpu 30 upgrade
+(2026-12-07): ray queries on DirectX 12, the HDR surface's colour spaces; the sampled-texture count
+recounted from the pipeline layout (15 of 16, not 14); the claim that the clouds and room probes
+ignore the reuse switch removed (they obey it since 2026-11-13). The table in section 1 is still
+the reading of 2026-11-12 apart from its marked notes.
+
 **Every cost below is an estimate unless it says measured.** The operator's card is an RTX 4070
 (504 GB/s, about 29 TFLOPS) driving 2560 x 1440 at 120 frames a second, so 8.3 ms a frame; the
 project's floor is an RX 580 (256 GB/s, about 6 TFLOPS, 4 or 8 GB) at 1920 x 1080. A full-screen pass
@@ -57,13 +63,19 @@ four corrections (marked).
   branch costs every pixel of every pipeline that compiles it, so each new lobe gets its own
   `override` switch and lives in one class entry (renderer.md). Measure each new term with the rig's
   hot-reload A/B, compiled in and switched off against compiled out.
-- **Sampled textures: 14 of the 16 a shader stage may use** (counted from the WGSL declarations
-  today: group 0 has the room light atlas and the shadow atlas, group 1 the emission depth, group 3
-  eleven: albedo, two cloud volumes, the weather map, the sun shadow map, the ground array, the two
-  atmosphere tables, the sky view, the tree atlas, the ocean spectrum). The limit is
-  `wgpu::Limits::default()`, kept deliberately since v0.782 to v0.784 shipped unbootable on a limit.
-  **Two bindings are left for every future feature that samples inside the megashader**, so this plan
-  puts most new work in passes of its own and spends the two on decals and (later) one more.
+- **Sampled textures: 15 of the 16 a shader stage may use** (recounted 2026-12-11. wgpu counts the
+  pipeline LAYOUT's entries, not the shader's declarations; the class pipelines' layout,
+  `pipeline.rs` "PBR-lite Pipeline Layout", has four in group 0: the room light atlas, the shadow
+  atlas, `shadow_transmit` and `film_behind`; and eleven in group 3: albedo, two cloud volumes, the
+  weather map, the sun shadow map, the ground array, the two atmosphere tables, the sky view, the
+  tree atlas, the ocean spectrum. The two atmosphere tables, group 3 bindings 11 and 12, are still
+  in the layout although the megashader no longer declares them (`00-bindings-vertex.wgsl` jumps
+  from binding 10 to 13), so taking them out of the layout would give two back. The emission depth
+  is group 1 of the emission pass's own layout and does not count here). The limit is
+  `wgpu::Limits::default()` (still 16 in wgpu 30), kept deliberately since v0.782 to v0.784 shipped
+  unbootable on a limit. **One binding is left for every future feature that samples inside the
+  megashader** (three if the two stale table slots go), so this plan puts most new work in passes
+  of its own and spends what is left on decals and (later) one more.
 - **Storage buffers: 6 of 8 a stage** (lights, tile counts, tile indices, regions, room GI, the shadow
   table). **Colour attachments: 32 bytes a pixel** across all targets of a pass (the default).
 - **No sampler LOD bias in wgpu** (`SamplerDescriptor` has clamps and anisotropy only), so a temporal
@@ -72,17 +84,25 @@ four corrections (marked).
   the homes, furniture and bodies in their own, after the celestial pass drew the planet in its own.
   One end-of-frame depth buffer therefore cannot reproject the whole picture: each pass must write
   its own motion (section 2).
-- **Ray queries in wgpu 24 are Vulkan only**, and this engine runs DirectX 12 on Windows. Every
-  ray-traced rung needs a newer wgpu with DirectX 12 ray queries or the Vulkan backend on Windows.
+- **Ray queries are experimental in wgpu, and on DirectX 12 since the 2026-12-07 upgrade to wgpu
+  30.** When this was written (wgpu 24) they were Vulkan only, and this engine runs DirectX 12 on
+  Windows (`gpu_choice.rs`). wgpu-hal 30.0.2's DirectX 12 adapter offers
+  `Features::EXPERIMENTAL_RAY_QUERY` when the card has ray tracing tier 1.1 and shader model 6.5
+  (`dx12/adapter.rs`; the RTX 4070 qualifies, an RX 580 does not), and like every `EXPERIMENTAL_`
+  feature it is only granted when the device is asked with the unsafe
+  `ExperimentalFeatures::enabled()` token, whose own documentation warns of "UB-containing bugs".
+  So the blocker for the ray-traced rungs is no longer the wgpu version: it is choosing to opt in
+  to an experimental feature, plus the fallback every rung needs for cards without it. The engine
+  asks for no ray-query feature today.
 - **The tile light lists** are a 16 x 9 screen grid built on the processor, 64 lights a tile
   (`light_tiles.rs`); decals bin into the same grid (section 7).
 - **No caches across runs; reuse only versioned and behind the switch.** A temporal history is
   data kept across frames. Every history in this plan (the anti-aliasing history, the reflection
   denoiser's, the room reflection captures) is thrown away every frame while the Dev page's "Turn off
   all reuse" is on (`HUMANITY_NO_REUSE=1`), so a smear that smells like stale data is ruled in or out
-  with one click. Found on the way: the cloud octahedral history (`cloud_temporal.rs`) and the room
-  probes (`room_probes*.rs`) do not consult the switch today (grep); whether each is a reuse the rule
-  covers is for their owners to settle.
+  with one click. The clouds and the room probes obey it too, since 2026-11-13 (commit 74bcb077f:
+  `humanity_core::reuse::enabled()` in `cloud_temporal.rs`, `room_probes_gpu.rs` and the cloud
+  history drop in `celestial.rs`).
 
 ## 2. The shared foundation: motion vectors, jitter and a thin G-buffer
 
@@ -315,11 +335,13 @@ Imageworks"; Fdez-Aguera 2019, JCGT 8(1)).
   falls back to the capture or the sky.
 - **Glass and water**, which are blended and so miss the composite, read their reflections in their
   own class entries: the water keeps its sky (and gains its room's capture aboard), glass takes the
-  room capture. That costs one binding in those entries, the second of the two spare, or shares the
+  room capture. That costs one binding in those entries (one is spare today, three once the two
+  stale atmosphere-table slots leave the layout: section 1), or shares the
   sky cube's when the group 3 layout is split by class (a refactor worth its own rung when the
   bindings run out).
 - **Ray-traced reflections** (rung 4) replace the screen-space trace where ray queries exist; they need
-  a wgpu with DirectX 12 ray queries (section 1) and a scene representation for the rays (the room
+  DirectX 12 ray queries (wgpu 30 has them behind its experimental opt-in: section 1) and a scene
+  representation for the rays (the room
   GI's rung 2 voxelizes each room's contents; triangles for the near scene).
 
 ### 4.3 Budgets (estimates)
@@ -469,10 +491,16 @@ because each needs the scene target to hold linear light.
   nits), the scene tonemapped toward the display's own peak brightness (ITU-R BT.2390's EETF or a
   hue-preserving curve) instead of toward 1.0, and the interface drawn at the person's SDR reference
   white (Fry 2017, "High Dynamic Range Color Grading and Display in Frostbite", GDC).
-- **How it fits**: wgpu 24's DirectX 12 surface offers `Rgba16Float`, and Microsoft's documentation
+- **How it fits**: wgpu's DirectX 12 surface offers `Rgba16Float` (it did in wgpu 24 when this was
+  written, and still does in wgpu 30), and Microsoft's documentation
   (updated 2025-09-19) says a float swap chain is "treated as if it uses the
   DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space", that is scRGB, so no colour-space call is
-  needed. The display's peak and its HDR state come from Windows (`IDXGIOutput6::GetDesc1`), the SDR
+  needed. wgpu 30 (since 2026-12-07) also makes the colour space explicit: each surface format lists
+  its colour spaces, `Rgba16Float` with `SurfaceColorSpaces::EXTENDED_SRGB_LINEAR` (scRGB) and
+  `Rgb10a2Unorm` with `BT2100_PQ` (HDR10), and `SurfaceConfiguration::color_space` picks one, which
+  wgpu applies with `SetColorSpace1` (wgpu-hal 30.0.2 `dx12/adapter.rs`). Whether the display is in
+  HDR is not in wgpu 30 (that source calls the display-HDR query "upcoming", wgpu issue #9739), so
+  the display's peak and its HDR state still come from Windows (`IDXGIOutput6::GetDesc1`), the SDR
   white from `QueryDisplayConfig` ("SDR reference white levels are typically set to around 200 nits",
   the same page). The present pass does the HDR tonemap; egui draws into its own 8-bit target that the
   present composites at the SDR white, because egui draws after the present today and would otherwise
@@ -761,7 +789,8 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
        outdoor metal and wet surface gains its sky.
    3b. Room captures, box-projected, versioned, budgeted; glass and water read them.
    3c. Screen-space reflections with the depth pyramid and the denoiser (Full).
-   3d. Ray-traced reflections where ray queries exist, after wgpu gains DirectX 12 ray queries.
+   3d. Ray-traced reflections where ray queries exist. wgpu 30 has DirectX 12 ray queries behind
+       its experimental opt-in (section 1), so this waits on deciding to opt in, not on wgpu.
 4. **Skin and cloth** (section 5).
    4a. Sheen and clearcoat lobes as material data (and anisotropy for satin and brushed metal).
    4b. Pre-integrated skin and thin-part transmission through the shadow atlas.

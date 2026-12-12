@@ -2,10 +2,15 @@
 
 > **Mixed status.** Trust tiers, `GET /api/federation/servers`, and signed
 > profile gossip (Dilithium3, see CLAUDE.md "Cryptography" table) are shipped
-> (`src/relay/handlers/federation.rs`, `src/relay/api.rs::list_federation_servers`).
+> (`src/relay/handlers/federation.rs`, `src/relay/api_market.rs::list_federation_servers`).
 > The signed `.well-known/humanity-servers.json` root registry and the
 > verification-code operator flow described below are forward design, not yet
 > implemented — servers are added to the local registry today without that flow.
+
+**Checked against the code 2026-12-11:** the wallet's key label (`hum/ed25519-wallet/v1`, not
+`hum/solana/v1`), where `list_federation_servers` lives, the server binary's name, Phases 3 and 4
+(chat, edits, deletes and bans cross linked servers since 2026-10-22), DMs (a server mailbox, not
+peer to peer), and the removed realtime protocol doc.
 
 ## Purpose
 
@@ -331,7 +336,7 @@ Clicking a server switches the WebSocket connection and loads that server's chan
 ### Minimum Requirements
 
 1. A domain name with TLS (Let's Encrypt is free).
-2. The `humanity-relay` binary running behind a reverse proxy (nginx recommended).
+2. `HumanityOS --headless` (the server mode of the one HumanityOS executable) running behind a reverse proxy (nginx recommended).
 3. Sufficient bandwidth and storage for your community size.
 
 ### Configuration
@@ -366,20 +371,28 @@ accord_url = ""
 - Connects to one at a time.
 - Server list with trust tiers.
 
-### Phase 2: Profile Gossip + Message Persistence (current)
+### Phase 2: Profile Gossip + Message Persistence (built)
 - Signed profile replication across federated servers (working since 2026-10-12; before that no
   app signed a profile and every copy was refused, BUG-191).
 - Federated messages persisted in storage.
 - Profile lookup from any server that has cached it.
 
-### Phase 3: Cross-Server Messaging
-- Relay messages between federated servers.
-- Server-to-server WebSocket connections.
-- Message routing by destination server.
+### Phase 3: Cross-Server Messaging (built)
+- Relay messages between federated servers: chat in federated rooms crosses linked servers (first
+  live link between two production servers 2026-08-14, `docs/design/federation-ux.md`), numbered
+  and caught up since 2026-10-22 (`src/relay/handlers/federation_log.rs`).
+- Server-to-server WebSocket connections: the outbound dial and the inbound hello in
+  `src/relay/handlers/federation.rs`.
+- Message routing: the apps send a Commons room's message through a server that carries it
+  (`docs/design/federation-ux.md`, item 4, v0.1129.0 and v0.1130.0).
 
-### Phase 4: Cross-Server Channels
-- Bridged channels that span multiple servers.
-- Shared moderation for bridged channels.
+### Phase 4: Cross-Server Channels (built in part)
+- Bridged channels that span multiple servers: a channel marked federated on linked servers, shown
+  once as a Commons room (`docs/design/federation-ux.md`).
+- Shared moderation for bridged channels: since 2026-10-22 the origin server's edits and deletes
+  apply on every copy and a ban is honoured in the rooms the servers share; kicks and mutes stay
+  local (`src/relay/handlers/federation_log.rs`, header). Per-channel, per-peer bridge scoping is
+  still to do (`docs/design/federation-ux.md`, item 5).
 
 ### Phase 5: Optional On-Chain Names
 - Solana name registry for globally unique names.
@@ -401,11 +414,11 @@ accord_url = ""
 ## Relationship to Other Specs
 
 - **Identity** (`design/identity.md`): Identity is the key, not the server. Profiles replicate to linked servers.
-- **Social Graph** (`social_graph.md`): Follows/friends are client-side and work across servers. DMs route P2P regardless of server.
-- **Voice/Video** (`voice_video_streaming.md`): WebRTC signaling goes through the current server. Cross-server calls require Phase 3.
-- **File Sharing** (`file_sharing.md`): P2P file transfer works across servers since it's direct between clients.
-- **Realtime Protocol** (`realtime_relay_protocol.md`): Each server runs the same protocol independently.
-- **Wallet** (`design/wallet.md`): Identity key (Dilithium3) is decoupled from the optional Solana wallet (Ed25519, derived from the same BIP39 seed via path `hum/solana/v1`).
+- **Social Graph** (`social_graph.md`): Following and friendship are held by people's apps, not by servers (the relay's `follows` table was dropped 2026-08-24); a friendship pass names the server it was made for (`docs/reference/cryptography.md`, "Friendship passes"). DMs are not sent peer to peer: each is sealed and left in the recipient's mailbox on a server (`dm_put`, `src/relay/relay.rs`).
+- **Voice/Video** (`voice_video_streaming.md`): WebRTC signaling goes through the current server. Cross-server calls are not built: the server's call forwarder joins only allocations of one room on that server (`src/relay/call_forwarder.rs`).
+- **File Sharing** (`file_sharing.md`): device-to-device big files (`src/net/file_link.rs`) go through one server's call forwarder under a file pass that names that server, so both people use the same server.
+- **Realtime Protocol**: each server runs the same WebSocket protocol independently (`RelayMessage` in `src/relay/relay.rs`); the old `realtime_relay_protocol.md` was removed 2026-06-30.
+- **Wallet** (`design/wallet.md`): Identity key (Dilithium3) is decoupled from the optional Solana wallet (Ed25519, its key derived from the recovery phrase's seed under its own label, `hum/ed25519-wallet/v1`, since 2026-11-19; `docs/reference/cryptography.md`, "Solana wallet").
 
 ## When a peer's key changes (2026-10-11)
 

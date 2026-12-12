@@ -3,6 +3,12 @@
 > Shipped first increment v0.496 (2026-06-21). Native page + data model + the
 > nested-jurisdiction logic. Web mirror + content expansion + location
 > auto-detect are follow-ups.
+>
+> **Checked against the code 2026-12-11:** the web mirror is built (2026-07-01,
+> `web/pages/laws.html` + `laws-app.js`, the jurisdiction chain shared in
+> `web/shared/laws-logic.js`). Location auto-detect is not built (neither
+> `src/gui/pages/laws.rs` nor `laws-app.js` detects a location); content
+> expansion was not checked.
 
 ## The problem
 

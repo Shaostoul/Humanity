@@ -1,5 +1,7 @@
 # Studio + Streaming: design
 
+> **Superseded (2026-12-11):** by [streaming.md](streaming.md) and [studio-watch.md](studio-watch.md), which describe the capture, encode and transport path as built (native Go Live broadcasting since v0.853, `src/net/live.rs`, `src/relay/live.rs`) and the Studio and Watch increments. Kept as a record of the operator's 2026-05-20 studio, chat-rail and viewer vision, when native had no streaming transport.
+
 > **Status:** design (2026-05-20). Captures the operator's detailed studio/streaming/viewer vision + the cross-platform sequencing. Large multi-phase arc, this doc is the source of truth so the spec isn't lost between increments.
 
 ## The vision (operator, 2026-05-20)

@@ -1,5 +1,13 @@
 # Library: federated file/media catalog + curated directories
 
+> **Superseded (2026-12-11):** by [files-showcase.md](files-showcase.md), which describes the Files
+> page that became the federated catalog of files this plan wanted (`src/gui/pages/files.rs`), and
+> [library-catalog.md](library-catalog.md), which describes the Library as it is (documents, the
+> dictionary, the curriculum and the catalog of things, `src/gui/pages/library.rs`). The software
+> directory became the Apps page (`src/gui/pages/apps.rs`, no design doc of its own yet); the
+> Browser page is still its own page; `tools.rs` and `resources.rs` no longer exist. Kept as a
+> record of the 2026-05-26 plan for one Library with Files, Software and Web tabs.
+
 > **Status:** design (2026-05-26). Operator-driven design conversation. The
 > **Library** is HumanityOS's single "free public access to resources" home: a
 > federated catalog of files hosted *on* the network (art, 3D models, media)

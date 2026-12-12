@@ -1,5 +1,9 @@
 # humanity-systems
 
+**Checked against the code 2026-12-11:** systems are registered in `src/engine/sim_boot.rs`, not
+`src/lib.rs`; Open work no longer lists FarmingSystem's F1 and F2, the farm clock's rung 2 or the
+headless sim runner's first increments as to do (all built; their next steps are named).
+
 ## What it is for
 
 The simulation: what happens in the world, and why. Farming, building, crafting, food, the body
@@ -15,11 +19,11 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Owns** all of `crates/humanity-systems/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-systems/src/surface_walk.rs`, `crates/humanity-systems/src/surface_move.rs`, `crates/humanity-systems/src/persistence.rs` + `crates/humanity-systems/src/persistence/`, `crates/humanity-systems/src/time.rs`, `crates/humanity-systems/src/sim_seed.rs`, `crates/humanity-systems/src/notices.rs`, `crates/humanity-systems/src/farming/`, `crates/humanity-systems/src/construction/`, `crates/humanity-systems/src/door_anim.rs`, `crates/humanity-systems/src/inventory/`, `crates/humanity-systems/src/encumbrance.rs`, `crates/humanity-systems/src/machine_levels.rs`, `crates/humanity-systems/src/combat/`, `crates/humanity-systems/src/quests/`, `crates/humanity-systems/src/crafting/`, `crates/humanity-systems/src/pulley/`, `crates/humanity-systems/src/vehicles/`, `crates/humanity-systems/src/livestock.rs`, `crates/humanity-systems/src/animal_care.rs`, `crates/humanity-systems/src/home_view/`, `crates/humanity-systems/src/home_actions/`, `crates/humanity-systems/src/abilities.rs`, `crates/humanity-systems/src/ai/`, `crates/humanity-systems/src/skills/`, `crates/humanity-systems/src/ecology.rs`, `crates/humanity-systems/src/economy/`, `crates/humanity-systems/src/player.rs`, `crates/humanity-systems/src/interaction.rs`, `crates/humanity-systems/src/weather.rs`, `crates/humanity-systems/src/weather_events.rs`, `crates/humanity-systems/src/hydrology.rs`, `crates/humanity-systems/src/atmosphere.rs`, `crates/humanity-systems/src/body_environment.rs`, `crates/humanity-systems/src/env_layer1.rs`, `crates/humanity-systems/src/precipitation.rs`, `crates/humanity-systems/src/disasters.rs`, `crates/humanity-systems/src/electrical.rs`, `crates/humanity-systems/src/plumbing.rs`, `crates/humanity-systems/src/solar.rs`, `crates/humanity-systems/src/fire.rs`, `crates/humanity-systems/src/status_effects.rs`, `crates/humanity-systems/src/flight.rs`, `crates/humanity-systems/src/food.rs`, `crates/humanity-systems/src/cooking.rs`, `crates/humanity-systems/src/preserving.rs`, `crates/humanity-systems/src/intake.rs`, `crates/humanity-systems/src/body_heat.rs`, `crates/humanity-systems/src/illness.rs`, `crates/humanity-systems/src/treatment.rs`, `crates/humanity-systems/src/medbay.rs`, `crates/humanity-systems/src/wounds.rs`, `crates/humanity-systems/src/falls.rs`, `crates/humanity-systems/src/sleep.rs`, `crates/humanity-systems/src/death_pack.rs`, `crates/humanity-systems/src/fluids.rs`, `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/governance.rs`, `crates/humanity-systems/src/docking.rs`, `crates/humanity-systems/src/aging.rs`, `crates/humanity-systems/src/creative_arts.rs`, `crates/humanity-systems/src/geology.rs`, `crates/humanity-systems/src/oceanography.rs`, `crates/humanity-systems/src/astronomy.rs`, `crates/humanity-systems/src/manufacturing.rs`, `crates/humanity-systems/src/waste.rs`, `crates/humanity-systems/src/genetics.rs`, `crates/humanity-systems/src/transportation.rs`, `crates/humanity-systems/src/offline.rs`, `crates/humanity-systems/src/self_sufficiency.rs`, `crates/humanity-systems/src/grow_machines.rs`, `crates/humanity-systems/src/life_support.rs`, `crates/humanity-systems/src/ship_power.rs`, `crates/humanity-systems/src/ship_meals.rs`
   - test builds only: `crates/humanity-systems/src/day_energy_tests.rs`, `crates/humanity-systems/src/crossing_tests/`
-- **Size:** 90,837 lines in 165 files, 15,324 of them in 44 test files.
+- **Size:** 90,835 lines in 165 files, 15,324 of them in 44 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 13, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 504, ship 29, terrain 7.
-- **May be used by** (the plan): relay, gui, engine. **Used today by:** engine 679, gui 213, relay 10.
+- **May be used by** (the plan): relay, gui, engine. **Used today by:** engine 680, gui 213, relay 10.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 963 tests, and this runs exactly them, checked against every test's name:
 
@@ -37,7 +41,7 @@ just test-lib --crate humanity-systems
 | `construction` | 11 | engine 11 |
 | `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
 | `inventory::Inventory` | 11 | engine 11 |
-| `persistence::saves_dir` | 10 | engine 5, gui 4, relay 1 |
+| `persistence::saves_dir` | 11 | engine 6, gui 4, relay 1 |
 | `inventory::TransferOp` | 9 | gui 5, engine 4 |
 | `inventory::containers::Container` | 9 | engine 9 |
 | `persistence::slot_path` | 9 | engine 8, gui 1 |
@@ -62,7 +66,8 @@ And 435 more items, 727 references (`node scripts/crate-cards.js --interface hum
   into the server. Source: [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW item 3 ("systems speak in
   keys and arguments"), and [CLAUDE.md](../../CLAUDE.md), "One word source".
 - **Every system runs, or says why not.** Each `impl System` in this crate is registered in the
-  engine's `src/lib.rs` or listed in `DEFERRED_SYSTEMS` with a reason. Source:
+  engine's `src/engine/sim_boot.rs` (in `src/lib.rs` until 2026-11-15) or listed in
+  `DEFERRED_SYSTEMS` with a reason. Source:
   [engine_wiring_lint.rs](../../tests/engine_wiring_lint.rs) (in `just lints`).
 - **Teaching data is checked like code.** Recipes, food handling and plant facts teach real skills:
   "Every fact here still needs the teaching-data refutation pass before the chains that use it
@@ -136,12 +141,14 @@ And 435 more items, 727 references (`node scripts/crate-cards.js --interface hum
   is done; next the web mirror and synthetic rope rows, then the gear in the world (equipment rows,
   anchors, the meshes drawn), lifting through the carry rules, and failure. Source:
   [pulleys.md](../design/pulleys.md), section 8.
-- **FarmingSystem's cost:** F1 (per-tick lookup tables) and F2 (no allocations per crop), about 2.5
-  to 3 ms back, then gating the Garden mirror. Source: [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW
-  item 4, and [sim-frame-cost.md](../design/sim-frame-cost.md).
-- **The farm on its own clock:** rung 1 (every step exact) is done; next the farm's own interval,
-  time-sliced by area, then events and closed-form crops, then lazy homes on the server. Source:
-  [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW item 11, and [farm-clock.md](../design/farm-clock.md).
+- **FarmingSystem's cost and the farm on its own clock:** F1 (per-tick lookup tables), F2 (no
+  allocations per crop) and the Garden mirror's gate (S1, `src/engine/garden_mirror.rs`) are done
+  (2026-10-30), and so are the farm clock's rung 1 (every step exact, `farming/step_path.rs`,
+  2026-10-30) and rung 2 (each grow area on its own turn of a configurable interval,
+  `farming/clock.rs`, 2026-10-31; 3.51 ms to 0.24 ms a frame). Next: the turns' remaining fixed
+  cost, then rung 3 (events and closed-form crops), then rung 4 (lazy homes on the server). Source:
+  [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW item 11, [farm-clock.md](../design/farm-clock.md)
+  and [sim-frame-cost.md](../design/sim-frame-cost.md).
 - **The closed-loop test, phase 2:** the loader, the report, the home-day cases on the life-support
   harness, then the aggregate tier. Source: [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW item 7,
   and [closed-loop-test.md](../design/closed-loop-test.md), section 13.
@@ -153,8 +160,11 @@ And 435 more items, 727 references (`node scripts/crate-cards.js --interface hum
   and [quest-chains.md](../design/quest-chains.md).
 - **BUG-153's last part:** the campfire's warmth works, its light does not (the renderer's point
   lights). Source: [BUGS.md](../BUGS.md), BUG-153, "Still open".
-- **The headless sim runner** will run this crate faster than real time without a GPU. Source:
-  [headless-sim-runner.md](../design/headless-sim-runner.md) (PRIORITIES TIER 0, NEXT).
+- **The headless sim runner** runs this crate faster than real time without a GPU: increments 0 to
+  4 are built (2026-10-30 to 2026-11-15; `just sim-soak`, `just sim-ladder`), and increment 5 on
+  2026-11-20 but for verify-falls aboard. Next: verify-falls aboard headless, then increments 6
+  to 9 (the planet's ground in the sim, rate classes, replay parity, copresence headless). Source:
+  [headless-sim-runner.md](../design/headless-sim-runner.md), "Increments" and "Built so far".
 - **Companion play:** rung 1 (`home_view`, the whole home read only, and `crafting::auto_lines`,
   each automated machine's state as facts) and rung 2 (`home_actions`: the target-state actions, the
   one judge every sender goes through, the refusal words by key, the person's machine settings and

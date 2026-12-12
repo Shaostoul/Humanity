@@ -18,13 +18,13 @@ side (net) and the server (relay) compile side by side.
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-protocol/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-protocol/src/describe_metadata.rs`, `crates/humanity-protocol/src/chat_access.rs`, `crates/humanity-protocol/src/did.rs`, `crates/humanity-protocol/src/encoding.rs`, `crates/humanity-protocol/src/error.rs`, `crates/humanity-protocol/src/hash.rs`, `crates/humanity-protocol/src/kdf.rs`, `crates/humanity-protocol/src/key_card.rs`, `crates/humanity-protocol/src/held_seal.rs`, `crates/humanity-protocol/src/market_payloads.rs`, `crates/humanity-protocol/src/moderation.rs`, `crates/humanity-protocol/src/merkle_disclosure.rs`, `crates/humanity-protocol/src/object.rs`, `crates/humanity-protocol/src/org.rs`, `crates/humanity-protocol/src/pq_crypto.rs`, `crates/humanity-protocol/src/profile_copy.rs`, `crates/humanity-protocol/src/profile_links.rs`, `crates/humanity-protocol/src/puzzle.rs`, `crates/humanity-protocol/src/recovery.rs`, `crates/humanity-protocol/src/release_signature.rs`, `crates/humanity-protocol/src/release_hold.rs`, `crates/humanity-protocol/src/signed_request.rs`, `crates/humanity-protocol/src/solana_rpc.rs`, `crates/humanity-protocol/src/strip_heif_metadata.rs`, `crates/humanity-protocol/src/strip_metadata.rs`, `crates/humanity-protocol/src/picture_decode.rs`, `crates/humanity-protocol/src/strip_video_metadata.rs`
-- **Size:** 20,349 lines in 41 files, 2,884 of them in 12 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 3, `native` 1.
+  - no gate (every build): `crates/humanity-protocol/src/describe_metadata.rs`, `crates/humanity-protocol/src/chat_access.rs`, `crates/humanity-protocol/src/did.rs`, `crates/humanity-protocol/src/encoding.rs`, `crates/humanity-protocol/src/error.rs`, `crates/humanity-protocol/src/hash.rs`, `crates/humanity-protocol/src/http_client.rs`, `crates/humanity-protocol/src/kdf.rs`, `crates/humanity-protocol/src/key_card.rs`, `crates/humanity-protocol/src/held_seal.rs`, `crates/humanity-protocol/src/market_payloads.rs`, `crates/humanity-protocol/src/moderation.rs`, `crates/humanity-protocol/src/merkle_disclosure.rs`, `crates/humanity-protocol/src/object.rs`, `crates/humanity-protocol/src/org.rs`, `crates/humanity-protocol/src/pq_crypto.rs`, `crates/humanity-protocol/src/profile_copy.rs`, `crates/humanity-protocol/src/profile_links.rs`, `crates/humanity-protocol/src/puzzle.rs`, `crates/humanity-protocol/src/recovery.rs`, `crates/humanity-protocol/src/release_signature.rs`, `crates/humanity-protocol/src/release_hold.rs`, `crates/humanity-protocol/src/signed_request.rs`, `crates/humanity-protocol/src/solana_rpc.rs`, `crates/humanity-protocol/src/strip_heif_metadata.rs`, `crates/humanity-protocol/src/strip_metadata.rs`, `crates/humanity-protocol/src/picture_decode.rs`, `crates/humanity-protocol/src/strip_tiff_metadata.rs`, `crates/humanity-protocol/src/strip_video_metadata.rs`
+- **Size:** 22,445 lines in 44 files, 3,162 of them in 13 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 5, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine. **Used today by:** relay 178, gui 158, net 65, engine 13.
+- **May be used by** (the plan): relay, net, gui, engine. **Used today by:** relay 184, gui 175, net 69, engine 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 250 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 267 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-protocol
@@ -34,10 +34,10 @@ just test-lib --crate humanity-protocol
 
 | Item | References | From |
 |---|---:|---|
-| `chat_access::MAIN_CHANNEL` | 60 | relay 34, gui 18, engine 8 |
+| `chat_access::MAIN_CHANNEL` | 60 | relay 34, gui 19, engine 7 |
 | `object::Object` | 27 | relay 14, gui 8, net 5 |
-| `did::did_for_pubkey` | 21 | relay 13, gui 8 |
-| `pq_crypto` | 19 | relay 9, gui 6, net 4 |
+| `did::did_for_pubkey` | 23 | relay 13, gui 10 |
+| `pq_crypto` | 22 | relay 10, gui 8, net 4 |
 | `encoding::from_canonical_bytes` | 14 | relay 12, gui 1, net 1 |
 | `pq_crypto::DilithiumKeypair` | 12 | gui 6, net 6 |
 | `key_card` | 10 | relay 4, gui 3, net 3 |
@@ -46,11 +46,11 @@ just test-lib --crate humanity-protocol
 | `chat_access` | 7 | relay 5, gui 2 |
 | `chat_access::ReadLevel` | 7 | relay 3, engine 2, gui 2 |
 | `held_seal` | 7 | relay 4, net 3 |
+| `org` | 7 | gui 7 |
 | `encoding` | 6 | gui 2, net 2, relay 2 |
 | `signed_request::audience_of` | 6 | gui 2, net 2, relay 2 |
-| `moderation` | 5 | net 3, relay 2 |
 
-And 98 more items, 196 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
+And 108 more items, 215 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
 <!-- end generated -->
 
 ## Rules

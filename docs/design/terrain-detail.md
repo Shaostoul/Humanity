@@ -67,13 +67,24 @@ feature and should not pretend to be:
 
 ## Order of operations
 
-1. (running) ETOPO 2022 15s tiles downloaded to ext_data/.
-2. Rebuild the shipped base grid at 0.05 deg from the new data (+ restore
-   true peak window; Everest stops being clamped).
-3. Region tile pyramid + streaming through the existing patch quadtree
-   (Fuji becomes a cone; Dover comes back at hero-tile levels).
-4. Cliff mask + edge-preserving sampling (2 above).
-5. Tectonic-modulated procedural layer.
+Status of each step, checked against the code 2026-12-11: steps 1 to 3 are DONE, 4 and 5 are not
+started, 6 has started.
+
+1. (DONE) ETOPO 2022 15s tiles downloaded to ext_data/.
+2. (DONE, v0.870.0) Rebuild the shipped base grid at 0.05 deg from the new data (+ restore
+   true peak window; Everest stops being clamped). Built by `examples/build_earth_grid.rs` into
+   `data/planets/earth_heightmap.bin` (7200x3600; [ocean.md](ocean.md), tier 1).
+3. (DONE, v0.875.0) Region tile pyramid + streaming through the existing patch quadtree
+   (Fuji becomes a cone; Dover comes back at hero-tile levels). The streaming tier is
+   `crates/humanity-terrain/src/terrain_tiles.rs` (15x15-degree tiles at 15 arc-seconds, read
+   from `data/planets/earth_tiles/`), and v0.875.0 raised the patch depth cap to 20 (about 0.42 m
+   triangles) when the tiles are installed (`planet_chunks.rs` header). The tiles are built
+   locally by `examples/build_earth_tiles.rs`; that module's header says they are "distributed
+   later", so a player install has only the base grid today.
+4. (NOT STARTED) Cliff mask + edge-preserving sampling (2 above). No cliff mask exists in the
+   terrain code.
+5. (NOT STARTED) Tectonic-modulated procedural layer. (`crates/humanity-systems/src/geology.rs`
+   carries an empty `tectonic_events` list for gameplay events; it does not shape terrain.)
 6. Voxel-hybrid carving; Agartha designs move to the artificial-planet doc
    when the story arc starts. (Started 2026-08-12: see
    `docs/design/artificial-planet.md` for the physical spec, the

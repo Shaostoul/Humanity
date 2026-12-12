@@ -8,6 +8,19 @@
 > Inc3b/Inc5c-core entries). The "Session token requirements" section below
 > is forward design if a token layer is ever added on top; it is not current
 > behavior.
+>
+> **Checked against the code 2026-12-11:** one narrow token does exist. Each
+> signed-in WebSocket session is given an **upload token** that stands for that
+> socket's proven key (`RelayState::upload_tokens` in `src/relay/relay.rs`;
+> removed when that socket closes), sent with the person's own `peer_list`
+> entry. It is presented only on file routes: uploads (`src/relay/api.rs`,
+> through `upload_rules::token_key`), members-only Files items and their counts
+> (`src/relay/files.rs`, `src/relay/files_counts.rs`), deleting an asset
+> (`delete_asset`), the market's listing images (`src/relay/api_market.rs`
+> `resolve_upload_key`), and members-only chat file reads, as the
+> `X-Upload-Token` header or a room ticket made with it
+> (`src/relay/upload_rooms.rs`, `src/net/upload_auth.rs`). It is not a login
+> session for anything else.
 
 ## Purpose
 Define minimum transport-layer and protocol-layer protections:

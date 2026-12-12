@@ -9,7 +9,7 @@ version of each rule.
 
 **What the renderer lacks and the order to build it** (anti-aliasing and upscaling first, then
 reflections, then skin and cloth): `docs/design/renderer-roadmap.md`. Its section 1 lists the limits
-every new pass lives in: 14 of the 16 sampled textures a stage already bound in the megashader, 6 of
+every new pass lives in: 15 of the 16 sampled textures a stage already bound (recounted 2026-12-11) in the megashader, 6 of
 8 storage buffers, 32 bytes of colour targets a pass, no sampler LOD bias in wgpu, ray queries
 only behind wgpu's experimental feature (wgpu 30 offers `EXPERIMENTAL_RAY_QUERY` on DirectX 12 too,
 given ray tracing tier 1.1 and shader model 6.5: wgpu-hal 30.0.2 `dx12/adapter.rs`; wgpu 24 had it

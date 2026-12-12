@@ -1,5 +1,9 @@
 # Turret defense minigame (design capture)
 
+**Checked against the code 2026-12-11:** the combat system's path and state corrected (registered,
+`combat/mod.rs`); still not built, listed as `point_defense`, "designed", in
+[activities.md](../design/activities.md).
+
 Status: idea captured 2026-06-13 (operator). Not built yet. A marker turret
 (`defense_turret` in `data/machines/home.ron`) sits on the garage hull beside the
 mining-drone hangar as the future home of this loop.
@@ -36,8 +40,10 @@ minigame teaches the same buildable-thing literacy as the plumbing and electrica
   is a real tradeoff the player feels.
 - **Mining loop (`crates/humanity-systems/src/mining.rs`):** the drone hangar is right beside the turret;
   threats could target the drone or the hull. Ammo/charge is crafted from mined materials.
-- **Combat system (`crates/humanity-systems/src/combat.rs`, written, unregistered):** the damage/health and
-  projectile bones may be reusable for threats and turret fire.
+- **Combat system (`crates/humanity-systems/src/combat/mod.rs`, registered since v0.760 in
+  `src/engine/sim_boot.rs`; corrected 2026-12-11, it read "combat.rs, written, unregistered"):** its
+  damage events by channel, armour and loot may be reusable for threats and turret fire; it has no
+  projectiles yet.
 - **Interaction ([E], registered):** walk-up-and-operate matches the operable-machines arc.
 - **Skills/quests:** a Gunnery / Defense skill line; quests to survive waves or build the
   turret.

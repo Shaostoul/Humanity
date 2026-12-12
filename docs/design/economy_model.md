@@ -1,5 +1,9 @@
 # economy_model.md
 
+> **Related (2026-12-11):** the game's economy as built (credits, the trading post and its prices)
+> is [game-economy.md](game-economy.md). This document holds the principles an economy in HumanityOS
+> is held to and makes no claim about the code, so it is not superseded by that one.
+
 ## Purpose
 
 This document defines how economic reality is modeled as a **system of constrained flows**, not as abstract numbers or optimization games.

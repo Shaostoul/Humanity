@@ -1,5 +1,12 @@
 # First-Person Controller Contract
 
+> **Superseded (2026-12-11):** by [gravity-and-movement.md](../design/gravity-and-movement.md),
+> which describes gravity as a vector sum and the ways a body moves, and by the code itself: the
+> walk, the floor found by height, stairs, ladders and jumping in `src/engine/footing.rs`, the
+> camera in `src/renderer/camera.rs` (jump, listed below as future, is built; see also
+> [character-animation.md](../design/character-animation.md) section 15). Kept as a record of the
+> early controller contract.
+
 ## Goals
 
 - deterministic movement and stamina behavior

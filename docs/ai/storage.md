@@ -7,12 +7,20 @@ first for the design.
 Moved from `CLAUDE.md` on 2026-10-23 with the wording unchanged. The code is the canonical schema
 (`src/relay/storage/mod.rs`); the block below is a map, verified on the date it carries.
 
+**Checked against the code 2026-12-11:** `profiles` listed `streaming_url` and `streaming_live`,
+which exist nowhere in the code; its real columns are now listed, and the `user_uploads`,
+`project_tasks`, `notification_prefs` and `server_members` rows gained the columns they were
+missing. What moves with a server now includes `data/held/`. `dms/` holds one file per identity and
+server, not one per conversation. How the whole relay works:
+[relay-architecture.md](../design/relay-architecture.md).
+
 ## Storage schema (key tables)
 
 ```sql
--- VERIFIED AGAINST src/relay/storage/mod.rs 2026-09-20. Columns added by the
--- ALTER migration block are marked (alter); see the BUG-046 gotcha before you
--- write an index over one.
+-- VERIFIED AGAINST src/relay/storage/mod.rs 2026-09-20; the profiles, user_uploads,
+-- project_tasks, notification_prefs and server_members rows re-checked 2026-12-11.
+-- Columns added by the ALTER migration block are marked (alter); see the BUG-046
+-- gotcha before you write an index over one.
 messages       (id, msg_type, from_key, from_name, content, timestamp, signature, raw_json,
                 channel_id (alter), reply_to_from (alter), reply_to_timestamp (alter), origin_server (alter))
 channels       (id, name, description, created_by, created_at,
@@ -20,22 +28,28 @@ channels       (id, name, description, created_by, created_at,
                 voice_enabled (alter), anyone_since (alter), read_level (alter), post_level (alter);
                 read_only was moved into post_level and dropped, 2026-11-02, in one transaction:
                 docs/design/chat-access.md)
-profiles       (name, bio, socials, avatar_url, banner_url, pronouns, location, website, streaming_url, streaming_live)
-project_tasks  (id, title, description, status, priority, assignee, created_by, created_at, updated_at, labels)   -- NOT `tasks`
+profiles       (name, bio, socials, avatar_url (alter), banner_url (alter), pronouns (alter), location (alter),
+                website (alter), privacy (alter), accepts_files (alter), socials_for_friends (alter))
+               -- privacy: a JSON map of per-field choices; accepts_files: "nobody", "friends" (default) or "anyone";
+               -- socials_for_friends: links shown only to a holder of the person's friendship pass, never in a copy
+               -- for other servers (docs/design/stream-live-status.md)
+project_tasks  (id, title, description, status, priority, assignee, created_by, created_at, updated_at, position,
+                labels, project (alter))   -- NOT `tasks`
 task_comments  (id, task_id, author_key, author_name, content, created_at)
 vault_blobs    (public_key, blob, updated_at)
 key_rotations  (old_key, new_key, sig_by_old, sig_by_new, rotated_at)   -- INERT: the route and handler were deleted in Inc5b; the table was left in place rather than churn positional SQL
 user_uploads   (id, public_key, filename, uploaded_at, shared (alter), original_name (alter), size_bytes (alter),
-                poster_bytes (alter))   -- NOT `uploads`; corrected 2026-11-06. poster_bytes: a video's poster picture,
-                kept beside it as <filename>.poster.jpg (docs/design/media-player.md, "Rung 2: the poster picture")
+                poster_bytes (alter), room (alter))   -- NOT `uploads`; corrected 2026-11-06. poster_bytes: a video's poster picture,
+                kept beside it as <filename>.poster.jpg (docs/design/media-player.md, "Rung 2: the poster picture");
+                room: the room a chat file was posted in (BUG-282)
 signed_profiles (public_key, name, bio, avatar_url, banner_url, socials, pronouns, location, website, timestamp, signature)
                -- the copy other servers keep (BUG-191, verified 2026-10-12): only what anyone may see, signed by the
                -- person's own app; one row per key, the latest wins; an empty name is a withdrawal; unsigned rows dropped at start
 projects       (id, name, description, owner_key, visibility, color, icon, created_at)
 listing_images (id, listing_id, url, position, created_at)
 listing_reviews (id, listing_id, reviewer_key, rating, comment, created_at)
-notification_prefs (public_key, dm_enabled, mentions_enabled, tasks_enabled, dnd_start, dnd_end)
-server_members (public_key, name, role, joined_at, last_seen, hide_presence)
+notification_prefs (public_key, dm_enabled, mentions_enabled, tasks_enabled, dnd_start, dnd_end, quiet_friends, quiet_mentions)
+server_members (public_key, name, role, joined_at, last_seen, hide_presence, did_fp (alter))
 dm_mailbox     (id, to_key, content, received_day)  -- sealed-sender DMs; NO sender column by design; WITHOUT ROWID, PRIMARY KEY (to_key, id),
                -- id per mailbox = (received_day << 20) + its place in that mailbox's day, so rows are kept by mailbox, not by arrival
                -- (BUG-259, 2026-11-06, storage/dms.rs); a cleared mailbox keeps one empty marker row (content '') holding its last number
@@ -135,10 +149,11 @@ script already uses), so even a person typing `sqlite3 relay.db` cannot delete i
 
 **Multiple `impl Storage` blocks** across `src/relay/storage/*.rs` -- Rust allows this within one crate
 
-## Moving a server: the keys that travel
+## Moving a server: what travels
 
-- **Keys that must travel with a moved server:** `data/backup.key` and `data/erased-accounts.key`
-  beside `relay.db`.
+- **What must travel with a moved server:** `data/backup.key`, `data/erased-accounts.key` and
+  `data/held/` beside `relay.db`. `data/held/` holds hide and keep's sealed packages, which are not
+  in `relay.db`'s backups: without it every held copy is lost (see `held_actions` above).
 
 The rows for both keys, and what is lost without each, are in `docs/reference/cryptography.md`
 ("Backups at rest", "Erased-account fingerprint"); the admin's view is in
@@ -153,11 +168,12 @@ OS-standard data dir (`%APPDATA%\HumanityOS\` on Windows) with:
 - `identity.kept-<n>.json`: the newest three identities an identity action replaced with ANOTHER identity (another public key) or emptied, each the replaced file whole; a passphrase change keeps none (the old passphrase's vault must not stay). `config.identity-kept.json`: the old config.json a settings save dropped identity fields from while identity.json did not hold them (BUG-443's guard, `src/config/identity_kept.rs`). When the app starts with no identity and a kept copy is there, the first screen offers it back with its date: Restore my identity (then the passphrase unlocks it) or Start fresh (`src/gui/widgets/identity_restore.rs`)
 - THE ONE-TIME MOVE, an ACTIVE MIGRATION to remove at v1.0 (like the PBKDF2 100k-to-600k one): on load, when identity.json is missing and config.json still holds the identity, it is written to identity.json and read back; the next settings save drops the old fields (`identity_file::lay_over`). An exe built before 2026-12-01 does not read identity.json, so it shows no identity; nothing is lost
 - `HUMANITY_DATA_DIR=<dir>` moves the whole folder (config.json, identity.json, every store under `storage::os_root`, and `dms/`): a second profile, and every dev launcher's sandbox. spawnGame, the headless sim, the throwaway relays and `just launch-bg` set it (`scripts/tests/launcher-sandbox.test.js` fails on a launcher that does not); `just play` and `just launch` are the operator's own and use his real folder. A test build answers its own stand-in folder before any of this (`storage::test_stand_in_root`)
-- `dms/`: the encrypted direct-message history (`src/net/dm_store.rs`, one `.dmstore` per conversation)
+- `dms/`: the encrypted direct-message history (`src/net/dm_store.rs`): one `.dmstore` per identity and server, every conversation inside it, named by the first 24 hex of BLAKE3 of `identity + "\n" + server address` so the file name holds neither (`DmStore::load`)
 - `saves/`: game saves. Your own home is `saves/offline_home.json` (the picker lists the top level only)
 - `saves/servers/<server hash>-<identity>.json`: one save per server and identity (ship homes increment 6, `src/engine/save_slot.rs`, `persistence::slot_path`): the first 16 hex of BLAKE3 of the server's address, then the first 16 hex of the public key, so no file name holds an address. Made fresh from the start chosen there; an erased account's is renamed `<name>.erased-<yyyy-mm-dd>.json`, never deleted
 - `orgs/`: the organisations each identity belongs to (2026-11-14, `src/gui/orgs_store.rs`, docs/design/organisations.md): one file per identity, `<24 hex of BLAKE3("orgs\n" + identity)>.orgs`, AES-256-GCM under a key from the seed; inside, each organisation's signed log as the text a person carries. A file that does not open is renamed `.unreadable-<secs>`, never written over. No server holds an organisation (the relay refuses `org_` objects)
 - `profile/`: the Profile page's sections kept on the device only, Body & Measurements, Private Notes and the Interests tags (2026-11-28, BUG-427, `src/gui/private_profile.rs`): one file per identity, `<24 hex of BLAKE3("profile-private\n" + identity)>.private`, AES-256-GCM under BLAKE3 `derive_key("hum/profile-private/v1", seed)`; inside, JSON `{"v":1,"notes","body","interests"}`. Read when a private section first draws with the identity unlocked, written when its words change; locked, nothing is read or written. A file that does not open is renamed `.unreadable-<secs>`, never written over. Never sent anywhere (the bio, pronouns, location and website are the profile on the server instead: `src/gui/pages/own_profile.rs`)
 - `stuff/`: the Stuff page's list of what you own and where each thing is kept (2026-12-10, `src/gui/stuff_store.rs` on `crates/humanity-core/src/sealed_file.rs`, docs/design/stuff.md): one file per identity, `<24 hex of BLAKE3("stuff\n" + identity)>.stuff`, AES-256-GCM under BLAKE3 `derive_key("hum/stuff/v1", seed)`; inside, JSON `{"v":1,"items":[...]}`. Read when a private key is unlocked, never written while locked; a file that does not open is renamed `.unreadable-<secs>`, never written over. Never sent; the website keeps its own list in IndexedDB `humanity_stuff`
+- `synced/`: synced folders (2026-12-10, `src/net/synced_folders.rs`, `src/engine/synced_folders.rs`, docs/design/synced-folders.md): one sealed state file per identity, `<24 hex of BLAKE3("synced-folders\n" + identity)>.state`, and `kept/<folder id>/<ms>/`, the copy of a file a change from another device replaced or removed, kept 30 days
 - `cache/`: offline messages, avatars, manifests
 - `backups/saves/<slot>/`: snapshots of each game save (2026-10-03, `crates/humanity-systems/src/persistence.rs`): before `save_world` overwrites a save it keeps the previous version as `<slot>_<UTC time>.json`, at most one every 15 min (`SNAPSHOT_SPACING_SECS`), newest 10 kept (`SNAPSHOTS_KEPT`); every save and snapshot is written to a `.tmp` and renamed, so a crash mid-write never tears one. See and restore them in Settings > Data > Save snapshots (a restore keeps what it replaced as a snapshot and reloads the home into the running game)

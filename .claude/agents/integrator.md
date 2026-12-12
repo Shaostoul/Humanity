@@ -13,8 +13,9 @@ serially, and you are the only agent permitted to.
 
 The shared wiring files are where parallel agents corrupt each other:
 
-    src/lib.rs                        ~17,500 lines, everything funnels through it
-    src/gui/mod.rs                    ~6,800 lines
+    src/lib.rs                        ~1,300 lines: engine init and the frame's dispatcher
+    src/engine/sim_boot.rs            every system is registered here
+    src/gui/mod.rs                    ~4,300 lines
     src/config.rs
     assets/shaders/pbr/90-fragment-main.wgsl
     Cargo.toml

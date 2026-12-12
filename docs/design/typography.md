@@ -6,6 +6,10 @@ with real sources fetched, four complete stack proposals, and three judges who
 each argued against their own pick. The judges split three ways on the
 typeface, which is recorded here rather than smoothed over.
 
+**Checked against the code 2026-12-11:** the typeface is chosen. Noto Sans has been the interface
+face since 2026-09-07 (`src/gui/fonts/mod.rs`); "The decision, as it now stands" carries a note
+saying so above the fork it settled.
+
 ## The state we are fixing
 
 Nobody ever chose a typeface for this project. Twice. The native app renders
@@ -1603,7 +1607,16 @@ system-font probe in `fonts.rs` with CJK paths so Japanese and Chinese stop
 rendering as tofu, for zero redistributed bytes. None of this needs a typeface
 decision and all of it outranks one.
 
-**Open, and a genuine fork.** The proportional face:
+> **Settled since (checked against the code 2026-12-11):** the proportional face is **Noto Sans**,
+> chosen 2026-09-07 (commit b1085526b, "Noto Sans is the interface face now: global access, chosen
+> on measurement"). `src/gui/fonts/mod.rs` `build_font_definitions` compiles in
+> `data/fonts/NotoSans-Regular.ttf` and puts it first in the Proportional chain, with Ubuntu-Light
+> and Hack kept behind it for symbols and arrows; since 2026-12-07 its sister Noto files cover every
+> other script ("Every writing system", below). The fork as it was argued is kept below as the
+> record. Still open from the "Settled, and free" list: `font_size_small` is 11.902083 in
+> `data/gui/theme.ron`, not yet raised.
+
+**Open, and a genuine fork (as written before 2026-09-07).** The proportional face:
 
 - **IBM Plex Sans** ships in one session with zero horizontal reflow, and needs
   Ubuntu-Light kept behind it because on its own it loses scripts.

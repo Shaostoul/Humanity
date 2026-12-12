@@ -1,5 +1,7 @@
 # Quest Engine Architecture (Plan-to-Quest Compiler)
 
+> **Superseded (2026-12-11):** by [quest-chains.md](../design/quest-chains.md), which describes the quests as designed and built (data-driven chains in `data/quests/*.ron`, objective types, prerequisites, the Keep readings), and the quest system itself, `crates/humanity-systems/src/quests/`. Kept as a record of the March 2026 idea of a plan-to-quest compiler (a player states a goal, a graph of tasks is generated), which was never built and is in no current plan.
+
 ## Goal
 Convert player plans into structured quest graphs that support both:
 - infinitely recurring loops (variable cadence), and

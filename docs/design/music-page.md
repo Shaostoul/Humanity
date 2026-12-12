@@ -5,7 +5,9 @@
 > asked for a condensed layout, the whole piece in the piano roll, written music as a searchable
 > list, a plainer Explore, a Like button and an orchestra (section 1). The whole feature is planned
 > once and built in rungs (CLAUDE.md, "Plan the whole feature, build it in rungs"); section 20 lists
-> them. **Version 3 planned 2026-11-21** (section 28): one list of written pieces, composed pieces
+> them. **Version 3 planned 2026-11-21** (section 28), **its rung 1 built the same day** (section 29:
+> the one list in `src/gui/pages/music/queue.rs`, the transport bar at the bottom; rung 2 and on are
+> not built as of 2026-12-11): one list of written pieces, composed pieces
 > and stations, the transport bar at the bottom with drawn icons, your choice holding on every page
 > and in the world with danger still breaking in, and Now playing laid out the operator's way.
 > The engine it steers is [music.md](music.md) (the live score, genres as data, pieces by seed
@@ -600,6 +602,9 @@ history lasts the session; Like on a written piece waits for playlists.
 The operator's answers of 2026-11-20: midly "Yes. Let's download it." (0.5.3, the Unlicense, without its
 `parallel` feature, so no other crate came with it); the pieces heard across restarts "Yes" (in his
 data folder, with Clear); a card's Listen "Agree" (20 seconds, then back to what was playing).
+
+(2026-12-11: `mixer.rs` was removed by version 3 rung 1 on 2026-11-21; its faders, Mute and Solo
+now sit in the parts row, `src/gui/pages/music/parts.rs`, section 29.)
 
 **The mixer** (`src/gui/pages/music/mixer.rs`, on Listen beside Tune, which keeps the key, the tempo
 and the lead voices): a strip per part, side by side on a wide page (each `STRIP_W` = 64 points, a

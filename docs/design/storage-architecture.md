@@ -6,14 +6,19 @@
 > client / server / game / federation. If you're integrating a new feature, read
 > this first to know which layer your data belongs to.
 
+**Checked against the code 2026-12-11:** the storage module count, the desktop's data folder
+(no `identity/` or `settings/` folder: the identity is `identity.json`, sealed with AES-256-GCM
+under PBKDF2-SHA-256 at 600,000 rounds, not Argon2id; save snapshots keep 10, not 5), the
+`key_rotation_v1` row (no code makes one), and the file watcher's path.
+
 ---
 
 ## Three storage layers
 
 ### 1. Server (relay): SQLite at `/opt/Humanity/data/relay.db`
 
-- 45 storage modules in `src/relay/storage/` (was 38 at v0.115; grown with governance,
-  recovery, agent_sessions, and other additions since)
+- 81 storage source files in `src/relay/storage/`, not counting the `_tests.rs` files (counted
+  2026-12-11; was 38 at v0.115 and 45 at v0.637)
 - Single SQLite file with WAL mode (`PRAGMA journal_mode=WAL` set in `Storage::open`)
 - Continuous backup built in: the relay ships its WAL frames, sealed, to a folder, an S3-compatible bucket or another HumanityOS server (`src/relay/backup_stream/`, `docs/admin/continuous-backup.md`)
 - Stores both:
@@ -36,12 +41,22 @@
 
 ```
 %APPDATA%/HumanityOS/
-  identity/      - encrypted Dilithium3 keys (passphrase-locked via Argon2id)
+  config.json    - preferences only (src/config.rs); since 2026-12-01 a settings save writes
+                   no identity field
+  identity.json  - the identity vault: the 32-byte identity seed sealed with AES-256-GCM under a
+                   key from the passphrase by PBKDF2-SHA-256 at 600,000 rounds
+                   (src/config/identity_file.rs); the Dilithium3 and Kyber768 keys and the
+                   wallet key are re-derived from the seed, never stored
+  dms/           - the encrypted direct-message history (src/net/dm_store.rs)
   saves/         - full ECS world state as JSON (crates/humanity-systems/src/persistence.rs)
-  settings/      - preferences, sync config, display state
   cache/         - offline messages, avatars, manifests
-  backups/       - auto-rotated, last 5
+  backups/saves/ - snapshots of each game save, newest 10 kept (SNAPSHOTS_KEPT)
 ```
+
+The fuller list (the organisations, private profile and Stuff stores, the kept copies of a
+replaced identity) is in [docs/ai/storage.md](../ai/storage.md), "The desktop's data
+folder"; the vault's algorithms are in
+[docs/reference/cryptography.md](../reference/cryptography.md), "Vault encryption (native)".
 
 A native install can also run the relay (`HumanityOS --headless`) so it has
 both a client store AND a server store on the same disk.
@@ -66,7 +81,7 @@ author's Dilithium3 key:
 | `recovery_share_v1` | Recovery through trusted people: one sealed piece per trusted person (docs/design/recovery-through-trusted-people.md). Kept only on the server it was given to, in `recovery_pieces`, not in `signed_objects`; a request for help is not an object (`/api/v2/recovery/ask`) |
 | `dispute_v1` | Dispute against an issuer or VC |
 | `subject_class_v1` / `controlled_by_v1` / `ai_introduction_v1` | AI-as-citizen declarations |
-| `key_rotation_v1` | Identity key rotation |
+| `key_rotation_v1` | Identity key rotation: a reserved name only. No code makes or reads one (`src/relay/storage/dids.rs` mentions it as a future record), and the key-rotation route was removed in Inc5b (v0.265.0) |
 
 Servers are **caches + gossip nodes**. They store the canonical bytes,
 validate the signature on insert, and auto-update derived projections.
@@ -187,7 +202,8 @@ split, the same pattern any game engine uses for level/item data:
   Any>>`, and callers iterate/filter it with plain Rust (`.iter().find()`,
   `.filter()`) — no query planner, no index, no join mechanism, no
   transaction log. It's re-parsed wholesale on file-watcher change
-  (`src/assets/watcher.rs`), which is cache invalidation, not a database
+  (`crates/humanity-core/src/hot_reload/watcher.rs`, applied by
+  `src/engine/hot_reload_gates.rs`), which is cache invalidation, not a database
   write path. Content under `data/` and `schemas/` is essentially never
   written by a running instance — the only two exceptions found are both
   single-player editor saves (the Construction editor's Save button

@@ -25,8 +25,8 @@ Code map:
 | Aim assist (the nearest widget in a cone, the line, the highlight) | `src/engine/screens/aim.rs`, `data/gui/screens.json` (`aim`), read by `src/gui/screen_tuning.rs` (in the GUI layer so Settings and the config may read it) |
 | Any size, the build-mode handles, the cog's panel | `src/engine/screens/edit.rs` (handles, drag, `write_drag`), `src/engine/screens.rs` (`follow_placements`), `src/gui/pages/screen_settings.rs` (the cog's panel), `crates/humanity-ship/src/machines.rs` (`MachineInstance.screen_size_m`, `screen_px_for_shape`, `SCREEN_MAX_PIXELS`, `body_size_for_display`), `data/gui/screens.json` (`sizes`) |
 
-The decision that required this increment is Brief 4 in
-[decision-briefs.md](decision-briefs.md): whatever renders the readable web
+The decision that required this increment was Brief 4 of the decision briefs, now kept in
+[readable-web.md](readable-web.md): whatever renders the readable web
 later, the in-world MONITOR surface is engine work with value on its own. It
 now exists, without Chromium or any web renderer.
 

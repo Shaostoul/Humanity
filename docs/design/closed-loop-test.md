@@ -14,6 +14,12 @@ first slice built is a rung of the real thing. **Nothing here is built yet.** Th
 source's own date, the date it was read (2026-10-23 unless marked), and the result of trying to
 prove it wrong. Phase 2 builds the test on the game's real systems; its work list is section 13.
 
+**Checked against the code 2026-12-11:** still true that nothing of phase 2 is built (no
+`crates/humanity-systems/src/closed_loop/` module yet; the one code reader of `data/closed_loop/`
+is the pulley model, `pulley/data.rs`, which takes the hull and spin from `mothership.ron`). Section 12's item 7,
+the reactor's net output, was fixed on 2026-10-23 and is now marked so. Every other code path named
+here exists.
+
 **Second review, 2026-10-23.** An independent critic re-checked the figures against primary
 sources the same day and found errors the first pass's own refutation had missed, the worst a
 reactor that could not exist and a phosphorus loss overstated about 2.4 times. Each finding was
@@ -966,7 +972,9 @@ recorded here rather than changed.
    hull's side and today's reactor class (about 2.3 billion at its net 20%, 2.7 billion at the stated 23.3%; section 6.4). This is a finding for the
    ship's design, not the test: radiators beyond the hull, hotter or more efficient reactors, or less
    electricity per person.
-7. **NOT FIXED, a request: the game's reactor delivers its gross output to the homes.**
+7. **FIXED the same day (7ae0a9916, 2026-10-23; noted 2026-12-11): `data/ship_power.ron` now
+   carries 30 MWe net and `ship_power_tests.rs` asserts 30,000,000 W.** The request as written:
+   **the game's reactor delivers its gross output to the homes.**
    `data/ship_power.ron` carries 35 MWe per reactor, from trade press, with the instruction to
    "replace this with their net figure when one is" read. The IAEA status report (klt40s-iaea) now
    read gives 30 MW net (2 x 30 of 2 x 35 gross), so the game hands its loads 17% more than the plant

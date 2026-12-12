@@ -1,5 +1,11 @@
 # humanity-terrain
 
+**Checked against the code 2026-12-11:** Open work listed road beds and building pads as not yet
+built; they were built 2026-11-09 (`map_beds.rs`, commit 490fd3891). The 54 m triangle limit inside
+a map pack is now only past 100 m of the camera (rung 2b's `DeepTiles`), and the downloader's first
+piece (the phone fetching the shipped packs, 2026-12-09) is noted. The whole pipeline is described in
+[planet-terrain.md](../design/planet-terrain.md) and [planet-vegetation.md](../design/planet-vegetation.md).
+
 ## What it is for
 
 Planets as shapes and numbers. It holds the planet's surface and heights (`planet`,
@@ -23,11 +29,11 @@ both it compiles once and stays built.
   - no gate (every build): `crates/humanity-terrain/src/asteroid.rs`, `crates/humanity-terrain/src/heightmap.rs`, `crates/humanity-terrain/src/icosphere.rs`, `crates/humanity-terrain/src/planet.rs`, `crates/humanity-terrain/src/planet_albedo.rs`, `crates/humanity-terrain/src/planet_chunks.rs`, `crates/humanity-terrain/src/grass.rs`, `crates/humanity-terrain/src/drawn_surface.rs`, `crates/humanity-terrain/src/far_trees.rs`, `crates/humanity-terrain/src/tree_card_stage.rs`, `crates/humanity-terrain/src/card_hull.rs`, `crates/humanity-terrain/src/tree_registry.rs`, `crates/humanity-terrain/src/plant_mesh.rs`, `crates/humanity-terrain/src/near_tree_gate.rs`, `crates/humanity-terrain/src/osm_region.rs`, `crates/humanity-terrain/src/map_tiles.rs`, `crates/humanity-terrain/src/map_pack.rs`, `crates/humanity-terrain/src/map_levels.rs`, `crates/humanity-terrain/src/map_ground.rs`, `crates/humanity-terrain/src/ocean_events.rs`, `crates/humanity-terrain/src/ocean_fft.rs`, `crates/humanity-terrain/src/ocean_mask.rs`, `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/terrain_tiles.rs`, `crates/humanity-terrain/src/planet_heightmap.rs`, `crates/humanity-terrain/src/procedural_heightmap.rs`, `crates/humanity-terrain/src/planet_surface.rs`, `crates/humanity-terrain/src/celestial_projection.rs`
   - `any(test, feature = "map-build")`: `crates/humanity-terrain/src/map_build/`
   - test builds only: `crates/humanity-terrain/src/crossing_tests.rs`
-- **Size:** 32,004 lines in 49 files, 1,691 of them in 8 test files.
+- **Size:** 32,006 lines in 49 files, 1,691 of them in 8 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,713 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 948 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/water_patches.rs` 317 of 450, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 23, `test-support` 8, `map-build` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 6.
-- **May be used by** (the plan): systems, relay, renderer, gui, engine. **Used today by:** engine 176, renderer 38, gui 33, systems 7.
+- **May be used by** (the plan): systems, relay, renderer, gui, engine. **Used today by:** engine 176, renderer 38, gui 35, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 290 tests, and this runs exactly them, checked against every test's name:
 
@@ -55,7 +61,7 @@ just test-lib --crate humanity-terrain
 | `plant_mesh` | 4 | engine 2, renderer 2 |
 | `drawn_surface` | 3 | engine 3 |
 
-And 95 more items, 146 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
+And 97 more items, 148 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -140,12 +146,18 @@ And 95 more items, 146 references (`node scripts/crate-cards.js --interface huma
 
 - **BUG-156's known limits** (the bug is fixed; [BUGS.md](../BUGS.md)): a far tree can sit off its
   own patch by that patch's level-of-detail error (re-grounding each tree on the leaf drawn under it
-  would close it); the harvest does not re-run when a terrain tile arrives; inside a height-survey
-  map pack with no tile tier installed, the ground draws with 54 m triangles while the districts'
-  buildings and roads stand on the finest ground.
-- **Whole-Earth maps after rung 2** ([whole-earth-maps.md](../design/whole-earth-maps.md), section
-  13 and the rung 2 outcome): road beds and building pads in the one formula (deferred from rung 2),
-  river surfaces that fall downstream, the planet build (rung 3), the downloader (rung 4).
+  would close it); the harvest does not re-run when a terrain tile arrives. Inside an installed map
+  pack, rung 2b (2026-11-09) refines the ground to depth 20 within `levels.ron`'s
+  `pack_detail.within_m` (100 m) of the camera (`planet_chunks::DeepTiles`); past that, with no tile
+  tier installed, it still draws at depth 13 (54 m triangles), or 15 inside the tree card distance
+  (`tree_card_stage::CardFloor`), while the districts' buildings and roads stand on the finest ground.
+- **Whole-Earth maps after rung 2b** ([whole-earth-maps.md](../design/whole-earth-maps.md), section
+  13; road beds and building pads were built 2026-11-09, `map_beds.rs`): river surfaces that fall
+  downstream (a river body is still one flat surface at its lowest shore point, `map_ground.rs`),
+  seawalls as a stepped shore type (section 14, question 8), the planet build (rung 3), and the
+  downloader (rung 4). Of rung 4 only a first piece exists: the phone app fetches the two packs a
+  release ships, checked against `data/maps/packs.json` (`src/map_packs/`, 2026-12-09); packs for
+  anywhere else, `data/maps/packs.ron` and fetching by location are not built.
 - **`planet_chunks.rs` still mixes the height math with building the patch meshes.** The plan had it
   split in two for the line between terrain and the renderer ([crate-split.md](../design/crate-split.md),
   "Split terrain from the renderer?"); rung 0 moved the shared types down instead, so the split is

@@ -196,40 +196,62 @@ Every AI decision is documented. AI agents are **first-class citizens** with the
 
 ### Layout
 
+One Cargo workspace compiles into one program, `HumanityOS.exe`: the root package and the crates
+cut out of it since the 2026-11-01 crate split (the root `Cargo.toml`'s `[workspace] members` is
+the list; checked 2026-12-11). Each crate has a one-page card in
+[docs/crates/](docs/crates/README.md); the whole picture is
+[docs/contributor/02-ARCHITECTURE.md](docs/contributor/02-ARCHITECTURE.md), and every source file
+has a line in [docs/ai/code-map.md](docs/ai/code-map.md).
+
 ```
 Humanity/
-├── crates/                  ← The workspace's other crates (core, protocol, ship, terrain, systems, ...): docs/crates/
-├── src/                     ← The root crate, humanity-engine: the app and the server. Feature flags: native, relay, wasm.
-│   ├── main.rs              ← --headless for relay-only, default for desktop
-│   ├── relay/               ← Server (axum WebSocket + REST API + SQLite)
-│   │   ├── core/            ← PQ crypto, signed objects, DIDs
-│   │   ├── storage/         ← 40+ SQLite domain modules
-│   │   ├── handlers/        ← Federation, message routing, announcements
-│   │   └── api.rs + api_v2_*.rs ← REST endpoints (DID, VC, trust, governance, recovery, …)
-│   ├── gui/                 ← egui native UI (theme, widgets, 40+ pages)
-│   ├── renderer/            ← wgpu PBR + bloom + particles + hologram
-│   ├── ecs/                 ← hecs World + System trait
-│   ├── systems/             ← 40+ game systems (farming, combat, weather, economy, …)
-│   ├── physics/             ← rapier3d wrapper
-│   └── terrain/             ← Icosphere planets, voxel asteroids, ship interiors
+├── Cargo.toml               ← The workspace: the root package and its member crates
+├── src/                     ← The root package, humanity-engine: the app, the server mode and the binary. Feature flags: native, relay, wasm
+│   ├── main.rs              ← --headless for the server alone, default for the desktop app
+│   ├── lib.rs               ← Engine start-up and the frame's dispatcher
+│   ├── engine/              ← The frame: the main loop's stages, world loading, the dev IPC
+│   ├── relay/               ← The server (axum WebSocket + REST API + SQLite)
+│   │   ├── storage/         ← SQLite storage, a module per domain (about 90 files)
+│   │   ├── handlers/        ← Federation, message routing, announcements, game state
+│   │   └── api.rs + api_v2_*.rs ← REST endpoints (DID, credentials, governance, ...)
+│   ├── gui/                 ← The desktop app's egui pages (gui/pages/) and shared widgets (gui/widgets/)
+│   ├── renderer/            ← wgpu: everything that uploads and draws
+│   └── net/                 ← The app's side of the network: the server connection, DMs, calls
+├── crates/
+│   ├── humanity-core/       ← The bottom of the stack: storage paths, ECS (hecs), audio (kira), physics (rapier3d), input
+│   ├── humanity-protocol/   ← What the app and the server agree on byte for byte: post-quantum crypto, signed objects
+│   ├── humanity-ship/       ← The home and the ship as places a person stands in
+│   ├── humanity-terrain/    ← Planets as shapes and numbers
+│   ├── humanity-systems/    ← The simulation: farming, crafting, combat, economy, skills, quests, ...
+│   ├── humanity-music/      ← The game's own music, composed live
+│   ├── humanity-animation/  ← Character animation
+│   ├── humanity-ai-protocol/ ← The messages the app and its optional AI engine exchange
+│   ├── humanity-dm/         ← Direct messages with forward secrecy
+│   └── humanity-ai-engine/  ← The optional AI engine: a separate program with its own workspace, never part of the app
+├── vendor/                  ← Patched copies of a few dependencies (vendor/README.md)
 ├── web/                     ← Plain JS/HTML/CSS site (served by nginx)
 │   ├── chat/                ← Chat client modules
 │   ├── pages/               ← Standalone pages (listed in docs/PAGES.md)
 │   └── shared/              ← shell.js, theme.css, pq-identity.js bridge
-├── data/                    ← Hot-reloadable game + identity + coordination data
+├── data/                    ← The game data, shipped beside the exe (CSV, TOML, RON, JSON; mods are edits here)
 │   ├── chemistry/           ← 483 elements, compounds, alloys, gases, toxins
-│   ├── items/foods/         ← Real-world items with ingredient tox profiles
-│   ├── coordination/        ← Multi-AI agent registry + session state
-│   ├── governance/          ← Proposal type schemas
-│   └── identity/            ← VC schema registry + trust score weights
-├── assets/                  ← Shaders, models, icons, audio
+│   ├── i18n/                ← Every word a person reads, by key (en.json and the other languages)
+│   ├── gui/theme.ron        ← The one theme source, for the app and the website
+│   └── coordination/        ← Multi-AI agent registry + session state
+├── schemas/                 ← TOML schema definitions for the data files
+├── assets/                  ← Shaders, models, icons, textures, audio
+├── scripts/                 ← Dev tools, checks and test rigs (mostly Node), run through the Justfile
+├── tests/                   ← Integration tests and the standalone lints
 └── docs/                    ← All design documents and operations guides
 ```
 
 ### Architecture documents to read
 
+Every design document, one per system, is listed by subsystem in **[docs/design/README.md](docs/design/README.md)**.
+To mod the game with a text editor, start at [docs/user/creating/modding-basics.md](docs/user/creating/modding-basics.md).
+
 - **[Storage architecture](docs/design/storage-architecture.md)** - 3-layer model (server / web / native), authority via signed objects, scaling story, P2P paths
-- **[Identity](docs/design/identity.md)** - DID resolution, key rotation, signed profile replication
+- **[Identity](docs/design/identity.md)** - DID resolution, recovery, signed profile replication
 - **[UI system](docs/design/ui-system.md)** - Theme tokens, universal Button widget, design tokens
 - **[Federation](docs/network/server_federation.md)** - Federation protocol, signed-object gossip, peer trust
 - **[Humanity Accord](docs/accord/humanity_accord.md)** - Voluntary constitution every server may adopt
@@ -238,12 +260,16 @@ Humanity/
 ### Tests
 
 ```bash
-cargo test --features relay --no-default-features --lib
-# the server's tests: storage, crypto, signing, federation, and game logic
-cargo test --features native --lib
-# about 5,200 tests for the full desktop app (5,208 on 2026-10-25); on Windows
-# run `just test-lib` instead, which links the tests in a way Windows accepts
+just test-lib
+# every workspace member's library tests in one build (the app and its nine crates); on Windows
+# it links them in a way Windows accepts, where a bare `cargo test --lib` fails
+just verify-relay
+# the server's battery: the relay feature set, with the crates it compiles
+just verify
+# before pushing Rust: both feature sets with warnings counted, the lib tests and the lints
 ```
+
+Which check fits which change: [docs/contributor/dev-loop.md](docs/contributor/dev-loop.md).
 
 </details>
 

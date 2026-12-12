@@ -1,5 +1,11 @@
 # Multi-agent workflow
 
+**Checked against the code 2026-12-11:** the agent count ("Ten defined"; `.claude/agents/` holds
+18), the workflow count (three scripts, not two), the wiring files' line counts, the shader-file
+count and "no 3D animation system" (there is one since 2026-11-08) were corrected in place. The
+three agents the tables below do not list are `handbook-keeper`, `roadmap-keeper` and
+`schema-architect`; their own files in `.claude/agents/` describe them.
+
 > Written 2026-07-30 after the operator asked whether the manual "three Claude chat
 > windows" setup could become an automated workflow with specialised roles (plants,
 > weather, enemy AI, friendly AI, orchestrator, critic, challenger).
@@ -105,6 +111,11 @@ collision risk. This is the cheapest real throughput available.
 
 ### Animations: NOT an agent yet, and why
 
+(2026-12-11: this section is a 2026-07-30 record. A character animation system now
+exists: the `crates/humanity-animation` crate, rungs 0 to 2 built 2026-11-08 to
+2026-11-10, described in [character-animation.md](character-animation.md). It has owned
+files, so a `domain-writer` covers it, as the end of this section foresaw.)
+
 There is currently **no 3D animation system in this repo**. No skeletal rig, no glTF
 animation support, no animation data, no keyframe or pose code. The apparent hits are
 UI easing inside `src/gui/`.
@@ -121,12 +132,14 @@ what it costs at forest scale. Once a system exists and has owned files, a norma
 ## The three mechanisms available
 
 1. **Subagents** (`.claude/agents/*.md`). Named roles with their own system prompt,
-   model and tool set. Invoked on demand. Ten defined, see the roster above.
+   model and tool set. Invoked on demand. Eighteen defined on 2026-12-11; the tables
+   above list fifteen of them.
 2. **Workflow scripts** (`.claude/workflows/*.js`). Deterministic JS orchestration:
    fan out, pipeline, barriers, judge panels, loop-until-dry. This is the automated
-   part; control flow is code, not model judgement. Two exist: `visual-sweep.js`
-   (capture the vantages, judge each against its golden spec) and `domain-pass.js`
-   (the fidelity-then-performance pass described below).
+   part; control flow is code, not model judgement. Three exist: `visual-sweep.js`
+   (capture the vantages, judge each against its golden spec), `domain-pass.js`
+   (the fidelity-then-performance pass described below) and `content-fleet.js` (the
+   three content agents at once, each in its own worktree).
 3. **Worktree isolation** (`isolation: "worktree"` on an agent call). Each agent gets
    its own git worktree, so parallel edits cannot collide in the working tree.
 
@@ -141,15 +154,19 @@ Domain work in this repo separates cleanly. Verified 2026-07-30:
 | creature AI | `data/{creatures.csv,npcs.ron,npc/}`, `crates/humanity-systems/src/ai/{behavior,flow_field}.rs` |
 | combat | `crates/humanity-systems/src/combat/{damage,effects}.rs` |
 
-The shaders are already split into seven numbered files and AI/combat into modules,
+The shaders are already split into numbered files (seven then, thirteen in
+`assets/shaders/pbr/` on 2026-12-11) and AI/combat into modules,
 so these domains genuinely do not overlap. **But they all funnel through the same few
 wiring files:**
 
-    src/lib.rs                        ~17,500 lines
-    src/gui/mod.rs                    ~6,800 lines
+    src/lib.rs                        ~17,500 lines (2026-07-30; about 1,300 on 2026-12-11)
+    src/gui/mod.rs                    ~6,800 lines (about 4,300 on 2026-12-11)
     src/config.rs
     assets/shaders/pbr/90-fragment-main.wgsl
     Cargo.toml
+
+(Since the 2026-11-14 file-size split, most per-frame work lives in its own
+`src/engine/frame_<stage>.rs` file, so `lib.rs` is a smaller hot spot than it was.)
 
 That is where three parallel agents corrupt each other. Not by editing the same
 domain, but by all appending to the same `match` arm or the same init function in

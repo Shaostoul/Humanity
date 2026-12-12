@@ -338,7 +338,8 @@ architecture, user guides).
   (developing on macOS and Linux, after a macOS contributor's build failed and was fixed on
   2026-11-16).
 - The data's fields: `schemas/` (35 TOML schemas that define the data files' shapes) and
-  [docs/contributor/validate_data.md](../contributor/validate_data.md) (the data validator).
+  [docs/contributor/checks-and-lints.md](../contributor/checks-and-lints.md) (the data validator and
+  every other check).
 - For people using it: [docs/user/getting-started.md](../user/getting-started.md), the in-app
   Library, and plain-language hints on every control in both apps.
 

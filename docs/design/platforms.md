@@ -2,8 +2,15 @@
 
 > **Status:** plan (2026-11-14). Built today: the desktop app for Windows, Linux and macOS (CI makes
 > all four builds on every release, `.github/workflows/build-desktop.yml`) and the web app (PWA,
-> `web/shared/manifest.json` and `web/shared/sw.js`). Not built: Android, iOS, any store listing,
-> any operating-system trust label. The facts, fees and quotations behind every line below are in
+> `web/shared/manifest.json` and `web/shared/sw.js`). Not built: iOS, any store listing,
+> any operating-system trust label.
+>
+> **Checked against the code 2026-12-11:** the status line said Android was not built; the Android
+> app is built (rungs A1 and A4, A2 in part, and the updater's rungs below, each marked BUILT with
+> its date), and `.github/workflows/build-android.yml` builds the APK, green on 2026-12-11. The three
+> `data/updates/` paths are `data/updater/` (`check_every.json`, `mirrors.json`,
+> `large_download.json`; read by `src/updater.rs`). The "What our stack already supports" table
+> keeps the versions pinned on 2026-11-14 (egui is 0.38 and wgpu 30 since 2026-12-07). The facts, fees and quotations behind every line below are in
 > the dated finding
 > [`2026-11-14-app-distribution-costs.md`](../reference/findings/2026-11-14-app-distribution-costs.md);
 > where this document and the finding disagree, the finding's sources win.
@@ -207,6 +214,7 @@ world follows with its own lighter settings.
 ### Android (the operator's phone first)
 
 1. **A1, the app pages on a phone. BUILT 2026-11-14, waiting on its first CI run and the phone.**
+   (2026-12-11: the CI build runs and is green; the phone test is not recorded here.)
    What exists ([android/README.md](../../android/README.md) has the detail and the install steps):
    - **The build** ([.github/workflows/build-android.yml](../../.github/workflows/build-android.yml),
      [android/build-apk.sh](../../android/build-apk.sh)): the engine's own library compiled for
@@ -987,7 +995,7 @@ world follows with its own lighter settings.
      computer that reports no battery is on mains power, so it always counts as charging, and the
      setting says so on that computer. macOS is not read yet, said plainly on the setting there.
    - *How often. BUILT 2026-11-29.* Settings > Updates, **How often**, under "Look for updates":
-     the choices are data (`data/updates/check_every.json`: each an id, its seconds, its words and
+     the choices are data (`data/updater/check_every.json`: each an id, its seconds, its words and
      hint by key), not a list in code; the default is hourly, as before. Each choice says what it
      means: the app looks when it starts and then every so often while it runs (or only when it
      starts). The hold is still read every hour while a version is offered, downloading or waiting
@@ -1006,7 +1014,7 @@ world follows with its own lighter settings.
      APK) come from GitHub first and, when GitHub's download host fails (refused, unreachable, an
      outage), from the project's own server, which already copies each release's files
      (`humanity-mirror-release`, docs/ai/release.md). The servers are data
-     (`data/updates/mirrors.json`, each with its address pattern), so another server is a line there.
+     (`data/updater/mirrors.json`, each with its address pattern), so another server is a line there.
      One part file serves every host (fetch.rs `to_part_from`): a download stopped on one continues on
      the next. WHY THIS ORDER: GitHub's CDN is free and fast worldwide, and the project's one server
      is a single machine on a small budget, so it carries what GitHub cannot; trust plays no part in
@@ -1193,7 +1201,7 @@ world follows with its own lighter settings.
        says why): a fresh install cures it.
      - **A server is trusted for nothing.** Every download stops at the size the signed record (or the
        release's list) names; every request gives up on a host that does not connect within 30 s or
-       goes silent for 60 s (ureq has no read timeout of its own); a server in data/updates/mirrors.json
+       goes silent for 60 s (ureq has no read timeout of its own); a server in data/updater/mirrors.json
        on this computer or a private network is refused, judged by the address the WHATWG URL parser
        reads (`127.1` is loopback to it; ureq 3 sends by `http::Uri`, which reads no other server:
        src/net/http.rs's tests), with the special-purpose ranges besides (benchmarking,

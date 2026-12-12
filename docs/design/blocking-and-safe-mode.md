@@ -1,10 +1,33 @@
 # Blocking, safety settings, reports and who can see your address
 
-**Status: design, 2026-10-09. Nothing in sections 4 to 9 is built.** Section 3
-and every passage marked **[Today]** describe current behaviour, checked by
-reading the code on 2026-10-09 (file and function named each time). Every
-passage marked **[Proposed]** is a plan. When a piece ships, move its text into
-the "Today" column and update the docs listed in section 11.
+**Status: design of 2026-10-09, now mostly built.** The original line said "Nothing in sections
+4 to 9 is built"; that was true the day it was written. Section 3 and every passage marked
+**[Today]** describe behaviour checked by reading the code on 2026-10-09; passages marked
+**[Proposed]** were the plan, and most of them were then built in the steps of section 10b:
+
+**Checked against the code 2026-12-11:** what each step built (git history and the files named):
+
+| Step | What | State |
+|---|---|---|
+| 0 | The defects of 3.7 | Built, v0.1465.0 (BUG-170 to BUG-173) |
+| A | Friendship passes v2 (serial, `may`, withdrawal); v3 names the server as reached, 2026-11-21 | Built, v0.1466.0 (2026-10-09) |
+| B | Who can reach me, contact requests and the Requests list | Built, v0.1467.0 (2026-10-09): `src/relay/handlers/reach.rs`, `src/gui/pages/chat/reach.rs` |
+| C | Block, on both clients (10d) | Built 2026-10-09: `src/net/block_list.rs` |
+| D | Reports the admins can check (10e) | Built 2026-10-09: `src/relay/storage/reports.rs` (`reports_v2`) |
+| E | Our own STUN and the room-scoped call forwarder (10f, 7.4 steps 2 and 3) | Built 2026-10-10: `src/relay/call_forwarder.rs`, `call_credentials.rs`, `stun_wire.rs` |
+| F | Warnings and the recovery-phrase guard (10g) | Built 2026-10-10: `src/net/warnings.rs` |
+| G | The protected setup (10h) | Built 2026-10-10: `src/net/protected.rs` |
+| 10i | An admin erases another person's data | Built 2026-10-10: `src/relay/handlers/account_erase.rs` |
+| 10j | A report about a group reaches its creator | Built 2026-10-10: `src/net/group_report.rs` |
+| 10k | Files in private conversations are encrypted | Built: `src/gui/pages/chat/attach_send.rs` (`Destination::encrypts_file`); `docs/reference/cryptography.md`, "Encrypted attachments" |
+| 10l to 10o | Passes across my own devices, per-friend choices as their own notes | Built 2026-10-10 and after, through v0.1483.0 (their "As built" passages) |
+| 10p | Each person chooses how their calls connect (Private, Direct, Direct and a public service) | Built 2026-10-23: `src/net/call_connection.rs` |
+| 10q | Your settings for one person | Rung 1 built: `docs/design/per-person-controls.md` |
+
+Not covered by the table, and not checked here: 7.4 step 1's picture rules and 7.4 step 4's later
+rungs (voice over the WebSocket, an SFU, signing the call setup). Calls also reach the forwarder
+over TCP and TLS for networks that block UDP (`src/net/turn_stream.rs`, `src/relay/call_stream.rs`).
+When a piece ships, move its text into the "Today" column and update the docs listed in section 11.
 
 The operator's request, 2026-10-09, verbatim:
 

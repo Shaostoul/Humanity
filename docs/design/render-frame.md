@@ -1,0 +1,266 @@
+# The render frame: every GPU pass the 3D world draws, in order
+
+**Status (2026-12-11):** built, and the order below is read from the code at main `b1919a3f8`. The
+float scene target and its one dither are built (increments 1 to 4, 2026-09-27); the one tonemap in
+the present pass is planned (increment 5, [hdr-scene-target.md](hdr-scene-target.md)). Temporal
+anti-aliasing is built (rung 1a and 1b, 2026-11-13); "Edges only" (rung 1c) is planned. The shadow
+atlas is built (2026-11-10, GPU-driven casters 2026-11-13). Bloom is **dormant**: its pass is built
+at start-up and never called.
+**Code:** `src/engine/frame_world_passes.rs` (the order), `src/renderer/celestial.rs`,
+`scene_draw.rs`, `overlay_draw.rs`, `local_shadows.rs`, `taa.rs`, `scene_target.rs`,
+`src/engine/frame_ui_paint.rs`, `src/engine/frame_tail.rs`. **Data:** none of its own; it reads the
+Settings toggles (`data/gui/graphics_settings.ron`, `data/gui/shadow_levels.json`).
+**Related:** [frame-loop.md](frame-loop.md) (the engine's stages around this one),
+[materials-and-pipelines.md](materials-and-pipelines.md) (the shaders and pipelines each pass binds),
+[hdr-scene-target.md](hdr-scene-target.md), [local-light-shadows.md](local-light-shadows.md),
+[sun-cascades.md](sun-cascades.md), [mirrors.md](mirrors.md), [frame-cost-arc.md](frame-cost-arc.md),
+[resource-budgets.md](resource-budgets.md), [renderer-roadmap.md](renderer-roadmap.md), and the
+renderer rules in [docs/ai/renderer.md](../ai/renderer.md).
+
+## 1. What it is for
+
+A **pass** is one batch of GPU work that writes into a set of textures (its **targets**): a render
+pass rasterises triangles, a compute pass runs a program over a grid. A frame of the 3D world is
+about thirty of them. This document is the map: which pass runs when, what it writes, what it
+reads, and which timer measures it. It is about the GPU. The engine's stages that build the draw
+lists and call these passes are in [frame-loop.md](frame-loop.md) (the world passes are stage
+`frame_world_passes` there).
+
+Three words recur:
+
+- The **scene target** (`renderer/scene_target.rs` `SceneTarget`): an `Rgba16Float` colour texture
+  the size of the window. Every world pass draws into it; the **present pass** copies it to the
+  window's swapchain image at the end, and egui (the app's pages and overlays) draws after that.
+- The **motion target** (`taa::MOTION_FORMAT`, `Rgba16Float`): beside the scene colour in every
+  opaque pass, it records where each pixel's surface was last frame, for temporal anti-aliasing.
+- The **depth buffer** (`Renderer::depth_view`, `Depth32Float`, reverse-Z: cleared to 0.0, nearer is
+  larger). One buffer, but **cleared three times a frame**: by the celestial pass (planet scale, far
+  plane at 1e13 m), by the scene pass (the home and everything near), and by the overlay pass (the
+  editor gizmos). So nothing after the scene pass can read the planet's depth.
+
+## 2. How it works
+
+### 2.1 The passes, in order (the main view, a frame with the world shown)
+
+When a page covers the world, `frame_world_passes::run` only clears the swapchain image
+(`acquire_surface_cleared`) and none of this runs.
+
+| # | Pass (wgpu label) | Code | Writes | Reads | Timer |
+|---|---|---|---|---|---|
+| 1 | Star Pass | `frame_world_passes.rs:86`, `stars.rs` | scene colour, **cleared to black**; no depth | camera | `gpu.stars` |
+| 2 | (CPU) lights and tiles | `set_point_lights`, `update_light_tiles` | group 0 bindings 1 to 3 | the frame's lights | `cpu.*` only |
+| 3 | (CPU) TAA frame start | `taa.rs:409` `taa_begin_frame` | this frame's jitter, last frame's matrices, history kept or reset | camera, station offset | none |
+| 4 | Shadow atlas: skinning, cull, Near Sun Shadow Pass, Room Light Shadow Pass, Partial Caster Shadow Pass | `local_shadows.rs:1207` `render_shadow_atlas` | the shadow atlas (depth), the transmittance atlas, the shadow table | the scene, see-through, ghost, people and celestial build lists | `gpu.skinning`, `gpu.shadow_near`, `gpu.shadow_local`, `gpu.shadow_partial` |
+| 5a | Tree card cull (compute) | `celestial.rs:692`, `tree_card_cull.rs` | compact card index ranges, indirect draws | patch arena, camera and light uniforms | `gpu.card_cull` |
+| 5b | Sun Shadow Pass | `celestial.rs:727` | the far sun map, 4096 x 4096 depth, standard Z (cleared to 1.0) | the celestial list | `gpu.shadow` |
+| 5c | Sky-view table | `celestial.rs:939`, `sky_view.rs` | the sky-view table (group 3 binding 13) | atmosphere tables | `gpu.sky_view` |
+| 5d | Cloud far-rung calibration, profile bake and mips | `celestial.rs:1179` onward | the cloud profile atlas | cloud noise volumes, weather map | `gpu.cloud_profile_calib`, `gpu.cloud_profile` |
+| 5e | Cloud Light Bake, Cloud March, cloud resolve | `celestial.rs:1356` to `:1500`, `cloud_resolve.rs` | cloud sun-shadow atlas; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
+| 5f | Celestial Pass | `celestial.rs:1507` | scene colour (loaded), motion (**cleared**), depth (**cleared**) | far sun map, shadow atlas, every group 0 and 3 texture | `gpu.celestial` |
+| 5g | Cloud composite (camera outside the air) | `celestial.rs:1682`, `cloud_composite.rs` | scene colour, premultiplied over | depth, the accumulation | `gpu.cloud_composite` |
+| 5h | Emission pass (camera below the aurora's floor) | `celestial.rs:1693`, `emission_pass.rs` | scene colour, additive | depth | `gpu.aurora` |
+| 5i | Celestial Transparent Pass | `celestial.rs:1697` | scene colour (blended), motion mask; depth only for the sea inside the air | depth | `gpu.celestial_t` |
+| 5j | Cloud composite (camera inside the air), then emission (above the floor) | `celestial.rs:1846`, `:1853` | scene colour | depth | as 5g, 5h |
+| 6 | Sun visibility taps | `sun_glare.rs:323` `render_sun_vis_onto` | a 1 x 1 share of the Sun's disc seen | the celestial depth (64 taps) | `gpu.sun_vis` |
+| 7 | Celestial Line Pass | `overlay_draw.rs:336` | scene colour | depth (test only) | `gpu.celestial_lines` |
+| 8 | God rays | `scene_draw.rs:596`, `godrays.rs` | scene colour, screen blend | the celestial depth | `gpu.godrays` |
+| 9 | SSAO | `scene_draw.rs:633`, `ssao.rs` | scene colour, multiplied | the celestial depth | `gpu.ssao` |
+| 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
+| 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
+| 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
+| 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
+| 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
+| 15 | World Line Pass | `overlay_draw.rs:53` | scene colour | depth (test only) | `gpu.lines` |
+| 16 | Particle Pass, then GPU particles | `overlay_draw.rs:114`, `:270` | scene colour, blended | depth (test only) | `gpu.particles`, `gpu.gpu_particles` |
+| 17 | Present | `scene_target.rs:439` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform | `gpu.present` |
+| 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
+| 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |
+
+Step 4 must run before step 5f (the terrain under a person reads this frame's near sun view), step
+5a after the patch uniforms are written and before step 5b, and steps 6 to 9 before step 11 (they
+need the planet's depth, which step 11 clears). Each function's own doc comment states its place.
+
+### 2.2 What the celestial pass draws
+
+`render_celestial_onto` (`celestial.rs:73`) is the far world at planet scale, with its own far plane
+and its own camera uniform packing (lanes poked by byte offset into `CameraUniforms`). Inside step
+5f, in this order: the classic opaque list through `draw_opaque_objects` (one walk per material
+class, cheapest fragments first, `pipeline::OPAQUE_CLASS_ORDER`); the batched terrain patches, one
+multi-draw indirect carrying each patch's ground and then its kept tree cards
+(`draw_patches_main`); and the instanced grass sward in one draw. Step 5i draws the atmosphere
+shells, the cloud shell, the sea and the Sun's blended core, grouped by planet layer band
+(`renderer/celestial_order.rs`, never by class), with the sea last whenever the camera is inside the
+air or under water. Its cloud passes are summarised here only; their contracts are in
+[cloud-far-rung.md](cloud-far-rung.md) and [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+
+### 2.3 Shadows: two maps
+
+- **The far sun map** (step 5b): 4096 square over plus or minus 1,500 m around the eye
+  (`SUN_SHADOW_MAP_SIZE`, `SUN_SHADOW_EXTENT_M`, `renderer/mod.rs:165`), drawn from the celestial
+  list only. It is group 3 binding 6.
+- **The shadow atlas** (step 4): one square depth texture whose side comes from the Room light
+  shadows level, holding the budgeted room lights' cube faces and spot views and the near sun tile,
+  drawn from the scene lists. It is group 0 bindings 8 to 10, with the transmittance atlas (glass
+  and frosted film letting part of the light through) at binding 11.
+
+Which casters draw into which, the fast path, the GPU-driven draw sets and the measured costs are in
+[local-light-shadows.md](local-light-shadows.md) and the shadow section of
+[docs/ai/renderer.md](../ai/renderer.md). The near sun ladder's plan is
+[sun-cascades.md](sun-cascades.md), whose increment 1 is the atlas's near sun tile.
+
+### 2.4 Colour, tone mapping and the present
+
+Every colour fragment of the megashader ends in the shared tail `frag_tail`
+(`assets/shaders/pbr/80-fragment-shared.wgsl`), which applies an ACES-fit tone curve. So the scene
+target holds **tone-mapped** values, at float precision: blends no longer quantise between passes,
+and a value above 1 survives (additive stars, the aurora, additive particles). The present pass
+(`present.wgsl` `fs_main`) then clamps to 0..1, adds the Sun's glare as light (through the curve's
+inverse `aces_inv` and back through `aces_fwd`), applies the **one dither** for the 8-bit write, and
+encodes sRGB when the swapchain format asks. `aces_inverse` in the shared tail, the tail's curve and
+`present.wgsl`'s `aces_inv` are kept in lockstep. Moving to linear radiance with one tonemap in the
+present is increment 5 of [hdr-scene-target.md](hdr-scene-target.md), not yet built.
+
+### 2.5 Temporal anti-aliasing in the frame
+
+Jitter and motion are stamped only into the main view's colour passes before the resolve (steps 5f,
+5i, 11, 12, through `Renderer::colour_uniform` and the celestial pass's own write). The resolve (step
+13) blends the frame into the history and sharpens it back into the scene target, so steps 14 to 16
+draw unjittered over a resolved picture and write no motion. The rules for a new pass are in
+[docs/ai/renderer.md](../ai/renderer.md), "Temporal anti-aliasing".
+
+### 2.6 Off-screen views
+
+Some frames draw the world more than once. Each **off-screen view** re-runs a subset of the passes
+above into targets of its own, swapping in its own depth and motion buffers (`view_depth.rs`
+`begin_view_depth`, `scene_target.rs` `begin_view_scene`, `mirror.rs` `mirror_begin`), and takes no
+jitter. Which passes run is `engine/ipc.rs` `ViewPasses`:
+
+| View | When | Passes | Timers |
+|---|---|---|---|
+| Camera screens | `engine/frame_load_screens.rs`, before the live passes, 10 Hz | `SceneOnly`: stars, then the opaque, transparent and overlay lists and the ring lines | `gpu.screen_*` |
+| Mirror reflection | `engine/mirrors.rs` `render`, before the live passes, while a mirror is in view | the scene and transparent passes only, into the mirror's own target | `gpu.mirror_*` |
+| Hi-res screenshot | `engine/ipc.rs` `capture_hires_screenshot` | `Everything`, at any size | as the main view |
+| Maps world layer | `engine/map_view.rs` | `SkyOnly` (the star sky alone) in the solar-system band, otherwise `Everything` | as the main view |
+| Maps plan tile | `engine/map_tiles.rs` | `Plan`: the scene objects on black | `gpu.map_tile_*` |
+
+The camera screens skip the celestial and cloud passes on purpose: the cloud history is fitted to
+the player's camera, and a second pose would poison it (the `SceneOnly` doc comment).
+
+## 3. Data and modding
+
+This system has no data file of its own. What a person can change lives in Settings > Graphics,
+whose controls are rows in `data/gui/graphics_settings.ron` (text, editable, each with its cost line;
+[graphics-settings.md](graphics-settings.md)), and the shadow atlas levels in
+`data/gui/shadow_levels.json` (atlas side, lights, near sun tile and extent, taps; read at start, so a
+change takes effect at the next start). The frame reads these each frame in
+`frame_world_passes.rs` (lines 314 to 372, and `:596` for GPU particles): terrain detail distance,
+tree silhouette distance, sun shadows, room light shadows level, frosted plastic, shadow strength,
+god ray intensity, water clarity, SSAO strength, anti-aliasing mode and sharpening. A slider at 0
+skips its pass entirely (god rays, SSAO).
+
+The order of the passes is code, not data, and is not something to mod.
+
+## 4. Interfaces
+
+- **Called by:** `src/lib.rs:1185` calls `frame_world_passes::run`, then `frame_ui_paint::run` and
+  `frame_tail::run` ([frame-loop.md](frame-loop.md)).
+- **Calls into the renderer:** the public `Renderer` methods in the table's Code column.
+- **The frame cost timers.** A GPU timer is a pair of timestamp queries around one pass,
+  `Renderer::pass_timer("gpu.<id>")` or `compute_pass_timer`, read back a frame late through the
+  query ring in `src/renderer/gpu_costs.rs` (at most 64 timed passes a frame). A CPU timer is a
+  scope, `humanity_core::frame_costs::stage("cpu.<id>")`, at the top of each pass function. Both
+  publish into `humanity_core::frame_costs`, which the Dev page's Performance tab shows; on an
+  adapter with no timestamp queries `gpu.x` reads `cpu.x`. An off-screen view publishes under its
+  own ids (`SceneView` in `gpu_costs.rs`). How the costs were cut and what each pass is allowed:
+  [frame-cost-arc.md](frame-cost-arc.md) and [resource-budgets.md](resource-budgets.md).
+- **The reuse switch** (`humanity_core::reuse::enabled()`; the Dev page's Performance tab, "Turn off
+  all reuse"; `HUMANITY_NO_REUSE=1` for a rig). Each renderer reuse below asks it and, when it is
+  off, works its result out again every frame:
+
+| Reuse | Where it asks | With the switch off |
+|---|---|---|
+| TAA history and the motion book | `taa.rs:412` | discarded every frame (the picture aliases like Off) |
+| Hashed alpha | `hashed_alpha.rs:117` | off (nothing would average the pattern) |
+| Shadow atlas light ranking | `local_shadows.rs:1250`, `:1674` | ranking starts fresh (no hysteresis) |
+| Shadow atlas caster arena | `local_shadows.rs:1265`, `shadow_gpu.rs:459` | every mesh copied in again |
+| Cloud accumulation | `celestial.rs:448`, `cloud_resolve.rs:44` | dropped every frame |
+| Cloud sun-shadow atlas | `cloud_temporal.rs:755`, `:496` | baked whole every frame |
+| Cloud far-rung profile | `cloud_temporal.rs:2206`, `:1377` | steps aside |
+| Film blur bind groups | `film_blur.rs:646` | made again every frame |
+| Room probe residency | `room_probes_gpu.rs:882`, `room_probes.rs:1537` | every room re-seeded |
+| Atmosphere tables | `mod.rs:2418` | generated and uploaded every frame (66 ms measured, the switch's largest cost) |
+| Grass tiller mesh | `mod.rs:2310` | rebuilt every frame |
+| Constellation lines | `stars.rs:2441`, `frame_world_passes.rs:65` | rebuilt every frame |
+| Skinning's previous palette | `skinning.rs:187` | this frame's rows used (nobody moves on their own) |
+
+  Every site declares itself with a `// reuse: site:` comment; `tests/reuse_switch_lint.rs` fails one
+  that does not. Engine-side reuses (near trees, sky bodies, water lists) are in the engine stages.
+
+## 5. Rules that must stay true
+
+- **Every scene pipeline is built for the scene format** (`Renderer::scene_format`), never the
+  swapchain's. `tests/scene_format_lint.rs`.
+- **Every pass that draws before the resolve and writes depth writes the motion target**, through
+  `taa::scene_targets`. `pipeline::taa_motion_tests::every_scene_pso_writes_motion`.
+- **A new pass that needs the planet's depth runs before the scene pass** (steps 6 to 9); after it,
+  the depth buffer holds the near scene, then the gizmos.
+- **The cloud shell and the patch draws read uniform buffers the card cull reads too:** the cull is
+  dispatched after they are written and before the sun pass (`card_cull_dispatch`).
+- **The animation clock is pinned at the celestial call site** for deterministic captures
+  (`tests/rig_pin_lint.rs`).
+- **One present bind group site** (`PresentPass::bind`), and every `create_bind_group` carries every
+  binding of its layout (`tests/bind_group_entry_lint.rs`).
+- **Verify a change to any of this by booting and entering the world** (`just verify-runtime`, or
+  `node scripts/probe-sweep.js --only <vantage>`); a passing `cargo check` proves nothing about
+  device limits or bind groups ([docs/ai/renderer.md](../ai/renderer.md)).
+
+## 6. Limits and known gaps
+
+- **Bloom is dormant.** `world_build::EffectPasses` builds `BloomPass` at start-up and
+  `bloom_intensity` defaults to 0, but nothing calls `BloomPass::apply` (the Performance page keeps
+  `gpu.bloom` as a pending id and says why, `gui/pages/performance.rs:638`). Its shader still
+  compiles at every start. Rebuilding it is rung 5b of the roadmap.
+- **No linear radiance yet:** the tone curve runs per fragment, so blends happen on tone-mapped
+  values (increment 5 of hdr-scene-target.md).
+- **Three depth spaces** mean no single end-of-frame depth buffer: motion must come from every pass,
+  and post effects that want the planet's depth must run early.
+- **The overlay pass clears depth when it draws.** So, while gizmos are on screen, the ring lines
+  and particles after it test against the gizmos' depth rather than the scene's (read from
+  `scene_draw.rs:533` and `overlay_draw.rs`; noticed while writing this, not verified at runtime).
+- **The camera screens show no planet or clouds** (the `SceneOnly` reason above); a per-camera cloud
+  history is a later rung of [in-world-screens.md](in-world-screens.md).
+- **Many encoders and submits a frame.** Most passes create their own command encoder and submit it;
+  nothing measured here says what that costs.
+
+## 7. What is next
+
+Written plans only:
+- [hdr-scene-target.md](hdr-scene-target.md) increments 5 and 6: linear radiance behind a runtime
+  flag, then the one tonemap in the present and the old tails deleted.
+- [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
+  (reflections), 4 (skin and cloth), 5 (light in real units, bloom rebuilt, HDR display), 6 to 9.
+- [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and
+  [sun-cascades.md](sun-cascades.md) increments 2 to 4.
+
+Suggestion (mine, not a plan): a lint or a startup log line that lists the passes in the order they
+were recorded each frame, so this table can be checked against the code mechanically.
+
+## 8. Where to look
+
+- `src/engine/frame_world_passes.rs`: the order of the passes (start here).
+- `src/renderer/celestial.rs`: the planet-scale pass and everything inside it (sun map, clouds,
+  terrain, shells).
+- `src/renderer/scene_draw.rs`: the scene, transparent and overlay passes, god rays, SSAO.
+- `src/renderer/overlay_draw.rs`: lines, particles, celestial lines.
+- `src/renderer/local_shadows.rs`, `shadow_gpu.rs`, `shadow_pool.rs`, `shadow_transmit.rs`: the
+  shadow atlas.
+- `src/renderer/taa.rs`, `hashed_alpha.rs`: temporal anti-aliasing.
+- `src/renderer/scene_target.rs`, `assets/shaders/present.wgsl`, `sun_glare.rs`: the scene target,
+  the present and the glare.
+- `src/renderer/view_depth.rs`, `mirror.rs`, `src/engine/ipc.rs` (`render_view_onto`): off-screen
+  views.
+- `src/renderer/gpu_costs.rs`, `crates/humanity-core/src/frame_costs.rs`: the timers.
+- `crates/humanity-core/src/reuse.rs`: the reuse switch.
+- `src/engine/frame_ui_paint.rs`, `frame_tail.rs`: egui and the present to the screen.
+- Tests: `tests/scene_format_lint.rs`, `tests/bind_group_entry_lint.rs`, `tests/reuse_switch_lint.rs`,
+  `tests/rig_pin_lint.rs`, `src/renderer/scene_target_tests.rs`, `pipeline.rs` `taa_motion_tests`.

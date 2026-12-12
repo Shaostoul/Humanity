@@ -7,6 +7,10 @@
 > the design falls straight out of them. Decisions below were made jointly
 > (operator taste calls, 2026-08-14).
 
+**Checked against the code 2026-12-11:** the main room is #global (renamed from #general;
+`MAIN_CHANNEL` in crates/humanity-protocol/src/chat_access.rs), and add-by-key checks for a
+3,904-character Dilithium3 server key, not 64 hex.
+
 ## The mental model (canonical wording, reuse everywhere)
 
 - A **server** is a place: its own channels, members, settings, operator.
@@ -55,7 +59,7 @@ live under one in the sidebar. Structure:
 DMs
 Groups
 COMMONS                        <- rooms bridged across >= 2 of YOUR servers
-  # general        (bridge badge: carriers + live status on hover)
+  # global         (bridge badge: carriers + live status on hover)
   # announcements
 SERVERS
   united-humanity.us           <- each server: ONLY its local-only rooms
@@ -150,7 +154,7 @@ graph; it never walks it for you.
    Per-connection link state + message counters live in the F3 overlay.
 5. DONE v0.1130.0: **Servers admin**: nav renamed Relays -> Servers;
    Federation panel has peer list with status + trust tiers + remove,
-   add-by-URL, and ADD BY KEY (NAT pairing, validated 64-hex + Pair
+   add-by-URL, and ADD BY KEY (NAT pairing, validated as a 3,904-character lowercase hex Dilithium3 server key, `SERVER_KEY_HEX_LEN` in src/relay/handlers/federation.rs, where this line first said 64-hex; + Pair
    button); the channel editor's Federated toggle names its live bridge
    peers ("Federated channels here bridge with: ...") or says there are
    no peers yet; the Server Settings header names its server loudly

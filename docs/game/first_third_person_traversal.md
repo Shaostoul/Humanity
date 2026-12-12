@@ -1,5 +1,11 @@
 # First/Third-Person Traversal Plan (Home + Ship)
 
+> **Superseded (2026-12-11):** by [camera-system.md](../design/camera-system.md), which describes
+> the camera modes, [structure-pieces.md](../design/structure-pieces.md), which describes stairs,
+> ramps, ladders, elevators and rail as data, and increment 4 of
+> [ship-homes-and-logistics.md](../design/ship-homes-and-logistics.md), which describes getting
+> around at ship scale. Kept as a record of the first traversal plan for the home and the ship.
+
 ## Goal
 Enable immersive keyboard/mouse traversal through:
 - private home spaces,

@@ -1,6 +1,6 @@
 # Resource budgets: allocate your machine
 
-Status: DESIGN (2026-08-01, operator idea, verbatim below). Increment 1 dispatched.
+Status: DESIGN (2026-08-01, operator idea, verbatim below). Increment 1 BUILT 2026-08-01 (2e0b56cca: the four live pies on the Performance page, `src/gui/pages/performance.rs`, read-only); increments 2 (allocate) and 3 (govern) are not built. Checked against the code 2026-12-11.
 
 > "Pull the CPU/GPU data and have like a 'GPU bar' where there's a section for
 > skybox, one for textures, grass, trees, particles, whatever. I allocate 10%
@@ -23,7 +23,7 @@ Status: DESIGN (2026-08-01, operator idea, verbatim below). Increment 1 dispatch
 
 ## Architecture (three increments)
 
-### Increment 1 - MEASURE (dispatched)
+### Increment 1 - MEASURE (built 2026-08-01)
 
 You cannot allocate what you cannot measure. Per-system live cost:
 

@@ -3,6 +3,11 @@
 Status: keystone shipped v0.439.0. The rest is a phased roadmap (below). From a 4-lens
 design pass (2026-06-13) grounded in the actual code.
 
+**Checked against the code 2026-12-11:** the "Appearance / outfit data shapes" section said
+"built later" and named a future `crates/humanity-systems/src/appearance.rs`; both shapes were
+built in v0.440 as ECS components in `crates/humanity-core/src/ecs/components.rs` and saved in
+`WorldSave`. That section now says so. The rest of the roadmap was not re-checked.
+
 ## Philosophy
 
 A room is not decoration; it is a verb. Every room in the homestead is a real place that
@@ -258,10 +263,19 @@ until real terrain/textures exist). "Space" = just the avatar against the stars.
 backdrop is a (body id + stand position) the showroom camera + avatar teleport to, reusing
 the real solar-system bodies the renderer already places, not a flat ground tint.
 
-## Appearance / outfit data shapes (locked now, built later)
+## Appearance / outfit data shapes (built v0.440)
+
+As built: `Appearance` and `Outfit` are ECS components in
+`crates/humanity-core/src/ecs/components.rs` (`pub struct Appearance`, `pub struct Outfit`), with
+the fields below (and, since 2026-11-09, the body's shape and detail sliders), and `WorldSave`
+carries both (`appearance`, `outfit`,
+`crates/humanity-systems/src/persistence.rs`). `data/cosmetics/cosmetics.csv` exists with columns
+of its own (`id,name,slot,r,g,b,description,model,covers`), not the ones sketched here. The bodies
+they dress are the skinned characters of [character-animation.md](character-animation.md). The
+sketch as it was locked:
 
 ```rust
-// crates/humanity-systems/src/appearance.rs (future)
+// crates/humanity-systems/src/appearance.rs (future; built instead in humanity-core's ecs/components.rs)
 struct Appearance { body_type: String, height_scale: f32, skin_tone: [f32;3],
                     hair_style: String, hair_color: [f32;3], eye_color: [f32;3] }
 struct Outfit { equipped: HashMap<String,String> } // slot_id -> cosmetic_item_id

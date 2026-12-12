@@ -1,4 +1,19 @@
-# Node-based conduits -- Stage 1 (implementation-ready, grounded 2026-06-27)
+# Node-based conduits -- Stage 1 (shipped v0.581, 2026-06-27; this was its implementation plan)
+
+> **Checked against the code 2026-12-11:** the title said "implementation-ready"; Stage 1 shipped
+> in v0.581.0 (2026-06-27). Built: `ConduitNode`, `ConduitEnd`, `ConduitEdge` and the
+> `conduit_nodes` / `conduit_edges` fields on `MachineHome`
+> (`crates/humanity-ship/src/machines.rs`), the graph edits (`add_conduit_node`,
+> `move_conduit_node`, `remove_conduit_node`, `add_conduit_edge`, `remove_conduit_edge`,
+> `conduit_anchor`), the editor's conduit node list and detail panel
+> (`src/gui/pages/construction.rs`, `draw_conduit_nodes`, `draw_conduit_node_detail`), and edges
+> counted in the power and water islands and the Power circuit check. v0.632.0 (2026-06-29) added
+> the `tier` field and the `grid_tie` service entrance; `tier` only sizes the node's drawn ring
+> (`src/engine/frame_build_helpers.rs`) and does not steer routing, so Stage 2 is not built, nor
+> are Stages 3 to 5. Nodes now clamp into the whole ship's bounds and carry no zone. No shipped
+> machine file holds a node. The file list and the `src/lib.rs` line numbers in the steps predate
+> the crate split and the frame split. How the machines and their connections work today:
+> [home-machines.md](home-machines.md).
 
 > **2026-11-01:** the later stages below (hierarchy, bundled auto-routing, one rendering path,
 > validation, console verbs) are planned as part of [spline-routing.md](spline-routing.md), where

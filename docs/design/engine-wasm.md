@@ -1,5 +1,17 @@
 # Rust Engine to WASM Architecture
 
+**Status (2026-12-11): an unbuilt plan.** No `engine-wasm` crate exists (the workspace members are
+in the root `Cargo.toml`), and there is no `Platform` trait anywhere in the code. What does exist is
+a `wasm` feature in the root `Cargo.toml` and in `humanity-core`, and one browser entry point behind
+it, `src/wasm_entry.rs` (427 lines: a canvas surface, the renderer, a few systems, input, a
+requestAnimationFrame loop), declared at `src/lib.rs:144-145`. Nothing builds that feature: no CI
+job and no recipe, and whether a browser build of the engine is still wanted is an open question in
+[kiss-pass.md](kiss-pass.md) ("Found, not removed"). The "What Compiles to WASM" table below is the
+plan's expectation, never confirmed by a build.
+
+**Checked against the code 2026-12-11:** the `engine-wasm/` crate, the `Platform` trait and the
+"`crates/` no longer exists" note were wrong; the sections below say what is real.
+
 Compile the existing Rust game engine (wgpu) to WebAssembly so the same engine runs in both the desktop app (native) and the browser (WASM + WebGPU). One codebase, one renderer, one set of shaders.
 
 ## Why Not Three.js / JavaScript
@@ -27,6 +39,10 @@ Browser: engine runs as WASM, renders to <canvas> via WebGPU
 ```
 
 The shared `src/` code has zero platform-specific imports. All platform differences are handled by a `Platform` trait with native and web implementations.
+
+(As built, 2026-12-11: the `engine-wasm/` folder above was never made. The browser entry point is
+`src/wasm_entry.rs`, compiled into the root package when the `wasm` feature is on, and platform
+differences are handled by `#[cfg(feature = "wasm")]` and `cfg(target_arch)` branches, not a trait.)
 
 ## Key Crates
 
@@ -80,6 +96,11 @@ pub trait Platform {
 
 Game code calls `Platform::load_asset()` and does not care which implementation runs.
 
+(As built, 2026-12-11: this trait does not exist. `crates/humanity-core/src/platform.rs` holds the
+Windows registry reader, the autostart entry, the phone's device facts and two WASM-only helpers;
+their native twins had no caller and were removed by the 2026-11-29 KISS pass, per the file's own
+header.)
+
 ## Browser Requirements
 
 | Feature | Browser Support |
@@ -95,7 +116,7 @@ For browsers without WebGPU, wgpu's GL backend compiles WGSL shaders to GLSL and
 
 ```bash
 # Desktop (existing workflow, unchanged)
-just build-game  # or: cargo build --release -p HumanityOS
+just build-game  # or: cargo build --release --features native (package humanity-engine, binary HumanityOS)
 
 # WASM (new)
 wasm-pack build engine-wasm --target web --out-dir pkg
@@ -191,8 +212,9 @@ Desktop and browser builds are feature-matched. Same game, same experience, same
 
 ## Related Files
 
-- `src/`, the single Rust crate: all shared engine code (renderer, ECS, physics, systems) plus relay/GUI behind feature flags. (The 19 engine sub-crates this doc once referenced under `crates/` were folded into `src/` by the v0.90.0 unified-binary restructure; `crates/` no longer exists.)
-- `assets/shaders/`, 30 WGSL shaders (already WebGPU-compatible)
+- `src/` and `crates/`: the Cargo workspace since the 2026-11-01 crate split (the members are listed in the root `Cargo.toml`; one card per crate in [../crates/README.md](../crates/README.md)). The root package holds the renderer, the GUI and the relay behind feature flags; the ECS and the systems are in `crates/humanity-core` and `crates/humanity-systems`.
+- `src/wasm_entry.rs`, the browser entry point behind the `wasm` feature (never built by CI or a recipe)
+- `assets/shaders/`, the WGSL shaders (73 `.wgsl` files on 2026-12-11)
 - `docs/design/engine-architecture.md`, master engine reference
 - `docs/design/camera-system.md`, camera system (Phase 2)
 - `docs/design/platform-architecture.md`, platform abstraction details

@@ -1,5 +1,11 @@
 # Celestial Navigation System
 
+> **Superseded (2026-12-11):** by [maps-zoom-to-anything.md](../design/maps-zoom-to-anything.md),
+> which describes the one Maps camera that zooms from the solar system to your bunk, and
+> [cosmos-architecture.md](../design/cosmos-architecture.md), which describes how positions are
+> held across scales from a ship's corridor to interstellar space. Kept as a record of the early
+> star map and navigation specification.
+
 > Design specification for the Humanity celestial navigation and star map system.
 
 ## Overview

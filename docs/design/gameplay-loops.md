@@ -1,5 +1,7 @@
 # HumanityOS: Gameplay Systems & Loops (holistic map)
 
+> **Superseded (2026-12-11):** by [activities.md](activities.md), which describes every activity (minigame) of the game with its true build status, held to the code by `tests/activities_catalog_lint.rs`. Kept as a record of the 2026-05-30 loop map and its first build order (v0.329 to v0.342). Its "~40 systems implemented, mostly unregistered" no longer holds: 15 systems are deferred today (`DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs`), the rest are registered in `src/engine/sim_boot.rs`, and the never-run `MedicalSystem` was deleted on 2026-10-12 (illnesses and wounds are status effects, `illness.rs` and `wounds.rs`).
+
 > **Status:** design anchor for the gameplay arc (opened 2026-05-30 from the operator's
 > vision brain-dump). This is the map of *what loops exist and how they connect*; each
 > loop ships as its own increment. Most of the underlying systems already exist in code

@@ -194,7 +194,9 @@ the score at the tuning, the Ode to Joy theme encoded by hand, the Music page's 
 Next on it: rung 2 (recorded parts, repeats, grace notes, the piano roll), then step 4 on
 `Timeline::syllables`.
 
-### NEXT: a headless, GPU-free, faster-than-real-time sim runner (designed 2026-10-22)
+### BUILT, increments 0 to 4: a headless, GPU-free, faster-than-real-time sim runner (designed 2026-10-22)
+
+**Checked 2026-12-11:** increments 0 to 4 are built, and increment 5 but for verify-falls aboard (`docs/design/headless-sim-runner.md`, "Built so far"; the runner is `src/engine/sim_boot.rs`, `just sim-soak`). What follows is the record of the plan.
 
 `docs/design/headless-sim-runner.md` (the operator: "Could you do 1-billion-x?"): movement 20x
 to 800x real time headless, slow processes 10^4x to 10^6x by coarse steps with a measured error,
@@ -245,9 +247,9 @@ In order:
    keys and arguments); and, found on the way, **desktop calendar events are not saved at
    all**: FIXED 2026-10-24 together with the desktop Notes, which were not saved either:
    both are kept in personal.json beside config.json (src/gui/personal_store.rs).
-4. **FarmingSystem and the untimed frame** (`docs/design/sim-frame-cost.md`): the timers and the
-   farming golden-state test, then F1/F2 (about 2.5 to 3 ms back) and gating the Garden mirror
-   (estimated 4 to 9 ms every world frame).
+4. **FarmingSystem and the untimed frame** (`docs/design/sim-frame-cost.md`): DONE 2026-10-30,
+   built and measured (the timers, increment 0, F1, F2, the Garden mirror gated as S1, S3 and S6;
+   S5 was not worth doing). That doc names S1b, the wall screen's own page draw, as the next cut.
 5. **The in-game event journal** for play sessions, on top of the dev MCP (`docs/ai/mcp.md`): events
    by kind to small capped files, a mark key with a screenshot, an MCP tool reading one kind since
    a mark. PLANNED 2026-10-24: docs/design/play-journal.md (kinds, never-in-it list, caps,
@@ -600,7 +602,10 @@ Maps increment 2 (v0.1539.0), the sky bodies list (v0.1540.0), recovery through 
 - Two soft blue glows on the Maps overview (one by Mars and Earth, one lower right), not chased.
 
 **Also queued (operator's question, 2026-10-21: "Do rooms not automatically calculate their
-volumes on the fly?").** They do (the flood fill, live), but the static power meters charge a
+volumes on the fly?"). The meters half was BUILT 2026-10-22** (checked 2026-12-11): every machine's
+daily energy is read from what it drew over the last 24 game hours,
+`crates/humanity-ship/src/machines/day_energy.rs`; the data-comment and guide half is what remains. The
+question as it was queued: They do (the flood fill, live), but the static power meters charge a
 controller-driven machine its hand-measured `average_watts` (crates/humanity-ship/src/machines.rs `average_load_watts`),
 re-measured by a person whenever a room changes; a player's own rooms will never have one. Make the
 meters read the simulation's actual duty over the last game day (the data figure only as a
@@ -1312,9 +1317,11 @@ several things break. Ranked:
   Crafting page; the smelter's fuel choice is lost on every load; the
   character picker's hint ("Gear and skills stay in the world you earn them
   in") is false.
-- **Missing stakes:** S1 quitting heals and refills (vitals never saved); S2
+- **Missing stakes:** S1 quitting heals and refills (vitals never saved; FIXED 2026-10-04, the save carries the body); S2
   death costs nothing; the B editor places any machine for free even in
-  Normal, and writes it into the data files rather than the save; S4 the free showcase garden replants itself in every
+  Normal, and writes it into the data files rather than the save (FIXED 2026-10-04: in Normal a machine is paid
+  for from the backpack or the home's storage, 2e7e56461, and edits go into the character's own save,
+  `src/engine/own_home.rs`); S4 the free showcase garden replants itself in every
   mode; S6 stored food never spoils; S7 animals have no needs; S8 the medical
   system is never registered (FIXED 2026-10-12: wounds and healing by itself, one owner in
   FoodSystem's body pass; the unregistered MedicalSystem and data/medical.ron deleted).
@@ -1392,10 +1399,11 @@ by data but are not items.
 
 **Game gaps the Library fact checks found (2026-10-04),** each verified in
 the code by the guide writers under the default settings: health and vitals
-are never saved; `data/medical.ron` is never applied (FIXED 2026-10-12: deleted with its
+are never saved (FIXED 2026-10-04, first-hour audit S1); `data/medical.ron` is never applied (FIXED 2026-10-12: deleted with its
 system; wounds live in data/medical/wounds.ron); `data/species.json` and `data/geology.ron` are not
 read by anything; farm animals have no illness, feed or water needs and do not
-breed; nothing in the game makes Scrap Metal unless the Dev page spawns its
+breed (feed, water and neglect FIXED 2026-10-12, `docs/design/farm-animals.md`; breeding and illness
+are still not built); nothing in the game makes Scrap Metal unless the Dev page spawns its
 robots; the water pump card said 12 L/min (fixed v0.1452.1). Also: the
 groundwater model in `hydrology.rs` is not running, so the well pump has no
 aquifer behind it; the wind turbine makes a constant 4.4 W with no wind
@@ -1690,8 +1698,8 @@ them up.
    and only the separate time-speed setting makes things run faster or slower.
    **Built (2026-09-27):** one game clock, Settings > Gameplay > Time (time
    speed default 1, hours in a day default 24, days in a year default 365,
-   the last the agent's choice); decision-briefs.md Brief 6 says how, and
-   proposes 72x as the simplified mode's default. The question as it was asked:
+   the last the agent's choice); docs/design/game-clock.md says how (Brief 6 moved
+   there 2026-12-11), with 72x kept as the Simplified speed. The question as it was asked:
    **One clock or two, for the body and the garden (asked 2026-09-26).** The body
    runs on real seconds, the garden on 20-minute game days at 10x growth, so
    urine is a fraction of a percent of the garden's nitrogen in play, and room
@@ -1699,7 +1707,7 @@ them up.
    Choosing one clock, or a slower garden, is a design choice for the
    full-realism and simplified modes.
    **Laid out as one question with a recommendation on 2026-09-27:**
-   docs/design/decision-briefs.md Brief 6 ("How long is a day?").
+   decision-briefs.md Brief 6 ("How long is a day?"), now in docs/design/game-clock.md.
 3b. **Ship and garden decisions raised overnight 2026-09-27** (each with its
    evidence in the doc named; none blocks other work). The three energy
    bullets were merged on 2026-09-27 onto the v0.1384.0 meter's figures; the
@@ -2325,8 +2333,9 @@ Retired detail is in `docs/history/priorities-archive-2026-05-to-08.md`.
 Two residuals from the 2026-06-12 security audit, both MEDIUM, neither a launch
 blocker:
 
-1. **`/api/send` per-IP rate limit.** Needs X-Real-IP plumbing. Low value while
-   the bot path is the trusted API_SECRET path.
+1. **`/api/send` per-IP rate limit: SHIPPED** (found 2026-12-11). Every request under `/api/`
+   takes from its address's allowance for its class, and `/api/send` is in the `bot` class (20 at
+   once, 60 a minute): `docs/design/relay-request-checks.md`.
 2. **`/api/members` directory opt-out: SHIPPED** (found stale 2026-10-09).
    `src/relay/storage/members.rs` honours `directory: "unlisted"` in
    `profiles.privacy`, and both clients have the switch (web chat-privacy.js,
@@ -2412,12 +2421,11 @@ agreement), so ad-blocking defaults do not apply there.
    servers), the socket admin messages in the coverage lint, moving the Backups
    panel's actions and the rest of the chat-only actions to run through the
    registry.
-4. **Federation activation.** `docs/design/federation-activation.md`. Native
-   Phase 1 admin UI shipped (v0.722.0); the web mirror is what remains of Phase
-   1. Phase 2 per-peer profile-gossip rate limit, Phase 3 a second
-   operator-controlled relay federated end to end (the load-bearing test is
-   whether moderation propagates), Phase 4 vetted third-party peers. The
-   fail-closed default means dormant is safe.
+4. **Federation activation.** `docs/design/federation-activation.md`. **Checked 2026-12-11:**
+   Phase 1 (the native admin UI, v0.722.0, and the admin console's panel), Phase 2 (the per-peer
+   allowance, 2026-10-22) and Phase 3 (two relays federated end to end, its test automated in the
+   relay battery; live between united-humanity.us and public.guide since October 2026) are built.
+   What remains is Phase 4, vetted third-party peers. Fail-closed stays the default.
 5. **P2P groups, phases 3 to 5.** `docs/design/p2p-groups.md`. P1 and P2 are
    done on both clients (signed objects, offline-joinable invites, E2EE
    messages, group-as-channel, leave and disband). P3 P2P transport (the relay
@@ -2447,8 +2455,9 @@ agreement), so ad-blocking defaults do not apply there.
      `docs/admin/call-forwarder.md`.
    What honestly remains: mixnet-class traffic analysis and fundamental limits;
    signing the call setup with the identity key, so a server that altered it
-   would be caught (design 7.4 step 4); voice over the WebSocket for networks
-   that block UDP.
+   would be caught (design 7.4 step 4). (Networks that block UDP: TURN over TLS on port 443
+   since 2026-12-08, `docs/design/calls-and-voice-rooms.md` section 2.4, covers the case
+   voice over the WebSocket was meant for.)
 7. **Native voice tail.** The str0m arc shipped voice itself. Remaining:
    per-peer volume / mute / squelch UI, web transmit-mode UI, graceful relay
    restart, and a two-str0m harness in CI. The harness itself exists as lib
@@ -2506,9 +2515,9 @@ load-bearing work.
 3. **Localization expansion.** Five languages today (en, es, fr, ja, zh). Add at
    least ar, hi, pt, ru, de, sw. `data/i18n/` supports it; the work is
    translation, not code.
-4. **A full accessibility audit** against WCAG 2.1 AA. The modes exist in
-   `src/gui/theme.rs`; the audit does not.
-5. **Glossary on every page.** 442 terms in `data/glossary.json`; web has the
+4. **A full accessibility audit** against WCAG 2.1 AA: written 2026-10-23
+   (`docs/design/wcag-audit-2026-10-23.md`); what is left is fixing what it found.
+5. **Glossary on every page.** 505 terms in `data/glossary.json` (2026-12-11); web has the
    overlay and native the widget (`gui/widgets/glossary_text.rs`, 2026-10-23,
    docs/design/ui-system.md "The glossary on every page"); what is left is the
    terms marked `[[term]]` on every page.

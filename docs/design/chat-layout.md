@@ -1,11 +1,18 @@
 # Chat layout: web view rebuilt to mirror native (sync backbone)
 
-> **Status:** active (2026-05-26). Operator directive: rebuild the web chat
-> **view** from scratch to mirror the native app 1:1, **keep the proven JS
-> engine**, and make ongoing sync *mechanical* (one web module per native
-> draw-function, same names). Live chat is non-precious during the rebuild
-> (no users), we can break + swap in place. This doc is the single map both
-> sides implement; it's also the build spec.
+> **Status:** first written 2026-05-26 as the build spec for rebuilding the web chat view to mirror
+> the native app 1:1. **Checked against the code 2026-12-11:** the rebuild stopped part way. The
+> message row, the timestamp pill, its popup and the message menu became view modules in
+> `web/chat/view/`; the rails, the modals, `view/constants.js` and `view/chat-view.css` never did
+> (as [web-native-parity.md](web-native-parity.md) already records). The component map below now
+> gives each native function's real file and line, and points at the web file that draws the same
+> thing today; the planned same-named module is kept only where it exists. The phone layout and
+> finding people (from "The phone layout" on) are current.
+>
+> The original directive, as written: rebuild the web chat **view** from scratch to mirror the
+> native app 1:1, **keep the proven JS engine**, and make ongoing sync *mechanical* (one web module
+> per native draw-function, same names). Live chat is non-precious during the rebuild (no users),
+> we can break + swap in place.
 
 ## Principle
 
@@ -37,37 +44,42 @@ rebuild draws the line cleanly.
 
 ## Native → web component map (1:1, same names)
 
-Each native `draw_*` becomes a web `view/*` module of the matching name.
-Native refs are `src/gui/pages/chat.rs` unless noted.
+The plan was that each native `draw_*` becomes a web `view/*` module of the matching name. As
+built (checked 2026-12-11), only the message row and its pill, popup and menu did; for the rest the
+"Web today" column names the older chat script that draws the same thing, where to start looking
+rather than a 1:1 twin. Native paths are under `src/gui/`; web paths under `web/chat/`.
 
-| Native fn | Web module | Renders |
+| Native fn (file:line) | Web today | Renders |
 |---|---|---|
-| `draw_left_panel` (383) | `view/leftRail.js` | left rail container |
-| `draw_scratchpad_row` (523) | `view/leftRail.js` → `scratchpadRow()` | `# scratchpad` top row |
-| `draw_dm_section` (570) | `view/leftRail.js` → `dmSection()` | DMs (red) |
-| `draw_groups_section` (764) | `view/leftRail.js` → `groupsSection()` | Groups (green) |
-| `draw_servers_section` (1131) | `view/leftRail.js` → `serversSection()` | Servers (blue) → channels/voice |
-| `draw_center_panel` (1730) | `view/centerPanel.js` | header + message list + composer |
-| `message_row` (`widgets/row.rs`) | `view/messageRow.js` | one message row |
-| `paint_avatar` (`widgets/row.rs`) | `view/messageRow.js` → `avatar()` | 32px gutter avatar |
-| `paint_timestamp_pill` (4301) | `view/timestampPill.js` | `HH:MM Þ` + inline reactions |
-| `compute_pill_width` (4227) | (n/a, CSS auto-sizes) |, |
-| `draw_role_badges` (4120) | `view/roleBadges.js` | role/verified badges |
-| `draw_right_panel` (1537) | `view/rightRail.js` | right rail container |
-| `draw_friends_section` (1656) | `view/rightRail.js` → `friendsSection()` | Friends (collapsible) |
-| `draw_members_section` (1688) | `view/rightRail.js` → `membersSection()` | Members (collapsible) |
-| `draw_user_row` (1554) | `view/rightRail.js` → `userRow()` | one friend/member row |
-| `draw_panel_lock_button` (3991) | `view/layout.js` → `panelLock()` | rail lock toggle |
-| `draw_pins_modal` (217) | `view/modals/pins.js` | pinned messages |
-| `search_dialog::draw` (`chat/search_dialog.rs`) | `chat-local-search.js` + the search bar in `chat-ui.js` | message search: on this device, or a room on its server (2026-12-08) |
-| `draw_user_modal` (3195) | `view/modals/user.js` | user profile/context |
-| `draw_create_channel_modal` (3658) | `view/modals/createChannel.js` | |
-| `draw_add_server_modal` (3714) | `view/modals/addServer.js` | |
-| `draw_edit_channel_modal` (3795) | `view/modals/editChannel.js` | |
-| `draw_create_group_modal` (3894) | `view/modals/createGroup.js` | |
-| `draw_join_group_modal` (3940) | `view/modals/joinGroup.js` | |
-| `draw_help_modal` (4680) | `view/modals/help.js` | |
-| `draw_unencrypted_dm_modal` (4840) | `view/modals/unencryptedDm.js` | |
+| `draw_left_panel` (`pages/chat/left_panel.rs:52`) | `chat-ui.js` (the rails and their locks) | left rail container |
+| `draw_scratchpad_row` (`left_panel.rs:248`) | `chat-ui.js` | `# scratchpad` top row |
+| `draw_dm_section` (`left_panel.rs:304`) | `chat-dms.js` (`renderDmList`) | DMs (red) |
+| `draw_groups_section` (`left_panel.rs:602`) | `chat-groups-p2p.js` | Groups (green) |
+| `draw_servers_section` (`left_panel.rs:894`) | `chat-ui.js` (`renderServerList`) | Servers (blue) → channels/voice |
+| `draw_center_panel` (`pages/chat.rs:453`) | `chat-messages.js`, `index.html`'s layout | header + message list + composer |
+| `message_row` (`widgets/row.rs:53`) | `view/messageRow.js` | one message row |
+| `paint_avatar` (`widgets/row.rs:494`) | `view/messageRow.js` | 32px gutter avatar |
+| `paint_timestamp_pill` (`pages/chat.rs:2186`) | `view/timestampPill.js`, `view/pillPopup.js` | `HH:MM Þ` + inline reactions, and its popup |
+| the message menu | `view/messageMenu.js` | Copy, Quote / reply, Report, Block |
+| `draw_role_badges` (`pages/chat.rs:1811`) | `chat-ui.js` (`.role-badge.role-*`, styled in `sidebar.css`) | role/verified badges |
+| `draw_right_panel` (`pages/chat/right_panel.rs:24`) | `index.html`'s `#right-sidebar` | right rail container |
+| `draw_friends_section` (`right_panel.rs:210`) | `chat-people.js` (the People list: this server, then friends, then everyone else) | Friends (collapsible) |
+| `draw_members_section` (`right_panel.rs:246`) | `app.js` (`updateUserList`, into `#peer-list`) | Members (collapsible) |
+| `draw_user_row` (`right_panel.rs:50`) | `app.js` (`updateUserList`); clicks in `chat-ui.js` | one friend/member row |
+| `draw_panel_lock_button` (`pages/chat.rs:1685`) | `chat-ui.js` (`togglePanelLock`) | rail lock toggle |
+| `draw_pins_modal` (`pages/chat/modals.rs:47`) | `chat-messages.js` / `chat-ui.js` | pinned messages |
+| `search_dialog::draw` (`pages/chat/search_dialog.rs`) | `chat-local-search.js` + the search bar in `chat-ui.js` | message search: on this device, or a room on its server (2026-12-08) |
+| `draw_user_modal` (`pages/chat/modals.rs:153`) | `chat-profile.js` (`showViewProfileCard`) | user profile/context |
+| `draw_add_server_modal` (`modals.rs:495`) | `chat-ui.js` / `chat-social.js` | |
+| `draw_edit_channel_modal` (`modals.rs:597`) | not located | |
+| `draw_create_group_modal` (`modals.rs:781`) | `chat-groups-p2p.js` | |
+| `draw_join_group_modal` (`modals.rs:925`) | `chat-groups-p2p.js` | |
+| `draw_help_modal` (`modals.rs:1078`) | the shared help modal in `web/shared/shell.js` | |
+
+Gone since the map was written: `draw_create_channel_modal` (deleted v0.848.0, channels are made in
+Server Settings; docs/UI-AUDIT.md), `draw_unencrypted_dm_modal` (no such function now; an orphaned
+doc comment remains in `pages/chat/modals.rs` near line 1199). `compute_pill_width`
+(`pages/chat.rs:2115`) has no web twin: CSS sizes the pill.
 
 Web MAY render richer visuals where the DOM beats egui (real identicons,
 emoji pictures, inline video, link previews), but must NOT diverge in **structure,
@@ -85,6 +97,10 @@ order, or behavior**. egui's constraints define the shape.
 4. **One CSS file for the rebuilt view**, `view/chat-view.css`, organized in
    the same section order as this table. Retire the patched
    `messages.css`/`sidebar.css`/`style.css` as sections migrate.
+
+(Checked 2026-12-11: rules 3 and 4 were never built. Neither `view/constants.js` nor
+`view/chat-view.css` exists; the chat's styles are `base.css`, `layout.css`, `messages.css`,
+`sidebar.css`, `modals.css`, `inputs.css`, `people.css`, `phone.css` and `voice.css` in `web/chat/`.)
 
 ## Build order (rebuild in place; break freely)
 

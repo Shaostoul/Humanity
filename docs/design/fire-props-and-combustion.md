@@ -2,6 +2,10 @@
 
 > **Status:** design brief, 2026-09-24. Nothing here is built. Written from six read-only scout reports after the operator asked for 1:1 in-game flow-arts fire props (fire staff, poi, fire axe, darts) with believable fire, smoke and emitted gases, for teaching and for gameplay depth beyond a health bar. Arc ordering against the other fenced arcs in docs/PRIORITIES.md is the operator's call. The open questions in section 6 are his.
 
+**Checked against the code 2026-12-11:** section 1 gained the built fires
+(`construction/fires.rs`, 2026-10-05), which postdate the brief; the rest of section 1 was not
+re-audited and still reads as of 2026-09-24.
+
 Date: 2026-09-24. This brief brings together six read-only scout reports. Every claim about code cites a file and line or a commit. Numbers the scouts marked as "derived estimate" are labelled that way here too, and they need measuring before they go into data.
 
 ---
@@ -41,6 +45,7 @@ It also helps to know what EmberGen itself is. It is an **offline authoring tool
 - **Status effects are ready but unused.** Rows for burning, poisoned, toxic_atmosphere and overheated (status_effects.csv:46, 47, 80, 54) would tick through the live effect loop (food.rs:601-626) as soon as something applies them. Nothing does.
 - **Burn degrees 1 to 3** were defined in data/medical.ron:105-139, but MedicalSystem was dormant. (2026-10-12, first-hour audit S8: both deleted. Burns are now three `wound` status effects in data/medical/wounds.ron, red skin, blistered and deep, each with a course and a chance of going bad, applied by the food system through crates/humanity-systems/src/wounds.rs; fire.rs pushes a body's heat as an injury instead of taking health in f32.)
 - **DisasterSystem** has MeteorImpact and AsteroidImpact (crates/humanity-systems/src/disasters.rs:36-37, 104-105, 124). It is not registered (engine_wiring_lint.rs:41), and nothing reads its `vfx_id` strings.
+- **Built fires** (crates/humanity-systems/src/construction/fires.rs; added 2026-10-05, after this brief, for BUG-153): a built piece whose blueprint `burns` (data/blueprints/basic.ron, today the campfire) is lit when finished, burns its fuel down on the game clock under the ConstructionSystem (`burn`), takes more fuel with E (`add_fuel`), and radiates heat that the body heat model counts for a person near it unless a built piece stands between them (`warmth_at`); it must stand in the open. It gives no light yet (BUG-153's open part), and smoke, sparks, spreading and carbon monoxide are not modelled.
 
 ### Models and props
 

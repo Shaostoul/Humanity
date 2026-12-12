@@ -1,5 +1,7 @@
 # design/systems/construction/processes.md
 
+> **Superseded (2026-12-11):** by [building-in-the-world.md](../../design/building-in-the-world.md), which describes building as the code does it today, and [construction-architecture.md](../../design/construction-architecture.md), which describes the planned framing, structural and destruction pipeline. Kept as a record of the construction process list as grounded on 2026-06-30. Out of date since: build materials ARE taken (backpack first, refused when short) since v0.746, an unknown blueprint is refused with an error rather than silently dropped (`begin_build`, `crates/humanity-systems/src/construction/mod.rs`), and `load_world` is now `src/engine/world_load.rs`, not `lib.rs`.
+
 ## Purpose
 
 This document defines the authoritative processes/actions of the Construction system.

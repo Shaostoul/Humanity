@@ -1,0 +1,238 @@
+# The web shell: how the website's pages load and share one frame
+
+**Status (2026-12-11):** built and live. The shared shell (`web/shared/shell.js`) draws every
+page's menu, footer, help and warning strip; its menu block has been generated from
+`data/gui/navigation.json` since navigation rung 1 (2026-11-03), and the phone's one-row bar and
+the `/menu` page since 2026-12-01. No inline script since 2026-11-20 (the site's
+Content-Security-Policy). The offline bundle `app/web/` is built but nothing reads it (section 6).
+**Code:** `web/shared/shell.js`, `web/shared/sw.js`, `web/shared/safe-markup.js`,
+`web/shared/i18n.js`, `web/shared/i18n-en.js` (generated), `web/shared/theme.css` (partly
+generated), `web/shared/icons.js`, `web/pages/*.html` and `*-app.js`, `web/chat/`.
+**Generators:** `scripts/gen-navigation.js`, `scripts/gen-i18n.js`, `scripts/i18n-web.js`,
+`scripts/gen-theme-css.js`, `scripts/gen-theme-presets-js.js`, `scripts/bundle-web.js`,
+`scripts/sync-web-root.sh`. **Data:** `data/gui/navigation.json`, `data/i18n/*.json`,
+`data/gui/theme.ron`, `data/help/topics.json`, `data/keybindings/web.json`.
+**Related:** [gui-architecture.md](gui-architecture.md) (the desktop's side),
+[ui-system.md](ui-system.md) ("The web's markup: no inline script"),
+[navigation-redesign.md](navigation-redesign.md) section 11 (the bar and /menu),
+[words-i18n.md](words-i18n.md), [web-native-parity.md](web-native-parity.md),
+[docs/ai/code-patterns.md](../ai/code-patterns.md) (the chat's script load order).
+
+## 1. What it is for
+
+The website (`web/`) is plain HTML and JavaScript served by nginx, with no build step and no
+framework. It mirrors the native app, which is the product (CLAUDE.md, "Web MIRRORS native"). So
+that its forty-odd pages look and behave as one site, every page loads one shared script,
+`web/shared/shell.js`, which draws the parts every page has: the top menu, the phone's bar, the
+footer, the help panel, the unfinished-software warning, the accessibility and language set-up,
+and the service worker. This document says how a page is put together and which parts are
+generated from data, so nobody hand-edits a block the next generator run overwrites.
+
+## 2. How it works
+
+### 2.1 A page's script order
+
+A standalone page (`web/pages/<name>.html`, for example `calculator.html`) loads, in this order:
+
+1. In `<head>`: `/shared/theme.css` (the tokens and shared classes), then
+   `/shared/safe-markup.js`, the last thing in the head, so its `data-on-*` handler runner is
+   ready before the body's markup (ui-system.md, "The web's markup").
+2. At the top of `<body>`: `/shared/events.js` (the small event bus, `window.hos.on`),
+   `/shared/i18n-en.js` (the English words, `window.HOS_I18N_EN`), `/shared/i18n.js` (`i18n.t`),
+   `/shared/icons.js` (`hosIcon`, which the menu needs), then `/shared/shell.js` with
+   `data-active="<page>"`, then `/shared/defaults.js` (`HOS_DEFAULTS`, every setting's default)
+   and `/shared/settings.js` (applies the person's saved settings).
+3. The page's own markup, then its script file `/pages/<name>-app.js`. Never a `<script>` block:
+   the site's policy runs only script files from this site
+   (`scripts/tests/inline-script-web.test.js`).
+
+The chat (`web/chat/index.html`, nearly a hundred script tags) has its own load order, which is
+load-bearing; read it off that file ([code-patterns.md](../ai/code-patterns.md), "Script load
+order"). A shared script a page loads with `?v=<n>` has its bytes pinned in
+`scripts/tests/fixtures/script-versions.json`; a changed script gets a new `?v=` on every page that
+loads it (`scripts/tests/script-versions-web.test.js`).
+
+### 2.2 What shell.js does when it runs
+
+`shell.js` is one function that runs once (guarded by `window.__HOS_SHELL_INIT__`). Its parts, in
+file order, each marked by a `// ──` comment:
+
+- **Mirror notice:** on the GitHub Pages mirror (`*.github.io`) a line says live features need the
+  primary site.
+- **Error boundary:** `window.onerror` and unhandled rejections show one "Something went wrong"
+  banner instead of a blank page.
+- **Help topics:** fetches `/data/help/topics.json`; the help panel shows the topics the file's
+  `pages` map lists for the current address (the same map the desktop reads).
+- **Shared modules on every page:** loads `/shared/icons.js` if the page forgot,
+  `/shared/accessibility.js`, `/shared/glossary.js`, `/shared/secret-field.js`, and, when the page
+  did not load them, `/shared/i18n-en.js` then `/shared/i18n.js`, chained so English is there
+  before `i18n.load()` applies the stored language.
+- **The space background** behind every page, the **active tab** (the script tag's
+  `data-active`, else the address), and the injected CSS for the menu and footer.
+- **The menu's generated block** (2.3) and the code that draws the old single row from it.
+- **The phone's one-row bar** (Back, Forward, the Menu button, the breadcrumb) under 768 px or
+  wherever the person chose it on `/menu`, built from the same generated data and exposed as
+  `window.hosNav` for the Menu page.
+- **Skip to the page** link (WCAG 2.4.1), the header's button presentation, the help button,
+  setting descriptions following the hint mode, the footer, cards answering the keyboard.
+- **The service worker's registration** (2.5).
+- **The help panel** (the single tutorial entry point), the debug overlay, light and dark theme.
+- **The update checker:** compares `CURRENT_VERSION` (written by `scripts/bump-version.js` on every
+  version bump) with the newest release, at most every 30 minutes, and lights the download button.
+- **The unfinished-software warning** (`wipStrip`, mirroring `src/gui/bottom_strip.rs`,
+  [app-bottom-strip.md](app-bottom-strip.md)), the onboarding tour, and the keybinding dispatcher
+  (shortcuts from `data/keybindings/web.json`, the person's rebinds in `localStorage`
+  `hos_keybinds_v1`).
+
+### 2.3 The menu is generated: never edit its block by hand
+
+`data/gui/navigation.json` is the one menu for both apps. The desktop reads it directly
+(`src/gui/navigation.rs`). The website gets a written copy: `node scripts/gen-navigation.js`
+rewrites the lines between `// BEGIN GENERATED NAVIGATION` and `// END GENERATED NAVIGATION` in
+`shell.js`, with each entry's English words from `data/i18n/en.json`. A written copy rather than a
+fetch, because the shell builds the menu the moment a page loads, before a fetch could answer (the
+generator's header says so).
+
+What it writes: the old single row (`today_row.web`: its groups' CSS classes, each tab's address,
+icon, words and the key a page lights it by), and since 2026-12-01 the data the phone's bar and the
+Menu page draw (`NAV_TREE`, every category's pages that have a website address; `NAV_OUTSIDE`;
+`NAV_CRUMB` and `NAV_SEPARATORS`, the breadcrumb; `NAV_CHAPTERS`; `NAV_WORDS`, the bar's own words
+needed before i18n.js loads). It refuses a file the website cannot draw, naming the entry: an id
+twice, a word key en.json lacks, an icon `icons.js` does not have, an address not starting with
+`/`.
+
+So to add, move or rename a menu entry: edit `data/gui/navigation.json` (and a word in en.json),
+run `node scripts/gen-navigation.js`, and commit both. `scripts/tests/navigation-web.test.js`
+fails while the block is out of date, and runs the real shell to check the row it draws.
+
+### 2.4 Words and theme on the web
+
+- **Words:** `web/shared/i18n-en.js` is generated from `data/i18n/en.json` by
+  `node scripts/gen-i18n.js` (it also lists the languages, `window.HOS_I18N_LANGUAGES`). A static
+  page keeps its English in its markup (`data-i18n="calculator.title"`), rewritten from en.json by
+  `node scripts/i18n-web.js --html-write`; `just i18n` runs both. Another language is fetched from
+  `/data/i18n/<code>.json`. Detail: [words-i18n.md](words-i18n.md).
+- **Theme:** `web/shared/theme.css` holds an AUTO-GENERATED block of CSS variables written from
+  `data/gui/theme.ron` by `node scripts/gen-theme-css.js`; the rest of the file (shared classes,
+  the Noto Sans subsets) is hand-written. `node scripts/gen-theme-presets-js.js` writes the theme
+  presets block in `web/shared/settings.js` from `data/themes/presets.json`. `just theme` runs both,
+  and `just ship` runs `just theme` before every commit it makes. Never hand-edit the generated
+  blocks. Every `z-index` is a step of the `--z-*` scale from theme.ron's `z_*` tokens
+  (`scripts/tests/z-index-scale-web.test.js`).
+
+### 2.5 The service worker
+
+`web/shared/sw.js` is registered by the shell on `load` (not inside the old Tauri desktop shell).
+Its rules, from the file:
+
+- **Never intercepted:** page navigations (HTML is never cached: it changes with every deploy),
+  other sites' files, `/ws`, `/api/` and `/uploads/`, and video, audio or any range request (they
+  need 206 replies).
+- **Network first, the cached copy only when offline:** the app shell (`shell.js`, `theme.css`,
+  the manifest, the favicons), every script, style and worker, and the how-to data (`/data/how_to/`,
+  so a safety fix reaches a person on the next visit).
+- **Cache first:** other same-origin static files (images, fonts, icons).
+- **Notifications:** shows a notice posted from a page and a WebPush from the relay, and routes a
+  click (Reply, Mark Read) back to an open tab or opens the address.
+
+`CACHE_NAME` (`humanity-v<n>`) is bumped by `scripts/bump-version.js` on every version bump, and
+the `activate` step deletes every cache of another name. The offline copy is a feature: CLAUDE.md's
+no-caches rule forbids serving stale code, which the network-first branch prevents
+(`scripts/tests/sw-fresh-code-web.test.js`, BUG-331).
+
+### 2.6 How the site reaches the server
+
+`scripts/sync-web-root.sh` is the one definition of the live web root's layout, used by the deploy
+workflow and the provisioning script: `web/chat/` to `/chat/` (with deletions), `web/shared/` to
+`/shared/`, `assets/`, each `web/pages/*.html` flattened to the root and its `*.js` under
+`/pages/`, the root files, and the TRACKED `data/*.json` files plus a few named CSVs (the Library's
+catalog of things, the skills list) so pages can fetch them. It also deletes retired pages by name,
+because the pages copy has no `--delete`.
+
+### 2.7 Adding a website page
+
+1. Build the native page first ([gui-architecture.md](gui-architecture.md), "Adding a page").
+2. Write `web/pages/<name>.html` with the script order of 2.1 and `data-active="<name>"`, and its
+   code in `web/pages/<name>-app.js`. Words by key (`data-i18n`, `i18n.t`), hints by key
+   (`data-i18n-tip`), handlers as `data-on-click`.
+3. Give it its `web` address in its entry in `data/gui/navigation.json` and run
+   `node scripts/gen-navigation.js`.
+4. Register it in [PAGES.md](../PAGES.md) (the web heading's count is checked).
+5. Its page meta lines are written by `scripts/gen-page-meta.js` from `data/site/page_meta.json`.
+
+## 3. Data and modding
+
+| File | What the website takes from it | How it gets there |
+|---|---|---|
+| `data/gui/navigation.json` | the menu, the phone bar, the Menu page | `gen-navigation.js` writes it into `shell.js` |
+| `data/i18n/en.json` | every English word | `gen-i18n.js` writes `i18n-en.js`; `i18n-web.js --html-write` writes the markup |
+| `data/i18n/<code>.json` | another language | fetched at run time from `/data/i18n/` |
+| `data/gui/theme.ron` | every colour, size and layer step | `gen-theme-css.js` writes `theme.css`'s block |
+| `data/help/topics.json` | help topics per address | fetched at run time |
+| `data/keybindings/web.json` | page shortcuts | fetched at run time |
+| `data/glossary.json` | the glossary cards | fetched by `glossary.js` |
+
+A modder who changes a generated source must run its generator; the tests named in section 5
+fail until they do. Files fetched at run time take effect on the next page load.
+
+## 4. Interfaces
+
+- `window.hosNav` (the menu data and the breadcrumb's path function), `window.hosHelp` (the help
+  panel; `[data-help-id]` buttons open a topic), `window.i18n`, `window.hosIcon`, `window.hos`
+  (events), `window.HOS_DEFAULTS`, `window.__HOS_WEB_VERSION`.
+- The settings store: `localStorage` `humanity_settings`; the language `humanity_language`; the
+  Menu's opener in `sessionStorage` `hos_menu_from`.
+- The relay: `/api/` routes and the WebSocket at `/ws` (never through the service worker).
+
+## 5. Rules that must stay true
+
+- The menu block in `shell.js` equals what `gen-navigation.js` writes: `navigation-web.test.js`.
+- `i18n-en.js` equals what `gen-i18n.js` writes, and no web file writes more words than its
+  budget: `i18n-web.test.js`. Hints: `hints-web.test.js`. Glossary marks: `glossary-terms.test.js`.
+  Accessible names and other static WCAG checks: `a11y-web.test.js`.
+- No inline script, no `onclick`: `inline-script-web.test.js`; unescaped markup writes only go
+  down: `inner-html-web.test.js`.
+- Scripts are never served stale while online: `sw-fresh-code-web.test.js`.
+- A `?v=` matches the pinned bytes: `script-versions-web.test.js`.
+- Every `z-index` is a scale step: `z-index-scale-web.test.js`; text contrast: `contrast.test.js`.
+- All of these are `scripts/tests/*.test.js` files, which `just rig-tests` runs (minus the few it
+  lists as excluded in `scripts/rig-tests.js`); one alone: `node --test scripts/tests/<file>`.
+
+## 6. Limits and known gaps
+
+- **`app/web/` is generated and unused.** `scripts/bundle-web.js` (`just bundle-web`, run by `just
+  ship`) copies `web/shared`, `web/chat`, `web/pages` and `assets/icons` into `app/web/` with a
+  `manifest.json` of SHA-256 hashes, meant as an offline copy the desktop app could serve. Its own
+  `app/web/README.md` says "nothing consumes it yet: the feature is half-built", and the native app
+  no longer embeds a webview (the website's Tauri code is dead, below). Whether to finish or drop
+  it is an open question for the operator in that README.
+- **Dead Tauri code in shell.js:** the external-link fix, the webview tab system and the service
+  worker's `__TAURI__` check date from a Tauri desktop shell; the desktop app is egui and never
+  loads `shell.js`. The header comment's list of "valid active keys" is also out of date (pages
+  pass their own key). Candidates for removal under the KISS rule; not removed here.
+- **The website keeps its old single row above 768 px** until navigation rung 5 draws the desktop's
+  two rows ([navigation.md](navigation.md)); the phone bar and `/menu` are the redesign's mirror.
+- **`shell.js` is about 3,100 lines in one function.** Splitting it is not planned anywhere.
+- The markdown renderer `web/shared/markdown.js` puts link targets into `href` without a scheme
+  check; safe only for repo-committed documents ([markdown-reader.md](markdown-reader.md)).
+
+## 7. What is next
+
+Written plans: [navigation.md](navigation.md) rung 5 (the website's two rows and its own history)
+and [navigation-redesign.md](navigation-redesign.md) section 11 (what the website mirrors next).
+Suggestion, not a written plan: decide `app/web/` and remove the Tauri branches of `shell.js` in
+one KISS pass.
+
+## 8. Where to look
+
+- `web/shared/shell.js`: the shell; the generated block between the `GENERATED NAVIGATION` lines.
+- `web/shared/sw.js`: the service worker.
+- `web/shared/safe-markup.js`: the `data-on-*` runner, `hosOn`, `hosArg`, `hosEsc`.
+- `web/shared/i18n.js`, `i18n-en.js` (generated), `glossary.js`, `icons.js`, `accessibility.js`.
+- `web/shared/theme.css` (generated block), `settings.js`, `defaults.js`.
+- `scripts/gen-navigation.js`, `gen-i18n.js`, `i18n-web.js`, `gen-theme-css.js`,
+  `gen-theme-presets-js.js`, `bundle-web.js`, `sync-web-root.sh`, `bump-version.js`.
+- `scripts/preview-server.js`: a local preview with the site's policy.
+- Tests: `scripts/tests/navigation-web.test.js`, `sw-fresh-code-web.test.js`,
+  `inline-script-web.test.js`, `script-versions-web.test.js`, `i18n-web.test.js`,
+  `hints-web.test.js`, `glossary-terms.test.js`, `a11y-web.test.js`, `z-index-scale-web.test.js`.

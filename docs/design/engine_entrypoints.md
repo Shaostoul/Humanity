@@ -1,5 +1,7 @@
 # Engine Entrypoint Constraints
 
+> **Superseded (2026-12-11):** by [frame-loop.md](frame-loop.md), which describes the engine's real entry points (`src/main.rs`, `humanity_engine::run`, `EngineState::boot`, and the headless `--sim` runs) and the frame they drive, with the determinism rule as enforced in [ecs-and-systems.md](ecs-and-systems.md) (seeded per-system random streams, `tests/sim_random_lint.rs`) and the principles in [DESIGN.md](DESIGN.md). Kept as a record of the pre-code rule that no engine code be written before the Accord, schemas and failure modes were complete.
+
 ## Purpose
 
 This document defines the minimum conditions required

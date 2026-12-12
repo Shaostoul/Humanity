@@ -2,6 +2,8 @@
 
 Run your own Humanity Network server in under 10 minutes. Single binary, zero external dependencies, SQLite built-in.
 
+**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too).
+
 ## What you get (in plain words)
 
 Running a server means **your computer hosts its own copy of the HumanityOS
@@ -283,7 +285,9 @@ certificates for one), so on a Pi follow the steps instead.
 
 While no one holds the server's OWNER role, the relay prints a one-time claim
 code to its log (`journalctl -u humanity-relay` on a systemd install) and saves
-it to `data/owner-claim-code.txt` beside the database. Only someone who can
+it to `data/owner-claim-code.txt`, a fixed path inside the folder the relay
+runs in (its working folder), wherever `DATABASE_PATH` puts the database (with
+the default `data/relay.db` the two sit side by side). Only someone who can
 read the server machine can see it: no app, page or route ever shows it, not
 even to an admin. Sign in with the desktop app or the website once (that sends
 your key card to the server), then paste the code into **Claim ownership**
@@ -517,7 +521,7 @@ changes nothing. Set a feature to `false` and restart the relay to switch it off
 | `vault_backup` | Letting other people store their encrypted backups on your disk | `/api/vault/sync` (read, write and delete) and the `sync_save` / `sync_load` socket messages |
 | `uploads` | Being a file host: uploads, the shared-file library, the asset library, the Files page (`/files`; the Media page at `/media` until 2026-10-19) | `/api/upload` (resumable uploads included), `/api/uploads*`, `/api/assets*`, `/api/files*`, and serving `/uploads/*` |
 | `tasks` | The task board and projects | `/api/tasks*`, `/api/projects*`, and the `task_*` socket messages |
-| `voice` | Voice channels | `/api/turn-credentials` and the `voice_*` / `webrtc_signal` socket messages |
+| `voice` | Voice channels and calls | `/api/turn-credentials`; the `voice_*`, `webrtc_signal` and `call_credentials` socket messages; and the call forwarder, whose UDP port (3478 by default, `TURN_PORT`) is never opened |
 | `live_video` | Live video fanout | `/api/live` and `/ws/live/*` |
 | `federation` | Talking to peer servers | `/api/federation/*`, and no outbound connections to peers are made at startup |
 | `push` | Web push notifications | `/api/push/*`, `/api/vapid-public-key` |

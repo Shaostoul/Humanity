@@ -5,6 +5,13 @@
 > new crew member on a transport. It keeps this document's subtext (Earth is healthy; humanity left
 > by choice) and recommends retiring "The Dream" as the intro (its question 13). Nothing here was
 > ever built. Do not build from this document until the operator has answered.
+>
+> **Updated 2026-12-11:** the departure before that arrival has its own design since 2026-12-08,
+> [docs/design/intro-departure.md](../design/intro-departure.md): watching the strike from Mount
+> Rainier, then the journey to the ship. It extends game-setting-and-intro.md and is not built
+> either. Whether the opening is framed as a dream is still not decided: the operator's answer of
+> 2026-12-09 puts getting the collision effect realistic first (intro-departure.md section 8,
+> question 12).
 
 ## Overview
 The first-time player experience. No menus, no tutorials, no text walls. Pure cinematic immersion that establishes the stakes, the beauty, and the mission.

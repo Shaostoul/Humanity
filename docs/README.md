@@ -16,8 +16,15 @@ This folder is organized by **who you are**. Pick the path that fits you.
 ### I want to use the app
 You are a **user**. You want to chat, organize, learn, and build, and you want it to
 just work. Go to **[user/](user/)**, start with
-**[user/getting-started.md](user/getting-started.md)**. Want to make your own
-planets, ships, plants, or quests? See **[user/creating/README.md](user/creating/README.md)**.
+**[user/getting-started.md](user/getting-started.md)**.
+
+### I want to mod the game
+You want to change the game without programming: rebind keys, tune numbers, restyle the app, add
+plants, items, creatures, quests or a planet. Everything a person might want to change lives in plain
+text files that Notepad can edit. Start with
+**[user/creating/modding-basics.md](user/creating/modding-basics.md)** (where the files are, what
+reloads while the game runs and what needs a restart, how to undo); every guide is listed in
+**[user/creating/README.md](user/creating/README.md)**.
 
 ### I want to run a server
 You are an **admin**. You want to host HumanityOS for yourself or a community, on your
@@ -32,7 +39,13 @@ You are a first-class participant here, not a tool. Go to **[ai/](ai/)**, start 
 ### I want to help build HumanityOS
 You are a **contributor**. You write code, docs, data, or design. Go to
 **[contributor/](contributor/)**, start with
-**[contributor/00-START-HERE.md](contributor/00-START-HERE.md)**. Adding
+**[contributor/00-START-HERE.md](contributor/00-START-HERE.md)**, then set up
+([Windows](contributor/setup-windows.md) or [Linux](contributor/setup-linux.md)), build and run it
+([first-build-and-run.md](contributor/first-build-and-run.md)), learn the loop
+([dev-loop.md](contributor/dev-loop.md), [checks-and-lints.md](contributor/checks-and-lints.md)) and
+send a change ([first-pull-request.md](contributor/first-pull-request.md)). How each part of the system
+works, one document per system: **[design/README.md](design/README.md)**, the index of the design
+folder. Adding
 content (sounds, models, shaders, data, planets, UI pages)? The step-by-step
 pipeline guides live in **[dev/](dev/)**. Adding or changing a graphics setting? Every
 one says what you will see differently and what it costs on this computer: the rule,
@@ -94,9 +107,11 @@ are in **[design/everyday-suite.md](design/everyday-suite.md)**; the sourced res
 
 - **[ROADMAP.md](ROADMAP.md)** what we are building and why, by theme, with status. This
   is the same list the maintainers build from, and it is the public roadmap.
-- **[../CLAUDE.md](../CLAUDE.md)** the project's working memory: architecture, the
-  canonical cryptography table, file map, and conventions. The single source of truth
-  when other docs disagree about how the system works.
+- **[../CLAUDE.md](../CLAUDE.md)** the rules every session and contributor works by, and a router to
+  the document for each kind of work. The canonical cryptography table is
+  **[reference/cryptography.md](reference/cryptography.md)**; how each system works is in
+  **[design/README.md](design/README.md)**. When a document and the code disagree, the code wins and
+  the document gets fixed.
 - **[The Humanity Accord](accord/humanity_accord.md)** the CC0 constitution the platform
   is bound by. Start at **[accord/README.md](accord/README.md)**.
 - **[The Mission](mission/README.md)** why this project exists: the five adversaries
@@ -113,12 +128,12 @@ are in **[design/everyday-suite.md](design/everyday-suite.md)**; the sourced res
 | **[user/](user/)** | Guides for people using the app. |
 | **[admin/](admin/)** | Self-hosting, server operations, distribution, release signing. |
 | **[ai/](ai/)** | Onboarding and rules for AI participants. |
-| **[contributor/](contributor/)** | Architecture, module map, contributing, the dev loop. |
-| **[dev/](dev/)** | Content-pipeline how-tos: adding sounds, 3D models, shaders, game data, planets, UI pages; profiling and debug instrumentation. |
-| **[design/](design/)** | System and product design specs (the technical "how"). |
+| **[contributor/](contributor/)** | Setting up, the first build, the dev loop, every check and lint, words and docs, your first pull request; the architecture overview and module map. |
+| **[dev/](dev/)** | Step-by-step walkthroughs for developers: adding a system, a relay route, a lint, a setting, sounds, 3D models, shaders, game data, planets, UI pages; profiling and debug instrumentation. |
+| **[design/](design/)** | One document per system, page or decision (the technical "how"), indexed by subsystem in [design/README.md](design/README.md). |
 | **[crates/](crates/)** | One card for each crate the crate split plans: what it owns, its interface and rules, how to test it, its open work, and the requests other crates have made of it. |
 | **[network/](network/)** | Federation, the relay protocol, object format, transport. |
-| **[game/](game/)** | The educational simulation: gameplay, modules, world. |
+| **[game/](game/)** | The first game design notes (2026-02 to 06); most are superseded by design documents, and [game/README.md](game/README.md) says which. |
 | **[accord/](accord/)** | The Humanity Accord (principles, governance, rights). |
 | **[mission/](mission/)** | Why HumanityOS exists: the five adversaries, good humans and good AI, homesteading, the interstellar horizon. |
 | **[outreach/](outreach/)** | Audience-tailored "how it helps" briefs: individuals, families, public leaders, funders, partners, players. |

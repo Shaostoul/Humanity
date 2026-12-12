@@ -1,0 +1,236 @@
+# Downloadable packs: optional content the person chooses to fetch
+
+**Status (2026-12-11):** built, as six separate systems that grew one at a time: instrument packs
+(2026-11-06), AI engine and models (2026-11-09), 3D model packs (2026-11-09), garment texture packs
+(2026-11-10), the star catalogue tiers and the ultra galaxy glow (2026-11-10, the oldest code), and
+map packs (2026-12-09). Three share one installer; the others each have their own download code. No
+pack ships inside the app's first download except the map packs on the desktop.
+**Code:** `src/instrument_packs/`, `src/model_packs/`, `src/gui/garment_textures/packs.rs`,
+`src/map_packs/`, `src/ai/install.rs` and `src/ai/catalog.rs`, `src/renderer/stars.rs` with the
+downloads in `src/engine/frame_tail.rs`. **Data:** `data/music/packs.ron`, `data/models/packs.ron`,
+`data/characters/garment_packs.ron`, `data/maps/packs.json`, `data/ai/catalog.ron`. **Related:**
+[updater.md](updater.md) (the program's own downloads, whose resumable fetch the map packs reuse),
+[staged_download_and_trusted_seeding.md](staged_download_and_trusted_seeding.md) (the staged-install
+plan and peer seeding), [embeddable-ai.md](embeddable-ai.md), [music.md](music.md),
+[simready-props.md](simready-props.md), [character-animation.md](character-animation.md) section 16,
+[platforms.md](platforms.md) (S8, the map packs), [crate-split.md](crate-split.md) ("humanity-packs"),
+[graphics-settings.md](graphics-settings.md).
+
+## 1. What it is for
+
+Some content is large and wanted by only some people: real recorded instruments, extra furniture
+models, sharper garment textures, millions of real stars, a local AI. Shipping all of it would make
+every download several gigabytes. So each comes as an optional download the person chooses in
+Settings, with its size and what it changes in words, and the app works without it (CLAUDE.md:
+"Every graphics setting says what it actually changes", "AI is optional, never required", "Say
+plainly when a person's hardware cannot run something").
+
+None of these is a cache (CLAUDE.md's no-caches rule): an installed pack is data the person chose, never
+worked out again from anything, and removing it changes what the app does.
+
+## 2. How it works, pack by pack
+
+### Instrument packs (`src/instrument_packs/`)
+
+- **What:** real recorded instruments from public-domain (CC0) sample libraries, one archive per
+  family (12 listed on 2026-12-11: keys, strings, winds and brass, mallets, guitars, percussion, band,
+  kits, folk, synth waves, electric pianos, choir). A small core set ships inside the app.
+- **Catalogue:** `data/music/packs.ron`, read from the data folder (`PackCatalog::load`,
+  `catalog.rs:113`), written by `just instrument-packs` (`scripts/instrument-packs.js`): each pack's
+  file, size and SHA-256, and the release `assets-instruments-1` with its `base_url`.
+- **Source:** GitHub release assets under the non-`v*` tag `assets-instruments-1`;
+  `HUMANITY_INSTRUMENT_PACKS_URL` points it at another address (a developer's aid, `ui.rs:26`).
+- **Verification:** `install::download_and_install` (`install.rs:186`): a server whose file size is not
+  the catalogue's is refused before any byte is kept; the SHA-256 is checked before anything is
+  unpacked; the archive (plain ustar) is read refusing any entry that would write outside its folder
+  (`tar.rs`).
+- **Download:** resumable: the bytes go to `<id>.download` and a later try asks only for the rest
+  (an HTTP `Range` request), hashing on from where it stopped.
+- **Storage:** unpacked into `<id>.installing/`, then renamed to `<data>/music/packs/<id>/`, so a pack is
+  never half-installed where the music reads it.
+- **Choosing:** Settings > Audio > Instruments: each family with its size, Download, Remove, progress.
+- **Without it:** each part of the score plays the best instrument installed, else its synthesised
+  voice from `data/music/parts.ron`.
+
+### 3D model packs (`src/model_packs/`)
+
+- **What:** converted NVIDIA SimReady furniture models beyond the home set that ships
+  (`assets/models/simready/`); one pack today, `simready-medical` (the Medical Bay, 14,668,800 bytes).
+- **Catalogue:** `data/models/packs.ron`, read from the data folder (`catalog.rs:87`), written by
+  `just simready` in the same run as the archive. Each pack names its licence key.
+- **Source:** release `assets-simready-1`.
+- **Verification, download, storage:** the instrument packs' own installer
+  (`instrument_packs::install`), into `<data>/models/packs/<id>/`.
+- **Choosing:** Settings > Graphics > Furniture models, with the size, the licence in plain words,
+  Download and Remove. Installing or removing a pack rebuilds the home's furniture.
+- **Without it:** each model draws as its plain box, the fallback every machine model has.
+
+### Garment texture packs (`src/gui/garment_textures/packs.rs`)
+
+- **What:** garment textures above the shipped 1K (2K today), one pack per size.
+- **Catalogue:** `data/characters/garment_packs.ron`, **compiled into the app** (`include_str!`,
+  `BUILT_IN`): editing the data folder's copy changes nothing, so "a mod editing the data folder cannot
+  point the app at other files" (the module comment). `HUMANITY_GARMENT_PACKS_URL` overrides only the
+  address, for a developer.
+- **Source:** release `assets-garments-1`.
+- **Verification, download, storage:** the shared installer, into `<data>/characters/packs/<id>/`.
+- **Choosing:** Settings > Graphics > Garment textures: picking a level that needs a pack downloads it.
+  A garment is in a pack only at a size its own colour map reaches (the converter refuses to upscale).
+- **Without it:** the level falls back to the largest whose files are on this computer.
+
+### Map packs (`src/map_packs/`)
+
+- **What:** the whole-Earth maps around home (`data/maps/packs/*.hmpack`, two packs, 42,422,485 and
+  40,232,113 bytes). The desktop's download carries them (its 3D world draws the ground from them);
+  the phone app leaves them out of its first download and fetches them when the Maps page's Planet
+  view first needs them.
+- **Catalogue:** `data/maps/packs.json`, read from the data folder (`catalog.rs:44`), written by
+  `scripts/gen-map-pack-catalog.js`: each pack's size and SHA-256, and `sources`: the release's own
+  asset (`.../releases/download/{tag}/{file}`), then GitHub's raw file host at the tag.
+- **How the catalogue itself is vouched for:** it is a data file, so it reaches a device inside the
+  first download and then through each update, checked against the release's data manifest, which
+  the signed release manifest vouches for ([updater.md](updater.md)). The signed release manifest also
+  lists each pack directly.
+- **Verification:** a fetched pack is kept only when its SHA-256 is the catalogue's (`fetch.rs`), and
+  checked again every time the Maps page loads it (`src/gui/pages/maps/planet_view/places.rs`).
+- **Download:** the updater's own resumable fetch (`updater::fetch::to_part_from`) into a `.part`
+  beside the pack. Nothing downloads until the person taps Download, whose line gives the size and
+  whether the connection is mobile data; "Download them by themselves on Wi-Fi" (Settings > Data, off
+  by default) lets the Maps page start it on Wi-Fi.
+- **Storage:** `<data>/maps/packs/`. Removing them writes a mark (`data_sync::REMOVED_MARK`) so a
+  desktop's update does not fetch them again (BUG-482).
+- **Choosing:** the Maps page's Planet view, and Settings > Data > Map packs.
+
+### AI engine and models (`src/ai/`)
+
+- **What:** the AI engine (a llama.cpp build, `humanity-ai-engine-v1.1.0-windows-x64.zip`) and the
+  models a person may choose (two on 2026-12-11, both character "brains": Granite 4.0 1B and Ministral
+  3 3B). No model ships in the app, and the engine is a separate download too (CLAUDE.md: AI is
+  optional).
+- **Catalogue:** `data/ai/catalog.ron`, **compiled into the app** (`src/ai/catalog.rs:18`,
+  `include_str!`), generated by `scripts/ai-catalog.js` from its recipe and refused in `just preflight`
+  when hand-edited. Each file's size and SHA-256; a model taken unchanged from its publisher also
+  carries the publisher's own hash (`upstream_sha256`), so anyone can compare. `HUMANITY_AI_CATALOG`
+  reads a local catalogue, for development only.
+- **Source:** release `assets-ai-1`. A file over 2,000,000,000 bytes is published in parts, each with
+  its own hash, and checked whole again after joining.
+- **Verification:** size, then SHA-256, as soon as each file is whole; a mismatch is deleted and said
+  in words.
+- **Download:** resumable, into `downloads/<file>.part`.
+- **Storage:** under the person's own `ai` folder (`src/ai/paths.rs` `ai_root`: beside the exe when
+  portable, else the OS folder's `ai/`; never inside `data/`): `engine/<version>/` and
+  `models/<id>/` (with the licence and a credit README), each unpacked into a side folder and renamed
+  into place. The engine comes with the first model and goes with the last.
+- **Choosing:** Settings > AI, which checks this computer's hardware (`src/ai/hardware.rs`) and says
+  what a model needs.
+- **Without it:** every feature that could use a model also works without one (written dialogue
+  lines, typed text).
+
+### Star catalogue tiers and the ultra galaxy glow (`src/renderer/stars.rs`)
+
+- **What:** the Extended tier (2.5 million stars, ATHYG, `stars-athyg.bin`, 37,412,217 bytes) and the
+  Ultra tier (`stars-gaia25m.bin`, 252,662,356 bytes) above the catalogue that ships; and
+  `galaxy_glow_ultra.png` (16384 by 8192, 103,902,016 bytes) above the standard sky glow.
+- **Catalogue:** none. The addresses and sizes are constants in Rust (`StarCatalogTier::url`,
+  `download_bytes`; `GALAXY_GLOW_ULTRA_URL`, `GALAXY_GLOW_ULTRA_BYTES`, `GALAXY_GLOW_ULTRA_DIMS`).
+- **Source:** releases `assets-stars-1` and `assets-glow-1`.
+- **Verification:** **no hash.** A star file is accepted when its first eight bytes are the format's
+  magic `HOSSTAR1`; the glow when its pixel size is exactly the published one
+  (`src/engine/frame_tail.rs`). Each is streamed to a `.tmp` file and renamed into place only when
+  that check passes.
+- **Download:** not resumable: a dropped connection starts over.
+- **Storage:** the data folder's root (`stars-*.bin`, `galaxy_glow_ultra.png`).
+- **Choosing:** Settings > Graphics (the star catalogue card, and "Glow texture"). The loader falls back
+  to the standard glow when the ultra file is missing, damaged or larger than this GPU's biggest
+  texture.
+
+## 3. Data and modding: the differences side by side
+
+| Pack | Catalogue | Editable in the data folder | Check | Resumes | Installed into |
+|---|---|---|---|---|---|
+| Instruments | `data/music/packs.ron` | yes | size, SHA-256, safe unpack | yes | `<data>/music/packs/<id>/` |
+| 3D models | `data/models/packs.ron` | yes | same installer | yes | `<data>/models/packs/<id>/` |
+| Garment textures | `data/characters/garment_packs.ron` | no, compiled in | same installer | yes | `<data>/characters/packs/<id>/` |
+| Map packs | `data/maps/packs.json` | yes (also synced by updates) | SHA-256, again at every load | yes | `<data>/maps/packs/` |
+| AI | `data/ai/catalog.ron` | no, compiled in | size, SHA-256, parts joined and checked | yes | `<person>/ai/` |
+| Stars, glow | constants in Rust | no | magic bytes or pixel size only | no | the data folder's root |
+
+So a modder can repoint or add instrument, model and map packs by editing their catalogue in the
+data folder; the AI and garment catalogues are compiled in on purpose; the star tiers are not data at
+all. Every catalogue but the stars' is written by a script in the same run as the archives, so its
+sizes and hashes match the uploaded files; the generated files say "Do not edit by hand".
+
+## 4. Interfaces
+
+- `instrument_packs::install::download_and_install(url, entry, packs_dir, progress)`,
+  `installed_packs`, `remove_pack`, `partial_bytes`; `instrument_packs::catalog::packs_dir`.
+- `model_packs::ui::ModelPacksUi::reload`; `gui::garment_textures::packs` (`BUILT_IN`).
+- `map_packs::fetch::fetch_pack`, `fetch_all`, `remove_all`, `is_listed_pack`;
+  `map_packs::catalog::MapPackCatalog::load`, `on_disk`, `packs_dir`.
+- `ai::install::install_model`, `remove_model`, `remove_all`; `ai::paths::ai_root`;
+  `ai::hardware`.
+- `renderer::stars::StarCatalogTier`, `GALAXY_GLOW_ULTRA_*`; the download threads in
+  `src/engine/frame_tail.rs`.
+- Environment (developer aids): `HUMANITY_INSTRUMENT_PACKS_URL`, `HUMANITY_GARMENT_PACKS_URL`,
+  `HUMANITY_AI_CATALOG`.
+- Uploading an asset release is the top-level session's step (`docs/ai/release.md`); asset releases
+  are published with `--latest=false`.
+
+## 5. Rules that must stay true
+
+- **Nothing a pack holds is used before its hash is checked** (all but the star tiers and the glow,
+  section 6). Tests: `src/instrument_packs/install_tests.rs`, `src/model_packs/tests.rs`,
+  `src/gui/garment_textures/tests.rs`, `src/map_packs/tests.rs`, `src/ai/install_tests.rs`.
+- **A pack is never half-installed where it is read**: a side folder renamed into place, or a `.part`
+  renamed only when checked.
+- **An archive cannot write outside its folder** (`instrument_packs/tar.rs`).
+- **The app works without every pack**, with a named fallback (synthesised voice, plain box, the
+  largest level present, the shipped catalogue, written lines).
+- **The AI and garment catalogues stay compiled in.**
+- **Every choice says its size and what it changes** (CLAUDE.md's graphics-settings rule; the star
+  tiers' sizes are the release assets' own, read 2026-11-10).
+
+## 6. Limits and known gaps
+
+- **The star tiers and the ultra glow have no hash check and do not resume** (section 2); they are the
+  only packs fetched without one. The star download lives in the frame code
+  (`src/engine/frame_tail.rs`) rather than with its renderer.
+- **Three catalogues are editable and two are not.** Editing `data/music/packs.ron`,
+  `data/models/packs.ron` or `data/maps/packs.json` can point the app at other files with matching
+  hashes; the AI and garment catalogues were compiled in precisely so a data-folder edit cannot. Which
+  rule should hold for all packs is not written down.
+- **Several download codes.** The shared installer (instruments, models, garments), the updater's fetch
+  (map packs), the AI installer, and the star and glow threads each implement download, resume and
+  check separately.
+- **The AI engine is published for Windows x64 only** in the catalogue (`platform: "windows-x64"`).
+
+## 7. What is next
+
+Written plans:
+
+- **humanity-packs** ([crate-split.md](crate-split.md), "More crates beyond the ten", proposed
+  2026-11-14): "the three near-identical downloadable asset-pack systems (src/instrument_packs 2,590
+  lines, src/model_packs 391, src/gui/garment_textures 440) merged into one crate for download,
+  verification, install and catalogs, which also removes the duplication." Not built.
+- **Peer seeding** of packs ([staged_download_and_trusted_seeding.md](staged_download_and_trusted_seeding.md)):
+  not built.
+
+Suggestions (not decided):
+
+- Fold the map packs, the AI files and the star and glow downloads into the same one pack system, so
+  every pack gets the same resume, hash check, side-folder install and Settings row; give the star
+  tiers and the glow a catalogue entry with a SHA-256.
+- Decide once whether pack catalogues are compiled in (as AI and garments) or editable (as the rest),
+  and say so in this document.
+
+## 8. Where to look
+
+- `src/instrument_packs/install.rs` (the shared installer), `catalog.rs`, `tar.rs`, `ui.rs`.
+- `src/model_packs/`; `src/gui/garment_textures/packs.rs`.
+- `src/map_packs/` (`fetch.rs`, `catalog.rs`, `ui.rs`); `src/gui/pages/maps/planet_view/places.rs`.
+- `src/ai/install.rs`, `catalog.rs`, `paths.rs`, `hardware.rs`; `src/gui/pages/settings/ai.rs`.
+- `src/renderer/stars.rs` (`StarCatalogTier`, the glow constants); `src/engine/frame_tail.rs` (the star and
+  glow downloads); `src/gui/pages/settings/graphics.rs`.
+- The generators: `scripts/instrument-packs.js`, `scripts/simready/pack.js`,
+  `scripts/gen-makehuman-look.js --pack`, `scripts/gen-map-pack-catalog.js`, `scripts/ai-catalog.js`,
+  `scripts/build-athyg-bin.js`, `scripts/build-gaia-bin.js`.

@@ -6,6 +6,13 @@
 > [voice_video_streaming.md](voice_video_streaming.md). For the WebRTC data path
 > it builds on, see [p2p-groups.md](../design/p2p-groups.md).
 
+**Checked against the code 2026-12-11:** the voice lifecycle moved out of `src/lib.rs` into
+`src/engine/` (the file table and the glare rule now name the real files), and the section
+"Through the server" below adds what this page did not say: calls and voice rooms connect through
+the server's own call forwarder by default (since 2026-10-09), each person chooses Private or
+Direct (2026-10-23), and TURN over TCP and TLS carries a call through a network that blocks UDP
+(2026-12-08).
+
 ## What it is
 
 Native (the desktop Rust app) can now join a channel's voice room and talk, both
@@ -103,7 +110,8 @@ Opus matches.
 - **Glare rule:** *newcomer offers, incumbents wait.* The joiner offers to every
   member present in its first post-join roster; later joiners offer to it. No key
   tiebreak. Native tracks this via `voice_active_room` + `voice_incumbents_captured`
-  in [src/lib.rs](../../src/lib.rs).
+  in [src/engine/frame_ws_poll.rs](../../src/engine/frame_ws_poll.rs) (reset in
+  `src/engine/call_relay.rs`).
 - **Offer/answer/ice:** `{type:"voice_room_signal", from, to, room_id,
   signal_type:"offer"|"answer"|"ice", data:<object>}`. The relay forwards only
   between two confirmed co-members.
@@ -121,8 +129,31 @@ Opus matches.
 | `src/net/webrtc.rs` | str0m driver; audio m-line, `send_voice`, voice signaling (`cmd_voice_signal`/`on_voice_offer`/`emit_voice_signal`), `VoiceConnected`/`VoiceFrame` events. |
 | `src/gui/pages/settings.rs` | `draw_audio_content`: device pickers, mic test, gain, filter + transmit selectors, push-key binder. |
 | `src/config.rs` | `VoiceFilterMode`, `VoiceTransmitMode`, persisted voice prefs. |
-| `src/lib.rs` | Per-frame param push, session lifecycle, roster-driven offers, send pump, VoiceFrame → playback. |
+| `src/engine/frame_hud_voice.rs` | Per-frame param push (`set_input_params`), session lifecycle (`start_voice_session`), push-to-talk keys, send pump (`send_voice`). |
+| `src/engine/frame_ws_poll.rs` | Roster-driven offers (the glare rule above). |
+| `src/engine/frame_net.rs` | `VoiceConnected` / `VoiceFrame` → playback. |
+| `src/engine/call_relay.rs`, `src/net/call_relay.rs` | Calls through the server: asking for the forwarder's credentials over the chat socket, per call or voice room. |
+| `src/net/call_connection.rs`, `src/gui/pages/settings/calls.rs` | Each person's choice of how calls connect (Private, Direct, Direct also asking a public service). |
+| `src/net/turn_stream.rs` | TURN over TCP and TLS, for networks that block UDP. |
 | `src/relay/handlers/{msg_handlers,broadcast}.rs` | voice_room join/leave + voice_room_signal relay + roster. |
+| `src/relay/call_forwarder.rs`, `call_credentials.rs`, `stun_wire.rs`, `call_stream.rs` | The relay's own STUN responder and room-scoped call forwarder on one UDP port, and its TCP/TLS door. |
+
+## Through the server (2026-10-09 onward)
+
+- **The call forwarder.** A voice room or an accepted 1:1 call connects through the relay's own
+  forwarder, a closed TURN subset that forwards only between live allocations of the same room,
+  so the people in a call see the server's address and never each other's
+  (`src/relay/call_forwarder.rs`; design `docs/design/blocking-and-safe-mode.md` 10f; runbook
+  `docs/admin/call-forwarder.md`). Credentials come over the signed-in chat socket
+  (`call_credentials`, `src/net/call_relay.rs`).
+- **Private or Direct (2026-10-23).** Private, the default, offers only the server's relay;
+  Direct also offers this device's own addresses, so two people who both chose Direct connect
+  device to device; a third choice also asks a public STUN service the person picks from
+  `data/net/call_connection.json`. The protected setup forces Private
+  (`src/net/call_connection.rs`; design 10p).
+- **TURN over TCP and TLS (2026-12-08).** When UDP gets no answer, the client reaches the same
+  relay as `turns:<name>:443?transport=tcp`, nginx ending the TLS
+  (`src/net/turn_stream.rs`, `src/relay/call_stream.rs`).
 
 ## Known limitations / TODO
 

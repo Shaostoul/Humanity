@@ -1,5 +1,10 @@
 # Homestead: the fully-fledged player home
 
+**Checked against the code 2026-12-11:** where the home lives (sections 1 and 4). It is no longer a
+zone of `data/blueprints/ship_structure.ron` but its own design file, `data/homes/homestead.ron`, a
+55 x 89 x 6 m box in two storeys, placed at its plot as zone "home"; how that works is in
+[home-and-ship-structure.md](home-and-ship-structure.md).
+
 > **The ROOM PROGRAM below (section 3) was replaced on 2026-09-19. The current
 > plan, the walkthrough and the screen placements are in
 > [player-home.md](player-home.md).** What survives here and is still accurate:
@@ -26,7 +31,14 @@
 
 ## 1. Where the home stands today (the honest baseline)
 
-The live home is `data/blueprints/ship_structure.ron` zone `"home"`: a fixed
+Today (2026-12-11) the home is its own design file, `data/homes/homestead.ron`
+(the shipped default `data/homes/shipped/homestead.ron`, compiled into the exe), a
+55 x 89 x 6 m steel box with a glass roof in two 3 m storeys, which the game places
+at the player's plot (p1 by default) as zone `"home"`, with the plot's corridor to
+`"commons"` at lat 40 ([home-and-ship-structure.md](home-and-ship-structure.md)).
+The rest of this section is the baseline as drafted on 2026-07-25, kept as written.
+
+At drafting the live home was `data/blueprints/ship_structure.ron` zone `"home"`: a fixed
 55 x 89 x 3 m steel box with a glass roof (`shell_material: 1`, `roof_material: 4`),
 connected to the `"commons"` zone by one corridor at lat 40 (its mouth cuts the
 east shell near z 39..41). Inside the box:
@@ -122,7 +134,8 @@ the device layer, not a room.
 
 ## 4. Walls, doors, windows
 
-Every wall above is an `InteriorWall` row in ship_structure.ron zone "home";
+Every wall above is an `InteriorWall` row in the home design, `data/homes/homestead.ron`
+(zone "home" once placed on its plot; [home-and-ship-structure.md](home-and-ship-structure.md));
 every door and window is an `Opening` on its wall. All authorable today, in-app,
 via the construction editor. Rules:
 

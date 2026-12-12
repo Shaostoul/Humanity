@@ -330,7 +330,7 @@ gravity model above.
 (accelerate to the midpoint, flip, decelerate) at the drive's own 0.05-0.1 g
 cruise. This was argued on 2026-09-15 at the game's clock of that time, a game
 day in 1,200 real seconds (72x). The clock has since become real time by
-default, for a solo game (2026-09-27, decision-briefs.md Brief 6) and for a
+default, for a solo game (2026-09-27, [game-clock.md](game-clock.md)) and for a
 server's shared world (2026-10-04), with 72x kept as the Simplified speed a
 player or a server's admin can pick, so the table gives both. Distances: the
 Moon 384,400 km; Mars 0.524 AU and Jupiter 4.2 AU, each at its closest; Neptune

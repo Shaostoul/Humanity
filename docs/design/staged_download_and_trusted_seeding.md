@@ -1,5 +1,23 @@
 # HumanityOS Staged Download + Trusted Seeding Model
 
+**Status (2026-12-11): partly built.**
+- **Built: the trust chain.** Every release carries a signed `release-manifest.json` (each file's
+  SHA-256 and size), signed with both Ed25519 and Dilithium3 / ML-DSA-65, both of which must verify
+  (the Release signing row of [the cryptography table](../reference/cryptography.md)); the updater
+  (`src/updater.rs`, `src/updater/`) checks every byte against it before installing.
+- **Built: several sources.** GitHub's release host first, then the project's own server when
+  GitHub fails (`data/updater/mirrors.json`, read by `src/updater/choices.rs`); the order is the
+  reverse of step 5 below, and [platforms.md](platforms.md) ("Our own servers") says why.
+- **Built: optional content packs, each hash-checked, chosen in the app.** The instrument packs
+  (`src/instrument_packs/`), the 3D model packs (`src/model_packs/`, Settings > Graphics >
+  Furniture models), the map packs (`src/map_packs/`, fetched when the Maps page first needs them)
+  and the AI downloads (`src/ai/install.rs`) each check a SHA-256 before use. There is no single
+  "Download Manager" screen: each pack is offered where it is used.
+- **Not built: seeding.** No peer-to-peer swarm and no "Seed verified HumanityOS packages"
+  setting exist. The relay has a switch for a future BitTorrent feature that is off and does
+  nothing yet (`src/relay/storage/server_settings.rs`, its doc comment: "the feature isn't built
+  yet").
+
 ## Naming
 
 - Product name: **HumanityOS**

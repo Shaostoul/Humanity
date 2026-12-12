@@ -1,6 +1,14 @@
 # Weather needs spatial extent
 
-**Status:** designed 2026-09-21 from the operator's descent report. Not yet built.
+**Status:** designed 2026-09-21 from the operator's descent report. **Built in v0.1329 and
+v0.1330.0** (BUG-080, FIXED v0.1330.0 in `docs/BUGS.md`). The built form differs a little from the
+plan below: the weather became an environment REGION ([environment-fields.md](environment-fields.md)), its
+anchor lives on the engine state (`EngineState::weather_anchor`, `src/engine/state.rs`) rather than
+on `Weather`, and it is pushed by `push_weather_region` (`src/renderer/env_regions.rs`) from
+`src/engine/frame_shells.rs`, with the per-kind sizes in `data/environment/region_kinds.ron`.
+`wx_fade` is deleted (`frame_shells.rs` ~:378), and the shader weights the region at the point
+where the ray enters the cloud slab (`assets/shaders/pbr/40-clouds.wgsl` ~:295). The rest of this
+document is the design record.
 
 ## The report
 

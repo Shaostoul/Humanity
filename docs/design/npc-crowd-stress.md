@@ -4,6 +4,15 @@ Status: DESIGN ONLY (v0.976.x, queue item [d] from the 2026-07-26 loop).
 No content ships with this note. It defines what the first mall/hangar
 crowd test needs so the build order is agreed before any NPC work starts.
 
+**Checked against the code 2026-12-11:** the inventory's flow-field and character-animation rows
+said nothing could path around a wall and no animation existed. Both are built now and the rows say
+so: a navigation mesh with A* and avoidance ([crowd-navigation.md](crowd-navigation.md) rung 1,
+2026-11-13) and skinned, animated bodies ([character-animation.md](character-animation.md) rungs 0
+and 1, 2026-11-08 and 09). The first knob below exists in another form: the `crowd` IPC verb
+(2026-11-08) spawns N local stand-ins that walk the mesh. The crew spawn row now says `crew.ron` is
+keyed by `post`, not `room_type`. The architecture this note fed is
+[crowd-simulation.md](crowd-simulation.md). The `src/lib.rs` line numbers predate the frame split.
+
 ## Why a crowd test
 
 The homestead proves the world works at population ~1 (the player, a few
@@ -20,12 +29,12 @@ the terrain patch-cache bills before the planet shipped.
 |---|---|---|
 | Creature AI (passive/aggressive/herd/predator/guard) | `crates/humanity-systems/src/ai/mod.rs` (`AISystem`) | Local ECS system, ticks per frame |
 | Behavior trees | `crates/humanity-systems/src/ai/behavior.rs` (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)) | **CORRECTION 2026-09-15: a 26-line dead stub.** `BehaviorNode`/`BehaviorStatus` are type definitions with NO evaluator and ZERO call sites outside their own file; `data/behaviors.ron` (named in the module doc) does not exist. NOT used by creatures. |
-| Flow-field pathfinding | `crates/humanity-systems/src/ai/flow_field.rs` | **CORRECTION 2026-09-15: a 26-line dead stub.** `FlowField::new` allocates a zeroed direction grid and that is the entire implementation: no cost field, no integration, no solve, zero call sites, and `config/flow_field.toml` does not exist. Its "supports million-agent navigation" doc comment describes an intention, not code. **Nothing in this repo can path an agent around a wall.** |
-| Character animation | nowhere | **Does not exist.** No skeletal/skinned pipeline, no GLTF animation import (`grep animation src/assets/*.rs` is empty). NPCs and remote players draw as a two-primitive body+head marker (`src/lib.rs:8795` teal players, `src/lib.rs:8833` amber crew). A crowd today is sliding markers. |
+| Flow-field pathfinding | `crates/humanity-systems/src/ai/flow_field.rs` (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)) | **CORRECTION 2026-09-15: a 26-line dead stub.** `FlowField::new` allocates a zeroed direction grid and that is the entire implementation: no cost field, no integration, no solve, zero call sites, and `config/flow_field.toml` does not exist. Its "supports million-agent navigation" doc comment describes an intention, not code. **Nothing in this repo can path an agent around a wall.** **CORRECTION 2026-12-11:** now something can. `crates/humanity-ship/src/crowd_nav/` (built 2026-11-13) holds a navigation mesh, A* with the funnel and ORCA avoidance, and the dev crowd walks on it (`src/engine/crowd_walk.rs`). Flow fields for shared destinations are its rung 5; the relay's crew still walk straight lines (its rung 4). |
+| Character animation | `src/engine/animation.rs` | **Does not exist** (as of 2026-07-26). No skeletal/skinned pipeline, no GLTF animation import (`grep animation src/assets/*.rs` is empty). NPCs and remote players draw as a two-primitive body+head marker (`src/lib.rs:8795` teal players, `src/lib.rs:8833` amber crew). A crowd today is sliding markers. **CORRECTION 2026-12-11:** built since 2026-11-08 and 09 (character animation rungs 0 and 1): every humanoid, the crew and other players included, is one skinned, animated body from `data/characters/`. |
 | Crew NPCs (chores, dialogue) | relay-driven, streamed as `net::sync::RemoteNpc`; chore AI server-side (v0.663+) | Works at ~5 crew; never load-tested |
 | NPC nameplates | `src/gui/pages/hud.rs` crew loop | v0.975 sightline occlusion applies (O(plates x wall segments) per frame) |
 | Interval chores | `ecs::components` `IntervalAction` (AFK NPC chores) | **CORRECTION 2026-09-15: wrong on the name AND on "data-driven".** No `IntervalAction` exists anywhere in `src/`. The real type is `AutonomousTask` (`crates/humanity-core/src/ecs/components.rs:1060`) driven by `OfflineSystem` (`crates/humanity-systems/src/offline.rs`), and it is dead three ways over: nothing ever attaches the component, `OfflineSystem` is never registered in `src/lib.rs`, and the tick only increments a counter and logs at `trace!` (its own doc says "each preset id should map to a real action callback"). Crew chores are unrelated: they are relay-side JSON state from `data/npc/chores.ron`. |
-| Crew spawn count | `game_state.rs:503` | **One crew member per matching room**, not a count. `data/npc/crew.ron` has 6 entries keyed by `room_type`, so the starter ship caps at ~6 crew. There is no knob that reaches 500; adding one is a prerequisite for this test, not an optimisation. |
+| Crew spawn count | `game_state.rs:811` (the `crew_defs()` loop) | **One crew member per `crew.ron` entry**, not a count. `data/npc/crew.ron` has 6 entries, each keyed by its `post` (a room id of the relay's ship world, `ship_world.rs`; it was keyed by `room_type` before the Pioneer was retired), so the ship spawns 6 crew. There is no knob that reaches 500; adding one is a prerequisite for this test, not an optimisation. |
 | WS message ceiling | `src/relay/mod.rs:1217` | `max_message_size` is 128 KB (64 KB frames). The `game_welcome` snapshot sends every entity's full components JSON including `dialog[]`/`greetings[]` at ~640 B per crew member, so the join handshake breaks somewhere around 200 crew, well before the render cost bites. |
 | Wall collision | `ship::wall_collision::resolve` | PLAYER only; NPCs do not collide with walls client-side |
 | Dev-rig spawn knob precedent | showcase `lights:N` (camera-local test grid, `engine/ipc.rs`) | The pattern to copy for `npcs:N` |

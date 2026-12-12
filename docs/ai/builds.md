@@ -261,7 +261,9 @@ each resolver.
 `just lints` (scripts/run-lints.js) compiles each lint once per content (its source, `rustc -V`,
 the checkout's path) into `target\lint-cache\`, runs four at a time, and runs EVERY lint: a red
 one no longer hides the ones behind it. 32.7 s before, 7.4 s cold and 3.9 s warm after
-(2026-10-23). The list in the Justfile is still the authority.
+(2026-10-23). Since 2026-11-14 there is no hand-kept list: `--all` discovers every `tests/*.rs`, minus
+the excludes in `scripts/test-discovery.json` (each with its reason); `node scripts/run-lints.js --all
+--list` prints the set. Each lint, one line apiece: `docs/contributor/checks-and-lints.md`.
 
 ## The check against a real browser (`just verify-browser-webrtc`, 2026-11-07)
 

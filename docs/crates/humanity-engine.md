@@ -1,11 +1,17 @@
 # humanity-engine
 
+**Checked against the code 2026-12-11:** the systems are registered in `src/engine/sim_boot.rs`,
+not `lib.rs`; the headless sim runner is built through increment 4 and most of 5, not "next"; the
+stage table in frame order is now [frame-loop.md](../design/frame-loop.md) (crate-split.md lists
+the stages in the order they were cut).
+
 ## What it is for
 
 THE FRAME: the main loop, and everything that wires the other crates into one running app.
 `lib.rs` is engine start-up and the frame's dispatcher; the frame itself is one module per stage,
-`engine/frame_<stage>.rs`, called in frame order from `window_event` (the file-size split, step 1,
-2026-11-14; the stage list is in [crate-split.md](../design/crate-split.md), "Step 1's stage list"),
+`engine/frame_<stage>.rs`, called in frame order from `window_event` and `frame_step::run` (the
+file-size split, step 1, 2026-11-14; the stage table, in frame order, is in
+[frame-loop.md](../design/frame-loop.md)),
 with the values one stage hands a later one in `engine/frame_vars.rs` and their shared names in
 `engine/frame_prelude.rs`. `engine/` also holds the frame's other parts (world loading,
 the home's meshes, the in-world screens, the dev IPC and the dev MCP endpoint,
@@ -23,16 +29,16 @@ edit re-checks the least.
   - the crate root: `lib.rs`
   - the binary: `main.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 123,796 lines in 250 files, 19,633 of them in 67 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_sky_body.rs` 1,810 of 1,850, `lib.rs` 1,278 of 1,310, `engine/frame_ws_poll.rs` 1,750 of 1,800, `engine/map_rig.rs` 242 of 250, `engine/map_rig_ship.rs` 109 of 115, `engine/map_feed.rs` 188 of 200, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 385 of 450.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 41, `relay` 5, `wasm` 1.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 851, gui 775, systems 679, renderer 393, ship 390, terrain 176, animation 140, net 103, music 33, protocol 13, relay 12.
+- **Size:** 125,248 lines in 254 files, 20,236 of them in 69 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `lib.rs` 1,295 of 1,310, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_ws_poll.rs` 1,773 of 1,800, `engine/frame_sky_body.rs` 1,810 of 1,850, `engine/map_rig.rs` 242 of 250, `engine/map_rig_ship.rs` 109 of 115, `engine/map_feed.rs` 188 of 200, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 385 of 450.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 44, `relay` 5, `wasm` 1.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 862, gui 817, systems 680, renderer 398, ship 390, terrain 176, animation 140, net 111, music 33, protocol 12, relay 12.
 - **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 906 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 927 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
-just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:: --skip engine::block:: --skip engine::choice:: --skip engine::dm:: --skip engine::file_transfer:: --skip engine::friend_code:: --skip engine::group_report:: --skip engine::held:: --skip engine::household:: --skip engine::key_cards:: --skip engine::low_impact:: --skip engine::mine_tasks:: --skip engine::org_mail:: --skip engine::owner:: --skip engine::protected:: --skip engine::put_answer:: --skip engine::quiet_allow:: --skip engine::reach:: --skip engine::report:: --skip engine::warnings:: --skip gui::pages::chat::attach_android::
+just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:: --skip engine::block:: --skip engine::choice:: --skip engine::dm:: --skip engine::file_transfer:: --skip engine::friend_code:: --skip engine::group_report:: --skip engine::held:: --skip engine::household:: --skip engine::key_cards:: --skip engine::low_impact:: --skip engine::mine_tasks:: --skip engine::org_door:: --skip engine::org_mail:: --skip engine::owner:: --skip engine::protected:: --skip engine::put_answer:: --skip engine::quiet_allow:: --skip engine::reach:: --skip engine::report:: --skip engine::synced_folders:: --skip engine::warnings:: --skip gui::pages::chat::attach_android::
 ```
 
 **Interface:** no other crate references anything in it.
@@ -56,8 +62,9 @@ just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:
   held by `tests/focus_optin_lint.rs`.
 - **`save_load` stays behind `#[cfg(feature = "native")]`:** an ungated `save_load` broke every relay
   and CI build from v0.381 to v0.414. Source: [CLAUDE.md](../../CLAUDE.md), Known gotchas.
-- **Every system the simulation defines is registered in `lib.rs`,** or listed in
-  `DEFERRED_SYSTEMS` with its reason. Source: [engine_wiring_lint.rs](../../tests/engine_wiring_lint.rs).
+- **Every system the simulation defines is registered in `src/engine/sim_boot.rs`,** or listed in
+  `DEFERRED_SYSTEMS` with its reason ([ecs-and-systems.md](../design/ecs-and-systems.md)). Source:
+  [engine_wiring_lint.rs](../../tests/engine_wiring_lint.rs).
 - **Every reuse in the frame asks `reuse::enabled()`** (the draw lists, the dev request reader, the
   Garden mirror): a new one that does not ask is a bug, and each declares itself where it lives with
   a `// reuse: site:` comment (`tests/reuse_switch_lint.rs`). Source: [reuse.rs](../../crates/humanity-core/src/reuse.rs) and
@@ -90,10 +97,13 @@ just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:
 
 ## Open work
 
-- **NEXT in TIER 0: the headless, GPU-free sim runner.** Its increments 1 to 5 move code out of
-  `lib.rs` and need quiet windows, as do FarmingSystem's F1 and F2. Source:
-  [PRIORITIES.md](../PRIORITIES.md), TIER 0 NEXT, and
-  [headless-sim-runner.md](../design/headless-sim-runner.md).
+- **The headless, GPU-free sim runner: increments 0 to 4 are built (2026-11-15),** the step split
+  from the view (`frame_step::run`, `EngineState::gpu` an `Option`, the systems booted in
+  `sim_boot.rs`), and increment 5, the windowed step driven headless (`--sim walk`, `--sim verbs`),
+  is built but for the falls rig aboard (2026-11-20). Open: increments 6 to 9 (the planet's ground
+  owned by the simulation, rate classes, parity and replay, copresence headless). Source:
+  [headless-sim-runner.md](../design/headless-sim-runner.md) and [PRIORITIES.md](../PRIORITIES.md),
+  TIER 0.
 - **Stutter:** every periodic job gets a per-frame budget; the home autosave (2.3 to 3.2 ms every
   120 s, on the main thread) is a candidate for writing off it. Source: TIER 0 NOW item 12 and
   [sim-frame-cost.md](../design/sim-frame-cost.md), Survey 1.

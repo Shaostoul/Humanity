@@ -1,12 +1,14 @@
 # Humanity 1: The Mothership
 
-> **Vision/lore document, not the active technical spec.** The mothership system that
-> actually shipped (v0.631+, `Zone`/`ZoneType` on `HomeStructure`) lives in
-> `docs/design/mothership-superstructure.md`, which cross-references this file's
-> useful ideas (the district list, the LOD/performance strategy) as of 2026-07-01. The
-> `Ring > Sector > Deck > Block > Room` addressing below and the Hub-tab mapping table
-> do NOT match the shipped `Deck > Zone > Room` model or the current nav, read this
-> for scale/theme inspiration, not as a current spec.
+> **Superseded (2026-12-11):** by [mothership-master-plan.md](../design/mothership-master-plan.md),
+> which describes the whole ship at real scale, its sectors, where everyone lives, and ten billion
+> people as a fleet rather than one ship (its section 3.16), and
+> [the-mothership.md](../design/the-mothership.md), which records the operator's decisions about
+> the ship, the player's acre and the crew. Kept as a record of the first vision and lore document
+> for Humanity 1. The ship that is built today is the zones, corridors and plots of
+> `data/blueprints/ship_structure.ron` (`ShipStructure`, `crates/humanity-ship/src/ship_structure.rs`),
+> not the `Zone`/`ZoneType` on `HomeStructure` this banner used to name, and the
+> `Ring > Sector > Deck > Block > Room` addressing and the Hub-tab table below match neither.
 
 ## Scale
 - **Population capacity**: 10 billion (entire humanity if needed)

@@ -1,5 +1,16 @@
 # Projects System
 
+**Status (2026-12-11):** written as a plan; the server side is built. The relay has the `projects`
+table (`src/relay/storage/projects.rs`), the REST routes `GET`/`POST /api/projects` and
+`PATCH`/`DELETE /api/projects/{id}` (`src/relay/mod.rs` `build_router`, handlers in
+`src/relay/api.rs`), and the WebSocket messages (`handle_project_list`, `_create`, `_update`,
+`_delete` in `src/relay/handlers/msg_handlers.rs`); the website's Tasks page uses them
+(`web/pages/tasks-app.js`). The desktop Tasks page has a project selector (`src/gui/pages/tasks.rs`),
+but its list comes from `data/tasks/default_projects.json` on the device, not from the relay. Note
+that a `private` project kept on the server sits awkwardly with [tasks.md](tasks.md), whose rule
+is that a person's own tasks live on their own devices, with the relay at most an encrypted
+carrier; that has not been reconciled.
+
 Projects group tasks by category. Scopes (cosmos/civilization/community/self) handle **scale**; projects handle **what**.
 
 ## Data Model

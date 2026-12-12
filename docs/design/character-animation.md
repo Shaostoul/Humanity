@@ -12,6 +12,9 @@ across NVIDIA's MotionBricks (https://github.com/NVlabs/motionbricks, SIGGRAPH 2
 and asked where a technique of that class fits. The licensing question has its own dated finding:
 [`docs/reference/findings/2026-11-08-motionbricks.md`](../reference/findings/2026-11-08-motionbricks.md).
 
+**Checked against the code 2026-12-11:** only section 0's wgpu version was corrected (24 to 30);
+the rest of this document was not re-audited in that pass.
+
 This is the whole feature planned once, with all its bells and whistles, as CLAUDE.md asks
 ("Plan the whole feature, build it in rungs"), so the data shapes, the frame budget and the scale
 are decided before the first slice, and the first slice is a rung of the real thing. It builds on
@@ -71,7 +74,8 @@ be an optional pack is the operator's call (question 1).
 - **LOD**: `data/lod/categories.ron` has `animal_small` and `animal_large` rows, every one with
   `billboard_m: 0.0`; the tree card baker (`src/renderer/billboard_bake.rs`) bakes side views at run
   time.
-- **GPU**: wgpu 24 with compute pipelines in use (`src/renderer/particles_gpu.rs`,
+- **GPU**: wgpu 24 when this was read (wgpu 30 since the 2026-12-07 upgrade, root `Cargo.toml`)
+  with compute pipelines in use (`src/renderer/particles_gpu.rs`,
   `room_probes_gpu.rs`), storage buffers at default limits. Rapier joints exist but are never created
   (fire-props design, section 1).
 - **No machine-learning runtime** is in the dependency tree.

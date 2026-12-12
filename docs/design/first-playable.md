@@ -1,5 +1,14 @@
 # First Playable: multiplayer co-presence gap list
 
+**Checked against the code 2026-12-11:** the gap below was closed the day it was written. v0.472.0
+(2026-06-16) wired the client: the engine creates `NetSyncSystem` (`src/engine/engine_boot.rs`),
+and `src/engine/frame_copresence.rs` joins the shared world over the signed-in chat socket with the
+relay's own `game_join` envelope (so the protocol drift of gap 3 was settled on the relay's side),
+streams the player's position and applies remote players. The `src/lib.rs` line numbers below
+predate the frame split. Kept as the scoping record it was; how multiplayer homes work now:
+[ship-homes-and-logistics.md](ship-homes-and-logistics.md) and
+[characters-and-servers.md](characters-and-servers.md).
+
 **Status: SCOPING (2026-06-16).** The operator's near-term success criterion is "a playable
 multiplayer experience on the VPS." This doc records what is actually wired today (verified by hand,
 not from STATUS.md, whose multiplayer checkmarks are self-flagged unverified pre-v0.132) and the

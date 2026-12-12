@@ -1,5 +1,12 @@
 # Canonical Encoding and Hashing Standards
 
+**Checked against the code 2026-12-11:** the signature algorithm said Ed25519. Signed objects are
+signed with Dilithium3 / ML-DSA-65 (FIPS 204) since the post-quantum cutover went live on
+2026-05-20, per [the cryptography table](../reference/cryptography.md) and
+`crates/humanity-protocol/src/object.rs`; Ed25519's remaining roles are the Solana wallet and one
+half of the release signature, neither of which signs these objects. The signing detail below
+(the signature field zero-filled while signing) was added from the same code.
+
 ## Status
 Accepted
 
@@ -27,10 +34,15 @@ Adopt the following fixed standards:
 
 - Canonical encoding for objects: Canonical CBOR
 - Hash function for object and block identifiers: BLAKE3
-- Signature algorithm for object signatures: Ed25519
+- Signature algorithm for object signatures: Dilithium3 / ML-DSA-65 (FIPS 204); a 1952-byte
+  author public key and a 3309-byte signature (`crates/humanity-protocol/src/object.rs`)
 
 Object identifier:
 - object_id = BLAKE3(canonical_object_bytes)
+
+The signature is made over the same canonical bytes with the "signature" field filled with 3309
+zero bytes (`signable_bytes` in `object.rs`); the object_id is taken over the canonical bytes with
+the real signature in place.
 
 Block identifier:
 - block_id = BLAKE3(block_bytes)

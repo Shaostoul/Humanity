@@ -1,5 +1,9 @@
 # Ship superstructure: from one home box to a mothership
 
+**Checked against the code 2026-12-11:** increment A's note now says where the home lives (its own
+design file, `data/homes/<kind>.ron`, placed at a plot as zone "home") and that each home with its own
+air breathes its own space; see [home-and-ship-structure.md](home-and-ship-structure.md).
+
 > Drafted 2026-07-08 from the operator's build-editor screenshot and the
 > question "how do we build the mothership superstructure - we have no way of
 > generating hallways/rooms outside the player home." Companion to
@@ -33,6 +37,15 @@ primitive - it is plurality and connection:
 > and the editor's Ship zone selector (combo + Add zone + label/purpose/origin +
 > confirmed delete) at the top of the Home structure panel. One shared pressurized
 > volume spans all zones (the AtmosphereSystem bounds fold over every zone's rooms).
+>
+> Since then (checked 2026-12-11): the home is no longer a zone in the ship file. Ship homes
+> increment 1a (2026-10-03) moved it to its own design file, `data/homes/<kind>.ron` (the default
+> `homestead.ron`, 55 x 89 x 6 m in two storeys since increment 7), which the game places at the
+> player's plot as zone "home" (`ShipStructure::assemble`); the ship file's header says "Homes are
+> NOT zones here". Since increment 4 the air is no longer one volume: a home whose start has
+> `own_air: true` breathes its own space, sized from its design, and the ship's zones, corridors
+> and other plots breathe the ship's (`crates/humanity-ship/src/ship_space.rs`). Details:
+> [home-and-ship-structure.md](home-and-ship-structure.md).
 
 A ship is a list of ZONES in one data file. Each zone carries an id, a label,
 a purpose tag, a world origin offset, and the ENTIRE existing HomeStructure

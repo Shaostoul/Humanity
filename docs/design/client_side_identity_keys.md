@@ -3,6 +3,24 @@
 ## Status
 Accepted
 
+**Checked against the code 2026-12-11:** the principle holds (keys stay on the device; servers
+verify signatures), but parts of the Decision below were never built that way:
+- **No server-issued session tokens.** Every identity-keyed request carries its own Dilithium3
+  signature, naming the server, fresh and used once (`src/relay/signed_request.rs`;
+  `docs/reference/cryptography.md`, "Signed requests"), and a WebSocket is bound only after the
+  app signs the server's nonce challenge ("Sign-in"). The one token is a per-socket upload token
+  used on file routes only ([../network/transport_security.md](../network/transport_security.md)).
+- **Devices.** The identity key is derived from the recovery phrase, so a restored device holds
+  the same key. A person may also add another key under their name on a server with a link code,
+  and list, label and revoke those keys (`handle_device_list_request`, `handle_device_label`,
+  `handle_device_revoke` in `src/relay/handlers/msg_handlers.rs`). There is no separate device key
+  bound into a token.
+- **Recovery.** The 24-word recovery phrase, and recovery through trusted people (built
+  2026-10-21, [recovery-through-trusted-people.md](recovery-through-trusted-people.md)).
+- **Protection at rest.** No passkeys or hardware keys yet: the desktop keeps the seed in a
+  passphrase vault (AES-256-GCM, PBKDF2-SHA-256 at 600,000 rounds), optionally remembered by the
+  OS keychain, and the Android app in the Android key store (`docs/reference/cryptography.md`).
+
 ## Context
 Humanity OS needs:
 - offline-first operation

@@ -1,5 +1,7 @@
 # Tiered AI System Design (Public Draft)
 
+> **Superseded (2026-12-11):** by [embeddable-ai.md](embeddable-ai.md), which describes the AI as built and planned: optional local models run by a separate engine the person downloads, with cloud AI listed under "What we will not build" (its section 13). Kept as a record of the earlier local-plus-cloud tiered routing proposal.
+
 _Status: Proposed_
 
 ## 1) Purpose

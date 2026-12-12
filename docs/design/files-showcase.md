@@ -13,7 +13,15 @@
 > the JSON fields the apps exchange keep their `media` names. Below, the design as written then,
 > with its names of the time.
 
-**Status: proposed; the operator answered the open questions 2026-10-10 (below).** The operator asked for "a media page" that "can showcase all the images,
+**Status (2026-12-11): built.** The Media page shipped on both apps in v0.1485.0 (2026-10-11),
+round 5 in v0.1491.0 to v0.1493.0, the three panes in v0.1521.0, and it became the Files page in
+v0.1524.0 (2026-10-19); the code is `src/gui/pages/files.rs` and `src/gui/pages/files/`, the
+website's `web/pages/files*.js`, the relay's `src/relay/files*.rs`. The page as it stands today is
+described in [files-page.md](files-page.md); this document is the design and build record that led
+there. Still open from it: the Tiles and Content views (the last section). The operator answered
+the open questions 2026-10-10 (below).
+
+The operator asked for "a media page" that "can showcase all the images,
 screenshots, videos, 3D models we upload with HumanityOS", with categories ("I have pictures of me
 spinning a fire flow art contact staff AND we have the pictures/videos of the game we're
 developing. I also have personal pictures/videos I'd like to share on my relay"), and "a section

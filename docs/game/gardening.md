@@ -1,5 +1,11 @@
 # Gardening Through Gameplay
 
+> **Superseded (2026-12-11):** by [farming-crop-model.md](../design/farming-crop-model.md), which
+> describes the garden the game built to teach these skills (soil N-P-K and pH, IPM, rotation,
+> light, water, pollination), and by the `food_grow` chain in
+> [quest-chains.md](../design/quest-chains.md), which teaches it. Kept as a record of the March 2026
+> teaching intent for gardening.
+
 ## Purpose
 
 Define how Humanity teaches gardening through gameplay as applied competence: producing food and healthy plants reliably across conditions, with minimal waste and predictable results.

@@ -1,10 +1,10 @@
 # In-Game Browser (Web-to-Texture)
 
-> **Status (2026-09-16):** the monitor surface this document describes now exists WITHOUT CEF: any native egui page renders onto a display placed in the world and takes clicks, scroll and typing (see [in-world-screens.md](../design/in-world-screens.md), rungs 1 and 2 of that ladder). The web renderer that will draw into that same surface is decided in [decision-briefs.md, Brief 4](../design/decision-briefs.md) (a no-JavaScript HTML/CSS renderer, not Chromium).
+> **Status (2026-09-16):** the monitor surface this document describes now exists WITHOUT CEF: any native egui page renders onto a display placed in the world and takes clicks, scroll and typing (see [in-world-screens.md](../design/in-world-screens.md), rungs 1 and 2 of that ladder). The web renderer that will draw into that same surface is decided in [readable-web.md](../design/readable-web.md) (it was Brief 4 of the decision briefs) (a no-JavaScript HTML/CSS renderer, not Chromium).
 > The rest of this page is kept as historical reference for the CEF-based design it replaced.
 >
 > **Superseded (2026-09-16).** The CEF/Chromium approach below was NOT taken.
-> Brief 4 in `docs/design/decision-briefs.md` chose "the readable web": parse
+> Brief 4 of the decision briefs (now kept in `docs/design/readable-web.md`) chose "the readable web": parse
 > HTML with html5ever and draw it ourselves, no browser engine, no JavaScript.
 > That shipped as `src/web_reader/` + `src/gui/widgets/web_view.rs`, documented
 > in `docs/design/readable-web.md`. The kiosk TOML sketched here became the
@@ -14,6 +14,13 @@
 > kept as the reference for what the in-world screen rungs still want (input
 > forwarding, LOD/suspend, VR interaction); read the sections below as design
 > intent, not as the plan.
+>
+> **Amended (2026-12-11):** for WATCHING video platforms only (YouTube, Twitch,
+> Rumble), whose players are JavaScript the readable web cannot run, an embedded
+> Chromium was agreed on 2026-09-18 as a separate opt-in host process whose
+> runtime is never bundled (CLAUDE.md, "Web MIRRORS native"). That route, its
+> measurements and the Twitch H.264 limit are in
+> [embedded-browser.md](../design/embedded-browser.md).
 
 ## Purpose
 

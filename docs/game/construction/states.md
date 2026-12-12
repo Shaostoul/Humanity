@@ -1,5 +1,7 @@
 # design/systems/construction/states.md
 
+> **Superseded (2026-12-11):** by [building-in-the-world.md](../../design/building-in-the-world.md), which describes building as the code does it today, and [construction-architecture.md](../../design/construction-architecture.md), which describes the planned framing, structural and destruction pipeline. Kept as a record of the construction state list written in January 2026. Out of date since: pieces turn in quarter turns while placing (R; `quarter_turn` in `crates/humanity-systems/src/construction/placement.rs`), not always `Quat::IDENTITY`, and build materials are taken since v0.746.
+
 ## Purpose
 
 This document defines the authoritative state variables for the Construction system.

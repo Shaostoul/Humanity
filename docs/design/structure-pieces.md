@@ -1,7 +1,15 @@
 # Structural building pieces (stairs, ladders, elevators, teleporters, trains, roads)
 
-Status: Stage 2 shipped (v0.583 placement + v0.584 walkable footing & teleporters).
+Status: Stage 2 shipped (v0.583 placement + v0.584 walkable footing & teleporters), with the
+helpers, decks, ladder and elevator, roads, curves and rail of v0.585 to v0.592 recorded below.
 Owner surface: `data/blueprints/structure_types.ron` + `crates/humanity-ship/src/structure.rs`.
+
+**Checked against the code 2026-12-11:** the elevator paragraph described v0.590's one-storey car
+keyed by structure index with an `ELEVATOR_TRAVEL` constant. Ship homes increment 7 (2026-10-20
+and 21) replaced that: elevators are keyed by zone id and piece id and stop at every storey their
+shaft spans (`crates/humanity-ship/src/lifts.rs`), and no `ELEVATOR_TRAVEL` constant exists. The
+paragraph and the "Deferred" list now say what is built. Placed box pieces have collided since the
+same follow-ups (2026-10-21).
 
 ## Why
 
@@ -77,6 +85,15 @@ the light diamond) are always shown so you never lose the ability to edit.
   so the rider is carried (ascending snaps up each frame; descending tracks via gravity --
   slightly hoppy but correct). A cached slab mesh renders the car at its live height. Place
   a deck at the top to step off. ELEVATOR_TRAVEL=3.0 m (one storey), rate ~1.5 m/s.
+  **As built since increment 7 (2026-10-20 and 21):** each elevator aboard is a `Lift`
+  (`crates/humanity-ship/src/lifts.rs`) with STOPS: its base and every storey floor of its body
+  that its shaft spans (in a one-storey body it has one stop and stays put). Its car lives in
+  `EngineState.elevator_state`, an `ElevatorCars` map keyed by `LiftKey`, the zone id and the
+  piece's own id (not the structure index, which handed one elevator's car to the next when an
+  earlier piece was taken out), still not saved. `src/engine/footing.rs` `elevator_tick` runs
+  every car toward its stop at `ELEVATOR_SPEED_M_S` (1.5 m/s): a rider's Space sends it up a stop
+  and Shift down a stop, and someone at any landing near the shaft calls it there. There is no
+  `ELEVATOR_TRAVEL` constant: a car's travel is its stops.
 - LADDER CLIMB (v0.589): standing within a ladder's reach, holding Space climbs up (Shift
   down), gravity suspended, clamped to the ladder span; the climb only engages when the
   camera is already near the span (no teleport-snap), and a generous reach keeps a
@@ -109,6 +126,8 @@ density / strength / cost.
   the car instead of gravity-hopping), a footing footprint that matches the visual slab
   exactly (today footing uses the full piece footprint, ~forgiving), and a distance CALL
   (today you board or wait in-shaft to summon it). All cosmetic/nice-to-have.
+  (2026-12-11: the call is built in its landing form; anyone standing at any stop near the shaft
+  calls the car, `elevator_tick`.)
 - **Auto-stacking placement**: placing a deck at an upper level uses the manual "Place at
   height" field; click-to-place-on-the-surface-under-the-cursor (raycast against piece
   tops) is a nicer follow-up. The height field is the robust control for now.
@@ -134,3 +153,6 @@ density / strength / cost.
 - **Solid-body collision for tall pieces**: structures aren't wall-colliders yet, so you can
   walk into the side of a tall solid box. The default pieces are short (platform 0.4 m) so
   this isn't visible; add structure colliders when a tall solid piece ships.
+  (2026-12-11: built 2026-10-21. Every box or slab piece is four sides and a core in
+  `crates/humanity-ship/src/wall_collision.rs` (`box_faces`): more than a step under its top stops
+  a body, within a step it steps on.)

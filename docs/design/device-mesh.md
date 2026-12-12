@@ -1,6 +1,12 @@
 # Device Mesh: design
 
-> **Status:** design (2026-05-20). The "immediate backup" stopgap is SHIPPED (`scripts/backup-relay-from-vps.ps1` + a Windows scheduled task pulling the relay DB to the operator's PC every 6h). The full feature below is TIER 2, phased, not yet built.
+> **Status:** design (2026-05-20). The "immediate backup" stopgap is SHIPPED (`scripts/backup-relay-from-vps.ps1` + a Windows scheduled task pulling the relay DB to the operator's PC every 6h). The full feature below is TIER 2, phased, and mostly not built.
+>
+> **Checked against the code 2026-12-11:** what is built and what is not, by phase.
+> - **Built before this design, still there:** the device registry and its wire messages (`DeviceInfo` in `src/relay/relay.rs`; `handle_device_list_request`, `handle_device_label`, `handle_device_revoke` in `src/relay/handlers/msg_handlers.rs`, kept working whatever features a server offers, `src/relay/features.rs`), shown in the desktop's own profile (`src/gui/pages/own_profile.rs`) and the web chat (`web/chat/app.js`); the link-code flow (`link_codes`, `redeem_link_code`).
+> - **Phase A (system info, `device_report`, a My Devices page):** not built. There is no `device_reports` table, no `src/gui/pages/devices.rs` and no `web/pages/devices.html`.
+> - **Phase B and C, the relay's half, by another route (2026-10-22):** the relay's continuous backup ships its database, sealed (AES-256-GCM under a key from the relay's `data/backup.key`, not from a person's recovery phrase), to a folder, an S3-compatible bucket or another HumanityOS server, and restores from it, with an in-app restore drill (`src/relay/backup_stream/`, Server Settings > ADMIN > Backups; runbook [docs/admin/continuous-backup.md](../admin/continuous-backup.md)). The relay pushes; no home device pulls, and a person's devices do not yet back each other up.
+> - **Phase D:** an Android app exists, with the key kept in the Android key store (`docs/reference/cryptography.md`, "Remembering the key on a phone"); LAN sync and remote wipe are not built.
 
 ## Origin
 

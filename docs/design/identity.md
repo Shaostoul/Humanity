@@ -3,13 +3,20 @@
 > **2026-06-30 correction:** this doc predates the full post-quantum cutover
 > (Inc1-6, completed + verified 2026-05-20). It was written when Ed25519 WAS the chat
 > identity; that is no longer true. **The current identity key is Dilithium3 / ML-DSA-65
-> (FIPS 204)**, derived from the same BIP39 seed. Ed25519 now plays only one role: the
-> seed-scalar source for the Solana wallet address. Everywhere below that says "Ed25519"
+> (FIPS 204)**, derived from the same BIP39 seed. Ed25519 now has two roles, neither of
+> them the identity: the Solana wallet's key, derived from the seed under its own label
+> (`hum/ed25519-wallet/v1`, since 2026-11-19), and one half of the hybrid release
+> signature (a dedicated key pair, never a person's). Everywhere below that says "Ed25519"
 > for chat/profile/message signing, read "Dilithium3 / ML-DSA-65" — the *mechanisms*
-> described (signed profiles, key rotation, name-uniqueness layers, P2P QR exchange)
-> are still architecturally accurate, only the specific algorithm changed. Always check
+> described (signed profiles, name-uniqueness layers, P2P QR exchange) are still
+> architecturally accurate, only the specific algorithm changed. Key rotation is not: it
+> was removed (see its section). Always check
 > `docs/reference/cryptography.md` for the current, audited algorithm table before
 > quoting one from this file.
+
+**Checked against the code 2026-12-11:** the wallet key (its own label since 2026-11-19, not
+"the same keys"), Ed25519's second role (the release signature), key rotation (removed in
+Inc5b, v0.265.0), the federated lookup step (not built), and where profile handling lives.
 
 ## Core Principle
 
@@ -28,14 +35,16 @@ Your Dilithium3 / ML-DSA-65 public key (hex) serves as:
 - **Profile anchor**, all profile data is signed by this key
 - **Cross-server ID**, same key recognized on any server
 
-Your Ed25519 keypair (derived from the same BIP39 seed) serves one remaining role:
-- **Solana wallet**, base58-encoded, receives/sends crypto
+A separate Ed25519 key serves one role here. Its private key is BLAKE3
+`derive_key("hum/ed25519-wallet/v1", seed)` (since 2026-11-19), so it is neither the identity
+key nor the seed (`docs/reference/cryptography.md`, "Solana wallet"):
+- **Solana wallet**, the public key base58-encoded as the address, receives/sends crypto
 
 ### Recovery Phrase = Master Backup
 
 BIP39 24-word mnemonic backs up everything:
 - Identity keypair
-- Wallet (same keys)
+- Wallet (its own key, derived from the same seed)
 - Encrypted vault data
 - Works across devices and platforms
 
@@ -77,7 +86,9 @@ Profiles are NOT owned by a server. They are **signed objects** that replicate a
 When a client needs a profile for key X:
 1. Check local cache
 2. Ask the current server
-3. If not found, ask known federated servers (server does this)
+3. If not found, ask known federated servers (server does this). **Not built:** a server
+   answers only the copy it holds, and no app reads a copy from another server yet
+   (`docs/network/server_federation.md`, Protocol, step 8)
 4. P2P: request directly from the key holder if online
 
 ## Name Uniqueness
@@ -124,6 +135,10 @@ Servers are **meeting places, not identity providers.**
 
 ## Key Rotation
 
+**Removed, not live.** The key-rotation route and its handler were deleted in Inc5b (v0.265.0,
+the post-quantum cutover); `src/relay/storage/key_rotation.rs` keeps an inert `key_rotations`
+table that nothing calls. The design below is kept as the record of the idea.
+
 When a user needs to change their keypair (compromise, upgrade):
 
 1. Sign a rotation certificate with BOTH old and new keys:
@@ -149,7 +164,8 @@ Works without any server:
 - `web/chat/crypto.js`, BIP39 recovery phrase, the 32-byte identity seed (stored in an Ed25519 CryptoKey purely as its container)
 - `web/shared/pq-identity.js`, Dilithium3 + Kyber768 client API (chat identity + DM keys)
 - `web/shared/wallet.js`, the Solana wallet's Ed25519 key, derived from the seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19), and its address
-- `src/relay/relay.rs`, Profile handling, key rotation
+- `src/relay/handlers/profile.rs`, profile copies: asking for one, checking and keeping it (`ask_for_copy`, `handle_profile_sign`)
+- `src/relay/storage/key_rotation.rs`, the inert key-rotation table (nothing calls it)
 - `src/relay/handlers/federation.rs`, Server-to-server communication
 - `docs/network/server_federation.md`, Federation protocol
-- `docs/design/wallet.md`, Wallet integration (same keys)
+- `docs/design/wallet.md`, Wallet integration (its own key from the same seed)

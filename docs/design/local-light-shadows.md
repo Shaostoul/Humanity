@@ -12,6 +12,9 @@ and `80-fragment-shared.wgsl` (the light loop). Related plans: [sun-cascades.md]
 [character-animation.md](character-animation.md) sections 8 and 17 (the bodies), and
 [graphics-settings.md](graphics-settings.md) (the control's words and cost line).
 
+**Checked against the code 2026-12-11:** the two clip-distance reasons rechecked for wgpu 30 (still
+unavailable on DirectX 12), and rung 1c's "Next" marked built for the compute-skinned bodies.
+
 ## 1. What cast what before rung 1 (measured 2026-11-10)
 
 Read from the code first, then settled on the drawn picture, because FEATURES.md and the skinning
@@ -184,7 +187,10 @@ Off.
    most forward renderers use; it also makes the mask the place where contact shadows (rung 4)
    land (NOT built: section 10 says why). And (c), on the CPU: fewer draws or cheaper ones. One
    draw per mesh per LIGHT with the face's four clip planes as clip distances is not possible on
-   wgpu 24 (no `CLIP_DISTANCES` feature; naga 24 leaves `enable clip_distances` unimplemented);
+   DirectX 12, which the game runs on Windows (written for wgpu 24, which had no `CLIP_DISTANCES`
+   feature anywhere; rechecked 2026-12-11 for wgpu 30: naga 30 implements `enable clip_distances`
+   and wgpu-hal 30.0.2 offers the feature on Vulkan, Metal and GL, but its DirectX 12 adapter never
+   sets it, so the conclusion stands for a new reason);
    drawing the casters that lie wholly inside a face in one draw per mesh across the atlas was
    built, measured and taken out (it saved no draws: section 10), and so was replaying each view's
    unchanged draws from a render bundle (it saved 4 to 12%); what was kept is the shadow-caster cull,
@@ -193,7 +199,9 @@ Off.
    compute pass culling every caster against every face by the same rule and writing the indirect
    arguments, ONE `multi_draw_indexed_indirect_count` per face; the per-draw loop on devices without
    the features, said in Settings. Next on this line: the compute-skinned bodies drawn from the
-   own-mesh pool the same way, and the main scene pass going GPU-driven.
+   own-mesh pool the same way (BUILT 2026-11-14, with the cutouts, the see-through sheets, the
+   swaying classes and the middle tier's shadow pool: section 10), and the main scene pass going
+   GPU-driven (not built).
 2. **Cached static depth and a larger budget**: per face, the static casters' depth kept and copied in
    each frame, people drawn on top; versioned, behind the switch. Lets Full shadow 16 to 32 lamps and
    use 1024 faces. Then PCSS with each lamp type's size (`light_types.ron`, a new `size_m`).
@@ -350,8 +358,11 @@ Simplified and Full sample the atlas.
   without (92 of them merged); in the crowd 1,236 against 1,248. The draws are mostly unique meshes
   (the home's walls, floors and furniture pieces), each in one or two faces and rarely wholly inside
   one, so a draw per mesh per view is already a draw per caster per view. The plan's "one draw per
-  light with the face's clip planes as clip distances" is not possible on wgpu 24: there is no
-  `CLIP_DISTANCES` feature and naga 24 leaves `enable clip_distances` unimplemented.
+  light with the face's clip planes as clip distances" was not possible on wgpu 24: there was no
+  `CLIP_DISTANCES` feature and naga 24 left `enable clip_distances` unimplemented. (Rechecked
+  2026-12-11 for wgpu 30: the feature exists on Vulkan, Metal and GL, but wgpu-hal 30.0.2's DirectX
+  12 adapter does not offer it, so it is still not possible on the backend the game runs on
+  Windows.)
 - *Replaying each view's unchanged draws from a render bundle* (kept only while the draws were equal,
   behind the reuse switch): taken out, because a replayed draw costs about what a recorded one does.
   The smoothed splits: 0.72 microseconds a draw recorded (the hall, 870 draws) against 0.67 replayed

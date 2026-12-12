@@ -4,6 +4,8 @@
 
 **Since then (2026-10-12):** increments 1 to 6 have been built. Section 7 says, increment by increment, where what was built differs from this plan (and links the build plans of increments 5 and 6); sections 1.1, 1.2b, 2 and 9 carry short "as built" notes where increment 6 changed them.
 
+**Checked against the code 2026-12-11:** increment 7 (stacked homes and decks) is built too, 2026-10-20 and 21 (v0.1534.0, v0.1537.0); its entry in section 7 now says where. Increments 8 onward are not built.
+
 How claims are marked:
 - Repo facts cite `file:line`.
 - World facts cite a link and the source's own date.
@@ -1165,11 +1167,23 @@ Left for later:
 
 ### Increment 7: stacked homes and decks
 
+**As built (2026-10-20 and 21, v0.1534.0 and v0.1537.0).** Built to its own plan,
+[ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md) (a dated record), in lanes on
+2026-10-20 and follow-ups on 2026-10-21; the homestead's upper floor is the first stacked home, as
+built in [homestead-upper-floor.md](homestead-upper-floor.md) section 12. Where each item below
+lives now: collision by height (`crates/humanity-ship/src/wall_collision.rs`, "BY HEIGHT"); the
+floor found by height across storeys (`src/engine/footing.rs`, "STOREYS"; the `src/lib.rs` lines
+cited below predate the frame split); elevators by their stops, keyed by zone id and piece id
+(`crates/humanity-ship/src/lifts.rs`); where a person may stand on a storey
+(`crates/humanity-ship/src/standing.rs`); the build editor one storey at a time
+(`crates/humanity-ship/src/storey_edits.rs`, `src/engine/editor_storeys.rs`). The list below is
+the plan as written.
+
 This is the gate for any multi-storey Cabin block or apartment above the ground floor.
 
 What changes:
 - collision per storey (crates/humanity-ship/src/wall_collision.rs:1-11, 130-134);
-- footing chosen by height (src/lib.rs:3697-3706);
+- footing chosen by height (src/lib.rs:3697-3706, now `src/engine/footing.rs`);
 - lifts that climb more than one storey (data/blueprints/structure_types.ron:28-46);
 - teleport jumps that set y.
 

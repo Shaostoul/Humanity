@@ -1,5 +1,7 @@
 # Difficulty -> Simulation Fidelity Matrix
 
+> **Superseded (2026-12-11):** by [game-modes.md](../design/game-modes.md), section 2, which describes difficulty as built: 18 gameplay settings, each with named levels (Off where a system can be off, a softened default, Realistic), in `data/gameplay/levels.json`, and a server's presets in `data/gameplay/presets.json` ([server-rules.md](../design/server-rules.md)). Kept as a record of the March 2026 five-rung ladder (Baby/Creative to Realistic) mapped to fidelity levels L0 to L3; neither the ladder nor its `FidelityPreset` enum was ever built.
+
 Goal: map player-facing difficulty to simulation depth in a controlled, deterministic way.
 
 ## Difficulty ladder

@@ -1,12 +1,24 @@
 # Streaming: capture, encode, transport
 
-> **Status:** design + build plan (2026-07-14). Written from a 4-agent research pass
-> against the real code. Studio's "Go Live" is currently a rehearsal: it flips three
-> booleans and nothing leaves the machine. This is the plan to make it real.
+> **Status (2026-12-11):** Rung 1 is BUILT (v0.853-v0.854): Go Live broadcasts MJPEG frames
+> from the app (`src/net/live.rs`, `src/renderer/stream_capture.rs`) through the relay's own
+> binary route (`src/relay/live.rs`; `/ws/live/{pub,sub}` and `/api/live`, switched by the
+> `LiveVideo` feature in `src/relay/features.rs`) to the web viewer (`web/pages/watch.html`).
+> Rungs 2 (a hardware H.264 encoder) and 3 (HLS, an SFU) are NOT built: the app's only Media
+> Foundation code, `src/media/system.rs`, decodes video for playback and encodes nothing. The
+> Studio and Watch pages' own increments are recorded in [studio-watch.md](studio-watch.md).
+>
+> **Checked against the code 2026-12-11:** the old status line said Go Live was still a
+> rehearsal; the TURN security finding at the end is fixed (noted there); str0m is 0.26 since
+> 2026-12-06 (root `Cargo.toml`).
+>
+> Originally a design + build plan (2026-07-14), written from a 4-agent research pass
+> against the real code, when Studio's "Go Live" was a rehearsal that flipped three
+> booleans and sent nothing.
 
 ## The one-paragraph summary
 
-The **transport is nearly free** and the **encoder is the blocker**. str0m (0.20 when written, 0.25 since 2026-11-06; already
+The **transport is nearly free** and the **encoder is the blocker**. str0m (0.20 when written, 0.25 since 2026-11-06, 0.26 since 2026-12-06; already
 a dependency) ships RTP packetizers for H264/VP8/VP9/AV1 and enables them by default, so
 the WebRTC send path for video is roughly an 80-line diff against the voice path that
 already ships. What does NOT exist is a way to turn frames into H.264 without a C
@@ -22,7 +34,7 @@ encoder as the next rung rather than a prerequisite.
 |---|---|---|
 | **Full real-time audio pipeline** | `src/net/voice.rs` | YES. cpal capture, resample, echo cancelling and noise filter (sonora; RNNoise as the AI choice), gate, **Opus encode** (`unsafe-libopus`), ring buffer, engine pump, RTP write via str0m. This is a complete, working media path. |
 | **WebRTC send/recv, ICE/STUN/TURN** | `src/net/webrtc.rs` | YES, codec-agnostic. Adding video = `add_media(MediaKind::Video, SendOnly)` + a `cmd_send_video` mirroring `cmd_send_voice` with `Frequency::NINETY_KHZ`. |
-| **str0m video packetizers** | str0m `packet/{h264,vp8,vp9,av1}.rs` (0.20 when written; still there in 0.25) | YES. Already enabled by `Rtc::builder()`. The video transport is paid for. |
+| **str0m video packetizers** | str0m `packet/{h264,vp8,vp9,av1}.rs` (0.20 when written; still there in 0.26, checked 2026-12-11) | YES. Already enabled by `Rtc::builder()`. The video transport is paid for. |
 | **Browser already streams video** | `web/chat/chat-voice-webrtc.js`, `chat-voice-streaming.js` | YES. The WEB client already does camera + screen-share over WebRTC in voice rooms, with bitrate control. Nobody connected it to Studio. |
 | **GPU frame capture** | `src/renderer/mod.rs` `capture_current_frame` / `read_texture_to_png` | PARTIALLY. It allocates a fresh ~8 MB readback buffer per call and then does `device.poll(Maintain::Wait)`, a full GPU stall. Fine for a screenshot; it will tank the framerate if called per frame. Needs async double/triple-buffered readback. |
 | **Studio scenes/sources** | `src/gui/pages/studio.rs`, `data/studio/*.json` | The UI + data model exist. The canvases are `rect_filled` placeholders; no device is ever opened. |
@@ -127,3 +139,9 @@ publicly in `web/chat/chat-voice-rooms.js`. Anyone who reads the repo or the JS 
 operator's TURN relay as free bandwidth. Fix: rotate it, and issue short-lived TURN credentials
 from the relay (the standard REST ephemeral-credential pattern, HMAC of a timestamp) rather
 than shipping a static shared secret to every client.
+
+**Fixed (2026-10-10, step E of [blocking-and-safe-mode.md](blocking-and-safe-mode.md) 10f, commit f880808ae):** no TURN address
+or credential is compiled in any more. The server hands each voice room or call its own credentials
+in a `call_credentials` reply on the chat socket (`src/relay/call_credentials.rs`; the client side
+is described at the TURN section of `src/net/webrtc.rs`), and `/api/turn-credentials` now lists
+only the server's own STUN entry.

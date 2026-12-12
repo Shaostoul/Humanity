@@ -7,6 +7,11 @@ all the physics, like the gasses, liquids, etc. to properly account for things."
 The player's home is a station (`data/stations/home.ron`), so this rung makes
 its air and water real closed loops around the garden.
 
+**Checked against the code 2026-12-11:** the day record's path is
+`crates/humanity-ship/src/machines/day_energy.rs` (it was cited in the systems crate), and section
+8's "fleet ledger (not built)" now says which half was built on 2026-10-04. How the machines load
+and run: [home-machines.md](home-machines.md).
+
 Where things live:
 
 | What | File |
@@ -18,7 +23,7 @@ Where things live:
 | The boundary test, the shipped homes' balance, the modes | `crates/humanity-systems/src/farming/life_support_tests.rs` |
 | The machines | `air_handler` and `air_recycler` (now the CO2 scrubber) in `data/machines/home.ron` and `home_solo.ron` |
 | The mushrooms' air (2026-09-27): what stale air costs them, what each fungus breathes, the CO2 fans' controller | `data/garden/humidity.ron` (STALE AIR, THE FUNGI'S BREATH, THE CO2 FANS); `tent_co2_fan` and `room_co2_fan` in both home files |
-| What the power meter charges a day (2026-09-27; measured since 2026-10-22) | `MachineHome::day_draw` in `crates/humanity-ship/src/machines.rs`: what each machine drew over its last game day (`crates/humanity-systems/src/day_energy.rs`), else its data's estimate (`MachineDef::average_load_watts`, `average_watts` on the air machines in both home files) |
+| What the power meter charges a day (2026-09-27; measured since 2026-10-22) | `MachineHome::day_draw` in `crates/humanity-ship/src/machines.rs`: what each machine drew over its last game day (`crates/humanity-ship/src/machines/day_energy.rs`), else its data's estimate (`MachineDef::average_load_watts`, `average_watts` on the air machines in both home files) |
 | What it credits a day, and the backstop apart (2026-09-27) | `MachineDef::average_supply_watts` and `backstop_watts` in `crates/humanity-ship/src/machines.rs`; the solar panel's `average_watts`, the wind turbine's day-average `watts` and the generator in both home files (section 7) |
 | Who the electrical sim feeds first on a short island (2026-09-27) | `crates/humanity-systems/src/electrical.rs` |
 | The ship's reactor, its feed taps and the per-home supply ledger (2026-09-27) | `data/ship_power.ron`, `crates/humanity-systems/src/ship_power.rs` (section 8) |
@@ -166,7 +171,9 @@ Buildability energy balance charges what the Usage meter charges and warns when 
 home balances only on the generator's fuel. The figures, sources and tests are in
 section 7. Since 2026-10-22 those per-machine averages are only the first day's
 estimate: the machines' power tick records what each placed machine really drew
-(`crates/humanity-systems/src/day_energy.rs`), and once a machine has run a whole game day every
+(`crates/humanity-ship/src/machines/day_energy.rs`, moved there from the systems crate in the
+crate split's rung 0; its tests stay in `crates/humanity-systems/src/day_energy_tests.rs`), and
+once a machine has run a whole game day every
 meter, card and the time away charge that day instead (`MachineHome::day_draw`), so
 a room resized or a player's own room is charged what its machines really do. The
 shipped-homes test checks both: each `average_watts` against the measured day, and
@@ -178,9 +185,10 @@ networked.
 
 ## 3. The boundary between the two clocks
 
-The air runs on game hours; the tanks on the plumbing sim's real minutes. Which
-is right is the operator's open question (PRIORITIES blocked 3; Brief 6 in
-`decision-briefs.md` lays out the options), and this rung does not choose.
+When this rung was built the air ran on game hours and the tanks on the plumbing sim's real
+minutes, and which was right was the operator's open question. **Settled 2026-09-27:** one game
+clock drives both (closed by v0.1395.0, BUG-092 item 7; the decision and its words are in
+[game-clock.md](game-clock.md)). The balance below holds on any one clock.
 
 Every flow crosses as **litres a day on both sides, taken from one physical
 state**: the irrigation draws what the crops breathe out plus what their tissue
@@ -194,9 +202,8 @@ water balances on the tank side exactly as it does on the air side:
 
 The clocks only decide how long a day lasts. The air's own store (the vapour it
 holds, a few hundred litres at most) fills and empties on the air's clock; at
-steady state it does neither. Brief 6's proposed first increment (scale a crop's
-water and air with its growth speed) multiplies both sides of the boundary alike
-and keeps it balanced.
+steady state it does neither. (Brief 6's proposed first increment, scaling a crop's water and air
+with its growth speed, became unnecessary when the growth speed was deleted.)
 
 `the_gardens_water_balances_across_the_two_clocks` proves it: a greenhouse of
 lettuce in a sealed home settles, then over one game day the cistern moves by
@@ -604,7 +611,16 @@ ship's in either. It counts oxygen, not air: the ship's air has no model, so
 the nitrogen and excess air the fire pulls through, and where its flue's
 exhaust goes aboard, are not counted.
 
-**Next: the fleet ledger (not built).** The operator's "track a whole fleets
+**The fleet ledger: half built (checked 2026-12-11).** Built 2026-10-04: the
+relay's per-player fleet ledger (`src/relay/storage/fleet_ledger.rs`, kinds in
+`data/ship/fleet_ledger.ron`, shown at Inventory > The fleet). While the player
+is in a server's shared world the game sends what its home drew from and
+returned to the reactor once a minute (`game_fleet_power`, `src/engine/fleet.rs`),
+written as `power_drawn` and `power_returned` lines. What follows below is still
+not built: one fleet record summed across homes, the reactor shared among homes,
+and water and air metered.
+
+**Next, as written 2026-09-27: the fleet ledger.** The operator's "track a whole fleets
 worth of supplies" is the same ledger summed across homes
 (`ShipSupplyLedger::fleet_total` already does the sum). What it needs, when
 the MMORPG storyline begins: every home's ledger rows reaching one fleet

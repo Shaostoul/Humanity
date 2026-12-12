@@ -6,12 +6,21 @@
 > north star + the staged plan. Status as of v0.518.x: the architecture below is the target;
 > the build is staged (see "Staged plan").
 
+**Checked against the code 2026-12-11:** the 2026-09-19 note below. The home is now its own design
+file, `data/homes/<kind>.ron` (the default `homestead.ron`, 55 x 89 x 6 m), placed at the player's plot
+as ship zone `home`, and a machine's `offset` is zone-local metres from the min corner of the zone its
+`zone` field names (since ship homes increment 1a, 2026-10-03), no longer absolute world x/z. How the
+home is described and built: [home-and-ship-structure.md](home-and-ship-structure.md).
+
 > **Two corrections, 2026-09-19.** There IS an in-app way to place a machine now
 > (`src/gui/pages/construction.rs`), so the table's "NO" below is stale. And
 > `MachineInstance.room` no longer points at a `homestead_layout.ron` room id: the
-> live home is a ShipStructure zone, positions are absolute world x/z, and `room`
-> carries the ZONE id of the room the machine stands in. The current home and the
-> reasoning behind it: [player-home.md](player-home.md).
+> live home is a ship zone (`home`, built from `data/homes/<kind>.ron` at the player's
+> plot since 2026-10-03), positions are zone-local metres from the min corner of the
+> zone named by the instance's `zone` field (they were absolute world x/z until
+> 2026-10-03), and `room` carries the id of the labelled room zone the machine
+> stands in (for example `room-entry`). The current home and the reasoning behind
+> it: [player-home.md](player-home.md).
 
 ## The problem (today)
 

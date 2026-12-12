@@ -5,6 +5,15 @@
 > next, in what order" reference for making HumanityOS a believable real-life sim.
 > Read this before opening any simulation-system or build-editor work.
 >
+> **Checked against the code 2026-12-11:** this is the 2026-06-28 synthesis, kept as written;
+> several gaps have closed since. 24 systems are now registered, in `src/engine/sim_boot.rs` (not
+> `src/lib.rs`), and 15 are deferred (`DEFERRED_SYSTEMS`). Gap 2: power and water both flow per
+> wired island (`electrical.rs` v0.607, `plumbing.rs` v0.608). Gap 3: hand tools wear by
+> `durability` and break (`crafting/tools.rs`, `Inventory::wear_item`, 2026-09-26); machines do
+> not age yet. Gap 5: building pieces take their materials (backpack first, refused when short)
+> since v0.746 (`construction/mod.rs`, `begin_build`). Gap 8: `PlumbingSystem` is registered. For
+> what each activity does today, read [activities.md](activities.md).
+>
 > **Root cause, stated once:** the codebase is not missing code. It has ~40
 > `impl System` types but only ~12 tick (verified against
 > `tests/engine_wiring_lint.rs::DEFERRED_SYSTEMS` + the `system_runner.register(...)`

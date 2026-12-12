@@ -11,9 +11,15 @@
 > the server's funding goal and any addresses from `/api/server-info`, endorsed
 > charities (`data/donate/charities.json`) and the FAQ (`data/donate/faq.json`).
 > Native and web read the same four files (`tests/page_parity_lint.rs`). There is
-> no progress bar and no "raised so far": nothing tracks it, so both clients show
-> the goal on its own. The 501(c)(3) status is checked against IRS data in
+> no progress bar. Since 2026-11-22 both clients also show the figures the server's
+> owner enters by hand: what each way of giving brings in each month against what
+> the project costs each month ([live-funding.md](live-funding.md), rung 1;
+> `src/relay/storage/funding_figures.rs`). The 501(c)(3) status is checked against IRS data in
 > `docs/reference/findings/2026-10-04-sponsor-a-can-tax-status.md`.
+>
+> **Checked against the code 2026-12-11:** the identity is Dilithium3 / ML-DSA-65, not
+> Ed25519 (the Solana row below said Ed25519 matched it), and the owner-entered funding
+> figures (2026-11-22) replace "nothing tracks it".
 
 Aggregates multiple funding sources into a single donate page with live progress tracking. Server owner configures goals and addresses; clients query balances client-side.
 
@@ -22,7 +28,7 @@ Aggregates multiple funding sources into a single donate page with live progress
 | Source | Why | Fees |
 |--------|-----|------|
 | GitHub Sponsors | Already linked, $5k matching year 1 | 0% |
-| Solana (SOL/USDC) | Ed25519 native (matches HumanityOS identity), sub-cent tx fees | ~0% |
+| Solana (SOL/USDC) | Ed25519 native: the app's wallet key is Ed25519, derived from the recovery phrase's seed under its own label (the identity itself is Dilithium3 / ML-DSA-65; see `docs/reference/cryptography.md`), sub-cent tx fees | ~0% |
 | Bitcoin | Largest network, ideological reach | network fee only |
 | Stripe (optional) | Credit card fallback for non-crypto users | ~2.9% + 30c |
 

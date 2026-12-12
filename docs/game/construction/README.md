@@ -1,5 +1,7 @@
 # design/systems/construction/README.md
 
+> **Superseded (2026-12-11):** by [building-in-the-world.md](../../design/building-in-the-world.md), which describes building as the code does it today, and [construction-architecture.md](../../design/construction-architecture.md), which describes the planned framing, structural and destruction pipeline. Kept as a record of the abstract construction scope written in January 2026. Two of its claims are out of date: build materials ARE taken (backpack first, refused when short) since v0.746 (`begin_build`, `crates/humanity-systems/src/construction/mod.rs`), and `data/blueprints/home_structure.ron` does not exist (the buildable pieces are in `data/blueprints/basic.ron`).
+
 ## Purpose
 
 Construction models the creation, modification, and maintenance of structures and built

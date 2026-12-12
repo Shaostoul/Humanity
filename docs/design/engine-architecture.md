@@ -1,5 +1,7 @@
 # HumanityOS v1.0 Game Engine Architecture
 
+> **A v1.0 target, not the code as built (2026-12-11):** written 2026-03 as the design target. For the engine as it is, read [02-ARCHITECTURE](../contributor/02-ARCHITECTURE.md) and [frame-loop](frame-loop.md).
+
 **Status:** Active Reference Document (design target for v1.0)
 **Author:** Shaostoul + Claude
 **Date:** 2026-03-18 (updated 2026-03-22 for v0.37.1 restructure + egui GUI)

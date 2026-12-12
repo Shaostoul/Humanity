@@ -1,5 +1,10 @@
 # humanity-core
 
+**Checked against the code 2026-12-11:** Open work's "stale header" item is gone (the header of
+`hot_reload/data_store.rs` now says the DataStore "does not reach the asset manager"), and the
+generated block was rewritten by `node scripts/crate-cards.js`, so its Owns list now names
+`sealed_file.rs` and `text_find.rs`.
+
 ## What it is for
 
 The bottom of the stack: the small pieces every other crate leans on. It holds the ECS world
@@ -17,16 +22,16 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-core/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-core/src/ecs/`, `crates/humanity-core/src/det_math.rs`, `crates/humanity-core/src/physics/`, `crates/humanity-core/src/audio/`, `crates/humanity-core/src/input/`, `crates/humanity-core/src/data_parse.rs`, `crates/humanity-core/src/vertex.rs`, `crates/humanity-core/src/skin_data.rs`, `crates/humanity-core/src/look_data.rs`, `crates/humanity-core/src/frame_costs.rs`, `crates/humanity-core/src/build_permission.rs`, `crates/humanity-core/src/atomic_write.rs`, `crates/humanity-core/src/weather_map.rs`, `crates/humanity-core/src/civil_date.rs`, `crates/humanity-core/src/embedded_data.rs`, `crates/humanity-core/src/platform.rs` + `crates/humanity-core/src/platform/`, `crates/humanity-core/src/showroom.rs`, `crates/humanity-core/src/utilities.rs`, `crates/humanity-core/src/run_materials.rs`, `crates/humanity-core/src/row_source.rs`, `crates/humanity-core/src/cosmetics.rs`, `crates/humanity-core/src/cosmos.rs`, `crates/humanity-core/src/player_look.rs`, `crates/humanity-core/src/stance.rs`, `crates/humanity-core/src/dev_travel.rs`, `crates/humanity-core/src/credits.rs`, `crates/humanity-core/src/camera_angles.rs`, `crates/humanity-core/src/turning.rs`, `crates/humanity-core/src/scenic_views.rs`, `crates/humanity-core/src/reactions.rs`, `crates/humanity-core/src/lod_registry.rs`, `crates/humanity-core/src/boot_timing.rs`, `crates/humanity-core/src/reuse.rs`, `crates/humanity-core/src/text.rs`, `crates/humanity-core/src/hot_reload/`, `crates/humanity-core/src/storage.rs` + `crates/humanity-core/src/storage/`, `crates/humanity-core/src/debug.rs`
-  - `feature = "native"`: `crates/humanity-core/src/play_journal.rs`, `crates/humanity-core/src/raw_frame.rs`, `crates/humanity-core/src/i18n.rs`, `crates/humanity-core/src/mods/`, `crates/humanity-core/src/auto_unlock.rs`
+  - no gate (every build): `crates/humanity-core/src/ecs/`, `crates/humanity-core/src/det_math.rs`, `crates/humanity-core/src/physics/`, `crates/humanity-core/src/audio/`, `crates/humanity-core/src/input/`, `crates/humanity-core/src/data_parse.rs`, `crates/humanity-core/src/vertex.rs`, `crates/humanity-core/src/skin_data.rs`, `crates/humanity-core/src/look_data.rs`, `crates/humanity-core/src/frame_costs.rs`, `crates/humanity-core/src/build_permission.rs`, `crates/humanity-core/src/atomic_write.rs`, `crates/humanity-core/src/weather_map.rs`, `crates/humanity-core/src/civil_date.rs`, `crates/humanity-core/src/embedded_data.rs`, `crates/humanity-core/src/platform.rs` + `crates/humanity-core/src/platform/`, `crates/humanity-core/src/showroom.rs`, `crates/humanity-core/src/utilities.rs`, `crates/humanity-core/src/run_materials.rs`, `crates/humanity-core/src/row_source.rs`, `crates/humanity-core/src/cosmetics.rs`, `crates/humanity-core/src/cosmos.rs`, `crates/humanity-core/src/player_look.rs`, `crates/humanity-core/src/stance.rs`, `crates/humanity-core/src/dev_travel.rs`, `crates/humanity-core/src/credits.rs`, `crates/humanity-core/src/camera_angles.rs`, `crates/humanity-core/src/turning.rs`, `crates/humanity-core/src/scenic_views.rs`, `crates/humanity-core/src/reactions.rs`, `crates/humanity-core/src/lod_registry.rs`, `crates/humanity-core/src/boot_timing.rs`, `crates/humanity-core/src/reuse.rs`, `crates/humanity-core/src/text.rs`, `crates/humanity-core/src/text_find.rs`, `crates/humanity-core/src/hot_reload/`, `crates/humanity-core/src/storage.rs` + `crates/humanity-core/src/storage/`, `crates/humanity-core/src/debug.rs`
+  - `feature = "native"`: `crates/humanity-core/src/play_journal.rs`, `crates/humanity-core/src/raw_frame.rs`, `crates/humanity-core/src/i18n.rs`, `crates/humanity-core/src/sealed_file.rs`, `crates/humanity-core/src/mods/`, `crates/humanity-core/src/auto_unlock.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-core/src/test_clock.rs`, `crates/humanity-core/src/test_temp.rs`, `crates/humanity-core/src/test_log.rs`
   - `all(any(test, feature = "test-support"), feature = "native")`: `crates/humanity-core/src/test_gpu.rs`
-- **Size:** 22,843 lines in 70 files, 1,343 of them in 5 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 46, `test-support` 11, `wasm` 4.
+- **Size:** 26,022 lines in 78 files, 1,763 of them in 8 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58, `test-support` 15, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** gui 931, engine 851, systems 504, renderer 88, net 69, relay 67, ship 66, animation 21, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** gui 1,029, engine 862, systems 504, renderer 88, net 84, ship 66, relay 56, animation 21, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 262 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 305 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-core
@@ -36,23 +41,23 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 166 | gui 153, engine 11, net 1, systems 1 |
+| `i18n::t` | 191 | gui 176, engine 11, net 3, systems 1 |
 | `hot_reload::data_store::DataStore` | 156 | systems 91, engine 61, gui 2, net 1, ship 1 |
-| `i18n` | 125 | gui 120, engine 3, net 1, renderer 1 |
-| `storage::data_dir` | 108 | gui 62, systems 25, engine 12, ship 5, relay 3, net 1 |
-| `text::prefix` | 93 | gui 55, relay 26, net 8, engine 3, systems 1 |
-| `reuse::enabled` | 89 | engine 36, gui 33, renderer 15, systems 3, relay 2 |
+| `i18n` | 143 | gui 137, engine 4, net 1, renderer 1 |
+| `storage::data_dir` | 115 | gui 67, systems 25, engine 12, ship 5, net 3, relay 3 |
+| `reuse::enabled` | 94 | gui 38, engine 36, renderer 15, systems 3, relay 2 |
+| `text::prefix` | 87 | gui 56, relay 15, net 12, engine 3, systems 1 |
+| `debug::push_debug` | 80 | gui 38, net 25, engine 17 |
 | `ecs::components` | 79 | systems 60, engine 18, ship 1 |
-| `debug::push_debug` | 78 | gui 38, net 23, engine 17 |
-| `embedded_data::note_builtin_copy` | 66 | systems 16, ship 15, relay 14, gui 13, renderer 5, engine 1, net 1, terrain 1 |
+| `embedded_data::note_builtin_copy` | 69 | systems 16, gui 15, ship 15, relay 14, renderer 5, net 2, engine 1, terrain 1 |
 | `ecs::components::Transform` | 62 | engine 43, systems 15, gui 1, net 1, relay 1, ship 1 |
 | `ecs::components::Controllable` | 59 | systems 29, engine 28, gui 2 |
-| `i18n::tf` | 56 | gui 45, engine 7, net 2, renderer 1, ship 1 |
+| `i18n::tf` | 59 | gui 48, engine 7, net 2, renderer 1, ship 1 |
 | `frame_costs::stage` | 55 | engine 33, systems 16, gui 4, renderer 2 |
 | `frame_costs::span` | 52 | engine 52 |
 | `vertex::Vertex` | 44 | engine 19, renderer 14, ship 8, terrain 3 |
 
-And 321 more items, 1,315 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 336 more items, 1,371 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -136,9 +141,6 @@ And 321 more items, 1,315 references (`node scripts/crate-cards.js --interface h
   the app's version (boot timings, frame costs, the play journal, the refresh check), so a version
   bump rebuilds it like every other member. Decoupling that is open work if a bump's rebuild ever
   matters.
-- **A stale header:** [data_store.rs](../../crates/humanity-core/src/hot_reload/data_store.rs) says the DataStore "wraps
-  AssetManager"; it is a plain map of parsed registries by key, and it cannot reach the asset
-  manager (which is the renderer's). Found 2026-10-31 writing this card.
 
 ## Requests from other crates
 

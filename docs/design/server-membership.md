@@ -1,5 +1,11 @@
 # Server Membership Model
 
+> **Superseded (2026-12-11):** by [accounts-on-a-server.md](accounts-on-a-server.md), which describes
+> what an account on a server is as built: no sign-up, joining by signing in (the routes
+> `/api/join` and `/api/leave` below do not exist in the relay), no home servers, a Dilithium3 /
+> ML-DSA-65 identity rather than Ed25519, devices, roles, export and erase. The owner role is
+> [server-owner.md](server-owner.md). Kept as a record of the member-tier model first proposed.
+
 ## Core Concept
 
 A "server" is someone's public deployment of HumanityOS. Example: Shaostoul runs `united-humanity.us`. Anyone can connect as a guest and chat. "Joining" means setting that server as your home server, your data syncs there, you appear in its directory, and you participate in its projects.

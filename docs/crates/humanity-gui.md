@@ -18,40 +18,40 @@ household permits, low impact). The native app is the source of truth; the websi
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
-  - `feature = "native"`: `gui/`, `config.rs` + `config/`, `notifications/`, `links/`, `games/`, `software/`, `media/`, `web_reader/`, `instrument_packs/`, `model_packs/`, `map_packs/`, `ai/`, `updater.rs` + `updater/`, `release_update.rs`, `engine/protected.rs`, `engine/warnings.rs`, `engine/dm.rs`, `engine/block.rs`, `engine/report.rs`, `engine/held.rs`, `engine/owner.rs`, `engine/reach.rs`, `engine/key_cards.rs`, `engine/group_report.rs`, `engine/file_transfer.rs`, `engine/friend_code.rs`, `engine/choice.rs`, `engine/put_answer.rs`, `engine/household.rs`, `engine/low_impact.rs`, `engine/quiet_allow.rs`, `engine/mine_tasks.rs`, `engine/org_mail.rs`
-- **Size:** 290,390 lines in 682 files, 66,582 of them in 192 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `gui/pages/chat/composer.rs` 680 of 680, `gui/pages/chat/rows.rs` 1,150 of 1,150, `gui/mod.rs` 4,786 of 4,800, `gui/pages/maps/sky_events.rs` 463 of 465, `gui/pages/maps/ship_view.rs` 406 of 410, `gui/pages/chat/left_panel.rs` 1,879 of 1,900, `gui/pages/chat.rs` 2,797 of 2,830, `gui/state_types.rs` 1,817 of 1,850, `gui/pages/maps/time_bar.rs` 245 of 250, `gui/pages/maps/system_view.rs` 774 of 790, `gui/pages/maps/mod.rs` 347 of 355, `gui/pages/maps/bodies.rs` 346 of 355, `gui/pages/maps/overlays.rs` 458 of 470, `gui/pages/maps/camera.rs` 526 of 540, `gui/pages/construction.rs` 4,129 of 4,250, `gui/pages/maps/you_layer.rs` 266 of 275, `gui/pages/maps/body_list.rs` 353 of 365, `gui/pages/chat/modals.rs` 1,497 of 1,550, `gui/pages/maps/scene.rs` 140 of 145, `gui/pages/maps/labels.rs` 154 of 160, `gui/pages/maps/galaxy_view.rs` 380 of 395, `gui/pages/maps/controls.rs` 120 of 125, `gui/pages/maps/orbits.rs` 278 of 290, `gui/pages/maps/night_sky.rs` 254 of 265, `gui/pages/chat/p2p_groups.rs` 766 of 800, `gui/pages/maps/planet_view.rs` 416 of 435, `gui/pages/maps/diagram.rs` 114 of 120, `gui/widgets/level_picker.rs` 151 of 160, `gui/pages/maps/stations.rs` 117 of 125, `gui/pages/maps/world_layer.rs` 135 of 145, `gui/loaders.rs` 1,534 of 1,650, `gui/pages/maps/belts.rs` 318 of 385, `gui/pages/chat/right_panel.rs` 352 of 600.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 269.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol. **Uses today** (references in non-test code): core 931, net 414, systems 213, ship 167, protocol 158, relay 130, music 109, renderer 72, terrain 33, ai-protocol 17.
-- **May be used by** (the plan): engine. **Used today by:** engine 775.
+  - `feature = "native"`: `gui/`, `config.rs` + `config/`, `notifications/`, `links/`, `log_files.rs`, `games/`, `software/`, `media/`, `web_reader/`, `instrument_packs/`, `model_packs/`, `map_packs/`, `ai/`, `updater.rs` + `updater/`, `release_update.rs`, `engine/protected.rs`, `engine/warnings.rs`, `engine/dm.rs`, `engine/block.rs`, `engine/report.rs`, `engine/held.rs`, `engine/owner.rs`, `engine/reach.rs`, `engine/key_cards.rs`, `engine/group_report.rs`, `engine/file_transfer.rs`, `engine/friend_code.rs`, `engine/choice.rs`, `engine/put_answer.rs`, `engine/household.rs`, `engine/low_impact.rs`, `engine/quiet_allow.rs`, `engine/mine_tasks.rs`, `engine/synced_folders.rs`, `engine/org_mail.rs`, `engine/org_door.rs`
+- **Size:** 315,430 lines in 756 files, 75,926 of them in 220 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `gui/pages/chat/composer.rs` 680 of 680, `gui/pages/maps/mod.rs` 354 of 355, `gui/pages/chat/rows.rs` 1,146 of 1,150, `gui/pages/maps/sky_events.rs` 463 of 465, `gui/pages/chat.rs` 2,813 of 2,830, `gui/pages/chat/left_panel.rs` 1,882 of 1,900, `gui/pages/maps/ship_view.rs` 406 of 410, `gui/pages/maps/planet_view.rs` 428 of 435, `gui/state_types.rs` 1,817 of 1,850, `gui/pages/maps/time_bar.rs` 245 of 250, `gui/pages/maps/system_view.rs` 774 of 790, `gui/mod.rs` 4,285 of 4,380, `gui/pages/maps/bodies.rs` 347 of 355, `gui/pages/maps/overlays.rs` 458 of 470, `gui/pages/maps/camera.rs` 526 of 540, `gui/pages/construction.rs` 4,127 of 4,250, `gui/pages/maps/body_list.rs` 354 of 365, `gui/pages/maps/you_layer.rs` 266 of 275, `gui/pages/maps/scene.rs` 140 of 145, `gui/pages/maps/labels.rs` 154 of 160, `gui/pages/maps/galaxy_view.rs` 380 of 395, `gui/pages/maps/controls.rs` 120 of 125, `gui/pages/maps/orbits.rs` 278 of 290, `gui/pages/maps/night_sky.rs` 254 of 265, `gui/pages/chat/p2p_groups.rs` 766 of 800, `gui/pages/maps/diagram.rs` 114 of 120, `gui/widgets/level_picker.rs` 151 of 160, `gui/pages/maps/stations.rs` 117 of 125, `gui/pages/maps/world_layer.rs` 135 of 145, `gui/loaders.rs` 1,532 of 1,650, `gui/pages/chat/modals.rs` 1,401 of 1,550, `gui/pages/maps/belts.rs` 318 of 385, `gui/pages/chat/right_panel.rs` 354 of 600.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 272.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol. **Uses today** (references in non-test code): core 1,029, net 584, systems 213, protocol 175, ship 167, relay 131, music 109, renderer 72, terrain 35, ai-protocol 17.
+- **May be used by** (the plan): engine. **Used today by:** engine 817.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 2,284 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 2,543 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
-just test-lib --crate humanity-engine gui:: config:: notifications:: links:: games:: software:: media:: web_reader:: instrument_packs:: model_packs:: map_packs:: ai:: updater:: release_update:: engine::protected:: engine::warnings:: engine::dm:: engine::block:: engine::report:: engine::held:: engine::owner:: engine::reach:: engine::key_cards:: engine::group_report:: engine::file_transfer:: engine::friend_code:: engine::choice:: engine::put_answer:: engine::household:: engine::low_impact:: engine::quiet_allow:: engine::mine_tasks:: engine::org_mail:: --skip relay::api_v2_ai::
+just test-lib --crate humanity-engine gui:: config:: notifications:: links:: log_files:: games:: software:: media:: web_reader:: instrument_packs:: model_packs:: map_packs:: ai:: updater:: release_update:: engine::protected:: engine::warnings:: engine::dm:: engine::block:: engine::report:: engine::held:: engine::owner:: engine::reach:: engine::key_cards:: engine::group_report:: engine::file_transfer:: engine::friend_code:: engine::choice:: engine::put_answer:: engine::household:: engine::low_impact:: engine::quiet_allow:: engine::mine_tasks:: engine::synced_folders:: engine::org_mail:: engine::org_door:: --skip relay::api_v2_ai::
 ```
 
 **Interface: the items other crates reference, most first** (non-test code; a `use a::{x, y}` group counts once, as `a`; an item is a path up to its first capitalised name):
 
 | Item | References | From |
 |---|---:|---|
-| `gui::GuiState` | 66 | engine 66 |
-| `config::AppConfig` | 22 | engine 22 |
+| `gui::GuiState` | 65 | engine 65 |
+| `config::AppConfig` | 26 | engine 26 |
 | `gui::GuiPage` | 20 | engine 20 |
-| `gui::pages::chat::norm_server_url` | 20 | engine 20 |
+| `gui::pages::chat::norm_server_url` | 19 | engine 19 |
 | `gui::ToastKind` | 15 | engine 15 |
 | `gui` | 13 | engine 13 |
 | `gui::garment_textures::GarmentArt` | 10 | engine 10 |
-| `gui::theme::Theme` | 8 | engine 8 |
-| `gui::ChatMessage` | 7 | engine 7 |
+| `gui::theme::Theme` | 9 | engine 9 |
 | `gui::pages::where_you_live::starts` | 7 | engine 7 |
 | `config::Capability` | 6 | engine 6 |
+| `gui::ChatMessage` | 6 | engine 6 |
 | `gui::ChatUser` | 6 | engine 6 |
 | `gui::How` | 6 | engine 6 |
 | `gui::ServerConnection` | 6 | engine 6 |
 | `gui::load_tower_configs` | 6 | engine 6 |
 
-And 407 more items, 557 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
+And 442 more items, 597 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -116,21 +116,24 @@ And 407 more items, 557 references (`node scripts/crate-cards.js --interface hum
 
 ## Open work
 
-- **BUG-217, open:** a task made in the desktop app is never saved. `GuiState::tasks` lives only in
-  memory and the server's task list replaces it when it arrives (the engine's `frame_ws_poll.rs`);
-  a person's own tasks are Real-side data, to be kept on the device beside the server's shared
-  board. Source: [BUGS.md](../BUGS.md) and [two-realities.md](../design/two-realities.md).
+**Checked against the code 2026-12-11:** removed four items done since the card was written:
+BUG-217 (a desktop task never saved: FIXED 2026-11-02, [BUGS.md](../BUGS.md) BUG-217, my tasks
+kept on the device in `gui/mine_tasks.rs`), the Garden views and per-tile keys (DONE 2026-10-31,
+[PRIORITIES.md](../PRIORITIES.md), "NOW (2026-10-24)"), the WCAG 2.1 AA audit (written,
+[wcag-audit-2026-10-23.md](../design/wcag-audit-2026-10-23.md)), and the stale TIER 3 note about
+the glossary widget (PRIORITIES TIER 3 item 5 now names `gui/widgets/glossary_text.rs`). Pointers
+name PRIORITIES sections, not item numbers, which move.
+
 - **Accessibility:** no desktop screen reader yet (AccessKit must exist before the window is shown);
-  233 desktop Tab stops have no name; a tooltip on every interactive element; a WCAG 2.1 AA audit.
-  Source: [PRIORITIES.md](../PRIORITIES.md), TIER 0 NOW item 8 and TIER 3 items 1 and 4.
-- **The other limited fields** (a Media item's title and description, a category's name, a note on a
-  takedown) still stop typing at their limit; each can take the over-limit widget when its form
-  gets a save that can say why. Source: TIER 0 NOW item 8b.
-- **The Garden views** (pH, pollination, picking, air, weeds, outlook: about 4.5 ms on the Inventory
-  screen's turn) and the per-tile keys, from per-area change signatures in the engine's garden
-  mirror. Source: TIER 0 NOW item 12 and [sim-frame-cost.md](../design/sim-frame-cost.md).
-- **Stale in PRIORITIES:** TIER 3 item 5 says native has no glossary widget; it has one
-  (`widgets/glossary_text.rs`, 2026-10-23). Found 2026-10-31 writing this card.
+  191 desktop Tab stops still have no name (Laws 189, Bug report 2: the ratchet `UNNAMED_TODAY` in
+  `gui/a11y_tests.rs`, down from 233); what the audit found is left to fix; a hint on every
+  control (the ratchet in `tests/i18n_lint.rs`, [words-i18n.md](../design/words-i18n.md)). Source:
+  [PRIORITIES.md](../PRIORITIES.md), "NOW (2026-10-24)" item 8, and "TIER 3: UX accessibility (the
+  ELI5 mandate)" items 1 and 4.
+- **The other limited fields** (a Files item's title and description, a category's name, a note on
+  a takedown: `pages/files/add.rs`, `edit.rs`, `admin.rs`, `takedown.rs`) still stop typing at
+  their limit (`char_limit`); each can take the over-limit widget when its form gets a save that
+  can say why. Source: PRIORITIES.md, "NOW (2026-10-24)" item 8b.
 - **Rung 4 cuts gui,** leaving the engine on top. The engine-folder files it owns move into its crate
   then, and their `crate::engine::` paths change; its test code's wrong-way references (At a glance)
   move first. Pages stay one crate because every page uses `GuiState`. Source:

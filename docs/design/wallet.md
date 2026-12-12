@@ -4,6 +4,22 @@ Solana keys are Ed25519. The wallet's key is made from the same 32 bytes the rec
 
 > **Changed 2026-11-19** (the PQC review's item 2, docs/reference/research/2026-11-16-pqc-review/; decided by the operator on 2026-11-16). Until then the identity key WAS the wallet: the seed itself was the Ed25519 private key, so exporting the wallet key to any wallet tool handed over the whole identity and every past private message. Every wallet address changed with the fix, with no migration and no notice in the apps, since nobody uses the app yet (operator, 2026-11-20). The canonical row: docs/reference/cryptography.md, "Solana wallet".
 
+**Checked against the code 2026-12-11:** "Relationship to Existing Systems" said the wallet IS the
+identity with the same keys; it is not (see the paragraph above). The phases below carried no
+status; what each app has today, read from the code:
+
+| Phase | Website (`web/pages/wallet-app.js` on `web/shared/wallet.js`) | Desktop (`src/gui/pages/wallet.rs`) |
+|---|---|---|
+| 1, view | Address, QR, SOL and token balances, history (`getSignaturesForAddress`) | Derived address and QR. No balance is fetched: nothing outside the snapshot test sets `wallet_balance` |
+| 2, send | `sendSOL`, `sendSPLToken` | A send form whose Send button only adds a "Sent" line to the local list and lowers the shown balance; no transaction is built or sent |
+| 3, swaps | Jupiter (`getSwapQuote`, `executeSwap`) | None |
+| 4, staking | `stakeSOL`, stake accounts, unstake | None |
+| 5, NFTs | An NFTs tab (`getNFTs`, Metaplex metadata) | None |
+
+The desktop page is behind the website in every phase, against the rule that native leads (CLAUDE.md,
+"Web MIRRORS native"). The relay also has a read-only balance route,
+`/api/v2/solana/balance/{address}` (`src/relay/api_v2_solana.rs`), which neither app calls.
+
 ## Key Derivation
 
 ```
@@ -220,7 +236,7 @@ Use at your own risk.
 
 ## Relationship to Existing Systems
 
-- **Identity**, Wallet IS the identity. Same keys, same recovery phrase, same recovery.
+- **Identity**, the wallet is NOT the identity: its Ed25519 key is derived from the identity's seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19), while the identity is Dilithium3 / ML-DSA-65. Same recovery phrase, same recovery.
 - **Donations**, Donation page shows the server owner's derived Solana address automatically.
 - **Marketplace**, Future: listings can accept SOL/USDC payment directly via wallet.
 - **Game Economy**, Future: in-game currency backed by SPL tokens.

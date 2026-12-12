@@ -1,5 +1,11 @@
 # humanity-relay
 
+**Checked against the code 2026-12-11:** the removed tables now include the guild tables (retired
+2026-11-15); moving a server carries `data/held/` too; the federation web mirror (Phase 1) and
+the `/api/send` per-address limit (`src/relay/ip_limit.rs`, 2026-10-22) are built, so both left
+Open work. How the relay works end to end: [relay-architecture.md](../design/relay-architecture.md);
+how it trusts a request: [relay-request-checks.md](../design/relay-request-checks.md).
+
 ## What it is for
 
 The server: the relay the VPS runs as `HumanityOS --headless`. It holds the WebSocket and HTTP
@@ -15,13 +21,13 @@ deploy takes.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "relay"`: `relay/`, `how_to/`
-- **Size:** 139,123 lines in 293 files, 30,865 of them in 91 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/relay.rs` 6,275 of 6,340, `relay/handlers/msg_handlers.rs` 4,570 of 4,660, `relay/files.rs` 1,608 of 1,650, `relay/handlers/profile.rs` 631 of 650, `relay/api.rs` 3,240 of 3,383, `relay/handlers/stream.rs` 458 of 550, `relay/api_market.rs` 625 of 800.
+- **Size:** 141,873 lines in 299 files, 32,014 of them in 94 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/relay.rs` 6,322 of 6,340, `relay/handlers/msg_handlers.rs` 4,629 of 4,660, `relay/files.rs` 1,610 of 1,650, `relay/handlers/profile.rs` 630 of 650, `relay/api.rs` 3,236 of 3,383, `relay/handlers/stream.rs` 453 of 550, `relay/api_market.rs` 625 of 800.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `relay` 4, `native` 2, `mesh` 1.
-- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 178, core 67, ship 45, systems 10.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 130, engine 12.
+- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 184, core 56, ship 45, systems 10.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 131, engine 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,307 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,341 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay:: --skip gui::crossing_tests::how_to:: --skip gui::pages::how_to:: --skip net::call_relay::
@@ -47,13 +53,14 @@ just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay
 | `relay::relay` | 2 | gui 2 |
 | `relay::run_relay` | 2 | engine 1, gui 1 |
 
-And 67 more items, 75 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
+And 68 more items, 76 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
 <!-- end generated -->
 
 ## Rules
 
 - **The removed tables stay removed:** `direct_messages`, `listing_messages`,
-  `groups`/`group_members`/`group_messages` and `follows`. A feature that seems to need a
+  `groups`/`group_members`/`group_messages`, `follows`, and `guilds`/`guild_members`/`guild_invites`
+  (guilds retired into organisations, which keep nothing on the relay, 2026-11-15). A feature that seems to need a
   server-side social edge uses the certificate pattern (client-held, statelessly verified). Source:
   [CLAUDE.md](../../CLAUDE.md), "The removed tables stay removed", and
   [storage.md](../ai/storage.md), "Removed tables".
@@ -79,8 +86,10 @@ And 67 more items, 75 references (`node scripts/crate-cards.js --interface human
   Rust, and `just verify-relay` after changing anything here. A push to main deploys
   ([release.md](../ai/release.md)). Source: [CLAUDE.md](../../CLAUDE.md), Known gotchas and Quick
   orientation.
-- **Moving a server carries its keys:** `data/backup.key` and `data/erased-accounts.key` go with
-  `relay.db`. Source: [storage.md](../ai/storage.md), "Moving a server".
+- **Moving a server carries its keys and its held copies:** `data/backup.key`,
+  `data/erased-accounts.key` and `data/held/` (hide and keep's sealed copies, which are not in
+  `relay.db`'s backups) go with `relay.db`. Source: [CLAUDE.md](../../CLAUDE.md), Cryptography, and
+  [storage.md](../ai/storage.md), "Moving a server".
 - **The server never sends a request to an address someone else handed it through the shared
   `http_client`.** Web Push endpoints, link previews and anything new (the planned link check) go
   through `outbound::OutboundGuard`: public names only, checked by the guarded client's own
@@ -116,11 +125,14 @@ And 67 more items, 75 references (`node scripts/crate-cards.js --interface human
   restart, secrets; designed, not built: it installs a sudoers rule and a root helper on the live
   servers), the socket admin messages in the coverage lint, the Backups panel's actions through the
   registry. Source: [PRIORITIES.md](../PRIORITIES.md), TIER 2 item 3, and TIER 0 NOW item 8.
-- **Federation activation:** the web mirror of Phase 1, then a per-peer profile-gossip rate limit,
-  a second operator-controlled relay federated end to end, vetted peers. Source: TIER 2 item 4 and
-  [federation-activation.md](../design/federation-activation.md).
-- **`/api/send` per-IP rate limit** (needs X-Real-IP plumbing; low value while the bot path is the
-  trusted `API_SECRET` path). Source: TIER 1 item 1.
+- **Federation activation, Phase 4: vetted third-party peers.** Phases 1 to 3 are built: the web
+  mirror of Phase 1 is the admin page's Federation panel (`web/pages/admin.html`, running the
+  registry's `federation.*` actions through `web/pages/admin-console.js`), Phase 2's per-peer
+  allowance for every kind of frame is `src/relay/handlers/federation_flow.rs` (2026-10-22), and
+  Phase 3's two-relay test is automated (`handlers/federation_phase3_tests.rs`); the operator's
+  two servers have federated since October 2026. Source:
+  [federation-activation.md](../design/federation-activation.md) (PRIORITIES TIER 2 item 4 still
+  lists Phases 1 to 3 as open).
 - **`relay-follow.test.js` is flaky under load.** Source: TIER 0 NOW item 8.
 - **Rung 3 cuts relay** with net and the renderer, and measures the server build on GitHub; its
   test code's wrong-way references (At a glance) move first. Source:

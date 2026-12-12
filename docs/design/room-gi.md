@@ -2,6 +2,9 @@
 
 Written 2026-09-27 with rung 1. Line numbers drift; grep the names.
 
+**Checked against the code 2026-12-11:** the sun limit in section 5 and Next item 1 updated for
+the near sun view (landed 2026-11-10); the "no memory size" note rechecked for wgpu 30.
+
 ## 1. The problem
 
 Ship interiors had no indirect light at all. The interior passes write the whole
@@ -117,7 +120,9 @@ again at the new level's size (smaller too: a lower level is chosen to give
 the memory back, `atlas_probes_after`), the camera bind groups are rebuilt,
 and the cleared probes fill back in over the next updates. The setting also
 names the graphics card and its own memory, and warns when a level would take
-more than a twentieth of it: wgpu 24 reports no memory size, so on Windows it
+more than a twentieth of it: wgpu reports no memory size (checked in wgpu 30.0.2, the version since
+2026-12-07: `AdapterInfo` carries name, ids, type, driver and backend, and the memory budget the
+DirectX 12 backend reads is used only for its own out-of-memory thresholds), so on Windows it
 is read from the card's driver install record
 (`HardwareInformation.qwMemorySize` under the Display class key, matched by
 PCI vendor and device id, read only), recorded once at renderer start
@@ -611,11 +616,16 @@ world with 0 panics.
   and nothing in the room: racks, shelves, furniture and machines neither block
   nor bounce probe rays, and a probe inside a rack is as lit as one in the open.
   A shelf underside reads the floor below it as if nothing stood between. Rung 2.
-- **The sun in the probes and the sun on the surfaces disagree.** The probe
-  update lets the sun in through the glass lid only where the box's walls do not
-  block it; the fragment's direct sun has no such test, because the home never
-  casts into the sun shadow map. Until the near cascades land, a low sun lights
-  the whole floor on screen while the probes see part of it in a wall's lee.
+- **The sun in the probes and the sun on the surfaces, mostly agreed since 2026-11-10.** The probe
+  update lets the sun in through the glass lid only where the box's walls do not block it. When
+  this was written the fragment's direct sun had no such test, because the home never cast into
+  the sun shadow map. Since 2026-11-10 the shadow atlas holds a near sun view drawn from the scene
+  lists, the home included (`near_sun_view`, `src/renderer/local_shadows.rs` ~:391, used at
+  ~:1245; [sun-cascades.md](sun-cascades.md)), so walls now shade the on-screen floor too. What
+  is left: that view covers only `sun_extent_m` either side of the camera (16 m on Full, 12 m on
+  Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
+Off, so beyond
+  it, or with it off, the old disagreement returns.
 - **Glass walls are opaque to the probes.** A glass partition reflects its
   `alpha * colour` and passes nothing to the room behind it; light through
   glass walls and open doorways between rooms is a portal problem for a later
@@ -635,9 +645,9 @@ world with 0 panics.
 ## 6. Next
 
 1. **Near sun cascades with the home as a caster** (`docs/design/sun-cascades.md`):
-   makes the fragment's direct sun agree with what the probes see, and stops the
-   sun lighting shelves through the shelves above them. It touches
-   `80-fragment-shared.wgsl` and the frame order, so it follows this.
+   its increment 1 LANDED 2026-11-10 as the shadow atlas's near sun tile (see section 5). What
+   remains are its increments 2 to 4 (the full ladder past the near tile, PCSS, glass), now
+   planned as more tiles of that atlas.
 2. **Rung 2, the room's contents.** Voxelize each room's static contents (the
    machines, racks, furniture, the walls' openings) into a small per-room
    occupancy or distance volume, trace the probe rays through it instead of

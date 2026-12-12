@@ -1,5 +1,9 @@
 # design/systems/farming/README.md
 
+> **Superseded (2026-12-11):** by [farming-crop-model.md](../../design/farming-crop-model.md), which
+> describes the crop model the game built, from the code. Kept as a record of the abstract farming
+> spec (this folder's index, with states.md and processes.md) written in March 2026.
+
 ## Purpose
 
 Farming models plant cultivation and harvest as a time-based, causal system under constraint. It produces food and fiber by transforming water, nutrients, energy, and labor into biological growth, with explicit failure modes and explainable outcomes.

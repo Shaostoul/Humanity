@@ -1,5 +1,14 @@
 # Renderer Architecture (Rust Engine, No Bevy)
 
+> **Superseded (2026-12-11):** by [renderer-roadmap.md](../design/renderer-roadmap.md), which
+> describes what the renderer has and lacks today and the order to build the rest, with the
+> engine's rules in [docs/ai/renderer.md](../ai/renderer.md), the frame end to end in
+> [render-frame.md](../design/render-frame.md) and the materials and pipelines in
+> [materials-and-pipelines.md](../design/materials-and-pipelines.md). Kept as a record of the 2026-03 proposal (Vulkan
+> first, a deferred and forward frame graph, five global quality tiers); as built, the game runs
+> DirectX 12 on Windows (`src/renderer/gpu_choice.rs`) as a forward renderer with six shader class
+> entries, temporal anti-aliasing (`src/renderer/taa.rs`) and quality chosen per control.
+
 ## Goals
 - Highest practical fidelity with minimal install size.
 - Scalable quality tiers from ultra-low to ultra.

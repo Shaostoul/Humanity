@@ -1,5 +1,9 @@
 # The player's home
 
+**Checked against the code 2026-12-11:** where the home lives ("The footprint"): its own design
+file, `data/homes/homestead.ron`, 55 x 89 x 6 m, not a zone of `ship_structure.ron`. The "Files this
+touches" table records the 2026-09-19 pass as it was.
+
 Written 2026-09-19, from the operator's brief: "feel free to redesign the whole
 initial player home to better utilize the full space we have. You can base it on
 the fibonacci sequence or you can figure out something better. When we make a
@@ -21,12 +25,15 @@ runs on) is planned in [companion-play.md](companion-play.md).
 
 ## The footprint, and what was wrong with it
 
-The player's home is one zone in `data/blueprints/ship_structure.ron`: a box
-**55 m by 89 m by 3 m**, 4,895 square metres, which is 1.21 acres. That is
-already the operator's "1 acre or whatever it is for that specific ship design",
-so the shell was never the problem. (The box is 6 m tall since ship homes
-increment 7, 2026-10-20: two storeys, see "The plan". The design now lives in
-`data/homes/homestead.ron`.)
+The player's home is its own design file, `data/homes/homestead.ron` (the shipped
+default is `data/homes/shipped/homestead.ron`, built into the exe), which the game
+places at the player's plot as zone `home` ([home-and-ship-structure.md](home-and-ship-structure.md)):
+a box **55 m by 89 m by 6 m** in two 3 m storeys, with a ground floor of 4,895 square
+metres, which is 1.21 acres. That is already the operator's "1 acre or whatever it
+is for that specific ship design", so the shell was never the problem. (When this
+was written, 2026-09-19, the home was one zone in `data/blueprints/ship_structure.ron`
+and the box was 3 m tall; it moved to its own file in ship homes increment 1a,
+2026-10-03, and gained its second storey in increment 7, 2026-10-20, see "The plan".)
 
 What was wrong was the inside. Before this pass the acre held 19 interior walls,
 all crowded into a 16 by 23 m corner, partitioning about 330 m2. The other **4,565

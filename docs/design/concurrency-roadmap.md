@@ -1,5 +1,10 @@
 # Concurrency / Multithreading Roadmap
 
+**Checked against the code 2026-12-11:** the Engine section's wired-system count (6 then, 24 now,
+in `src/engine/sim_boot.rs`), its "terrain only runs in tests" premise, its pre-split file paths,
+the seeded-RNG determinism item (done) and "rayon is NOT yet a dependency" (it is, since v0.1067.0,
+2026-07-30) were corrected. The client and relay tables were not re-audited.
+
 > Produced 2026-05-28 from a 4-agent parallel read-only audit (UI-thread blockers / engine
 > parallelism / relay concurrency / backlog triage). This is the **verified map**, file:line
 > grounded, so we never have to re-run that audit. Update as items land.
@@ -50,25 +55,40 @@ Already correct: WAL on; `systemctl` uses spawn_blocking; federation outbound fu
 
 ## Engine: parallel throughput (rayon) ⏸ LATENT, defer until on the live hot path
 
-The audit's key honest finding: the heavy parallel targets **aren't on the live hot path yet**. Only 6 light systems are wired into `SystemRunner` (`lib.rs:739`); the heavy sim systems (ai/ecology/weather/hydrology/atmosphere/disasters/combat) are implemented + tested but **not registered**; terrain generators are **called only from tests** (the live planet mesh at `renderer/mesh.rs:124` doesn't sample terrain per-vertex yet). So parallelizing now optimizes code that doesn't run in production, premature. Design these parallel **when the subsystem goes live**, in this priority (payoff ÷ risk):
+**Update 2026-12-11:** the 2026-05-28 picture in the next paragraph has moved. 24 systems are now
+registered with `SystemRunner`, in tick order, in `src/engine/sim_boot.rs` (WeatherSystem,
+AtmosphereSystem, CombatSystem and AISystem among them); `tests/engine_wiring_lint.rs` lists the
+15 still deferred (`DEFERRED_SYSTEMS`: EcologySystem, HydrologySystem and DisasterSystem among the
+heavy ones, plus twelve thin scaffolds) with the reason for each. The
+terrain heightmap (`crates/humanity-terrain/src/heightmap.rs`) is read by the live frame
+(`src/engine/frame_*.rs`, `src/engine/feet_ground.rs`), so ranks 1 and 10 are on the live path; they
+have not been re-profiled. Rank 3 is done: `src/renderer/particles.rs` advances and collects
+particles with rayon above a size threshold (v0.1067.0), and `src/renderer/tree_mesh.rs` bakes bark
+with rayon. The table's paths are given as they are after the 2026-11-01 crate split.
+
+The audit's key honest finding (2026-05-28): the heavy parallel targets **aren't on the live hot path yet**. Only 6 light systems are wired into `SystemRunner` (`lib.rs:739`); the heavy sim systems (ai/ecology/weather/hydrology/atmosphere/disasters/combat) are implemented + tested but **not registered**; terrain generators are **called only from tests** (the live planet mesh at `renderer/mesh.rs:124` doesn't sample terrain per-vertex yet). So parallelizing now optimizes code that doesn't run in production, premature. Design these parallel **when the subsystem goes live**, in this priority (payoff ÷ risk):
 
 | Rank | Target | file:line | Class | Determinism risk |
 |------|--------|-----------|-------|------------------|
-| 1 | Planet per-vertex terrain sampling | `terrain/heightmap.rs:88` (+ future mesh builder) | embarrassingly ∥ (`par_iter`) | none (seed-pure) |
-| 2 | Asteroid voxel generation | `terrain/asteroid.rs:276` | ∥ eval + serial octree merge | none (seed-pure) |
-| 3 | Particle update/collect | `renderer/particles.rs:304/222` | embarrassingly ∥ (per-emitter) | none (visual-only) |
-| 4 | Room mesh generation | `ship/rooms.rs:20` | embarrassingly ∥ (per-room) | none |
-| 5 | AI decisions (O(N²)) | `systems/ai/mod.rs:62` | ∥ middle phase | ⚠ `thread_rng` + HashMap order, must seed RNG first |
-| 6 | Asteroid mesh extraction | `terrain/asteroid.rs:371` | needs restructure (per-octant) | none if fixed merge order |
-| 7 | Ecology transmission (O(N²)) | `systems/ecology.rs:191` | ∥ collect, serial apply | ⚠ stable order before apply |
+| 1 | Planet per-vertex terrain sampling | `crates/humanity-terrain/src/heightmap.rs` (+ future mesh builder) | embarrassingly ∥ (`par_iter`) | none (seed-pure) |
+| 2 | Asteroid voxel generation | `crates/humanity-terrain/src/asteroid.rs` | ∥ eval + serial octree merge | none (seed-pure) |
+| 3 | Particle update/collect | `src/renderer/particles.rs` | embarrassingly ∥ (per-emitter) | none (visual-only). ✅ v0.1067.0 (2026-07-30): rayon above `PAR_THRESHOLD` |
+| 4 | Room mesh generation | `crates/humanity-ship/src/rooms.rs` | embarrassingly ∥ (per-room) | none |
+| 5 | AI decisions (O(N²)) | `crates/humanity-systems/src/ai/mod.rs` | ∥ middle phase | ⚠ HashMap order; the RNG is now per-system seeded (`crates/humanity-systems/src/sim_seed.rs`) |
+| 6 | Asteroid mesh extraction | `crates/humanity-terrain/src/asteroid.rs` | needs restructure (per-octant) | none if fixed merge order |
+| 7 | Ecology transmission (O(N²)) | `crates/humanity-systems/src/ecology.rs` | ∥ collect, serial apply | ⚠ stable order before apply |
 | 8 | rapier `parallel` feature | `Cargo.toml` | library-internal ∥ | ⚠ FP reduction order varies w/ thread count, gate behind a feature, keep server serial if physics becomes authoritative |
-| 9 | BFS across agents | `ship/layout.rs:133` | ∥ across queries (not within) | none |
-| 10 | Icosphere subdivide | `terrain/icosphere.rs:90` | needs 2-phase rewrite | ⚠ vertex-index stability |
+| 9 | BFS across agents | `crates/humanity-ship/src/layout.rs` | ∥ across queries (not within) | none |
+| 10 | Icosphere subdivide | `crates/humanity-terrain/src/icosphere.rs` | needs 2-phase rewrite | ⚠ vertex-index stability |
+
+(Line numbers were dropped on 2026-12-11: the files have changed since the audit.)
 
 **Cross-cutting determinism (gate before any sim system becomes server-authoritative / lockstep):**
 `net/sync.rs` today only interpolates remote transforms, it does NOT re-run the sim on remotes, so parallelizing the above won't desync *current* multiplayer. But before lockstep: (1) replace `rand::thread_rng()` (AI wander, weather, disasters) with seeded per-entity RNG; (2) HashMap iteration order → sort before serial apply; (3) rapier parallel solver FP-nondeterminism.
 
-`rayon` is NOT yet a dependency, add it when starting Tier-2.
+(1) is ✅ done: `crates/humanity-systems/src/sim_seed.rs` (the headless sim runner's increment 2, 2026-11-15, and BUG-333, 2026-11-20) gives each system that draws randomness a seeded stream of its own, and `tests/sim_random_lint.rs` refuses a draw from the shared thread generator. (2) and (3) are open.
+
+`rayon` is a dependency since v0.1067.0 (2026-07-30; `rayon = "1"` in the root `Cargo.toml`), used today by the particles and the bark bake only.
 
 ---
 

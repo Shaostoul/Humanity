@@ -373,7 +373,7 @@ which.
   equinox and Winter at the northern winter solstice, which sits three quarters
   of the way through the game year (`data/environment/climate.ron`). The day
   length was settled on 27 September 2026
-  ([Decision Briefs](../../design/decision-briefs.md), Brief 6).
+  ([The game clock](../../design/game-clock.md)).
 - **The air by latitude and season.** Environment Layer 1
   (`crates/humanity-systems/src/env_layer1.rs`, with each world's numbers in
   `data/environment/climate.ron` and the design in
@@ -540,8 +540,7 @@ taken from them is restated here in our own words.
   `crates/humanity-systems/src/solar.rs`: the panels' sun curve.
 - `crates/humanity-systems/src/body_environment.rs` and `crates/humanity-systems/src/weather.rs`: the global
   reference temperature crops and water read.
-- [Decision Briefs](../../design/decision-briefs.md), Brief 6: how long a day
-  is.
+- [The game clock](../../design/game-clock.md): how long a day is.
 - [The Climate Where You Live](the_climate_where_you_live.md),
   [The Growing Calendar](the_growing_calendar.md),
   [How Plants Work](how_plants_work.md),

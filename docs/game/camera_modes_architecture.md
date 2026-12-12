@@ -1,5 +1,10 @@
 # Camera Modes Architecture (Traversal + Planning)
 
+> **Superseded (2026-12-11):** by [camera-system.md](../design/camera-system.md), which describes
+> the camera as built (first person, third person and the orbit camera, its controls, settings and
+> limits). Kept as a record of the early five-mode concept (with RTS, Astral and Cinematic views
+> and map skins), most of which was never built; the nearest thing to Astral is the dev fly mode.
+
 ## Goal
 Support multiple camera styles across gameplay and planning so users can choose the best perspective for each task.
 

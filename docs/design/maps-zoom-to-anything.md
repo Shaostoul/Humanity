@@ -1,8 +1,16 @@
 # Maps: zoom from the solar system to your bunk
 
 Written 2026-10-20 from a read-only survey of the Maps page, the engine pieces it can
-reuse, and how other products do a continuous zoom. Nothing here is built yet. The
+reuse, and how other products do a continuous zoom. The
 increments in section 6 are the build order; PRIORITIES.md ranks when.
+
+**Status (2026-12-11):** increments 0 to 3 are built: increment 0 (rename and carve) on
+2026-10-20, increments 1 (the map opens on you, follows you, draws your ship) and 2 (a solar
+system that looks real) on 2026-10-21, increment 3 (into the ship, deck by deck) on 2026-10-22;
+each has its DONE or BUILT line in section 6 (with "as built" notes for 1 to 3), and its code
+is in `src/gui/pages/maps/` (`camera.rs`, `you_layer.rs`, `bodies.rs`, `orbits.rs`, `belts.rs`,
+`ship_view.rs`). Increments 4 to 8 carry no BUILT line, and increment 4's files
+(`src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/route.rs`) do not exist.
 
 The operator, verbatim (2026-10-20, with a screenshot of the Solar System view):
 

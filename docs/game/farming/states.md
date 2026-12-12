@@ -1,5 +1,11 @@
 # design/systems/farming/states.md
 
+> **Superseded (2026-12-11):** by [farming-crop-model.md](../../design/farming-crop-model.md), which
+> describes the crop state the code actually keeps (`CropInstance`, `CropSoil`, `SoilMemory` and the
+> per-species stages of plants.csv). The fields below (`biomass_index`, `root_index`,
+> `canopy_index`, the six stress accumulators, the nine-stage enum, health 0 to 1) were never built.
+> Kept as a record of the March 2026 state spec.
+
 ## Purpose
 
 This document defines the authoritative state variables for the Farming system.

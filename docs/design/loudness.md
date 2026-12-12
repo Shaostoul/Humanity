@@ -5,6 +5,9 @@ the Settings switch); the video start-volume choices are built in both apps; eac
 own level in Settings is built (section 3). The later rungs are planned here in full, so the first
 one is a rung of the real thing.
 
+**Checked against the code 2026-12-11:** rung 3's microphone chain (echo cancelling first and the
+gain after the noise filter since 2026-12-02; still no automatic gain).
+
 ## What was asked
 
 The operator, 2026-11-06, about chat videos (then: one volume and Mute for every chat video, kept
@@ -167,8 +170,11 @@ person's own ear, a slider in Settings > Audio > Sound levels (section 3).
    song on the Media page. The website: Web Audio (`MediaElementAudioSourceNode` into an
    `AudioWorklet` meter and a `GainNode`); honest limit, a browser outputs silence from a cross-site
    video without CORS, so only videos on the page's own server can be levelled there.
-3. **Live voice: rung 3.** `net/voice.rs` has NO automatic gain today (checked 2026-11-06: the
-   chain is the person's mic gain, a high-pass, the noise filter, the transmit gate, Opus). The plan
+3. **Live voice: rung 3.** `net/voice.rs` has NO automatic gain today (checked 2026-12-11; since
+   call audio rung 1, 2026-12-02, the chain is echo cancelling (sonora's AEC3, its own setting, not
+   on Android), then the noise filter the person chose (`VoiceFilterMode`), then the person's mic
+   gain, then the transmit gate, then Opus; sonora's gain controller is never constructed, see
+   [calls-and-voice-rooms.md](calls-and-voice-rooms.md) section 2.7). The plan
    levels each REMOTE voice on the receiving side, per person, toward the speech target (momentary
    loudness measured only while they speak, the gain slewed slowly, the same raise limit and
    ceiling), so everyone in a call is as loud as everyone else whatever their microphone, and the

@@ -4,6 +4,13 @@
 > increments defined here; the deeper save/multiplayer/real-device work is
 > sequenced, not yet built. This doc is the single source of truth for the
 > "home" concept; update it as the model firms up.
+>
+> **Checked against the code 2026-12-11:** step 4 (server homes) is partly built.
+> Since 2026-10-12 each server you play on keeps its own save for you, made fresh
+> from the start you choose there, held on your device as
+> `saves/servers/<server hash>-<identity>.json` (`src/engine/save_slot.rs`, ship
+> homes increment 6; [characters-and-servers.md](characters-and-servers.md)).
+> Your own home stays `saves/offline_home.json`.
 
 ## The idea (operator, 2026-06-07)
 
@@ -150,7 +157,9 @@ designed as a real buildable system with a parts list). Multiplayer/server/Real 
    self-sufficiency summary, by build scale (Solo/Family/Community/Colony).
    Remaining: spawn the world from the design (playable) + the closure-score layer.
 4. **Server homes**, bind a home to a relay; reuse the server-authoritative
-   multiplayer already in place.
+   multiplayer already in place. **Partly built 2026-10-12:** one save per server
+   and identity, made fresh there (`src/engine/save_slot.rs`; see the checked line
+   at the top).
 5. **Parts list from design**, each design's systems enumerate the real parts
    to 3D-print / buy / trade (the bridge artifact between game and reality).
 6. **Real homes (LAST)**, bind a home to real monitoring/automation devices; the

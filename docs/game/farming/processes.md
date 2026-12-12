@@ -1,5 +1,10 @@
 # design/systems/farming/processes.md
 
+> **Superseded (2026-12-11):** by [farming-crop-model.md](../../design/farming-crop-model.md), which
+> describes the player actions the game built (sow, plant a tower or bed, water, fertilize, pest and
+> weed controls, pH amendments, pollinate, harvest, clear) and the automation behind them. Kept as a
+> record of the March 2026 process spec (prepare_plot, transplant and prune were never built).
+
 ## Purpose
 
 This document defines the authoritative processes/actions of the Farming system.

@@ -2,6 +2,8 @@
 
 > **Status (2026-10-22):** Phase 1 native UI shipped (v0.722.0); its web mirror is the admin console's federation panel (the data it needs is in the admin API, see "What the admins see" below). **Phase 2 built 2026-10-22**: every kind of federated frame has a per-peer allowance, and a peer over it is slowed, then paused, never dropped (`src/relay/handlers/federation_flow.rs`). **Phase 3's load-bearing test is automated** (`src/relay/handlers/federation_phase3_tests.rs`, in the relay battery): two relays on loopback, a message, an edit, a delete, a profile change and a ban on one reach the other within 10 seconds, the ban is honoured there (what "honoured" means is decided below), and a pause loses nothing and repeats nothing. The live check on the operator's two servers is `docs/admin/federation-live-check.md`. Phase 4 (third-party peers) is still to come.
 >
+> **Checked against the code 2026-12-11:** the server hello is signed with the server's Dilithium3 key (since 2026-09-06), not Ed25519; the fixed 10 a second and 50 a second limits in "Current state" were replaced by Phase 2's per-peer allowance; open question 1 is closed.
+>
 > **Original status (2026-05-20):** design. Operator chose "plan activation" for TIER 1 #4. Federation code was fully implemented but dormant (zero peers). This doc is the vetting + abuse model + phased plan to take it live SAFELY.
 
 ## Why federation exists
@@ -17,14 +19,14 @@ HumanityOS's mission is civilization-scale + no-single-point-of-control. Federat
 - `trust_tier < 2`, skipped by `start_federation_connections`.
 - `trust_tier >= 2`, trusted: we make outbound connections to it AND accept its inbound `FederationHello`.
 
-**Outbound** (`federation.rs::start_federation_connections` + `federation_connect_loop`): for each peer with trust_tier >= 2, open a persistent WS with exponential backoff. On connect, send a `FederationHello` signed with our server's Ed25519 key.
+**Outbound** (`federation.rs::start_federation_connections` + `federation_connect_loop`): for each peer with trust_tier >= 2, open a persistent WS with exponential backoff. On connect, send a `FederationHello` signed with our server's Dilithium3 key (`sign_with_server_key`, over `fed_hello\n{server_id}\n{timestamp}`; it was Ed25519 until 2026-09-06).
 
-**Inbound** (`handle_federation_hello`): accept a hello ONLY from a server already in `federated_servers` at trust_tier >= 2, with a fresh timestamp (±5 min, replay-guarded) and a valid Ed25519 signature over that timestamp. Reply with `FederationWelcome` listing our federated channels.
+**Inbound** (`handle_federation_hello` in `src/relay/handlers/msg_handlers.rs`): accept a hello ONLY from a server already in `federated_servers` at trust_tier >= 2, with a fresh timestamp (±5 min, replay-guarded) and a valid Dilithium3 signature over `fed_hello\n{server_id}\n{timestamp}`, checked against the key pinned for that server (a tier-2 row with no key yet pins the key of its first hello). Reply with `FederationWelcome` listing our federated channels.
 
 **What flows once connected:**
-- `FederatedChat`, chat in *federated channels only* (`is_channel_federated`), rate-limited 10 msg/s per peer.
+- `FederatedChat`, chat in *federated channels only* (`is_channel_federated`), paced by the per-peer allowance of Phase 2 below (it was a fixed 10 msg/s per peer, and what came over it was dropped).
 - `ProfileGossip`, signed profiles; **Dilithium3-verified** since v0.276.0 (`verify_profile_signature`). Bad sig from a signed client = rejected.
-- `SignedObjectGossip`, generic PQ-signed objects; `put_signed_object` verifies the Dilithium signature; multi-hop re-gossip to other peers (excluding source), rate-limited 50/s per peer; `INSERT OR IGNORE` breaks cycles.
+- `SignedObjectGossip`, generic PQ-signed objects; `put_signed_object` verifies the Dilithium signature; multi-hop re-gossip to other peers (excluding source), paced by the per-peer allowance of Phase 2 (it was a fixed 50/s per peer); `INSERT OR IGNORE` breaks cycles.
 
 **Key fact:** federation is **fail-closed today.** An unknown server cannot federate without the operator explicitly adding it AND raising its trust_tier to 2. So "dormant" is already safe, the risk is only realized when the operator deliberately trusts a peer. Good foundation.
 
@@ -128,7 +130,7 @@ Only after Phases 1–3. Document the operator-facing "how to federate with Huma
 
 ## Open questions for the operator
 
-1. **Server-to-server hello: keep Ed25519 or move to PQ?** The federation HELLO handshake is signed with the server's Ed25519 key (the last Ed25519 path, deliberately untouched by the user-identity PQ cutover). Federated CONTENT (profiles, objects) is already Dilithium. Moving the hello to PQ is low-priority (it's a server key, not a user identity, and the freshness window limits replay) but worth a decision for full-PQ consistency.
+1. **Closed (2026-09-06): the hello moved to Dilithium3**, with the whole server identity (`docs/reference/cryptography.md`, "Server identity (federation)"; `src/relay/handlers/federation.rs` `sign_with_server_key`). The question as first asked: **Server-to-server hello: keep Ed25519 or move to PQ?** The federation HELLO handshake is signed with the server's Ed25519 key (the last Ed25519 path, deliberately untouched by the user-identity PQ cutover). Federated CONTENT (profiles, objects) is already Dilithium. Moving the hello to PQ is low-priority (it's a server key, not a user identity, and the freshness window limits replay) but worth a decision for full-PQ consistency.
 2. **Channel-federation granularity:** federate specific channels only (e.g., a shared #network channel) vs all public channels? Per-channel is safer (limits blast radius); recommend starting there.
 3. **Accord enforcement:** is `accord_compliant` a self-attestation (peer says yes) or is there a verification step? For Phase 4, probably self-attestation + revocation-on-violation.
 4. **Default trust for the second-VPS test:** the operator's own second box can go straight to tier 2 (Phase 3); third parties start at tier 1 (observed) before tier 2.

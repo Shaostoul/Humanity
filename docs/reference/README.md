@@ -28,7 +28,7 @@ this fits the real storage layer.
 - `canonical_cbor_rules.md`, byte-level canonical CBOR encoding rules
 - `reference_implementation.md`, what qualifies as the normative reference implementation
 - `local_storage_layout.md`, on-disk profile layout (identity, database, blocks, cache, outbox, backups)
-- `sqlite_save_backend.md`, SQLite as the persistence backend, in-game/CLI accessible
+- `sqlite_save_backend.md`, the first persistence plan (SQLite), never built; superseded by `../design/world-save-format.md`
 - `backup_bundle_format.md`, portable encrypted backup bundle format
 - `recovery_and_backups.md`, multi-device recovery without server-side key decryption
 - `retention_and_deletion_semantics.md`, what "delete" means in a replicated system (referenced directly from `cryptography.md`)

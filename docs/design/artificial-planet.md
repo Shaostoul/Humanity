@@ -7,6 +7,11 @@
 > data-driven, and tunable in-game, and specifying the manufactured world the
 > main story arc lands on.
 
+**Checked against the code 2026-12-11:** the Planet Tuner and its live readout exist (v0.1120.0,
+2026-08-13, `src/gui/pages/planet_tuner.rs`, Dev > Planet Tuner), and F2 shows the gravity applied
+where you walk (v0.1121.0, 2026-08-13); ladder items 2 and 3 and the tuning section below said both
+were still to build. The walk integrator's old `lib.rs` line pointer now names its file.
+
 ## Operator direction (2026-08-12, condensed)
 
 The space-to-surface-to-underground experience should feel natural: gravity
@@ -102,7 +107,9 @@ the same data file rather than inventing a second mechanism.
 2. NO ALTITUDE TRANSITION. g is constant in the walk band and simply absent
    above it. Wire `gravity_at(alt)` into the walk-band integrator
    (`lib.rs` ~4512 -> `surface_walk::vertical_step`) so approach, surface,
-   and underground all sample one continuous profile.
+   and underground all sample one continuous profile. (Closed by ladder
+   item 2; the integrator now lives in `src/engine/frame_planet_walk.rs`,
+   which samples `gravity_at` beside `humanity_systems::surface_move::radial_step`.)
 3. TEMPERATURE IS ONE GLOBAL EARTH TABLE. WeatherSystem's hardcoded season
    -> Celsius table feeds vitals, farming, and evaporation on every body.
    Needs a per-body model: baseline from sol.json `mean_temperature_k`,
@@ -129,18 +136,29 @@ the same data file rather than inventing a second mechanism.
 
 ## In-game tuning (the planet tuner)
 
-The plumbing already exists: PlanetDef derives Serialize, the watcher
-regenerates on save, and repeated reloads reuse material slots (no VRAM
-leak). What is missing is only UI: a Dev-page Planet Tuner that shows the
-frame-locked body's def as sliders/fields and writes the RON on change.
-One caveat: a whole-struct serialize would destroy the extensive hand-written
-comments in earth.ron, so the tuner must do targeted single-field value
-rewrites (find the `field:` line, replace the value), not reserialize.
+**Built v0.1120.0 (2026-08-13):** `src/gui/pages/planet_tuner.rs`, reached
+from Dev > Planet Tuner (`src/gui/pages/dev_tab.rs`). It shows the
+frame-locked body's def as sliders and fields (gravity, the gravity curve as
+validated text, breathability, atmosphere colour and scale height, cloud
+coverage, sea level, relief, noise frequency and octaves, the polar cap line,
+the palette), keeps a working copy, and Save writes
+only the changed fields through `src/assets/ron_edit.rs`
+(`set_top_level_field`); the file watcher then reloads the planet
+(`engine::hot_reload_gates` -> `net_route::reload_planet_defs`). The plumbing
+it rides was already there: the watcher regenerates on save, and repeated
+reloads reuse material slots. The caveat that shaped it still holds: a
+whole-struct serialize would destroy the extensive hand-written comments in
+earth.ron, so the tuner does targeted single-field value rewrites (find the
+`field:` line, replace the value), never a reserialize.
 
-Readout side (the "look at that info in-game" half): the body info card /
-HUD should show live values at the player's position: current g (from
-gravity_at), altitude, air pressure and breathability, temperature, magnetic
-field, day length. Every value from data, none hardcoded in the UI.
+Readout side (the "look at that info in-game" half), **built with it**: the
+top of the tuner shows live values at the player's position, mirrored each
+frame by `engine::frame_lock::publish_planet_tuner_readout`: gravity here
+(from `gravity_at`), altitude, latitude, temperature where you stand against
+the body's global reference, surface pressure and magnetic field (from the
+cosmos catalog), breathability and day length. Every value comes from data,
+none is hardcoded in the UI. F2 also shows the gravity applied this frame
+while walking a surface (v0.1121.0, `src/gui/pages/diagnostics.rs`).
 
 ## Increment ladder
 
@@ -149,16 +167,18 @@ field, day length. Every value from data, none hardcoded in the UI.
 2. MOSTLY DONE (2026-08-12): walk integrator samples `gravity_at` at the
    player's altitude; ship-interior gravity is data (data/game.csv
    `gravity_m_s2`, 9.81 true 1 g, live-tunable via the game.csv hot-reload
-   gate; the old hardcoded 12.0 was a jump-feel artifact). Remaining:
-   body-following interior g when a homestead sits ON a planet (no such
-   homestead exists yet), and current-g in the F2 readout. (Ocean-wave g
+   gate; the old hardcoded 12.0 was a jump-feel artifact). Current g in the
+   F2 readout: done v0.1121.0 (2026-08-13). Remaining: body-following
+   interior g when a homestead sits ON a planet (no such homestead exists
+   yet). (Ocean-wave g
    stays Earth-constant until a water world other than Earth exists; the
    FFT lockstep tests make that a deliberate, separate change.)
-3. ENABLER DONE (2026-08-12): `src/assets/ron_edit.rs`, the
+3. DONE: the enabler 2026-08-12, `src/assets/ron_edit.rs`, the
    comment-preserving targeted-field RON rewriter (dual-layer validation:
    replacement must parse as RON, whole result re-parsed before return; a
-   corrupt file can never be written). The Planet Tuner dev page + live
-   info readout is the remaining UI work.
+   corrupt file can never be written); the Planet Tuner dev page and its
+   live info readout v0.1120.0 (2026-08-13, `src/gui/pages/planet_tuner.rs`;
+   see "In-game tuning" above).
 4. DONE (2026-08-12): per-body environment. BodyEnvironment snapshot
    published per frame; weather fully gated by body (airless = no weather,
    dry = no rain, def-less bodies treated as airless rather than

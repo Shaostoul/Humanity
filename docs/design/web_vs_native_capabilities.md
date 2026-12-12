@@ -1,5 +1,12 @@
 # Web vs Native Capability Boundary
 
+> **Superseded (2026-12-11):** by [web-native-parity.md](web-native-parity.md), which describes the
+> rule as built (the native app is the canonical design and the website mirrors it), with
+> [ui-system.md](ui-system.md), "Page parity", and CLAUDE.md's "Web MIRRORS native; native is the
+> product". Kept as a record of an early "web as control plane, native as gameplay runtime" split;
+> the `humanity://` launcher it recommends was never built (no such handler in `src/`, `web/` or
+> `scripts/`).
+
 ## Can webpage trigger native app launch?
 
 Yes, with constraints.

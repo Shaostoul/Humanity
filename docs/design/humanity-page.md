@@ -10,20 +10,27 @@
 > native page (`src/gui/pages/humanity.rs`) is the canonical copy; the web
 > landing mirrors it verbatim.
 
+**Checked against the code 2026-12-11:** the licence line (the project is no longer all CC0: AGPL
+code, CC BY-SA docs, CC0 data, per LICENSING.md, as the page's own words in `data/i18n/en.json`
+already say) and the old page names Real and Platform.
+
 ## Why this exists (the personal "why", the heart of the pitch)
 
 HumanityOS started as a video game that teaches homesteading, and grew into much
 more. The motive underneath is personal: software that helps the operator, his
 family, and his friends survive and thrive, and depend far less on fragile supply
 chains and corrupt corporations. The side-effect IS the point: the same tools that
-lift one family out of poverty lift any family, which is exactly **why it is free,
-open source, and CC0 public domain**. "Ending my own poverty and ending yours
+lift one family out of poverty lift any family, which is exactly **why it is free
+and open source** (since 14 November 2026 the code under the AGPL 3.0 or later, the Library and
+docs under CC BY-SA 4.0, the data and the Humanity Accord under CC0; everything released before
+that date was CC0 and stays so: [LICENSING.md](../../LICENSING.md)). "Ending my own poverty and ending yours
 turned out to be the same project." Lead the page with the grand mission, but
 ground it here, or it reads as utopian instead of real.
 
 The Humanity tab is the **why** of the whole platform, the collective/mission
-layer, distinct from Chat (each other), Real (me), Play (the sim), Platform (the
-machine). It states what we're doing, **how**, **why**, and **why this way**, at
+layer, distinct from Chat (each other), Profile and Life (me; the Real page of 2026-06 is the
+Profile page since 2026-11-27), Play (the sim), Apps (the machine; the Platform tab went on
+2026-10-20). It states what we're doing, **how**, **why**, and **why this way**, at
 three nested scopes.
 
 ## Three scopes (the page's structure)
@@ -52,9 +59,8 @@ they choose to, ideally compensated in resources for it.
 ## Local (your community)
 
 Voluntary help, **compensated in resources**, the Sponsor-a-Can model (the
-operator is VP of sponsor-a-can.org; ~$600 of his ~$620/mo income comes from that
-nonprofit work). The honest economics that *ground* the mission rather than
-hand-wave it:
+operator is VP of sponsor-a-can.org). The honest economics that *ground* the
+mission rather than hand-wave it:
 
 - No money for big projects (building homesteads for people). Gas is ~$6/gal.
 - What one person *can* do: voluntarily help turn his parents' house into a

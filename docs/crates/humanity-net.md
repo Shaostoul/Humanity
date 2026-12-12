@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 35,245 lines in 68 files, 5,080 of them in 18 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 52.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 69, protocol 65.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 414, engine 103.
+- **Size:** 41,806 lines in 79 files, 6,960 of them in 24 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 56.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 84, protocol 69.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 584, engine 111.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 301 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 388 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -31,23 +31,23 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 
 | Item | References | From |
 |---|---:|---|
+| `net::http::get` | 27 | gui 24, engine 3 |
+| `net::http::RequestExt` | 26 | gui 25, engine 1 |
+| `net::http::text` | 20 | gui 20 |
 | `net::file_risk::file_type` | 18 | gui 18 |
-| `net::dm_pq::DmInner` | 14 | gui 10, engine 4 |
+| `net::http::header` | 16 | gui 14, engine 2 |
+| `net::dm_pq::DmInner` | 15 | gui 11, engine 4 |
+| `net::http::Failed` | 14 | gui 14 |
+| `net::http::post` | 14 | gui 14 |
 | `net::dm_store::DmStore` | 13 | gui 9, engine 4 |
+| `net::warnings::GUARD_LINE` | 13 | gui 12, engine 1 |
+| `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
-| `net::warnings::GUARD_LINE` | 12 | gui 11, engine 1 |
+| `net::reach::Refusal` | 12 | gui 12 |
 | `net::ws_client::WsClient` | 11 | gui 6, engine 5 |
-| `net::identity::next_request_timestamp` | 9 | gui 9 |
-| `net::identity::pq_sign_request` | 9 | gui 9 |
-| `net::sync::RemoteNpc` | 9 | engine 7, gui 2 |
-| `net::reach::Refusal` | 8 | gui 8 |
-| `net::sync::RemotePlayer` | 8 | engine 7, gui 1 |
-| `net::webrtc::WebrtcEvent` | 8 | engine 8 |
-| `net::protocol::NetMessage` | 7 | engine 7 |
-| `net::roles::is_staff_role` | 7 | gui 7 |
-| `net::roles::is_admin_role` | 6 | gui 6 |
+| `net::identity::next_request_timestamp` | 10 | gui 10 |
 
-And 211 more items, 366 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 239 more items, 462 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

@@ -1,11 +1,16 @@
 ---
 title: Geographic Data, Open Source Map Stack
 category: design
-status: active
+status: superseded
 updated: 2026-03-13
 ---
 
 # Geographic Data Architecture
+
+> **Superseded (2026-12-11):** by [whole-earth-maps.md](../design/whole-earth-maps.md), which
+> describes one grid for the map tiles and the ground, built from installable map packs. Kept as a
+> record of the first open map stack plan (a self-hosted stack of zoom-level tiles over Kitsap
+> County's OpenStreetMap and elevation data).
 
 HumanityOS uses a fully open-source, self-hosted map stack.
 No dependency on Google Maps, Mapbox, or any commercial platform.

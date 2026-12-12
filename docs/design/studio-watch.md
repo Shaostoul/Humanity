@@ -13,6 +13,9 @@
 
 ## What exists today (the honest baseline)
 
+(Written 2026-08-16, before increment 1. What has shipped since is recorded under "Increments, in
+order" below; checked against the code 2026-12-11.)
+
 MORE than a stub: a working single-rung pipeline shipped in v0.857 and then
 paused. Studio broadcasts frames to the relay (broadcast_frames counter,
 drop tracking), the relay serves a live-stream directory at GET /api/live,

@@ -1,5 +1,9 @@
 # ai_interface.md
 
+**Checked against the code 2026-12-11:** the authority chain named `accord/`, `design/` and
+`web/tools`, which are not folders in this repo; it now names the real folders. How an AI takes
+part on the platform itself (chat, not code) is in [../ai/README.md](../ai/README.md).
+
 ## Purpose
 
 This document defines the allowable interface between AI systems and Humanity.
@@ -20,7 +24,7 @@ AI does not override constraints.
 
 AI operates under the same authority chain as all components:
 
-`accord/` → `design/` → `data/` → `src/` → `web/tools`
+`docs/accord/` → `docs/design/` → `data/` → `src/` and `crates/` → `web/`
 
 AI may not:
 - redefine ethics or harm boundaries

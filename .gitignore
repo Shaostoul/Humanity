@@ -93,6 +93,12 @@ local-heron-admin.json
 # found untracked-but-not-ignored 2026-07-01 during the overnight loop.
 data/relay.db
 data/relay.db-journal
+# What else a relay run from the repo writes beside it (2026-12-11, found untracked during the docs
+# audit): the owner claim code (a live secret until it is used), hide-and-keep's sealed copies and
+# local database backups. docs/design/server-owner.md, docs/ai/storage.md.
+data/owner-claim-code.txt
+data/held/
+data/backups/
 
 # ── Debug output (screenshot protocol + world snapshots; machine-local) ──
 # debug/screenshot_request.json triggers an in-game capture; the PNGs +

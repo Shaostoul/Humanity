@@ -1,9 +1,18 @@
 # Foliage wind driven by the real weather
 
-Status: SHADER HALF IMPLEMENTED (2026-07-31, `assets/shaders/pbr/00-bindings-vertex.wgsl`
-lines 577-690), PUBLISHER HALF PENDING as a wiring request. Independent of
-`docs/design/vegetation-cards-every-species.md`: different files, no conflict,
-the two can run in parallel.
+Status: **BUILT, both halves.** The shader half landed 2026-07-31; today it is the function
+`wind_displace` (`assets/shaders/pbr/00-bindings-vertex.wgsl` ~:1408), shared by every swaying
+material (types 19 to 23), with a verbatim copy in `assets/shaders/shadow_atlas_sway.wgsl` ~:59
+for the shadow atlas (a test compares the two; `docs/ai/renderer.md`). The publisher half landed
+in v0.1080.0 (commit eaca8e59e): `src/engine/frame_lists_world.rs` ~:291 sets
+`renderer.foliage_wind` through `engine::ipc::published_foliage_wind` (`src/engine/ipc.rs` ~:265,
+which also applies the rig's `{"wind":...}` pin), and `src/renderer/celestial.rs` writes it at
+offset 576 into both camera buffers, the colour pass (~:470) and the shadow pass (~:644).
+The wiring request and line numbers below are the 2026-07-31 record; `src/lib.rs` no longer holds
+that code.
+
+**Checked against the code 2026-12-11:** status updated from "publisher pending" to built; the
+shader's location corrected.
 
 ## What was wrong
 
@@ -63,7 +72,12 @@ one pass.
 No bind-group-layout change, no new binding, no new pipeline. That is
 deliberate: it avoids the v0.1029-v0.1038 incident class entirely.
 
-## WIRING REQUEST (the publisher half, not yet applied)
+## WIRING REQUEST (the publisher half; applied in v0.1080.0, kept as the record)
+
+As built, the publish site is `src/engine/frame_lists_world.rs` and the pokes are in
+`src/renderer/celestial.rs` (see the status line). One difference from the request below: the
+built publisher passes `WeatherState::wind_direction` straight to `published_foliage_wind`, which
+only normalises it; it does not apply the east/north lift that part A calls for.
 
 Two edits, both outside the vegetation domain's owned paths.
 

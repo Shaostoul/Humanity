@@ -1,6 +1,20 @@
 # Water FFT: the Tessendorf ocean
 
-Status: DESIGN for operator review, 2026-07-28. Hyper-realism rock #1
+**Status (2026-12-11):** PARTLY BUILT. Increments 1 (v0.1029.1), 2 (v0.1031.1), 3a (v0.1040.1)
+and 3b' (v0.1042.1) shipped on 2026-07-28/29, followed by the wind-driven spectrum (v0.1050.0),
+storm-sized seas and Monahan foam (v0.1051.0), cascade B at 208 m (v0.1055.0) and the wind at the
+player (v0.1409.0, 2026-09-28). Increments 3b, 4, 5 and 6 are not built. The spectrum is the
+Settings > Graphics > Experimental checkbox "Ocean wave spectrum (experimental)", still OFF by
+default; the six analytic trains remain the default sea. How the water is drawn today, both modes:
+[water-rendering.md](water-rendering.md).
+
+**Checked against the code 2026-12-11:** the spectrum is realized on the MAIN thread each frame
+(`src/engine/frame_env_publish.rs`), not on a worker; cascade B is a 208 m tile on a 208 m anchor,
+not 256 m; the upload is the whole 128 x 256 Rgba32Float texture, 512 KB a frame; the setting is one
+checkbox, not a "Wave trains | FFT ocean" choice; wind regeneration is as built below; the fork
+points' status is noted under them.
+
+Originally: DESIGN for operator review, 2026-07-28. Hyper-realism rock #1
 (PRIORITIES roadmap; companion: weather-water-roadmap.md). Replaces the
 six hand-tuned wave trains with a statistical sea computed from a real
 oceanographic spectrum - the technique behind Sea of Thieves, AC, and
@@ -30,6 +44,11 @@ waves pinch - whitecaps emerge from the math instead of a threshold).
   still darkens and roughens its own patch of ocean.
 - Wind changes REGENERATE h0(k) when the delta is material (> ~1.5 m/s
   or > ~20 deg), crossfaded over ~5 s so the sea never snaps.
+  (As built, v0.1050/v0.1409: the wind SPEED at the player is smoothed over
+  30 s (2 s under the manual weather panel or a rig pin), and the spectrum is
+  rebuilt when the smoothed speed drifts more than 1 m/s, at most once a
+  second, with no crossfade. The direction is fixed at 0.6 rad and the fetch
+  at 200 km in `OceanCascades::build`'s call.)
 
 ## Tiling and the f32 discipline
 
@@ -54,10 +73,15 @@ exact 64 m steps, so a 256 m tile would shift by a QUARTER tile per snap
   axis planes blended by radial^2 cover every latitude, matching the
   trains' three axis-aligned directions). Anchor snaps shift UVs by
   whole tiles. No planet-radius f32 dots anywhere in the path.
+- As built (increment 3a, then v0.1055): the second cascade went the other
+  way, LONGER rather than finer. Cascade B is a 208 m tile on its own
+  208 m anchor (`FFT_B_TILE_M`, `FFT_B_ANCHOR_MOD_M`), carrying 32 m and up;
+  no finer chop cascade exists.
 
 ## Drawn == sampled, stronger than ever
 
-The FFT runs on the CPU (worker thread) in increment 1; the buoyancy
+The FFT runs on the CPU (as built: on the main thread, each frame, in
+`frame_env_publish.rs`; the design said a worker thread) in increment 1; the buoyancy
 twin BILINEARLY SAMPLES THE SAME ARRAY the GPU texture is uploaded
 from. Physics and pixels cannot disagree because they are the same
 numbers - stronger than today's re-derived cos-sum twin. Determinism:
@@ -68,14 +92,20 @@ sea (multiplayer-honest without sync traffic).
 
 128x128 complex IFFT x 2 (height + one gradient pair packed) is well
 under a millisecond on a worker thread; the upload is 128 KB/frame.
+(As built: on the main thread, "~0.4 ms release" by the code's own comment,
+not re-measured on 2026-12-11; with both cascades the upload is 512 KB/frame.)
 GPU compute (increment 4) removes even that and unlocks 512x512. The
 existing light_tiles.rs compute pass is the wgpu compute precedent.
+(Correction, 2026-12-11: `light_tiles.rs` bins lights on the CPU and
+only uploads the lists; it is not a compute pass.)
 
 ## Migration path (no rug-pulls)
 
 - Settings > Graphics > Water simulation: "Wave trains" | "FFT ocean"
   (the cloud-quality-tier precedent). Trains remain the fallback tier
-  and the low-end path; their lockstep tests stay untouched.
+  and the low-end path; their lockstep tests stay untouched. (As built:
+  one checkbox, "Ocean wave spectrum (experimental)", in the Experimental
+  section of `data/gui/graphics_settings.ron`, setting `water_fft`.)
 - The FFT path gets its own drawn==sampled test (trivially strong: the
   test samples the same buffer the upload reads).
 - The type-16 shader keeps its shading/foam/shore machinery; increment
@@ -104,7 +134,8 @@ existing light_tiles.rs compute pass is the wgpu compute precedent.
    texture (A rows then B rows - deliberately NO bind-group layout
    change). Per-cascade resolution fades: A dies ~1 km (the seam fix),
    B carries the mid field. RMS split 0.18/0.34 keeps the trains
-   envelope.
+   envelope. (Cascade B became a 208 m tile on a 208 m anchor in
+   v0.1055.0.)
 3b'. SHIPPED v0.1042.1 - GEOMORPH WELD (operator: "fix the welds on
    the water polygons"): odd lattice verts carry their coarser-level
    parents' half-offset in the free normal slot; the VS morphs their
@@ -114,6 +145,8 @@ existing light_tiles.rs compute pass is the wgpu compute precedent.
    cross-LOD borders agree by construction. First attempt guessed the
    window scale and plated the sea; the shipped one derives it from
    screen_error_px.
+Not built as of 2026-12-11 (3b, 4, 5, 6):
+
 3b. Geometric horizontal displacement (sample h at the chop pre-image
    for the buoyancy twin) + possibly a finer sub-cascade.
 4. GPU compute FFT (512^2, frees the worker).
@@ -131,3 +164,12 @@ existing light_tiles.rs compute pass is the wgpu compute precedent.
 3. Storm ceiling: JONSWAP at 25 m/s wind is genuinely violent (8 m+
    significant height). Cap for playability or let hurricanes be
    hurricanes? (Recommend: let events own the extremes.)
+
+Where the code stands on these (checked 2026-12-11; no recorded operator
+ruling on 1 or 2 was found): (1) the fetch is 200 km, the "open Pacific"
+reading; (2) the spectrum's wind is clamped at 0.2 m/s, and the three
+analytic long swells stay in spectrum mode, so the sea never fully glasses;
+(3) v0.1051.0 let storm seas grow after the operator wrote "I'd love to see
+full proper waves of proper heights" (quoted in `ocean_waves.rs`): the
+cascades' RMS cap is 3.5 m (`FFT_MAX_TOTAL_RMS_M`), crests near 10 m, inside
+a 12 m envelope (`MAX_SEA_HEIGHT_M`). The default is still off.

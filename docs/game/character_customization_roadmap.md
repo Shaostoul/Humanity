@@ -1,5 +1,10 @@
 # Character Customization Roadmap (Human + Suit Layer)
 
+> **Superseded (2026-12-11):** by [character-animation.md](../design/character-animation.md),
+> which describes the body and its shape controls (section 2) and each person's look and clothes
+> (section 16). Kept as a record of the first customization roadmap. Its "base suit layer, always
+> on" is not carried in any design doc yet.
+
 ## Goal
 Support a customizable human character with realistic body physics and a continuous base suit layer (~1mm conceptual thickness) that always remains present, plus attachable style layers.
 

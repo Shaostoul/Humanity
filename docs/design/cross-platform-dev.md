@@ -6,7 +6,12 @@ The operator then asked whether the rig and build-slot tooling can work there to
 we can do this". This is the answer, from reading the code. Steps 1, 2, 3 (Linux), the message
 of step 4 and step 5 were built on 2026-11-20: see "Built" at the end.
 
-## What happens off Windows today
+**Checked against the code 2026-12-11:** the status above, every path named and the CI jobs
+(`native-linux`, `tooling-linux` in `.github/workflows/verify.yml`) match the code. The table
+below is the picture of 2026-11-16, before the steps were built (the build slot is 2,618 lines
+now); its heading said "today".
+
+## What happened off Windows before the plan (2026-11-16)
 
 | Piece | Windows-only part | Off Windows today | Effect |
 |---|---|---|---|

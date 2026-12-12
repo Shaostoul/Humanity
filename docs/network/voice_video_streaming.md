@@ -6,6 +6,16 @@
 > concrete implementation reference is **[native_voice.md](native_voice.md)**.
 > Web voice + video + livestreaming below remain the forward design.
 
+**Checked against the code 2026-12-11:** the line above is out of date. The website has voice
+rooms and 1-on-1 calls, with camera and screen share in both (`web/chat/chat-voice-rooms.js`,
+`chat-voice-calls.js`, `chat-voice-webrtc.js`). Live video shipped in v0.853 as a one-to-many
+fanout through the relay over its own binary WebSocket, not an SFU and not a peer tree
+(`src/relay/live.rs`, `src/net/live.rs`; [docs/design/streaming.md](../design/streaming.md)).
+Calls and voice rooms are carried by default through the relay's own STUN responder and
+room-scoped call forwarder, so the TURN question below is settled (`src/relay/call_forwarder.rs`;
+[docs/design/blocking-and-safe-mode.md](../design/blocking-and-safe-mode.md) 10f and 10p). The
+SFU, the peer relay tree and chunked delivery (Phases 4 to 7) are not built.
+
 ## Purpose
 
 Define the architecture for real-time audio, video, and livestreaming across the Humanity Network, from 1-on-1 calls to broadcasts serving thousands of concurrent viewers, without centralizing cost or control.
@@ -27,7 +37,7 @@ All real-time media uses WebRTC:
 - Adaptive bitrate and congestion control
 - Works on web, mobile, and native clients
 
-The relay server provides **signaling only** (exchanging SDP offers/answers and ICE candidates via the existing WebSocket connection). Media flows peer-to-peer or through an SFU, never through the chat relay.
+The relay server provides **signaling only** (exchanging SDP offers/answers and ICE candidates via the existing WebSocket connection). Media flows peer-to-peer or through an SFU, never through the chat relay. *(As built: media never goes through the chat WebSocket, but by default it does go through the relay's call forwarder on its own UDP port, so nobody sees another person's address; a person who chooses Direct may connect peer to peer. See the checked line at the top.)*
 
 ## Tier 1: Voice Calls
 
@@ -233,7 +243,8 @@ The server only needs to feed enough Tier 1 viewers to seed the mesh. Everything
 - SFU can see stream metadata but ideally uses insertable streams (E2EE through the SFU)
 - Relay contribution is always opt-in
 - IP addresses visible to direct peers (standard WebRTC limitation)
-  - TURN relay available for users who want IP privacy (at cost of latency)
+  - As built: calls go through the server's own call forwarder by default (Private), so no peer
+    sees another's address; Direct is each person's opt-in (`src/net/call_connection.rs`)
 - Stream recordings require streamer consent
 - Viewers cannot record without client modification (no DRM, intentional)
 
@@ -252,6 +263,6 @@ The server only needs to feed enough Tier 1 viewers to seed the mesh. Everything
 - Should voice channels be server-scoped or cross-server (like DMs)?
 - Screen sharing: separate feature or extension of video calls?
 - Should the SFU be built into the relay binary or a separate service?
-- TURN server hosting: self-hosted vs. commercial (Twilio, Cloudflare) for NAT traversal?
+- TURN server hosting: self-hosted vs. commercial (Twilio, Cloudflare) for NAT traversal? *(Settled: our own forwarder inside the relay, `src/relay/call_forwarder.rs`, after coturn was removed in the 2026-08-07 incident.)*
 - Maximum mesh depth before mandating SFU fallback?
 - Should stream recordings count toward user storage quotas?

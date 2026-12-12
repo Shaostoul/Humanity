@@ -759,5 +759,5 @@ Each with the date the page itself carries.
 - [death-and-your-pack.md](death-and-your-pack.md): what a death costs, and where the pack lies on a
   planet.
 - [the-mothership.md](the-mothership.md): the ship runs without you; you are one of the crew.
-- [decision-briefs.md](decision-briefs.md): Brief 6, the one clock.
+- [game-clock.md](game-clock.md): the one clock (Brief 6 of the decision briefs).
 - [first-hour-audit-2026-10-04.md](first-hour-audit-2026-10-04.md): the first hour this gap sits in.

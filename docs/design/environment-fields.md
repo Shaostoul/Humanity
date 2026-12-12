@@ -1,6 +1,16 @@
 # Environment fields: giving the world's effects a place and a size
 
-**Status:** designed 2026-09-21 (operator request), building from increment 1.
+**Status:** designed 2026-09-21 (operator request). Three of the four build-order increments are
+**built**: 1, the plumbing (`env_regions` at group 0 binding 4,
+`assets/shaders/pbr/00-bindings-vertex.wgsl` ~:146; `src/renderer/env_regions.rs`); 3, weather
+systems (`wx_fade` deleted in v0.1329, BUG-080 FIXED v0.1330.0); 4, Layer 1, the analytic air
+(2026-09-27, `crates/humanity-systems/src/env_layer1.rs`). The aurora rides the same buffer
+(`push_auroral_ovals`), and the region kinds are data (`data/environment/region_kinds.ron`).
+Still open: increment 2, disasters into the buffer. Today the only producers are the weather
+region and the auroral ovals (`src/engine/frame_shells.rs`, `src/renderer/emission_pass.rs`); the
+`wildfire` and `sandstorm` kinds in the data file have nothing that pushes them yet.
+
+**Checked against the code 2026-12-11:** status line rewritten from "building from increment 1".
 
 The operator, after BUG-080: "Can we modularize/layer the params thing so we
 don't max it out? What else should have latitude, longitude, and size? Not just

@@ -1,6 +1,12 @@
 # Roles System (data-driven custom roles + per-role capabilities)
 
-**Status:** Implementing (2026-05-15)
+**Status:** Built. R1 to R3 on 2026-05-15 (v0.239.0, v0.241.0, v0.242.0), R4 in v0.262; per-role
+upload limits added since (Server Settings > Roles, `src/gui/pages/server_settings/role_limits.rs`).
+**Checked against the code 2026-12-11:** the status line and the phasing table (section 7) said
+"Implementing" and "building"; the `roles` table and storage (`src/relay/storage/roles.rs`), the
+WS messages `role_list`, `role_upsert`, `role_delete` and `set_user_role` (`src/relay/relay.rs`),
+the user modal's role dropdown (`src/gui/pages/chat/modals.rs`) and the Roles editor
+(`src/gui/pages/server_settings.rs`) all exist.
 **Affects:** `src/relay/storage/roles.rs` (new), `src/relay/storage/server_settings.rs`,
 `src/relay/relay.rs`, `src/relay/api.rs`, `src/gui/pages/chat.rs`
 (user modal), `src/gui/pages/server_settings.rs`, `src/lib.rs` (WS parse)
@@ -207,10 +213,10 @@ moderators verifying are its rung 3.
 
 | Phase | Scope | Status |
 |-------|-------|--------|
-| R1 | `roles` table + seed + storage CRUD + `role_def` + capability composition (streaming/upload/voice gates read it) + WS `role_list`/`role_upsert`/`role_delete`/`set_user_role` | building (v0.239) |
-| R2 | User-modal role dropdown (assignment) + client `role_list` parse + badge color from RoleDef | next (v0.240) |
-| R3 | Server Settings → Roles management section (add/edit/delete custom roles, capability toggles) | after R2 |
-| R4 | Consolidate per-role limits into `roles` (deprecate `base_tier`) | when per-custom-role limits are actually wanted |
+| R1 | `roles` table + seed + storage CRUD + `role_def` + capability composition (streaming/upload/voice gates read it) + WS `role_list`/`role_upsert`/`role_delete`/`set_user_role` | built (v0.239.0, 2026-05-15) |
+| R2 | User-modal role dropdown (assignment) + client `role_list` parse + badge color from RoleDef | built (v0.241.0, 2026-05-15) |
+| R3 | Server Settings → Roles management section (add/edit/delete custom roles, capability toggles) | built (v0.242.0, 2026-05-15) |
+| R4 | Consolidate per-role limits into `roles` (deprecate `base_tier`) | built (v0.262, the note in section 2 above) |
 
 Defaults at every phase preserve current behavior: the 4 seed roles
 keep their historical limits (via `base_tier`) and only mod/admin can

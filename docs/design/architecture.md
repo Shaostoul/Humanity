@@ -1,5 +1,7 @@
 # architecture.md
 
+> **Superseded (2026-12-11):** by [DESIGN.md](DESIGN.md), which describes design as law (deterministic, inspectable, power bounded, failure visible and correctable), with the authority chain now kept in [06-SOURCE-OF-TRUTH-MAP](../contributor/06-SOURCE-OF-TRUTH-MAP.md) and the execution order as built in [frame-loop.md](frame-loop.md). Kept as a record of the early architecture-as-law statement, whose `design/systems/` and `design/schemas/` folders and five-phase update were never built that way (schemas live in `schemas/`, the frame is in frame-loop.md).
+
 ## Purpose
 
 This document defines the technical architecture of Humanity as a **constraint-driven, inspectable, deterministic world system**.

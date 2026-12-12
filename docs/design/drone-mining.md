@@ -5,6 +5,10 @@ with their date; everything else is a **Proposal**, this document's reasoning, n
 part of the mothership plan ([mothership-master-plan.md](mothership-master-plan.md), section 1.1,
 question 8).
 
+**Checked against the code 2026-12-11:** section 1's trip-times row named constants that were
+never read (travel already scaled with distance) and are now removed; corrected, and the Mining
+drone setting's Off level added. Nothing in the design itself is built yet.
+
 The operator, 2026-11-06, agreeing that no ore nodes belong aboard the ship:
 
 > "Correct. Resources come from distant asteroids we send the drones to collect."
@@ -53,9 +57,9 @@ is kept (question 3) was not answered; its recommendation, the bow's drone bay, 
 | Piece | Where | What it does today |
 |---|---|---|
 | The drone loop | crates/humanity-systems/src/mining.rs (`DroneSystem`, 1,842 lines) | One drone per player. A commission names one asteroid and a manifest (ores and units, at most `DRONE_CAPACITY` = 10 units). Phases Outbound, Mining, Returning, Done. Ore is taken from that one finite asteroid (`AsteroidBody::take`); a mined-out asteroid is deleted. Cargo lands in home storage. |
-| Trip times | mining.rs:339-341 | `OUTBOUND_SECS`, `MINING_SECS`, `RETURNING_SECS` = 5 s each, "Dev-scale; tune later / move to data". The drone carries `home_pos` and `target_pos` "so travel time scales with distance", but nothing reads them for time yet. |
+| Trip times | `Drone::phase_duration` (crates/humanity-core/src/ecs/components.rs) | Corrected 2026-12-11: each leg out and back takes 2 s plus 0.05 s per km between `home_pos` and `target_pos` (asteroid positions are in km, data/asteroids/belt.ron), so 3.5 to 6.5 s to the starting rocks; mining takes a flat 5 s. Written in code, not data. (The unused `OUTBOUND_SECS`, `MINING_SECS` and `RETURNING_SECS` this row once named were removed in the KISS pass, 2026-11-29.) |
 | Running costs | data/mining/drone.ron (`DroneSpec`) | Sized as a DJI FlyCart 100, a rotor cargo drone: 85 kg payload, a 4,264 Wh battery charge a trip from the home's grid at 3 kW, a service every 100 trips (carbon fibre sheet and rubber sheet). Its own comment: "A drone in vacuum would fly on thrusters, not rotors; when the game's drone gets its own design these numbers change with it." |
-| Two modes | Settings > Gameplay > Mining drone (`MODE_KEY`) | Realistic: no charge, no launch. Simplified (the default): the dock charges anyway, half the wear. |
+| Two modes, and Off | Settings > Gameplay > Mining drone (`MODE_KEY`) | Realistic: no charge, no launch. Simplified (the default): the dock charges anyway, half the wear. Off (added 2026-11-11 with the gameplay levels): the battery is always full, trips take no charge and add no wear. |
 | Standing order | "Keep mining" (`auto_mine_order`) | Relaunches the same trip after each delivery until the asteroid is mined out. |
 | Time away | `mining::advance_away` | The drone keeps flying its standing order while the player is offline, bounded by the asteroid's real stock (docs/design/offline-progression.md). |
 | The Mining panel | src/gui/pages/inventory.rs (the Mining section, the per-asteroid window) | The asteroid's window allocates the hold and launches; the drone's row shows the trip, Stop (Keep mining off), Repair (the service) and Cancel (a launch waiting for the battery). |

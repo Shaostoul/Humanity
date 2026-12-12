@@ -8,7 +8,18 @@
 > types, `composter_small` and `wall_screen_small`. Nothing below changes: the sizing is still one
 > person's own machines, and the Commons garden never closes this home's food loop.
 
-> Status: **design complete, ready to implement.** Produced 2026-07-01 by a
+> **Checked against the code 2026-12-11:** the status line below said "ready to implement"; every
+> phase of section 9 was built the same day, 2026-07-01. Phase A: `data/machines/home_solo.ron`
+> (v0.656.0), now the Homestead start's "Just you" household (`data/homes/starts.ron`). Phase B:
+> edible mushrooms and tank fish in `data/plants.csv` and `data/creatures.csv` (gaps 1 and 2,
+> v0.657.0); `data/food/crop_nutrition.ron`, `data/self_sufficiency/component_outputs.ron` and
+> `location.ron` with their loader `crates/humanity-systems/src/self_sufficiency.rs` (gaps 3 and
+> 4). Phase C: the grow-light meter (`MachineHome::grow_light_report`, gap 5) and the Home page's
+> "What one home cannot close" panel (`data/self_sufficiency/cannot_close.ron`,
+> `src/gui/pages/homes.rs`). The household-size choice is now per start (`starts.ron`), not a
+> Settings choice. How the machines load and run today: [home-machines.md](home-machines.md).
+
+> Status (as written 2026-07-01): **design complete, ready to implement.** Produced 2026-07-01 by a
 > dedicated research+synthesis pass (operator request: "designing a fully
 > fledged self-sustaining homestead including all the machines, furniture,
 > walls, etc... People need to see the bare minimum for 100% self-sufficiency

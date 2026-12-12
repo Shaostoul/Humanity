@@ -5,6 +5,10 @@ window, compiled into the relay with the save format), `src/engine/death_pack.rs
 frame: where you fell, the pack drawn, the marker, the E press, the clock; tests in
 `death_pack_tests.rs`). Data: `data/world/death.ron`. Setting: Settings > Gameplay > Death.
 
+**Checked against the code 2026-12-11:** added the Off level (in the code since 2026-11-11), and
+corrected the known gap that said a server cannot require Realistic (server rules can, since
+2026-11-21).
+
 ## The decision
 
 The first-hour audit (`docs/design/first-hour-audit-2026-10-04.md`) found that death cost
@@ -19,9 +23,21 @@ Body heat and Carrying weight in Settings > Gameplay, Simplified by default.
 
 ## What each mode does
 
-Either way you wake in the respawner with full health, your food, water and rest raised to at
-least 60 of 100, full breath, a normal body temperature and your status effects cleared
-(unchanged since v0.745).
+The setting has three levels (`data/gameplay/levels.json`, `DeathMode` in
+`crates/humanity-systems/src/death_pack.rs`): Off, Simplified (the default) and Realistic.
+
+**Off** (since 2026-11-11, when Settings > Gameplay gained its levels): you cannot die. Settings
+says: "Off: you cannot die. Whatever hurts you, your health stops at 1 point." Whatever takes the
+player's health (the body's needs and wounds in `FoodSystem`, a creature's blow in
+`CombatSystem`, a hard landing) stops at `OFF_HEALTH_FLOOR`, 1 point of 100, so the HUD's bar
+reads plainly empty and the danger still shows. The level reaches the systems through the
+DataStore (`death_pack::MODE_KEY`, published each frame by `src/engine/survival_env.rs`); the
+tests are in `crates/humanity-systems/src/wounds_tests.rs` (a blow of 500 and a 40 m/s landing
+each leave 1 health).
+
+With Simplified or Realistic you wake in the respawner with full health, your food, water and
+rest raised to at least 60 of 100, full breath, a normal body temperature and your status effects
+cleared (unchanged since v0.745).
 
 **Simplified** (the default): nothing is lost. The death screen says what it always said: "You
 wake in the respawner. Nothing was lost, but the body remembers: keep fed, hydrated, warm, and
@@ -125,7 +141,9 @@ others is a decision for the operator. A shared version would need:
 - The pack is five boxes, not a modelled backpack.
 - Each death in Realistic with something in the backpack leaves a pack of its own; several can
   lie about at once, each on its own clock.
-- The mode is each player's own choice, on a server too; a server cannot yet require Realistic
-  (tracked in `docs/design/in-app-ops.md`).
+- In a server's shared world the Death level is the server's (its gameplay rules, a preset of
+  `data/gameplay/presets.json` or Custom, since 2026-11-21: `docs/design/server-rules.md`), so a
+  server can require Realistic; out of the world each person's own level plays. The pack's keep
+  time is still one data file for everyone (`data/world/death.ron`), not a server setting.
 - Rig tooling: the showcase verb `{"die":"<cause>"}` kills the player through the same path a
   real death takes, so a rig can die, respawn (`{"respawn":"1"}`) and walk back to the pack.

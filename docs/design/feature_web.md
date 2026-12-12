@@ -1,5 +1,12 @@
 # Feature Web Design
 
+> **Removed (checked against the code 2026-12-11):** the Feature Web was built in the website's old
+> activities hub (commit e073d9213, 2026-03-13, "feat(systems): implement full Feature Web
+> engine"), and that hub, `web/activities/index.html` with its scripts, was deleted in v0.699.3
+> (commit d72a98215, 2026-07-05, "trim dead web pages": "nothing links to it"). No Feature Web code
+> exists in `web/` or `src/` today, and no page replaced it. Its "V2 Scope (implemented in this
+> pass)" below describes code that is gone. Kept as a record of the design.
+
 ## Goal
 Build an interactive, teaching-first feature graph that maps HumanityOS end-to-end:
 - vision, business, school, game systems, economy, roadmap, lore, operations.

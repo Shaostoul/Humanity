@@ -1,5 +1,11 @@
 # SQLite Save Backend (In-Game Accessible)
 
+> **Superseded (2026-12-11):** by [world-save-format.md](../design/world-save-format.md), which describes how the
+> game is saved today: JSON save files on the device (`WorldSave`), written atomically with snapshots, and no
+> desktop SQLite store, events table or `save_db` / `load_db` / `events` commands (none of those exists). The
+> only SQLite game store is the relay's (`game_world_snapshots`, `player_progress`). Kept as a record of the
+> first persistence plan.
+
 ## Goal
 Use SQLite as the first persistence backend while keeping save management accessible from inside the game/CLI.
 

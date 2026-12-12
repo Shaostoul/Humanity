@@ -6,6 +6,8 @@ Where code lives in general: `docs/ai/code-map.md`.
 
 Moved from `CLAUDE.md` on 2026-10-23 with the wording unchanged.
 
+**Checked against the code 2026-12-11:** REST routes (`/api/send` uses a Bearer `API_SECRET`, not a signature; the route count is 146).
+
 ## File map
 
 Every source file under `src/` and `web/` has a line in **`docs/ai/code-map.md`**: grep it. This table keeps only what the map cannot tell you (a constraint, a mirror pairing, a non-obvious fact); do not re-add plain locations here.
@@ -37,7 +39,7 @@ returns the key itself, so a phone-web check that reads it with `t` measures the
 
 ## REST routes
 
-`src/relay/mod.rs` is the only complete list (129 `.route(` calls on 2026-10-19, the whole `/api/v2/*` surface included). Before concluding an endpoint does not exist, grep it: `grep -n '\.route(' src/relay/mod.rs`. The partial copy that lived here was dropped on 2026-10-19: do not re-add it. Not obvious from the router: `/api/send` and `/api/vault/sync` are authenticated by a Dilithium3 signature (`/api/vault/sync` as a signed request: shape under Key patterns), and `/api/upload` is multipart and needs an upload token.
+`src/relay/mod.rs` is the only complete list (146 `.route(` calls in `build_router` on 2026-12-11, the whole `/api/v2/*` surface included). Before concluding an endpoint does not exist, grep it: `grep -n '\.route(' src/relay/mod.rs`. The partial copy that lived here was dropped on 2026-10-19: do not re-add it. Not obvious from the router: `/api/send` (a bot posting) is authenticated by an `Authorization: Bearer <API_SECRET>` header (`check_api_auth` in `src/relay/api.rs`, which refuses every request while `API_SECRET` is unset), `/api/vault/sync` by a Dilithium3 signature as a signed request (shape under Key patterns), and `/api/upload` is multipart and needs an upload token.
 
 ## Key patterns
 

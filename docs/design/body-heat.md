@@ -4,6 +4,9 @@ Written 2026-09-27. Code: `crates/humanity-systems/src/body_heat.rs` (the model 
 tests in `body_heat_tests.rs`), `crates/humanity-systems/src/food.rs` (the vitals pass that
 runs it), `src/engine/survival_env.rs` (the inputs).
 
+**Checked against the code 2026-12-11:** added the setting's Off level (in the code since
+2026-11-11) to "Two modes, and Off".
+
 ## Why
 
 The core temperature used to move straight toward the air temperature at
@@ -119,11 +122,21 @@ to 39, so the game's heat exhaustion onset is 39.
 | above 40 C | `heat_stroke` (movement halved) | 100 points in 1 h per degree above 40: a game choice |
 | shivering hard | `shivering` (no penalty; a warning) | none |
 
-## Two modes
+## Two modes, and Off
 
 The house rule for deep systems (CLAUDE.md, "Dual modes"), in
-Settings > Gameplay > Body heat:
+Settings > Gameplay > Body heat. The setting has three levels (`data/gameplay/levels.json`,
+`Mode` in `body_heat.rs`): Off, Forgiving and Realistic. The level reaches the model through the
+DataStore (`body_heat::MODE_KEY`, published each frame by `src/engine/survival_env.rs`); with
+nothing published (headless tests, the relay) the model plays Realistic.
 
+- **Off** (since 2026-11-11, when Settings > Gameplay gained its levels). Temperature never
+  touches you: the core stays at the neutral 36.8 C whatever the weather, with no shivering, no
+  sweat, no temperature condition and no harm, and a body already cold when it is turned off is
+  brought back to neutral at once. Settings says: "Off: temperature never touches you. Your body
+  stays at its normal temperature whatever the weather: no shivering, no sweat, no harm from cold
+  or heat." Held by `body_heat_off_never_harms_or_chills` in `body_heat_tests.rs` (twelve hours
+  at -30 C in wind and at 50 C working hard).
 - **Forgiving**, the default. The same physics, so clothes, shelter, wind and
   wet count exactly as much, but the core shown (and acted on) swings half as
   far from normal, and harm comes at half the rate. The garden's Gentle mode is

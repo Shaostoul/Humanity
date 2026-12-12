@@ -961,7 +961,7 @@
       "engagement_modes": ["direct", "automation", "cooperative"],
       "consumes": ["goods", "credits"], "produces": ["what you need", "credits"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "The trading post vendor, escrow trades that move real items, and the market; a sale or purchase and a settled trade with another player train trading (skills rung 1)."
+      "note": "The trading post vendor, trades between players that move real items once both confirm (not escrow: the server holds no items), and the market; a sale or purchase and a settled trade with another player train trading (skills rung 1)."
     },
     {
       "id": "fleet_contribution", "family": "community", "name": "Contributing to the fleet", "skills": [], "no_skill_reason": "An engagement mode: it gives away what other activities made, and those train their own skills.", "status": "live",

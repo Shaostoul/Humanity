@@ -1,11 +1,16 @@
 # VR Integration & Indoor Positioning
 
-Status: Draft
+Status: Draft. Nothing in it is built (2026-12-11: no `openxr` dependency in any `Cargo.toml` and
+no OpenXR code under `src/` or `crates/`).
 Created: 2026-03-17
 
+**Checked against the code 2026-12-11:** the note below called HumanityOS a single Rust crate; it
+has been a Cargo workspace since the 2026-11-01 crate split (the members are in the root
+`Cargo.toml`), still compiling into one exe.
+
 > **Note (2026-06-30):** this draft predates the current architecture and references
-> "Tauri" as the client shell. HumanityOS is now a single Rust crate with a native wgpu +
-> egui renderer (no Tauri/WebView layer) -- see CLAUDE.md. Read "Tauri / Standalone client"
+> "Tauri" as the client shell. HumanityOS is now one program, a Cargo workspace built into one
+> exe, with a native wgpu + egui renderer (no Tauri/WebView layer) -- see CLAUDE.md. Read "Tauri / Standalone client"
 > below as "the native HumanityOS client"; the OpenXR/wgpu integration plan itself is
 > otherwise unaffected (wgpu is already the renderer).
 

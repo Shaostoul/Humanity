@@ -1,5 +1,11 @@
 # Custom Rust + wgpu Runtime Plan (Scaffold)
 
+> **Superseded (2026-12-11):** by [crate-split.md](../design/crate-split.md), which describes how
+> the one engine crate is being cut into a Cargo workspace (the members are listed in the root
+> `Cargo.toml`: humanity-core, -protocol, -ship, -terrain, -systems and more, each with a card in
+> [docs/crates/](../crates/README.md)). Kept as a record of the 2026 scaffold plan, whose
+> `core-*` and `engine-*` crates were never made.
+
 ## Objective
 Build a custom engine runtime in Rust with wgpu, keeping simulation authoritative in shared core crates.
 

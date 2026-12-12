@@ -7,7 +7,16 @@
 > procedural-framing, structural-physics, and hybrid/room approaches; this is the synthesis.
 > Built so far: Step 1 (the room-placement editor, v0.459 - per-wall kinds + position/size +
 > add/remove rooms). See the staged plan in section (e); Steps 2+ (framing, structural physics,
-> destruction, non-grid) are designed but not yet built.
+> destruction, non-grid) are designed but not yet built. Section (f)'s first prototype, the
+> node-beam solver spike, IS built (v0.471: `crates/humanity-systems/src/construction/solver.rs`,
+> its verdict mapped to `StructuralResult` by `structural.rs`), unit-tested but run on no real
+> geometry yet.
+>
+> **Checked against the code 2026-12-11:** the solver spike's status added; the "Relevant files"
+> list pointed at `src/ship/` and `src/systems/` paths that no longer exist (now under `crates/`),
+> a `csg.rs` that is not in the repo, and `lib.rs` functions that moved to `src/engine/`; corrected.
+> What building does in the game today (pieces, refusals, materials taken since v0.746) is in
+> [building-in-the-world.md](building-in-the-world.md).
 
 ## Decision in one sentence
 
@@ -141,7 +150,7 @@ Add the SDF hull sub-model (the now-real `csg.rs`) + dual-contour render + rapie
 
 **The two unproven claims are "organic" and "real structural physics." De-risk them before committing the full pipeline:**
 
-1. **PROTOTYPE FIRST  -  the node-beam solver + flood-fill on a hand-built framed wall+floor (a weekend spike, pure Rust, no renderer).** Author ~200 members for one room with a floor above, run support propagation, delete a king stud, confirm the header + floor cascade-fail and the disconnected island is detected. This validates survey 4's claim cheaply and tells us if the support-graph fidelity is "believable" before we wire it to geometry. **Risk it retires:** structural-integrity passes are notoriously fragile and counter-intuitive (survey 1: Empyrion green-builds collapse when you add stairs); we need to feel the tuning burden early.
+1. **PROTOTYPE FIRST  -  the node-beam solver + flood-fill on a hand-built framed wall+floor (a weekend spike, pure Rust, no renderer).** (BUILT v0.471, `construction/solver.rs`; not yet wired to geometry.) Author ~200 members for one room with a floor above, run support propagation, delete a king stud, confirm the header + floor cascade-fail and the disconnected island is detected. This validates survey 4's claim cheaply and tells us if the support-graph fidelity is "believable" before we wire it to geometry. **Risk it retires:** structural-integrity passes are notoriously fragile and counter-intuitive (survey 1: Empyrion green-builds collapse when you add stairs); we need to feel the tuning burden early.
 
 2. **PROTOTYPE SECOND  -  the framing generator on one non-axis-aligned wall.** Generate studs on a wall at 30° with one window; confirm the floating-repeat spacing and rough-opening sub-grammar are correct off-axis. **Risk it retires:** survey 3's honest caveat that stud-realism presumes straight prismatic lumber  -  confirm "organic = faceted polylines + curved ribs" is the fidelity contract we accept, *before* promising blobs.
 
@@ -198,19 +207,19 @@ Locked by nine v0.469 tests (cut-on-solid, free-height glass, two-per-wall, u+v 
 
 ---
 
-**Relevant files (all absolute):**
-- Boundary + generator + room detection live in `C:\Humanity\src\ship\fibonacci.rs` (`HomesteadLayout`, `RoomConfig`, `WallKind`/`WallSet`, `build_meshes`, `find_shared_edges`, `RoomInfo`).
-- Construction system + stubs to flesh out: `C:\Humanity\src\systems\construction\mod.rs`, `...\structural.rs` (`StructuralResult`), `...\csg.rs` (`CsgBrush`), `...\routing.rs` (the pattern to copy  -  pure, feature-agnostic, data-driven, tested).
-- Editor GUI surface: `C:\Humanity\src\gui\pages\construction.rs` (add room position/size + add/remove here for Step 1).
-- Live rebuild loop + room→gameplay wiring: `C:\Humanity\src\lib.rs` (`rebuild_homestead`, `load_world`, `construction_dirty`, `room_lights`, `homestead_bounds`).
-- Sealed-air sim to reuse for destruction consequences: `C:\Humanity\src\systems\atmosphere.rs` (`EnclosedSpace`, `AtmosphereSystem`, `DECOMPRESSION_DAMAGE`).
-- Material properties (Layer 2's infinite-of-X store): `C:\Humanity\data\blueprints\materials.ron` (real `tensile/compressive/yield_strength_mpa`, `density`, `modulus_elasticity`).
-- Room semantics: `C:\Humanity\src\ship\room_types.rs` (`RoomTypeRegistry`).
-- New ruleset data file to add at Step 2: `C:\Humanity\data\blueprints\framing_rules.ron`.
-- Doc destination: `C:\Humanity\docs\design\construction-architecture.md`.
+**Relevant files (repo-relative; corrected 2026-12-11 for the crate split and the frame's file split):**
+- Boundary + generator + room detection live in `crates/humanity-ship/src/fibonacci.rs` (`HomesteadLayout`, `RoomConfig`, `WallKind`/`WallSet`, `build_meshes`, `find_shared_edges`, `RoomInfo`).
+- Construction system + stubs to flesh out: `crates/humanity-systems/src/construction/mod.rs`, `structural.rs` (`StructuralResult`), `solver.rs` (the v0.471 spike), `routing.rs` (the pattern to copy  -  pure, feature-agnostic, data-driven, tested). The `csg.rs` (`CsgBrush`) this list once named is not in the repo.
+- Editor GUI surface: `src/gui/pages/construction.rs` (add room position/size + add/remove here for Step 1).
+- Live rebuild loop + room→gameplay wiring: `src/engine/home_meshes.rs` (`rebuild_homestead`), `src/engine/world_load.rs` (`load_world`), and `construction_dirty`, `room_lights` and `homestead_bounds` in the engine's frame files (no longer `src/lib.rs`).
+- Sealed-air sim to reuse for destruction consequences: `crates/humanity-systems/src/atmosphere.rs` (`EnclosedSpace`, `AtmosphereSystem`, `DECOMPRESSION_DAMAGE`).
+- Material properties (Layer 2's infinite-of-X store): `data/blueprints/materials.ron` (real `tensile/compressive/yield_strength_mpa`, `density`, `modulus_elasticity`).
+- Room semantics: `crates/humanity-ship/src/room_types.rs` (`RoomTypeRegistry`).
+- New ruleset data file to add at Step 2: `data/blueprints/framing_rules.ron` (not written yet).
+- Doc destination: `docs/design/construction-architecture.md`.
 
 **Load-bearing code facts that shaped the recommendation (so the doc author can trust them):**
-- The editor already mutates `gui_state.construction_rooms` and sets `construction_dirty`; `lib.rs::rebuild_homestead` regenerates meshes + refreshes `room_lights` and `homestead_bounds` from `RoomInfo`  -  this is already the survey-5 derived-view loop at coarse granularity.
-- `find_shared_edges` (fibonacci.rs:616) is a working shared-wall/adjacency detector returning overlap segments  -  the DCEL is its principled generalization, not a from-scratch build.
+- The editor already mutates `gui_state.construction_rooms` and sets `construction_dirty`; `rebuild_homestead` (`src/engine/home_meshes.rs` since the frame split; `lib.rs` when written) regenerates meshes + refreshes `room_lights` and `homestead_bounds` from `RoomInfo`  -  this is already the survey-5 derived-view loop at coarse granularity.
+- `find_shared_edges` (`crates/humanity-ship/src/fibonacci.rs`) is a working shared-wall/adjacency detector returning overlap segments  -  the DCEL is its principled generalization, not a from-scratch build.
 - `RoomInfo` is the single struct every gameplay consumer reads (lights, sealed bounds, pipe-router AABBs, room_bounds, showroom/spawn/hologram lookups), which is precisely why "rooms = derived view" is cheap to preserve.
 - `EnclosedSpace`/`AtmosphereSystem` already implement sealed/unsealed equalization + vacuum decompression damage; destruction only needs to flip `sealed`.

@@ -9,6 +9,10 @@ of 60 on adversarial review, almost all on the fields that can hurt someone). Co
 `docs/design/gameplay-loop-map.md` and `docs/design/progression-skills-gear.md` (the design bible),
 `crates/humanity-systems/src/quests/` (the quest system as built).
 
+**Checked against the code 2026-12-11:** the `Keep` readings are a code table
+(`quests/readings.rs`), not `data/quests/readings.ron`; corrected in section 2.10's readings
+paragraph and in the E2 row.
+
 ## Why
 
 The operator, 2026-10-30:
@@ -828,10 +832,12 @@ branch joins it:
 | **Store** | `Store { zone: String, item: Option<String>, quantity: u32 }` | a `store_<zone>_<item>` event when food goes into a container of that storage zone | Rung 3. |
 | **Identify** | `Identify { species: String }` | the identification model (P9) | Rung 6. |
 
-**The readings `Keep` names** are a list in data, `data/quests/readings.ron` (label, unit, where
-it comes from), so the Quests page can show "Hydration 62, keep it at 60 or more". The sources are
-a fixed set in code, one match arm each, and the shipped-quest test refuses a reading not in the
-list:
+**The readings `Keep` names** are a table in code, `crates/humanity-systems/src/quests/readings.rs`
+(as built 2026-11-20; this design first named a data file, `data/quests/readings.ron`, which the
+quest loader would have read as a quest file), with each reading's label a key in
+`data/i18n/en.json`, so the Quests page can show "Hydration 62, keep it at 60 or more". The
+sources are a fixed set in code, one match arm each, and the shipped-quest test refuses a reading
+not in the list:
 
 - `vital.*`: `hydration`, `satiation`, `energy`, `oxygen`, `body_temp_c`, `waste` (the `Vitals`
   component); `vital.all_ok` (every vital outside its warning threshold).
@@ -1615,7 +1621,7 @@ whose game result can be made exactly as safe as life's, so the first slice teac
 | **P1** | `after: None / Quest / AnyOf / AllOf` replaces `prerequisite` | `quests/mod.rs`, every `data/quests/*.ron` rewritten in the same commit (no shim) | 0 |
 | **P2** | The tracked quest: `QuestTracker.tracked`, Track button, HUD reads it | `quests/mod.rs`, `gui/pages/quests.rs`, `hud.rs` | 0 |
 | **E1** | `Drink` objective and the `drink_` event | `objectives.rs`, `food.rs` | 0 |
-| **E2** | `Keep` objective, `data/quests/readings.ron`, the `vital.*` readings, the game-clock streak | `objectives.rs`, `quests/mod.rs` (query `Vitals` with the tracker) | 0 |
+| **E2** | `Keep` objective, the readings table (`quests/readings.rs`, built as code, not the `data/quests/readings.ron` first planned), the `vital.*` readings, the game-clock streak | `objectives.rs`, `quests/mod.rs` (query `Vitals` with the tracker) | 0 |
 | **E3** | `Learn` objective, `learn_` events from the How-to page and the Library reader | `objectives.rs`, `gui/pages/how_to/`, the Library reader | 0 |
 | **P3** | The intake ledger: 24 hourly buckets of water, kcal and vitamin C taken in, saved with the player; the `intake.*` readings | `food.rs` (updated where food and drink are consumed), save | 1 (water), 2 (kcal), 4 (vitamin C) |
 | **P5** | **Water contents**: what is in a stack of water (cloudiness, bacteria, viruses, Giardia, Cryptosporidium, salt, metals, fuel and solvents), carried with the stack the way food's age clock is, blended worst-first when stacks join; tanks hold contents too; sources set them; a treatment recipe names a method in `data/water/treatment_methods.ron` (what it removes, per class, each cell cited to section 3); drinking rolls the illness for what is left (game odds, labelled); the card shows "Untreated", "Boiled", "Filtered", and what a tester has found; a plain toggle shows contents without a tester (the gear-gated rule, CLAUDE.md). The `stock.*` readings. | `systems/fluids.rs`, `inventory`, `crafting`, `illness`, `data/water/`, `data/medical/illnesses.ron` (a `waterborne_illness` row) | 1 (with only boil and distil, which clear every germ class), 3 (every other method) |

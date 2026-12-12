@@ -2,7 +2,8 @@
 
 > Rung 6 (core) of the in-world screens ladder, shipped 2026-09-16. Supersedes
 > the CEF kiosk design in `docs/native/in_game_browser.md` (kept as reference).
-> The decision it implements is Brief 4 in `docs/design/decision-briefs.md`.
+> The decision it implements was Brief 4 in `docs/design/decision-briefs.md`; since 2026-12-11 this
+> document holds it, and the brief is a pointer here.
 
 HumanityOS can open a real website inside the app and draw it itself: the
 headings, paragraphs, links, images, lists, tables and code of the page, laid

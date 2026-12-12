@@ -10,6 +10,17 @@
 `scripts/sudoers.d/humanity-relay-services` (new),
 `.github/workflows/deploy.yml` + `Justfile` (self-install).
 
+**Checked against the code 2026-12-11:** coturn, the voice daemon this panel was built to start
+and stop, is gone from the server and banned since the 2026-08-07 incident
+(`docs/INCIDENT-PLAYBOOK.md`; `docs/admin/turn-rotation.md`). Calls and voice rooms now go
+through the relay's own STUN responder and call forwarder, inside the relay process
+(`src/relay/call_forwarder.rs`, since 2026-10-09; runbook `docs/admin/call-forwarder.md`), so
+voice has no daemon to start or stop; `voice_channels_enabled` is still voice's soft gate. The
+code has not caught up: `src/relay/services.rs` `ALLOWLIST` still lists `("voice",
+"coturn.service", ...)` and `scripts/sudoers.d/humanity-relay-services` still lets the relay
+start and stop `coturn.service`. The coturn passages below are the record of the v0.262.16
+design.
+
 ---
 
 ## 1. Why
@@ -20,7 +31,7 @@ disable that feature… I don't know where the limits are from our app
 to needing to be OS side."*
 
 Some HumanityOS features are backed by a **separate OS daemon**
-(coturn = the WebRTC voice/video TURN relay; a future
+(coturn = the WebRTC voice/video TURN relay then, removed after 2026-08-07; a future
 BitTorrent-based model-distribution feature → `transmission-daemon`).
 Before this, those could only be turned off via `systemctl` over SSH.
 The operator wants one-click control in the native Server Settings

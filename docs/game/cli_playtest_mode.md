@@ -1,15 +1,13 @@
 # CLI Playtest Mode
 
-> **⚠️ Not built (verified 2026-06-30).** This describes a `humanity-cli-game` REPL binary
-> from an experimental multi-crate layout that was never adopted (see
-> `docs/game/README.md`'s sibling files and `CLAUDE.md`, single crate at `src/`, one binary
-> `HumanityOS`). None of the commands below (`farm_tick`, `craft_filter`, `treat_water`,
-> `save_db`/`load_db`, etc.) exist in `src/`. The REAL headless/AI-testable surface today is
-> `just snapshots` (renders native egui pages to PNGs an AI can Read, see memory
-> `reference_ui_snapshots.md`) and `HumanityOS --headless` (relay-only server mode, no GPU;
-> not a gameplay REPL). Treat this doc as future design intent for a scriptable playtest
-> mode, not a description of anything that exists. Cross-check `docs/PRIORITIES.md` before
-> building toward this.
+> **Superseded (2026-12-11):** by [headless-sim-runner.md](../design/headless-sim-runner.md), which
+> describes the scriptable, GPU-free simulation that exists: `HumanityOS --sim` runs the game's
+> real systems faster than real time, and `HumanityOS --sim verbs -` reads JSON verbs on standard
+> input (`src/main.rs`, `src/engine/verbs.rs`). Kept as a record of an earlier idea, a
+> `humanity-cli-game` REPL binary from a multi-crate layout that was never adopted; none of its
+> commands below (`farm_tick`, `craft_filter`, `treat_water`, `save_db`/`load_db`) exist. (The
+> repository has been a Cargo workspace building one binary, `HumanityOS`, since 2026-11-01; this
+> banner used to say "single crate".)
 
 CLI mode is an official testing surface, not a throwaway debug script.
 

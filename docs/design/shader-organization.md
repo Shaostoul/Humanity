@@ -1,5 +1,7 @@
 # Shader organization: why one megashader, and the plan to split its SOURCE
 
+> **Superseded (2026-12-11):** by [materials-and-pipelines.md](materials-and-pipelines.md), which describes the megashader's 13 parts, its 28 material types and six classes, the 16 registered pipelines and the bind groups as they are today. Kept as a record of the 2026-07-26 source split and the 2026-09-18 class table (its counts, part list and type range are as of then).
+
 Status: SHIPPED v0.973.0 (2026-07-26). Implemented as CONTIGUOUS slices of
 the original file (byte-identical concatenation, zero semantic risk) rather
 than the thematic regrouping sketched below; regrouping can happen gradually

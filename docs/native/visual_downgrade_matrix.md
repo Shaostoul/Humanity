@@ -1,5 +1,10 @@
 # Visual Downgrade Matrix
 
+> **Superseded (2026-12-11):** by [graphics-settings.md](../design/graphics-settings.md), which
+> describes the graphics settings as built: levels per control, kept as data
+> (`data/gui/graphics_settings.ron`), each saying what it changes and what it costs on this
+> computer. Kept as a record of the 2026-03 plan of five global quality tiers.
+
 ## Purpose
 Define exactly what changes per quality tier so behavior is predictable.
 

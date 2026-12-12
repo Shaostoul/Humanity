@@ -1,5 +1,10 @@
 # Ship Zoning & Transit Architecture (Project Universe)
 
+> **Superseded (2026-12-11):** by [mothership-master-plan.md](../design/mothership-master-plan.md),
+> which describes the whole ship's layout, its sectors, transit and where everyone lives, with
+> [mothership-superstructure.md](../design/mothership-superstructure.md) for zones and transit
+> graphs. Kept as a record of the Project Universe era's zoning and transit specification.
+
 ## Purpose
 Define a natural, layered private/public megaship layout that:
 - feels human and restorative (park/wilderness-forward),

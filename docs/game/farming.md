@@ -1,5 +1,10 @@
 # farming.md
 
+> **Superseded (2026-12-11):** by [farming-crop-model.md](../design/farming-crop-model.md), which
+> describes the crop model the game built (stages, water, light, nutrients, pH, pests, weeds, air,
+> pollination, picking and the farm clock, from the code). Kept as a record of the abstract farming
+> spec written in March 2026, before any of it was built.
+
 ## Purpose
 
 Model food production and plant cultivation as a causal, time-based system under constraint.

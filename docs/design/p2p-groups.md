@@ -1,17 +1,34 @@
 # P2P Groups: Design
 
-> **Status:** design / not yet built. Decided 2026-05-27 (operator chose "true P2P
-> groups" over relay-mediated or federated-fallback). This doc is the architecture
-> + phased plan; **review the "Open decisions" section before Phase 2 code lands.**
+> **Status (2026-12-11):** Phases 1 and 2 are built, Phase 3 is
+> not, Phases 4 and 5 are open. **Phase 1** (2026-05-27): a group is a signed `group_v1`
+> object with a signed membership log and a signed connection-ticket invite; the relay keeps
+> them as a cache in the `p2p_group_*` tables (`src/relay/storage/groups_p2p.rs`), and the
+> clients are `web/chat/chat-groups-p2p.js` and `src/gui/pages/chat/p2p_groups.rs`.
+> **Phase 2** (DONE, below): messages are signed `group_msg_v1` objects sealed under an
+> epoch key (`src/net/group_e2ee.rs`; algorithms in `docs/reference/cryptography.md`, "P2P
+> group messages"). **Phase 3**'s increment 1, the live mesh of data channels between
+> members (shipped v0.309.2, working from v0.314.0), was **removed on 2026-10-09** (step E of
+> `docs/design/blocking-and-safe-mode.md`): a direct channel to every member showed each of
+> them your network address, so direct channels now open only between your own devices and
+> every group message reaches the others through the relay, which the website polls every 4
+> seconds (`web/chat/chat-groups-p2p.js`). Until Phase 4 a group still needs a relay.
+> Decided 2026-05-27 (operator chose "true P2P groups" over relay-mediated or
+> federated-fallback). This doc is the architecture + phased plan.
 >
-> **Why:** Today groups are 100% relay-mediated, `handle_group_create/join/msg`
-> (`src/relay/handlers/msg_handlers.rs` ~1757–1964) read/write the relay's SQLite
-> (`groups` / `group_members` / `group_messages`, `src/relay/storage/mod.rs` ~1122;
-> `src/relay/storage/social.rs`) and route every message through the relay. So if
-> `united-humanity.us` is down, **create + join + messaging all break**, and the
-> invite link 404s. That contradicts the mission's "no single point of failure."
+> **Why (as of 2026-05-27, before Phase 1):** groups were then 100% relay-mediated:
+> `handle_group_create/join/msg` read/write the relay's SQLite (`groups` /
+> `group_members` / `group_messages`) and routed every message through the relay. Those
+> tables were dropped on 2026-08-23 (privacy hardening; `src/relay/storage/mod.rs`) and must
+> not come back; `src/relay/storage/social.rs` is now an almost empty file. So if
+> `united-humanity.us` was down, **create + join + messaging all broke**, and the
+> invite link 404ed. That contradicts the mission's "no single point of failure."
 > Goal: a group is **sovereign**, its membership and messages live in signed,
 > replicated objects exchanged peer-to-peer; no single relay is required.
+
+**Checked against the code 2026-12-11:** the status (it said "not yet built" while Phases 1 and 2
+were; the member mesh was removed 2026-10-09) and the "Why", whose group tables were dropped
+2026-08-23.
 
 ## North star
 
@@ -92,7 +109,7 @@ Group message logs reconcile peer-to-peer on connect (DataChannel sync/merge, ne
   - **Multi-epoch history, FIXED v0.311.0.** A message is encrypted under the epoch key current WHEN SENT, so after a re-key the log spans epochs. Clients had fetched only the *latest* key (`/epoch`) and decrypted the whole log with it → pre-re-key messages silently vanished for existing members. Now: relay serves ALL epoch objects (`GET /api/v2/groups/{id}/epochs`, oldest→newest, the relay already retained them in `p2p_group_epochs`); both clients build an `epoch→key` map and decrypt each message under its own epoch's key. An existing member is sealed into every epoch (full history); a later joiner is sealed only from their join epoch on (forward secrecy, secure default; re-sealing prior epochs to new members is a deliberate future opt-in). Locked by `group_e2ee::multi_epoch_history_decrypts_per_epoch` + `groups_p2p::all_epoch_objects_oldest_to_newest`.
 - **Phase 3, P2P transport.** Full-mesh DataChannels for live group messaging; relay drops to signaling-only. *Exit:* messages flow with the relay carrying zero message bytes.
   - **⚠️ Signaling bug, the v0.309.2 mesh was NON-FUNCTIONAL until v0.314.0.** `chat-p2p.js` sent the DataChannel offer/answer/ICE as `{type:'webrtc_signal', target:…}` but the relay's `RelayMessage::WebrtcSignal` required `from`+`to` (no serde default/alias) → serde dropped every signaling frame → no DataChannel ever opened → group/DM P2P silently fell back to the relay poll the whole time. (Voice was unaffected, it sends from+to.) **Fixed v0.314.0:** relay `from` → `#[serde(default)]` (it's overwritten with the authenticated sender key anyway), `to` → `#[serde(alias="target")]` (deployed web clients route with no refresh); web aligned to canonical `to`. Re-verify web↔web instant delivery before trusting the mesh. This is also the prerequisite for native P2P push (native↔web interop over the same signaling).
-  - **Increment 1, SHIPPED v0.309.2 (web), ACTIVATED v0.314.0.** Live group messages broadcast over WebRTC DataChannels to connected roster members, ADDITIVE to the relay POST (relay = cache + offline backfill, not removed). Reuses `chat-p2p.js` transport + `webrtc_signal` (no new relay handler; relay signaling-only). New `pq-object.js verifyObjectSubmission` lets a peer verify a pushed `group_msg_v1` locally (same ML-DSA check the relay runs) + dedup by `object_id` against the poll. Glare-free mesh (larger-pubkey offers). `scripts/object-verify-kat.mjs` locks the verify primitive. **Needs operator two-identity browser test before increment 2.**
+  - **Increment 1, SHIPPED v0.309.2 (web), ACTIVATED v0.314.0, REMOVED 2026-10-09** (step E: no mesh between members; see the status at the top). Live group messages broadcast over WebRTC DataChannels to connected roster members, ADDITIVE to the relay POST (relay = cache + offline backfill, not removed). Reuses `chat-p2p.js` transport + `webrtc_signal` (no new relay handler; relay signaling-only). New `pq-object.js verifyObjectSubmission` lets a peer verify a pushed `group_msg_v1` locally (same ML-DSA check the relay runs) + dedup by `object_id` against the poll. Glare-free mesh (larger-pubkey offers). `scripts/object-verify-kat.mjs` locks the verify primitive. **Needs operator two-identity browser test before increment 2.**
   - **Increment 2 (next, after browser-verify):** epoch-key + history sync over the DataChannel (`applySyncBundle` pattern) so a catching-up peer syncs from a connected member, not just the relay; then stop the relay poll while P2P-connected (toward the zero-relay-bytes exit). Native group P2P transport waits on the native-WebRTC arc.
 - **Phase 4, Relay-independence (the payoff).** Multi-relay signaling failover + peer-assisted signaling + TURN/peer-relay fallback + peer store-and-forward. *Exit:* kill the home relay; a group with ≥1 other reachable member still creates/joins/messages. **This is where "united-humanity.us down → groups still work" is true.**
 - **Phase 5, Serverless discovery (later).** mDNS (LAN) + optional DHT for fully relay-free bootstrap.
@@ -124,7 +141,7 @@ want selective history grants.
 3. **Relay role, DECIDED: optional accelerator.** Relays, when up, cache message history (fast offline catch-up), assist signaling, and show presence; when down, everything still works peer-to-peer. Rejected strictly-peer-only (purest but bad cold-start/catch-up UX across timezones). This is what makes "relay down ≠ group dead" true while keeping good everyday UX. Shapes Phases 3–4.
 
 **Still open (lower stakes, decide during build):**
-- **Migration of existing relay-mediated groups** into signed objects (one-time, on Phase 1 deploy), straightforward; the live DB has the rows to mint `group_v1` + a membership log from. Decide whether to migrate the (currently 1) live group or start fresh post-cutover.
+- **Migration of existing relay-mediated groups** into signed objects (one-time, on Phase 1 deploy), straightforward; the live DB has the rows to mint `group_v1` + a membership log from. Decide whether to migrate the (currently 1) live group or start fresh post-cutover. *(Moot since 2026-08-23: the old group tables were dropped, not migrated.)*
 
 ## Security notes
 - Admission must verify the ticket secret AND that the admitting key is authorized by the membership log fold, never trust a self-claimed admit.

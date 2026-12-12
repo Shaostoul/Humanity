@@ -6,6 +6,18 @@
 > `homes-as-profiles.md`) on an honest model instead of a naive watts ratio. Nothing
 > here is built yet; this is the thinking that the score data layer will encode.
 
+> **Checked against the code 2026-12-11:** "nothing here is built yet" is no longer true. The
+> "What data we'd add" section was built on 2026-07-01 (v0.663 by the module's own header):
+> `crates/humanity-systems/src/self_sufficiency.rs` with `data/food/crop_nutrition.ron`,
+> `data/self_sufficiency/component_outputs.ron` and `data/self_sufficiency/location.ron`. The crop
+> table is live: every grow machine's food a day, and the Home page's food loop, come from
+> `food_supply_kcal_per_day` through `crates/humanity-systems/src/grow_machines.rs`. The component
+> outputs and the location are loaded only by their own tests so far; the power meters read each
+> machine's own figures instead (`MachineHome::utility_meters`, per-utility generation against
+> demand and a self-sufficiency share, in `crates/humanity-ship/src/machines.rs`), and since
+> 2026-10-22 what each machine actually drew over its last game day. Household size is chosen per
+> start (`data/homes/starts.ron`). The machines themselves: [home-machines.md](home-machines.md).
+
 ## The one-sentence answer
 
 Self-sufficiency is **not** a single number you read off a spec sheet. It is the

@@ -34,6 +34,10 @@ For the session the operator talks to directly (it orients, dispatches, merges, 
 - **build or propose any feature**: grep `docs/FEATURES.md`, the complete inventory with file
   paths (hundreds of KB: grep it, never read it whole). If it is listed, enhance it; never rebuild
   what exists.
+- **change how a system works**: its design document, found through `docs/design/README.md` (every design
+  doc by subsystem; each names its code and data files at the top). Where the doc and the code disagree,
+  fix the doc in the same change with a dated "Checked against the code" line. Guides for modders
+  (`docs/user/creating/`, from `modding-basics.md`) and contributors (`docs/contributor/`) follow the same rule.
 - **look for where code lives**: the Folders section of `docs/ai/code-map.md` (generated, one line
   per source file; `just brief` refreshes it), then `grep -i <word> docs/ai/code-map.md`. It is a
   map: open the file before relying on a detail. Non-obvious facts about particular files (web
@@ -381,8 +385,10 @@ that he did not make.
 A Cargo workspace compiles into `HumanityOS.exe` (since 2026-11-01, the crate split,
 `docs/design/crate-split.md`): the root package `humanity-engine` (`src/`: the app, the server mode,
 the binary) and the crates cut out of it so far, `crates/humanity-core/` and `-protocol/` (rung 1),
-`-ship/`, `-terrain/` and `-systems/` (rung 2, the simulation and what it runs on); the root
-`Cargo.toml`'s `[workspace] members` is the list, and each has a card in `docs/crates/`. Code names a
+`-ship/`, `-terrain/` and `-systems/` (rung 2, the simulation and what it runs on), and `-music/`,
+`-animation/`, `-ai-protocol/` and `-dm/` (nine in all, 2026-12-11; `crates/humanity-ai-engine/` is a
+separate program the app never depends on); the root `Cargo.toml`'s `[workspace] members` is the list,
+and each has a card in `docs/crates/`. Code names a
 moved module by its crate (`humanity_core::storage::data_dir()`, `humanity_systems::farming`), and
 the repo root only as `env!("HUMANITY_REPO_ROOT")` (`tests/repo_root_lint.rs`). v0.90.0 merged
 `server/` into `src/relay/` and `native/` into `src/`. **An agent that reports edits under
@@ -394,8 +400,8 @@ server-only mode the VPS runs. The web frontend (`web/`) is plain HTML/JS served
 
 **Where code lives: the Folders section of `docs/ai/code-map.md`**, then its line per file
 (`just code-map` rewrites it). What the map does not say:
-- `src/lib.rs` is engine init and the frame's dispatcher (about 2,300 lines since the 2026-11-14 file-size split; each frame stage is its own `src/engine/frame_<stage>.rs`, in frame order in `docs/design/crate-split.md`): put new frame work in its stage's file, never back into lib.rs. `src/engine/` is THE FRAME, the files the main loop is made of (`world_load`, `home_meshes`, `screens`, `ipc` = the dev IPC, `frame_*`, `launch_focus`, `editor`): most recent gameplay work lands there.
-- The map covers the source files under `src/`, `crates/*/src/` and `web/` only. The HTML pages are in `docs/PAGES.md`; `data/` is the hot-reloadable game data shipped next to the exe (CSV, TOML, RON, JSON; mods are edits there), `schemas/` its TOML schema definitions, `assets/` the shared media (icons, shaders, models, textures, audio); every dev recipe is in the `Justfile` (`just --list`).
+- `src/lib.rs` is engine init and the frame's dispatcher (about 1,300 lines since the 2026-11-14 file-size split; each frame stage is its own `src/engine/frame_<stage>.rs`, in frame order in `docs/design/frame-loop.md`): put new frame work in its stage's file, never back into lib.rs. `src/engine/` is THE FRAME, the files the main loop is made of (`world_load`, `home_meshes`, `screens`, `ipc` = the dev IPC, `frame_*`, `launch_focus`, `editor`): most recent gameplay work lands there.
+- The map covers the source files under `src/`, `crates/*/src/` and `web/` only. The HTML pages are in `docs/PAGES.md`; `data/` is the game data shipped next to the exe (CSV, TOML, RON, JSON; mods are edits there; which files reload live and which need a restart: `docs/design/hot-reload.md`), `schemas/` its TOML schema definitions, `assets/` the shared media (icons, shaders, models, textures, audio); every dev recipe is in the `Justfile` (`just --list`).
 
 Identity: no home servers, no sign-up, no passwords stored on any server; signed profiles replicate
 across all federated servers; a BIP39 24-word recovery phrase backs it up.

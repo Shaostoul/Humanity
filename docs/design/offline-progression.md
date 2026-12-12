@@ -246,7 +246,7 @@ itself, so shaping the starting home keeps working. Revisit at launch.
   Batteries are not a source: they move a day's power from noon to night,
   they do not add to it. Each machine is charged what it really drew over
   its last game day, from the day record saved with the home
-  (`WorldSave::machine_day_energy`, `systems::day_energy`, 2026-10-22), and
+  (`WorldSave::machine_day_energy`, `humanity_ship::machines::day_energy`, 2026-10-22), and
   its data's estimate until it has run one: a space heater about 182 W in a
   mushroom rack's fruiting tent, its full 1,500 W in a grow room or the
   home's own air, which it never warms to its 24 C. The time away adds
@@ -326,7 +326,7 @@ itself, so shaping the starting home keeps working. Revisit at launch.
 ## The one clock (2026-09-27)
 
 The world clock is now one game clock with a time-speed setting
-(decision-briefs.md Brief 6): the 20-minute day and the crop growth
+([game-clock.md](game-clock.md)): the 20-minute day and the crop growth
 multiplier are gone. The time away is counted at that speed:
 `save_load::catch_up_world` multiplies the real seconds away by the
 player's time speed, the rate the world ran at while they played, so a

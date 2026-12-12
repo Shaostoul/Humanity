@@ -1,5 +1,14 @@
 # Social Graph: Follows, Friends, and Direct Messages
 
+> **Superseded (2026-12-11):** by [direct-messages.md](../design/direct-messages.md), which describes
+> direct messages as built: sealed envelopes in the recipient's mailbox (`dm_put`, `dm_fetch`), with
+> following and friendship carried as sealed notes and friendship passes. The `follows` table, the
+> `Dm {from, to}` message and `handle_dm` named below are gone (2026-08-23 and 2026-08-24;
+> `src/relay/storage/social.rs` is now only a note saying so). Group chats became
+> [p2p-groups.md](../design/p2p-groups.md), and guilds were retired into
+> [organisations.md](../design/organisations.md) (2026-11-15). Kept as a record of the follow, friend
+> and direct-message model as first designed.
+
 > **Mixed status.** Follows/friends (mutual follow) and DM E2EE are shipped
 > (`follows` table, `src/relay/storage/social.rs`; DM crypto per CLAUDE.md's
 > "Cryptography" table). The identity key is Dilithium3, not Ed25519, and DM

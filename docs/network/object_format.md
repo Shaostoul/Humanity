@@ -9,8 +9,17 @@
 > `group_msg_v1`), governance proposals/votes (`proposal_v1`, `vote_v1`,
 > `src/relay/storage/governance.rs`), and the credentials/trust graph (`vouch_v1`,
 > `member_v1`, `revocation_v1`, `withdrawal_v1`, `dispute_v1`,
-> `src/relay/storage/credentials.rs`). There is no separate forum/thread/post object
+> `src/relay/storage/credentials.rs`), signed moderation (`mod_action_v1`, `space_policy_v1`:
+> built by `crates/humanity-protocol/src/moderation.rs`, taken in by the relay since v0.1299.0 in
+> `src/relay/storage/moderation.rs`, and carried by every hide-and-keep action,
+> `src/relay/handlers/held.rs`; [docs/design/signed_moderation_logs.md](../design/signed_moderation_logs.md)),
+> and the Market directory (`provider_v1`, `offering_v1`, v0.1140: validated by
+> `crates/humanity-protocol/src/market_payloads.rs` against `schemas/provider.toml` and
+> `schemas/offering.toml`). There is no separate forum/thread/post object
 > family in code; do not reintroduce one here without shipping it first.
+>
+> **Checked against the code 2026-12-11:** the consumers list above gained the signed
+> moderation and Market object kinds, which it left out.
 
 ## Purpose
 Define the canonical data formats used for:

@@ -1,5 +1,11 @@
 # Knowledge Tab Architecture (Markdown Explorer)
 
+> **Superseded (2026-12-11):** by [library-catalog.md](library-catalog.md), which describes the
+> Library page as built (its documents from `data/library/`, the dictionary, the curriculum and the
+> catalog of things; `src/gui/pages/library.rs`, `web/pages/library.html`), with
+> [markdown-reader.md](markdown-reader.md) for how its documents are drawn. Kept as a record of the
+> March 2026 plan for a "Knowledge tab" markdown explorer, which the Library replaced.
+
 ## Purpose
 Provide a public-facing, easy-to-navigate markdown explorer for Humanity workspace docs without exposing sensitive/private files.
 

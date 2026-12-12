@@ -5,6 +5,12 @@
 > different documents each call a "mode". This file is the map of all six, so the
 > next session does not re-derive it. When you change a mode, update the row here.
 
+**Checked against the code 2026-12-11:** section 2 said "three loose knobs"; there are 18
+settings with named levels (`data/gameplay/levels.json`), now listed. Also corrected: a fresh
+install's mode is Normal, not Dev; Dev in a shared world no longer edits the ship; Death has an
+Off level; the two-timeline merge model is superseded; section 1's line numbers replaced by names.
+Sections 4 to 6 and "Should exist, not planned" were not re-checked.
+
 ## The six axes
 
 A player's situation is the product of six choices, not one:
@@ -12,7 +18,7 @@ A player's situation is the product of six choices, not one:
 | Axis | Question it answers | State |
 |---|---|---|
 | 1. Powers | What am I allowed to do (cheats, scope)? | **shipped** |
-| 2. Difficulty | How hard does the sim push back? | **shipped as loose knobs**, designed as a ladder, not connected |
+| 2. Difficulty | How hard does the sim push back? | **shipped** as 18 settings with named levels, and server presets; no named solo preset yet |
 | 3. Authority | Who owns the world I am in? | offline shipped, shared world wired but never live-tested |
 | 4. Custody | Who owns my character's progression? | designed only |
 | 5. Engagement | How do I meet each need (grow it, buy it, automate it)? | designed only, zero code |
@@ -45,6 +51,10 @@ setting, which produces a real honesty hole the code already admits to
 authority on shared state, so Dev tools keep working for now; per-player
 server-enforced permissions are the follow-up when real players arrive."* On a
 shared server today, anyone can simply pick Dev and edit the whole ship.
+(Corrected 2026-12-11: no longer true. Since ship homes increment 5, Dev mode in a shared world
+edits neither the ship's structure nor anything outside its own plot,
+`config::ship_editing_allowed`; the settings.rs comment quoted above is gone. Server-side
+rank capabilities are still not built.)
 
 **Recommendation: keep two things, but redraw the line.**
 
@@ -77,7 +87,7 @@ holds every capability automatically.
 
 ## 1. Powers: Normal / Creative / Dev (SHIPPED)
 
-`src/config.rs:87` (`PlayMode`), shipped v0.799. The single ladder every cheat
+`src/config.rs` (`PlayMode`), shipped v0.799. The single ladder every cheat
 and scope gate hangs off, resolved through a `Capability` truth table rather than
 mode comparisons:
 
@@ -88,25 +98,45 @@ mode comparisons:
 | `DevTools` (Dev page, spawn, teleport, FTL, creature editor) | no | no | yes |
 | `ShipStructureEditing` (zones, corridors, whole ship) | no | no | yes |
 
-- UI: Settings > Gameplay radio buttons, `src/gui/pages/settings.rs:3342`.
+- UI: Settings > Gameplay radio buttons (`src/gui/pages/settings.rs`, `PlayMode::ALL`).
 - Honesty: a CREATIVE / DEV tag paints on the HUD whenever the mode is not
-  Normal (`src/gui/pages/hud.rs:163`), so screenshots cannot lie.
+  Normal (`src/gui/pages/hud.rs`, the play-mode tag), so screenshots cannot lie.
 - Dev tools additionally require the `Theme.cheats_enabled` kill-switch. Both.
-- **The default is still `Dev`** (the operator builds the mothership in-game
-  pre-launch). `config.rs`'s `default_is_dev_pre_launch` test is the tripwire to
-  flip it to `Normal` at launch. Do not delete that test.
-- Multiplayer honesty: in a shared world the relay is authority on shared state,
-  so Dev tools still function; per-player server-enforced permissions are the
-  follow-up.
+- **A fresh install starts in `Normal`** (the operator's decision of 2026-10-04, from
+  the first-hour audit; it was `Dev` before). Saved settings keep their mode, and the
+  test rigs pin Dev in their sandboxes (`scripts/lib/rig-gameplay.js`). The test
+  `a_fresh_install_is_normal_with_progress_kept` in `config.rs` pins the default.
+- Multiplayer honesty: in a shared world Dev mode no longer edits the ship's
+  structure or builds outside its own plot (`config::ship_editing_allowed`); the
+  free materials and local dev tools it keeps there are what the HUD tag owns up
+  to. Per-player server-enforced permissions are still the follow-up.
 
-## 2. Difficulty: three loose knobs (SHIPPED), a ladder (DESIGNED, ORPHANED)
+## 2. Difficulty: 18 settings with named levels (SHIPPED), server presets (SHIPPED), the old ladder (SUPERSEDED)
 
-Shipped, in Settings > Gameplay, born from an operator field report about being
-killed by wolves and dying of thirst too fast:
+The first knobs, in Settings > Gameplay, were born from an operator field report about being
+killed by wolves and dying of thirst too fast: `hostile_wildlife` and `vitals_drain`. Since
+2026-11-11 every gameplay setting is a row of `data/gameplay/levels.json` (read by
+`src/gui/gameplay_levels.rs`, drawn by `src/gui/pages/settings_gameplay.rs`; nothing in code lists
+a setting). The operator, that day: "I feel like we need to provide more than two options for our
+gameplay settings. Including just turning settings off completely. Like body heat, illness, etc."
+Each setting has named levels, gentlest first, each with a sentence saying what it changes, and a
+default that is the softened one; each system turns the saved level id into its own mode, and
+`gameplay_levels::understood` fails a test when a level in the file is one its system does not
+know. There are **18 settings** today (counted in the file and in `understood`, 2026-12-11):
 
-- `hostile_wildlife` on/off. Off removes predators immediately.
-- `vitals_drain` 0.0 to 3.0. 1.0 is normal (roughly half an hour from full to
-  empty), 0 pauses survival needs entirely.
+| Group | Setting | Levels (default in bold) |
+|---|---|---|
+| Survival | `hostile_wildlife` | **off**, few, normal (the share of each wild pack that spawns) |
+| Survival | `vitals_drain` | off, slow, **real_time**, fast (points on a 0 to 3 slider) |
+| Survival | `body_heat`, `illness`, `animal_care`, `carry` | off, **forgiving**, realistic |
+| Survival | `walk_pace` | realistic, brisk, **simplified** (rows of `data/game.csv`) |
+| Survival | `animation` | simplified, **realistic** (`personal`: always the person's own, never a server's) |
+| Survival | `death`, `mining_drone`, `skill_learning` | off, **simplified**, realistic |
+| Survival | `cooking`, `preserving` | **simplified**, guided, realistic |
+| Garden | `garden_pests`, `pollination`, `soil_ph` | off, **gentle**, realistic (the share of a loss a crop takes) |
+| Garden | `picking` | off, **forgiving**, realistic |
+| Garden | `life_support` | **station_supplied**, realistic |
+
 - ~~`home_variant` family / solo, which home design loads.~~ Gone since ship homes
   increment 6 (2026-10-12): the household size was never a difficulty. It belongs to the
   save now, one of its start's households (data/homes/starts.ron), chosen in Settings >
@@ -114,26 +144,21 @@ killed by wolves and dying of thirst too fast:
   in (a Cabin or a Homestead) is a start, not a difficulty either: it sets how much space you
   hold and how much looking after it needs, never how deep the world runs.
 
-Designed but never built: `docs/game/difficulty_fidelity_matrix.md` defines a
-five-rung ladder (Baby/Creative, Easy, Medium, Hard, Realistic) mapped to
-per-system fidelity levels L0 to L3 across eight domains, session-authoritative.
-It calls for a `FidelityPreset` enum. **No such enum exists; `grep FidelityPreset
-src/` is empty.**
-
-**The live gap:** the ladder and the knobs have never been wired to each other. A
-preset that sets `hostile_wildlife` and `vitals_drain` today (and per-system
-fidelity later) is the smallest useful piece of work on this page, and it is the
-difference between "difficulty exists" and "a new player can find it".
-
-Note that `vitals_drain = 0` is, accidentally, the peaceful mode. It is a slider
-buried in Settings with no name.
+Never built, and superseded by the levels above: `docs/game/difficulty_fidelity_matrix.md`
+defined a five-rung ladder (Baby/Creative, Easy, Medium, Hard, Realistic) mapped to per-system
+fidelity levels L0 to L3 across eight domains, through a `FidelityPreset` enum. **No such enum
+exists; `grep FidelityPreset src/` is empty.** The per-setting levels are what that ladder was
+for.
 
 **Since 2026-11-21, presets exist where axes 2 and 3 meet: a server's gameplay rules**
 (`docs/design/server-rules.md`). In a server's shared world every level of Settings > Gameplay
-(by then 17 settings, `data/gameplay/levels.json`) is the server's: a preset of
+(`data/gameplay/levels.json`) except a `personal` one is the server's: a preset of
 `data/gameplay/presets.json` (Forgiving, a new server's and united-humanity.us's, or Realistic)
 or Custom. Solo play keeps each person's own levels; a named solo preset (a Forgiving or
 Realistic button on Settings > Gameplay itself) is the remaining piece of item H.
+
+Most settings now have an Off level, but there is still no named peaceful choice: turning each
+one Off by hand is the nearest thing to it.
 
 ## 3. Authority: solo offline (SHIPPED), shared world (WIRED, UNPROVEN)
 
@@ -152,9 +177,11 @@ Realistic button on Settings > Gameplay itself) is the remaining piece of item H
   **alternate direction, not the plan.** The architecture being built is
   relay-authoritative. That doc carries its own correction banner. Do not build
   from it without a deliberate decision to change direction.
-- `docs/design/two_timeline_offline_model.md` is marked Accepted: a local timeline
+- `docs/design/two_timeline_offline_model.md` (marked Accepted: a local timeline
   that is always writable plus a canonical online timeline with explicit merge
-  rules. Accepted, unimplemented.
+  rules) was never built and is superseded: per-server saves are made fresh and
+  only your name, look and outfit cross, so nothing from your own world merges
+  into a server's (`docs/design/characters-and-servers.md`, "Per-server saves").
 
 ## 4. Custody: open / closed / hybrid (DESIGNED)
 
@@ -270,12 +297,13 @@ rule), and bug reports that arrive as a replay file instead of prose.
 
 Death has been real since v0.745 (you wake in the respawner), with a cost by mode
 since 2026-10-04 (`death-and-your-pack.md`: Simplified loses nothing, Realistic
-leaves the pack where you fell). Hardcore is designed in
+leaves the pack where you fell) and, since the levels of 2026-11-11, an Off level
+in which health is held at a floor and you do not die. Hardcore is designed in
 `game-setting-and-intro.md` section 4, chosen per character at check-in. Both ends
 of that axis should be a deliberate named choice, not an afterthought. No-fail is an accessibility-mission requirement (children, disabled
 players, anyone using this as a life tool). Hardcore matters because stakes are
-the teaching mechanism. Right now the peaceful mode exists only as an unnamed
-slider at 0.
+the teaching mechanism. Right now the peaceful mode exists only as the Off levels
+of Settings > Gameplay, set one by one, with no name.
 
 ### F. Co-op, sized for a DOZEN (operator requirement, 2026-09-15)
 
@@ -325,10 +353,11 @@ you to do it in real life, you confirm and log it, the real-side tracker updates
 Disaster Mode is the nearest planned thing but it is a prep plan, not a loop. This
 is the mode that makes the educational claim falsifiable.
 
-### H. Difficulty presets wired to the shipped knobs
+### H. Difficulty presets wired to the shipped levels
 
 See axis 2. Not really a new mode, just the missing wire, and the smallest item on
-this page.
+this page: servers have presets since 2026-11-21; a named Forgiving or Realistic
+choice for solo play is what remains.
 
 ## Related docs
 
@@ -336,6 +365,6 @@ this page.
 - `docs/design/engagement-modes.md`, the five per-domain engagement modes
 - `docs/design/characters-and-servers.md`, open / closed / hybrid custody
 - `docs/design/two-realities.md`, why there is no Real/Sim toggle
-- `docs/game/difficulty_fidelity_matrix.md`, the designed difficulty ladder
+- `docs/game/difficulty_fidelity_matrix.md`, the designed difficulty ladder (never built; superseded)
 - `docs/game/session_modes.md`, an alternate authority model, NOT the plan
 - `docs/design/gameplay-loop-map.md`, the tier stack (stale in its current-state half)

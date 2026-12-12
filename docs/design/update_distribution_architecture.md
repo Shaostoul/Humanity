@@ -2,10 +2,11 @@
 
 > **Status: unrealized alternate proposal, not the shipped design.** The system that
 > actually shipped (v0.421.0+, ACTIVE) keeps GitHub Releases as the PRIMARY distribution
-> channel: a signed `release-manifest.json` rides as a release asset, `src/updater.rs`
-> verifies it against embedded ML-DSA-65 pubkeys before installing. See
-> `docs/admin/release-signing.md` for the real, current mechanism and the "Version SOP" /
-> "Deploy pipeline" sections of `CLAUDE.md`. This doc's self-hosted
+> channel: a signed `release-manifest.json` rides as a release asset, and the updater (`src/updater.rs`,
+> the phone's in `src/updater/phone.rs`) installs only when both halves of its hybrid signature
+> (Ed25519 and Dilithium3 / ML-DSA-65, `docs/reference/cryptography.md`) verify against the compiled-in
+> keys. The real, current mechanism: [updater.md](updater.md) and `docs/admin/release-signing.md`; the
+> release steps: `docs/ai/release.md` (corrected 2026-12-11). This doc's self-hosted
 > `updates.united-humanity.us` endpoint (with GitHub only as fallback) and the
 > hot/warm/full-restart layer split were never built. Kept as a reference proposal in
 > case self-hosted distribution independence is revisited; do not read it as describing

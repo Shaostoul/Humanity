@@ -1,8 +1,12 @@
 # How-to: step-by-step procedures for real life, the game and this platform
 
-> **Status:** design, 2026-10-23; **increment 1 built the same day** (1a data and the desktop page,
-> 1b the website's), unreviewed content: see "Increment 1 as built" near the end for what it
-> changed in this plan. This is the whole plan written before the first increment, per the
+> **Status (2026-12-11):** design, 2026-10-23; **increment 1 built the same day** (1a data and the
+> desktop page, 1b the website's): see "Increment 1 as built" near the end for what it changed in
+> this plan. Its content was reviewed on 2026-10-24 in two refutation passes ("The independent
+> review, 2026-10-24", commit 0176f12aa): the two HumanityOS how-tos are `verified`, and the four
+> lethal ones stay `sourced` until a person has read them and dated it. Increments 2 to 9 carry no
+> built marker in the ladder (increment 4 turns `data/recipes.csv` into how-tos; the file still
+> ships). This is the whole plan written before the first increment, per the
 > operator's rule (CLAUDE.md, "Plan the whole feature, build it in rungs, keep performance in mind
 > throughout"): the data shapes, the budgets and the scale are decided here once, so the first
 > slice is a rung of the real thing. The build order is the increment ladder near the end. Four

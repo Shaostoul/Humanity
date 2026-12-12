@@ -1,9 +1,10 @@
 # UI Navigation Map
 
-> **A redesign is being built (2026-11-02 design):** the double top menu, one layer order and Back
-> and Forward, in [docs/design/navigation.md](../design/navigation.md). Rung 2 (2026-11-03) built
-> the DESKTOP's two rows, mapped below; the website keeps its single row until rung 5. Rewrite this
-> map from that design as each of its rungs lands.
+**Checked against the code 2026-12-11:** rewritten from `data/gui/navigation.json`, `docs/PAGES.md`,
+`src/gui/pages/settings.rs` and `web/shared/shell.js` as they are today. The old map predated Stuff
+(2026-12-10), Music (2026-11-13), Ship status and Your home, Trade's merge into Market (2026-11-27),
+the website's phone bar and `/menu` (2026-12-01) and the Apps rename; its web tree named Platform
+and Tools, and its OPEN items named `GuiPage::Cosmos`, `Trade` and `Recovery`, none of which exist.
 
 > Built 2026-08-16 from a full survey of both surfaces (operator request:
 > "create like a tree graph so we can easily see where everything connects...
@@ -11,93 +12,124 @@
 > `docs/PAGES.md` (the page REGISTRY: what exists). This file maps how pages
 > CONNECT and what each entry point is NAMED, because a button saying one
 > thing and its page saying another is exactly how users get lost.
->
-> Update this file when nav structure or user-facing page names change.
-> `tests/page_registry_lint.rs` guards existence, not naming; naming drift is
-> caught by re-running this survey (or by a future heading-vs-label lint).
 
-## The native tree (the product; web mirrors this)
+**The source of truth is the data file.** Both apps' menus are drawn from
+[`data/gui/navigation.json`](../../data/gui/navigation.json): the desktop reads it
+(`src/gui/navigation.rs`, drawn by `src/gui/pages/escape_menu.rs` and the Menu page
+`src/gui/pages/menu/`), the website gets a generated copy in `web/shared/shell.js`
+(`node scripts/gen-navigation.js`). When the trees below and that file disagree, the file is right
+and this map is stale. The design: [navigation.md](../design/navigation.md) (the double menu) and
+[navigation-redesign.md](../design/navigation-redesign.md) (the Menu page, breadcrumb and phone bar).
+How the frame draws it: [gui-architecture.md](../design/gui-architecture.md).
 
-Top menu, TWO ROWS since navigation rung 2 (2026-11-03), drawn in `escape_menu.rs` from
-`data/gui/navigation.json` (order and exact labels). The primary row: Back and Forward, the eight
-categories (each a page of its own), the Aa cycle, the notices bell and help. The second row: the
-pages of the category of the page on screen, or of another category while the pointer rests on its
-button (the preview); what does not fit goes under More. Only pages that exist are drawn.
+## The native tree (the product; the website mirrors it)
+
+Two rows since navigation rung 2 (2026-11-03). The PRIMARY row: Back and Forward, the nine
+categories in the file's order (each a page of its own), the Aa cycle, the notices bell and help.
+The SECOND row: the items of the category of the page on screen, or of another category while the
+pointer rests on its button (the preview, 200 ms; it goes 300 ms after the pointer leaves); what
+does not fit goes under More. An item with no desktop page is not drawn. On a phone, and on a
+computer by choice (the Menu page's "How buttons show"), one row instead: Back, Forward, the Menu
+button and the breadcrumb.
 
 ```
-HumanityOS (native top menu)
+HumanityOS (native top menu, from data/gui/navigation.json)
 |
-|- Humanity        -> Humanity page (the Mission Dashboard, one column; no side list since rung 2)
-|   |- Directory          -> Identity page ("Identity & Credentials") - see OPEN-8
-|   |- Governance         -> Governance page ("Civic Participation")
-|   |- Laws               -> Laws page
-|   |- Donate             -> Donate page ("Support HumanityOS")
-|   |  (waiting for rung 7: Mission, People, Rules, Roadmap, Devlog)
-|- Play            -> Play page (who and where you played last, Enter the world); a press and
-|   |                  hold on Play goes straight into the world (GuiPage::None)
-|   |- Characters         -> Showroom picker (GuiPage::None, picker forced)
-|   |- Quests             -> Quests page (sim quests + learn-by-doing chains)
-|   |- Inventory          -> Inventory page
-|   |- Crafting           -> Crafting page
-|   |  (waiting for rung 7: Worlds, Servers)
-|- Chat            -> Chat page
-|   |  (in the page: # scratchpad, DMs, Groups, Commons, Servers with "+"; the server icon
-|   |   -> Relay Control ("MY SERVERS"); a per-server cog -> Server Settings)
-|   |- Watch              -> Watch page
-|   |- Studio             -> Studio page (streaming; no page title - see OPEN-5)
-|   |- Files              -> Files page (files.rs)
-|   |- Organisations      -> Orgs page (orgs.rs; Guilds retired into it 2026-11-15)
-|- Life            -> Homes page ("Your home"; "Life" is a working name, the operator's to choose)
-|   |- Profile            -> Real page (sidebar "Profile")
-|   |- Tasks              -> Tasks page (kanban)
-|   |- Maps               -> Maps page (views: Planet | Solar System | Galaxy | Night Sky)
-|   |- Wallet             -> Wallet page
-|   |- Market             -> Market page
-|   |- Trade              -> Trade page
-|- Apps            -> Apps page
-|   |- Notes | Calendar | Calculator | Browser
-|- Library         -> Library page (document tree + Dictionary)
-|   |- How-to             -> How-to page
-|- Dev             -> Dev page, the developer's tools (no side list since rung 2)
-|   |- Bugs ("Report a Bug"; also Report a problem in the pinned help panel) | Testing
-|   |- Performance | Planet Tuner | Claude | Journal (the Dev page's parts)
-|- Settings        -> Settings page
-|   |- Account | Appearance | Animations | Widgets | Notifications | Wallet
-|   |- Audio | Graphics | Gameplay | Controls | Privacy | Data | Updates
-|   |- Server settings    -> Server Settings page
-|- [Aa]            display-mode cycle (icons/text/both)
+|- Humanity       -> Humanity page (the Mission Dashboard)
+|   |- Directory         -> Identity page
+|   |- Governance        -> Governance page
+|   |- Laws              -> Laws page
+|   |- Donate            -> Donate page
+|   |  (planned, `new`, not drawn: Mission, People, Rules, Roadmap, Devlog)
+|- Play           -> Play page, the game's hub (Enter the world is on it; a press on Play never
+|   |                 goes into the world, since 2026-11-11)
+|   |- Your home         -> Your home page (read only)
+|   |- Characters        -> the character picker in the world (page `none`, section `picker`)
+|   |- Quests            -> Quests page
+|   |- Inventory         -> Inventory page
+|   |- Crafting          -> Crafting page
+|   |- Ship status       -> Ship status page
+|   |  (planned, `new`, not drawn: Worlds, Servers)
+|- Chat           -> Chat page
+|   |  (in the page: the server's cog -> Server settings; the servers you run -> the Relay
+|   |   Control page, "Servers you run", outside the rows until Servers is built)
+|   |- Watch             -> Watch page
+|   |- Studio            -> Studio page
+|   |- Organisations     -> Orgs page
+|- Life           -> Homes page ("Life" is a working name, the operator's to choose)
+|   |- Profile           -> Profile page
+|   |- Tasks             -> Tasks page
+|   |- Maps              -> Maps page (Planet | Solar System | Galaxy | Night Sky)
+|- Stuff          -> Stuff page (what you own and where it is kept, 2026-12-10)
+|   |- Files             -> Files page
+|   |- Wallet            -> Wallet page
+|   |- Market            -> Market page (listings, the directory, trades; Trade joined it 2026-11-27)
+|- Apps           -> Apps page
+|   |- Notes | Calendar | Calculator | Music | Browser
+|- Library        -> Library page
+|   |- How-to            -> How-to page
+|- Dev            -> Dev page
+|   |- Bugs              -> Bug report page
+|   |- Testing           -> Testing page
+|   |- Performance | Planet Tuner | Claude | Journal | AI   (parts of the Dev page)
+|- Settings       -> Settings page, 18 sections:
+|   |   Account | Appearance | Animations | Widgets | Notifications | Wallet | Audio | Music
+|   |   Graphics | Gameplay | Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
+|   |- Server settings   -> Server Settings page
+|- [Aa]           display-mode cycle (icons / text / both)
 
-Market page (reached from Profile > LIFE > Market, or onboarding links):
-|- Directory (default)   "Market Directory"
-|   |- Offerings | Providers | "+ Publish" (shop + offering forms)
-|- Classifieds           free-form listings
+Outside the rows (each with its reason in the file's `outside`):
+|- the world (page `none`): Enter the world on Play's hub, or Enter in the Characters picker
+|- the title screen (page `title`): shown at launch
+|- Servers you run (Relay Control page): from the chat's sidebar
+|- Menu (Menu page): the top bar's Menu button; every page in one list, Help and How buttons show last
 ```
 
-## The web tree
+## The website
 
-Header bar + mobile drawer, injected by `web/shared/shell.js`:
+The website draws from the same file, in two shapes, both written into `web/shared/shell.js` by
+`scripts/gen-navigation.js`:
+
+**Wider than 768 px: the old single row** (`today_row.web`, until navigation rung 5 draws the
+desktop's two rows), in coloured groups:
 
 ```
-united-humanity.us / public.guide (web)
+united-humanity.us (web, wider than 768 px)
 |
-|- header (mirrors the app): Play* | Humanity | Chat | Studio* | Profile
-|   | Home | Quests* | Tasks | Inventory | Crafting | Map | Platform
-|   | Tools | Library | Settings          (*see OPEN items)
-|- mobile drawer
-|   |- Main (mirrors the app): the header list + Humanity Accord
-|   |- Community and trade: Watch | Files | Wallet | Market | Trade | Organisations
-|   |   | Donate | Civilization | Governance | Laws
-|   |   | Identity | Recovery | Roadmap
-|   |- Tools, system and dev: Calculator | Calendar | Notes | Bookmarks
-|   |   | Data files (/files) | Ops | Bug Reports | Dev
-|- footer: licence link (LICENSING.md) | GitHub | Take Tour       (no internal page links)
-|- not in any nav: /devlog /wallet-guide /mission /admin /agents
+|- [Download (/download) | Apps]          (Play's entry says "Download" on the website)
+|- [Humanity]
+|- [Chat]
+|- [Watch | Files]
+|- [Profile | Home (/home) | Stuff]       (the Life category says "Home" in this row)
+|- [Onboarding | Tasks | Inventory | Crafting | Maps]   (Onboarding where the desktop has Quests)
+|- [Dev]
+|- [Library | How-to]
+|- [Settings]
 ```
 
-Routes: every `web/pages/X.html` serves at `/X` (nginx try_files). 18 legacy
-`301` aliases exist (`/quests`->`/tasks`, `/studio`->`/chat`, ...); see the
-"Redirect aliases" table in the survey section of the 2026-08-16 history
-entry for the full list.
+**768 px and narrower, or by choice: the phone bar and /menu** (built 2026-12-01): one row with
+Back, Forward (the browser's history), the Menu button and the breadcrumb (H, the parent, the
+page). The Menu button opens `/menu`, every category as a chapter with its pages that have a
+website address (`NAV_TREE`), then the Help chapter and How buttons show. The notices bell is not
+in this bar: on the website it lives in the chat page's own header.
+
+**The menu file's website addresses**, by category (an item without one is desktop-only or not
+built): Humanity `/humanity` (`/identity`, `/governance`, `/laws`, `/donate`; planned items with
+website pages already: `/mission`, `/rules`, `/roadmap`, `/devlog`); Play `/download`
+(`/inventory`, `/crafting`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
+`/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
+`/calculator`, `/music`, `/web`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
+`/dev#claude`, and the website-only `/ops` and `/widgets`); Settings `/settings` (`/admin`, Server
+settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`, `/civilization`,
+`/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
+
+**The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in
+`shell.js` ("Main (mirrors the app)", "Community and trade", "Tools and system"), not drawn from
+the file. See OPEN item 9.
+
+**Footer:** the licence (LICENSING.md), GitHub, the Forgejo mirror, Privacy (`/privacy`), the
+content policy (`/library#content-policy`) and Take Tour. Routes: every `web/pages/X.html` serves
+at `/X`.
 
 ## Naming rule (adopted 2026-08-16)
 
@@ -105,6 +137,7 @@ entry for the full list.
 same name; subtitles and section eyebrows carry any longer description. Web
 tab titles are `<Name>, HumanityOS` with the SAME Name. When a page is
 reachable from two surfaces, both use the native label (web mirrors native).
+In the data file a label is a key in `data/i18n/en.json`, so a rename is one word there.
 
 ## FIXED in v0.1144.0 (the unambiguous wave)
 
@@ -126,77 +159,34 @@ reachable from two surfaces, both use the native label (web mirrors native).
 | web tab-title format | 9 inverted ("HumanityOS, X") + 1 dash | all "X, HumanityOS" |
 | deploy script | web/home/ flavors never reached the web root (SELF-HOSTING's documented cp had nothing to copy) | synced to /home/ |
 
-## OPEN items (each needs a taste call or a real increment)
+## OPEN items
 
-> Resolved in v0.1145: item 1 (Cosmos variant merged into Maps; page and
-> button say "Maps"; views renamed Solar System / Galaxy / Night Sky),
-> item 2 (Quests=game, Tasks=real-life split; web entry renamed Onboarding;
-> /quests alias follows it), item 3 (web chat page titled Chat), item 5
-> partially (Studio has a title; Testing/Browser taglines remain), and the
-> operator renamed MY SERVERS to SERVERS.
+The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each as the record.
 
-Ranked by user confusion:
-
-1. **Map / Maps / Cosmos (4 names, 2 duplicate variants).** Button "Map"
-   (both surfaces) opens a page headed "Cosmos"; the enum has BOTH
-   `GuiPage::Maps` and `GuiPage::Cosmos` drawing the identical page, so nav
-   highlight and back-stack behave differently depending on entry path.
-   Recommendation: merge the variants into `Maps`, heading "Map", and let
-   "Cosmos" name the System view tab it actually describes.
-2. **The Quests fork.** Native "Quests" = quest chains page. Web "Quests" ->
-   /onboarding (self-sufficiency intro), while the URL /quests 301s to
-   /tasks. Recommendation: web Quests should point at a real quests page
-   (or /onboarding renamed), and the /quests alias should follow the nav,
-   not /tasks.
-3. **Chat vs Network (web).** Nav says "Chat"; the page is titled
-   "HumanityOS, Network" with H1 "HumanityOS Network", and wallet.html links
-   it as "the Network page". Recommendation: "Chat" everywhere; "network"
-   stays lowercase concept copy.
-4. **Play / Studio / Download (web).** Two header tabs ("Play", "Studio")
-   both open /download, the drawer merges them into one entry, and the URL
-   /studio 301s to /chat: three labels, one destination, plus a stray
-   redirect. Recommendation: Play -> /download stays; Studio -> /chat
-   (streaming lives in the chat Studio rail) or gets its own page; kill the
-   contradictory alias.
-5. **Untitled native pages.** Studio has no page title; Testing and Browser
-   lead with taglines ("Verify features Claude shipped"). Recommendation:
-   small title line each, matching their labels.
-6. **Heading diverges from label (both surfaces, same words):** Governance
-   -> "Civic Participation"; Donate -> "Support HumanityOS"; Humanity ->
-   "HumanityOS"; Home -> "Your Home" / slogan H1 (web). Recommendation:
-   lead with the label word, keep the phrase as subtitle.
-7. **Civilization is near-unreachable.** The Humanity sidebar item "Mission
-   Dashboard" renders an INLINE dashboard, not `civilization::draw`
-   ("Community Dashboard"), which is reachable only via an onboarding link.
-   Recommendation: either the sidebar item renders the real page, or the
-   variant merges into the inline dashboard and dies.
-8. **Humanity sidebar "Directory"** opens content headed "Identity &
-   Credentials" (native) while the web drawer calls the same thing
-   "Identity". Recommendation: "Identity" both places.
-9. **Web nav order + mirror claim.** Native order is Platform-Library-Tools;
-   web renders Platform-Tools-Library; the drawer's "mirrors the app"
-   section adds Humanity Accord and omits Characters + Watch; the shell.js
-   mirror comment lists 14 tabs but renders 15. Recommendation: match
-   native order, fix the comment, retitle the section honestly.
-   (2026-11-03: both apps' rows are drawn from one file,
-   `data/gui/navigation.json`, docs/design/navigation.md rung 1, so the two
-   rows cannot drift again; the phone drawer is still written by hand until
-   that design's rung 5 draws it from the same file.)
-10. **Web orphans.** /admin and /agents are linked from nowhere; /devlog and
-    /wallet-guide are one-link wonders; /mission is a redirect stub still
-    linked from the landing page. Recommendation: Ops-adjacent drawer links
-    for admin/agents/devlog, retire the mission stub links.
-11. **Icon collisions (native).** Watch has NO icon (blank slot); Platform
-    and Tools share the same wrench; Library/Governance and Map/Browser
-    share glyphs. Recommendation: one distinct glyph each via the
-    `icons::paint_*` helpers.
-12. **Eleven `GuiPage` variants are never `active_page`** (Calculator,
-    Trade, Files, BugReport, Donate, Identity, Governance, Laws, Recovery,
-    Testing, Browser): their content renders inside Platform/Humanity/
-    Profile sections only. Harmless today, but boot-page config and the
-    back-stack can never reach them. Recommendation: fold them into
-    section-only modules (delete the variants) in a cleanup increment.
-13. **Native "Characters" and "Watch" have no web counterpart**; native has
-    no "Roadmap"/"Ops"-style entries the web drawer has. Acceptable
-    divergence (document it), but the drawer section title should not claim
-    a mirror while diverging (see 9).
+- **Closed:** 1 (Map / Maps / Cosmos: `GuiPage::Cosmos` merged into Maps in v0.1145), 2 (the
+  Quests fork: Quests is the game's page, Tasks real life, the website's entry is Onboarding), 3
+  (the web chat is titled Chat), 7 (Civilization: `GuiPage::Civilization` removed in v0.1147; the
+  website's `/civilization` is outside the rows, "to be merged into Mission"), 12 (the eleven
+  variants never shown: rung 2 put Calculator, Files, Bugs, Donate, Directory, Governance, Laws,
+  Testing and Browser in the rows; `Trade` merged into Market and `Recovery` became a part of
+  Settings > Account, so neither variant exists), 13 (Watch has `/watch`; Characters, Studio,
+  Testing and the Dev parts are marked `desktop_only` in the file, which is the documentation).
+- **4. Play / Studio / Download (web), superseded:** the file gives Play the website address
+  `/download`, labelled "Download" (`today_row.web_label`), and Studio no website page
+  (`desktop_only`). Whether the old `/studio` redirect still exists was not re-checked.
+- **5. Untitled native pages** (Testing and Browser leading with taglines): not re-checked.
+- **6. Heading diverges from label** (Governance "Civic Participation", Donate "Support
+  HumanityOS"): not re-checked.
+- **8. Directory or Identity:** the menu says "Directory" (it opens the Identity page) while the
+  website's drawer and its page say "Identity". Still open; the file's note says People will take
+  the Directory's place (rung 7).
+- **9. The drawer is still hand-written:** `#mobile-hub-drawer` in `shell.js` lists pages by hand
+  and has drifted from the file: it has no Stuff, Music or Menu entry, calls `/web` "Bookmarks"
+  where the menu says "Browser", and calls `/bugs` "Bug Reports" where the menu says "Bugs".
+  Recommendation: draw it from `NAV_TREE` as `/menu` does, or remove it now that `/menu` exists.
+- **10. Web orphans:** `/admin` is now Server settings' address and `/devlog`, `/mission`,
+  `/rules`, `/roadmap` are planned items with website pages; `/wallet-guide` and `/recovery` are
+  outside the rows with reasons. No `agents` page exists any more.
+- **11. Icon collisions (native):** every entry names its own icon in the file, and the desktop
+  draws one for each name (`widgets/icons.rs` `named`; commit 5770211f9). Whether any two still
+  look alike was not re-checked.

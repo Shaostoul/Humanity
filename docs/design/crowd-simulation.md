@@ -15,6 +15,13 @@
 > lives in [npc-crowd-stress.md](npc-crowd-stress.md), whose inventory table was
 > corrected the same day and should be read alongside this.
 
+**Checked against the code 2026-12-11:** the "What does not exist" list was corrected: walking on
+a navigation mesh (rung 1 of [crowd-navigation.md](crowd-navigation.md), the walking half of this
+design, 2026-11-13), skinned animated bodies (character animation rungs 0 and 1, 2026-11-08 and 09,
+[character-animation.md](character-animation.md)) and the relay's delivery by view (ship homes
+increment 4, 2026-10-04) have been built since this was written. The `src/lib.rs` line numbers
+elsewhere in this document predate the frame split.
+
 ## The trap to avoid
 
 "Simulate 500 agents" is a dead end at 501. Anything that ticks every inhabitant
@@ -151,25 +158,28 @@ than the docs suggest.
 
 ## What does not exist
 
-Also verified. These are the real work, and none of them are hinted at by the
+Also verified (2026-09-15). These are the real work, and none of them are hinted at by the
 "crew NPCs work" surface.
 
-- **No pathfinding of any kind.** Both `crates/humanity-systems/src/ai/flow_field.rs` and
-  `crates/humanity-systems/src/ai/behavior.rs` were 26-line dead stubs with zero call sites and
-  non-existent data files (both removed 2026-11-29, [kiss-pass.md](kiss-pass.md)), despite a doc comment claiming flow fields support
-  "million-agent navigation". Crew walk in straight lines through walls today,
-  and that is documented in `data/npc/chores.ron` as an accepted first-step
-  limitation. At 6 crew it reads as a quirk. At 500 it is the whole scene.
-- **No character animation of any kind.** No skeletal or skinned pipeline, no
-  GLTF animation import. NPCs and remote players both draw as a two-primitive
-  body-and-head marker (`src/lib.rs:8795` teal players, `src/lib.rs:8833` amber
-  crew). 500 inhabitants today are 500 sliding markers, and "actually do stuff
-  visually" is exactly the part that needs this.
-- **No spawn path to 500.** Crew spawn one per matching room type
-  (`src/relay/handlers/game_state.rs:503`), so the starter ship caps near six.
-  There is no `npcs:N` knob, though the `lights:N` precedent
-  (`src/engine/ipc.rs:522`) is the pattern to copy.
-- **No interest management anywhere.** Every client receives every NPC update.
+- **Pathfinding: built for the dev crowd, not yet for the crew.** Both
+  `crates/humanity-systems/src/ai/flow_field.rs` and `crates/humanity-systems/src/ai/behavior.rs`
+  were 26-line dead stubs with zero call sites and non-existent data files (both removed
+  2026-11-29, [kiss-pass.md](kiss-pass.md)). Since 2026-11-13 a navigation mesh, A* with the
+  funnel and ORCA avoidance live in `crates/humanity-ship/src/crowd_nav/`, and the dev crowd
+  (`src/engine/crowd_walk.rs`, the `crowd` IPC verb) walks on it through doors and round furniture.
+  The relay's crew still walk in straight lines to their chores, which `data/npc/chores.ron`
+  documents as an accepted first-step limitation; putting them on the mesh is crowd navigation
+  rung 4. At 6 crew it reads as a quirk. At 500 it is the whole scene.
+- **Character animation: built.** `src/engine/animation.rs` draws every humanoid (the player in
+  third person, other players, the crew, the dev crowd) as one skinned, animated body from
+  `data/characters/`, with a locomotion state machine. It replaced the two-primitive body-and-head
+  markers this line described.
+- **No spawn path to 500.** The crew are a roster, one member per row of `data/npc/crew.ron`
+  (six rows today), each at the room it names as its post; there is still no knob to spawn
+  hundreds of them. The `crowd` verb's stand-ins are client-side measuring figures, not crew.
+- **Interest management: built at the relay.** Since 2026-10-04 a mover's news, crew updates
+  included, goes only to the players who have it in view (`src/relay/handlers/game_interest.rs`,
+  `in_view_m` in `data/ship/shared_world.ron`), not to every socket.
 
 ## The frame budget, measured 2026-09-15
 

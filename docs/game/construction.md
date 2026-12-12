@@ -1,5 +1,7 @@
 # construction.md
 
+> **Superseded (2026-12-11):** by [building-in-the-world.md](../design/building-in-the-world.md), which describes building as the code does it today (placing, refusals, materials taken backpack-first since v0.746, `crates/humanity-systems/src/construction/`), and [construction-architecture.md](../design/construction-architecture.md), which describes the planned framing, structural and destruction pipeline. Kept as a record of the early-2026 design law for construction (first written 2026-01-16).
+
 ## Purpose
 
 Model the creation, modification, and maintenance of structures and built objects under constraint.

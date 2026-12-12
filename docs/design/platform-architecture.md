@@ -14,6 +14,10 @@
 > economy, resilience, governance) was cross-checked against `CLAUDE.md` and is still
 > directionally accurate. See `CLAUDE.md` for the always-current file map + crypto table.
 
+**Checked against the code 2026-12-11:** section 3's "P2P Direct Communication" (DMs go through
+the server mailbox, not a WebRTC data channel; calls and big files go through the server's call
+forwarder by default; contact cards were removed) and the Identity Layer's note on Ed25519.
+
 ---
 
 ## Table of Contents
@@ -158,23 +162,23 @@ The foundation of HumanityOS networking is a federation of independently operate
 
 ### P2P Direct Communication
 
-For private conversations, clients connect directly via WebRTC:
+> **Checked against the code 2026-12-11:** this section described every private conversation as a
+> direct WebRTC link. Corrected below: DMs go through the server mailbox, calls and big files go
+> through the server's call forwarder by default, a direct data channel opens only between one
+> person's own devices, and contact cards were removed.
 
-```
-     [Client A] ◄───── WebRTC DataChannel ─────► [Client B]
-                    (signaled via relay, then direct)
-```
+Private conversations are sealed on the device; what carries them depends on the kind:
 
-- **DMs** use Kyber768 / ML-KEM-768 (FIPS 203) key exchange for end-to-end encryption (BLAKE3-KDF, then AES-256-GCM), relayed through WebRTC DataChannel.
-- **Voice/video** use WebRTC media streams, signaled through the relay.
-- **File transfers** are direct P2P, no server storage needed.
-- **Contact cards** are Dilithium3 / ML-DSA-65-signed JSON (carrying the Kyber768 public key), exchangeable via QR codes or relay.
+- **DMs** use Kyber768 / ML-KEM-768 (FIPS 203) key exchange for end-to-end encryption (BLAKE3-KDF, then AES-256-GCM): sealed-sender v2, each DM sealed to the recipient's checked key card and left in their mailbox on the server (`dm_put`, `src/relay/relay.rs`; stored in `dm_mailbox` with no sender column, `src/relay/storage/dms.rs`), and each of their devices fetches it. Not over a WebRTC data channel: since 2026-10-09 a direct data channel opens only between a person's own devices (`web/chat/chat-p2p.js`, header), because one to anyone else would show them your network address. Algorithms: `docs/reference/cryptography.md`, "DM E2EE".
+- **Voice/video** use WebRTC media streams, signaled through the relay, and by default (Private) carried through the server's own call forwarder so nobody in the call sees another's network address; a person may choose Direct (`src/net/call_connection.rs`, `src/relay/call_forwarder.rs`).
+- **File transfers**: attachments are uploaded to the server (`POST /api/upload`); big files go device to device over a WebRTC data channel through the server's call forwarder, never stored on the server (`src/net/file_link.rs`).
+- **Contact cards** (Dilithium3-signed JSON shown as a QR code) were removed on 2026-11-30 (`web/chat/chat-p2p.js`, header): a short add link replaced them (`web/shared/add-link.js`), and the key anything is sealed to comes from the person's key card (`docs/design/key-cards.md`).
 
-The relay is the signaling server. Once the P2P connection is established, the relay is out of the loop.
+The relay signals every WebRTC connection and, by default, forwards its traffic as well.
 
 ### Identity Layer
 
-Identity is a Dilithium3 / ML-DSA-65 (FIPS 204) keypair, derived deterministically from the BIP39 seed. Your public key is your global identity. It works on every relay, in every P2P connection, across the entire network. (Ed25519 still derives from the same seed, but only as the seed scalar and the Solana wallet address, not as the chat identity.)
+Identity is a Dilithium3 / ML-DSA-65 (FIPS 204) keypair, derived deterministically from the BIP39 seed. Your public key is your global identity. It works on every relay, in every P2P connection, across the entire network. (Ed25519 is not the chat identity: the Solana wallet's Ed25519 key is derived from the seed under its own label, `hum/ed25519-wallet/v1`, since 2026-11-19, and the release signature's Ed25519 half is a separate key pair; `docs/reference/cryptography.md`.)
 
 ```
 Identity = Dilithium3 / ML-DSA-65 keypair (derived from the BIP39 seed)
@@ -930,6 +934,6 @@ This document is the top-level architectural reference. It connects to:
 | [../ROADMAP.md](../ROADMAP.md) | Current feature priority list |
 | [../accord/humanity_accord.md](../accord/humanity_accord.md) | Governance principles |
 | [../security/security_and_privacy_architecture.md](../reference/security_and_privacy_architecture.md) | Threat model and encryption details |
-| [two_timeline_offline_model.md](two_timeline_offline_model.md) | Offline-first sync strategy |
+| [characters-and-servers.md](characters-and-servers.md) | Per-server saves: your own world offline, a fresh save on each server (replaced the two-timeline model) |
 | [../economy/crypto_exchange.md](../game/crypto_exchange.md) | Crypto payment layer design |
 | [../core/ai_interface.md](./ai_interface.md) | AI authority limits and access rules |

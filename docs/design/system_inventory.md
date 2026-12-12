@@ -1,5 +1,26 @@
 # system_inventory.md
 
+**Status (2026-12-11):** most of this catalog, and most of the "later" list, now exists as code in
+`crates/humanity-systems/src/`. Systems that tick every frame are registered, in order, in
+`src/engine/sim_boot.rs` (24 on this date); systems with code but no tick yet are listed with their
+reason in `DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs`. Where each entry stands:
+
+- **Ticking:** Farming (`farming/`), Construction (`construction/`), Energy (`solar.rs`,
+  `electrical.rs`), Storage (`inventory/`, spoilage in `food.rs`), Transport (`vehicles/`),
+  Education (`skills/`, `quests/`), and from the later list Water (`plumbing.rs`), Manufacturing
+  (`manufacturing.rs`), Materials (the mining drone, `mining.rs`) and Climate/Atmosphere
+  (`atmosphere.rs`, `weather.rs`). Health is not a system of its own: wounds and illness
+  (`wounds.rs`, `illness.rs`) are applied by the registered FoodSystem, which owns the body.
+- **Code but deferred (not ticking):** Ecology (`ecology.rs`), Population (`aging.rs`,
+  `genetics.rs`), Governance (`governance.rs`; the platform's real voting is relay-side), Waste
+  (`waste.rs`), Safety (`fire.rs`, `disasters.rs`), the water cycle (`hydrology.rs`) and cargo
+  routes (`transportation.rs`).
+- **No game system yet:** Conflict Resolution, Communications.
+
+The `systems/` folder this catalog points to below was never made; each system's design lives in
+`docs/design/<system>.md` (the rule under "How to Add a System"), and the built-versus-planned
+picture is kept in [../STATUS.md](../STATUS.md).
+
 ## Purpose
 
 This document lists candidate systems expected to exist over time.

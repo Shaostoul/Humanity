@@ -1,13 +1,20 @@
 # Navigation: the double top menu, the layers, the six questions, and Back and Forward
 
-**Status (2026-11-03): being built, rung by rung (section 14).** Built so far: the menu's words,
-by key (`nav.*`, `front_door.q_*` in `data/i18n/en.json`); **rung 1: the menu as data,
-`data/gui/navigation.json`**, which both apps draw from; and **rung 2: the double menu on the
-desktop** (the two rows, the preview, More, the sizes and colours as theme tokens, Back and
-Forward drawn, Play's page with its tap and hold, the Humanity and Dev side lists become their
-rows). The website keeps its single row until rung 5. The throwaway mock-up that drew this
-design's pictures (section 15) was deleted with rung 2. The questions that are his are in section
-16, each with a recommendation; his answers are 16.1.
+**Status (checked against the code 2026-12-11): rungs 1 to 4 and 8 built; rung 5 in part; rungs 6
+and 7 not started (section 14).** Built: the menu's words, by key (`nav.*`, `front_door.q_*` in
+`data/i18n/en.json`); **rung 1, the menu as data, `data/gui/navigation.json`** (2026-11-03), which
+both apps draw from; **rung 2, the double menu on the desktop** (2026-11-03; Play's press-and-hold
+was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the one layer order**
+(`src/gui/layers.rs`, 2026-11-04); **rung 4, Back and Forward on the desktop**
+(`src/gui/history.rs`, 2026-11-04); **rung 8, the footer chat** on layer 30
+(`src/gui/bottom_strip/chat_footer.rs`, 2026-11-15). **Rung 5 in part:** the website's phone bar
+and `/menu` page came from [navigation-redesign.md](navigation-redesign.md) on 2026-12-01, drawn
+from the same file; the website's two rows and `web/shared/history.js` do not exist, so above 768
+px the website keeps its single row. **Not built:** rung 6 (`widgets::layout`, no such file) and
+rung 7's new pages (no Roadmap, Devlog, Rules, People, Servers or Worlds `GuiPage`). The throwaway
+mock-up that drew this design's pictures (section 15) was deleted with rung 2. The questions that
+are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
+page model works as built: [gui-architecture.md](gui-architecture.md).
 
 It covers both apps, the desktop app first and the website mirroring it: the two menus and every
 page placed in them (section 3), how they behave under a mouse, a keyboard and a thumb (4), the
@@ -213,6 +220,12 @@ category's **other** pages; the category's own page is its primary button, so no
 twice and no label stands for two pages. The colours are one per category (new theme tokens
 `nav_cat_<id>`, section 13), never alone: every button carries its words.
 
+**The table below is the design's intent of 2026-11-02, kept as written with later moves noted.
+The menu as built is `data/gui/navigation.json`** (checked 2026-12-11): it also places Your home
+and Ship status under Play, Music under Apps, AI under Dev (with the website-only Ops and Widget
+Playground), and Directory under Humanity until People takes it in;
+[ui-navigation-map.md](../reference/ui-navigation-map.md) draws it as a tree.
+
 | # | Category: its page | Colour (default) | Secondary row (the category's other pages) |
 |---|---|---|---|
 | 1 | **Humanity**: the overview (the bands You, Your character and Us; the six question cards; the latest updates) | red (`nav_reality`) | Mission · People *(new)* · Governance · Laws · Rules *(new on the desktop)* · Donate · Roadmap *(new on the desktop)* · Devlog *(new on the desktop)* |
@@ -242,8 +255,8 @@ twice and no label stands for two pages. The colours are one per category (new t
   still opens it); the Servers you run (`RelayControl`, from the chat's sidebar today: the Servers
   page's "Yours" part, as 4d's D1 planned).
 - *Not in a menu, by design:* the title screen (at launch), the in-world screens, the vendor and
-  construction overlays (the world's), and Settings' sixteen sections (its side list: one page, one
-  search, one save).
+  construction overlays (the world's), and Settings' sections (eighteen on 2026-12-11,
+  `pages/settings.rs` `SECTIONS`; its side list: one page, one search, one save).
 - *New:* People, Worlds, Servers, and on the desktop Roadmap, Devlog and Rules (section 9 says
   why each).
 
@@ -934,7 +947,10 @@ finding.
    head says how), and `tests/page_change_lint.rs`.
 5. **The website's menus and history.** `shell.js` from the file (hover, touch, the phone's
    rows and All pages), `web/shared/history.js` and each in-page view on it. *Gate:* the web tests,
-   screenshots at 2560 x 1440 and 412 x 915 in both themes.
+   screenshots at 2560 x 1440 and 412 x 915 in both themes. **In part, 2026-12-01:** the phone's
+   one-row bar and the `/menu` page (the "All pages") through
+   [navigation-redesign.md](navigation-redesign.md) section 11; the two rows and `history.js` are
+   not built (checked 2026-12-11).
 6. **The three layouts.** `widgets::layout` and `.layout-1/2/3`, then the pages onto them, a few
    at a time (or as each page is next touched). *Gate:* each page's snapshots at three widths.
 7. **The pages the audit needs.** Desktop Roadmap, Devlog (with the front door's rung 5 update
@@ -944,7 +960,8 @@ finding.
    the Humanity overview (with app-bottom-strip.md's rungs 4 and 5, the overview's bands). One
    increment each. *Gate:* each page's own tests and snapshots, `docs/PAGES.md`, the parity pairs.
 8. **The footer chat** (app-bottom-strip.md rungs 2 and 3, the chat's renamed channels) takes layer
-   30, the slot this design keeps for it.
+   30, the slot this design keeps for it. **Built 2026-11-15** (`src/gui/bottom_strip/chat_footer.rs`,
+   `Layer::Footer` in `src/gui/layers.rs`).
 
 Rungs 1 to 3 change shared files (`escape_menu.rs`, `shell.js`, `lib.rs`'s frame, `theme.ron`), so
 they go one at a time; rung 7's pages can go in parallel once rung 2 has landed.

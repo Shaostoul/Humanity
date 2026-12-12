@@ -6,6 +6,14 @@
 > the Market is the Real-side twin of the game's item/trade system, and they
 > share a spine on purpose.
 
+**Status (2026-12-11):** steps 1 to 3 of the increment ladder are built: the schemas
+(`schemas/provider.toml`, `schemas/offering.toml`, 2026-08-11), the validating bulk importer
+(`scripts/import-offerings.mjs`, v0.1140.0, 2026-08-15), and the Market views in the app
+(`src/gui/pages/market_directory.rs`, v0.1141.0) with publishing in-app and the website's Directory
+mirror (`src/gui/pages/market_publish.rs`, v0.1143.0, both 2026-08-15). Step 4, provider
+verification, is not built: `schemas/provider.toml` carries a self-declared `verification` block and
+says the mechanism is "a later increment". Step 5 (wallet pay, escrow) is not built.
+
 ## The phone-book model (operator's framing)
 
 Old phone books had two books, and people understood them instantly:

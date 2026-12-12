@@ -1,5 +1,15 @@
 # The play journal: what happened while you played, readable by an AI
 
+**Status (2026-12-11): rungs 1 to 4 BUILT on 2026-10-24** (the store and the Mark key, Dev >
+Journal, the `frame`/`net`/`world`/`page` kinds, the rigs' marks: see Rungs below). Still to come,
+per rung 3: teleports and a hitch's slowest pass and stage. **Code:**
+`crates/humanity-core/src/play_journal.rs`, `src/engine/play_journal_frame.rs`,
+`src/gui/pages/dev_journal.rs`, `scripts/lib/play-journal.js`. **Data:**
+`data/dev/journal_kinds.json`.
+
+**Checked against the code 2026-12-11:** the header said the journal was planned; `note_frame` is
+called from `src/engine/frame_tail.rs`, not lib.rs.
+
 *Planned 2026-10-24 (PRIORITIES TIER 0, item 5). Permanent dev tooling once built: never trim it
 as cleanup (CLAUDE.md, "Forever development").*
 
@@ -83,8 +93,8 @@ without him describing it.
    journal (asking first); the files read on a worker thread every two seconds while it is on
    screen. The website's Dev Workbench lists Journal as the desktop app's. **The Dev page's Journal panel** (and its web mirror only if the website gets a Dev page of its
    own: the journal is the desktop app's).
-3. BUILT 2026-10-24: **`frame`, `net`, `world`, `page`**. One call a frame (`note_frame`, from lib.rs
-   beside the mark) records what changed against what it saw last (`changes`, pure and tested): the
+3. BUILT 2026-10-24: **`frame`, `net`, `world`, `page`**. One call a frame (`note_frame` in
+   `src/engine/play_journal_frame.rs`, called from `src/engine/frame_tail.rs` beside the mark) records what changed against what it saw last (`changes`, pure and tested): the
    page; a hitch (a frame of at least 100 ms and three times the recent average, at most one every
    2 s, so a slow machine's ordinary frames are not events); entering or leaving the world, going
    aboard or not, the room the HUD names (looked up four times a second), death, a fall (a landing

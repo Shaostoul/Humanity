@@ -1,5 +1,7 @@
 # World Resources: Mirroring Reality
 
+> **Superseded (2026-12-11):** by [two-realities.md](../design/two-realities.md), which describes how the app keeps real life and the game apart: the app's pages are your real life, and the game is a place you walk into through Play. This doc's "Reality Tab" and "Fantasy Tab" (under Game Integration) are a Real/Sim toggle, which CLAUDE.md forbids ("There is no Real/Sim toggle": one was tried and deliberately removed), so do not build them as written. None of its world-resource data, dashboard or "Real world:" callouts exists in the code or in `data/`. Kept as a record of the February 2026 idea of mirroring real-world production and reserves, and of its list of free data sources.
+
 ## Philosophy
 The game mirrors real-world resource production, consumption, and reserves. Every number in the game comes from real data. Players learn actual economics, chemistry, agriculture, and engineering by playing. Fear comes from ignorance, transparency about humanity's actual capabilities dissolves it.
 

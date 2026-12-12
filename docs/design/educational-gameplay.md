@@ -119,5 +119,5 @@ Asked whether hunting and butchering belong in a game about a humanity at peace,
 
 - [Core education model](./education_model.md), How learning is represented and validated
 - [Feature web](./feature_web.md), Interactive teaching-first feature graph
-- [Gardening game (superseded proposal)](../history/gardening-minigame-proposal-2026-03.md), an early unbuilt 2D minigame draft; the real gardening/farming loop is the native `FarmingSystem`, see [gameplay-loops.md](gameplay-loops.md)
+- [Gardening game (superseded proposal)](../history/gardening-minigame-proposal-2026-03.md), an early unbuilt 2D minigame draft; the real gardening/farming loop is the native `FarmingSystem`, see [activities.md](activities.md) (`gardening_farming`)
 - [History](../history/history.md), Project timeline and origins

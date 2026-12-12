@@ -81,9 +81,12 @@ Those belong to the Accord.
 
 ## Relationship to Other Design Documents
 
-- `design/README.md` defines scope and structure
+- `docs/README.md` routes the docs tree, this folder included (`design/README.md` is a short note
+  on early navigation drafts, not this folder's scope)
 - `accord_constraints.md` defines ethical and human limits
-- `architecture.md` defines authority separation and execution flow
+- the authority separation is the precedence list in
+  [06-SOURCE-OF-TRUTH-MAP](../contributor/06-SOURCE-OF-TRUTH-MAP.md), and the execution flow as
+  built is [frame-loop.md](frame-loop.md) (`architecture.md`, which defined both, is superseded)
 - system documents define bounded behavior
 - schemas define data shape
 

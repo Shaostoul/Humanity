@@ -1,5 +1,9 @@
 # Unified Comms Sidebar Plan (Left + Right Collapsible Structure)
 
+> **Superseded (2026-12-11):** by [federation-ux.md](../design/federation-ux.md), which settled the sidebar as
+> DMs, Groups, COMMONS and SERVERS, and by [chat-layout.md](../design/chat-layout.md) for how the chat page is
+> laid out today. Kept as a record of the first sidebar plan.
+
 ## Goal
 Unify stream/watch/voip presence controls in one coherent comms window while preserving active VOIP across tabs.
 

@@ -909,3 +909,52 @@ One test bug was also caught and fixed on the way: the live test first
 demanded the last pts equal 59/30 to a microsecond, but WebM stores
 timestamps in millisecond ticks, so frame 59 sits at 1.967 s. The tolerance
 is now the container's granularity.
+
+## The sound and video widgets
+
+Two widgets in `src/gui/widgets/` put this player, and the
+app's mixer, on a page. They are what a person presses Play on outside the in-world screens.
+
+**`video_view.rs`, `VideoView`: a video in a page.** `VideoView::start` fetches the video to a
+temporary copy on a worker thread, then decides there how it plays through
+`media::ffmpeg::begin_ingest`, the same decision the in-world screens make (BUG-228, 2026-11-03,
+"one road for every video"): played as it is by `crate::media::VideoPlayer` (AV1 in WebM or MP4,
+and on Windows an ordinary MP4 through the computer's own decoders, `media/system.rs`), or played
+through the person's own ffmpeg as it goes (the path in Settings > Media; nothing is converted ahead
+or written since 2026-11-13), or refused in words that say what the file is (`cannot_play_words`,
+`sound_lost_words`). On screen: the picture fitted to its space (`draw`, `draw_fit`), Play, Pause,
+Start again, Mute, its time (`clock`), and a seek and volume bar (`track_bar`). Its sound goes to the
+app's mixer through `sync_sound` (or `sync_sound_at`), which the engine calls each frame it has a
+mixer; `SoundPlace` says where it is heard from: `App` (centred, at the master volume) or `World`
+(a wall screen showing the page: a falloff from the listener's distance and a pan from the screen's
+bearing, on the world-sound bus, BUG-258). The temporary copy goes with the view.
+
+Who uses it: the Files page's middle pane and item view (`pages/files/open.rs`), a video posted in
+chat, playing in its row (`pages/chat/inline_video.rs`, with `seek_to`, `start_at`, its own
+`volume` and `still_image` for the row's still) and in the video dock (`pages/chat/video_dock.rs`);
+the in-world screens reuse its `track_bar_at` and `SoundPlace` (`src/engine/screens/video.rs`,
+`src/gui/screen_surface.rs` `sync_page_sound`); voice notes reuse its `clock`. The website's twin is
+the browser's own `<video>` element.
+
+**`sound_view.rs`, `SoundView`: a sound or a song in a page** (2026-10-19, the Files page's middle
+pane). `SoundView::start` fetches the file to a temporary copy on a worker, then on that worker
+opens it as a stream for the app's mixer (kira's `StreamingSoundData`, through
+`humanity_core::audio::AudioManager`, read and decoded a piece at a time while it plays, so a long
+recording never sits in memory whole) and reads it once, whole, with the app's own decoders
+(symphonia: MP3, Ogg Vorbis, FLAC, WAV) into the picture `widgets/waveform.rs` draws: an `Analysis`
+of the whole track's peaks in 1,024 stretches (`BUCKETS`) and a 24-band spectrum (`BANDS`) over
+time, built in fixed memory whatever the length. Drawing a frame only looks up that picture by the
+play position. On screen: Play here (before anything is fetched), Play or Pause, Start again, Mute,
+its time, and a press anywhere on the waveform seeks there (`seek_fraction`). A file these decoders
+cannot read says so and can still be downloaded. It does not go through `src/media`'s video player:
+sound alone needs only the mixer.
+
+Who uses it: the Files page (`pages/files/open.rs` `start_sound`, with `files::sync_sound` called
+from `src/engine/frame_audio.rs`, so a song plays on while the person looks at another page). The
+website's twin is `web/pages/files-sound.js` (since v0.1522.0): the browser's `<audio>`, with the
+waveform and a 24-band spectrum from an AnalyserNode.
+
+Tests: `sound_view.rs` and `waveform.rs` have their own test modules;
+`src/gui/pages/files/open_sound_tests.rs`, `src/gui/pages/chat/inline_video_tests.rs` and
+`src/engine/screens_sound_tests.rs` drive the views. Snapshots: `tests/snapshots/files_sound.png`
+and the `chat_video_*.png` set.

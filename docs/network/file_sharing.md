@@ -1,5 +1,10 @@
 # Peer-to-Peer File Sharing
 
+> **Superseded (2026-12-11):** by [file-transfer-at-scale.md](../design/file-transfer-at-scale.md), which describes
+> how files move today (resumable uploads in `src/relay/resumable.rs`, big files between your own devices in
+> `src/net/file_link.rs`) and the plan from here; that doc calls this one the first draft of its layers 1 to 3.
+> Kept as a record of the first content-addressed design. The status note below predates both.
+
 > **Status: forward design, not yet implemented.** No `file_manifest`/`block_have`/
 > `block_request` code exists in `src/` or `web/` today. File attachments
 > currently go through the simple `POST /api/upload` multipart endpoint (see
