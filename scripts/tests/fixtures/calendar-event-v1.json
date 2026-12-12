@@ -1,0 +1,750 @@
+{
+  "about": "One calendar event (docs/design/organisations.md section 8c.2, rung 3a, 2026-12-10): crates/humanity-protocol/src/calendar_tests.rs and scripts/tests/calendar-event-web.test.js both hold their app to it. `records` are kept exactly and written as `body` byte for byte (the encrypted file and record of my own events hold that text); each `read` text is taken as `record` (null: refused); each `expand` case lists the occurrences touching the local days `from` to `to` for a reader in `zone` (the top-level zone unless the case names one: offsets in seconds east of UTC, `before` until the first change, each change [from Unix ms, offset]); each `merge` case says whether `incoming` replaces `held`. Every expected value was written by hand, never computed by either app.",
+  "zone": {
+    "about": "A zone like California in 2026: UTC-8, UTC-7 from 2026-03-08 10:00 UTC to 2026-11-01 09:00 UTC",
+    "before": -28800,
+    "changes": [
+      [
+        1772964000000,
+        -25200
+      ],
+      [
+        1793523600000,
+        -28800
+      ]
+    ]
+  },
+  "records": [
+    {
+      "id": "0123456789abcdef0123456789abcdef",
+      "title": "Choir practice",
+      "at": 1772470800000,
+      "until": 1772476200000,
+      "repeat": "weekly",
+      "repeat_until": "2026-03-16",
+      "place": "St. Mary's hall, room 2",
+      "details": "Bring the blue folder.\nCafé \"Ölmühle\" after ✓",
+      "color": "#3498db",
+      "remind": 60,
+      "updated_at": 1772000000000
+    },
+    {
+      "id": "11111111111111111111111111111111",
+      "title": "Harvest festival",
+      "day": "2026-09-25",
+      "last_day": "2026-09-27",
+      "color": "#2ecc71",
+      "updated_at": 1772000100000
+    },
+    {
+      "id": "22222222222222222222222222222222",
+      "title": "Rent due",
+      "day": "2026-01-31",
+      "repeat": "monthly",
+      "cancelled": true,
+      "updated_at": 1772000200000
+    },
+    {
+      "id": "33333333333333333333333333333333",
+      "title": "Leap birthday",
+      "day": "2024-02-29",
+      "repeat": "yearly",
+      "remind": 0,
+      "updated_at": 1772000300000
+    },
+    {
+      "id": "44444444444444444444444444444444",
+      "deleted": true,
+      "updated_at": 1772000400000
+    }
+  ],
+  "body": "{\"v\":1,\"events\":[{\"id\":\"0123456789abcdef0123456789abcdef\",\"title\":\"Choir practice\",\"at\":1772470800000,\"until\":1772476200000,\"repeat\":\"weekly\",\"repeat_until\":\"2026-03-16\",\"place\":\"St. Mary's hall, room 2\",\"details\":\"Bring the blue folder.\\nCafé \\\"Ölmühle\\\" after ✓\",\"color\":\"#3498db\",\"remind\":60,\"updated_at\":1772000000000},{\"id\":\"11111111111111111111111111111111\",\"title\":\"Harvest festival\",\"day\":\"2026-09-25\",\"last_day\":\"2026-09-27\",\"color\":\"#2ecc71\",\"updated_at\":1772000100000},{\"id\":\"22222222222222222222222222222222\",\"title\":\"Rent due\",\"day\":\"2026-01-31\",\"repeat\":\"monthly\",\"cancelled\":true,\"updated_at\":1772000200000},{\"id\":\"33333333333333333333333333333333\",\"title\":\"Leap birthday\",\"day\":\"2024-02-29\",\"repeat\":\"yearly\",\"remind\":0,\"updated_at\":1772000300000},{\"id\":\"44444444444444444444444444444444\",\"deleted\":true,\"updated_at\":1772000400000}]}",
+  "read": [
+    {
+      "name": "an unknown field is ignored, and null in an optional field reads as absent",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"Sweep\",\"day\":\"2026-05-01\",\"colour\":\"red\",\"at\":null,\"repeat\":null,\"updated_at\":5}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Sweep",
+        "day": "2026-05-01",
+        "updated_at": 5
+      }
+    },
+    {
+      "name": "a deletion keeps only its id and its time",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"deleted\":true,\"title\":\"words a deletion drops\",\"day\":\"2026-05-01\",\"updated_at\":9}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deleted": true,
+        "updated_at": 9
+      }
+    },
+    {
+      "name": "a deletion with no time writes no time",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"deleted\":true}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deleted": true
+      }
+    },
+    {
+      "name": "an id that is not 32 lowercase hex is refused",
+      "json": "{\"id\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"title\":\"x\",\"day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "an empty title is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"\",\"day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "a title of 120 characters is kept",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"day\":\"2026-05-01\"}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "day": "2026-05-01"
+      }
+    },
+    {
+      "name": "a title of 121 characters is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "a title that is not text is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":5,\"day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "a control character in the title is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"a\\u0007b\",\"day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "line breaks and tabs in the details are kept",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"details\":\"one\\ttwo\\nthree\"}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "x",
+        "day": "2026-05-01",
+        "details": "one\ttwo\nthree"
+      }
+    },
+    {
+      "name": "another control character in the details is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"details\":\"one\\u0000two\"}",
+      "record": null
+    },
+    {
+      "name": "a place of 201 characters is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"place\":\"ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\"}",
+      "record": null
+    },
+    {
+      "name": "both a day and a start are refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"at\":1}",
+      "record": null
+    },
+    {
+      "name": "neither a day nor a start is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\"}",
+      "record": null
+    },
+    {
+      "name": "an end that is not after the start is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"at\":1772470800000,\"until\":1772470800000}",
+      "record": null
+    },
+    {
+      "name": "an end with an all-day event is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"until\":1772470800000}",
+      "record": null
+    },
+    {
+      "name": "a last day with a timed event is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"at\":1772470800000,\"last_day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "a last day before the first is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-02\",\"last_day\":\"2026-05-01\"}",
+      "record": null
+    },
+    {
+      "name": "a last day the same as the first is kept",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-02\",\"last_day\":\"2026-05-02\"}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "x",
+        "day": "2026-05-02",
+        "last_day": "2026-05-02"
+      }
+    },
+    {
+      "name": "a date that does not exist is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-02-30\"}",
+      "record": null
+    },
+    {
+      "name": "a date written another way is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-5-1\"}",
+      "record": null
+    },
+    {
+      "name": "a repeat that is not one of the four is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"repeat\":\"hourly\"}",
+      "record": null
+    },
+    {
+      "name": "a repeat_until without a repeat is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"repeat_until\":\"2026-06-01\"}",
+      "record": null
+    },
+    {
+      "name": "a repeat_until that is not a date is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"repeat\":\"daily\",\"repeat_until\":\"June\"}",
+      "record": null
+    },
+    {
+      "name": "a colour in capitals is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"color\":\"#ABCDEF\"}",
+      "record": null
+    },
+    {
+      "name": "a colour of three digits is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"color\":\"#abc\"}",
+      "record": null
+    },
+    {
+      "name": "a reminder four weeks ahead is kept",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"remind\":40320}",
+      "record": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "x",
+        "day": "2026-05-01",
+        "remind": 40320
+      }
+    },
+    {
+      "name": "a reminder further ahead than four weeks is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"remind\":40321}",
+      "record": null
+    },
+    {
+      "name": "a start written as text is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"at\":\"1772470800000\"}",
+      "record": null
+    },
+    {
+      "name": "a negative start is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"at\":-1}",
+      "record": null
+    },
+    {
+      "name": "a start with a fraction is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"at\":1.5}",
+      "record": null
+    },
+    {
+      "name": "a time past 2^53 - 1 is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"updated_at\":9007199254740992}",
+      "record": null
+    },
+    {
+      "name": "a cancelled that is not true or false is refused",
+      "json": "{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"x\",\"day\":\"2026-05-01\",\"cancelled\":\"yes\"}",
+      "record": null
+    }
+  ],
+  "expand": [
+    {
+      "name": "weekly at 09:00 stays at 09:00 across the change to summer time",
+      "event": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "title": "Choir practice",
+        "at": 1772470800000,
+        "until": 1772476200000,
+        "repeat": "weekly",
+        "repeat_until": "2026-03-16",
+        "place": "St. Mary's hall, room 2",
+        "details": "Bring the blue folder.\nCafé \"Ölmühle\" after ✓",
+        "color": "#3498db",
+        "remind": 60,
+        "updated_at": 1772000000000
+      },
+      "from": "2026-03-01",
+      "to": "2026-03-31",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-03-02",
+          "last_day": "2026-03-02",
+          "start": 1772470800000,
+          "end": 1772476200000
+        },
+        {
+          "n": 1,
+          "first_day": "2026-03-09",
+          "last_day": "2026-03-09",
+          "start": 1773072000000,
+          "end": 1773077400000
+        },
+        {
+          "n": 2,
+          "first_day": "2026-03-16",
+          "last_day": "2026-03-16",
+          "start": 1773676800000,
+          "end": 1773682200000
+        }
+      ]
+    },
+    {
+      "name": "daily at 05:00: on the morning of the change it is 05:00 summer time, the zone read again at the moment found",
+      "event": {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "title": "Bake bread",
+        "at": 1772888400000,
+        "repeat": "daily",
+        "updated_at": 1
+      },
+      "from": "2026-03-07",
+      "to": "2026-03-08",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-03-07",
+          "last_day": "2026-03-07",
+          "start": 1772888400000,
+          "end": 1772888400000
+        },
+        {
+          "n": 1,
+          "first_day": "2026-03-08",
+          "last_day": "2026-03-08",
+          "start": 1772971200000,
+          "end": 1772971200000
+        }
+      ]
+    },
+    {
+      "name": "weekly at 09:00 stays at 09:00 across the change back to winter time",
+      "event": {
+        "id": "55555555555555555555555555555555",
+        "title": "Market",
+        "at": 1793030400000,
+        "until": 1793034000000,
+        "repeat": "weekly",
+        "updated_at": 1
+      },
+      "from": "2026-10-25",
+      "to": "2026-11-08",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-10-26",
+          "last_day": "2026-10-26",
+          "start": 1793030400000,
+          "end": 1793034000000
+        },
+        {
+          "n": 1,
+          "first_day": "2026-11-02",
+          "last_day": "2026-11-02",
+          "start": 1793638800000,
+          "end": 1793642400000
+        }
+      ]
+    },
+    {
+      "name": "seen from a zone with no daylight saving the same occurrences keep their numbers, and after the change one is an hour off (the limit 8c.9 names)",
+      "event": {
+        "id": "99999999999999999999999999999999",
+        "title": "Choir practice",
+        "at": 1772470800000,
+        "until": 1772476200000,
+        "repeat": "weekly",
+        "updated_at": 1
+      },
+      "zone": {
+        "about": "A zone with no daylight saving, UTC+9",
+        "before": 32400,
+        "changes": []
+      },
+      "from": "2026-03-01",
+      "to": "2026-03-17",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-03-03",
+          "last_day": "2026-03-03",
+          "start": 1772470800000,
+          "end": 1772476200000
+        },
+        {
+          "n": 1,
+          "first_day": "2026-03-10",
+          "last_day": "2026-03-10",
+          "start": 1773075600000,
+          "end": 1773081000000
+        },
+        {
+          "n": 2,
+          "first_day": "2026-03-17",
+          "last_day": "2026-03-17",
+          "start": 1773680400000,
+          "end": 1773685800000
+        }
+      ]
+    },
+    {
+      "name": "monthly on the 31st skips the months without one",
+      "event": {
+        "id": "22222222222222222222222222222222",
+        "title": "Rent due",
+        "day": "2026-01-31",
+        "repeat": "monthly",
+        "cancelled": true,
+        "updated_at": 1772000200000
+      },
+      "from": "2026-01-01",
+      "to": "2026-07-31",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-01-31",
+          "last_day": "2026-01-31"
+        },
+        {
+          "n": 2,
+          "first_day": "2026-03-31",
+          "last_day": "2026-03-31"
+        },
+        {
+          "n": 4,
+          "first_day": "2026-05-31",
+          "last_day": "2026-05-31"
+        },
+        {
+          "n": 6,
+          "first_day": "2026-07-31",
+          "last_day": "2026-07-31"
+        }
+      ]
+    },
+    {
+      "name": "monthly, a window fourteen months on",
+      "event": {
+        "id": "22222222222222222222222222222222",
+        "title": "Rent due",
+        "day": "2026-01-31",
+        "repeat": "monthly",
+        "cancelled": true,
+        "updated_at": 1772000200000
+      },
+      "from": "2027-03-01",
+      "to": "2027-03-31",
+      "occurrences": [
+        {
+          "n": 14,
+          "first_day": "2027-03-31",
+          "last_day": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "name": "yearly on 29 February skips the years without one",
+      "event": {
+        "id": "33333333333333333333333333333333",
+        "title": "Leap birthday",
+        "day": "2024-02-29",
+        "repeat": "yearly",
+        "remind": 0,
+        "updated_at": 1772000300000
+      },
+      "from": "2024-01-01",
+      "to": "2032-12-31",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2024-02-29",
+          "last_day": "2024-02-29"
+        },
+        {
+          "n": 4,
+          "first_day": "2028-02-29",
+          "last_day": "2028-02-29"
+        },
+        {
+          "n": 8,
+          "first_day": "2032-02-29",
+          "last_day": "2032-02-29"
+        }
+      ]
+    },
+    {
+      "name": "yearly on 29 February skips 2100, which is not a leap year",
+      "event": {
+        "id": "33333333333333333333333333333333",
+        "title": "Leap birthday",
+        "day": "2024-02-29",
+        "repeat": "yearly",
+        "remind": 0,
+        "updated_at": 1772000300000
+      },
+      "from": "2096-01-01",
+      "to": "2104-12-31",
+      "occurrences": [
+        {
+          "n": 72,
+          "first_day": "2096-02-29",
+          "last_day": "2096-02-29"
+        },
+        {
+          "n": 80,
+          "first_day": "2104-02-29",
+          "last_day": "2104-02-29"
+        }
+      ]
+    },
+    {
+      "name": "a daily event begun years before the window",
+      "event": {
+        "id": "66666666666666666666666666666666",
+        "title": "Water the seedlings",
+        "day": "2020-01-01",
+        "repeat": "daily",
+        "updated_at": 1
+      },
+      "from": "2026-03-07",
+      "to": "2026-03-08",
+      "occurrences": [
+        {
+          "n": 2257,
+          "first_day": "2026-03-07",
+          "last_day": "2026-03-07"
+        },
+        {
+          "n": 2258,
+          "first_day": "2026-03-08",
+          "last_day": "2026-03-08"
+        }
+      ]
+    },
+    {
+      "name": "an event of several days that began before the window",
+      "event": {
+        "id": "11111111111111111111111111111111",
+        "title": "Harvest festival",
+        "day": "2026-09-25",
+        "last_day": "2026-09-27",
+        "color": "#2ecc71",
+        "updated_at": 1772000100000
+      },
+      "from": "2026-09-26",
+      "to": "2026-09-30",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-09-25",
+          "last_day": "2026-09-27"
+        }
+      ]
+    },
+    {
+      "name": "a weekly event of several days whose occurrence began before the window",
+      "event": {
+        "id": "88888888888888888888888888888888",
+        "title": "Camp",
+        "day": "2026-01-05",
+        "last_day": "2026-01-07",
+        "repeat": "weekly",
+        "updated_at": 1
+      },
+      "from": "2026-01-20",
+      "to": "2026-01-20",
+      "occurrences": [
+        {
+          "n": 2,
+          "first_day": "2026-01-19",
+          "last_day": "2026-01-21"
+        }
+      ]
+    },
+    {
+      "name": "a timed event past midnight touches two days",
+      "event": {
+        "id": "77777777777777777777777777777777",
+        "title": "Night shift",
+        "at": 1780380000000,
+        "until": 1780387200000,
+        "updated_at": 1
+      },
+      "from": "2026-06-02",
+      "to": "2026-06-02",
+      "occurrences": [
+        {
+          "n": 0,
+          "first_day": "2026-06-01",
+          "last_day": "2026-06-02",
+          "start": 1780380000000,
+          "end": 1780387200000
+        }
+      ]
+    },
+    {
+      "name": "an event outside the window has none",
+      "event": {
+        "id": "11111111111111111111111111111111",
+        "title": "Harvest festival",
+        "day": "2026-09-25",
+        "last_day": "2026-09-27",
+        "color": "#2ecc71",
+        "updated_at": 1772000100000
+      },
+      "from": "2026-10-01",
+      "to": "2026-10-31",
+      "occurrences": []
+    },
+    {
+      "name": "a deletion has none",
+      "event": {
+        "id": "44444444444444444444444444444444",
+        "deleted": true,
+        "updated_at": 1772000400000
+      },
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "occurrences": []
+    }
+  ],
+  "merge": [
+    {
+      "name": "the later change wins",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 10
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "place": "Market",
+        "updated_at": 20
+      },
+      "wins": true
+    },
+    {
+      "name": "an older change loses",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Pears",
+        "day": "2026-05-01",
+        "updated_at": 10
+      },
+      "wins": false
+    },
+    {
+      "name": "at the same time a deletion wins",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deleted": true,
+        "updated_at": 20
+      },
+      "wins": true
+    },
+    {
+      "name": "at the same time a live version loses to a held deletion",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deleted": true,
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "wins": false
+    },
+    {
+      "name": "two versions at the same time: the one whose JSON sorts later wins",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Bananas",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "wins": true
+    },
+    {
+      "name": "two versions at the same time, the other way round",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Bananas",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "wins": false
+    },
+    {
+      "name": "two versions at the same time compare by their UTF-8 bytes, so a character beyond the basic plane sorts after U+FF21",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Ａ",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "😀",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "wins": true
+    },
+    {
+      "name": "the same version never wins",
+      "held": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "incoming": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Apples",
+        "day": "2026-05-01",
+        "updated_at": 20
+      },
+      "wins": false
+    }
+  ]
+}

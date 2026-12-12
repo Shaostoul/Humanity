@@ -20,6 +20,10 @@
 /// What a picture's or video's hidden information says, in plain words, for the attach step
 /// (2026-10-11): a port of the web's `HosStrip.describe`, held to it by shared fixtures.
 pub mod describe_metadata;
+/// One calendar event (2026-12-10, docs/design/organisations.md section 8c.2): the record, its
+/// limits, its repeats in the reader's own calendar and the merge, for my own events on the
+/// Calendar and an organisation's events. web/shared/calendar-event.js is its twin.
+pub mod calendar;
 /// Chat access levels (2026-11-02, docs/design/chat-access.md): who can read and who can post in
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.

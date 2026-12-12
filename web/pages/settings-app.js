@@ -408,8 +408,8 @@ function beginPttRebind() {
 }
 
 async function clearAllData() {
-  if (!await holdConfirm('This will permanently delete all local HumanityOS data (skills, inventory, logbook, quests, calendar). Your chat identity is preserved.\n\nThis cannot be undone. Continue?', { seconds: 5 })) return;
-  const keys = ['hos_skills_v1','hos_inventory_v1','hos_logbook_v1','hos_quests_v1','hos_calendar_v1'];
+  if (!await holdConfirm('This will permanently delete all local HumanityOS data (skills, inventory, logbook, quests). Your chat identity is preserved.\n\nThis cannot be undone. Continue?', { seconds: 5 })) return;
+  const keys = ['hos_skills_v1','hos_inventory_v1','hos_logbook_v1','hos_quests_v1'];
   keys.forEach(k => localStorage.removeItem(k));
   alert('Local data cleared.');
 }
@@ -424,7 +424,7 @@ function resetSettings() {
 function exportData() {
   const keys = [
     'hos_skills_v1','hos_inventory_v1','hos_logbook_v1','hos_quests_v1',
-    'hos_calendar_v1','hos_homes_v2','hos_home_todos','hos_home_notes',
+    'hos_homes_v2','hos_home_todos','hos_home_notes',
     'hos_notes_v1','hos_equipment_v1','humanity_settings','hos_identity','hos_profile_v1',
     'map_pins_v1','map_polygons_v1','map_home_location',
     'humanity_name','hos_dm_recent',
@@ -701,7 +701,6 @@ function calculateStorage() {
     { key: 'hos_logbook_v1', label: 'Logbook' },
     { key: 'hos_skills_v1', label: 'Skills' },
     { key: 'hos_quests_v1', label: 'Quests' },
-    { key: 'hos_calendar_v1', label: 'Calendar' },
     { key: 'hos_equipment_v1', label: 'Equipment' },
     { key: 'hos_homes_v2', label: 'Homes' },
     { key: 'hos_keybinds_v1', label: 'Keybinds' },

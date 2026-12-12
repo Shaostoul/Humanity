@@ -1,0 +1,7 @@
+{
+  "about": "The Calendar's event form (organisations rung 3a, 2026-12-10; docs/design/organisations.md section 8c): the reminder choices, in minutes before an event starts (0 is at the start, at most 40320, four weeks), the one a new event starts with (null: no reminder), the colours the website offers as swatches, and the colour a new event starts with (#rrggbb, lowercase). The desktop app (src/gui/pages/calendar.rs) and the website (web/pages/calendar-app.js) both read this file; edit it in any text editor. Reminders are kept with each event but do not ring yet (rung 3f).",
+  "remind_minutes": [0, 10, 30, 60, 1440, 10080],
+  "remind_default": null,
+  "colors": ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e91e8c", "#ff8811", "#aaaaaa"],
+  "default_color": "#3498db"
+}

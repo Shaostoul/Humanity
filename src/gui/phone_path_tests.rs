@@ -119,7 +119,8 @@ const MAPS_CLOCK: f64 = 843_782_400.0;
 
 /// The same moment's date for the Calendar (2026-09-27, the day MAPS_CLOCK falls on): since BUG-429
 /// the page opens on today's month, whose days are its day cells, each a control the sweep measures
-/// (44 x 40 points, under a finger's 44), so on the clock its count would follow the month's length.
+/// (44 x 40 points then, under a finger's 44; a finger's height on a phone since 2026-12-10), so on the
+/// clock its count would follow the month's length.
 /// Before BUG-429 it never moved only because the page opened on 1 March 2026 whatever the date.
 const CALENDAR_TODAY: (i32, u32, u32) = (2026, 9, 27);
 
@@ -467,6 +468,38 @@ fn scenes() -> Vec<Scene> {
             });
         }
     }
+    // The Calendar with my own events open (organisations rung 3a, 2026-12-10): the sweep's page_calendar
+    // has no identity, so it shows the month and the locked notice only; here an unlocked identity and two
+    // events on the sweep's today, their cards with Edit and Delete, and the form below, stacked at a
+    // phone's width, held at no fault.
+    out.push(Scene {
+        name: "page_calendar_my_events".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            use humanity_protocol::calendar::{Event, Repeat};
+            let (y, m, d) = CALENDAR_TODAY;
+            let event = |id: char, title: &str| {
+                let mut e = Event::gone(&id.to_string().repeat(32), 5);
+                e.deleted = false;
+                e.title = title.into();
+                e
+            };
+            let mut harvest = event('a', "Harvest the lettuce in tower B before the market opens");
+            harvest.at = Some(1_790_496_000_000); // 2026-09-27 08:00 UTC, the sweep's zone
+            harvest.until = Some(1_790_501_400_000);
+            harvest.place = "Community garden, tower B, second shelf from the top".into();
+            harvest.details = "Bring the crates and the scale.".into();
+            harvest.remind = Some(60);
+            let mut volunteer = event('b', "Volunteer at the food bank");
+            volunteer.day = Some(format!("{y:04}-{m:02}-{:02}", d - 6));
+            volunteer.repeat = Some(Repeat::Weekly);
+            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.profile_public_key = "ab".repeat(32);
+            s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&"ab".repeat(32), vec![harvest, volunteer]);
+            s.go(GuiPage::Calendar, crate::gui::How::Replace);
+        }),
+        draw: page_draw(GuiPage::Calendar),
+    });
     // The Menu page (2026-11-30, docs/design/navigation-redesign.md section 4), opened over Notes:
     // where a phone finds every page, so held at no fault.
     out.push(Scene {

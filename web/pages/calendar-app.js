@@ -1,52 +1,71 @@
-// Moved out of web/pages/calendar.html (2026-11-20) so the site's Content-Security-Policy can refuse
-// inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
+// The Calendar, the website's page (web/pages/calendar.html): the mirror of the desktop's
+// src/gui/pages/calendar.rs. Moved out of calendar.html (2026-11-20) so the site's
+// Content-Security-Policy can refuse inline script (docs/PRIORITIES.md item 6b).
+//
+// Since 2026-12-10 (organisations rung 3a, docs/design/organisations.md section 8c) the events are
+// MY OWN EVENTS: one record (/shared/calendar-event.js, the twin of humanity_protocol::calendar,
+// the one an organisation's events will use too), kept encrypted in this browser per identity
+// (/shared/calendar-mine.js), never sent. Until then they sat in this browser's localStorage in
+// plain sight; that is no longer read (no migration before v1.0). Without the identity Chat keeps
+// in this browser, the page says my events open with it and adds nothing.
 // ─────────────────────────────────────────────
 // Data
 // ─────────────────────────────────────────────
-const STORAGE_KEY = 'hos_calendar_v1';
-let events = [];
+const CAL = window.HosCalendarEvent;
+const MINE = window.HosCalendarMine;
+// My events' store once open (calendar-mine.js openStore), and how opening went.
+let store = null;
+let mineState = 'opening'; // 'opening', 'open' or 'locked'
+// The form's choices, from /data/calendar/event_form.json (the desktop reads the same file).
+let formFile = { remind_minutes: [], remind_default: null, colors: [], default_color: '#3498db' };
 let editingId = null;
 let selectedColor = '#3498db';
 
-const EVENT_COLORS = ['#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#e91e8c','#FF8811','#aaa'];
-
-function load() {
-  try { events = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { events = []; }
+const pad2 = (n) => String(n).padStart(2, '0');
+/** HH:MM on this browser's clock for Unix ms. */
+function clockOf(ms) {
+  const d = new Date(ms);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(events)); }
-function nextId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+/** Words as kept: control characters out (line breaks and tabs kept when `lines`), trimmed. */
+function cleanWords(s, lines) {
+  return String(s || '').replace(lines ? /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g : /[\u0000-\u001F\u007F-\u009F]/g, '').trim();
+}
 
-function eventMatchesDate(ev, dateStr) {
-  if (!ev.recurrence) return false;
-  const evDate = new Date(ev.date + 'T00:00:00');
-  const check  = new Date(dateStr + 'T00:00:00');
-  if (evDate > check) return false; // haven't reached start date yet
-  if (ev.date === dateStr) return false; // already included as the base event
-  switch (ev.recurrence) {
-    case 'daily':   return true;
-    case 'weekly':  return evDate.getDay() === check.getDay();
-    case 'monthly': return evDate.getDate() === check.getDate();
-    case 'yearly':  return evDate.getMonth() === check.getMonth() && evDate.getDate() === check.getDate();
-    default: return false;
+/** What the views show of one occurrence of one of my events on day `day` (a day number). */
+function occurrenceView(e, o, day) {
+  const timed = o.start !== undefined && o.first_day === day;
+  let startTime = null;
+  let endTime = null;
+  if (timed) {
+    startTime = clockOf(o.start);
+    if (o.end > o.start) endTime = CAL.localDay(o.end - 1, CAL.localOffsetSecs) === day ? clockOf(o.end) : '23:59';
   }
+  return {
+    id: e.id, title: e.title, color: e.color || formFile.default_color, notes: e.details || '', place: e.place || '',
+    allday: !timed, startTime, endTime, cancelled: !!e.cancelled, _recurring: !!e.repeat,
+    cls: e.cancelled ? ' cancelled' : '', // i18n-exempt: a CSS class name (struck through), not words
+  };
 }
 
 function eventsOn(dateStr) {
-  const direct   = events.filter(e => e.date === dateStr);
-  const expanded = events
-    .filter(e => e.recurrence && eventMatchesDate(e, dateStr))
-    .map(e => ({ ...e, _recurring: true }));
+  const out = [];
+  const day = CAL ? CAL.parseDate(dateStr) : null;
+  if (store && day !== null) {
+    for (const e of store.events()) {
+      for (const o of CAL.occurrences(e, day, day)) out.push(occurrenceView(e, o, day));
+    }
+  }
   // Include quests with due dates on this day.
-  const questsOnDay = [];
   try {
     const qs = JSON.parse(localStorage.getItem('hos_quests_v1') || '[]');
     for (const q of qs) {
       if (q.due === dateStr && !q.done) {
-        questsOnDay.push({ id: 'quest:'+q.id, title: '⚔️ '+q.title, date: dateStr, color: '#7f5af0', _quest: true });
+        out.push({ id: 'quest:'+q.id, title: '⚔️ '+q.title, date: dateStr, color: '#7f5af0', allday: true, _quest: true });
       }
     }
   } catch {}
-  return [...direct, ...expanded, ...questsOnDay];
+  return out;
 }
 
 // ─────────────────────────────────────────────
@@ -75,6 +94,15 @@ function fmtDate(d) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 function todayStr() { return fmtDate(today); }
+
+/** A reminder choice's words: "When it starts", "10 minutes before", "1 day before" (the desktop's remind_label). */
+function remindLabel(m) {
+  if (m === 0) return i18n.t('calendar.remind_at_start');
+  if (m % 10080 === 0) return i18n.tn('calendar.remind_weeks', m / 10080);
+  if (m % 1440 === 0) return i18n.tn('calendar.remind_days', m / 1440);
+  if (m % 60 === 0) return i18n.tn('calendar.remind_hours', m / 60);
+  return i18n.tn('calendar.remind_minutes', m);
+}
 
 // ─────────────────────────────────────────────
 // Navigation
@@ -111,6 +139,19 @@ function render() {
   renderTodaySidebar();
 }
 
+/** Say what went wrong with my events' record, if anything (calendar-mine.js problem() and failed()). */
+function showProblem() {
+  const box = document.getElementById('cal-problem');
+  const p = store && store.problem();
+  const failed = store && store.failed();
+  let words = '';
+  if (p && p.kind === 'kept') words = i18n.t('calendar.kept_aside', { path: p.key });
+  else if (p && p.kind === 'unreadable') words = i18n.t('calendar.unreadable', { why: 'IndexedDB' });
+  else if (failed) words = i18n.t('calendar.not_saved', { why: failed });
+  box.textContent = words;
+  box.hidden = !words;
+}
+
 function renderTodaySidebar() {
   const td = todayStr();
   const evs = eventsOn(td);
@@ -134,12 +175,13 @@ function renderTodaySidebar() {
   const openHint = hintWords('calendar.event_open_hint');
   list.innerHTML = evs.map(e => {
     const timeStr = e.allday || !e.startTime ? esc(i18n.t('calendar.all_day')) :
-      e.startTime + (e.endTime ? ' - ' + e.endTime : '');
-    return `<div role="button" tabindex="0" class="today-ev-item" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} title="${esc(e.notes || '')}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">
-      <div class="today-ev-dot" style="background:${e.color || '#3498db'}"></div>
+      esc(e.endTime ? i18n.t('calendar.when_times', { start: e.startTime, end: e.endTime }) : e.startTime);
+    const extra = (e.cancelled ? ' ' + esc(i18n.t('calendar.cancelled')) : '') + (e._recurring ? ' ' + esc(i18n.t('calendar.recurring_note')) : '');
+    return `<div role="button" tabindex="0" class="today-ev-item${e.cls || ''}" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} title="${esc([e.place, e.notes].filter(Boolean).join('\n'))}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">
+      <div class="today-ev-dot" style="background:${esc(e.color || '#3498db')}"></div>
       <div class="today-ev-info">
         <div class="today-ev-title">${esc(e.title)}</div>
-        <div class="today-ev-time">${timeStr}${e._recurring ? ' ' + esc(i18n.t('calendar.recurring_note')) : ''}</div>
+        <div class="today-ev-time">${timeStr}${extra}</div>
       </div>
     </div>`;
   }).join('');
@@ -210,7 +252,7 @@ function dayCell(d, otherMonth, todayStr) {
   const openHint = hintWords('calendar.event_open_hint');
   const recurringTitle = '↻ ' + esc(i18n.t('calendar.recurring'));
   let chips = evs.slice(0, maxShow).map(e =>
-    `<div role="button" tabindex="0" class="event-chip" style="background:${e.color||'#3498db'}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} title="${e._recurring ? recurringTitle : ''}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${e._recurring ? '↻ ' : ''}${esc(e.title)}</div>`
+    `<div role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} title="${e._recurring ? recurringTitle : ''}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${e._recurring ? '↻ ' : ''}${esc(e.title)}</div>`
   ).join('');
   if (evs.length > maxShow) chips += `<div class="more-chip">${esc(i18n.t('calendar.more', { n: evs.length - maxShow }))}</div>`;
 
@@ -266,7 +308,7 @@ function renderWeek() {
       const [eh,em] = (e.endTime||e.startTime).split(':').map(Number);
       const top = (sh*60+sm) * 48/60;
       const height = Math.max(20, ((eh*60+em)-(sh*60+sm)) * 48/60);
-      return `<div role="button" tabindex="0" class="week-event" style="top:${top}px;height:${height}px;background:${e.color||'#3498db'}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</div>`;
+      return `<div role="button" tabindex="0" class="week-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</div>`;
     }).join('');
     return `<div class="week-day-col" style="position:relative">${cells}${eventMarkup}</div>`;
   }).join('');
@@ -300,12 +342,12 @@ function renderDay() {
     const [eh,em] = (e.endTime||e.startTime).split(':').map(Number);
     const top = (sh*60+sm) * 56/60;
     const height = Math.max(24, ((eh*60+em)-(sh*60+sm)) * 56/60);
-    return `<div role="button" tabindex="0" class="day-event" style="top:${top}px;height:${height}px;background:${e.color||'#3498db'}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}<br><span style="opacity:.7;font-size:.65rem">${e.startTime}-${e.endTime||''}</span></div>`;
+    return `<div role="button" tabindex="0" class="day-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}<br><span style="opacity:.7;font-size:.65rem">${esc(e.startTime)}-${esc(e.endTime||'')}</span></div>`;
   }).join('');
 
   const allDay = eventsOn(ds).filter(e => e.allday);
   const allDayBar = allDay.length ? `<div style="padding:.4rem .8rem;border-bottom:1px solid var(--bg-secondary);display:flex;gap:.4rem;flex-wrap:wrap">
-    ${allDay.map(e=>`<span role="button" tabindex="0" class="event-chip" style="background:${e.color||'#3498db'};cursor:pointer" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</span>`).join('')}
+    ${allDay.map(e=>`<span role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')};cursor:pointer" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</span>`).join('')}
   </div>` : '';
 
   const dayHeader = i18n.t('calendar.day_header', {
@@ -366,14 +408,30 @@ function dayHourClick(ds, hour) {
 // ─────────────────────────────────────────────
 function buildColorPicker() {
   const swatchHint = hintWords('calendar.color_swatch_hint');
-  document.getElementById('color-picker').innerHTML = EVENT_COLORS.map(c =>
-    `<div role="button" tabindex="0" aria-label="${swatchHint}" class="color-swatch${c===selectedColor?' selected':''}" style="background:${c}" ${hosOn.attr('click', `pickColor(${hosArg(c)})`)} data-i18n-tip="calendar.color_swatch_hint" data-tip-desc="${swatchHint}"></div>` // i18n-exempt: a CSS class name, not words
+  document.getElementById('color-picker').innerHTML = formFile.colors.filter(CAL.isColor).map(c =>
+    `<div role="button" tabindex="0" aria-label="${swatchHint}" class="color-swatch${c===selectedColor?' selected':''}" style="background:${c}" data-color="${c}" ${hosOn.attr('click', `pickColor(${hosArg(c)})`)} data-i18n-tip="calendar.color_swatch_hint" data-tip-desc="${swatchHint}"></div>` // i18n-exempt: a CSS class name, not words
   ).join('');
 }
 
 function pickColor(c) {
   selectedColor = c;
-  document.querySelectorAll('.color-swatch').forEach(el => el.classList.toggle('selected', el.style.background === c));
+  document.querySelectorAll('.color-swatch').forEach(el => el.classList.toggle('selected', el.getAttribute('data-color') === c));
+}
+
+/** The reminder choices, from the form file: No reminder, then each choice in minutes. */
+function buildRemindChoices() {
+  const sel = document.getElementById('ef-remind');
+  sel.textContent = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = i18n.t('calendar.remind_none');
+  sel.appendChild(none);
+  for (const m of formFile.remind_minutes) {
+    const o = document.createElement('option');
+    o.value = String(m);
+    o.textContent = remindLabel(m);
+    sel.appendChild(o);
+  }
 }
 
 function toggleTime() {
@@ -381,41 +439,64 @@ function toggleTime() {
   document.getElementById('ef-time-row').style.display = allday ? 'none' : 'flex';
 }
 
+function toggleRepeatUntil() {
+  document.getElementById('ef-recur-until-field').style.display = document.getElementById('ef-recur').value ? '' : 'none';
+}
+
+function showFormError(key) {
+  const box = document.getElementById('ef-error');
+  box.textContent = key ? i18n.t(key) : '';
+  box.hidden = !key;
+}
+
+function openModal() {
+  document.getElementById('ev-backdrop').classList.add('open');
+  toggleTime();
+  toggleRepeatUntil();
+  showFormError(null);
+}
+
 function openAddEvent(dateStr, startTime, endTime) {
+  if (!store) return; // locked: the page says why (#cal-locked)
   editingId = null;
   document.getElementById('ev-modal-title').textContent = i18n.t('calendar.new_event');
   document.getElementById('ef-title').value = '';
   document.getElementById('ef-date').value = dateStr || fmtDate(cursor);
-  document.getElementById('ef-allday').value = '1';
-  document.getElementById('ef-time-row').style.display = 'none';
+  document.getElementById('ef-allday').value = startTime ? '0' : '1';
   document.getElementById('ef-start').value = startTime || '09:00';
   document.getElementById('ef-end').value = endTime || '10:00';
+  document.getElementById('ef-place').value = '';
   document.getElementById('ef-notes').value = '';
   document.getElementById('ef-recur').value = '';
+  document.getElementById('ef-recur-until').value = '';
+  document.getElementById('ef-remind').value = formFile.remind_default == null ? '' : String(formFile.remind_default);
   document.getElementById('ev-delete-btn').style.display = 'none';
-  selectedColor = '#3498db';
+  selectedColor = formFile.default_color;
   buildColorPicker();
-  document.getElementById('ev-backdrop').classList.add('open');
+  openModal();
   setTimeout(() => document.getElementById('ef-title').focus(), 50);
 }
 
 function openEditEvent(id) {
-  const ev = events.find(e => e.id === id);
+  const ev = store && store.get(id);
   if (!ev) return;
   editingId = id;
   document.getElementById('ev-modal-title').textContent = i18n.t('calendar.edit_event');
   document.getElementById('ef-title').value = ev.title;
-  document.getElementById('ef-date').value = ev.date;
-  document.getElementById('ef-allday').value = ev.allday ? '1' : '0';
-  document.getElementById('ef-start').value = ev.startTime || '09:00';
-  document.getElementById('ef-end').value = ev.endTime || '10:00';
-  document.getElementById('ef-notes').value = ev.notes || '';
-  document.getElementById('ef-recur').value = ev.recurrence || '';
+  const timed = ev.at != null;
+  document.getElementById('ef-date').value = timed ? fmtDate(new Date(ev.at)) : ev.day;
+  document.getElementById('ef-allday').value = timed ? '0' : '1';
+  document.getElementById('ef-start').value = timed ? clockOf(ev.at) : '09:00';
+  document.getElementById('ef-end').value = timed && ev.until != null ? clockOf(ev.until) : (timed ? '' : '10:00');
+  document.getElementById('ef-place').value = ev.place || '';
+  document.getElementById('ef-notes').value = ev.details || '';
+  document.getElementById('ef-recur').value = ev.repeat || '';
+  document.getElementById('ef-recur-until').value = ev.repeat_until || '';
+  document.getElementById('ef-remind').value = ev.remind == null ? '' : String(ev.remind);
   document.getElementById('ev-delete-btn').style.display = '';
-  document.getElementById('ef-time-row').style.display = ev.allday ? 'none' : 'flex';
-  selectedColor = ev.color || '#3498db';
+  selectedColor = ev.color || formFile.default_color;
   buildColorPicker();
-  document.getElementById('ev-backdrop').classList.add('open');
+  openModal();
 }
 
 function closeModal() {
@@ -427,36 +508,58 @@ function closeBdrop(e) {
   if (e.target === document.getElementById('ev-backdrop')) closeModal();
 }
 
+/** The Unix ms of HH:MM on date YYYY-MM-DD on this browser's clock, `addDays` later. */
+function momentOf(dateStr, hhmm, addDays) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [h, mi] = hhmm.split(':').map(Number);
+  return new Date(y, m - 1, d + (addDays || 0), h, mi).getTime();
+}
+
 function saveEvent() {
-  const title = document.getElementById('ef-title').value.trim();
-  if (!title) { document.getElementById('ef-title').focus(); return; }
+  if (!store) return;
+  const title = cleanWords(document.getElementById('ef-title').value, false);
+  if (!title) { showFormError('calendar.bad_title'); document.getElementById('ef-title').focus(); return; }
+  const date = document.getElementById('ef-date').value;
+  if (CAL.parseDate(date) === null) { showFormError('calendar.bad_date'); return; }
   const allday = document.getElementById('ef-allday').value === '1';
-  const data = {
-    title,
-    date: document.getElementById('ef-date').value,
-    allday,
-    startTime: allday ? null : document.getElementById('ef-start').value,
-    endTime: allday ? null : document.getElementById('ef-end').value,
-    color: selectedColor,
-    notes: document.getElementById('ef-notes').value.trim(),
-    recurrence: document.getElementById('ef-recur').value || null,
-  };
-  if (editingId) {
-    const idx = events.findIndex(e => e.id === editingId);
-    if (idx >= 0) events[idx] = { ...events[idx], ...data };
+  const base = editingId ? store.get(editingId) : null;
+  const ev = Object.assign({}, base || { id: CAL.newId() });
+  ev.title = title;
+  ev.place = cleanWords(document.getElementById('ef-place').value, false);
+  ev.details = cleanWords(document.getElementById('ef-notes').value, true);
+  ev.repeat = document.getElementById('ef-recur').value || null;
+  const until = document.getElementById('ef-recur-until').value;
+  ev.repeat_until = ev.repeat && until ? until : null;
+  const remind = document.getElementById('ef-remind').value;
+  ev.remind = remind === '' ? null : Number(remind);
+  ev.color = selectedColor;
+  if (allday) {
+    // A kept event's several days stay when its first day still comes first.
+    ev.last_day = ev.last_day && ev.last_day > date ? ev.last_day : null;
+    ev.day = date;
+    ev.at = null;
+    ev.until = null;
   } else {
-    events.push({ id: nextId(), ...data });
+    const start = document.getElementById('ef-start').value;
+    const end = document.getElementById('ef-end').value;
+    if (!/^\d\d:\d\d$/.test(start) || (end && !/^\d\d:\d\d$/.test(end))) { showFormError('calendar.bad_time'); return; }
+    ev.day = null;
+    ev.last_day = null;
+    ev.at = momentOf(date, start);
+    // An end at or before the start is the next day's (a night shift).
+    ev.until = end ? momentOf(date, end, end <= start ? 1 : 0) : null;
   }
-  save();
+  if (!store.saveEvent(ev, Date.now())) { showFormError('calendar.bad_event'); return; }
+  store.save().then(showProblem);
   closeModal();
   render();
 }
 
 async function deleteEvent() {
-  if (!editingId) return;
+  if (!editingId || !store) return;
   if (!await holdConfirm(i18n.t('calendar.delete_confirm'), { seconds: 3 })) return;
-  events = events.filter(e => e.id !== editingId);
-  save();
+  store.remove(editingId, Date.now());
+  store.save().then(showProblem);
   closeModal();
   render();
 }
@@ -482,15 +585,62 @@ document.addEventListener('keydown', e => {
 });
 
 // ─────────────────────────────────────────────
+// My events: the identity this browser keeps, and the key they are kept under
+// ─────────────────────────────────────────────
+async function loadFormFile() {
+  try {
+    const r = await fetch('/data/calendar/event_form.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const f = await r.json();
+    formFile = {
+      remind_minutes: (Array.isArray(f.remind_minutes) ? f.remind_minutes : []).filter((m) => Number.isInteger(m) && m >= 0 && m <= CAL.REMIND_MAX),
+      remind_default: Number.isInteger(f.remind_default) && f.remind_default <= CAL.REMIND_MAX ? f.remind_default : null,
+      colors: (Array.isArray(f.colors) ? f.colors : []).filter(CAL.isColor),
+      default_color: CAL.isColor(f.default_color) ? f.default_color : '#3498db',
+    };
+  } catch (e) {
+    console.info('[calendar] the form offers no reminder or colour choices:', e && e.message);
+  }
+  buildRemindChoices();
+  buildColorPicker();
+}
+
+async function openMine() {
+  try {
+    if (!CAL || !MINE || typeof window.getPqIdentity !== 'function' || typeof window.getPqRecoverySeed !== 'function' || !window.indexedDB) throw new Error('not on this page');
+    const id = await window.getPqIdentity();
+    const seed = id && await window.getPqRecoverySeed();
+    if (!id || !seed) throw new Error('no identity this page can open');
+    const s = await MINE.openStore(id.dilithiumPublicHex, await MINE.keyFromSeed(seed), window.indexedDB);
+    await s.load();
+    store = s;
+    mineState = 'open';
+  } catch (e) {
+    console.info('[calendar] my events are not open here:', e && e.message);
+    mineState = 'locked';
+    document.getElementById('cal-locked').hidden = false;
+    document.getElementById('add-event-btn').disabled = true;
+  }
+  showProblem();
+  render();
+}
+
+// Back to this tab: take in what another tab wrote meanwhile (each save merges too).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !store) return;
+  if (document.getElementById('ev-backdrop').classList.contains('open')) return;
+  store.refresh().then(() => { showProblem(); render(); });
+});
+
+// ─────────────────────────────────────────────
 // Init
 // ─────────────────────────────────────────────
-load();
-buildColorPicker();
-
 const savedView = localStorage.getItem('hos_cal_view') || 'month';
 // init month-view flex
 document.getElementById('month-view').style.display = 'flex';
 setView(savedView);
+loadFormFile();
+openMine();
 
 // Save view preference
 const origSetView = setView;

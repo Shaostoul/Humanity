@@ -39,10 +39,11 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
     ("src/gui/private_profile.rs", "config_path().with_file_name(\"profile\")", "profile", Kept::Dir),
     ("src/gui/orgs_store.rs", "config_path().with_file_name(\"orgs\")", "orgs", Kept::Dir),
     ("src/gui/mine_tasks.rs", "config_path().with_file_name(\"tasks\")", "tasks", Kept::Dir),
+    ("src/gui/stuff_store.rs", "config_path().with_file_name(\"stuff\")", "stuff", Kept::Dir),
+    ("src/gui/calendar_mine.rs", "config_path().with_file_name(\"calendar\")", "calendar", Kept::Dir),
+    ("src/engine/synced_folders.rs", "config_path().with_file_name(\"synced\")", "synced", Kept::Dir),
     ("src/gui/pages/host_node.rs", "dir.join(\"relay\").join(\"relay.db\")", "relay", Kept::Dir),
     ("src/gui/pages/music/mod.rs", ".join(\"music\").join(\"favourites.json\")", "music", Kept::Dir),
-    ("src/gui/stuff_store.rs", "config_path().with_file_name(\"stuff\")", "stuff", Kept::Dir),
-    ("src/engine/synced_folders.rs", "config_path().with_file_name(\"synced\")", "synced", Kept::Dir),
 ];
 
 /// Source files that use `AppConfig::config_path()` and keep no file of their own beside it.

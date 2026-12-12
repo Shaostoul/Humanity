@@ -2042,8 +2042,17 @@ Basic, scientific, unit converter modes with keyboard support and history.
 - Web: `web/pages/calculator.html`, `web/pages/calculator-app.js`
 
 ### Calendar/Planner
-Monthly/weekly view with event creation, color coding, localStorage persistence.
-- Web: `web/pages/calendar.html`
+Month, week and day views of MY OWN EVENTS (since 2026-12-10, organisations rung 3a, docs/design/organisations.md
+section 8c): add, edit and delete an event with its title, day or start and end time, place, repeat (daily,
+weekly, monthly, yearly, until a day), reminder choice (kept for rung 3f, nothing rings yet), colour and details.
+The events are the record the desktop keeps (`web/shared/calendar-event.js`, the twin of
+`humanity_protocol::calendar`), sealed in this browser per identity (`web/shared/calendar-mine.js`: the Tasks
+store, IndexedDB `humanity_dms` / `meta`, AES-256-GCM under `hum/calendar-mine-web/v1`); without the identity
+Chat keeps in this browser the page says my events open with it. The old localStorage store is gone (no
+migration). Quests with a due day still show as chips.
+- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`
+- Data: `data/calendar/event_form.json` (the reminder and colour choices, both apps)
+- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
 
 ### Notes/Journal
 Local-first note editor with auto-save, search, markdown preview, export.
@@ -3733,8 +3742,16 @@ the same numbers, built once per configuration under the reuse switch. No web mi
   puller row cites its finding or says it is a design value (a test holds it)
 
 ### Calendar Page
-Calendar/planner in native UI.
-- Native: `src/gui/pages/calendar.rs`
+The month and the chosen day's events in native UI, MY OWN EVENTS since 2026-12-10 (organisations rung 3a): Add,
+Edit (the card fills the form) and Delete (asks first) with Place, Repeat (until a day), Remind me, colour and
+details; repeats stepped on the reader's own calendar (monthly on the 31st skips shorter months, yearly on 29
+February skips other years). Kept per identity in `<data folder>/calendar/<name>.mine`, sealed under
+`hum/calendar-mine/v1`; a file that does not open is set aside, never written over; locked, the page says my
+events open with the identity. The old `personal.json` calendar part is gone (no migration; it keeps the notes).
+On a phone the month and the day stack.
+- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`)
+- Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; an
+  organisation's events use it from rung 3d)
 
 ### Notes Page
 Notes/journal in native UI.

@@ -1,0 +1,173 @@
+// Child of gui/calendar_mine.rs (#[path]): my own events kept on this device. Every test works in a
+// folder of its own under the temp directory, never the person's data folder.
+//
+// Red first, 2026-12-10, by deliberate breaks of calendar_mine.rs (compiled and run, then put back):
+// written at each test.
+
+use super::*;
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let d = std::env::temp_dir().join(format!("hum-calendar-{tag}-{nanos}"));
+    std::fs::create_dir_all(&d).expect("a test folder");
+    d
+}
+
+fn unlocked(seed: u8, key: &str) -> GuiState {
+    let mut s = GuiState::default();
+    s.private_key_bytes = Some(vec![seed; 32]);
+    s.profile_public_key = key.to_string();
+    s
+}
+
+fn event(id: char, title: &str, day: &str) -> Event {
+    let mut e = Event::gone(&id.to_string().repeat(32), 0);
+    e.deleted = false;
+    e.title = title.into();
+    e.day = Some(day.into());
+    e
+}
+
+const FIXTURE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/calendar-event-v1.json"));
+
+/// AN EVENT SURVIVES A RESTART, and the file holds none of it in plain sight. Seen red with
+/// `save_if_changed_at` answering Written without writing: "the file was written" found no file.
+#[test]
+fn an_event_survives_a_restart() {
+    let dir = temp_dir("restart");
+    let mut a = unlocked(7, "abc123");
+    sync_at(&mut a, &dir);
+    assert!(ready(&a), "ready once the file is read");
+    let mut harvest = event('a', "Harvest lettuce", "2026-06-21");
+    harvest.place = "Tower B".into();
+    harvest.details = "Outer leaves first.\nThe hearts keep growing.".into();
+    harvest.color = Some("#50b450".into());
+    harvest.remind = Some(60);
+    a.calendar.save_event(harvest.clone(), 1_000).expect("kept");
+    a.calendar.save_event(event('b', "Volunteer", "2026-06-23"), 1_001).expect("kept");
+    a.calendar.delete(&"b".repeat(32), 1_002);
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written);
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Nothing, "an unchanged list writes nothing");
+
+    let raw = std::fs::read(path_in(&dir, "abc123")).expect("the file was written");
+    let shown = String::from_utf8_lossy(&raw);
+    assert!(!shown.contains("Harvest") && !shown.contains("Tower") && !shown.contains("Volunteer"), "the file is encrypted");
+
+    let mut b = unlocked(7, "abc123");
+    sync_at(&mut b, &dir);
+    assert_eq!(b.calendar.problem, None);
+    let back: Vec<&Event> = b.calendar.events().collect();
+    harvest.updated_at = 1_000;
+    assert_eq!(back, vec![&harvest], "the event comes back whole after a restart");
+    assert_eq!(b.calendar.records().len(), 2, "and the deletion's marker with it");
+    assert!(b.calendar.records()[1].deleted && b.calendar.records()[1].title.is_empty(), "a marker keeps no words");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// AN UNREADABLE FILE IS SET ASIDE, NEVER WRITTEN OVER: one another seed sealed, or damaged, is
+/// renamed aside whole and the list starts empty; one that cannot be read at all stops every save.
+/// Seen red with `sealed_file::read_json`'s error taken as an empty start (`Err(_) => (Vec::new(),
+/// None)`): "set aside: None", and the next save wrote over the damaged file.
+#[test]
+fn an_unreadable_file_is_set_aside_and_never_written_over() {
+    let dir = temp_dir("aside");
+    // Locked: nothing read or written.
+    let mut locked = GuiState::default();
+    locked.profile_public_key = "abc123".into();
+    sync_at(&mut locked, &dir);
+    assert!(!ready(&locked), "locked is never ready");
+    assert_eq!(save_if_changed_at(&mut locked, &dir), Save::Nothing);
+
+    let path = path_in(&dir, "abc123");
+    std::fs::write(&path, b"twelve bytes and then some that are not a sealed file").expect("a damaged file");
+    let mut a = unlocked(1, "abc123");
+    sync_at(&mut a, &dir);
+    let Some(Problem::KeptAside(aside)) = a.calendar.problem.clone() else { panic!("set aside: {:?}", a.calendar.problem) };
+    assert_eq!(std::fs::read(&aside).expect("the copy is there"), b"twelve bytes and then some that are not a sealed file", "kept whole");
+    assert!(!path.exists(), "renamed, not copied");
+    assert_eq!(a.calendar.events().count(), 0, "the list starts empty");
+    a.calendar.save_event(event('c', "New start", "2026-07-01"), 5).expect("kept");
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a new file beside the copy");
+    assert_eq!(std::fs::read(&aside).expect("still there"), b"twelve bytes and then some that are not a sealed file", "the copy is untouched");
+
+    // A file sealed under another seed is set aside the same way.
+    let mut other = unlocked(2, "abc123");
+    sync_at(&mut other, &dir);
+    assert!(matches!(other.calendar.problem, Some(Problem::KeptAside(_))), "another seed's file is set aside");
+
+    // A folder where the file should be cannot be read: nothing is saved over it this session.
+    let blocked = path_in(&dir, "def456");
+    std::fs::create_dir_all(&blocked).expect("a folder in the file's place");
+    let mut c = unlocked(3, "def456");
+    sync_at(&mut c, &dir);
+    assert!(matches!(c.calendar.problem, Some(Problem::Unreadable(_))), "unreadable: {:?}", c.calendar.problem);
+    c.calendar.save_event(event('d', "Typed anyway", "2026-07-02"), 6).expect("kept in memory");
+    assert_eq!(save_if_changed_at(&mut c, &dir), Save::Nothing, "never saved over");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A restored recovery phrase is someone else: their own file, not the last person's.
+#[test]
+fn another_identity_reads_its_own_file() {
+    let dir = temp_dir("switch");
+    let mut s = unlocked(3, "aaa");
+    sync_at(&mut s, &dir);
+    s.calendar.save_event(event('e', "Ann's dentist", "2026-08-01"), 9).expect("kept");
+    save_if_changed_at(&mut s, &dir);
+    s.private_key_bytes = Some(vec![4u8; 32]);
+    s.profile_public_key = "bbb".into();
+    assert!(!ready(&s), "not ready for the new identity until its file is read");
+    sync_at(&mut s, &dir);
+    assert_eq!(s.calendar.events().count(), 0, "Bob does not see Ann's events");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// THE SAME BYTES AS THE WEBSITE: the file's text for the fixture's records is the fixture's body,
+/// which web/shared/calendar-mine.js seals too; and a record that breaks a rule inside a file that
+/// opens is dropped, the rest kept.
+#[test]
+fn the_file_holds_the_websites_bytes() {
+    let f: serde_json::Value = serde_json::from_str(FIXTURE).expect("the fixture reads");
+    let records: Vec<Event> = serde_json::from_value(f["records"].clone()).expect("records");
+    assert_eq!(body_text(&records), f["body"].as_str().expect("the body"));
+
+    let dir = temp_dir("mixed");
+    let s = unlocked(8, "fff");
+    let key = sealed_file::key(FILE_KEY_DOMAIN, &[8u8; 32]);
+    let text = r#"{"v":1,"events":[{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Kept","day":"2026-01-01","updated_at":3},{"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","title":"","day":"2026-01-01"},{"id":"cccccccccccccccccccccccccccccccc","title":"x","at":"soon"}]}"#;
+    sealed_file::write(&path_in(&dir, "fff"), &key, text.as_bytes()).expect("written");
+    let mut s = s;
+    sync_at(&mut s, &dir);
+    assert_eq!(s.calendar.problem, None, "the file opened");
+    assert_eq!(s.calendar.events().map(|e| e.title.as_str()).collect::<Vec<_>>(), vec!["Kept"], "only the record that keeps the rules");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Changes made here are stamped after what they change, a deleted event stays deleted, and the
+/// merge takes a later version from elsewhere and never an older one.
+#[test]
+fn changes_are_stamped_and_merged() {
+    let mut k = Keep::in_memory_for("me", Vec::new());
+    let id = "a".repeat(32);
+    k.save_event(event('a', "Seeds", "2026-03-01"), 100).expect("kept");
+    k.save_event(event('a', "Seeds and soil", "2026-03-01"), 50).expect("a slow clock");
+    assert_eq!(k.get(&id).map(|e| (e.title.as_str(), e.updated_at)), Some(("Seeds and soil", 101)), "stamped just after what it changed");
+    let mut too_long = event('a', &"x".repeat(121), "2026-03-01");
+    too_long.place = String::new();
+    assert_eq!(k.save_event(too_long, 200), Err(Invalid::Title), "refused, nothing changes");
+    assert_eq!(k.get(&id).map(|e| e.updated_at), Some(101));
+
+    let mut older = event('a', "Old words", "2026-03-01");
+    older.updated_at = 90;
+    assert!(!k.apply(vec![older]), "an older version changes nothing");
+    let mut newer = event('a', "From my phone", "2026-03-02");
+    newer.updated_at = 300;
+    assert!(k.apply(vec![newer]), "a later one replaces it");
+    assert!(k.delete(&id, 10), "deleted");
+    assert_eq!(k.records()[0].updated_at, 301, "the deletion is stamped after the version it deletes");
+    assert!(k.get(&id).is_none());
+    assert_eq!(k.save_event(event('a', "Back?", "2026-03-01"), 400), Err(Invalid::Id), "a deleted event is not brought back by an edit");
+    let mut same_time = event('a', "Zebra", "2026-03-01");
+    same_time.updated_at = 301;
+    assert!(!k.apply(vec![same_time]), "at the same time the deletion wins");
+}

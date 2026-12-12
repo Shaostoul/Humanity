@@ -1,0 +1,267 @@
+//! My own events on the Calendar (docs/design/organisations.md section 8c.6, rung 3a, 2026-12-10):
+//! the per-identity encrypted file that keeps them on this device, and the changes made here. The
+//! record and its rules (limits, repeats, the merge) are `humanity_protocol::calendar`; the page is
+//! src/gui/pages/calendar.rs; the website's twin is web/shared/calendar-mine.js.
+//!
+//! WHERE THEY LIVE. One file per identity, `<data folder>/calendar/<hash>.mine` (beside config.json,
+//! so a portable install keeps its own), named by 24 hex of BLAKE3(`calendar-mine\n<identity>`),
+//! AES-256-GCM under BLAKE3 `derive_key("hum/calendar-mine/v1", seed)` (docs/reference/
+//! cryptography.md, "My own events"), written crash-safely: the rule crates/humanity-core/src/sealed_file.rs holds
+//! once. Inside, JSON `{"v":1,"events":[...]}`, live events and the deletions kept as markers, the
+//! same text the website seals (scripts/tests/fixtures/calendar-event-v1.json holds both to it).
+//! Until this rung an event lived in the desktop's plain `personal.json` beside the notes, readable
+//! by anyone with the file; that half of personal.json is gone, with no migration (CLAUDE.md, no
+//! backwards compatibility before v1.0).
+//!
+//! A FILE THAT DOES NOT OPEN IS NEVER WRITTEN OVER: renamed aside to `<name>.unreadable-<seconds>`
+//! and the list starts empty; one that cannot be read at all keeps this session from saving. The
+//! page says which. A record inside an opened file that breaks a rule is dropped, the rest kept.
+//!
+//! CHANGES. Each change made here is stamped with now, or just after the version it changes (a
+//! slow clock never loses an edit); a deletion leaves a marker with the id and time, so in rung 3b
+//! an older copy arriving from another device cannot bring the event back. [`Keep::apply`] is that
+//! merge (`calendar::wins`), ready for the notes rung 3b carries.
+//!
+//! WHEN. Read the first frame the Calendar draws with the identity unlocked (and again if the
+//! identity changes); written on the frame the list changed, once per change. Locked, nothing is
+//! read or written and the page says my events open with the identity. Test builds never touch the
+//! person's file: `sync` only marks the list ready under a test, and the tests drive `sync_at` and
+//! `save_if_changed_at` on folders of their own.
+
+use std::path::{Path, PathBuf};
+
+use humanity_protocol::calendar::{self, Event, Invalid};
+use serde::{Deserialize, Serialize};
+
+use humanity_core::sealed_file::{self, Problem};
+use crate::gui::GuiState;
+
+/// The key-derivation domain of the file's key (docs/reference/cryptography.md).
+const FILE_KEY_DOMAIN: &str = "hum/calendar-mine/v1";
+/// The record's version.
+const BODY_VERSION: u32 = 1;
+
+/// What is read from the file: the events as JSON first, so one record that does not read drops
+/// only itself.
+#[derive(Deserialize)]
+struct BodyIn {
+    v: u32,
+    #[serde(default)]
+    events: Vec<serde_json::Value>,
+}
+
+/// What is written.
+#[derive(Serialize)]
+struct BodyOut<'a> {
+    v: u32,
+    events: &'a [Event],
+}
+
+/// The text sealed into the file for `records` (the fixture's `body` for its records).
+pub(crate) fn body_text(records: &[Event]) -> String {
+    serde_json::to_string(&BodyOut { v: BODY_VERSION, events: records }).unwrap_or_default()
+}
+
+/// My own events as GuiState keeps them: every record (live and deleted), whose file they came
+/// from, and how the last read and write went.
+#[derive(Debug, Default)]
+pub struct Keep {
+    /// Every record held, live events and deletions, in the order made here or read.
+    records: Vec<Event>,
+    /// The identity whose file was read; None before the first read (or while locked).
+    loaded_for: Option<String>,
+    /// The file's text as last read or written, so an unchanged frame writes nothing.
+    last: Option<String>,
+    /// Set when the file did not open as it was.
+    pub problem: Option<Problem>,
+    /// A write of this text failed, and why: tried once per change, not every frame.
+    pub failed: Option<(String, String)>,
+}
+
+impl Keep {
+    /// Records for an already-unlocked identity, never written anywhere (the page snapshots and
+    /// tests). Records that break a rule are dropped.
+    pub fn in_memory_for(identity_hex: &str, records: Vec<Event>) -> Keep {
+        let records: Vec<Event> = records.into_iter().filter_map(|r| r.normalized().ok()).collect();
+        let last = Some(body_text(&records));
+        Keep { records, loaded_for: Some(identity_hex.to_lowercase()), last, problem: None, failed: None }
+    }
+
+    /// The live events, in the order they were made or read.
+    pub fn events(&self) -> impl Iterator<Item = &Event> {
+        self.records.iter().filter(|r| !r.deleted)
+    }
+
+    /// The live event with this id.
+    pub fn get(&self, id: &str) -> Option<&Event> {
+        self.events().find(|e| e.id == id)
+    }
+
+    /// Every record held, deletions included (what the file and a note carry).
+    pub fn records(&self) -> &[Event] {
+        &self.records
+    }
+
+    /// The time a change made here at `now` carries: now, or just after the version it changes.
+    fn stamp(&self, id: &str, now: u64) -> u64 {
+        let before = self.records.iter().find(|r| r.id == id).map(|r| r.updated_at).unwrap_or(0);
+        now.max(before + 1)
+    }
+
+    /// Put a version in place of whatever is held for its id (the caller decided it wins).
+    fn put(&mut self, record: Event) {
+        match self.records.iter_mut().find(|r| r.id == record.id) {
+            Some(slot) => *slot = record,
+            None => self.records.push(record),
+        }
+    }
+
+    /// Keep `event` as made or changed here at `now`: a new one (its id not held) or a new version
+    /// of a live one. It is stamped, then checked against the record's rules; refused, nothing
+    /// changes. A deleted event is not brought back this way.
+    pub fn save_event(&mut self, mut event: Event, now: u64) -> Result<(), Invalid> {
+        if self.records.iter().any(|r| r.id == event.id && r.deleted) {
+            return Err(Invalid::Id);
+        }
+        event.deleted = false;
+        event.updated_at = self.stamp(&event.id, now);
+        let event = event.normalized()?;
+        self.put(event);
+        Ok(())
+    }
+
+    /// Delete the live event `id` at `now`: a deletion marker takes its place. False when no live
+    /// event has that id.
+    pub fn delete(&mut self, id: &str, now: u64) -> bool {
+        if self.get(id).is_none() {
+            return false;
+        }
+        let at = self.stamp(id, now);
+        self.put(Event::gone(id, at));
+        true
+    }
+
+    /// Take in records from elsewhere (rung 3b's notes from my other devices): each replaces what
+    /// is held when it wins the merge (`calendar::wins`); one that breaks a rule is dropped. True
+    /// when anything changed.
+    pub fn apply(&mut self, records: Vec<Event>) -> bool {
+        let mut changed = false;
+        for record in records.into_iter().filter_map(|r| r.normalized().ok()) {
+            let wins = match self.records.iter().find(|r| r.id == record.id) {
+                Some(held) => calendar::wins(&record, held),
+                None => true,
+            };
+            if wins {
+                self.put(record);
+                changed = true;
+            }
+        }
+        changed
+    }
+}
+
+/// The unlocked identity: its 32-byte seed and its public key (hex). None while locked or before an
+/// identity exists.
+fn identity(state: &GuiState) -> Option<(Vec<u8>, String)> {
+    let seed = state.private_key_bytes.as_deref().filter(|s| s.len() == 32)?.to_vec();
+    let key = state.profile_public_key.trim();
+    (!key.is_empty()).then(|| (seed, key.to_lowercase()))
+}
+
+/// Whether my events may be shown and changed now: the identity is unlocked and its file was read.
+pub fn ready(state: &GuiState) -> bool {
+    identity(state).is_some_and(|(_, key)| state.calendar.loaded_for.as_deref() == Some(key.as_str()))
+}
+
+/// The folder the files live in (beside config.json, so a portable install keeps its own).
+fn dir() -> PathBuf {
+    crate::config::AppConfig::config_path().with_file_name("calendar")
+}
+
+pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
+    sealed_file::path_in(dir, "calendar-mine", identity_hex, "mine")
+}
+
+/// Read this identity's file in `dir` into the list, once per identity.
+pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
+    let Some((seed, me)) = identity(state) else { return };
+    if state.calendar.loaded_for.as_deref() == Some(me.as_str()) {
+        return;
+    }
+    let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    let (records, problem) = match sealed_file::read_json::<BodyIn>(&path_in(dir, &me), &key, |b| b.v == BODY_VERSION, "calendar") {
+        Ok(Some(body)) => (
+            body.events
+                .into_iter()
+                .filter_map(|v| serde_json::from_value::<Event>(v).ok())
+                .filter_map(|e| e.normalized().ok())
+                .collect(),
+            None,
+        ),
+        Ok(None) => (Vec::new(), None),
+        Err(p) => (Vec::new(), Some(p)),
+    };
+    let last = Some(body_text(&records));
+    state.calendar = Keep { records, loaded_for: Some(me), last, problem, failed: None };
+}
+
+/// What a save did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Save {
+    Nothing,
+    Written,
+    Failed,
+}
+
+/// Write the list to this identity's file in `dir` when it changed since the last read or write.
+/// Nothing while locked, before the file was read, or after it could not be read.
+pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
+    if !ready(state) || state.calendar.problem.as_ref().is_some_and(Problem::blocks_saving) {
+        return Save::Nothing;
+    }
+    let Some((seed, me)) = identity(state) else { return Save::Nothing };
+    let text = body_text(&state.calendar.records);
+    if state.calendar.last.as_deref() == Some(text.as_str()) || state.calendar.failed.as_ref().is_some_and(|(t, _)| *t == text) {
+        return Save::Nothing;
+    }
+    let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    match sealed_file::write(&path_in(dir, &me), &key, text.as_bytes()) {
+        Ok(_written) => {
+            state.calendar.last = Some(text);
+            state.calendar.failed = None;
+            Save::Written
+        }
+        Err(e) => {
+            log::warn!("[calendar] my events were not saved: {e}");
+            state.calendar.failed = Some((text, e));
+            Save::Failed
+        }
+    }
+}
+
+/// Read the person's file before the page draws. Under a test it only marks the list ready for the
+/// unlocked identity, touching no file.
+pub fn sync(state: &mut GuiState) {
+    if cfg!(test) {
+        if let Some((_, me)) = identity(state) {
+            if state.calendar.loaded_for.as_deref() != Some(me.as_str()) {
+                let records = std::mem::take(&mut state.calendar.records);
+                state.calendar = Keep::in_memory_for(&me, records);
+            }
+        }
+        return;
+    }
+    sync_at(state, &dir());
+}
+
+/// Write the person's file after the page drew, when the list changed. Never under a test.
+pub fn save_if_changed(state: &mut GuiState) {
+    if cfg!(test) {
+        return;
+    }
+    save_if_changed_at(state, &dir());
+}
+
+#[cfg(test)]
+#[path = "calendar_mine_tests.rs"]
+mod tests;

@@ -132,8 +132,11 @@ pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, 
 /// whole crate keeps the `crate::gui::ChatMessage` spelling.
 /// See `gui/state_types.rs`.
 mod state_types;
-/// The desktop Notes and Calendar kept between sessions in personal.json (2026-10-24).
+/// The desktop Notes kept between sessions in personal.json (2026-10-24).
 pub(crate) mod personal_store;
+/// My own events on the Calendar (organisations rung 3a, 2026-12-10): kept on this device encrypted
+/// per identity; the record and its rules are humanity_protocol::calendar.
+pub mod calendar_mine;
 /// Tasks of my own (docs/design/tasks.md, 2026-11-02): kept on this device encrypted, carried to my
 /// other devices by sealed notes to myself (engine/mine_tasks.rs), never readable by a server.
 pub mod mine_tasks;
@@ -1188,12 +1191,11 @@ pub struct GuiState {
     pub cal_year: i32,
     pub cal_month: u32,
     pub cal_selected_day: u32,
-    pub cal_events: Vec<GuiCalendarEvent>,
-    /// personal.json (notes and calendar events) has been read this run (`personal_store`).
+    /// My own events, encrypted on this device per identity (`calendar_mine`, rung 3a). The form's
+    /// half-typed event lives with the page (pages/calendar.rs).
+    pub calendar: crate::gui::calendar_mine::Keep,
+    /// personal.json (the notes) has been read this run (`personal_store`).
     pub personal_loaded: bool,
-    pub cal_new_title: String,
-    pub cal_new_time: String,
-    pub cal_new_color: egui::Color32,
 
     // ── Notes state ──
     pub notes: Vec<GuiNote>,
@@ -3511,11 +3513,8 @@ impl Default for GuiState {
             cal_year,
             cal_month,
             cal_selected_day,
-            cal_events: Vec::new(),
+            calendar: Default::default(),
             personal_loaded: false,
-            cal_new_title: String::new(),
-            cal_new_time: String::new(),
-            cal_new_color: egui::Color32::from_rgb(237, 140, 36), // theme-exempt: seed value of the user's per-event colour picker (calendar.rs color_edit_button_srgba); stored as event data, and Default for GuiState has no Theme in scope.
 
             // Notes defaults
             notes: Vec::new(),

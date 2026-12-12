@@ -138,6 +138,10 @@ pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 /// NAVIGATION_JSON is.
 pub const DM_PREVIEW_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/dm_preview.json"));
 
+/// The Calendar event form's choices (src/gui/pages/calendar.rs): the reminder choices and the colour
+/// a new event starts with. Ungated though only the desktop app reads it, as DM_PREVIEW_JSON is.
+pub const CALENDAR_EVENT_FORM_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/calendar/event_form.json"));
+
 // ── Solar system body definitions (RON) ─────────────────────────────
 pub const SOLAR_BODY_EARTH_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/solar_system/earth.ron"));
 pub const SOLAR_BODY_MARS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/solar_system/mars.ron"));
@@ -441,6 +445,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
+        "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
         "external/catalog.json" => Some(EXTERNAL_CATALOG_JSON),
         "cities.json" => Some(CITIES_JSON),
         "coastlines.json" => Some(COASTLINES_JSON),
@@ -1043,6 +1048,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "gui/navigation.json",
     "social/sites.json",
     "gui/dm_preview.json",
+    "calendar/event_form.json",
     "gameplay/levels.json",
 ];
 

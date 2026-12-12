@@ -54,9 +54,9 @@ pub(crate) static DRAFTS: &[Draft] = &[
         unsent: |_| crate::gui::pages::give_made::unsent(),
     },
     Draft {
-        name: "new calendar event",
+        name: "calendar event being added or edited",
         files: &["src/gui/pages/calendar.rs"],
-        unsent: |gs| words(&gs.cal_new_title) || crate::gui::pages::calendar::unsent_event(),
+        unsent: |_| crate::gui::pages::calendar::unsent_event(),
     },
     Draft { name: "new task", files: &["src/gui/pages/tasks.rs"], unsent: |gs| words(&gs.task_new_title) || words(&gs.task_new_description) },
     Draft {

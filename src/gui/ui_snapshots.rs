@@ -14,7 +14,7 @@
 
 use crate::gui::theme::{load_theme, Theme};
 use crate::gui::{
-    ChatChannel, ChatDm, ChatMessage, ChatServer, ChatUser, GuiAsteroid, GuiCalendarEvent, GuiCrop,
+    ChatChannel, ChatDm, ChatMessage, ChatServer, ChatUser, GuiAsteroid, GuiCrop,
     GuiItemSlot, GuiListing, GuiNote, GuiQuest, GuiSkill, GuiState, GuiTask, GuiVitals, TaskPriority,
     TaskStatus, WalletTransaction,
 };
@@ -360,10 +360,7 @@ fn demo_state() -> GuiState {
     s.cal_year = 2026;
     s.cal_month = 6;
     s.cal_selected_day = 21;
-    s.cal_events = vec![
-        GuiCalendarEvent { title: "Harvest lettuce".into(), year: 2026, month: 6, day: 21, time: "09:00".into(), description: "Outer leaves first; the hearts keep growing.".into(), color: egui::Color32::from_rgb(80, 180, 80) }, // theme-exempt: demo sample event color (test fixture)
-        GuiCalendarEvent { title: "Volunteer (Sponsor-a-Can)".into(), year: 2026, month: 6, day: 23, time: "08:00".into(), description: String::new(), color: egui::Color32::from_rgb(100, 140, 200) }, // theme-exempt: demo sample event color (test fixture)
-    ];
+    // My own events need an unlocked identity: calendar_sample (beside snapshot_calendar) gives them.
 
     // ── Wallet ──
     s.wallet_balance = 12.4;
@@ -7015,7 +7012,71 @@ fn snapshot_quests_can_it() {
     };
     quest_chain_png("quests_can_it", 1100, tracker, "food_keep_can", humanity_systems::quests::chain::Reveal::All);
 }
-page_snapshot!(snapshot_calendar, "calendar", calendar, 1280, 900);
+/// The Calendar (organisations rung 3a) for an unlocked identity: June 2026 with the 21st picked, my
+/// own events on it (one timed with a place and details, one repeating weekly, one called off, one
+/// of three days) and the form ready for a new one.
+fn calendar_sample(state: &mut GuiState) {
+    use humanity_protocol::calendar::{Event, Repeat};
+    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.profile_public_key = "ab12cd34".into();
+    state.cal_year = 2026;
+    state.cal_month = 6;
+    state.cal_selected_day = 21;
+    let event = |id: char, title: &str| {
+        let mut e = Event::gone(&id.to_string().repeat(32), 1);
+        e.deleted = false;
+        e.title = title.into();
+        e
+    };
+    // 09:00 to 10:30 UTC (the lib tests show times in UTC).
+    let mut harvest = event('a', "Harvest lettuce");
+    harvest.at = Some(1_782_032_400_000);
+    harvest.until = Some(1_782_037_800_000);
+    harvest.place = "Tower B".into();
+    harvest.details = "Outer leaves first; the hearts keep growing.".into();
+    harvest.color = Some("#2ecc71".into());
+    harvest.remind = Some(60);
+    let mut volunteer = event('b', "Volunteer (Sponsor-a-Can)");
+    volunteer.at = Some(1_781_683_200_000);
+    volunteer.until = Some(1_781_690_400_000);
+    volunteer.repeat = Some(Repeat::Weekly);
+    volunteer.color = Some("#3498db".into());
+    let mut market = event('c', "Seed swap");
+    market.day = Some("2026-06-21".into());
+    market.cancelled = true;
+    market.color = Some("#e67e22".into());
+    let mut fair = event('d', "County fair");
+    fair.day = Some("2026-06-19".into());
+    fair.last_day = Some("2026-06-21".into());
+    fair.color = Some("#9b59b6".into());
+    state.calendar = crate::gui::calendar_mine::Keep::in_memory_for("ab12cd34", vec![harvest, volunteer, market, fair]);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_calendar() {
+    render_page_png("calendar", 1280, 1100, |ctx, theme, state| {
+        if !crate::gui::calendar_mine::ready(state) {
+            calendar_sample(state);
+        }
+        crate::gui::pages::calendar::draw(ctx, theme, state);
+    });
+}
+
+/// The same on the operator's phone held upright (412 x 915 points, drawn at 200%): the month first,
+/// then the day's events and the form, each the whole width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_calendar_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_covered("calendar_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        if !crate::gui::calendar_mine::ready(state) {
+            calendar_sample(state);
+        }
+        crate::gui::pages::calendar::draw(ctx, theme, state);
+    });
+}
 page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
 
 /// Your stuff (docs/design/stuff.md rung 1) for an unlocked identity: things in three places and one

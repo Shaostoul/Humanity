@@ -1,0 +1,241 @@
+// ── calendar-mine.js ──────────────────────────────────────────────────────
+// My own events on the Calendar (docs/design/organisations.md section 8c.6,
+// rung 3a, 2026-12-10): the website's twin of the desktop app's
+// src/gui/calendar_mine.rs. The record and its rules are calendar-event.js
+// (window.HosCalendarEvent), the twin of humanity_protocol::calendar.
+//
+// - Kept in this browser only, never sent: a record in the Tasks store
+//   (IndexedDB `humanity_dms`, its `meta` object store, as web/shared/
+//   mine-tasks.js and web/chat/chat-dm-store.js open it) whose scope is SHA-256
+//   of `<identity>\ncalendar-mine`, its body AES-256-GCM (a fresh random 96-bit
+//   IV per save) under HKDF-SHA-256 of the seed, empty salt, info
+//   `hum/calendar-mine-web/v1` (keyFromSeed below; docs/reference/
+//   cryptography.md, "My own events"). Inside, `{"v":1,"events":[...]}`, the
+//   desktop's text byte for byte (scripts/tests/fixtures/calendar-event-v1.json).
+//   Until this rung the events lived in localStorage `hos_calendar_v1` in plain
+//   sight; that is no longer read (no migration before v1.0).
+// - Live events and deletions both kept, each with its updated_at, so two open
+//   pages merge by the record's own rule (calendar-event.js wins): save() reads
+//   the record again and takes in whatever won there before it writes.
+// - A RECORD THAT DOES NOT OPEN IS NEVER WRITTEN OVER: it is copied, as it is,
+//   to `<scope>:unreadable-<unix seconds>` and removed from its place in ONE
+//   transaction, and the list starts empty; a read or copy the browser refused
+//   keeps the page from saving at all. problem() says which: null,
+//   {kind: 'kept', key} or {kind: 'unreadable'}.
+//
+// A classic script in the browser (its names land on window.HosCalendarMine),
+// a CommonJS module under Node (scripts/tests/calendar-mine-web.test.js).
+// ──────────────────────────────────────────────────────────────────────────
+(function (root) {
+  'use strict';
+
+  const C = (typeof module === 'object' && module && module.exports)
+    ? require('./calendar-event.js')
+    : root.HosCalendarEvent;
+  const VERSION = 1;
+  const KEY_INFO = 'hum/calendar-mine-web/v1';
+
+  function hex(u8) {
+    return Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /** The body as sealed: the desktop's text for these records. */
+  function bodyText(records) {
+    return JSON.stringify({ v: VERSION, events: records.map((r) => C.normalize(r) || r) });
+  }
+
+  /** The records a body holds, each that keeps the rules; null when it is not a body of this version. */
+  function recordsOf(b) {
+    if (!b || typeof b !== 'object' || b.v !== VERSION) return null;
+    if (b.events === undefined) return [];
+    if (!Array.isArray(b.events)) return null;
+    return b.events.map(C.normalize).filter(Boolean);
+  }
+
+  /** The key my events are kept under: AES-256-GCM, non-extractable, from the 32-byte seed. */
+  async function keyFromSeed(seed) {
+    const base = await root.crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
+    return root.crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode(KEY_INFO) },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  // ── The list, as the desktop's Keep holds it ─────────────────────────────
+
+  /**
+   * A list of records (live events and deletions) with the desktop's changes:
+   * saveEvent, remove, apply. Each change made here is stamped with now, or just
+   * after the version it changes.
+   */
+  function list(records) {
+    const l = {
+      records: (records || []).map(C.normalize).filter(Boolean),
+      events() { return l.records.filter((r) => !r.deleted); },
+      get(id) { return l.events().find((e) => e.id === id) || null; },
+      stamp(id, now) {
+        const held = l.records.find((r) => r.id === id);
+        return Math.max(now, (held ? held.updated_at || 0 : 0) + 1);
+      },
+      put(record) {
+        const i = l.records.findIndex((r) => r.id === record.id);
+        if (i >= 0) l.records[i] = record; else l.records.push(record);
+      },
+      /** Keep a new or changed event made here at `now` (ms): true, or false when it breaks a rule
+       * (or its id was deleted), nothing changed. */
+      saveEvent(event, now) {
+        if (l.records.some((r) => r.id === event.id && r.deleted)) return false;
+        const kept = C.normalize(Object.assign({}, event, { deleted: false, updated_at: l.stamp(event.id, now) }));
+        if (!kept) return false;
+        l.put(kept);
+        return true;
+      },
+      /** Delete the live event `id` at `now`: a deletion marker takes its place. */
+      remove(id, now) {
+        if (!l.get(id)) return false;
+        l.put(C.gone(id, l.stamp(id, now)));
+        return true;
+      },
+      /** Take in records from elsewhere: each replaces what is held when it wins. True when anything changed. */
+      apply(records2) {
+        let changed = false;
+        for (const r of records2.map(C.normalize).filter(Boolean)) {
+          const held = l.records.find((h) => h.id === r.id);
+          if (!held || C.wins(r, held)) { l.put(r); changed = true; }
+        }
+        return changed;
+      },
+    };
+    return l;
+  }
+
+  // ── The browser half: the encrypted record ───────────────────────────────
+
+  function idbReq(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  /** A transaction's end: resolves when it COMMITTED, rejects when it failed or was rolled back. */
+  function txDone(tx) {
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('the browser refused the write'));
+      tx.onabort = () => reject(tx.error || new Error('the browser rolled the write back'));
+    });
+  }
+
+  /** The chat's own database, opened exactly as web/chat/chat-dm-store.js opens it. */
+  function openDb(idb) {
+    return new Promise((resolve, reject) => {
+      const req = idb.open('humanity_dms', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('msgs')) {
+          const msgs = db.createObjectStore('msgs', { keyPath: 'k' });
+          msgs.createIndex('scope', 'scope', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'scope' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  /**
+   * My events' encrypted record for identity `me`: a list (above) plus load(), refresh(), save(),
+   * problem(), failed(). `key` is the AES-GCM CryptoKey (keyFromSeed). save() reads the record
+   * again and takes in whatever won there before it writes, so two open pages lose nothing, and
+   * resolves true when the write committed; refresh() takes in what other pages wrote.
+   */
+  async function openStore(me, key, idb) {
+    const digest = await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${me}\ncalendar-mine`));
+    const scope = hex(new Uint8Array(digest));
+    const db = await openDb(idb);
+    const meta = (mode) => db.transaction('meta', mode).objectStore('meta');
+    let problem = null;
+    let failed = null;
+    let saving = Promise.resolve(true);
+
+    // The record as it is: {state: 'none'}, {state: 'ok', records}, {state: 'damaged', row} or {state: 'error'}.
+    const read = async () => {
+      let row;
+      try { row = await idbReq(meta('readonly').get(scope)); } catch { return { state: 'error' }; }
+      if (row === undefined || row === null) return { state: 'none' };
+      try {
+        const plain = await root.crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(row.iv) }, key, new Uint8Array(row.ct));
+        const records = recordsOf(JSON.parse(new TextDecoder().decode(plain)));
+        if (records) return { state: 'ok', records };
+      } catch { /* damaged, below */ }
+      return { state: 'damaged', row };
+    };
+    // Copy a record that does not open aside and clear its place, in one transaction. False when refused.
+    const keepAside = async (row) => {
+      try {
+        const name = `${scope}:unreadable-${Math.floor(Date.now() / 1000)}`;
+        let k = name;
+        for (let n = 1; await idbReq(meta('readonly').get(k)); n++) k = `${name}-${n}`;
+        const tx = db.transaction('meta', 'readwrite');
+        const done = txDone(tx);
+        tx.objectStore('meta').put(Object.assign({}, row, { scope: k, kept_from: scope, kept_at: Date.now() }));
+        tx.objectStore('meta').delete(scope);
+        await done;
+        problem = { kind: 'kept', key: k };
+        return true;
+      } catch {
+        problem = { kind: 'unreadable' };
+        return false;
+      }
+    };
+    // What a read found, taken into the list: false when nothing may be written.
+    const take = async (r) => {
+      if (r.state === 'error') { problem = { kind: 'unreadable' }; return false; }
+      if (r.state === 'damaged') return keepAside(r.row);
+      if (r.state === 'ok') store.apply(r.records);
+      return true;
+    };
+
+    const store = Object.assign(list([]), {
+      problem: () => problem,
+      failed: () => failed,
+      async load() { await take(await read()); },
+      refresh() {
+        // In the save queue, so it never runs between a save's read and its write.
+        saving = saving.then(async () => {
+          if (problem && problem.kind === 'unreadable') return false;
+          return take(await read());
+        });
+        return saving;
+      },
+      save() {
+        // Each save waits for the one before, and one that fails never stops the next.
+        saving = saving.then(async () => {
+          if (problem && problem.kind === 'unreadable') return false;
+          try {
+            if (!await take(await read())) throw new Error('the browser would not read your events back first');
+            const iv = root.crypto.getRandomValues(new Uint8Array(12));
+            const plain = new TextEncoder().encode(bodyText(store.records));
+            const ct = new Uint8Array(await root.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+            const tx = db.transaction('meta', 'readwrite');
+            const done = txDone(tx);
+            tx.objectStore('meta').put({ scope, v: VERSION, iv, ct });
+            await done;
+            failed = null;
+            return true;
+          } catch (e) {
+            failed = String((e && e.message) || e);
+            console.warn('[calendar] my events were not saved:', failed);
+            return false;
+          }
+        });
+        return saving;
+      },
+    });
+    return store;
+  }
+
+  const api = { VERSION, KEY_INFO, bodyText, recordsOf, keyFromSeed, list, openStore };
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.HosCalendarMine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -493,7 +493,7 @@ is not built yet.
 | File browser/editor | ✅ | Browse, view, and edit files with built-in viewers (v0.39.0) |
 | Tools catalog | ✅ | 37 open-source apps across 11 categories, data-driven from catalog.json (v0.39.0, v0.90.7) |
 | Calculator | ✅ | Basic, scientific, and unit converter modes (v0.39.0) |
-| Calendar/planner | ✅ | Event creation, scheduling, and reminders (v0.39.0) |
+| Calendar/planner | ✅ | Event creation, scheduling (v0.39.0). Since 2026-12-10 (organisations rung 3a): my own events on one record both apps share (`humanity_protocol::calendar`, `web/shared/calendar-event.js`), with place, repeat (until a day) and a reminder choice, edit and delete on both apps, kept per identity sealed (desktop `calendar/<name>.mine`, website the Tasks store); reminders ring from rung 3f, my other devices from 3b, organisation events from 3d |
 | Notes/journal | ✅ | Markdown preview, encrypted notes, daily log (v0.39.0) |
 | Resources page | ✅ | 45 curated real-world resource links across categories (v0.39.0) |
 | Glossary system | ✅ | 150+ terms with definitions, searchable overlay (v0.41.0) |
