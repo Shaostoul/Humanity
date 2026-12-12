@@ -516,6 +516,45 @@ The HUD gives each corner a job (`src/gui/pages/hud.rs`, the comment on the bott
 | Bottom left | the chat feed, with the room card standing on it | the game's panel and the room card ("where am I"); the chat feed moves to the bottom right |
 | Bottom right | the OpenStreetMap credit and the dev creature editor | chat and the bell. The map credit is a licence obligation and must stay visible with the map: it moves just above the chat |
 
+### 13.5 Four coloured corners (operator, 2026-12-12)
+
+He drew three pictures (1280 x 720): a white screen with a right-angled triangle in each corner (red
+top left, green top right, blue bottom left and bottom right); a red bar across the top with a
+green block at its right end and blue filling everything under it; and the whole screen red with
+the green triangle top right and the blue one bottom right. With them:
+
+> I was thinking something along the lines of this. The white area is what changes. The spots at the corners would stay consistent for what they're for. Instead of squares we could have the buttons at right angles at the corners icon in the very corner, text below the icon angled 45 degrees. Then I added the The red bar could shrink if green was selected and fill with a green bar. Blue will never go over red/green bar at top. Then the picture with the full red is if the life section is expanded. Maybe the bottom right blue triangle area should be cyan for chat and stuff. Since it's between green and blue. Then the bottom left triangle stays on bot red and blue background. Does that make sense? Sound intuitive?
+
+What it settles:
+
+| Corner | Colour | What |
+|---|---|---|
+| Top left | red | real life (Life, Stuff, Humanity, Apps, Library) |
+| Top right | green | the system (Settings, Dev, Cheats, Server settings) |
+| Bottom left | blue | the game; the triangle stays here on a red or a blue background, so it never moves (13.2, item 7: draft 3) |
+| Bottom right | cyan | chat and notices (cyan is already Chat's colour on the menu, `nav_cat_chat`) |
+
+- The buttons are right-angled triangles in the corners, the icon in the very corner. He proposed
+  the label under the icon at 45 degrees.
+- The middle (the white area) is what changes. The top bar is red, real life's, and blue never
+  covers it. Choosing the system shrinks the red bar and fills it green.
+- Real life opened fills the screen red.
+
+Points raised with him (open):
+
+1. **Labels at 45 degrees** are slower to read, blur at small sizes and leave little room for
+   longer words in other languages. The alternative offered: the icon in the corner and a short
+   level label just inside it.
+2. **Red and green** look alike to people with red-green colour blindness, so the bar's change from
+   red to green must also change its words, and the corner must show the way back. The four colours
+   are theme tokens, so a colour-blind preset can swap them.
+3. **Large areas take a faint tint,** the full colour only on the triangles and edges: a screen of
+   bright red reads as an alarm and tires the eyes.
+4. **Phones** have rounded corners and, on his OnePlus 9 Pro, the camera hole at the top left: the
+   triangles sit inside the screen's safe area.
+5. **In a window,** Windows' close button sits just above the green corner.
+6. **The menu's own colours follow:** Life is green on the menu today and Settings grey.
+
 Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
 the system opened) was drawn in the conversation on 2026-12-11, and redrawn on 2026-12-12 with
 chat at the bottom right and the zones growing.
