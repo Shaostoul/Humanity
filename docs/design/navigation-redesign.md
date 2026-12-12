@@ -614,6 +614,39 @@ bar. Every colour stays a theme token, so a person can choose any other scheme.
 7. For screen readers the corners are four named landmarks in a fixed order, and opening one says
    its name; each realm can have a short sound of its own.
 
+### 13.7 The four names, and what each holds (operator, 2026-12-12)
+
+He asked first whether "Settings" was the right name for the top-right corner ("While it does
+contain settings it also contains other stuff. What would you rename the tree to?"), then:
+
+> What if top left becomes core, top right becomes system? What would you change bottom left and bottom right to? Bottom right, society? Bottom left...? Aside from game?
+
+Offered **Life · System · Play · Society** (your life, the machinery, the game, other people):
+"Life" over "Core" because it says what is inside, and "core" also means a processor core; "Play"
+because it is already the game's entry and verb, where "World" and "Universe" blur with the real
+world; "Society" because Chat and most of today's Humanity category are you and other people. His
+answer: "Agreed." Then: "I feel more like saying life is a bowl and all of the things it contains.
+The four containers and their comprehensive contents." And: "Can you make sure the lists are
+alphabetical. Non-alphabetical lists throw people off." (now principle 7 of
+[ui-system.md](ui-system.md)).
+
+Every page that exists on 2026-12-12, sorted into the four, groups and items A to Z ("planned" marks
+what is not built yet):
+
+| Life (red) | System (grey) | Play (blue) | Society (cyan) |
+|---|---|---|---|
+| **Belongings:** Budget (planned), Files, Market, Wallet | **Cheats:** Fly, Spawn, Stock up, Travel | **Doing:** Crafting, Inventory, Quests | **Groups:** Directory, Organisations, People |
+| **Learning:** How-to, Library | **Dev:** AI, Bugs, Claude, Journal, Ops, Performance, Planet tuner, Testing, Widget playground | **In the world:** Compass, Hotbar, Vitals, World chat | **HumanityOS itself:** Devlog, Donate, Mission, Roadmap |
+| **Place:** Food and garden (planned), Home plans, Maps | **Server:** Server settings | **Start:** Characters, Servers, Worlds | **Rules:** Governance, Laws, Rules |
+| **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Ship status, Your home | **Share:** Studio, Watch |
+| **You:** Body and health (planned), Calendar, Notes, Profile, Tasks | | | **Talk:** Chat, Notices |
+
+What it changes in today's ten-entry menu: Apps folds into Life (its Notes, Calendar, Calculator,
+Music and Websites), Stuff and the Library join Life, Chat and Humanity merge into Society, and Dev,
+Cheats and Settings become System. The Settings page keeps its name inside System. Not yet built:
+the menu still has its ten categories, and the rename of the top-right "Settings" category to
+"System" is waiting on the corner layout.
+
 Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
 the system opened) was drawn in the conversation on 2026-12-11, and redrawn on 2026-12-12 with
 chat at the bottom right and the zones growing.

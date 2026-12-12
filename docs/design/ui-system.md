@@ -26,6 +26,8 @@ the website's shell in [web-shell.md](web-shell.md), the word system in [words-i
 
 6. **Settings-page theming.** Because every widget reads from theme tokens, the Settings page only needs to override `:root` CSS variables (web) or mutate `Theme` fields (native) to restyle the entire app. New widgets must follow this rule or they break the settings contract.
 
+7. **Lists are alphabetical (operator, 2026-12-12).** "Non-alphabetical lists throw people off." Every list a person reads (the pages inside a menu category, settings sections, choices, the groups of a map and the items inside them) is sorted A to Z, unless it has a natural order of its own: steps in sequence, time (newest first), size or level (Low to High), or an order the operator set himself (the top menu's categories; the four corners, Life, System, Play, Society). Sort in the language being shown, not by key.
+
 ## Tokens: colour, spacing, typography, radii
 
 **The tokens are not listed here, deliberately.** `data/gui/theme.ron` is the
