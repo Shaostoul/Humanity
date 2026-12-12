@@ -136,7 +136,7 @@ fn the_owner_passes_every_rest_route_an_admin_passes() {
     // api.rs post_admin_stats (Admin role required).
     let stats = |seed: u8| {
         let (key, timestamp, sig) = signed(seed, "admin_stats");
-        let q: api::AdminStatsQuery = serde_json::from_value(json!({ "key": key, "timestamp": timestamp, "sig": sig })).unwrap();
+        let q: api::SignedBody = serde_json::from_value(json!({ "key": key, "timestamp": timestamp, "sig": sig })).unwrap();
         code(rt.block_on(api::post_admin_stats(State(st.clone()), Json(q))))
     };
     check("admin stats", stats(OWNER), stats(MEMBER), &[StatusCode::OK]);
@@ -191,8 +191,8 @@ fn the_owner_passes_every_rest_route_an_admin_passes() {
     let review = |seed: u8| {
         let id = st.db.create_review("lamp", &format!("reviewer-{seed}"), "Rev", 4, "fine").unwrap();
         let (key, timestamp, sig) = signed(seed, &format!("review_delete\n{id}"));
-        let q: api::VaultSyncQuery = serde_json::from_value(json!({ "key": key, "timestamp": timestamp, "sig": sig })).unwrap();
-        code(rt.block_on(api::delete_listing_review(State(st.clone()), Path(("lamp".to_string(), id)), Query(q))))
+        let q: api::SignedBody = serde_json::from_value(json!({ "key": key, "timestamp": timestamp, "sig": sig })).unwrap();
+        code(rt.block_on(api::delete_listing_review(State(st.clone()), Path(("lamp".to_string(), id)), Json(q))))
     };
     check("delete another person's review", review(OWNER), review(MEMBER), &[StatusCode::OK]);
 

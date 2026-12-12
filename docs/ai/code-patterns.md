@@ -86,6 +86,11 @@ messages alone, and refuse a text that begins with a signing domain line (`hum/<
 newline), which the relay refuses too. The twins are held to `scripts/tests/fixtures/signed-request-v1.json`;
 a new route gets a line in `src/relay/signed_request_tests.rs` (chat signature refused, real request
 accepted, the same request again refused).
+**The key, time and signature ride in a JSON body, never the query string** (BUG-518, 2026-12-11):
+they are about 10 KB, and nginx refuses such an address with 414 before the relay sees it. Take
+`Json(q): Json<api::SignedBody>` (or a body struct with your own fields beside them); a read is a
+POST, a delete a DELETE with a body. `tests/signed_query_lint.rs` and
+`scripts/tests/signed-in-body-web.test.js` refuse the query form.
 
 > There is no key-rotation route. It and its dual-signed certificate were
 > deleted in Inc5b (v0.265.0); the `key_rotations` table survives inert. This

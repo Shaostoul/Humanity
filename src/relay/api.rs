@@ -1824,19 +1824,25 @@ pub async fn vault_sync_put(
     Ok(Json(serde_json::json!({ "status": "stored", "updated_at": now_ms })))
 }
 
+/// A signed request with nothing else to say: the person's Dilithium3 (ML-DSA-65) public key (hex),
+/// the request's Unix milliseconds and their signature over the signed-request preimage
+/// (`signed_request::check`). ALWAYS a JSON body, never a query string (BUG-518, 2026-12-11): a
+/// Dilithium3 key (3,904 hex characters) and signature (about 6,600) make an address of about 10 KB,
+/// which nginx refuses with 414 before the relay sees it. `tests/signed_query_lint.rs` holds it.
 #[derive(Debug, Deserialize)]
-pub struct VaultSyncQuery {
+pub struct SignedBody {
     pub key: String,
     pub timestamp: u64,
     pub sig: String,
 }
 
-/// GET /api/vault/sync — Download the encrypted vault blob.
-pub async fn vault_sync_get(
+/// POST /api/vault/sync — Download the encrypted vault blob. A POST so the signed fields ride in the
+/// body (`SignedBody`, BUG-518); the purpose names the method the client used, `vault_sync\nPOST`.
+pub async fn vault_sync_read(
     state: State<Arc<RelayState>>,
-    Query(q): Query<VaultSyncQuery>,
+    Json(q): Json<SignedBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, &method_purpose("vault_sync", "GET", None), "vault_sync")
+    crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, &method_purpose("vault_sync", "POST", None), "vault_sync")
         .await
         .map_err(crate::relay::signed_request::SignedRefusal::plain_replay_conflict)?;
 
@@ -1881,13 +1887,6 @@ pub struct SystemProfileUpload {
     pub profile: String,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SystemProfileQuery {
-    pub key: String,
-    pub timestamp: u64,
-    pub sig: String,
-}
-
 /// PUT /api/me/system — Store or replace the system profile.
 pub async fn system_profile_put(
     state: State<Arc<RelayState>>,
@@ -1907,12 +1906,13 @@ pub async fn system_profile_put(
     Ok(Json(serde_json::json!({ "status": "stored", "updated_at": now_ms })))
 }
 
-/// GET /api/me/system — Download the system profile.
-pub async fn system_profile_get(
+/// POST /api/me/system — Download the system profile. A POST so the signed fields ride in the body
+/// (`SignedBody`, BUG-518); purpose `system_profile\nPOST`.
+pub async fn system_profile_read(
     state: State<Arc<RelayState>>,
-    Query(q): Query<SystemProfileQuery>,
+    Json(q): Json<SignedBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, &method_purpose("system_profile", "GET", None), "system_profile").await?;
+    crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, &method_purpose("system_profile", "POST", None), "system_profile").await?;
 
     match state.db.get_system_profile(&q.key) {
         Some((profile, updated_at)) => Ok(Json(serde_json::json!({ "profile": profile, "updated_at": updated_at }))),
@@ -2326,7 +2326,7 @@ pub async fn get_signed_profile(
 // from the static /data/ copy (scripts/sync-web-root.sh), never through these routes.
 //
 // All three are POSTs with the signature in a JSON body, never in the address: a Dilithium3 key
-// and signature in a URL is about 10 KB, which trips nginx's header limits (see get_admin_stats).
+// and signature in a URL is about 10 KB, which trips nginx's header limits (see `SignedBody`, BUG-518).
 
 /// The words signed to list the folder `path` (web/pages/files-folder.js signs the same).
 pub fn list_purpose(path: &str) -> String {
@@ -2565,45 +2565,13 @@ pub async fn get_accord_doc(Path(slug): Path<String>) -> impl IntoResponse {
 
 // ── Admin Analytics API ──
 
-/// Query params for GET /api/admin/stats: a Dilithium3 signed request, purpose `admin_stats`
-/// (`signed_request::check`).
-#[derive(Debug, Deserialize)]
-pub struct AdminStatsQuery {
-    pub key: String,
-    pub timestamp: u64,
-    pub sig: String,
-}
-
-/// GET /api/admin/stats — admin-only server analytics.
-///
-/// LEGACY FORM. The chat identity is Dilithium3, so `key` (3904 hex chars) plus
-/// `sig` (~6600 hex chars) push this URL to roughly 10 KB, which blows past a
-/// default nginx `large_client_header_buffers` (4 8k) and comes back as
-/// HTTP 414 URI Too Long. Kept for existing callers; new callers should use the
-/// POST form below, which carries the same auth in the body.
-pub async fn get_admin_stats(
-    State(state): State<Arc<RelayState>>,
-    Query(q): Query<AdminStatsQuery>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    admin_stats_inner(state, q).await
-}
-
-/// POST /api/admin/stats — identical response to the GET form, but the signed
-/// auth rides in the JSON BODY instead of the query string, so the ~10 KB
-/// Dilithium key + signature can never trip a proxy's URI/header limit. Same
-/// freshness check, same signature verification, same admin-role gate. This is
-/// what the native Relay Control Center uses. (v0.851, fixes the 414.)
+/// POST /api/admin/stats — admin-only server analytics: a signed request (`SignedBody`), purpose
+/// `admin_stats`. The signed fields ride in the JSON body (v0.851); the GET form that took them in
+/// the query string, which nginx refuses with 414, was removed with BUG-518 (2026-12-11). The
+/// website's admin page and the desktop's Relay Control Center both use this.
 pub async fn post_admin_stats(
     State(state): State<Arc<RelayState>>,
-    Json(q): Json<AdminStatsQuery>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    admin_stats_inner(state, q).await
-}
-
-/// Shared implementation for both the GET and POST admin-stats forms.
-async fn admin_stats_inner(
-    state: Arc<RelayState>,
-    q: AdminStatsQuery,
+    Json(q): Json<SignedBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     // Fresh, signed as a request, used once (signed_request.rs).
     crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, "admin_stats", "admin_stats").await?;

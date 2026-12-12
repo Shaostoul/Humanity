@@ -1192,7 +1192,7 @@ pub struct SystemHealth {
     pub connected_peers: u64,
 }
 
-/// Rich admin health snapshot from the SIGNED `GET /api/admin/stats` — the data
+/// Rich admin health snapshot from the SIGNED `POST /api/admin/stats` — the data
 /// an operator currently SSHes for (disk, watchdog state, backup age). Only
 /// available when the operator holds the admin role on the target relay; the
 /// Relay Control Center's Health tab fetches it (v0.846). All fields are

@@ -2139,7 +2139,7 @@ literal asterisks), and the 14 documents containing tables showed raw pipe text.
 ### Admin Dashboard
 Server analytics for admins. Users, messages, channels, federation, game state.
 - Web: `web/pages/admin.html`, `web/pages/admin-app.js`
-- Server: `src/relay/api.rs` (`GET /api/admin/stats`)
+- Server: `src/relay/api.rs` (`POST /api/admin/stats`, `post_admin_stats`: a signed request in the body)
 
 ### Server → Services (feature + daemon toggles)
 Operator one-click control of features backed by OS daemons (coturn

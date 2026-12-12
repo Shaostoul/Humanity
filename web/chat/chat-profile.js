@@ -1898,15 +1898,16 @@ async function syncSystemProfile() {
 async function fetchSystemProfile() {
   if (!myIdentity || !myIdentity.canSign) return null;
   const timestamp = pqRequestTimestamp();
-  const sig = await pqSignMyRequest('system_profile\nGET', timestamp); // a signed request (pq.js) naming the method
+  const sig = await pqSignMyRequest('system_profile\nPOST', timestamp); // a signed request (pq.js) naming the method
   if (!sig) return null;
   try {
-    const params = new URLSearchParams({
-      key: myIdentity.publicKeyHex,
-      timestamp: String(timestamp),
-      sig,
+    // A POST with the signed fields in the body: in the address they make about 10 KB, which nginx
+    // refuses with 414 (BUG-518).
+    const resp = await fetch('/api/me/system', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: myIdentity.publicKeyHex, timestamp, sig }),
     });
-    const resp = await fetch('/api/me/system?' + params);
     if (!resp.ok) return null;
     const data = await resp.json();
     return JSON.parse(data.profile);

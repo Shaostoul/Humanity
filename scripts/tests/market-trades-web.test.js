@@ -813,3 +813,25 @@ test("buying from a sell order says the sale is only recorded and nothing change
   assert.match(said, /Nothing has changed hands/, "it says nothing moved");
   assert.match(said, /bought 3 /, "it names how many");
 });
+
+// CANCELLING A SELL ORDER SENDS ITS SIGNATURE IN THE BODY, NEVER THE ADDRESS (BUG-518, 2026-12-11): a
+// Dilithium3 key and signature make an address of about 10 KB, which the live site's nginx refused
+// with 414 before the relay saw it, so cancelling never worked there.
+//
+// Seen red 2026-12-11 against HEAD's market-trades.js (the key and signature in the query string):
+// it failed at "the address carries no key or signature".
+test("cancelling a sell order carries its signature in the body, not the address", async () => {
+  const me = await person(10);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const page = await signedInPage({ storage, idb });
+  await page.call("cancelOrder", 7);
+  await settle();
+  const sent = page.fetches.find((f) => f.url.startsWith("/api/trade/orders/7"));
+  assert.ok(sent, "the cancel is sent");
+  assert.equal(sent.url, "/api/trade/orders/7", "the address carries no key or signature");
+  assert.equal(sent.opts.method, "DELETE", "a DELETE");
+  const body = JSON.parse(sent.opts.body || "{}");
+  assert.ok(body.key && body.sig && body.timestamp, "the key, signature and time ride in the body");
+});

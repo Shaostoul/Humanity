@@ -706,8 +706,13 @@ async function cancelOrder(orderId) {
   var auth = await tradeRestAuth('cancel_order\n' + orderId);
   if (!auth) { alert(i18n.t('market.orders.sign_failed')); return; }
   try {
-    var resp = await fetch('/api/trade/orders/' + orderId + '?key=' + encodeURIComponent(auth.key) +
-      '&timestamp=' + auth.timestamp + '&sig=' + encodeURIComponent(auth.signature), { method: 'DELETE' });
+    // The signed fields ride in the body: in the address they make about 10 KB, which nginx refuses
+    // with 414 (BUG-518).
+    var resp = await fetch('/api/trade/orders/' + orderId, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: auth.key, timestamp: auth.timestamp, sig: auth.signature }),
+    });
     if (resp.ok) {
       if (mtLastOrderSearch) searchOrderBook();
     } else {

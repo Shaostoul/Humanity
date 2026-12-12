@@ -191,6 +191,10 @@ fn identity_routes_in_api_rs() {
             },
             Route { family: "vault sync", method: "PUT", path: "/api/vault/sync".into(), purpose: crate::relay::api::method_purpose("vault_sync", "PUT", Some(b"sealed")), accepted: 200, body: Box::new(|k, ts, s| with(signed(k, ts, s), json!({ "blob": "sealed" }))) },
             Route { family: "system profile", method: "PUT", path: "/api/me/system".into(), purpose: crate::relay::api::method_purpose("system_profile", "PUT", Some(b"{}")), accepted: 200, body: Box::new(|k, ts, s| with(signed(k, ts, s), json!({ "profile": "{}" }))) },
+            // The reads, after the writes above stored something: POSTs with the signed fields in the
+            // body, never the address, which nginx refuses at about 10 KB (BUG-518).
+            Route { family: "vault read", method: "POST", path: "/api/vault/sync".into(), purpose: crate::relay::api::method_purpose("vault_sync", "POST", None), accepted: 200, body: Box::new(signed) },
+            Route { family: "system profile read", method: "POST", path: "/api/me/system".into(), purpose: crate::relay::api::method_purpose("system_profile", "POST", None), accepted: 200, body: Box::new(signed) },
         ] {
             three_checks(&r, &p, route).await;
         }
@@ -316,7 +320,14 @@ fn the_market_and_the_agents_override() {
         let r = relay("sigreq_market").await;
         let p = person(18);
         r.member(&p, "Max", None);
+        // An order of Max's and his review of another seller's listing for the two deletes, each a DELETE with its signed fields
+        // in a JSON body (BUG-518).
+        let order = r.state.db.create_trade_order(&p.key, "stone", "", 1, 1.0, "credits").unwrap();
+        r.state.db.create_listing("chair", "a-seller-key", "Sel", "Chair", "A chair", "home", "used", "5", "cash", "here").unwrap();
+        let review = r.state.db.create_review("chair", &p.key, "Max", 5, "sturdy").unwrap();
         for route in [
+            Route { family: "order cancel", method: "DELETE", path: format!("/api/trade/orders/{order}"), purpose: format!("cancel_order\n{order}"), accepted: 200, body: Box::new(signed) },
+            Route { family: "review delete", method: "DELETE", path: format!("/api/listings/chair/reviews/{review}"), purpose: format!("review_delete\n{review}"), accepted: 200, body: Box::new(signed) },
             Route {
                 family: "trade order",
                 method: "POST",

@@ -338,11 +338,13 @@ pub async fn create_listing_review(
     }
 }
 
-/// DELETE /api/listings/{id}/reviews/{review_id} — delete a review.
+/// DELETE /api/listings/{id}/reviews/{review_id} — delete a review. The signed fields ride in a JSON
+/// body (`SignedBody`), never the query string (BUG-518). Both apps delete reviews over the socket
+/// (`review_delete`); this is the REST form for API clients.
 pub async fn delete_listing_review(
     State(state): State<Arc<RelayState>>,
     axum::extract::Path((listing_id, review_id)): axum::extract::Path<(String, i64)>,
-    Query(q): Query<VaultSyncQuery>,
+    Json(q): Json<SignedBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
     let sig_content = format!("review_delete\n{}", review_id);
@@ -457,10 +459,11 @@ pub async fn create_trade_order(
 }
 
 /// DELETE /api/trade/orders/{id} — cancel a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
+/// The signed fields ride in a JSON body (`SignedBody`), never the query string (BUG-518).
 pub async fn cancel_trade_order(
     State(state): State<Arc<RelayState>>,
     axum::extract::Path(order_id): axum::extract::Path<i64>,
-    Query(q): Query<VaultSyncQuery>,
+    Json(q): Json<SignedBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
     let sig_content = format!("cancel_order\n{}", order_id);

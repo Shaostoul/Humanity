@@ -2,7 +2,7 @@
 //! the operator owns from one PC. A left rail lists the operator's relays; the
 //! detail pane has three tabs:
 //!
-//! - **Health** - the rich signed `GET /api/admin/stats` snapshot (version,
+//! - **Health** - the rich signed `POST /api/admin/stats` snapshot (version,
 //!   uptime, users, messages, DB + upload size, disk usage, watchdog state,
 //!   backup age). This is the data an operator used to SSH for; native never
 //!   fetched it before this page.

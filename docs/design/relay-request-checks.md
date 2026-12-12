@@ -16,8 +16,8 @@ are environment variables; the shared test fixture is `scripts/tests/fixtures/si
 much longer record, with every review round), [flood-defense.md](flood-defense.md) (sign-in under
 attack), [code-patterns.md](../ai/code-patterns.md) ("Signed requests", for writing one),
 [SELF-HOSTING.md](../admin/SELF-HOSTING.md) (the settings).
-**Checked against the code 2026-12-11 (fact-checked):** four routes still take the signed fields
-in the query string (BUG-518); `body_hash` lives in the protocol crate; the per-address table
+**Checked against the code 2026-12-11 (fact-checked):** every signed route takes its fields in a
+JSON body since BUG-518's fix; `body_hash` lives in the protocol crate; the per-address table
 counts address-and-class entries.
 
 ## 1. What it is for
@@ -60,15 +60,19 @@ another: `delete_upload\n{filename}`, `chat_read\nmessages\n{channel}`,
 re-exported by src/relay/signed_request.rs; `method_purpose` in src/relay/api.rs). A purpose names a
 body by its hash, never the body itself, and may be at most 2,048 bytes.
 
-The request carries `key` (the public key, 3,904 lowercase hex characters), `timestamp` and `sig`.
-Most signed requests carry them in a JSON body: a key and signature are about 10 KB, past nginx's
+The request carries `key` (the public key, 3,904 lowercase hex characters), `timestamp` and `sig`,
+ALWAYS in a JSON body, never the query string: a key and signature are about 10 KB, past nginx's
 default `large_client_header_buffers` (four buffers of 8 KB), which scripts/nginx/humanity.conf never
-raises. Four routes still take them in the query string and nginx refuses them as too long, with 414
-(BUG-518, open): `GET /api/vault/sync` (`vault_sync_get`, src/relay/api.rs), `GET /api/me/system`
-(`system_profile_get`, api.rs), `DELETE /api/listings/{id}/reviews/{review_id}`
-(`delete_listing_review`, src/relay/api_market.rs) and `DELETE /api/trade/orders/{id}`
-(`cancel_trade_order`, api_market.rs). `GET /api/admin/stats` also still has a query form, which no
-caller uses: both apps send its POST form.
+raises, so nginx refuses such an address with 414 before the relay sees it. A route with nothing else
+to say takes `api::SignedBody` (src/relay/api.rs). A read is a POST (`POST /api/vault/sync`
+`vault_sync_read`, `POST /api/me/system` `system_profile_read`, `POST /api/admin/stats`, the Files
+routes), and a delete is a DELETE with a body (`DELETE /api/trade/orders/{id}` `cancel_trade_order`,
+`DELETE /api/listings/{id}/reviews/{review_id}` `delete_listing_review`, src/relay/api_market.rs;
+`DELETE /api/vault/sync`). Until 2026-12-11 the first four of those took the fields in the query
+string and could not work behind nginx (BUG-518); the query forms were removed outright, the unused
+GET form of `/api/admin/stats` with them. tests/signed_query_lint.rs refuses a relay handler that
+hands `Query<...>` fields to `signed_request::check`, and scripts/tests/signed-in-body-web.test.js a
+website page that puts `sig=` in an address.
 
 The signers are `pq_sign_request` and `next_request_timestamp` on the desktop (src/net/identity.rs) and `pqSignRequest`, `pqAudience` and `getPqSignedAuth` on the website
 (web/chat/pq.js, web/shared/pq-relay-auth.js). Each request gets its own millisecond, because the
@@ -340,12 +344,14 @@ shows; the Rust crate's tests and `scripts/tests/signed-request-web.test.js` bot
   [crate card](../crates/humanity-relay.md).
 - **Change a signature's bytes and you update [cryptography.md](../reference/cryptography.md) in the
   same commit** (CLAUDE.md, Cryptography).
+- **A signed request's fields ride in a JSON body, never the address** (BUG-518). Held by
+  tests/signed_query_lint.rs (relay handlers; it follows the fields within one function only, so a
+  handler passing a query to a helper that checks it needs a reviewer's eye),
+  scripts/tests/signed-in-body-web.test.js (website pages) and the body forms' rows in
+  src/relay/signed_request_tests.rs.
 
 ## 6. Limits and known gaps
 
-- **Four signed routes cannot work behind nginx** (BUG-518, open): they take the key and signature
-  in the query string, and nginx answers 414 (section 2.1). BUG-518's planned fix moves them into a
-  JSON body.
 - **The server a request is meant for can use it, once.** The audience stops a request travelling
   to another server; it does not stop the right server using what it received.
 - **Over plain http the audience means only "whoever answers for that name".** Only https (or an
@@ -371,8 +377,6 @@ shows; the Rust crate's tests and `scripts/tests/signed-request-web.test.js` bot
 
 Written plans:
 
-- **BUG-518's fix:** the four query-string routes take their signed fields in a JSON body, every
-  caller in both apps changes, and the query forms are removed ([BUGS.md](../BUGS.md), BUG-518).
 - **The "Where does this go?" link check** must go through `OutboundGuard`
   ([outbox-and-inbox.md](outbox-and-inbox.md); the rule is in outbound.rs).
 - **Link previews** are switched on by chat-access rung 3, through the same guard

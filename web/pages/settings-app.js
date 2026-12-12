@@ -775,7 +775,7 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1589.8 · ' + new Date().getFullYear();
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1589.9 · ' + new Date().getFullYear();
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons
@@ -2292,12 +2292,17 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
   window.vault_syncToCloud = vault_syncToCloud;
 
   async function vault_restoreFromCloud() {
-    const auth = await vault_signSyncRequest('GET');
+    const auth = await vault_signSyncRequest('POST');
     if (!auth) { alert('No Humanity identity found, vault sync requires a chat identity to authenticate.'); return; }
     if (!await holdConfirm('Restore vault from cloud? Any entries not in the cloud backup will be lost unless you export first.', { seconds: 5 })) return;
     try {
-      const url = `/api/vault/sync?key=${encodeURIComponent(auth.key)}&timestamp=${auth.timestamp}&sig=${encodeURIComponent(auth.sig)}`;
-      const res = await fetch(url);
+      // A POST with the signed fields in the body: in the address they make about 10 KB, which nginx
+      // refuses with 414 (BUG-518).
+      const res = await fetch('/api/vault/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(auth)
+      });
       if (res.status === 404) { alert('No cloud backup found for this identity.'); return; }
       if (!res.ok) { const t = await res.text(); throw new Error(t); }
       const { blob, updated_at } = await res.json();

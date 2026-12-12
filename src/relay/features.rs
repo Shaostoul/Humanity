@@ -728,9 +728,11 @@ mod tests {
         let client = humanity_protocol::http_client::client();
         let base = format!("http://127.0.0.1:{port}");
 
-        // 1. The disabled feature REFUSES, with a body that says why.
+        // 1. The disabled feature REFUSES, with a body that says why (the read, a signed POST since
+        //    BUG-518).
         let res = client
-            .get(format!("{base}/api/vault/sync?key=deadbeef"))
+            .post(format!("{base}/api/vault/sync"))
+            .json(&serde_json::json!({ "key": "deadbeef", "timestamp": 0, "sig": "" }))
             .send()
             .await
             .expect("request reaches the relay");

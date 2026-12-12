@@ -1546,8 +1546,9 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/search", get(api::search_messages))
         .route("/api/skills/search", get(api::search_skills))
         .route("/api/skills/{user_key}", get(api::get_user_skills))
+        // Every signed route takes its key and signature in a JSON body (BUG-518): the reads are POSTs.
         .route("/api/vault/sync",
-            get(api::vault_sync_get)
+            post(api::vault_sync_read)
             .put(api::vault_sync_put)
             .delete(api::vault_sync_delete)
         )
@@ -1560,9 +1561,9 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/data-files/write", post(api::write_file))
         .route("/api/docs/accord", get(api::list_accord_docs))
         .route("/api/docs/accord/{slug}", get(api::get_accord_doc))
-        // POST form carries the ~10KB Dilithium key+signature in the body so it
-        // can't 414 on a proxy URI limit; GET kept for existing callers. (v0.851)
-        .route("/api/admin/stats", get(api::get_admin_stats).post(api::post_admin_stats))
+        // A POST so the ~10 KB Dilithium key and signature ride in the body, never the address
+        // (v0.851; the GET form went with BUG-518, 2026-12-11).
+        .route("/api/admin/stats", post(api::post_admin_stats))
         // The admin action registry (2026-10-22, src/relay/admin/): the list to anyone (the
         // same data as the open-source file), and the one signed route that runs an action.
         .route("/api/admin/actions", get(admin::get_actions))
@@ -1634,7 +1635,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         // === API v2: announcements (v0.119.0) — admin-auth, posts a server-signed message ===
         .route("/api/v2/announce", post(api_v2_announce::post_announce))
         .route("/api/me/system",
-            get(api::system_profile_get)
+            post(api::system_profile_read)
             .put(api::system_profile_put)
             .delete(api::system_profile_delete)
         )
