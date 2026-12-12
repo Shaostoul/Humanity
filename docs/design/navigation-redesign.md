@@ -555,6 +555,65 @@ Points raised with him (open):
 5. **In a window,** Windows' close button sits just above the green corner.
 6. **The menu's own colours follow:** Life is green on the menu today and Settings grey.
 
+### 13.6 Colours, a black background, effects, and phones (operator, 2026-12-12)
+
+Answering 13.5's points, in three replies:
+
+> What color schemes are best for 4 colors?
+
+> I'd probably want my background fill to be black by default. I think that's why the starry skybox we have works as a background. It can be made exceptionally dim and still be understandable. Maybe like a vignette around the section avoiding the corners. I'm also open to 'settings' or whatever we rename it to, being gray. Then it would inherit the color of the sub system (ie, light red, light blue, light green) or whatever. We could even have cool effects for like border lines to be like lightning or fire or lava or a cotton rope or whatever visual effect we want. Then for ultra wide screens we may want to allow adjusting where the buttons are. We can run the text along the bottom/top instead of shot vertical sections. We could do customizable button shapes/animations/etc. for corners. What other ways are we not considering?
+
+> I think for phones we should stick to a standard table of contents like menu. The simplicity will prevent the mobile experience from becoming overwhelming.
+
+**Four colours that colour-blind people can tell apart.** Checked 2026-12-12 against the sources:
+
+- Paul Tol's "bright" scheme (https://sronpersonalpages.nl/~pault/, the page moved there on
+  31 March 2025; its scheme sections dated 16 August 2026) is "colour-blind safe, print-friendly but
+  not good in grey", and holds his four hues: red `#EE6677`, green `#228833`, blue `#4477AA`,
+  cyan `#66CCEE`, with grey `#BBBBBB` (and yellow `#CCBB44`, purple `#AA3377`). The same page
+  has "vibrant" (`#EE7733`, `#0077BB`, `#33BBEE`, `#EE3377`, `#CC3311`, `#009988`, `#BBBBBB`,
+  "equally colour-blind safe") and "high-contrast" (`#004488`, `#DDAA33`, `#BB5566`).
+- Okabe and Ito, "Color Universal Design" (https://jfly.uni-koeln.de/color/, 2002, modified 2008):
+  vermilion in place of red "since it is recognizable also to protanopes", bluish green, sky blue
+  and blue; and "Avoid using red characters on dark background." On his black background the red
+  corner's words are white, never red.
+- The rule under both: the colours differ in lightness as well as hue, so they stay apart when hue
+  is not seen.
+
+Proposed default theme: Tol's bright, with the system corner grey (`#BBBBBB`): red real life, grey
+system, blue game, cyan chat. A grey system corner also removes the red-and-green pair from the top
+bar. Every colour stays a theme token, so a person can choose any other scheme.
+
+**What he asked for, and where it lands:**
+
+- A black background by default, dim enough that the starry backdrop still reads; the active realm's
+  colour as a vignette around the page, kept out of the corners.
+- The system corner grey, taking a light tint of the part it configures (read as: real life's
+  settings light red, the game's light blue, chat's light cyan).
+- Border effects as theme data (lightning, fire, lava, a cotton rope, more), off with reduce
+  motion, drawn locally and within the bar's frame budget (section 2.2); today's `anim` codes
+  (OFF, SOLID, RGB_CYCLE, PULSE) are where new styles join.
+- On ultrawide screens, the corner buttons movable, and labels running along the top and bottom edge.
+- Corner shapes, sizes and animations customisable: data a person can edit in Notepad.
+- **Phones keep the table-of-contents Menu page** (section 4, built in rung 2); the corners are for
+  big screens. Proposed: the phone's Menu groups its pages under the same four realms with the same
+  colours, so both teach one map.
+
+**Ways not yet considered, offered to him:**
+
+1. A gamepad's four shoulder buttons as the four corners (left bumper top left, right bumper top
+   right, left trigger bottom left, right trigger bottom right), and a key for each corner, both data.
+2. Peek: resting the pointer on a corner shows a short summary without leaving the game (the
+   desktop menu already previews a row on hover).
+3. Each corner carries its own count: real-life alerts, the system's updates, the game's quest news,
+   unread chat. Notices come sorted by realm before anything is opened.
+4. Drag a corner toward the middle to split the screen: real life beside the game, the way he snaps
+   windows into halves.
+5. In the world the corners fade when idle and return when the mouse moves or a key is pressed.
+6. A mirror layout for left-handed people, and any corner swappable.
+7. For screen readers the corners are four named landmarks in a fixed order, and opening one says
+   its name; each realm can have a short sound of its own.
+
 Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
 the system opened) was drawn in the conversation on 2026-12-11, and redrawn on 2026-12-12 with
 chat at the bottom right and the zones growing.
