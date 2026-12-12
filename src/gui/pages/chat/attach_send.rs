@@ -876,8 +876,8 @@ pub(crate) fn upload_error_words(e: crate::net::http::Failed) -> String {
 #[path = "attach_send_tests.rs"]
 mod tests;
 #[cfg(test)]
-#[path = "attach_offer_tests.rs"]
-mod offer_tests;
+#[path = "attach_give_tests.rs"]
+mod give_tests;
 #[cfg(test)]
 #[path = "attach_send_clean_tests.rs"]
 mod clean_tests;
