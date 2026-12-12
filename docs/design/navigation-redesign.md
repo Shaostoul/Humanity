@@ -384,3 +384,37 @@ Studio, Testing and the Dev parts still show, and say on their pages what a phon
 5. **The saved choices**: the website keeps them in its settings store under the same names as the
    app's config (`nav_display_mode`, `nav_separator`, `nav_top_bar`); the last room is the chat's own
    (`web/chat/`), kept per server, rooms only.
+
+## 12. The big screen, the Life page and Stuff (operator, 2026-12-11; open)
+
+The menu's order changed the same day (Life, Stuff, Chat, Humanity, Apps, Library, Play, Dev,
+then a new Cheats, then Settings: `docs/design/navigation.md`, section 16.1). Asked what the Life
+button's page should be (two pages were both headed "Your home"), he answered:
+
+> Hmmm, this is the hardest part to design. Let's think about the pages we have, why we have them and what we could be missing or be redesigned to better fit together.
+
+Asked whether Inventory (the game's) and Stuff (real possessions) needed clearer hints:
+
+> Yeah, I feel like they should be merged into stuff. Then within the stuff pages is things with their quantities, attributions, dimensions, etc. Since I'm on a large TV I'm trying to think of what these pages will look like on my monitor. I can comfortably fit 4 columns of information. Typically I just do left and right half since those are quick snaps but, with well structured information, like through HumanityOS, we could cram a ton onto a single screen. I feel like if we're to think about it like cards, then the left card would be the character, 2nd card be the home i'm in with its stuff, third and fourth cards would be other stuff. I have a lot of space for a huge menu that'd display all of the links like the table of contents. I'll attack a screenshot so you can see how my monitor looks. From there you can see that I could probably see all of my personal stats, my home's stats, my community's stats, and chat all on 1 screen. We need to figure out how to redesign the whole menu. I also want to have a single page we can go to for the title page that shows all the pages big well structured organized buttons.
+
+His screenshot showed his monitor (the 65-inch TV at 2560 x 1440) with the desktop snapped into
+halves, the Claude app in the right half.
+
+What it asks for, and where each part stands:
+
+1. **Pages that fill a big screen with cards side by side**, four across on his screen: you, the
+   home you are in with its stuff, then your community and chat, each card a summary that opens
+   its full page. The same cards stack into one column on a phone. Open: which cards, and whether
+   this is the Life button's own page (rung 7 of `docs/design/navigation.md`).
+2. **A menu for a big screen that shows every page at once, like the table of contents.** The
+   title screen (`src/gui/pages/title.rs`, 2026-12-10) and the Menu page (section 4) already list
+   every page from `data/gui/navigation.json` in up to four columns. Open: whether the big-screen
+   menu becomes that table of contents, and whether its entries grow into big buttons.
+3. **Inventory merged into Stuff.** Open, because it meets `docs/design/two-realities.md`: the
+   game is reached through Play and real life through the app's pages, and a Real/Sim switch was
+   tried and removed (operator, 2026-07-16: "do NOT bring it back"); the double menu existed so real
+   money and game money could not be confused. Put to him: one Stuff design (quantities, attributes,
+   dimensions, where each thing is kept) drawn by one widget, used in both places, the real list
+   under Stuff and the character's under Play.
+4. **"Home plans"** for the homestead planner (`src/gui/pages/homes.rs`), so only the game's page
+   is called "Your home": proposed, waiting on the Life page's design.

@@ -1588,3 +1588,17 @@ reading.
 5. **Live channels**, after the embedded-browser host ships and a dated finding on each
    platform's live-status route. The bridge on the ship follows the master plan's own rungs.
 6. **Snapping to neighbours, across corners, several screens at once, a VR ray.**
+
+## Detail by how big the screen looks (operator, 2026-12-11; planned)
+
+> For in-game displays we could have them LOD from 1 page on the screen to two, to 3, etc. as they get closer as to keep text legible and focused on what's important in that room. Like the display in the garden will show the important garden info at the 1 screen LOD range.
+
+So a screen's page picks how many columns to draw from how big the screen appears in the
+player's view, not from its size in metres: far away it shows one card, the one that matters most
+in that room (the garden screen: the garden's own card), and as the player walks closer it opens to
+two, three and four columns. That is the same choice the app makes for a phone, a laptop and the
+65-inch TV (one column up to four, `toc_columns` in `src/gui/pages/title.rs`), with the screen's
+apparent width in place of the window's, so one layout rule serves both. Each room's screen names
+its cards in order of importance, as data. Apparent size comes from the distance and the lens
+(section 6's "Reading them": the picture's size over the distance); a hysteresis band keeps a screen from flickering
+between two levels at the boundary. Not built.

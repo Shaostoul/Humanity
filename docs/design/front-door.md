@@ -599,3 +599,17 @@ here with Safe water picked, and `/library?q=tomato`.
 **Still open:** rung 5 (the desktop's overview: the update card widget, the destinations, the
 shared search fixture); decision 8.1 (where the old page's clips go); the cold-reader test (8.6);
 Start here's answers reviewed (8.5); the How-to page reading the same plain-words file.
+
+## 9. The homepage, and what each site is for (operator, 2026-12-11; open)
+
+Agreeing that one page should have one name on both apps, he went on:
+
+> Agreed. I guess we need to rethink the homepage of the website then. How other people will use humanityOS. We've got all of these features we're providing through HumanityOS. So, anyone that makes a website won't have to worry about mentioning various things on their homepage. What do we make our homepage? This would be showcased as the difference between public.guide being more for the app and united-humanity.us being more about the global movement and general goal of facilitating a united-humanity.us.
+
+The split it describes: **united-humanity.us** is the movement's front door (what HumanityOS is,
+what a person can do with it today, the goal), and **public.guide** is a working server's front
+door (the app itself: open it, restore from recovery phrase, chat, download). Every server that
+runs HumanityOS gets a homepage, so the server's front door is the default every self-hoster
+ships, and united-humanity.us is the one page written for the movement. Open: his confirmation of
+that split, then a draft of each tested on cold readers before it ships (section 0's standing
+evidence: a taste-only redesign already failed once).
