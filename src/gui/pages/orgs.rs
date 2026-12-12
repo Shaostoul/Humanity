@@ -979,6 +979,11 @@ fn draw_log(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8]) {
 }
 
 fn draw_settings(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page: &mut OrgsPage, todo: &mut Option<Act>) {
+    // Rung 3c (section 8c.1): how much of the log's cap is used, shown to every member so a group
+    // sees it coming (events and announcements share the 10,000 with membership).
+    let thousands = crate::gui::model_view::load::thousands;
+    let used = tf("orgs.changes_used", &[("used", &thousands(st.changes_used())), ("max", &thousands(org::MAX_ENTRIES))]);
+    ui.label(RichText::new(used).color(theme.text_secondary())).hint("orgs.changes_used_hint");
     if !st.can(me, org::perm::SETTINGS) {
         ui.label(RichText::new(t("orgs.settings_needs")).color(theme.text_muted()));
         return;

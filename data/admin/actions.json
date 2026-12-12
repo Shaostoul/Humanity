@@ -1189,6 +1189,149 @@
       "org_permission": "org.settings"
     },
     {
+      "id": "orgs.event",
+      "label": "Add, change or cancel an event",
+      "description": "Signs an organisation event into its record. The first with an id adds it; a later one with the same id replaces every field. A cancelled event stays, shown struck through. Give a day for an all-day event or a start and an end, never both.",
+      "category": "orgs",
+      "role": "member",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "org",
+          "label": "Organisation",
+          "kind": "text",
+          "required": true,
+          "hint": "The organisation's id (64 hex characters), shown on its page.",
+          "max_len": 64
+        },
+        {
+          "name": "event",
+          "label": "Event",
+          "kind": "text",
+          "hint": "The event's id (32 hex characters) to change or cancel it; empty adds a new one.",
+          "max_len": 32
+        },
+        {
+          "name": "title",
+          "label": "Title",
+          "kind": "text",
+          "required": true,
+          "max_len": 120
+        },
+        {
+          "name": "day",
+          "label": "Day",
+          "kind": "text",
+          "hint": "2027-01-30: an all-day event on that day.",
+          "max_len": 10
+        },
+        {
+          "name": "last_day",
+          "label": "Last day",
+          "kind": "text",
+          "hint": "2027-01-31: an all-day event of several days ends then.",
+          "max_len": 10
+        },
+        {
+          "name": "at",
+          "label": "Starts",
+          "kind": "number",
+          "hint": "The start, in milliseconds since 1970 (instead of a day).",
+          "min": 0
+        },
+        {
+          "name": "until",
+          "label": "Ends",
+          "kind": "number",
+          "hint": "The end, in milliseconds since 1970, after the start.",
+          "min": 0
+        },
+        {
+          "name": "repeat",
+          "label": "Repeats",
+          "kind": "choice",
+          "choices": [
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        {
+          "name": "repeat_until",
+          "label": "Repeats until",
+          "kind": "text",
+          "hint": "2027-06-30: the last date it may fall on; empty repeats for ever.",
+          "max_len": 10
+        },
+        {
+          "name": "place",
+          "label": "Place",
+          "kind": "text",
+          "max_len": 200
+        },
+        {
+          "name": "details",
+          "label": "Details",
+          "kind": "text",
+          "max_len": 2000
+        },
+        {
+          "name": "color",
+          "label": "Colour",
+          "kind": "text",
+          "hint": "#2e86c1",
+          "max_len": 7
+        },
+        {
+          "name": "cancelled",
+          "label": "Cancelled",
+          "kind": "bool"
+        }
+      ],
+      "run": "device",
+      "org_permission": "calendar.edit"
+    },
+    {
+      "id": "orgs.announce",
+      "label": "Post, change or withdraw an announcement",
+      "description": "Signs an announcement into the organisation's record. A later one with the same id changes its text or withdraws it; a withdrawn announcement stays in the record, marked.",
+      "category": "orgs",
+      "role": "member",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "org",
+          "label": "Organisation",
+          "kind": "text",
+          "required": true,
+          "hint": "The organisation's id (64 hex characters), shown on its page.",
+          "max_len": 64
+        },
+        {
+          "name": "announcement",
+          "label": "Announcement",
+          "kind": "text",
+          "hint": "The announcement's id (32 hex characters) to change or withdraw it; empty posts a new one.",
+          "max_len": 32
+        },
+        {
+          "name": "text",
+          "label": "Text",
+          "kind": "text",
+          "required": true,
+          "max_len": 4000
+        },
+        {
+          "name": "withdrawn",
+          "label": "Withdrawn",
+          "kind": "bool"
+        }
+      ],
+      "run": "device",
+      "org_permission": "announce.post"
+    },
+    {
       "id": "orgs.directory",
       "label": "Read the member list",
       "description": "The members you may see: everyone named unless they keep their name to organisers. An organisers-only list needs directory.see_all.",

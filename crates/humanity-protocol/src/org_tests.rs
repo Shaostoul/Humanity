@@ -61,13 +61,39 @@ impl World {
     }
 }
 
+/// An all-day event on 23 January 2027 with id `n` repeated (32 hex digits) and nothing else set.
+fn ev(n: u8, title: &str) -> OrgEvent {
+    OrgEvent {
+        id: format!("{n:02x}").repeat(16),
+        title: title.into(),
+        day: Some("2027-01-23".into()),
+        last_day: None,
+        at: None,
+        until: None,
+        repeat: None,
+        repeat_until: None,
+        place: None,
+        details: None,
+        color: None,
+        cancelled: false,
+    }
+}
+
+/// An announcement with id `n` repeated.
+fn announce(n: u8, text: &str) -> Act {
+    Act::Announce { id: format!("{n:02x}").repeat(16), text: text.into(), withdrawn: false }
+}
+
 /// A role grants exactly its permissions: for the shipped admin and member roles and a custom role
 /// per enforced permission, every rung 1 action is tried; it is applied exactly when the role lists
 /// the permission it needs. Measured on what the fold DID (the entry applied or refused), not on
 /// what the role says.
 ///
 /// Red first, 2026-11-14: with `need(st, perm::REMOVE)?` taken out of `Act::Remove`, "member may
-/// members.remove: false, but the fold applied it" failed for the member role.
+/// members.remove: false, but the fold applied it" failed for the member role. Rung 3c, 2026-12-10
+/// (an event and an announcement tried too, `calendar.edit` and `announce.post` now enforced): with
+/// `need(st, perm::CALENDAR)?` taken out of `Act::Event`, "member may calendar.edit: false, but the
+/// fold applied it" failed.
 #[test]
 fn a_role_grants_exactly_its_permissions() {
     let owner = key(1);
@@ -93,6 +119,8 @@ fn a_role_grants_exactly_its_permissions() {
             (perm::ASSIGN, w.sign(&actor, Act::Assign { who: target.public_key(), role: MEMBER.into() })),
             (perm::DEFINE, w.sign(&actor, Act::RoleSet { role: Role { id: "new_one".into(), name: "New".into(), rank: 0, perms: vec![] } })),
             (perm::SETTINGS, w.sign(&actor, Act::Settings { name: Some("Renamed".into()), about: None, directory: None })),
+            (perm::CALENDAR, w.sign(&actor, Act::Event { event: ev(1, "Cart day") })),
+            (perm::ANNOUNCE, w.sign(&actor, announce(2, "Cans on Saturday"))),
             (perm::REMOVE, w.sign(&actor, Act::Remove { who: target.public_key() })),
         ];
         for (p, entry) in tried {
@@ -322,7 +350,12 @@ fn the_shipped_roles_found_an_organisation() {
 /// `not_the_invitee`. Rung 2, 2026-11-15 (the log rebuilt on purpose with `prev`, a handover, a
 /// wrong member's acceptance, a voided change and a held entry): with holding switched off, with
 /// the voiding pass returning after the first fold, and with the handover's recipient check taken
-/// out, this test failed each time.
+/// out, this test failed each time. Rung 3c, 2026-12-10 (the log rebuilt on purpose with events and
+/// announcements: each permission refused and applied, an event replaced by id, one cancelled, an
+/// announcement withdrawn, a title over its limit, an unreadable event, a removed admin's unseen
+/// event voided): with the voiding pass returning after the first fold it failed again, and with
+/// the records read before the rebuild (no events in the record) "the cart day is Mo's version"
+/// failed.
 #[test]
 fn the_frozen_log_folds_as_recorded() {
     let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/org-log-v1.json");
@@ -356,6 +389,15 @@ fn the_frozen_log_folds_as_recorded() {
     assert_eq!(st.directory_for(&reader("stranger")), Err(ReadRefusal::NotAMember));
     assert_eq!(e["stranger_refused"], "not_a_member");
     assert_eq!(st.held as u64, e["held"].as_u64().unwrap(), "the entry following one this log does not hold waits");
+    // Rung 3c: the events and announcements the website signed, folded here to the same record.
+    let events: serde_json::Map<String, serde_json::Value> =
+        st.events.values().map(|r| (r.event.id.clone(), serde_json::json!({ "event": r.event.to_json(), "by": did_for_pubkey(&r.by) }))).collect();
+    assert_eq!(serde_json::Value::Object(events), e["events"], "the cart day is Mo's version, every field replaced; the picnic kept, cancelled");
+    let anns: serde_json::Map<String, serde_json::Value> =
+        st.announcements.values().map(|a| (a.id.clone(), serde_json::json!({ "text": a.text, "withdrawn": a.withdrawn, "by": did_for_pubkey(&a.by) }))).collect();
+    assert_eq!(serde_json::Value::Object(anns), e["announcements"], "an announcement edited by its id, one kept withdrawn");
+    assert_eq!(st.changes_used() as u64, e["changes_used"].as_u64().unwrap(), "every entry the log holds counts");
+    assert_eq!(st.changes_used(), objects.len() - 1, "which is every object but the founding");
 }
 
 /// Rung 2: an entry delivered before an entry it follows waits (held: never applied, never refused)
@@ -452,4 +494,237 @@ fn a_handover_needs_both_signatures() {
     // The new owner can now do what only an owner may: remove the old one, now an admin.
     let out = w.sign(&a, Act::Remove { who: owner.public_key() });
     assert_eq!(w.refusal_of(&out), None);
+}
+
+// ── Rung 3c (2026-12-10, section 8c.2): events and announcements ──
+
+/// What `data/orgs/roles.json` says about when each permission is enforced is what the fold does:
+/// every permission listed `enforced_from` this fold's rung or lower is in [`perm::ENFORCED`], and
+/// none listed for a later rung is. The file's field so takes effect: it cannot claim a permission is
+/// enforced while the code does not check it, nor fall behind the code.
+///
+/// Red first, 2026-12-10: with `perm::ENFORCED` back at rung 1's six, "calendar.edit is enforced from
+/// rung 3, but the fold of rung 3 does not enforce it" failed.
+#[test]
+fn the_catalogue_says_what_the_fold_enforces() {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/orgs/roles.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let listed = v["permissions"].as_array().expect("permissions");
+    for p in listed {
+        let id = p["id"].as_str().expect("an id");
+        let from = p["enforced_from"].as_u64().unwrap_or_else(|| panic!("{id} says from which rung it is enforced"));
+        let enforced = perm::ENFORCED.contains(&id);
+        assert_eq!(enforced, from <= FOLD_RUNG, "{id} is enforced from rung {from}, but the fold of rung {FOLD_RUNG} {} it", if enforced { "enforces" } else { "does not enforce" });
+    }
+    assert_eq!(listed.iter().filter(|p| p["enforced_from"].as_u64().is_some_and(|f| f <= FOLD_RUNG)).count(), perm::ENFORCED.len(), "every enforced permission is in the catalogue");
+}
+
+/// A member's event is refused (an ordinary member holds no `calendar.edit`); an admin's is applied
+/// and is the organisation's event, signed by the admin.
+///
+/// Red first, 2026-12-10: with `need(st, perm::CALENDAR)?` taken out of `Act::Event`, "a member's
+/// event is refused" failed (it was applied).
+#[test]
+fn a_members_event_is_refused_and_an_admins_applied() {
+    let (owner, admin, m) = (key(1), key(2), key(3));
+    let mut w = World::found(&owner, Directory::Members);
+    w.join(&owner, &admin, ADMIN);
+    w.join(&admin, &m, MEMBER);
+    let by_member = w.sign(&m, Act::Event { event: ev(1, "My own idea") });
+    assert_eq!(w.refusal_of(&by_member), Some(Refusal::LacksPermission), "a member's event is refused");
+    assert!(w.state().events.is_empty(), "and nobody's calendar shows it");
+    let by_admin = w.sign(&admin, Act::Event { event: ev(1, "Cart day") });
+    assert_eq!(w.refusal_of(&by_admin), None, "an admin's event is applied");
+    let st = w.state();
+    let rec = st.events.get(&ev(1, "").id).expect("the event");
+    assert_eq!((rec.event.title.as_str(), rec.by.as_slice(), rec.entry.as_str()), ("Cart day", admin.public_key().as_slice(), by_admin.as_str()));
+}
+
+/// The first event with an id adds it; a later applied one with the same id replaces EVERY field (a
+/// field it leaves out is gone, not kept from before), whoever holding `calendar.edit` signs it.
+///
+/// Red first, 2026-12-10: with the insert in `Act::Event` keeping the first version
+/// (`entry(..).or_insert`), "the later entry replaces the title" failed.
+#[test]
+fn a_later_event_replaces_every_field_by_id() {
+    let (owner, admin, driver) = (key(1), key(2), key(3));
+    let mut w = World::found(&owner, Directory::Members);
+    w.sign(&owner, Act::RoleSet { role: Role { id: "driver".into(), name: "Driver".into(), rank: 20, perms: vec![perm::CALENDAR.into()] } });
+    w.join(&owner, &admin, ADMIN);
+    w.join(&admin, &driver, "driver");
+    let first = OrgEvent {
+        day: None,
+        at: Some(T0 + 86_400_000),
+        until: Some(T0 + 86_400_000 + 3 * 3_600_000),
+        repeat: Some(Repeat::Weekly),
+        repeat_until: Some("2027-03-27".into()),
+        place: Some("Kitsap Mall".into()),
+        details: Some("Bring gloves.\nWe meet at the cart.".into()),
+        color: Some("#2e86c1".into()),
+        ..ev(1, "Cart day")
+    };
+    let added = w.sign(&admin, Act::Event { event: first.clone() });
+    let added_at = w.clock;
+    assert_eq!(w.state().events[&first.id].event, first, "the event reads back as it was signed");
+    let second = ev(1, "Cart day, moved");
+    let moved = w.sign(&driver, Act::Event { event: second.clone() });
+    assert_eq!(w.refusal_of(&moved), None, "a custom role holding calendar.edit may change it");
+    let st = w.state();
+    assert_eq!(st.events.len(), 1, "one event, by its id");
+    let rec = &st.events[&first.id];
+    assert_eq!(rec.event.title, "Cart day, moved", "the later entry replaces the title");
+    assert_eq!(rec.event, second, "and every other field: the place, repeat and colour it leaves out are gone");
+    assert_eq!((rec.by.as_slice(), rec.entry.as_str(), rec.first_at), (driver.public_key().as_slice(), moved.as_str(), added_at));
+    assert_ne!(added, moved);
+}
+
+/// A cancelled event is kept, marked cancelled, so members see it was called off; it is never
+/// removed from the organisation's events.
+///
+/// Red first, 2026-12-10: with `Act::Event` removing a cancelled event (`st.events.remove`), "a
+/// cancelled event is kept" failed.
+#[test]
+fn a_cancelled_event_is_kept_and_marked() {
+    let (owner, admin) = (key(1), key(2));
+    let mut w = World::found(&owner, Directory::Members);
+    w.join(&owner, &admin, ADMIN);
+    let picnic = OrgEvent { last_day: Some("2027-01-24".into()), ..ev(7, "Picnic") };
+    w.sign(&admin, Act::Event { event: picnic.clone() });
+    let off = w.sign(&admin, Act::Event { event: OrgEvent { cancelled: true, ..picnic.clone() } });
+    assert_eq!(w.refusal_of(&off), None);
+    let st = w.state();
+    let rec = st.events.get(&picnic.id).expect("a cancelled event is kept");
+    assert!(rec.event.cancelled, "and marked cancelled");
+    assert_eq!((rec.event.title.as_str(), rec.event.last_day.as_deref()), ("Picnic", Some("2027-01-24")));
+}
+
+/// An announcement needs `announce.post`: a member's and a calendar-only role's are refused, an
+/// admin's is applied; a later one with its id changes the text, and withdrawing keeps it, marked.
+///
+/// Red first, 2026-12-10: with `need(st, perm::ANNOUNCE)?` taken out of `Act::Announce`, "a member's
+/// announcement is refused" failed.
+#[test]
+fn an_announcement_needs_announce_post() {
+    let (owner, admin, m, driver) = (key(1), key(2), key(3), key(4));
+    let mut w = World::found(&owner, Directory::Members);
+    w.sign(&owner, Act::RoleSet { role: Role { id: "driver".into(), name: "Driver".into(), rank: 20, perms: vec![perm::CALENDAR.into()] } });
+    w.join(&owner, &admin, ADMIN);
+    w.join(&admin, &m, MEMBER);
+    w.join(&admin, &driver, "driver");
+    let by_member = w.sign(&m, announce(3, "Free cans!"));
+    assert_eq!(w.refusal_of(&by_member), Some(Refusal::LacksPermission), "a member's announcement is refused");
+    let by_driver = w.sign(&driver, announce(3, "Free cans!"));
+    assert_eq!(w.refusal_of(&by_driver), Some(Refusal::LacksPermission), "calendar.edit does not post announcements");
+    assert!(w.state().announcements.is_empty());
+    let posted = w.sign(&admin, announce(3, "Cart day moves to the mall."));
+    assert_eq!(w.refusal_of(&posted), None, "an admin's announcement is applied");
+    let posted_at = w.clock;
+    w.sign(&admin, announce(3, "Cart day moves to the mall, 9 to noon."));
+    assert_eq!(w.state().announcements[&"03".repeat(16)].text, "Cart day moves to the mall, 9 to noon.", "a later one with its id changes it");
+    w.sign(&admin, Act::Announce { id: "03".repeat(16), text: "Cart day moves to the mall, 9 to noon.".into(), withdrawn: true });
+    let st = w.state();
+    let a = st.announcements.get(&"03".repeat(16)).expect("a withdrawn announcement is kept");
+    assert!(a.withdrawn, "and marked withdrawn");
+    assert_eq!((a.by.as_slice(), a.first_at), (admin.public_key().as_slice(), posted_at));
+}
+
+/// The checkpoint (section 2.5) voids a removed admin's event the remover had not seen, as any other
+/// change: the admin signs it after being removed, dated before the removal and following only what
+/// they had seen then, and it is on nobody's calendar. An event the owner HAD seen when removing them
+/// stands.
+///
+/// Red first, 2026-12-10: with the voiding loop in `fold_as` returning after the first pass, "the
+/// removed admin's unseen event is voided" failed (it was applied, and on the calendar).
+#[test]
+fn a_removed_admins_unseen_event_is_voided() {
+    let (owner, a) = (key(1), key(2));
+    let mut w = World::found(&owner, Directory::Members);
+    w.join(&owner, &a, ADMIN);
+    let seen = w.state().heads;
+    let at = w.clock;
+    let removal = w.sign(&owner, Act::Remove { who: a.public_key() });
+    let backdated = w.sign_as(&a, Act::Event { event: ev(9, "Not really") }, &seen, at + 500);
+    assert_eq!(w.refusal_of(&removal), None);
+    assert_eq!(w.refusal_of(&backdated), Some(Refusal::Voided), "the removed admin's unseen event is voided");
+    assert!(w.state().events.is_empty(), "and on nobody's calendar");
+
+    let mut w2 = World::found(&owner, Directory::Members);
+    w2.join(&owner, &a, ADMIN);
+    let seen_event = w2.sign(&a, Act::Event { event: ev(9, "Cart day") });
+    w2.sign(&owner, Act::Remove { who: a.public_key() });
+    assert_eq!(w2.refusal_of(&seen_event), None, "an event the remover had seen stands");
+    assert_eq!(w2.state().events.len(), 1);
+}
+
+/// Over-limit fields are refused by name (`over_limit`): a title of 121 characters or none, a place of
+/// 201, details of 2,001, an announcement of 4,001 or none. At the limits exactly (counted in
+/// characters, here four-byte ones) each is applied. An event whose shape is wrong (an id that is not
+/// 32 lowercase hex digits, both or neither of `day` and `at`, an end not after its start, a date that
+/// does not exist, a last day before the first, `repeat_until` without `repeat`, a colour not
+/// `#rrggbb`, a line break in a title) cannot be read: malformed.
+///
+/// Red first, 2026-12-10: with the `event_limit_problem` check taken out of `Act::Event`, "a title of
+/// 121 characters is refused by name" failed (it was applied); with the `event_shape_problem` check
+/// taken out of `event_from`, "an id that is not 32 hex digits is malformed" failed.
+#[test]
+fn over_limit_fields_are_refused_by_name() {
+    let (owner, admin) = (key(1), key(2));
+    let mut w = World::found(&owner, Directory::Members);
+    w.join(&owner, &admin, ADMIN);
+    let wide = |n: usize| "\u{1F96B}".repeat(n); // a tin can: one character, four bytes in UTF-8
+    let over: Vec<(&str, Act)> = vec![
+        ("a title of 121 characters is refused by name", Act::Event { event: ev(1, &wide(TITLE_MAX + 1)) }),
+        ("an empty title", Act::Event { event: ev(1, "") }),
+        ("a place of 201", Act::Event { event: OrgEvent { place: Some(wide(PLACE_MAX + 1)), ..ev(1, "x") } }),
+        ("details of 2,001", Act::Event { event: OrgEvent { details: Some(wide(DETAILS_MAX + 1)), ..ev(1, "x") } }),
+        ("an announcement of 4,001", announce(2, &wide(ANNOUNCE_MAX + 1))),
+        ("an empty announcement", announce(2, "")),
+    ];
+    for (what, act) in over {
+        let e = w.sign(&admin, act);
+        assert_eq!(w.refusal_of(&e), Some(Refusal::OverLimit), "{what}");
+    }
+    let st = w.state();
+    assert!(st.events.is_empty() && st.announcements.is_empty(), "nothing over a limit is applied");
+
+    let at_limits = OrgEvent { place: Some(wide(PLACE_MAX)), details: Some(wide(DETAILS_MAX)), ..ev(3, &wide(TITLE_MAX)) };
+    let full = w.sign(&admin, Act::Event { event: at_limits.clone() });
+    let long = w.sign(&admin, announce(4, &wide(ANNOUNCE_MAX)));
+    assert_eq!((w.refusal_of(&full), w.refusal_of(&long)), (None, None), "at the limits exactly, both are applied");
+    assert_eq!(w.state().events[&at_limits.id].event, at_limits);
+
+    let timed = |at: u64, until: u64| OrgEvent { day: None, at: Some(at), until: Some(until), ..ev(5, "x") };
+    let malformed: Vec<(&str, OrgEvent)> = vec![
+        ("an id that is not 32 hex digits is malformed", OrgEvent { id: "ab".repeat(15), ..ev(5, "x") }),
+        ("an id in capitals", OrgEvent { id: "AB".repeat(16), ..ev(5, "x") }),
+        ("both a day and a start", OrgEvent { at: Some(T0), until: Some(T0 + 1), ..ev(5, "x") }),
+        ("neither a day nor a start", OrgEvent { day: None, ..ev(5, "x") }),
+        ("an end not after its start", timed(T0, T0)),
+        ("a start with no end", OrgEvent { until: None, ..timed(T0, T0 + 1) }),
+        ("a time past what both apps count exactly", timed(TIME_MAX, TIME_MAX + 1)),
+        ("a date that does not exist", OrgEvent { day: Some("2027-02-29".into()), ..ev(5, "x") }),
+        ("a last day before the first", OrgEvent { last_day: Some("2027-01-22".into()), ..ev(5, "x") }),
+        ("a last day on a timed event", OrgEvent { last_day: Some("2027-01-24".into()), ..timed(T0, T0 + 1) }),
+        ("repeat_until without repeat", OrgEvent { repeat_until: Some("2027-03-01".into()), ..ev(5, "x") }),
+        ("repeat_until before the first day", OrgEvent { repeat: Some(Repeat::Daily), repeat_until: Some("2027-01-01".into()), ..ev(5, "x") }),
+        ("a colour not #rrggbb", OrgEvent { color: Some("blue".into()), ..ev(5, "x") }),
+        ("a line break in a title", ev(5, "two\nlines")),
+        ("a control character in a place", OrgEvent { place: Some("a\u{7}b".into()), ..ev(5, "x") }),
+    ];
+    for (what, event) in malformed {
+        let e = w.sign(&admin, Act::Event { event });
+        assert_eq!(w.refusal_of(&e), Some(Refusal::Malformed), "{what}");
+    }
+    let bad_id = w.sign(&admin, Act::Announce { id: "nope".into(), text: "Hello".into(), withdrawn: false });
+    assert_eq!(w.refusal_of(&bad_id), Some(Refusal::Malformed), "an announcement whose id is not 32 hex digits");
+    // Line breaks and tabs are words in details and announcements, never in a title or a place.
+    let multi = w.sign(&admin, Act::Event { event: OrgEvent { details: Some("Line one\n\tLine two".into()), ..ev(6, "Fine") } });
+    assert_eq!(w.refusal_of(&multi), None);
+    assert_eq!(w.state().events.len(), 2, "only the event at the limits and the one with lines");
+    for d in ["2028-02-29", "2000-02-29", "2027-12-31"] {
+        assert!(is_date(d), "{d} is a date");
+    }
+    for d in ["1900-02-29", "2027-13-01", "2027-00-10", "2027-04-31", "27-01-01", "2027/01/01", "2027-1-01x"] {
+        assert!(!is_date(d), "{d} is not a date");
+    }
 }

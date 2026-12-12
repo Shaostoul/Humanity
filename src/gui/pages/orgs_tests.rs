@@ -51,7 +51,9 @@ fn an_invitation_travels_as_text_and_works_only_when_accepted() {
     assert_eq!(b.state_of(&org_id).unwrap().members.len(), 2);
 }
 
-/// Every act and every refusal has its words: no line of the record shows a raw key.
+/// Every act and every refusal has its words: no line of the record shows a raw key. Rung 3c,
+/// 2026-12-10: an event and an empty announcement (refused as over_limit) added; before their words
+/// were in en.json, "a raw key in the record" failed on `orgs.act.event`.
 #[test]
 fn every_line_of_the_record_has_words() {
     let (s_owner, s_guest) = ([1u8; 32], [2u8; 32]);
@@ -69,6 +71,23 @@ fn every_line_of_the_record_has_words() {
         Act::Leave,
         Act::Withdraw { invite: "0".repeat(64) },
         Act::Accept { invite: "0".repeat(64) },
+        Act::Event {
+            event: org::OrgEvent {
+                id: "ca".repeat(16),
+                title: "Cart day".into(),
+                day: Some("2027-01-30".into()),
+                last_day: None,
+                at: None,
+                until: None,
+                repeat: None,
+                repeat_until: None,
+                place: None,
+                details: None,
+                color: None,
+                cancelled: false,
+            },
+        },
+        Act::Announce { id: "a0".repeat(16), text: String::new(), withdrawn: false },
     ];
     for act in acts {
         a.sign(&s_owner, &org_id, act).unwrap();
@@ -82,7 +101,7 @@ fn every_line_of_the_record_has_words() {
         Refusal::Malformed, Refusal::BeforeFounding, Refusal::NotAMember, Refusal::LacksPermission, Refusal::RankTooLow,
         Refusal::NoSuchRole, Refusal::AlreadyMember, Refusal::NoSuchInvite, Refusal::NotTheInvitee, Refusal::InviteUsed,
         Refusal::InviteWithdrawn, Refusal::InviteExpired, Refusal::InviterCannot, Refusal::RemovedSince, Refusal::OwnerStays,
-        Refusal::BuiltInRole,
+        Refusal::BuiltInRole, Refusal::OverLimit,
     ] {
         assert!(humanity_core::i18n::has(&format!("orgs.refused.{}", r.word())), "no words for {}", r.word());
     }

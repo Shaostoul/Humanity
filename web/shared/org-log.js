@@ -8,6 +8,10 @@
 //
 // Pure: crypto is injected (`{ blake3, pqVerify, sign }`), as in pq-object.js, so Node tests run
 // it with the vendored noble bundle and the page with the browser's.
+//
+// Rung 3c (2026-12-10, section 8c.2 of the design): the `event` and `announce` changes, enforced by
+// `calendar.edit` and `announce.post`, folded into `state.events` and `state.announcements`, a field
+// over its limit refused as `over_limit`. The same rules, in the same order, as org.rs.
 
 import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCbor, encodeObjectCanonical } from './canonical-cbor.js';
 import { buildSignedObject, verifyObjectSubmission } from './pq-object.js';
@@ -23,6 +27,12 @@ export const ADMIN = 'admin';
 export const MEMBER = 'member';
 export const TOP_RANK = 100;
 export const LIMITS = { name: 80, about: 500, roleName: 40, roleId: 32, listingName: 60, perms: 64, roles: 64 };
+// Rung 3c: an event's or an announcement's id is 32 lowercase hex digits; the rest are characters.
+export const ITEM_LIMITS = { idHex: 32, title: 120, place: 200, details: 2000, announce: 4000 };
+// The latest `at` or `until` an event may name (org.rs TIME_MAX): every such number is exact here.
+export const TIME_MAX = Number.MAX_SAFE_INTEGER;
+// The rung whose fold this is: data/orgs/roles.json's `enforced_from` up to it is ENFORCED.
+export const FOLD_RUNG = 3;
 
 export const PERM = {
   INVITE: 'members.invite',
@@ -31,11 +41,16 @@ export const PERM = {
   DEFINE: 'roles.define',
   SETTINGS: 'org.settings',
   SEE_ALL: 'directory.see_all',
+  CALENDAR: 'calendar.edit',
+  ANNOUNCE: 'announce.post',
 };
 export const ENFORCED = Object.values(PERM);
 
 const DIRECTORY = ['members', 'organisers', 'public'];
 const LISTING = ['members', 'organisers'];
+const REPEAT = ['daily', 'weekly', 'monthly', 'yearly'];
+// CBOR's `true` (major type 7, simple value 21): the one boolean an entry writes.
+const CBOR_TRUE = new Uint8Array([0xf5]);
 
 // ── Text checks (the same as org.rs) ──
 
@@ -44,6 +59,57 @@ function plain(s, max) {
   // Rust's char::is_control: Unicode general category Cc.
   return typeof s === 'string' && chars(s) <= max && !/\p{Cc}/u.test(s);
 }
+// No control character but line breaks and tabs (an event's details, an announcement's text).
+function lines(s, max) {
+  return typeof s === 'string' && chars(s) <= max && !/[^\P{Cc}\n\t]/u.test(s);
+}
+const isItemId = (s) => typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
+
+/** Whether `s` is a real date written YYYY-MM-DD (the Gregorian calendar), as org.rs is_date. */
+export function isDate(s) {
+  if (typeof s !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return false;
+  const y = Number(s.slice(0, 4)); const m = Number(s.slice(5, 7)); const d = Number(s.slice(8, 10));
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  return days !== undefined && d >= 1 && d <= days;
+}
+
+/** What makes an event unreadable (the field's name), or null: the fold refuses it as malformed. */
+export function eventShapeProblem(ev) {
+  if (!isItemId(ev.id)) return 'id';
+  if (!plain(ev.title, Infinity)) return 'title';
+  const hasDay = ev.day != null; const hasAt = ev.at != null;
+  if (hasDay && !hasAt) {
+    if (!isDate(ev.day) || ev.until != null || (ev.last_day != null && (!isDate(ev.last_day) || ev.last_day < ev.day))) return 'when';
+  } else if (hasAt && !hasDay) {
+    if (ev.last_day != null || ev.at > TIME_MAX || !(ev.until != null && ev.until > ev.at && ev.until <= TIME_MAX)) return 'when';
+  } else return 'when';
+  if (ev.repeat_until != null && (ev.repeat == null || !isDate(ev.repeat_until) || (hasDay && ev.repeat_until < ev.day))) return 'repeat';
+  if (ev.place != null && !plain(ev.place, Infinity)) return 'place';
+  if (ev.details != null && !lines(ev.details, Infinity)) return 'details';
+  if (ev.color != null && !/^#[0-9a-fA-F]{6}$/.test(ev.color)) return 'color';
+  return null;
+}
+
+/** Which field is empty where words are needed or over its limit, or null: refused as over_limit. */
+export function eventLimitProblem(ev) {
+  if (!ev.title || chars(ev.title) > ITEM_LIMITS.title) return 'title';
+  if (ev.place != null && chars(ev.place) > ITEM_LIMITS.place) return 'place';
+  if (ev.details != null && chars(ev.details) > ITEM_LIMITS.details) return 'details';
+  return null;
+}
+
+/** Everything wrong with an event, its shape first, or null: what the page checks before signing. */
+export function eventProblem(ev) { return eventShapeProblem(ev) || eventLimitProblem(ev); }
+
+/** Everything wrong with an announcement: 'id' or 'text' (malformed), 'text_limit' (over_limit), or null. */
+export function announceProblem(id, text) {
+  if (!isItemId(id)) return 'id';
+  if (!lines(text, Infinity)) return 'text';
+  if (!text || chars(text) > ITEM_LIMITS.announce) return 'text_limit';
+  return null;
+}
+
 function roleIdOk(id) { return typeof id === 'string' && id.length >= 1 && id.length <= LIMITS.roleId && /^[a-z0-9_]+$/.test(id); }
 function permIdOk(p) { return typeof p === 'string' && p.length >= 1 && p.length <= 48 && /^[a-z0-9_.]+$/.test(p); }
 export function isBuiltIn(id) { return id === OWNER || id === ADMIN || id === MEMBER; }
@@ -126,8 +192,19 @@ export function actPayload(a) {
       break;
     case 'transfer': e.push([cborText('who'), cborBytes(a.who)]); e.push([cborText('until'), cborUint(a.until)]); break;
     case 'accept_transfer': t('transfer', a.transfer); break;
+    case 'event': e.push([cborText('event'), eventCbor(a.event)]); break;
+    case 'announce': t('id', a.id); t('text', a.text); if (a.withdrawn) e.push([cborText('withdrawn'), CBOR_TRUE]); break;
     default: throw new Error(`org-log: unknown act ${a.act}`);
   }
+  return cborMap(e);
+}
+
+// An event's CBOR map (org.rs event_value): the fields it has, `cancelled` only when true.
+function eventCbor(ev) {
+  const e = [[cborText('id'), cborText(ev.id)], [cborText('title'), cborText(ev.title)]];
+  for (const k of ['day', 'last_day', 'repeat_until', 'place', 'details', 'color', 'repeat']) if (ev[k] != null) e.push([cborText(k), cborText(ev[k])]);
+  for (const k of ['at', 'until']) if (ev[k] != null) e.push([cborText(k), cborUint(ev[k])]);
+  if (ev.cancelled) e.push([cborText('cancelled'), CBOR_TRUE]);
   return cborMap(e);
 }
 
@@ -155,6 +232,32 @@ function roleFrom(v) {
   if (!v.perms.every((p) => typeof p === 'string')) return null;
   const r = { id: v.id, name: v.name, rank: num(v.rank), perms: v.perms.slice() };
   return roleProblem(r) ? null : r;
+}
+
+// An optional field of a decoded map: undefined when absent, the value when `ok` takes it, BAD when
+// it is there but of another type (the entry is then malformed, as org.rs `optional`).
+const BAD = Symbol('bad');
+function opt(m, k, ok) { return !Object.prototype.hasOwnProperty.call(m, k) ? undefined : (ok(m[k]) ? m[k] : BAD); }
+const isStr = (x) => typeof x === 'string';
+// A whole number the decoder gave as a Number (it gives a BigInt only past 2^53 - 1: over TIME_MAX).
+const isNum = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+
+const EVENT_TEXT = ['day', 'last_day', 'repeat_until', 'place', 'details', 'color'];
+// The event a payload's `event` map holds, with only the fields it has and `cancelled` always, or
+// null when a field is of the wrong type or the shape is not acceptable (org.rs event_from).
+function eventFrom(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || v instanceof Uint8Array) return null;
+  const id = opt(v, 'id', isStr); const title = opt(v, 'title', isStr);
+  if (id === undefined || id === BAD || title === undefined || title === BAD) return null;
+  const ev = { id, title };
+  for (const k of EVENT_TEXT) { const x = opt(v, k, isStr); if (x === BAD) return null; if (x !== undefined) ev[k] = x; }
+  for (const k of ['at', 'until']) { const x = opt(v, k, isNum); if (x === BAD) return null; if (x !== undefined) ev[k] = x; }
+  const repeat = opt(v, 'repeat', (x) => REPEAT.includes(x));
+  const cancelled = opt(v, 'cancelled', (x) => typeof x === 'boolean');
+  if (repeat === BAD || cancelled === BAD) return null;
+  if (repeat !== undefined) ev.repeat = repeat;
+  ev.cancelled = cancelled === true;
+  return eventShapeProblem(ev) ? null : ev;
 }
 
 function payloadOf(sub) {
@@ -201,6 +304,15 @@ export function parseAct(sub) {
     }
     case 'transfer': return b('who') && isUint(m.until) ? { act: 'transfer', who: b('who'), until: num(m.until) } : null;
     case 'accept_transfer': return s('transfer') != null ? { act: 'accept_transfer', transfer: s('transfer') } : null;
+    // Rung 3c. Only the shape here (unreadable: malformed); the limits are the fold's, by name.
+    case 'event': { const ev = eventFrom(m.event); return ev ? { act: 'event', event: ev } : null; }
+    case 'announce': {
+      const withdrawn = opt(m, 'withdrawn', (x) => typeof x === 'boolean');
+      if (s('id') == null || s('text') == null || withdrawn === BAD) return null;
+      const p = announceProblem(m.id, m.text);
+      if (p === 'id' || p === 'text') return null;
+      return { act: 'announce', id: m.id, text: m.text, withdrawn: withdrawn === true };
+    }
     default: return null;
   }
 }
@@ -414,7 +526,7 @@ function run(orgId, founding, entries, order, voided, counts, blake3) {
   const st = {
     orgId, foundedAt, founder: founding.key, name: founding.f.name, about: founding.f.about,
     directory: founding.f.directory, roles: founding.f.roles.map((r) => ({ ...r, perms: r.perms.slice() })),
-    members: new Map(), invites: new Map(), transfers: new Map(), log: [], heads: [],
+    members: new Map(), invites: new Map(), transfers: new Map(), events: new Map(), announcements: new Map(), log: [], heads: [],
     held: counts.held, waiting: counts.waiting, dropped: counts.dropped, did,
   };
   st.members.set(did(founding.key), { key: founding.key, did: did(founding.key), role: OWNER, name: null, listing: 'members', joinedAt: foundedAt, standing: new Set() });
@@ -454,6 +566,11 @@ export function openInvites(st, nowMs) { return [...st.invites.values()].filter(
 export function openTransfer(st, nowMs) { return [...st.transfers.values()].find((t) => !t.used && !t.withdrawn && t.until >= nowMs) || null; }
 /** The owner's key (exactly one member holds the owner role). */
 export function ownerOf(st) { const m = [...st.members.values()].find((x) => x.role === OWNER); return m ? m.key : null; }
+/**
+ * How many of the log's MAX_ENTRIES changes this copy holds (the Settings line, rung 3c): every entry
+ * kept, applied or not, held, waiting, or dropped for a broken signature (org.rs changes_used).
+ */
+export function changesUsed(st) { return st.log.length - 1 + st.held + st.waiting + st.dropped; }
 
 function supportOf(st, key) { const m = memberOf(st, key); return new Set(m ? m.standing : []); }
 
@@ -615,6 +732,21 @@ function apply(st, leftAt, roleSupport, checkpoints, id, at, actor, a) {
       tr.used = true;
       // The handover is a checkpoint for the giver, as a demotion is.
       checkpoints.push([id, tr.by]);
+      return null;
+    }
+    case 'event': {
+      if ((r = need(PERM.CALENDAR))) return r;
+      if (eventLimitProblem(a.event)) return 'over_limit';
+      // The first applied entry with an id adds the event; each later one replaces every field.
+      const had = st.events.get(a.event.id);
+      st.events.set(a.event.id, { event: { ...a.event }, by: actor, at, entry: id, firstAt: had ? had.firstAt : at });
+      return null;
+    }
+    case 'announce': {
+      if ((r = need(PERM.ANNOUNCE))) return r;
+      if (announceProblem(a.id, a.text)) return 'over_limit';
+      const had = st.announcements.get(a.id);
+      st.announcements.set(a.id, { id: a.id, text: a.text, withdrawn: a.withdrawn, by: actor, at, entry: id, firstAt: had ? had.firstAt : at });
       return null;
     }
     default: return 'malformed';

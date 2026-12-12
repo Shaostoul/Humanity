@@ -653,7 +653,9 @@ mod tests {
         assert_eq!(s.bytes_written() - b1, record_bytes(&id, &objs[24]) + main_bytes(s.outbox()), "one more note writes its object and the small state, not the log");
         assert_eq!(std::fs::read(&other_part).unwrap(), other_bytes, "the other organisation's part is not touched (a fresh seal would differ)");
         let back = OrgStore::load_at(&seed, Some(path.clone()));
-        assert_eq!(back.objects(&id).len(), objs.len(), "the batch reopens whole, in the order stored");
+        // The 25 objects stored above (0 to 24), not the whole frozen log: rung 3c (2026-12-10) made it
+        // 41 objects, and this compared with its length.
+        assert_eq!(back.objects(&id).len(), 25, "the batch reopens whole, in the order stored");
         let ids = |st: &OrgStore| st.objects(&id).iter().map(|o| o.object_id().unwrap().to_hex()).collect::<Vec<_>>();
         assert_eq!(ids(&back), ids(&s));
         assert_eq!(back.objects(&other).len(), 1);

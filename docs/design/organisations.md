@@ -2,7 +2,7 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rung 3w (the website's organisation engine shared) built 2026-12-10.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rung 3w (the website's organisation engine shared) and rung 3c (the fold learns `event` and `announce`) built 2026-12-10.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
 device), `web/shared/org-log.js`, `web/shared/org-engine.js` and `web/pages/orgs-app.js` (the same rules, the shared engine and the page
@@ -115,6 +115,8 @@ no other applied entry follows (`OrgState::heads`). Payload `{act, ...}`:
 | `settings` | any of `name`, `about`, `directory` | `org.settings` |
 | `transfer` | `who`, `until` (ms) | The owner only, to another member: an offer, which changes nothing by itself; a newer one replaces an older one (rung 2) |
 | `accept_transfer` | `transfer` (the handover's entry id) | Only the member it names, before `until`, while its giver is still the owner: they become the owner and the giver an admin (rung 2) |
+| `event` | `event` (a map: section 8c.2) | `calendar.edit`; the first with an id creates the event, each later one replaces every field (rung 3c) |
+| `announce` | `id`, `text`, `withdrawn` (only when true) | `announce.post`; a later one with the same id edits or withdraws it (rung 3c) |
 
 ### 2.2 The fold
 
@@ -133,8 +135,8 @@ changes. An entry dated more than five minutes ahead of the reader's clock waits
 ### 2.3 Permissions
 
 Enforced by the fold since rung 1: `members.invite`, `members.remove`, `roles.assign`,
-`roles.define`, `org.settings`, `directory.see_all`. Carried and shown from rung 1, enforced when
-their rung lands: `calendar.edit`, `announce.post`, `signups.manage`, `bookings.manage`,
+`roles.define`, `org.settings`, `directory.see_all`; since rung 3c (2026-12-10): `calendar.edit`,
+`announce.post`. Carried and shown from rung 1, enforced when their rung lands: `signups.manage`, `bookings.manage`,
 `files.edit`, `tables.edit`, `tasks.edit`, `votes.open`. The catalogue, with each permission's words,
 is `data/orgs/roles.json`. A role grants exactly the permissions it lists; the owner's role lists
 all of them.
@@ -319,7 +321,7 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
-**Status:** 3w (the website's organisation engine shared) built 2026-12-10; the other rungs planned.
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; the other rungs planned.
 
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
@@ -406,7 +408,7 @@ need only membership. Any holder of `calendar.edit` may edit or cancel any event
 | `id` | 32 lowercase hex, 128 random bits. The first `event` with an id creates it; each later applied one (in fold order) replaces every field |
 | `title` | 1 to 120 characters |
 | `day` or `at` (exactly one) | `day`: a date `YYYY-MM-DD` for an all-day event, with `last_day` for several days. `at`: the start in Unix ms, with `until` (ms, after `at`) |
-| `repeat` | `daily`, `weekly`, `monthly` or `yearly`, with `repeat_until` (a date). Occurrences step in the reader's own calendar from the first one's local date and time; monthly on the 31st skips shorter months; yearly on 29 February skips other years |
+| `repeat` | `daily`, `weekly`, `monthly` or `yearly`, with `repeat_until` (a date, on or after `day`; absent, it repeats with no end, as my own calendar's repeats do today). Occurrences step in the reader's own calendar from the first one's local date and time; monthly on the 31st skips shorter months; yearly on 29 February skips other years |
 | `place` | up to 200 characters |
 | `details` | up to 2,000 characters |
 | `color` | `#rrggbb` |
@@ -417,6 +419,17 @@ My own events also carry `remind` (minutes before), `updated_at` and `deleted` (
 **`announce`:** `{act: "announce", id, text (1 to 4,000 characters), withdrawn?}`; a later one with the same id edits
 or withdraws it. At the limits an `event` entry stays under about 22 KB and an `announce` under about 30 KB, so
 either fits one note.
+
+**As built in rung 3c.** Lengths count characters (Unicode scalar values), the same in both apps; `details` and an
+announcement's `text` may hold line breaks and tabs but no other control character, `title` and `place` none at all;
+the `id` is lowercase hex only, `color` either case. The fold checks the permission first, then the limits: an empty title, or a `title`, `place`, `details`
+or `text` over its limit, is refused as `over_limit`, named in the record of changes; a field of the wrong kind, both
+or neither of `day` and `at`, an `until` not after `at`, a `last_day` before `day`, or a date that does not exist, makes
+the entry unreadable (`malformed`). Times are at most 2^53 - 1 ms, the largest the website reads exactly. The
+shapes are `OrgEvent`, `event_problem` and `announce_problem` in `crates/humanity-protocol/src/org.rs` and their
+twins in `web/shared/org-log.js`; the Calendar's own event record (rung 3a) can share `is_date` and the field rules.
+Every change, an event or an announcement included, counts toward the 10,000 (`OrgState::changes_used`, shown in
+Settings in both apps).
 
 **Light items.** The organisation note (`[[hum:org:v1]]{"hum_org":1,"org":...,"objects":[...]}`) already carries
 `passes` beside `objects`; it gains:

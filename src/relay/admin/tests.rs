@@ -117,10 +117,12 @@ fn the_registry_holds_together() {
 /// permission it names is in data/orgs/roles.json, and the run endpoint never runs one.
 ///
 /// Red first, 2026-11-14: before the `orgs.*` entries, "the change `invite` has no orgs.invite
+/// action" failed. Rung 3c, 2026-12-10 (`event` and `announce`, each naming the permission the fold
+/// enforces for it): with `orgs.event` renamed in the file, "the change `event` has no orgs.event
 /// action" failed.
 #[test]
 fn every_organisation_change_is_a_registry_action_that_runs_on_the_device() {
-    use humanity_protocol::org::{Act, Directory, Listing, Role};
+    use humanity_protocol::org::{perm, Act, Directory, Listing, OrgEvent, Role};
     let r = registry();
     let book = humanity_protocol::org::role_book_from_json(
         &std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/orgs/roles.json")).unwrap(),
@@ -138,10 +140,19 @@ fn every_organisation_change_is_a_registry_action_that_runs_on_the_device() {
         Act::RoleDrop { role: String::new() },
         Act::Listing { name: String::new(), level: Listing::Members },
         Act::Settings { name: None, about: None, directory: Some(Directory::Members) },
+        Act::Event {
+            event: OrgEvent { id: String::new(), title: String::new(), day: None, last_day: None, at: None, until: None, repeat: None, repeat_until: None, place: None, details: None, color: None, cancelled: false },
+        },
+        Act::Announce { id: String::new(), text: String::new(), withdrawn: false },
     ];
     for act in &acts {
         let id = format!("orgs.{}", act.word());
         assert!(r.actions.iter().any(|a| a.id == id), "the change `{}` has no {id} action", act.word());
+    }
+    // Rung 3c: each names the permission the fold checks for it.
+    for (id, p) in [("orgs.event", perm::CALENDAR), ("orgs.announce", perm::ANNOUNCE)] {
+        let a = r.actions.iter().find(|a| a.id == id).expect("the action");
+        assert_eq!(a.org_permission.as_deref(), Some(p), "{id} needs {p}");
     }
     let orgs: Vec<&ActionDef> = r.actions.iter().filter(|a| a.category == "orgs").collect();
     assert!(orgs.iter().any(|a| a.id == "orgs.found") && orgs.iter().any(|a| a.id == "orgs.log") && orgs.iter().any(|a| a.id == "orgs.directory"));

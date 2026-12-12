@@ -22,6 +22,13 @@
 //! history) and that would come before it is VOIDED, so a removed admin cannot backdate a change
 //! (section 2.5 of the design). The owner hands the organisation on with `transfer`, which only the
 //! named member's `accept_transfer` completes.
+//!
+//! RUNG 3c (2026-12-10, section 8c.2): two more changes, `event` (an organisation's event, by
+//! `calendar.edit`) and `announce` (an announcement, by `announce.post`), both enforced by the fold
+//! like every other permission, so a removed organiser's unseen event is voided by the same
+//! checkpoint. The first entry with an id creates the event or announcement; each later applied one
+//! with that id replaces every field; a cancelled event and a withdrawn announcement stay, marked.
+//! A field over its limit is refused by name ([`Refusal::OverLimit`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -63,8 +70,28 @@ pub const LISTING_NAME_MAX: usize = 60;
 pub const PERMS_MAX: usize = 64;
 pub const ROLES_MAX: usize = 64;
 
-/// The permissions the fold enforces since rung 1. Others (calendar.edit, ...) are carried in
-/// roles and enforced when their rung lands (data/orgs/roles.json lists them all).
+/// An event's or an announcement's id: this many lowercase hex digits (128 random bits).
+pub const ITEM_ID_HEX: usize = 32;
+/// An event's title, in characters (at least one).
+pub const TITLE_MAX: usize = 120;
+/// An event's place, in characters.
+pub const PLACE_MAX: usize = 200;
+/// An event's details, in characters.
+pub const DETAILS_MAX: usize = 2_000;
+/// An announcement's text, in characters (at least one).
+pub const ANNOUNCE_MAX: usize = 4_000;
+/// The latest `at` or `until` (Unix ms) an event may name: 2^53 - 1, the largest whole number the
+/// website's numbers hold exactly, so both apps compare the two the same way.
+pub const TIME_MAX: u64 = (1 << 53) - 1;
+
+/// The rung of the plan whose fold this is (docs/design/organisations.md, section 7). Every
+/// permission `data/orgs/roles.json` lists with `enforced_from` this rung or lower is one
+/// [`perm::ENFORCED`] holds, and no other (`the_catalogue_says_what_the_fold_enforces`).
+pub const FOLD_RUNG: u64 = 3;
+
+/// The permissions the fold enforces: rung 1's six, and since rung 3c `calendar.edit` and
+/// `announce.post`. Others (signups.manage, ...) are carried in roles and enforced when their rung
+/// lands (data/orgs/roles.json lists them all, each with the rung it is enforced from).
 pub mod perm {
     pub const INVITE: &str = "members.invite";
     pub const REMOVE: &str = "members.remove";
@@ -72,8 +99,12 @@ pub mod perm {
     pub const DEFINE: &str = "roles.define";
     pub const SETTINGS: &str = "org.settings";
     pub const SEE_ALL: &str = "directory.see_all";
-    /// Every permission the rung 1 fold enforces.
-    pub const ENFORCED: [&str; 6] = [INVITE, REMOVE, ASSIGN, DEFINE, SETTINGS, SEE_ALL];
+    /// Add, change or cancel an organisation's events (rung 3c).
+    pub const CALENDAR: &str = "calendar.edit";
+    /// Post, change or withdraw an announcement (rung 3c).
+    pub const ANNOUNCE: &str = "announce.post";
+    /// Every permission the fold enforces.
+    pub const ENFORCED: [&str; 8] = [INVITE, REMOVE, ASSIGN, DEFINE, SETTINGS, SEE_ALL, CALENDAR, ANNOUNCE];
 }
 
 /// One role: who may do what, and how high it ranks.
@@ -169,6 +200,90 @@ pub struct Founding {
     pub roles: Vec<Role>,
 }
 
+/// How an event repeats (rung 3c). Occurrences step in the reader's own calendar from the first
+/// one's local date and time (section 8c.2): the Calendar's to work out, not the fold's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repeat {
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly,
+}
+
+impl Repeat {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Repeat::Daily => "daily",
+            Repeat::Weekly => "weekly",
+            Repeat::Monthly => "monthly",
+            Repeat::Yearly => "yearly",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "daily" => Some(Repeat::Daily),
+            "weekly" => Some(Repeat::Weekly),
+            "monthly" => Some(Repeat::Monthly),
+            "yearly" => Some(Repeat::Yearly),
+            _ => None,
+        }
+    }
+}
+
+/// An organisation's event (rung 3c, docs/design/organisations.md section 8c.2): the fields one
+/// `event` entry carries, named as on the wire. Each later applied entry with the same id replaces
+/// all of them. The Calendar's own event record (rung 3a) has the same fields and adds `remind`,
+/// `updated_at` and `deleted` for my own events.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OrgEvent {
+    /// [`ITEM_ID_HEX`] lowercase hex digits, 128 random bits.
+    pub id: String,
+    /// 1 to [`TITLE_MAX`] characters, one line.
+    pub title: String,
+    /// An all-day event's first day, `YYYY-MM-DD`. Exactly one of `day` and `at`.
+    pub day: Option<String>,
+    /// An all-day event's last day, for one of several days: only with `day`, never before it.
+    pub last_day: Option<String>,
+    /// A timed event's start, Unix ms. Exactly one of `day` and `at`.
+    pub at: Option<u64>,
+    /// A timed event's end, Unix ms, after `at`: required with `at`, only with it.
+    pub until: Option<u64>,
+    pub repeat: Option<Repeat>,
+    /// The last date an occurrence may fall on, only with `repeat`; without it the event repeats
+    /// for ever.
+    pub repeat_until: Option<String>,
+    /// Up to [`PLACE_MAX`] characters, one line.
+    pub place: Option<String>,
+    /// Up to [`DETAILS_MAX`] characters; line breaks and tabs allowed.
+    pub details: Option<String>,
+    /// `#rrggbb`.
+    pub color: Option<String>,
+    /// Called off: kept and shown struck through, never removed, so members see it was.
+    pub cancelled: bool,
+}
+
+impl OrgEvent {
+    /// The event as JSON, with its wire names (what the frozen log's record writes, and the shape my
+    /// own calendar keeps, section 8c.2): absent fields left out, `cancelled` always there.
+    pub fn to_json(&self) -> serde_json::Value {
+        let mut v = serde_json::json!({ "id": self.id, "title": self.title, "cancelled": self.cancelled });
+        for (k, s) in [("day", &self.day), ("last_day", &self.last_day), ("repeat_until", &self.repeat_until), ("place", &self.place), ("details", &self.details), ("color", &self.color)] {
+            if let Some(s) = s {
+                v[k] = serde_json::json!(s);
+            }
+        }
+        for (k, n) in [("at", self.at), ("until", self.until)] {
+            if let Some(n) = n {
+                v[k] = serde_json::json!(n);
+            }
+        }
+        if let Some(r) = self.repeat {
+            v["repeat"] = serde_json::json!(r.as_str());
+        }
+        v
+    }
+}
+
 /// One change, as an entry's payload says it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Act {
@@ -186,6 +301,11 @@ pub enum Act {
     Transfer { who: Vec<u8>, until: u64 },
     /// The member named in handover `transfer` takes it: only now does the owner role move.
     AcceptTransfer { transfer: String },
+    /// Add an event, or replace every field of the one with its id (rung 3c, `calendar.edit`).
+    Event { event: OrgEvent },
+    /// Post an announcement, or replace the one with id `id`: change its text or withdraw it (rung
+    /// 3c, `announce.post`).
+    Announce { id: String, text: String, withdrawn: bool },
 }
 
 impl Act {
@@ -204,6 +324,8 @@ impl Act {
             Act::Settings { .. } => "settings",
             Act::Transfer { .. } => "transfer",
             Act::AcceptTransfer { .. } => "accept_transfer",
+            Act::Event { .. } => "event",
+            Act::Announce { .. } => "announce",
         }
     }
 }
@@ -213,6 +335,118 @@ impl Act {
 /// Whether `s` holds no control character (a line break included) and at most `max` characters.
 fn plain(s: &str, max: usize) -> bool {
     s.chars().count() <= max && !s.chars().any(|c| c.is_control())
+}
+
+/// Whether `s` holds no control character but line breaks and tabs, and at most `max` characters
+/// (an event's details, an announcement's text).
+fn lines(s: &str, max: usize) -> bool {
+    s.chars().count() <= max && !s.chars().any(|c| c.is_control() && c != '\n' && c != '\t')
+}
+
+/// Whether `s` is exactly `n` lowercase hex digits.
+fn hex_of_len(s: &str, n: usize) -> bool {
+    s.len() == n && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Whether `s` is a real date written `YYYY-MM-DD` (the Gregorian calendar: 29 February only in a
+/// leap year). Two such dates compare as text the way they do in time.
+pub fn is_date(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    // Every byte of a range is checked to be an ASCII digit before the text is sliced there.
+    let num = |r: std::ops::Range<usize>| -> Option<u32> { b[r.clone()].iter().all(u8::is_ascii_digit).then(|| s[r].parse().ok()).flatten() };
+    let (Some(y), Some(m), Some(d)) = (num(0..4), num(5..7), num(8..10)) else { return false };
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&d)
+}
+
+/// Whether `s` is a colour written `#rrggbb`.
+fn is_color(s: &str) -> bool {
+    s.len() == 7 && s.starts_with('#') && s.bytes().skip(1).all(|b| b.is_ascii_hexdigit())
+}
+
+/// What makes an event unreadable, or `None`: the field's name. The fold refuses such an entry as
+/// [`Refusal::Malformed`] (the website's `eventShapeProblem` gives the same answer).
+pub fn event_shape_problem(ev: &OrgEvent) -> Option<&'static str> {
+    if !hex_of_len(&ev.id, ITEM_ID_HEX) {
+        return Some("id");
+    }
+    if !plain(&ev.title, usize::MAX) {
+        return Some("title");
+    }
+    match (&ev.day, ev.at) {
+        (Some(day), None) => {
+            if !is_date(day) || ev.until.is_some() || ev.last_day.as_ref().is_some_and(|l| !is_date(l) || l < day) {
+                return Some("when");
+            }
+        }
+        (None, Some(at)) => {
+            if ev.last_day.is_some() || at > TIME_MAX || !ev.until.is_some_and(|u| u > at && u <= TIME_MAX) {
+                return Some("when");
+            }
+        }
+        _ => return Some("when"),
+    }
+    if let Some(r) = &ev.repeat_until {
+        if ev.repeat.is_none() || !is_date(r) || ev.day.as_ref().is_some_and(|d| r < d) {
+            return Some("repeat");
+        }
+    }
+    if ev.place.as_ref().is_some_and(|p| !plain(p, usize::MAX)) {
+        return Some("place");
+    }
+    if ev.details.as_ref().is_some_and(|d| !lines(d, usize::MAX)) {
+        return Some("details");
+    }
+    if ev.color.as_ref().is_some_and(|c| !is_color(c)) {
+        return Some("color");
+    }
+    None
+}
+
+/// Which of an event's fields is empty where words are needed or longer than its limit, or `None`.
+/// The fold refuses such an entry as [`Refusal::OverLimit`] (the website's `eventLimitProblem`).
+pub fn event_limit_problem(ev: &OrgEvent) -> Option<&'static str> {
+    let n = |s: &str| s.chars().count();
+    if ev.title.is_empty() || n(&ev.title) > TITLE_MAX {
+        return Some("title");
+    }
+    if ev.place.as_deref().is_some_and(|p| n(p) > PLACE_MAX) {
+        return Some("place");
+    }
+    if ev.details.as_deref().is_some_and(|d| n(d) > DETAILS_MAX) {
+        return Some("details");
+    }
+    None
+}
+
+/// Everything wrong with an event, its shape first, or `None`: what an app checks before signing one.
+pub fn event_problem(ev: &OrgEvent) -> Option<&'static str> {
+    event_shape_problem(ev).or_else(|| event_limit_problem(ev))
+}
+
+/// Everything wrong with an announcement, or `None`: `id` or `text` (unreadable: the fold refuses it
+/// as malformed), or `text_limit` (empty or over [`ANNOUNCE_MAX`]: refused as over the limit).
+pub fn announce_problem(id: &str, text: &str) -> Option<&'static str> {
+    if !hex_of_len(id, ITEM_ID_HEX) {
+        return Some("id");
+    }
+    if !lines(text, usize::MAX) {
+        return Some("text");
+    }
+    if text.is_empty() || text.chars().count() > ANNOUNCE_MAX {
+        return Some("text_limit");
+    }
+    None
 }
 
 fn role_id_ok(id: &str) -> bool {
@@ -377,6 +611,36 @@ fn act_value(a: &Act) -> Value {
             e.push(("until", cbor_int(*until)));
         }
         Act::AcceptTransfer { transfer } => e.push(("transfer", cbor_text(transfer))),
+        Act::Event { event } => e.push(("event", event_value(event))),
+        Act::Announce { id, text, withdrawn } => {
+            e.push(("id", cbor_text(id)));
+            e.push(("text", cbor_text(text)));
+            if *withdrawn {
+                e.push(("withdrawn", Value::Bool(true)));
+            }
+        }
+    }
+    cbor_map(e)
+}
+
+/// An event's CBOR map: the fields it has (absent ones left out), `cancelled` only when true.
+fn event_value(ev: &OrgEvent) -> Value {
+    let mut e: Vec<(&str, Value)> = vec![("id", cbor_text(&ev.id)), ("title", cbor_text(&ev.title))];
+    for (k, s) in [("day", &ev.day), ("last_day", &ev.last_day), ("repeat_until", &ev.repeat_until), ("place", &ev.place), ("details", &ev.details), ("color", &ev.color)] {
+        if let Some(s) = s {
+            e.push((k, cbor_text(s)));
+        }
+    }
+    for (k, n) in [("at", ev.at), ("until", ev.until)] {
+        if let Some(n) = n {
+            e.push((k, cbor_int(n)));
+        }
+    }
+    if let Some(r) = ev.repeat {
+        e.push(("repeat", cbor_text(r.as_str())));
+    }
+    if ev.cancelled {
+        e.push(("cancelled", Value::Bool(true)));
     }
     cbor_map(e)
 }
@@ -443,6 +707,48 @@ fn bytes_of(m: &[(Value, Value)], k: &str) -> Option<Vec<u8>> {
 }
 fn uint_of(m: &[(Value, Value)], k: &str) -> Option<u64> {
     map_get(m, k).and_then(|v| v.as_integer()).and_then(|i| u64::try_from(i).ok())
+}
+/// An optional field: `Some(None)` when absent, `Some(Some(x))` when it reads as `read` says, and
+/// `None` when it is there but of another type (the entry is then malformed).
+fn optional<T>(m: &[(Value, Value)], k: &str, read: impl Fn(&Value) -> Option<T>) -> Option<Option<T>> {
+    match map_get(m, k) {
+        None => Some(None),
+        Some(v) => read(v).map(Some),
+    }
+}
+fn as_text(v: &Value) -> Option<String> {
+    v.as_text().map(str::to_string)
+}
+fn as_uint(v: &Value) -> Option<u64> {
+    v.as_integer().and_then(|i| u64::try_from(i).ok())
+}
+
+/// The event a payload's `event` map holds, or `None` when a field is of the wrong type or the
+/// event's shape is not acceptable ([`event_shape_problem`]).
+fn event_from(v: &Value) -> Option<OrgEvent> {
+    let m = v.as_map()?;
+    let repeat = match optional(m, "repeat", as_text)? {
+        Some(r) => Some(Repeat::parse(&r)?),
+        None => None,
+    };
+    let ev = OrgEvent {
+        id: text_of(m, "id")?,
+        title: text_of(m, "title")?,
+        day: optional(m, "day", as_text)?,
+        last_day: optional(m, "last_day", as_text)?,
+        at: optional(m, "at", as_uint)?,
+        until: optional(m, "until", as_uint)?,
+        repeat,
+        repeat_until: optional(m, "repeat_until", as_text)?,
+        place: optional(m, "place", as_text)?,
+        details: optional(m, "details", as_text)?,
+        color: optional(m, "color", as_text)?,
+        cancelled: optional(m, "cancelled", Value::as_bool)?.unwrap_or(false),
+    };
+    if event_shape_problem(&ev).is_some() {
+        return None;
+    }
+    Some(ev)
 }
 
 fn role_from(v: &Value) -> Option<Role> {
@@ -517,6 +823,17 @@ pub fn parse_act(obj: &Object) -> Option<Act> {
         }
         "transfer" => Act::Transfer { who: bytes_of(&m, "who")?, until: uint_of(&m, "until")? },
         "accept_transfer" => Act::AcceptTransfer { transfer: text_of(&m, "transfer")? },
+        // Rung 3c. Only the shape is checked here (an unreadable one is malformed); the limits are the
+        // fold's, refused by name once the signer is known to hold the permission.
+        "event" => Act::Event { event: event_from(map_get(&m, "event")?)? },
+        "announce" => {
+            let (id, text) = (text_of(&m, "id")?, text_of(&m, "text")?);
+            let withdrawn = optional(&m, "withdrawn", Value::as_bool)?.unwrap_or(false);
+            if matches!(announce_problem(&id, &text), Some("id" | "text")) {
+                return None;
+            }
+            Act::Announce { id, text, withdrawn }
+        }
         _ => return None,
     };
     Some(act)
@@ -662,6 +979,9 @@ pub enum Refusal {
     /// Its signer lost their role (removed, demoted, or the organisation handed on) by a change whose
     /// signer had not seen it: a checkpoint (section 2.5).
     Voided,
+    /// A field of an event or announcement is empty where words are needed, or longer than its
+    /// limit (rung 3c: the title, the place, the details, an announcement's text).
+    OverLimit,
 }
 
 impl Refusal {
@@ -688,6 +1008,7 @@ impl Refusal {
             Refusal::HandoverClosed => "handover_closed",
             Refusal::NotTheRecipient => "not_the_recipient",
             Refusal::Voided => "voided",
+            Refusal::OverLimit => "over_limit",
         }
     }
 }
@@ -739,6 +1060,36 @@ pub struct Transfer {
     pub withdrawn: bool,
 }
 
+/// An organisation's event as the fold leaves it (rung 3c): the fields the latest applied `event`
+/// entry with its id set, and who signed that entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventRecord {
+    pub event: OrgEvent,
+    /// The signer of the entry that set these fields.
+    pub by: Vec<u8>,
+    /// That entry's date, and its id.
+    pub at: u64,
+    pub entry: String,
+    /// The date of the entry that first added it.
+    pub first_at: u64,
+}
+
+/// An announcement as the fold leaves it (rung 3c): as the latest applied `announce` entry with its
+/// id set it. A withdrawn one stays, marked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Announcement {
+    pub id: String,
+    pub text: String,
+    pub withdrawn: bool,
+    /// The signer of the entry that set this text.
+    pub by: Vec<u8>,
+    /// That entry's date, and its id.
+    pub at: u64,
+    pub entry: String,
+    /// The date of the entry that first posted it.
+    pub first_at: u64,
+}
+
 /// One line of the audit log: an entry whose signature verified, applied or not.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogLine {
@@ -769,6 +1120,10 @@ pub struct OrgState {
     pub invites: BTreeMap<String, Invite>,
     /// Every handover, by its entry id.
     pub transfers: BTreeMap<String, Transfer>,
+    /// Every event by its id (rung 3c); a cancelled one stays, marked.
+    pub events: BTreeMap<String, EventRecord>,
+    /// Every announcement by its id (rung 3c); a withdrawn one stays, marked.
+    pub announcements: BTreeMap<String, Announcement>,
     /// Every verified entry in fold order, the founding first (held entries are not in it).
     pub log: Vec<LogLine>,
     /// The applied entries no other applied entry follows: what a new entry names as its `prev`.
@@ -814,6 +1169,12 @@ impl OrgState {
     /// The owner's key (exactly one member holds the owner role).
     pub fn owner(&self) -> Option<&[u8]> {
         self.members.values().find(|m| m.role == OWNER).map(|m| m.key.as_slice())
+    }
+    /// How many of the log's [`MAX_ENTRIES`] changes this copy holds (the Settings line "Changes
+    /// used: N of 10,000", section 8c.1): every entry kept, applied or not, held, waiting, or dropped
+    /// for a broken signature, since the cap counts what is stored.
+    pub fn changes_used(&self) -> usize {
+        self.log.len().saturating_sub(1) + self.held + self.waiting + self.dropped
     }
 }
 
@@ -1006,6 +1367,8 @@ fn run(
         members: BTreeMap::new(),
         invites: BTreeMap::new(),
         transfers: BTreeMap::new(),
+        events: BTreeMap::new(),
+        announcements: BTreeMap::new(),
         log: Vec::new(),
         heads: Vec::new(),
         held,
@@ -1299,6 +1662,23 @@ fn apply(
             st.transfers.get_mut(transfer).expect("checked").used = true;
             // The handover is a checkpoint for the giver, as a demotion is.
             checkpoints.push((id.to_string(), t.by.clone()));
+        }
+        Act::Event { event } => {
+            need(st, perm::CALENDAR)?;
+            if event_limit_problem(event).is_some() {
+                return Err(Refusal::OverLimit);
+            }
+            // The first applied entry with an id adds the event; each later one replaces every field.
+            let first_at = st.events.get(&event.id).map_or(at, |r| r.first_at);
+            st.events.insert(event.id.clone(), EventRecord { event: event.clone(), by: actor.to_vec(), at, entry: id.to_string(), first_at });
+        }
+        Act::Announce { id: item, text, withdrawn } => {
+            need(st, perm::ANNOUNCE)?;
+            if announce_problem(item, text).is_some() {
+                return Err(Refusal::OverLimit);
+            }
+            let first_at = st.announcements.get(item).map_or(at, |a| a.first_at);
+            st.announcements.insert(item.clone(), Announcement { id: item.clone(), text: text.clone(), withdrawn: *withdrawn, by: actor.to_vec(), at, entry: id.to_string(), first_at });
         }
     }
     Ok(())

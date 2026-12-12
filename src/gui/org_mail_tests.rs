@@ -281,3 +281,47 @@ fn the_notes_of_one_delivery_apply_as_recorded() {
     let applied: Vec<serde_json::Value> = st.log.iter().skip(1).filter(|l| l.refused.is_none()).map(|l| serde_json::json!(l.entry_id)).collect();
     assert_eq!(serde_json::Value::from(applied), e["entries"]);
 }
+
+/// Rung 3c (docs/design/organisations.md section 8c.2): an event at every field limit, and an
+/// announcement at its limit, each following the most entries an entry may name (16) and written in
+/// four-byte characters (the most bytes a character takes), packs into ONE note within
+/// [`NOTE_BYTES_MAX`] as the sealed payload carries it. Delivery is unchanged: this holds the limits
+/// to what one note carries. The website's packer is held to the same in
+/// scripts/tests/org-log-web.test.js.
+///
+/// Red first, 2026-12-10: with `org::DETAILS_MAX` raised to 12,000 (the event built at it), "the
+/// event at its limits packs into one note within the limit" failed: one note of 74,502 carried
+/// bytes (the website's packer the same, run the same way).
+#[test]
+fn an_event_at_the_field_limits_packs_into_one_note() {
+    use humanity_protocol::org::{OrgEvent, Repeat, ANNOUNCE_MAX, DETAILS_MAX, PLACE_MAX, PREV_MAX, TITLE_MAX};
+    let admin = key(2);
+    let org_id = "0f".repeat(32);
+    let prev: Vec<String> = (0..PREV_MAX).map(|n| format!("{n:02x}").repeat(32)).collect();
+    let wide = |n: usize| "\u{1F96B}".repeat(n); // a tin can: one character, four bytes in UTF-8
+    let full = OrgEvent {
+        id: "ff".repeat(16),
+        title: wide(TITLE_MAX),
+        day: None,
+        last_day: None,
+        at: Some(T0),
+        until: Some(T0 + 3_600_000),
+        repeat: Some(Repeat::Monthly),
+        repeat_until: Some("2099-12-31".into()),
+        place: Some(wide(PLACE_MAX)),
+        details: Some(wide(DETAILS_MAX)),
+        color: Some("#abcdef".into()),
+        cancelled: true,
+    };
+    assert_eq!(org::event_problem(&full), None, "the event is at its limits, not over them");
+    let event = build_entry(&admin, &org_id, &Act::Event { event: full }, &prev, T0).unwrap();
+    let announcement = build_entry(&admin, &org_id, &Act::Announce { id: "fe".repeat(16), text: wide(ANNOUNCE_MAX), withdrawn: true }, &prev, T0).unwrap();
+    for (what, entry) in [("the event at its limits", event), ("the announcement at its limit", announcement)] {
+        let notes = pack_notes(&org_id, std::slice::from_ref(&entry), &[]);
+        assert_eq!(notes.len(), 1, "{what} packs into one note");
+        let bytes = carried_bytes(&notes[0].text);
+        assert!(bytes <= NOTE_BYTES_MAX, "{what} packs into one note within the limit: {bytes} carried bytes");
+        let (_, back) = parse_note(&notes[0].text).expect("the note reads");
+        assert_eq!(org::parse_act(&back[0]), org::parse_act(&entry), "and reads back as signed");
+    }
+}

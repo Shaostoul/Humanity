@@ -456,6 +456,10 @@
         body.append(el('div', 'log-line' + (line.refused ? ' refused' : ''), text));
       }
     } else if (ui.tab === 'settings') {
+      // Rung 3c (section 8c.1): the log's cap, used so far, shown to every member (desktop draw_settings).
+      const used = el('p', 'muted', t('orgs.changes_used', { used: org.changesUsed(st).toLocaleString('en-US'), max: org.MAX_ENTRIES.toLocaleString('en-US') }));
+      used.setAttribute('data-i18n-tip', 'orgs.changes_used_hint'); used.setAttribute('data-tip-desc', t('orgs.changes_used_hint'));
+      body.append(used);
       if (!org.can(st, m.pub, org.PERM.SETTINGS)) { body.append(el('p', 'muted', t('orgs.settings_needs'))); return; }
       const name = textInput(st.name, 80);
       const about = el('textarea');

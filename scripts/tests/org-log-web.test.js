@@ -126,3 +126,151 @@ test('opening the same text twice adds nothing', async () => {
   assert.equal(org.merge(FIXTURE.org, log, FIXTURE.objects, blake3), FIXTURE.objects.length);
   assert.equal(org.merge(FIXTURE.org, log, FIXTURE.objects.slice().reverse(), blake3), 0);
 });
+
+// ── Rung 3c (2026-12-10, docs/design/organisations.md section 8c.2): events and announcements ──
+
+// The frozen log's events and announcements, folded here, are the hand-written record, as
+// org::tests::the_frozen_log_folds_as_recorded folds them on the desktop: a member's event refused
+// and the admin's applied (the log's lines, checked above), the cart day replaced by Mo's later
+// entry in every field, the picnic kept and marked cancelled, an announcement edited and one kept
+// withdrawn, Ed's event voided because the owner removed Ed without seeing it, and the count the
+// Settings line shows. Red first, 2026-12-10: with the `need(PERM.CALENDAR)` check taken out of
+// org-log.js `apply`, the generator refused to write the log (Shy's event applied where the record
+// says lacks_permission); with `st.events.set` keeping the first version, "the cart day is Mo's
+// version, every field replaced" failed.
+test('rung 3c: the frozen log\'s events and announcements fold as recorded', async () => {
+  const { org, blake3, pqVerify } = await deps();
+  const { state } = await org.fold(FIXTURE.org, FIXTURE.objects, FIXTURE.now, { blake3, pqVerify });
+  const did = (k) => org.didFor(k, blake3);
+  const events = Object.fromEntries([...state.events.values()].map((e) => [e.event.id, { event: e.event, by: did(e.by) }]));
+  assert.deepEqual(events, FIXTURE.expect.events, 'the cart day is Mo\'s version, every field replaced; the picnic kept, cancelled');
+  const anns = Object.fromEntries([...state.announcements.values()].map((a) => [a.id, { text: a.text, withdrawn: a.withdrawn, by: did(a.by) }]));
+  assert.deepEqual(anns, FIXTURE.expect.announcements, 'an announcement edited by its id, one kept withdrawn');
+  assert.equal(org.changesUsed(state), FIXTURE.expect.changes_used, 'every entry the log holds counts');
+  assert.equal(FIXTURE.expect.changes_used, FIXTURE.objects.length - 1, 'which is every object but the founding');
+  const refusals = new Set(state.log.map((l) => l.refused));
+  for (const r of ['lacks_permission', 'over_limit', 'malformed', 'voided']) assert.ok(refusals.has(r), `the log holds a change refused as ${r}`);
+});
+
+// What data/orgs/roles.json says about when each permission is enforced is what the fold does (the
+// twin of org::tests::the_catalogue_says_what_the_fold_enforces). Red first, 2026-12-10: with PERM
+// back at rung 1's six, "calendar.edit is enforced from rung 3" failed.
+test('rung 3c: the catalogue says what the fold enforces', async () => {
+  const { org } = await deps();
+  const roles = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'orgs', 'roles.json'), 'utf8'));
+  for (const p of roles.permissions) {
+    assert.equal(org.ENFORCED.includes(p.id), p.enforced_from <= org.FOLD_RUNG, `${p.id} is enforced from rung ${p.enforced_from}; the fold is rung ${org.FOLD_RUNG}`);
+  }
+  assert.equal(roles.permissions.filter((p) => p.enforced_from <= org.FOLD_RUNG).length, org.ENFORCED.length);
+});
+
+// A small organisation signed here with real ML-DSA-65: the owner and an admin.
+async function rung3World() {
+  const noble = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'vendor', 'noble-pq.bundle.js')).href);
+  const { org, blake3, pqVerify } = await deps();
+  const person = (n) => { const kp = noble.ml_dsa65.keygen(new Uint8Array(32).fill(n)); return { pub: kp.publicKey, sign: async (m) => noble.ml_dsa65.sign(m, kp.secretKey) }; };
+  const [owner, admin] = [1, 2].map(person);
+  const roles = org.roleBookFrom(JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'orgs', 'roles.json'), 'utf8'))).roles;
+  let clock = 1_800_000_000_000;
+  const f = await org.buildFounding({ name: 'Cart crew', about: '', directory: 'members', roles }, { authorPublicKey: owner.pub, sign: owner.sign, blake3, createdAt: clock });
+  const subs = [f.submission];
+  const fold = async () => (await org.fold(f.objectId, subs, clock + 1000, { blake3, pqVerify })).state;
+  let heads = [];
+  const sign = async (who, act, keepHeads = true) => {
+    clock += 1000;
+    const e = await org.buildEntry(f.objectId, act, { authorPublicKey: who.pub, sign: who.sign, blake3, createdAt: clock, prev: heads });
+    subs.push(e.submission);
+    if (keepHeads) heads = (await fold()).heads;
+    return e.objectId;
+  };
+  const inv = await sign(owner, { act: 'invite', who: admin.pub, role: 'admin', until: clock + 86_400_000 });
+  await sign(admin, { act: 'accept', invite: inv });
+  return { org, blake3, owner, admin, sign, fold, subs, orgId: f.objectId };
+}
+
+const evAt = (n, title, more = {}) => ({ id: n.toString(16).padStart(2, '0').repeat(16), title, day: '2027-01-23', ...more });
+const wide = (n) => '\u{1F96B}'.repeat(n); // a tin can: one character, four bytes in UTF-8
+
+// The twin of org::tests::over_limit_fields_are_refused_by_name, case for case: over a limit is
+// refused by name, at the limit applied, a wrong shape malformed. Red first, 2026-12-10: with the
+// `eventLimitProblem` check taken out of org-log.js `apply`, "a title of 121 characters" failed (it
+// was applied); with `eventShapeProblem` taken out of `eventFrom`, "an id that is not 32 hex digits"
+// failed.
+test('rung 3c: over-limit fields are refused by name; an unreadable event is malformed', async () => {
+  const w = await rung3World();
+  const T0 = 1_800_000_000_000;
+  const L = w.org.ITEM_LIMITS;
+  const over = [
+    ['a title of 121 characters', { act: 'event', event: evAt(1, wide(L.title + 1)) }],
+    ['an empty title', { act: 'event', event: evAt(1, '') }],
+    ['a place of 201', { act: 'event', event: evAt(1, 'x', { place: wide(L.place + 1) }) }],
+    ['details of 2,001', { act: 'event', event: evAt(1, 'x', { details: wide(L.details + 1) }) }],
+    ['an announcement of 4,001', { act: 'announce', id: '02'.repeat(16), text: wide(L.announce + 1) }],
+    ['an empty announcement', { act: 'announce', id: '02'.repeat(16), text: '' }],
+  ];
+  const timed = (at, until, more = {}) => evAt(5, 'x', { day: undefined, at, until, ...more });
+  const malformed = [
+    ['an id that is not 32 hex digits', evAt(5, 'x', { id: 'ab'.repeat(15) })],
+    ['an id in capitals', evAt(5, 'x', { id: 'AB'.repeat(16) })],
+    ['both a day and a start', evAt(5, 'x', { at: T0, until: T0 + 1 })],
+    ['neither a day nor a start', evAt(5, 'x', { day: undefined })],
+    ['an end not after its start', timed(T0, T0)],
+    ['a start with no end', timed(T0, undefined)],
+    ['a time past what both apps count exactly', timed(w.org.TIME_MAX, w.org.TIME_MAX + 1)],
+    ['a date that does not exist', evAt(5, 'x', { day: '2027-02-29' })],
+    ['a last day before the first', evAt(5, 'x', { last_day: '2027-01-22' })],
+    ['a last day on a timed event', timed(T0, T0 + 1, { last_day: '2027-01-24' })],
+    ['repeat_until without repeat', evAt(5, 'x', { repeat_until: '2027-03-01' })],
+    ['repeat_until before the first day', evAt(5, 'x', { repeat: 'daily', repeat_until: '2027-01-01' })],
+    ['a colour not #rrggbb', evAt(5, 'x', { color: 'blue' })],
+    ['a line break in a title', evAt(5, 'two\nlines')],
+    ['a control character in a place', evAt(5, 'x', { place: 'a\u0007b' })],
+  ];
+  const want = new Map();
+  for (const [what, act] of over) want.set(await w.sign(w.admin, act, false), [what, 'over_limit']);
+  const atLimits = evAt(3, wide(L.title), { place: wide(L.place), details: wide(L.details) });
+  want.set(await w.sign(w.admin, { act: 'event', event: atLimits }, false), ['the event at the limits', null]);
+  want.set(await w.sign(w.admin, { act: 'announce', id: '04'.repeat(16), text: wide(L.announce) }, false), ['the announcement at the limit', null]);
+  for (const [what, ev] of malformed) {
+    const clean = Object.fromEntries(Object.entries(ev).filter(([, v]) => v !== undefined));
+    want.set(await w.sign(w.admin, { act: 'event', event: clean }, false), [what, 'malformed']);
+  }
+  want.set(await w.sign(w.admin, { act: 'announce', id: 'nope', text: 'Hello' }, false), ['an announcement whose id is not 32 hex digits', 'malformed']);
+  want.set(await w.sign(w.admin, { act: 'event', event: evAt(6, 'Fine', { details: 'Line one\n\tLine two' }) }, false), ['details with lines', null]);
+  const st = await w.fold();
+  for (const l of st.log) {
+    if (!want.has(l.entryId)) continue;
+    const [what, refused] = want.get(l.entryId);
+    assert.equal(l.refused, refused, what);
+  }
+  assert.deepEqual([...st.events.keys()].sort(), [atLimits.id, evAt(6, '').id].sort(), 'only the event at the limits and the one with lines');
+  assert.deepEqual(st.events.get(atLimits.id).event, { ...atLimits, cancelled: false });
+  assert.deepEqual([...st.announcements.keys()], ['04'.repeat(16)]);
+  for (const d of ['2028-02-29', '2000-02-29', '2027-12-31']) assert.ok(w.org.isDate(d), d);
+  for (const d of ['1900-02-29', '2027-13-01', '2027-00-10', '2027-04-31', '27-01-01', '2027/01/01', '2027-1-01x']) assert.ok(!w.org.isDate(d), d);
+});
+
+// An event at its field limits, and an announcement at its limit, each following the most entries an
+// entry may (16), packs into one organisation note within NOTE_BYTES_MAX (web/shared/org-mail.js
+// packNotes; delivery itself unchanged), as src/gui/org_mail_tests.rs checks the desktop's packer.
+// Red first, 2026-12-10: with ITEM_LIMITS.details raised to 12,000 (and the event built at it), "the
+// event at its limits packs into one note within the limit" failed (one note of 74,502 carried bytes).
+test('rung 3c: an event at the field limits packs into one note', async () => {
+  const w = await rung3World();
+  const mail = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'org-mail.js')).href);
+  const L = w.org.ITEM_LIMITS;
+  const prev = Array.from({ length: w.org.PREV_MAX }, (_, i) => i.toString(16).padStart(2, '0').repeat(32));
+  const noble = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'vendor', 'noble-pq.bundle.js')).href);
+  const kp = noble.ml_dsa65.keygen(new Uint8Array(32).fill(2));
+  const signer = { authorPublicKey: kp.publicKey, sign: async (m) => noble.ml_dsa65.sign(m, kp.secretKey), blake3: w.blake3, createdAt: 1_800_000_000_000, prev };
+  const full = { id: 'ff'.repeat(16), title: wide(L.title), at: 1_800_000_000_000, until: 1_800_003_600_000, repeat: 'monthly', repeat_until: '2099-12-31', place: wide(L.place), details: wide(L.details), color: '#abcdef', cancelled: true };
+  assert.equal(w.org.eventProblem(full), null, 'the event is at its limits, not over them');
+  const ev = await w.org.buildEntry(w.orgId, { act: 'event', event: full }, signer);
+  const an = await w.org.buildEntry(w.orgId, { act: 'announce', id: 'fe'.repeat(16), text: wide(L.announce), withdrawn: true }, signer);
+  for (const [what, e] of [['the event at its limits', ev], ['the announcement at its limit', an]]) {
+    const notes = mail.packNotes(w.orgId, [e.submission]);
+    assert.equal(notes.length, 1, `${what} packs into one note`);
+    const bytes = mail.carriedBytes(notes[0].text);
+    assert.ok(bytes <= mail.NOTE_BYTES_MAX, `${what} packs into one note within the limit (${bytes} carried bytes)`);
+  }
+});
