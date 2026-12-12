@@ -3791,6 +3791,38 @@ terminal. Before this the only way to get a phone's log was a USB cable and Andr
 - Web: none, on purpose. The website has no log files (a browser tab writes none, and its console
   is the browser's own), so there is nothing there to send.
 
+### Offer your work to the project (native, rung 1, 2026-12-11)
+A person gives HumanityOS their code, tool, art or data from inside the app, with no GitHub account;
+the maintainers review it without running it and log it, credited as its author chose. Design:
+`docs/design/contributions.md`; legal finding: `docs/reference/findings/2026-12-11-contributions-outside-pull-requests.md`.
+- **Offering:** the Bugs page's block under "Send my log": what it is, what it does, one file (a .zip of
+  the folder; up to the person's private file limit), the credit (profile name, any name, or Do not
+  name me), the agreement in full with one "I agree" box (`offer-v1`), then Send to... one of their
+  direct-message conversations. Sent through the chat's sealed file path exactly as it is; the file's
+  BLAKE3 is taken on the upload worker over the bytes then encrypted, and the marker carries
+  `"offer": {agreed, title, about, credit, blake3}` beside the key, inside the signed DM. Never to a
+  public room.
+- **Receiving:** under the file's card, "Offered to the project: TITLE", the credit, the agreement and
+  their words; Save writes `<file>.offer.json` beside the file (the offer, the sender's checked key and
+  name, when it was sent).
+- **Reviewing:** `just intake <file>` (scripts/intake-contribution.js) reads zip, tar and tar.gz itself,
+  never runs anything, refuses an archive with any entry outside its folder or over the caps, leaves
+  out links, checks the BLAKE3 and agreement, and writes `.intake/<id>/` (git-ignored) with INTAKE.md:
+  binaries, scripts and build hooks, dependencies, licences, possible secrets, web addresses.
+- **Logging:** `just intake --accept .intake/<id> --commits <sha>` (or `--accept-pr` for a pull
+  request) appends to `data/contributions.json`, refusing an unchecked offer; Settings > Credits shows
+  the log as "People who built it". The log holds only the title, the chosen credit, how and on what
+  terms it came in, the fingerprint, the days, the commits and the release: no key, no address.
+- Native: `src/gui/pages/offer_work.rs`, `src/net/dm_pq.rs` (`Offer`, `OFFER_AGREEMENT`,
+  `build_offer_marker`, `file_marker_offer`), `src/gui/pages/chat/attach_send.rs` (`send_offer_to_dm`,
+  `read_and_offer`, `run_offer`), `src/gui/pages/chat/attach_view.rs` (`OfferFrom`, `draw_offer`,
+  `offer_note_path`), `src/gui/pages/settings/contributors.rs`, `crates/humanity-core/src/credits.rs`
+  (`Contribution`, `load_contributions`)
+- Tests: `src/gui/pages/offer_work_tests.rs`, `src/gui/pages/chat/attach_offer_tests.rs`, the tests in
+  `settings/contributors.rs` and `credits.rs`, `scripts/tests/intake-contribution.test.js`
+- Web: not yet (rung 2). The website's chat sends a file in a DM encrypted the same way, but without the
+  offer; the website has no Credits page.
+
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info
 (GET /api/server-info `funding.addresses` + `goal_usd`/`goal_label`) on connect --

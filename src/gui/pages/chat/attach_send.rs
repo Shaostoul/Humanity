@@ -460,6 +460,72 @@ where
     Ok(crate::net::dm_pq::build_voice_marker(&att, ms))
 }
 
+/// A file offered to the project (2026-12-11, pages/offer_work.rs): exactly `run`'s sealed path,
+/// then its marker made the offer marker (dm_pq.rs `build_offer_marker`), so the agreement, the
+/// credit and the file's fingerprint travel in the one sealed, signed message with the file's key.
+/// Only to a private conversation: code offered to the project may hold anything, a secret
+/// included, so it never goes public.
+pub(crate) fn run_offer<U>(job: AttachJob, offer: crate::net::dm_pq::Offer, upload: U) -> Result<String, String>
+where
+    U: FnOnce(&str, &str, Upload) -> Result<String, String>,
+{
+    if !job.to.encrypts_file() {
+        return Err("an offer goes only to a private conversation".to_string());
+    }
+    let marker = run(job, upload)?;
+    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the offer's marker could not be read".to_string())?;
+    Ok(crate::net::dm_pq::build_offer_marker(&att, &offer))
+}
+
+/// Read the offered file in `job` (on the worker, never the frame), put its BLAKE3 in `offer`, and
+/// send it with [`run_offer`]: the fingerprint is taken over the very bytes that are encrypted and
+/// uploaded, so a file changed on disk after it was picked cannot go under another file's name.
+pub(crate) fn read_and_offer<U>(mut job: AttachJob, mut offer: crate::net::dm_pq::Offer, upload: U) -> Result<String, String>
+where
+    U: FnOnce(&str, &str, Upload) -> Result<String, String>,
+{
+    let body = std::mem::replace(&mut job.body, Body::Bytes(Vec::new()));
+    let limit = if job.to.encrypts_file() { job.limit.min(private_ceiling()) } else { job.limit };
+    let bytes = attach_body::read(body, limit)?;
+    offer.blake3 = blake3::hash(&bytes).to_hex().to_string();
+    let offer = offer.tidy().ok_or_else(|| "the offer could not be made".to_string())?;
+    job.body = Body::Bytes(bytes);
+    run_offer(job, offer, upload)
+}
+
+/// Send the file at `path` into the direct messages with `key` (`name`: theirs), offered to the
+/// project with `offer` (pages/offer_work.rs; its `blake3` is filled in on the worker). The same
+/// opening of the conversation, size cap and guard as [`send_bytes_to_dm`], but sent exactly as it
+/// is (`clean` off), so the bytes that arrive are the bytes the offer's fingerprint names. Whether
+/// it started; when not, the chat's status line says why.
+pub(crate) fn send_offer_to_dm(state: &mut GuiState, key: &str, name: &str, path: &std::path::Path, offer: crate::net::dm_pq::Offer) -> bool {
+    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+    let len = match std::fs::metadata(path) {
+        Ok(m) => m.len(),
+        Err(e) => {
+            state.ws_status = format!("{filename} could not be read ({e}).");
+            return false;
+        }
+    };
+    if !state.chat_dms.iter().any(|d| d.user_key == key) {
+        state.chat_dms.push(crate::gui::ChatDm { user_name: name.to_string(), user_key: key.to_string(), last_message: String::new(), timestamp: String::new(), unread: false });
+    }
+    if state.chat_active_channel != format!("dm:{key}") {
+        super::open_dm_conversation(state, key);
+    }
+    let Some(mut job) = job_for(state, &filename, Body::File { path: path.to_path_buf(), len }) else { return false };
+    job.clean = false;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(read_and_offer(job, offer, |server, token, up| {
+            let flags = UploadFlags { share: false, encrypted: up.encrypted, keep_metadata: false };
+            upload_with_poster_keep(server, token, &up.filename, &up.mime, up.bytes, flags, None, None).map_err(|(_, words)| words)
+        }));
+    });
+    state.clipboard_upload = Some((state.chat_active_channel.clone(), rx));
+    true
+}
+
 /// The poster picture of the video in `body` (chat/video_poster.rs `make_poster`), or None (logged)
 /// when nothing here decodes it. A picked file is read where it is; bytes already in memory are
 /// written to a temporary file first (the player opens a file), removed once it is read.
@@ -809,6 +875,9 @@ pub(crate) fn upload_error_words(e: crate::net::http::Failed) -> String {
 #[cfg(test)]
 #[path = "attach_send_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "attach_offer_tests.rs"]
+mod offer_tests;
 #[cfg(test)]
 #[path = "attach_send_clean_tests.rs"]
 mod clean_tests;

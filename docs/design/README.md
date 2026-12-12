@@ -324,6 +324,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 ## Community, safety and governance
 
 - [Organisations: a group that runs itself](organisations.md)
+- [Contributions: offering work to the project from the app, reviewing it, and logging it](contributions.md)
 - [Roles System (data-driven custom roles + per-role capabilities)](roles-system.md)
 - [A server's gameplay rules](server-rules.md)
 - [Blocking, safety settings, reports and who can see your address](blocking-and-safe-mode.md)

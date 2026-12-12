@@ -169,7 +169,7 @@ fn a_tampered_key_or_ciphertext_gives_the_failure_line() {
     let (k, n) = (att.k.clone(), att.n.clone());
     cache.request_bytes(&key, move || open("u", &k, &n, |_, _| Ok(flipped)));
     assert!(matches!(settle(&mut cache, &ctx, &key), ImageStatus::Failed(_)), "the cache records the failure");
-    let plan = Plan { key: key.clone(), url: "http://127.0.0.1:9/uploads/bb.enc".into(), show: Show::Load, unchecked: false, kept: None };
+    let plan = Plan { key: key.clone(), url: "http://127.0.0.1:9/uploads/bb.enc".into(), show: Show::Load, unchecked: false, kept: None, offer: None };
     let (texts, meshes) = draw_frame(&ctx, &mut cache, "Ann", &att, &plan);
     assert_eq!(texts, vec![CANNOT_OPEN.to_string()], "the failure line, and only it");
     assert!(meshes.iter().all(|t| *t == egui::TextureId::default()), "no picture is drawn");
@@ -332,7 +332,7 @@ fn a_file_is_a_card_whose_save_writes_the_decrypted_file() {
     assert!(!is_inline(&att), "a PDF is a card");
     let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
-    let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/ff.enc".into(), show: Show::AskNotFriend, unchecked: false, kept: None };
+    let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/ff.enc".into(), show: Show::AskNotFriend, unchecked: false, kept: None, offer: None };
     let (texts, _) = draw_frame(&ctx, &mut cache, "Cy", &att, &plan);
     for want in ["route-notes.pdf", "400 bytes", "Save"] {
         assert!(texts.iter().any(|t| t == want), "the card shows {want}: {texts:?}");
@@ -374,7 +374,7 @@ fn a_private_picture_over_16_mb_is_a_card_with_save() {
     assert!(is_inline(&att) && !shows_in_place(&att), "a picture, but not one shown in place");
     let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
-    let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/big.enc".into(), show: Show::Load, unchecked: false, kept: None };
+    let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/big.enc".into(), show: Show::Load, unchecked: false, kept: None, offer: None };
     let (texts, _) = draw_frame(&ctx, &mut cache, "Ann", &att, &plan);
     assert!(texts.iter().any(|t| t == "Save"), "a card with Save: {texts:?}");
     assert!(texts.iter().any(|t| t == "panorama.png") && texts.iter().any(|t| t == "20.0 MB"), "named, with its size: {texts:?}");

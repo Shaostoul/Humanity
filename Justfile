@@ -489,6 +489,20 @@ validate-data:
     node scripts/gen-navigation.js --check
     node scripts/lib-tests.js registry parses data_is_wired shipped from_csv from_ron xp_curve
 
+# Take in work someone offered to the project from the app (the Bugs page's "Offer your work to the
+# project", 2026-12-11, docs/design/contributions.md). Save the file from the chat first: Save writes
+# <file>.offer.json beside it. `just intake <file>` unpacks it into .intake/<id>/ (git ignores it),
+# checks its BLAKE3 and agreement, and writes INTAKE.md: binaries, scripts and build hooks, dependencies,
+# licences, possible secrets and web addresses, for a person to read BEFORE anything is built.
+# Nothing from the archive is ever run. Once the work has landed:
+#   just intake --accept .intake/<id> --commits <sha>[,<sha>] [--release vX.Y.Z]
+# logs it in data/contributions.json (Settings > Credits, "People who built it"); a pull request's
+# work: just intake --accept-pr --title "..." [--credit "..."] --commits <sha>.
+# Unpack work offered from the app for review (nothing runs); --accept logs it once it lands
+[positional-arguments]
+intake *ARGS:
+    node scripts/intake-contribution.js "$@"
+
 # Build the free instrument library (docs/design/music.md rung 6): the raw CC0 libraries on
 # E:\HumanityOS\instruments-src (docs/reference/instrument-sources.md) become the core set in
 # data/music/ and one archive per downloadable pack in E:\HumanityOS\instrument-packs, with

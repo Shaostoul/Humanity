@@ -113,6 +113,9 @@ Thumbs.db
 
 # ── Claude Code ──
 .claude/worktrees/
+# Work offered to the project, unpacked for review by `just intake` (docs/design/contributions.md):
+# someone else's files, never committed as they are.
+.intake/
 data/stars-athyg.bin
 data/stars-gaia25m.bin
 data/galaxy_glow_ultra.png

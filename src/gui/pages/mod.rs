@@ -107,6 +107,8 @@ pub mod orgs;
 pub mod bugs;
 /// "Send my log": a scrubbed copy of the app's log, sent to someone helping (2026-12-03).
 pub mod send_log;
+/// "Offer your work to the project": code, art or data sent to the maintainers with its agreement (2026-12-11).
+pub mod offer_work;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
 pub mod studio;

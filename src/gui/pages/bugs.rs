@@ -539,6 +539,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_md);
                 widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
 
+                // "Offer your work to the project" (2026-12-11, pages/offer_work.rs,
+                // docs/design/contributions.md): code, art or data sent to the maintainers in a direct
+                // message, with the sender's agreement and credit in the same signed message. The
+                // Bugs page is where a person talks to the people who build the app (no new page).
+                ui.add_space(theme.spacing_md);
+                widgets::card(ui, theme, |ui| crate::gui::pages::offer_work::draw_block(ui, theme, state));
+
                 with_state(|bs| {
                     ui.add_space(theme.spacing_md);
 

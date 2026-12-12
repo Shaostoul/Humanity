@@ -378,6 +378,82 @@ pub fn file_marker_voice_ms(text: &str) -> Option<u64> {
     v.get("voice").and_then(|x| x.get("ms")).and_then(|m| m.as_u64()).filter(|ms| *ms > 0)
 }
 
+/// The agreement a person ticks when they offer their work to the project (2026-12-11,
+/// docs/design/contributions.md): its words are `offer_work.agreement` in data/i18n/en.json, and
+/// this names that wording. Change the words, change this name in the same commit (and keep the old
+/// wording in the design doc), so every offer says exactly which words its sender agreed to.
+pub const OFFER_AGREEMENT: &str = "offer-v1";
+
+/// The longest title, description and credit an offer carries, in characters. The sending panel
+/// stops at these and the reading side cuts anything longer, so a hostile marker cannot fill a
+/// screen.
+pub const OFFER_TITLE_MAX: usize = 120;
+pub const OFFER_ABOUT_MAX: usize = 2000;
+pub const OFFER_CREDIT_MAX: usize = 80;
+
+/// A file offered to the project (2026-12-11, docs/design/contributions.md): what rides in its
+/// FILE_MARKER beside the key, as `"offer": {...}`, so the person's agreement, how they want to be
+/// credited and a fingerprint of the exact bytes travel in the same sealed, signed message as the
+/// file itself. An app that does not know the field ignores it and shows an ordinary file card.
+/// The receiving app shows it under the card and writes it beside the file on Save
+/// (`<file>.offer.json`), which `just intake` reads.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Offer {
+    /// Which agreement the sender ticked ([`OFFER_AGREEMENT`]).
+    pub agreed: String,
+    /// One line: what it is.
+    pub title: String,
+    /// What it does and anything the reviewers should know, in the sender's words.
+    #[serde(default)]
+    pub about: String,
+    /// The name the sender wants in the credits; empty: they asked not to be named.
+    #[serde(default)]
+    pub credit: String,
+    /// BLAKE3 (the plain hash) of the file's bytes as sent, before encryption, lowercase hex.
+    pub blake3: String,
+}
+
+impl Offer {
+    /// The offer with every text cut to its most and the hash checked for shape: what both the
+    /// sender writes and the reader shows. None when it names no agreement or no 64-hex hash.
+    pub fn tidy(mut self) -> Option<Offer> {
+        fn cut(s: &mut String, max: usize) {
+            if s.chars().count() > max {
+                *s = s.chars().take(max).collect();
+            }
+        }
+        cut(&mut self.agreed, 32);
+        cut(&mut self.title, OFFER_TITLE_MAX);
+        cut(&mut self.about, OFFER_ABOUT_MAX);
+        cut(&mut self.credit, OFFER_CREDIT_MAX);
+        self.credit = self.credit.trim().to_string();
+        self.title = self.title.trim().to_string();
+        let hex_ok = self.blake3.len() == 64 && self.blake3.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        (!self.agreed.is_empty() && hex_ok).then_some(self)
+    }
+}
+
+/// The FILE_MARKER for a file offered to the project: the same fields in the same order, then
+/// `"offer": {...}` ([`Offer`]).
+pub fn build_offer_marker(att: &DmAttachment, offer: &Offer) -> String {
+    #[derive(serde::Serialize)]
+    struct WithOffer<'a> {
+        #[serde(flatten)]
+        att: &'a DmAttachment,
+        offer: &'a Offer,
+    }
+    let json = serde_json::to_string(&WithOffer { att, offer }).unwrap_or_default();
+    format!("{FILE_MARKER}{}", B64.encode(json.as_bytes()))
+}
+
+/// The offer a FILE_MARKER carries, tidied ([`Offer::tidy`]), or None.
+pub fn file_marker_offer(text: &str) -> Option<Offer> {
+    let rest = text.strip_prefix(FILE_MARKER)?;
+    let json = B64.decode(rest.trim()).ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&json).ok()?;
+    serde_json::from_value::<Offer>(v.get("offer")?.clone()).ok()?.tidy()
+}
+
 /// Whether a FILE_MARKER says its sender's app could not check the file (`"unchecked": true`).
 pub fn file_marker_unchecked(text: &str) -> bool {
     let Some(rest) = text.strip_prefix(FILE_MARKER) else { return false };

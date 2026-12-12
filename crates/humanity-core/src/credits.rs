@@ -8,6 +8,10 @@
 //! drift, and a drifted attribution is a broken one.
 //!
 //! Infinite-of-X: sources are data rows. The list only ever grows.
+//!
+//! Since 2026-12-11 it also carries the project's own contributions log, `data/contributions.json`
+//! (docs/design/contributions.md): the work people offered to HumanityOS that is now part of it,
+//! each credited as they chose, which Settings > Credits shows as "People who built it".
 
 use std::path::Path;
 
@@ -34,9 +38,50 @@ pub struct CreditSource {
     pub shown_in: Vec<String>,
 }
 
+/// One piece of work taken into HumanityOS, as `data/contributions.json` logs it
+/// (docs/design/contributions.md). Written by `just intake --accept`
+/// (scripts/intake-contribution.js) when the work lands; nothing here names a person beyond the
+/// credit they chose (no key, no address: the offer's own note stays on the maintainer's computer).
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct Contribution {
+    /// `YYYY-MM-DD-<short-name>`: the day it was received and a slug of its title.
+    pub id: String,
+    pub title: String,
+    /// The name the contributor chose; empty: they asked not to be named.
+    #[serde(default)]
+    pub credit: String,
+    /// How it came in: `app` (offered from the app, pages/offer_work.rs) or `pull request`.
+    pub via: String,
+    /// The agreement it came under: an `OFFER_AGREEMENT` name (`offer-v1`) for an offer from
+    /// the app; `inbound=outbound` for a pull request (CONTRIBUTING.md).
+    pub agreed: String,
+    /// BLAKE3 of the file as offered, lowercase hex; empty for a pull request.
+    #[serde(default)]
+    pub blake3: String,
+    /// The day it was received and the day it was taken in, YYYY-MM-DD.
+    pub received: String,
+    pub taken_in: String,
+    /// The commits it landed in (short hashes).
+    #[serde(default)]
+    pub landed_in: Vec<String>,
+    /// The first release that carries it; empty until one does.
+    #[serde(default)]
+    pub release: String,
+}
+
+/// `data/contributions.json`'s shape: the log (its `_comment` is ignored).
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+struct ContributionsFile {
+    #[serde(default)]
+    contributions: Vec<Contribution>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct Credits {
     pub sources: Vec<CreditSource>,
+    /// The contributions log, from `data/contributions.json` (not from credits.ron).
+    #[serde(skip)]
+    pub contributions: Vec<Contribution>,
 }
 
 impl Credits {
@@ -45,7 +90,7 @@ impl Credits {
     /// game unstartable.
     pub fn load(data_dir: &Path) -> Self {
         let p = data_dir.join("credits.ron");
-        match std::fs::read_to_string(&p)
+        let mut credits = match std::fs::read_to_string(&p)
             .map_err(|e| e.to_string())
             .and_then(|t| ron::from_str::<Credits>(&t).map_err(|e| e.to_string()))
         {
@@ -54,11 +99,32 @@ impl Credits {
                 log::warn!("credits: {} failed to load: {e}", p.display());
                 Credits::default()
             }
-        }
+        };
+        credits.contributions = load_contributions(data_dir);
+        credits
     }
 
     pub fn get(&self, id: &str) -> Option<&CreditSource> {
         self.sources.iter().find(|s| s.id == id)
+    }
+}
+
+/// Load `data/contributions.json`, newest first. Missing or broken: an empty log and a warning.
+pub fn load_contributions(data_dir: &Path) -> Vec<Contribution> {
+    let p = data_dir.join("contributions.json");
+    match std::fs::read_to_string(&p)
+        .map_err(|e| e.to_string())
+        .and_then(|t| serde_json::from_str::<ContributionsFile>(&t).map_err(|e| e.to_string()))
+    {
+        Ok(f) => {
+            let mut log = f.contributions;
+            log.sort_by(|a, b| b.taken_in.cmp(&a.taken_in).then_with(|| b.id.cmp(&a.id)));
+            log
+        }
+        Err(e) => {
+            log::warn!("credits: {} failed to load: {e}", p.display());
+            Vec::new()
+        }
     }
 }
 
@@ -151,6 +217,34 @@ mod tests {
                 assert!(c.get(id).is_some(), "{} ships but credits.ron has no {id} row", p.display());
             }
         }
+    }
+
+    /// The contributions log ships and parses, and every entry says how it came in and under which
+    /// agreement, so the log can always answer "on what terms is this here?".
+    #[test]
+    fn shipped_contributions_log_parses() {
+        let text = std::fs::read_to_string(data_dir().join("contributions.json")).expect("data/contributions.json ships");
+        let file: ContributionsFile = serde_json::from_str(&text).expect("data/contributions.json parses");
+        for c in &file.contributions {
+            assert!(!c.id.is_empty() && !c.title.trim().is_empty(), "a contribution needs an id and a title: {c:?}");
+            assert!(c.via == "app" || c.via == "pull request", "{}: via must be app or pull request, got {:?}", c.id, c.via);
+            assert!(!c.agreed.is_empty(), "{}: names no agreement", c.id);
+            assert!(c.via != "app" || c.blake3.len() == 64, "{}: an offer from the app carries its file's BLAKE3", c.id);
+        }
+    }
+
+    /// A broken log is an empty one, not a crash, and the newest comes first.
+    #[test]
+    fn contributions_load_newest_first_and_survive_a_broken_file() {
+        let dir = std::env::temp_dir().join(format!("hos-contrib-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("contributions.json"), "{ not json").unwrap();
+        assert!(load_contributions(&dir).is_empty());
+        let entry = |id: &str, day: &str| format!(r#"{{"id":"{id}","title":"t","via":"app","agreed":"offer-v1","blake3":"{}","received":"{day}","taken_in":"{day}"}}"#, "a".repeat(64));
+        std::fs::write(dir.join("contributions.json"), format!(r#"{{"contributions":[{},{}]}}"#, entry("old", "2026-01-01"), entry("new", "2026-12-11"))).unwrap();
+        let got: Vec<String> = load_contributions(&dir).into_iter().map(|c| c.id).collect();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got, vec!["new".to_string(), "old".to_string()]);
     }
 
     /// OSM is the one with two distinct obligations, and the rendered-view half

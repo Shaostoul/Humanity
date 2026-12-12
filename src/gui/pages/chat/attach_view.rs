@@ -117,6 +117,44 @@ pub(crate) struct Plan {
     /// This device's kept private files (None without an identity): opening looks here first, and
     /// what is fetched is kept (part 4).
     pub kept: Option<KeptFiles>,
+    /// Offered to the project (2026-12-11, pages/offer_work.rs): the offer the marker carries and
+    /// who sent it, shown under the card and written beside the file on Save.
+    pub offer: Option<OfferFrom>,
+}
+
+/// A file offered to the project (docs/design/contributions.md): the offer its marker carries and
+/// the message it came in. The sender's key is the one the direct message's inner signature was
+/// checked against (sealed-sender v2), so the note says who agreed, not who claims to have.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct OfferFrom {
+    pub offer: crate::net::dm_pq::Offer,
+    pub sender_key: String,
+    pub sender_name: String,
+    pub sent_ms: u64,
+}
+
+/// The name of the note written beside a saved offer: the saved file's own name and `.offer.json`,
+/// which `just intake` looks for (scripts/intake-contribution.js).
+pub(crate) fn offer_note_path(saved: &std::path::Path) -> std::path::PathBuf {
+    let mut name = saved.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".offer.json");
+    saved.with_file_name(name)
+}
+
+/// The note written beside a saved offer: what it is, the file as sent (its name and size), the
+/// offer, who sent it and when. Read by scripts/intake-contribution.js; kept on the receiver's
+/// computer only (the public log, data/contributions.json, carries only what the sender chose).
+pub(crate) fn offer_note_json(att: &DmAttachment, o: &OfferFrom) -> String {
+    let note = serde_json::json!({
+        "kind": "humanityos-offer",
+        "v": 1,
+        "file": att.name,
+        "size": att.size,
+        "offer": o.offer,
+        "from": { "key": o.sender_key, "name": o.sender_name },
+        "sent_ms": o.sent_ms,
+    });
+    serde_json::to_string_pretty(&note).unwrap_or_default()
 }
 
 /// Decide how `att`, carried by `msg`, is shown. The protected setup's rule comes first and
@@ -168,7 +206,13 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
         Show::Load
     };
     let kept = state.private_key_bytes.as_ref().map(|seed| KeptFiles::for_seed(seed, prefs.kept_cap_mb.saturating_mul(1024 * 1024)));
-    Plan { key, url, show, unchecked: crate::net::dm_pq::file_marker_unchecked(&msg.content), kept }
+    let offer = crate::net::dm_pq::file_marker_offer(&msg.content).map(|offer| OfferFrom {
+        offer,
+        sender_key: msg.sender_key.clone(),
+        sender_name: msg.sender_name.clone(),
+        sent_ms: msg.timestamp_ms,
+    });
+    Plan { key, url, show, unchecked: crate::net::dm_pq::file_marker_unchecked(&msg.content), kept, offer }
 }
 
 /// Fetch the ciphertext at `url` with `fetch` (capped at what a picture shown in place may be)
@@ -361,6 +405,23 @@ pub(super) fn draw(
     if plan.unchecked {
         draw_line(ui, theme, row_bg, policy::UNCHECKED_LINE, theme.warning());
     }
+    if let Some(o) = &plan.offer {
+        draw_offer(ui, theme, row_bg, o);
+    }
+}
+
+/// The lines under a file offered to the project: what it is, how the sender asked to be credited,
+/// the agreement they ticked, and what it does in their words.
+fn draw_offer(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, o: &OfferFrom) {
+    use humanity_core::i18n::{t, tf};
+    draw_line(ui, theme, row_bg, &tf("offer_work.card_heading", &[("title", &o.offer.title)]), theme.accent());
+    let credit = if o.offer.credit.is_empty() { t("offer_work.card_unnamed").to_string() } else { tf("offer_work.card_credit", &[("name", &o.offer.credit)]) };
+    draw_line(ui, theme, row_bg, &credit, theme.text_secondary());
+    draw_line(ui, theme, row_bg, &tf("offer_work.card_agreed", &[("version", &o.offer.agreed)]), theme.text_secondary());
+    if !o.offer.about.is_empty() {
+        draw_line(ui, theme, row_bg, &o.offer.about, theme.text_primary());
+    }
+    draw_line(ui, theme, row_bg, t("offer_work.card_save_line"), theme.text_muted());
 }
 
 /// [`draw`]'s file: the question when it is not accepted, the picture in place, or the card.
@@ -521,8 +582,17 @@ fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, cache: &mut ImageCache, att:
     if save {
         let (url, k, n, name, kept) = (plan.url.clone(), att.k.clone(), att.n.clone(), att.name.clone(), plan.kept.clone());
         let dir = crate::gui::widgets::image_cache::default_downloads_dir();
+        // An offer's note goes beside the file once the file is saved (never before: a file that
+        // does not open leaves nothing), for `just intake` to read.
+        let note = plan.offer.as_ref().map(|o| offer_note_json(att, o));
         cache.save_with(&plan.key, move || {
-            save_file(&url, &k, &n, &name, &dir, kept.as_ref(), |url, max, file| crate::gui::widgets::image_cache::download_to(url, max, file))
+            let saved = save_file(&url, &k, &n, &name, &dir, kept.as_ref(), |url, max, file| crate::gui::widgets::image_cache::download_to(url, max, file))?;
+            if let Some(note) = note {
+                if let Err(e) = std::fs::write(offer_note_path(&saved), note) {
+                    log::warn!("The offer's note could not be written beside the saved file: {e}");
+                }
+            }
+            Ok(saved)
         });
     }
 }

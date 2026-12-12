@@ -22,6 +22,14 @@ Thank you for your interest. This page is a map: the steps themselves live in
 6. **Your first pull request:** [first-pull-request.md](docs/contributor/first-pull-request.md).
    From a change to a merged contribution.
 
+## No GitHub account?
+
+Offer your work from inside the app: the **Bugs page**, **Offer your work to the project**. One file (a
+.zip of the folder is best), what it is, how you want to be credited, and one box to agree to the licence
+below; it goes encrypted to a maintainer in your direct messages. Details:
+[first-pull-request.md](docs/contributor/first-pull-request.md#no-github-account-offer-it-from-the-app)
+and [docs/design/contributions.md](docs/design/contributions.md).
+
 ## Going further
 
 - **How it is put together:** [02-ARCHITECTURE.md](docs/contributor/02-ARCHITECTURE.md), the one-page
@@ -46,7 +54,8 @@ Small pull requests are easier to review than large ones.
 
 A contribution is accepted under the licence of the folder it lands in ([LICENSING.md](LICENSING.md)):
 code under the GNU AGPL 3.0 or later, Library and documentation text under CC BY-SA 4.0, data under
-CC0 1.0. Opening a pull request means you agree to that. You keep the copyright in what you wrote:
+CC0 1.0. Opening a pull request means you agree to that; offering work from the app, you agree by
+ticking "I agree" beside the same terms. You keep the copyright in what you wrote:
 there is no copyright assignment and no contributor licence agreement. Bring in someone else's work
 only when its licence allows it, with its licence file beside it and a line in `LICENSES.md` or
 `data/credits.ron`. Never paste text from a source the registry marks `use: facts`
