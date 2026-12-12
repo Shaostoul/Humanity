@@ -274,3 +274,107 @@ test('rung 3c: an event at the field limits packs into one note', async () => {
     assert.ok(bytes <= mail.NOTE_BYTES_MAX, `${what} packs into one note within the limit (${bytes} carried bytes)`);
   }
 });
+
+// ── BUG-516 (2026-12-10): both apps read the same signed bytes the same way, or neither reads them ──
+// scripts/tests/fixtures/org-canonical-v1.json (scripts/gen-org-canonical-fixture.mjs) holds objects
+// whose bytes the two apps used to read differently, each with what both must say; the desktop reads
+// the same file (org::tests::a_payload_not_in_its_one_form_is_refused_by_name and its neighbours).
+
+const CANON = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'org-canonical-v1.json'), 'utf8'));
+// What a state shows, as the desktop's test writes it.
+const summary = (org, st) => ({ name: st.name, about: st.about, roles: st.roles.map((r) => r.id), events: [...st.events.keys()].sort(), handover: !!org.openTransfer(st, CANON.now) });
+// The refusal of `entry` (null when applied) and the state, once `extra` is folded after the base log.
+async function verdictOf(extra, entry) {
+  const { org, blake3, pqVerify } = await deps();
+  const { state } = await org.fold(CANON.org, [...CANON.base, ...extra], CANON.now, { blake3, pqVerify });
+  const line = state.log.find((l) => l.entryId === entry);
+  return { refused: line ? line.refused : 'not in the log', state: summary(org, state) };
+}
+
+// Red first, 2026-12-10, with org-log.js and canonical-cbor.js as they were (payloadOf on the plain
+// decodeCanonicalCbor, String.prototype.trim, verifyObjectSubmission), 11 of the 14 read otherwise:
+// the repeated key applied, naming the organisation "Beta" (the desktop, unfixed, "Alpha"); the event
+// with a repeated key, unsorted keys ("Gamma"), the longer integer (the role "crew") and bytes left
+// over ("Epsilon") applied, as on the unfixed desktop; the float start and the float handover end
+// applied here and were malformed there; the empty payload was dropped (not in the log) where the
+// desktop called it malformed; a __proto__ key gave the name "Proto" through the prototype; the
+// byte-order mark was stripped ("Bom"); a name of only that mark was malformed. The indefinite map,
+// the key that is not text and the number directory were already malformed here, applied there.
+test('BUG-516: a payload not in its one form is refused by name; the rest read alike', async () => {
+  const { org, blake3, pqVerify } = await deps();
+  const base = (await org.fold(CANON.org, CANON.base, CANON.now, { blake3, pqVerify })).state;
+  assert.deepEqual(summary(org, base), CANON.base_state);
+  const wrong = [];
+  for (const c of CANON.entries) {
+    const got = await verdictOf([c.object], c.entry);
+    if (got.refused !== c.refused || JSON.stringify(got.state) !== JSON.stringify(c.state)) wrong.push(`${c.name}: refused ${got.refused}, state ${JSON.stringify(got.state)}`);
+  }
+  assert.deepEqual(wrong, [], 'read otherwise than the record says');
+});
+
+// Red first, 2026-12-10, with org-log.js as it was: both founded one, "Beta" and "Alpha" (the
+// desktop, unfixed, founded "Alpha" twice).
+test('BUG-516: a founding not in its one form founds nothing', async () => {
+  const { org, blake3, pqVerify } = await deps();
+  const wrong = [];
+  for (const c of CANON.foundings) {
+    const { state, error } = await org.fold(c.org, [c.object], CANON.now, { blake3, pqVerify });
+    if (error !== 'no_founding') wrong.push(`${c.name}: founded ${JSON.stringify(state && state.name)}`);
+  }
+  assert.deepEqual(wrong, [], 'founded what the record says founds nothing');
+});
+
+// Red first, 2026-12-10, with org-log.js as it was (atob, defaults, no word for an unreadable object,
+// no check of what serde_json refuses), 10 of the 13 read otherwise: the time past 2^53 - 1, the
+// missing payload_encoding and the number space_id opened and were dropped; the unpadded, broken and
+// odd-bit base64, the unpaired surrogate, the number past a double's range and both nestings opened
+// and applied. The time and versions written 1.0 and the field written twice already read as
+// recorded here.
+test('BUG-516: a carried text reads the same in both apps', async () => {
+  const { org } = await deps();
+  const wrong = [];
+  for (const c of CANON.texts) {
+    const p = org.parseBundle(c.text);
+    if ((p.error || null) !== c.error) { wrong.push(`${c.name}: ${p.error ? 'refused as ' + p.error : 'opened'}` + (p.error ? '' : `, refused ${(await verdictOf(p.objects, c.entry)).refused}`)); continue; }
+    if (p.error) continue;
+    assert.equal(p.org, CANON.org);
+    const got = await verdictOf(p.objects, c.entry);
+    if (got.refused !== c.refused || JSON.stringify(got.state) !== JSON.stringify(c.state)) wrong.push(`${c.name}: opened, refused ${got.refused}, state ${JSON.stringify(got.state)}`);
+  }
+  assert.deepEqual(wrong, [], 'read otherwise than the record says');
+});
+
+// The strict read itself refuses each prohibited encoding the rules name and keeps the plain one as it
+// was for the schemas that read floats (the twin of encoding::tests::
+// the_strict_read_refuses_every_prohibited_encoding). Red first, 2026-12-10: with canonical-cbor.js as
+// it was, "decodeCanonicalCborStrict is not a function"; with the round-trip comparison taken out of
+// decodeCanonicalCborStrict, "Missing expected exception: unsorted keys". (A repeated key is refused
+// twice over here: the object keeps one value, so the round trip is shorter than the bytes too.)
+test('BUG-516: the strict read refuses every prohibited encoding; the plain read is unchanged', async () => {
+  const cbor = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'canonical-cbor.js')).href);
+  const good = cbor.cborMap([[cbor.cborText('a'), cbor.cborUint(1)], [cbor.cborText('bb'), cbor.cborText('x')]]);
+  assert.deepEqual({ ...cbor.decodeCanonicalCborStrict(good) }, { a: 1, bb: 'x' });
+  let deep = cbor.cborUint(1);
+  for (let i = 0; i < cbor.STRICT_MAX_NESTING; i++) deep = cbor.cborArray([deep]);
+  assert.doesNotThrow(() => cbor.decodeCanonicalCborStrict(deep), `${cbor.STRICT_MAX_NESTING} arrays deep is read`);
+  const cases = [
+    ['a repeated key already in order', [0xa2, 0x61, 0x61, 0x01, 0x61, 0x61, 0x02]],
+    ['unsorted keys', [0xa2, 0x62, 0x62, 0x62, 0x01, 0x61, 0x61, 0x02]],
+    ['a longer integer than needed', [0xa1, 0x61, 0x61, 0x18, 0x05]],
+    ['a longer text length than needed', [0xa1, 0x61, 0x61, 0x78, 0x01, 0x78]],
+    ['an indefinite-length map', [0xbf, 0x61, 0x61, 0x01, 0xff]],
+    ['a float', [0xa1, 0x61, 0x61, 0xfb, 0x3f, 0xf0, 0, 0, 0, 0, 0, 0]],
+    ['a tag', [0xc1, 0x01]],
+    ['bytes left over', [0xa1, 0x61, 0x61, 0x01, 0x00]],
+    ['a key that is not text', [0xa1, 0x01, 0x02]],
+    ['nested too deep', [...cbor.cborArray([deep])]],
+    ['text that is not UTF-8', [0x61, 0xff]],
+    ['bytes that end early', [0x62, 0x61]],
+  ];
+  for (const [what, bytes] of cases) assert.throws(() => cbor.decodeCanonicalCborStrict(new Uint8Array(bytes)), undefined, what);
+  // The plain read still takes a float (an offering's amount) and keeps the last of two repeated keys.
+  assert.equal(cbor.decodeCanonicalCbor(new Uint8Array([0xa1, 0x61, 0x61, 0xfb, 0x3f, 0xf8, 0, 0, 0, 0, 0, 0])).a, 1.5);
+  assert.equal(cbor.decodeCanonicalCbor(new Uint8Array([0xa2, 0x61, 0x61, 0x01, 0x61, 0x61, 0x02])).a, 2);
+  // A byte-order mark is kept by the strict read, as Rust keeps it.
+  assert.equal(cbor.decodeCanonicalCborStrict(cbor.cborText('﻿x')), '﻿x');
+});

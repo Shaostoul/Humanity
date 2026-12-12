@@ -253,10 +253,112 @@ function _decodeAt(bytes, off) {
   }
 }
 
-/** Decode canonical CBOR bytes into a JS value. */
+/**
+ * Decode CBOR bytes into a JS value. A plain decode: it does NOT check that the bytes are canonical
+ * (unsorted keys, a longer integer than needed, a float64 and bytes left over all decode, and of a
+ * repeated map key the LAST value is kept). A reader whose answer must be the same in every app uses
+ * decodeCanonicalCborStrict.
+ */
 export function decodeCanonicalCbor(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const [val] = _decodeAt(u8, 0);
+  return val;
+}
+
+/* ── The strict read (BUG-516) ─────────────────────────────────────────────
+ * The twin of crates/humanity-protocol/src/encoding.rs `from_canonical_bytes_strict`: bytes that are
+ * not EXACTLY the canonical encoding of the value they hold are refused (a thrown Error), so two apps
+ * reading the same signed bytes read the same thing. The plain decoder above stays as it is for the
+ * schemas that read floats (an offering's `amount`).
+ *   - a repeated map key, at any depth, refused on its own (the plain decoder kept the last; Rust's
+ *     decode kept the first);
+ *   - a map key that is not text;
+ *   - a value inside more than STRICT_MAX_NESTING arrays and maps (the same limit as Rust's);
+ *   - a float (any width), a tag, an indefinite length, a simple value other than false, true, null;
+ *   - text that is not UTF-8 (the decoder is fatal) and a byte-order mark kept as written, not
+ *     stripped (the plain decoder's TextDecoder strips a leading U+FEFF, which Rust keeps);
+ *   - bytes left over or missing;
+ *   - and anything whose canonical re-encoding is not, byte for byte, the bytes given: unsorted keys,
+ *     a longer integer or length than needed.
+ * A map is an object with no prototype, so a key named `__proto__` is an ordinary key, as in Rust.
+ */
+
+/** The most arrays and maps a strictly read value may sit inside (Rust: STRICT_MAX_NESTING). */
+export const STRICT_MAX_NESTING = 16;
+
+const _decStrict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+function _strictAt(bytes, off, nesting) {
+  if (nesting > STRICT_MAX_NESTING) throw new Error(`canonical-cbor: nested more than ${STRICT_MAX_NESTING} deep`);
+  if (off >= bytes.length) throw new Error('canonical-cbor: the bytes end early');
+  const [major, arg, hLen] = _readHead(bytes, off);
+  let pos = off + hLen;
+  if (pos > bytes.length) throw new Error('canonical-cbor: the bytes end early');
+  switch (major) {
+    case 0: return [arg, pos];
+    case 1: return [typeof arg === 'bigint' ? -1n - arg : -1 - arg, pos];
+    case 2: case 3: {
+      const len = Number(arg);
+      if (pos + len > bytes.length) throw new Error('canonical-cbor: the bytes end early');
+      const raw = bytes.subarray(pos, pos + len);
+      return [major === 2 ? new Uint8Array(raw) : _decStrict.decode(raw), pos + len];
+    }
+    case 4: {
+      const out = [];
+      for (let i = 0; i < Number(arg); i++) {
+        const [item, np] = _strictAt(bytes, pos, nesting + 1);
+        out.push(item); pos = np;
+      }
+      return [out, pos];
+    }
+    case 5: {
+      const obj = Object.create(null);
+      for (let i = 0; i < Number(arg); i++) {
+        const [k, p1] = _strictAt(bytes, pos, nesting + 1);
+        if (typeof k !== 'string') throw new Error('canonical-cbor: a map key that is not text');
+        if (Object.prototype.hasOwnProperty.call(obj, k)) throw new Error(`canonical-cbor: the map key ${JSON.stringify(k)} appears twice`);
+        const [v, p2] = _strictAt(bytes, p1, nesting + 1);
+        obj[k] = v; pos = p2;
+      }
+      return [obj, pos];
+    }
+    case 7:
+      // Only the one-byte false, true and null: a float of any width, undefined and simple(n) are not.
+      if (hLen === 1 && arg === 20) return [false, pos];
+      if (hLen === 1 && arg === 21) return [true, pos];
+      if (hLen === 1 && arg === 22) return [null, pos];
+      throw new Error('canonical-cbor: a float or a simple value other than false, true, null');
+    default:
+      throw new Error(`canonical-cbor: major type ${major} (a tag) is not read`);
+  }
+}
+
+// The canonical encoding of a value the strict read gave (Rust: to_canonical_bytes).
+function _encodeValue(v) {
+  if (v === null) return new Uint8Array([0xf6]);
+  if (v === false) return new Uint8Array([0xf4]);
+  if (v === true) return new Uint8Array([0xf5]);
+  if (typeof v === 'bigint') return v < 0n ? _headBig(1, -1n - v) : _headBig(0, v);
+  if (typeof v === 'number') {
+    if (!Number.isInteger(v)) throw new Error('canonical-cbor: not a whole number');
+    return v < 0 ? _head(1, -1 - v) : _head(0, v);
+  }
+  if (typeof v === 'string') return cborText(v);
+  if (v instanceof Uint8Array) return cborBytes(v);
+  if (Array.isArray(v)) return cborArray(v.map(_encodeValue));
+  if (typeof v === 'object') return cborMap(Object.keys(v).map((k) => [cborText(k), _encodeValue(v[k])]));
+  throw new Error(`canonical-cbor: cannot encode ${typeof v}`);
+}
+
+/** Decode bytes that must be exactly the canonical encoding of what they hold; throws otherwise. */
+export function decodeCanonicalCborStrict(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const [val, end] = _strictAt(u8, 0, 0);
+  if (end !== u8.length) throw new Error('canonical-cbor: bytes left over');
+  const again = _encodeValue(val);
+  if (again.length !== u8.length || again.some((b, i) => b !== u8[i])) {
+    throw new Error('canonical-cbor: the bytes are not the canonical encoding of what they hold');
+  }
   return val;
 }
 

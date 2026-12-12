@@ -728,3 +728,124 @@ fn over_limit_fields_are_refused_by_name() {
         assert!(!is_date(d), "{d} is not a date");
     }
 }
+
+// ── BUG-516: both apps read the same signed bytes the same way, or neither reads them ──
+
+/// scripts/tests/fixtures/org-canonical-v1.json (scripts/gen-org-canonical-fixture.mjs): objects the
+/// website signed whose bytes the two apps used to read differently, each with what both must say.
+fn canonical_fixture() -> serde_json::Value {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/org-canonical-v1.json");
+    serde_json::from_str(&std::fs::read_to_string(path).expect("the BUG-516 fixture")).unwrap()
+}
+
+/// What a state shows, as the website's test writes it: the name, the About, the role ids, the event
+/// ids and whether a handover is open.
+fn summary(st: &OrgState, now: u64) -> serde_json::Value {
+    serde_json::json!({
+        "name": st.name,
+        "about": st.about,
+        "roles": st.roles.iter().map(|r| r.id.clone()).collect::<Vec<_>>(),
+        "events": st.events.keys().cloned().collect::<Vec<_>>(),
+        "handover": st.open_transfer(now).is_some(),
+    })
+}
+
+fn objects_of(v: &serde_json::Value) -> Vec<Object> {
+    v.as_array().unwrap().iter().map(|o| object_from_json(o).expect("a fixture object reads")).collect()
+}
+
+/// The refusal word of `entry` (or null when applied) and the state, once `extra` is folded after the
+/// fixture's base log.
+fn verdict(fx: &serde_json::Value, extra: Vec<Object>, entry: &str) -> (serde_json::Value, serde_json::Value) {
+    let org = fx["org"].as_str().unwrap();
+    let now = fx["now"].as_u64().unwrap();
+    let mut objects = objects_of(&fx["base"]);
+    objects.extend(extra);
+    let st = fold(org, &objects, now).expect("folds");
+    let line = st.log.iter().find(|l| l.entry_id == entry).map(|l| serde_json::json!(l.refused.map(Refusal::word)));
+    (line.unwrap_or(serde_json::json!("not in the log")), summary(&st, now))
+}
+
+/// A change whose payload bytes are not the canonical encoding of what they hold (a repeated key, in
+/// the payload and inside an event; a float where an event's start and a handover's end go; unsorted
+/// keys; a longer integer than needed; an indefinite-length map; bytes left over; a key that is not
+/// text; no bytes) is refused as malformed, as the website refuses it; a directory that is a number is
+/// malformed in both; a key named __proto__ and a byte-order mark read alike.
+///
+/// Red first, 2026-12-10, with org.rs as it was (`payload_map` on the plain `from_canonical_bytes`),
+/// 8 of the 14 read otherwise: the repeated key applied, naming the organisation "Alpha" (the
+/// website, unfixed, "Beta"); the event with a repeated key, unsorted keys ("Gamma"), the longer
+/// integer (the role "crew") and bytes left over ("Epsilon") applied, as on the unfixed website; the
+/// indefinite map ("Delta"), the key that is not text (about "Keyed") and the number directory
+/// ("Zeta") applied here and were malformed there. The floats were already malformed here, applied
+/// there. The unfixed website also read the name "Proto" through a __proto__ key, stripped the
+/// byte-order mark ("Bom"), refused a name of only that mark and dropped the empty payload.
+#[test]
+fn a_payload_not_in_its_one_form_is_refused_by_name() {
+    let fx = canonical_fixture();
+    let now = fx["now"].as_u64().unwrap();
+    let base = fold(fx["org"].as_str().unwrap(), &objects_of(&fx["base"]), now).expect("the base log folds");
+    assert_eq!(summary(&base, now), fx["base_state"]);
+    let mut wrong = Vec::new();
+    for c in fx["entries"].as_array().unwrap() {
+        let (refused, state) = verdict(&fx, vec![object_from_json(&c["object"]).unwrap()], c["entry"].as_str().unwrap());
+        if refused != c["refused"] || state != c["state"] {
+            wrong.push(format!("{}: refused {refused}, state {state}", c["name"]));
+        }
+    }
+    assert!(wrong.is_empty(), "read otherwise than the record says:\n{}", wrong.join("\n"));
+}
+
+/// A founding whose payload is not canonical (a repeated key, unsorted keys) founds nothing.
+///
+/// Red first, 2026-12-10, with `payload_map` on the plain decode: both founded an organisation (the
+/// repeated one named "Alpha" here and "Beta" on the website, unfixed).
+#[test]
+fn a_founding_not_in_its_one_form_founds_nothing() {
+    let fx = canonical_fixture();
+    let now = fx["now"].as_u64().unwrap();
+    let mut wrong = Vec::new();
+    for c in fx["foundings"].as_array().unwrap() {
+        let o = object_from_json(&c["object"]).unwrap();
+        if let Ok(st) = fold(c["org"].as_str().unwrap(), &[o], now) {
+            wrong.push(format!("{}: founded {:?}", c["name"], st.name));
+        }
+    }
+    assert!(wrong.is_empty(), "founded what the record says founds nothing:\n{}", wrong.join("\n"));
+}
+
+/// A carried text whose JSON the two apps read differently opens, or is refused with the same word,
+/// in both: a time or a version written `1.0` or `1e0` is that whole number; of a field written
+/// twice the last counts; a time past 2^53 - 1, base64 not in its one form (no padding, a line break,
+/// the unused bits set), no payload_encoding and a space_id that is a number make the text
+/// `unreadable`; an unpaired surrogate, a number past a double's range and nesting past 32 are not a
+/// text both read (`no_bundle`).
+///
+/// Red first, 2026-12-10, with org.rs as it was, 9 of the 13 read otherwise: the time written with
+/// `.0` was dropped here (`as_u64` read it as no time, so the signed encoding changed) and applied on
+/// the website; the versions written `1.0` were refused as `bundle_version` here and opened there;
+/// the time past 2^53 - 1 and the number space_id opened here and were dropped there; the unpadded,
+/// broken and odd-bit base64 and the missing payload_encoding were refused here with a raw error
+/// (`object: ...`, no word to show) and opened there; 40 deep opened in both. The unpaired surrogate,
+/// the huge number and the 130-deep nesting were already `no_bundle` here and opened there.
+#[test]
+fn a_carried_text_reads_the_same_in_both_apps() {
+    let fx = canonical_fixture();
+    let mut wrong = Vec::new();
+    for c in fx["texts"].as_array().unwrap() {
+        let name = &c["name"];
+        match parse_bundle(c["text"].as_str().unwrap()) {
+            Err(word) if serde_json::json!(word) == c["error"] => {}
+            Err(word) => wrong.push(format!("{name}: refused as {word:?}")),
+            Ok(_) if !c["error"].is_null() => wrong.push(format!("{name}: opened")),
+            Ok((org, objects)) => {
+                assert_eq!(org, fx["org"].as_str().unwrap());
+                let (refused, state) = verdict(&fx, objects, c["entry"].as_str().unwrap());
+                if refused != c["refused"] || state != c["state"] {
+                    wrong.push(format!("{name}: opened, refused {refused}, state {state}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "read otherwise than the record says:\n{}", wrong.join("\n"));
+}

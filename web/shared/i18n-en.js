@@ -9846,7 +9846,8 @@ window.HOS_I18N_EN = {
       "bundle_version": "That text is from a newer version of HumanityOS.",
       "no_bundle": "That text holds no organisation.",
       "no_founding": "That text does not prove which organisation it is: its founding is missing or its signature does not check.",
-      "too_many": "That text is too long to open."
+      "too_many": "That text is too long to open.",
+      "unreadable": "Part of that text cannot be read the one way every app reads it, so none of it was opened."
     },
     "cancel_hint": "Go back without changing anything.",
     "change_role_hint": "Gives this person another role ranked below yours. Recorded with your signature.",

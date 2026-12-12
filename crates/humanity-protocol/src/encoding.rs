@@ -24,10 +24,64 @@ pub fn to_canonical_bytes(value: &Value) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
-/// Decode canonical CBOR bytes to a Value.
+/// Decode CBOR bytes to a Value. A plain decode: it does NOT check that the bytes are canonical (a
+/// repeated map key, unsorted keys, a longer integer than needed, an indefinite length, a float or
+/// bytes left over all decode). A reader whose answer must be the same in every app uses
+/// [`from_canonical_bytes_strict`].
 pub fn from_canonical_bytes(bytes: &[u8]) -> Result<Value> {
     ciborium::from_reader(bytes)
         .map_err(|e| Error::CborDecode(e.to_string()))
+}
+
+/// The most arrays and maps a strictly read value may sit inside. Organisation payloads nest four
+/// deep at most; the limit is ours, held the same by the website's `decodeCanonicalCborStrict`, so
+/// the two apps never disagree about where a library's own recursion limit falls (ciborium's is 256).
+pub const STRICT_MAX_NESTING: usize = 16;
+
+/// Decode bytes that must be EXACTLY the canonical encoding of the value they hold: the validator
+/// docs/reference/canonical_cbor_rules.md asks for ("Prohibited encodings"), so two apps reading the
+/// same signed bytes read the same thing (BUG-516; the website's twin is
+/// `decodeCanonicalCborStrict` in web/shared/canonical-cbor.js). Refused, as
+/// [`Error::CanonicalViolation`]:
+/// - a repeated map key at any depth, checked on its own: [`to_canonical_bytes`] keeps duplicates,
+///   so two equal keys already in order would otherwise survive the round trip below;
+/// - a map key that is not text (the rules allow bytes only where a schema asks for them, and none
+///   strictly read does);
+/// - a value inside more than [`STRICT_MAX_NESTING`] arrays and maps;
+/// - and anything whose canonical re-encoding is not, byte for byte, the bytes given: unsorted keys,
+///   a longer integer or length than needed, an indefinite length, a float, a tag, bytes left over.
+pub fn from_canonical_bytes_strict(bytes: &[u8]) -> Result<Value> {
+    let value = from_canonical_bytes(bytes)?;
+    check_keys_and_nesting(&value, 0)?;
+    if to_canonical_bytes(&value)? != bytes {
+        return Err(Error::CanonicalViolation("the bytes are not the canonical encoding of what they hold".into()));
+    }
+    Ok(value)
+}
+
+/// Every map key text and unique, and nothing inside more than [`STRICT_MAX_NESTING`] containers;
+/// `nesting` is how many `value` sits inside.
+fn check_keys_and_nesting(value: &Value, nesting: usize) -> Result<()> {
+    if nesting > STRICT_MAX_NESTING {
+        return Err(Error::CanonicalViolation(format!("nested more than {STRICT_MAX_NESTING} deep")));
+    }
+    match value {
+        Value::Array(items) => items.iter().try_for_each(|v| check_keys_and_nesting(v, nesting + 1)),
+        Value::Map(entries) => {
+            let mut seen = std::collections::BTreeSet::new();
+            for (k, v) in entries {
+                let Value::Text(k) = k else {
+                    return Err(Error::CanonicalViolation("a map key that is not text".into()));
+                };
+                if !seen.insert(k.as_str()) {
+                    return Err(Error::CanonicalViolation(format!("the map key {k:?} appears twice")));
+                }
+                check_keys_and_nesting(v, nesting + 1)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Recursively canonicalize a CBOR Value:
@@ -162,6 +216,39 @@ mod tests {
     fn reject_tags() {
         let val = Value::Tag(1, Box::new(Value::Integer(42.into())));
         assert!(to_canonical_bytes(&val).is_err());
+    }
+
+    /// The strict read takes what the encoder writes and refuses each prohibited encoding the rules
+    /// name, the repeated key among them (the organisation fixture holds the same cases signed, for
+    /// both apps: org::tests::a_payload_not_in_its_one_form_is_refused_by_name).
+    ///
+    /// Red first, 2026-12-10: with the round-trip comparison taken out, "unsorted keys is refused"
+    /// failed; with only the repeated-key check taken out, "a repeated key already in order is
+    /// refused" failed (the round trip keeps both pairs, so it cannot see them), and the signed
+    /// fixture's three repeated keys applied (the payload's and the founding's as "Alpha", the event's).
+    #[test]
+    fn the_strict_read_refuses_every_prohibited_encoding() {
+        let good = to_canonical_bytes(&cbor_map(vec![("a", cbor_int(1)), ("bb", cbor_text("x"))])).unwrap();
+        assert!(from_canonical_bytes_strict(&good).is_ok(), "what the encoder writes is read");
+        let deep = (0..STRICT_MAX_NESTING).fold(cbor_int(1), |v, _| Value::Array(vec![v]));
+        assert!(from_canonical_bytes_strict(&to_canonical_bytes(&deep).unwrap()).is_ok(), "{STRICT_MAX_NESTING} arrays deep is read");
+        let too_deep = Value::Array(vec![deep]);
+        let cases: [(&str, Vec<u8>); 10] = [
+            ("a repeated key already in order", vec![0xa2, 0x61, b'a', 0x01, 0x61, b'a', 0x02]),
+            ("unsorted keys", vec![0xa2, 0x62, b'b', b'b', 0x01, 0x61, b'a', 0x02]),
+            ("a longer integer than needed", vec![0xa1, 0x61, b'a', 0x18, 0x05]),
+            ("a longer text length than needed", vec![0xa1, 0x61, b'a', 0x78, 0x01, b'x']),
+            ("an indefinite-length map", vec![0xbf, 0x61, b'a', 0x01, 0xff]),
+            ("a float", vec![0xa1, 0x61, b'a', 0xfb, 0x3f, 0xf0, 0, 0, 0, 0, 0, 0]),
+            ("a tag", vec![0xc1, 0x01]),
+            ("bytes left over", vec![0xa1, 0x61, b'a', 0x01, 0x00]),
+            ("a key that is not text", vec![0xa1, 0x01, 0x02]),
+            ("nested too deep", to_canonical_bytes(&too_deep).unwrap()),
+        ];
+        for (what, bytes) in cases {
+            assert!(from_canonical_bytes(&bytes).is_ok(), "{what}: the plain decode reads it (so the strict read is what refuses it)");
+            assert!(from_canonical_bytes_strict(&bytes).is_err(), "{what} is refused");
+        }
     }
 
     #[test]

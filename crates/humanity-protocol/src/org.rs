@@ -29,6 +29,13 @@
 //! checkpoint. The first entry with an id creates the event or announcement; each later applied one
 //! with that id replaces every field; a cancelled event and a withdrawn announcement stay, marked.
 //! A field over its limit is refused by name ([`Refusal::OverLimit`]).
+//!
+//! BUG-516 (2026-12-10): both apps read the same signed bytes the same way, or neither reads them,
+//! so the fold stays one answer. A payload must be exactly the canonical encoding of what it holds
+//! ([`from_canonical_bytes_strict`]: a founding that is not is dropped, a change refused as
+//! malformed); an object's JSON fields are read by [`object_from_json`] as the website's
+//! `submissionFields` reads them; a carried text is refused for what either app's JSON reader
+//! refuses ([`parse_bundle`]). scripts/tests/fixtures/org-canonical-v1.json holds the cases.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,7 +43,7 @@ use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ciborium::Value;
 
 use crate::did::did_for_pubkey;
-use crate::encoding::{cbor_bytes, cbor_int, cbor_map, cbor_text, from_canonical_bytes};
+use crate::encoding::{cbor_bytes, cbor_int, cbor_map, cbor_text, from_canonical_bytes_strict};
 use crate::object::{Object, ObjectBuilder};
 use crate::pq_crypto::DilithiumKeypair;
 
@@ -761,8 +768,14 @@ fn role_from(v: &Value) -> Option<Role> {
     Some(role)
 }
 
+/// The payload's map, or `None` when its bytes are not exactly the canonical encoding of what they
+/// hold (BUG-516): a repeated key at any depth, unsorted keys, a longer integer or length than
+/// needed, an indefinite length, a float, bytes left over. The two apps read such bytes differently
+/// (the first of two repeated keys here, the last on the website; a float refused here, taken as a
+/// whole number there), so neither reads them: the founding is dropped, a change refused as
+/// malformed, the same in both (the website's `payloadOf`).
 fn payload_map(obj: &Object) -> Option<Vec<(Value, Value)>> {
-    match from_canonical_bytes(&obj.payload).ok()? {
+    match from_canonical_bytes_strict(&obj.payload).ok()? {
         Value::Map(m) => Some(m),
         _ => None,
     }
@@ -809,7 +822,9 @@ pub fn parse_act(obj: &Object) -> Option<Act> {
         "settings" => {
             let name = text_of(&m, "name");
             let about = text_of(&m, "about");
-            let directory = match text_of(&m, "directory") {
+            // A directory that is there but not text is malformed, as on the website (BUG-516: it was
+            // read as absent here, so the same change applied here and was refused there).
+            let directory = match optional(&m, "directory", as_text)? {
                 Some(d) => Some(Directory::parse(&d)?),
                 None => None,
             };
@@ -865,28 +880,74 @@ pub fn object_to_json(o: &Object) -> serde_json::Value {
     v
 }
 
-/// The object a submission-shaped JSON value holds.
+/// A JSON number that is a whole number from 0 to 2^53 - 1, however it is written (`1800000000000`,
+/// `1800000000000.0`, `1.8e12`), or `None`. JSON has one kind of number and the website reads every
+/// one as a double, so it cannot tell `1.0` from `1`: the desktop does not either, and neither reads
+/// a number it cannot hold exactly ([`TIME_MAX`], the same bound). BUG-516.
+fn json_uint(v: &serde_json::Value) -> Option<u64> {
+    if let Some(n) = v.as_u64() {
+        return (n <= TIME_MAX).then_some(n);
+    }
+    let f = v.as_f64()?;
+    (f >= 0.0 && f <= TIME_MAX as f64 && f.fract() == 0.0).then_some(f as u64)
+}
+
+/// The object a submission-shaped JSON value holds, read field by field the one way both apps read
+/// it (the website's `submissionFields`), or why not. Its id and signature are worked out over the
+/// canonical encoding of these fields, so a field the two apps read differently would give one
+/// object two ids, or a signature that checks in one app only (BUG-516). Each field is exactly
+/// its kind or the object is refused: the three numbers [`json_uint`]; `space_id`, `channel_id`
+/// absent, null or text, `created_at` absent, null or a number; the bytes in standard base64 in its
+/// one form (padded, no spaces or line breaks, nothing in the unused bits: what `B64` decodes).
 pub fn object_from_json(v: &serde_json::Value) -> Result<Object, String> {
     let s = |k: &str| v[k].as_str().map(str::to_string).ok_or_else(|| format!("object: no {k}"));
+    let n = |k: &str| json_uint(&v[k]).ok_or_else(|| format!("object: {k} is not a whole number up to 2^53 - 1"));
     let b = |k: &str| -> Result<Vec<u8>, String> { B64.decode(s(k)?).map_err(|e| format!("object: {k} is not base64: {e}")) };
+    let optional_text = |k: &str| match &v[k] {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::String(t) => Ok(Some(t.clone())),
+        _ => Err(format!("object: {k} is not text")),
+    };
     Ok(Object {
-        protocol_version: v["protocol_version"].as_u64().ok_or("object: no protocol_version")?,
+        protocol_version: n("protocol_version")?,
         object_type: s("object_type")?,
-        space_id: v["space_id"].as_str().map(str::to_string),
-        channel_id: v["channel_id"].as_str().map(str::to_string),
+        space_id: optional_text("space_id")?,
+        channel_id: optional_text("channel_id")?,
         author_public_key: b("author_public_key_b64")?,
-        created_at: v["created_at"].as_u64(),
+        created_at: match &v["created_at"] {
+            serde_json::Value::Null => None,
+            t => Some(json_uint(t).ok_or("object: created_at is not a whole number up to 2^53 - 1")?),
+        },
         references: v["references"]
             .as_array()
             .ok_or("object: no references")?
             .iter()
             .map(|r| r.as_str().map(str::to_string).ok_or_else(|| "object: a reference is not text".to_string()))
             .collect::<Result<_, _>>()?,
-        payload_schema_version: v["payload_schema_version"].as_u64().ok_or("object: no payload_schema_version")?,
+        payload_schema_version: n("payload_schema_version")?,
         payload_encoding: s("payload_encoding")?,
         payload: b("payload_b64")?,
         signature: b("signature_b64")?,
     })
+}
+
+/// The most arrays and objects a carried text may nest (BUG-516). The website's JSON reader goes as
+/// deep as its stack and serde_json stops at 128, so a text between the two opened on the website
+/// only, and the website sent it on: this limit is ours, the same in both. A carried text nests
+/// four deep (the bundle, its objects, an object, its references).
+pub const BUNDLE_MAX_NESTING: usize = 32;
+
+/// Whether nothing in `v` sits inside more than [`BUNDLE_MAX_NESTING`] arrays and objects; `nesting`
+/// is how many `v` sits inside.
+fn json_nesting_ok(v: &serde_json::Value, nesting: usize) -> bool {
+    if nesting > BUNDLE_MAX_NESTING {
+        return false;
+    }
+    match v {
+        serde_json::Value::Array(items) => items.iter().all(|x| json_nesting_ok(x, nesting + 1)),
+        serde_json::Value::Object(fields) => fields.values().all(|x| json_nesting_ok(x, nesting + 1)),
+        _ => true,
+    }
 }
 
 /// The text a person carries (and the file a log is kept in):
@@ -898,6 +959,12 @@ pub fn bundle_text(org_id: &str, objects: &[Object]) -> String {
 
 /// The organisation id and objects a carried text holds. Surrounding words (a message it was
 /// pasted from) are ignored: the text from the first `{` to the last `}` is read.
+///
+/// The refusal is a word (`orgs.bad.<word>`), the same as the website's `parseBundle` gives for the
+/// same text (BUG-516): `no_bundle` for text that is not JSON both apps read (serde_json refuses an
+/// unpaired surrogate escape and a number past a double's range, which the website's reader takes,
+/// so the website refuses them too) or nests past [`BUNDLE_MAX_NESTING`]; `unreadable` when any one
+/// object is not read by [`object_from_json`], so the whole text is refused in both apps.
 pub fn parse_bundle(text: &str) -> Result<(String, Vec<Object>), String> {
     let (Some(a), Some(z)) = (text.find('{'), text.rfind('}')) else {
         return Err("no_bundle".into());
@@ -906,7 +973,10 @@ pub fn parse_bundle(text: &str) -> Result<(String, Vec<Object>), String> {
         return Err("no_bundle".into());
     }
     let v: serde_json::Value = serde_json::from_str(&text[a..=z]).map_err(|_| "no_bundle".to_string())?;
-    if v["hum_org"].as_u64() != Some(BUNDLE_VERSION) {
+    if !json_nesting_ok(&v, 0) {
+        return Err("no_bundle".into());
+    }
+    if json_uint(&v["hum_org"]) != Some(BUNDLE_VERSION) {
         return Err("bundle_version".into());
     }
     let org = v["org"].as_str().ok_or("no_bundle")?.to_string();
@@ -917,7 +987,7 @@ pub fn parse_bundle(text: &str) -> Result<(String, Vec<Object>), String> {
     if arr.len() > MAX_ENTRIES + 1 {
         return Err("too_many".into());
     }
-    let objects = arr.iter().map(object_from_json).collect::<Result<Vec<_>, _>>()?;
+    let objects = arr.iter().map(object_from_json).collect::<Result<Vec<_>, _>>().map_err(|_| "unreadable".to_string())?;
     Ok((org, objects))
 }
 

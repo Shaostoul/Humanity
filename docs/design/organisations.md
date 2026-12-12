@@ -97,6 +97,14 @@ A role map is `{id, name, rank, perms}`: `id` lowercase letters, digits and `_` 
 id is the founding object's `object_id` (BLAKE3 of its canonical bytes): self-certifying, minted by
 no server.
 
+**One form only (BUG-516, 2026-12-10).** A payload is read only when its bytes are exactly the
+canonical encoding of what they hold: a repeated key at any depth, unsorted keys, a longer integer or
+length than needed, an indefinite length, a float, a tag, a key that is not text or bytes left over
+make a founding found nothing and a change `malformed`, in both apps (the two used to read such bytes
+differently, so one member's copy could fork from another's). An object's JSON fields are read alike
+too: whole numbers up to 2^53 - 1 however written, base64 in its one form, no field defaulted, and a
+carried text holding an object that cannot be read so is refused whole (`unreadable`).
+
 **`org_entry_v1`, one change.** `references = [org_id, prev...]`, where `prev` (rung 2, at most 16,
 sorted) names the entries its signer's log held as its heads when they signed it: the applied entries
 no other applied entry follows (`OrgState::heads`). Payload `{act, ...}`:

@@ -12,9 +12,14 @@
 // Rung 3c (2026-12-10, section 8c.2 of the design): the `event` and `announce` changes, enforced by
 // `calendar.edit` and `announce.post`, folded into `state.events` and `state.announcements`, a field
 // over its limit refused as `over_limit`. The same rules, in the same order, as org.rs.
+//
+// BUG-516 (2026-12-10): both apps read the same signed bytes the same way, or neither reads them. A
+// payload must be exactly the canonical encoding of what it holds (decodeCanonicalCborStrict); an
+// object's fields are read by submissionFields as org.rs object_from_json reads them; a carried text
+// is refused for what serde_json refuses. scripts/tests/fixtures/org-canonical-v1.json holds the cases.
 
-import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCbor, encodeObjectCanonical } from './canonical-cbor.js';
-import { buildSignedObject, verifyObjectSubmission } from './pq-object.js';
+import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCborStrict, encodeObjectCanonical } from './canonical-cbor.js';
+import { buildSignedObject } from './pq-object.js';
 
 export const FOUNDING_TYPE = 'org_v1';
 export const ENTRY_TYPE = 'org_entry_v1';
@@ -55,6 +60,9 @@ const CBOR_TRUE = new Uint8Array([0xf5]);
 // ── Text checks (the same as org.rs) ──
 
 function chars(s) { return [...s].length; }
+// Rust's str::trim: Unicode White_Space at both ends. JS's own trim also strips U+FEFF (a byte-order
+// mark, not White_Space), so a name of only that mark was blank here and a name in Rust (BUG-516).
+function trimWs(s) { return s.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, ''); }
 function plain(s, max) {
   // Rust's char::is_control: Unicode general category Cc.
   return typeof s === 'string' && chars(s) <= max && !/\p{Cc}/u.test(s);
@@ -124,7 +132,7 @@ export function roleProblem(r) {
 }
 
 export function foundingProblem(f) {
-  if (!plain(f.name, LIMITS.name) || !f.name.trim()) return 'name';
+  if (!plain(f.name, LIMITS.name) || !trimWs(f.name)) return 'name';
   if (!plain(f.about, LIMITS.about)) return 'about';
   if (!Array.isArray(f.roles) || !f.roles.length || f.roles.length > LIMITS.roles) return 'roles';
   const ids = new Set();
@@ -260,9 +268,13 @@ function eventFrom(v) {
   return eventShapeProblem(ev) ? null : ev;
 }
 
+// The payload's map, or null when its bytes are not exactly the canonical encoding of what they hold
+// (BUG-516, org.rs payload_map): the founding is then dropped, a change refused as malformed, as on
+// the desktop. The plain decoder kept the last of two repeated keys where Rust kept the first, read a
+// float64 as a whole number where Rust refused it, and stripped a leading byte-order mark.
 function payloadOf(sub) {
   try {
-    const v = decodeCanonicalCbor(b64d(sub.payload_b64));
+    const v = decodeCanonicalCborStrict(b64d(sub.payload_b64));
     return v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Uint8Array) ? v : null;
   } catch (_e) { return null; }
 }
@@ -297,7 +309,7 @@ export function parseAct(sub) {
       const name = s('name'); const about = s('about');
       const directory = m.directory === undefined ? null : (DIRECTORY.includes(m.directory) ? m.directory : undefined);
       if (directory === undefined) return null;
-      if (name != null && (!name.trim() || !plain(name, LIMITS.name))) return null;
+      if (name != null && (!trimWs(name) || !plain(name, LIMITS.name))) return null;
       if (about != null && !plain(about, LIMITS.about)) return null;
       if (name == null && about == null && directory == null) return null;
       return { act: 'settings', name, about, directory };
@@ -340,31 +352,100 @@ function base58(bytes) {
 /** `did:hum:<base58(BLAKE3(key)[..16])>`, as crates/humanity-protocol/src/did.rs. */
 export function didFor(key, blake3) { return 'did:hum:' + base58(blake3(key).slice(0, 16)); }
 
-/** The object id of a submission (BLAKE3 of its canonical bytes). */
-export function objectIdOf(sub, blake3) {
+function b64e(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+// Text a Rust string can hold: no unpaired surrogate (serde_json refuses one; TextEncoder would write
+// it as U+FFFD, so a text naming U+D800 would sign the same as one naming U+FFFD).
+const wellFormed = (x) => typeof x === 'string' && !/\p{Cs}/u.test(x);
+// A whole number 0 to 2^53 - 1, however the JSON wrote it (org.rs json_uint: `1.0` is `1` there too).
+const isWhole = (x) => Number.isSafeInteger(x) && x >= 0;
+// Standard base64 in its one form (padded, no spaces or line breaks, nothing in the unused bits),
+// what Rust's decoder takes; atob alone takes more. The bytes, or null.
+function b64Strict(x) {
+  if (!wellFormed(x)) return null;
+  try { const u8 = b64d(x); return b64e(u8) === x ? u8 : null; } catch (_e) { return null; }
+}
+
+/**
+ * The signed-object fields of a submission, read the one way both apps read them (org.rs
+ * object_from_json), or null. The id and the signature are worked out over the canonical encoding of
+ * these fields, so a field the two apps read differently gave one object two ids, or a signature that
+ * checked in one app only (BUG-516: no defaults, a number written `1.0` is `1`, nothing past 2^53 - 1,
+ * base64 in its one form, `space_id`, `channel_id` and `created_at` absent, null or of their kind).
+ */
+export function submissionFields(sub) {
+  if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return null;
+  const absent = (k) => sub[k] === undefined || sub[k] === null;
+  const optText = (k) => (absent(k) ? null : wellFormed(sub[k]) ? sub[k] : BAD);
   const f = {
-    protocol_version: sub.protocol_version, object_type: sub.object_type,
-    space_id: sub.space_id ?? null, channel_id: sub.channel_id ?? null,
-    author_public_key: b64d(sub.author_public_key_b64), created_at: sub.created_at ?? null,
-    references: sub.references || [], payload_schema_version: sub.payload_schema_version,
-    payload_encoding: sub.payload_encoding, payload: b64d(sub.payload_b64), signature: b64d(sub.signature_b64),
+    protocol_version: isWhole(sub.protocol_version) ? sub.protocol_version : BAD,
+    object_type: wellFormed(sub.object_type) ? sub.object_type : BAD,
+    space_id: optText('space_id'),
+    channel_id: optText('channel_id'),
+    author_public_key: b64Strict(sub.author_public_key_b64) || BAD,
+    created_at: absent('created_at') ? null : isWhole(sub.created_at) ? sub.created_at : BAD,
+    references: Array.isArray(sub.references) && sub.references.every(wellFormed) ? sub.references.slice() : BAD,
+    payload_schema_version: isWhole(sub.payload_schema_version) ? sub.payload_schema_version : BAD,
+    payload_encoding: wellFormed(sub.payload_encoding) ? sub.payload_encoding : BAD,
+    payload: b64Strict(sub.payload_b64) || BAD,
+    signature: b64Strict(sub.signature_b64) || BAD,
   };
+  return Object.values(f).includes(BAD) ? null : f;
+}
+
+/** The object id of a submission (BLAKE3 of its canonical bytes); throws when it cannot be read. */
+export function objectIdOf(sub, blake3) {
+  const f = submissionFields(sub);
+  if (!f) throw new Error('org-log: an object that cannot be read');
   return hex(blake3(encodeObjectCanonical(f)));
+}
+
+const DILITHIUM_PK_LEN = 1952;
+const DILITHIUM_SIG_LEN = 3309;
+// Whether the fields' signature checks, as org.rs Object::verify_signature: over the canonical
+// encoding with the signature zero-filled. Worked out here from the fields read once (pq-object.js
+// verifyObjectSubmission reads the submission again with defaults, and refused an empty payload
+// that Rust's check takes, so one change was malformed on the desktop and dropped here).
+async function signatureChecks(f, pqVerify) {
+  if (f.author_public_key.length !== DILITHIUM_PK_LEN || f.signature.length !== DILITHIUM_SIG_LEN) return false;
+  try {
+    return !!(await pqVerify(f.author_public_key, encodeObjectCanonical({ ...f, signature: new Uint8Array(DILITHIUM_SIG_LEN) }), f.signature));
+  } catch (_e) { return false; }
 }
 
 // ── The carried text ──
 
 export function bundleText(orgId, subs) { return JSON.stringify({ hum_org: BUNDLE_VERSION, org: orgId, objects: subs }); }
 
-/** `{org, objects}` from a carried text (surrounding words ignored), or `{error}`. */
+/** The most arrays and objects a carried text may nest (org.rs BUNDLE_MAX_NESTING). */
+export const BUNDLE_MAX_NESTING = 32;
+function nestingOk(v, nesting) {
+  if (nesting > BUNDLE_MAX_NESTING) return false;
+  if (Array.isArray(v)) return v.every((x) => nestingOk(x, nesting + 1));
+  if (v && typeof v === 'object') return Object.values(v).every((x) => nestingOk(x, nesting + 1));
+  return true;
+}
+
+/**
+ * `{org, objects}` from a carried text (surrounding words ignored), or `{error}`: the same word as
+ * org.rs parse_bundle gives (BUG-516). `no_bundle` also for what serde_json refuses and JSON.parse
+ * takes (an unpaired surrogate, a number past a double's range) and for nesting past
+ * BUNDLE_MAX_NESTING; `unreadable` when any one object is not read by submissionFields, so the whole
+ * text is refused, as on the desktop.
+ */
 export function parseBundle(text) {
   const a = text.indexOf('{'); const z = text.lastIndexOf('}');
   if (a < 0 || z < a) return { error: 'no_bundle' };
   let v;
-  try { v = JSON.parse(text.slice(a, z + 1)); } catch (_e) { return { error: 'no_bundle' }; }
+  const serdeReads = (k, x) => {
+    if (!wellFormed(k) || (typeof x === 'string' && !wellFormed(x)) || (typeof x === 'number' && !Number.isFinite(x))) throw new Error('not JSON serde_json reads');
+    return x;
+  };
+  try { v = JSON.parse(text.slice(a, z + 1), serdeReads); } catch (_e) { return { error: 'no_bundle' }; }
+  if (!nestingOk(v, 0)) return { error: 'no_bundle' };
   if (!v || v.hum_org !== BUNDLE_VERSION) return { error: 'bundle_version' };
   if (typeof v.org !== 'string' || !/^[0-9a-f]{64}$/i.test(v.org) || !Array.isArray(v.objects)) return { error: 'no_bundle' };
   if (v.objects.length > MAX_ENTRIES + 1) return { error: 'too_many' };
+  if (!v.objects.every((s) => submissionFields(s))) return { error: 'unreadable' };
   return { org: v.org, objects: v.objects };
 }
 
@@ -469,25 +550,25 @@ function causalPast(entries, from) {
 }
 
 async function foldAs(orgId, subs, nowMs, deps, hold) {
-  const { blake3 } = deps;
+  const { blake3, pqVerify } = deps;
   let founding = null;
   const entries = new Map();
   let dropped = 0; let waiting = 0;
   for (const s of subs) {
-    let id;
-    try { id = objectIdOf(s, blake3); } catch (_e) { dropped++; continue; }
-    if (s.object_type === FOUNDING_TYPE && id === orgId && !founding) {
-      const v = await verifyObjectSubmission(s, deps);
-      const f = v.ok ? parseFounding(s) : null;
-      if (f && s.created_at != null) founding = { sub: s, f, key: b64d(s.author_public_key_b64) }; else dropped++;
-    } else if (s.object_type === ENTRY_TYPE && (s.references || [])[0] === orgId) {
-      if (s.created_at == null) { dropped++; continue; }
+    // Read once (BUG-516): the id, the signature check and the fold all use these fields.
+    const fl = submissionFields(s);
+    if (!fl) { dropped++; continue; }
+    const id = hex(blake3(encodeObjectCanonical(fl)));
+    if (fl.object_type === FOUNDING_TYPE && id === orgId && !founding) {
+      const f = (await signatureChecks(fl, pqVerify)) ? parseFounding(s) : null;
+      if (f && fl.created_at != null) founding = { sub: s, f, key: fl.author_public_key, at: fl.created_at }; else dropped++;
+    } else if (fl.object_type === ENTRY_TYPE && fl.references[0] === orgId) {
+      if (fl.created_at == null) { dropped++; continue; }
       if (entries.has(id)) continue;
-      const v = await verifyObjectSubmission(s, deps);
-      if (!v.ok) { dropped++; continue; }
-      if (s.created_at > nowMs + FUTURE_SLACK_MS) { waiting++; continue; }
-      entries.set(id, { at: s.created_at, id, sub: s, key: b64d(s.author_public_key_b64), prev: prevOf(s) });
-    } else if (s.object_type !== FOUNDING_TYPE) {
+      if (!(await signatureChecks(fl, pqVerify))) { dropped++; continue; }
+      if (fl.created_at > nowMs + FUTURE_SLACK_MS) { waiting++; continue; }
+      entries.set(id, { at: fl.created_at, id, sub: s, key: fl.author_public_key, prev: prevOf(s) });
+    } else if (fl.object_type !== FOUNDING_TYPE) {
       dropped++;
     }
     if (entries.size > MAX_ENTRIES) break;
@@ -522,7 +603,7 @@ async function foldAs(orgId, subs, nowMs, deps, hold) {
 
 function run(orgId, founding, entries, order, voided, counts, blake3) {
   const did = (k) => didFor(k, blake3);
-  const foundedAt = founding.sub.created_at;
+  const foundedAt = founding.at;
   const st = {
     orgId, foundedAt, founder: founding.key, name: founding.f.name, about: founding.f.about,
     directory: founding.f.directory, roles: founding.f.roles.map((r) => ({ ...r, perms: r.perms.slice() })),
@@ -692,13 +773,13 @@ function apply(st, leftAt, roleSupport, checkpoints, id, at, actor, a) {
     case 'listing': {
       const m = st.members.get(actorDid);
       if (!m) return 'not_a_member';
-      m.name = a.name.trim() ? a.name.trim() : null;
+      m.name = trimWs(a.name) ? trimWs(a.name) : null;
       m.listing = a.level;
       return null;
     }
     case 'settings': {
       if ((r = need(PERM.SETTINGS))) return r;
-      if (a.name != null) st.name = a.name.trim();
+      if (a.name != null) st.name = trimWs(a.name);
       if (a.about != null) st.about = a.about;
       if (a.directory != null) st.directory = a.directory;
       return null;
