@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 41,806 lines in 79 files, 6,960 of them in 24 test files.
+- **Size:** 41,882 lines in 79 files, 6,960 of them in 24 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 56.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 84, protocol 69.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 584, engine 111.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 593, engine 111.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 388 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -39,15 +39,15 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::dm_pq::DmInner` | 15 | gui 11, engine 4 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
+| `net::warnings::GUARD_LINE` | 14 | gui 13, engine 1 |
 | `net::dm_store::DmStore` | 13 | gui 9, engine 4 |
-| `net::warnings::GUARD_LINE` | 13 | gui 12, engine 1 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 | `net::reach::Refusal` | 12 | gui 12 |
 | `net::ws_client::WsClient` | 11 | gui 6, engine 5 |
 | `net::identity::next_request_timestamp` | 10 | gui 10 |
 
-And 239 more items, 462 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 242 more items, 470 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

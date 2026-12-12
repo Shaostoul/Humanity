@@ -444,7 +444,8 @@ fn kind_grid(ui: &mut egui::Ui, theme: &Theme, place: Place, kinds: &[Kind], mut
 /// start in the file's order, each offered one with a radio on its name, the one picked with its
 /// household sub-choice, and each not offered greyed with why. Returns the choice as it stands
 /// after this frame (`draft_choice`). `dev`: the Dev play mode, where the drafts for developers
-/// (`Start::dev`, the room program's homesteads) are listed too; outside it they are not shown.
+/// (`Start::dev`; none ships since the room program's six were deleted on 2026-12-11) are listed
+/// too; outside it they are not shown.
 pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool) -> Choice {
     heading(ui, theme);
     ui.add_space(theme.spacing_sm);

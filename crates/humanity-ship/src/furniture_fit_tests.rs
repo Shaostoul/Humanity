@@ -317,7 +317,9 @@ fn all_problems() -> Vec<String> {
 #[test]
 fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
     let homes = shipped_homes();
-    assert!(homes.len() >= 8, "every shipped design with its households is checked, got {}", homes.len());
+    // The homestead with each of its two households and the cabin (eight files until the room
+    // program's six drafts were deleted on 2026-12-11).
+    assert!(homes.len() >= 3, "every shipped design with its households is checked, got {}", homes.len());
     let p = all_problems();
     assert!(p.is_empty(), "{} piece(s) off or into a wall:\n{}", p.len(), p.join("\n"));
 

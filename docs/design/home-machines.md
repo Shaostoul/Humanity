@@ -62,8 +62,6 @@ default start (`Starts::household`).
 |---|---|---|
 | homestead (default) | A family of three / Just you | `home.ron` / `home_solo.ron` |
 | cabin | Just you | `cabin.ron` |
-| household_homestead, one_person_homestead (Dev drafts) | one each | `household_homestead.ron`, `one_person_homestead.ron` |
-| row_house_two_bedroom, _three_bedroom, _couples, _friends (Dev drafts) | one each | `row_house_<kind>.ron` |
 | apartment (not offered) | two | `apartment.ron`, which does not exist yet; allowed because only offered starts are checked |
 
 Every household file sets `ship_machines: Some("ship.ron")`, so `ship.ron` (the Commons' gardens,
@@ -444,8 +442,6 @@ Each with the test that holds it (in `crates/humanity-ship/src/machines.rs` unle
   checked against the instances (the food loop's verdict is computed; the others' `closes` is
   authored).
 - **Some card stats are authored strings** (`MachineStat`), not live readings.
-- **Row houses and the Dev-draft homesteads have partial furniture.** Their files say the kitchen,
-  bathroom fixtures and the rest are a later rung of [home-room-program.md](home-room-program.md).
 - **Stale code comments** (code, not data): `machines.rs:4` says placement "lives in
   `lib.rs::load_world`" (it is `src/engine/home_meshes.rs` and `home_spawn.rs` now), and the
   `home_solo.ron` header says it is picked in Settings, where the start's household picks it now.

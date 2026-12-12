@@ -563,20 +563,25 @@ mod tests {
     ///
     /// Seen red 2026-11-13 with `offered` not leaving drafts out: "a server offers the draft
     /// household_homestead".
+    ///
+    /// The file ships no draft since 2026-12-11 (the operator deleted the room program's six draft
+    /// homes: "Let's go through and delete the old stuff. Since the design is just placeholder."), so
+    /// the test makes one of its own: the cabin's row as a draft of a plot kind nobody else uses.
     #[test]
     fn a_draft_for_developers_is_offered_by_no_server_and_still_loads() {
-        let starts = the_file();
-        let drafts: Vec<&str> = starts.starts.iter().filter(|s| s.dev).map(|s| s.id.as_str()).collect();
-        // Since 2026-11-13 also the four row houses of Row Street.
-        assert_eq!(drafts, ["household_homestead", "one_person_homestead", "row_house_two_bedroom", "row_house_three_bedroom", "row_house_couples", "row_house_friends"]);
-        for id in drafts {
-            assert!(starts.offered().all(|s| s.id != id), "a server offers the draft {id}");
-            let kind = &starts.get(id).unwrap().plot_kind;
-            assert!(starts.for_plot_kind(kind).is_none(), "a {kind} plot is given as the draft {id}");
-            assert_eq!(starts.resolve(Some(id)).id, id, "a save naming the draft {id} loads it");
-        }
+        let mut starts = the_file();
+        let mut draft = starts.get("cabin").expect("the cabin row").clone();
+        draft.id = "draft_cabin".into();
+        draft.plot_kind = "draft_cabin".into();
+        draft.dev = true;
+        starts.starts.push(draft);
+        starts.validate().expect("a draft for developers keeps the file's rules");
+        let id = "draft_cabin";
+        assert!(starts.offered().all(|s| s.id != id), "a server offers the draft {id}");
+        assert!(starts.for_plot_kind("draft_cabin").is_none(), "a draft_cabin plot is given as the draft {id}");
+        assert_eq!(starts.resolve(Some(id)).id, id, "a save naming the draft {id} loads it");
         let mut wrong = starts.clone();
-        wrong.default = "household_homestead".into();
+        wrong.default = id.into();
         assert!(wrong.validate().unwrap_err().contains("a draft for developers"), "a draft is never the default");
     }
 

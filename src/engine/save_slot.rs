@@ -158,9 +158,10 @@ pub fn boot(saves_dir: &Path, data_dir: &Path, config: Option<&crate::config::Ap
 
 /// `HUMANITY_DEV_START=<start id>` (2026-11-13, a rig knob like HUMANITY_NO_REUSE; never set by a
 /// player's launch): in the Dev play mode, a game with no home of its own starts one of that start
-/// instead of the default, so a rig can boot into a draft for developers (`Start::dev`, the room
-/// program's homesteads) and look round it on its plot. An id the starts file does not have is
-/// ignored, logged; outside Dev the knob does nothing.
+/// instead of the default, so a rig can boot into a draft for developers (`Start::dev`; the room
+/// program's six drafts were the first, deleted on 2026-12-11) or any other start and look round it
+/// on its plot. An id the starts file does not have is ignored, logged; outside Dev the knob does
+/// nothing.
 fn dev_start(data_dir: &Path, config: Option<&crate::config::AppConfig>) -> Option<String> {
     let id = std::env::var("HUMANITY_DEV_START").ok().filter(|s| !s.trim().is_empty())?;
     if !config.is_some_and(|c| c.play_mode.allows(crate::config::Capability::DevTools)) {

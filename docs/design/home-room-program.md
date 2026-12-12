@@ -1,5 +1,15 @@
 # The home room program: which rooms a home needs, and why
 
+**Status (2026-12-11): the drafts are deleted.** The operator's decision that day: "Let's go through
+and delete the old stuff. Since the design is just placeholder." The six draft homes this document
+made into data (the household homestead and the homestead for one on plots h1 and o1, the four row
+houses on Row Street with its alleys, green and plots r1 to r20) are gone from the data, the ship file
+and the code. The one-person home is replanned from scratch in [minimum-home.md](minimum-home.md).
+What stays: the room reasoning below as background, the layout checks
+(`crates/humanity-ship/src/home_program_tests.rs`, `a_draft_passes_every_check` for a draft file),
+the drawings (`scripts/draw-homes.js`), open shell spans, passages and the fences on your plot line.
+The rest of this document is the record as written.
+
 Status: **approved by the operator, 2026-11-13** (his answers at the end of section 7). Phase 2 the
 same day made the two drafts home-design data, offered as starts beside the default (section 8),
 and drafted the row house for his review (section 9); after his answers, the row houses became four

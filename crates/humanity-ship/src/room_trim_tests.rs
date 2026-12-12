@@ -396,7 +396,9 @@ fn shipped_homes_bake_their_trim_within_budget() {
         assert!(coarse <= TRIM_VERTEX_BUDGET / 4, "{name}: {coarse} coarse trim vertices");
         seen += 1;
     }
-    assert!(seen >= 5, "read {seen} home designs");
+    // The homestead and the cabin (eight designs until the room program's six drafts were deleted
+    // on 2026-12-11).
+    assert!(seen >= 2, "read {seen} home designs");
 }
 
 /// The most trim vertices one home may bake at full detail (docs/design/room-finishes.md): about

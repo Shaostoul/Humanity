@@ -52,7 +52,8 @@ pub mod lifts;
 /// The homestead's upper floor checked as the shipped design carries it (ship homes increment 7).
 #[cfg(test)]
 mod homestead_layout_tests;
-/// The room program's two homesteads checked as the shipped designs carry them (2026-11-13).
+/// The room program's layout checks (2026-11-13): the space standard and the lights on every shipped
+/// design, the rest on a draft file (its six draft homes were deleted on 2026-12-11).
 #[cfg(test)]
 mod home_program_tests;
 /// Every piece placed in every shipped home flush with its wall and in none (2026-11-14).

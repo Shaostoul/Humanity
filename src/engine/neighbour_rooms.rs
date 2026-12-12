@@ -1,5 +1,6 @@
 //! NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up,
-//! docs/design/home-room-program.md section 10).
+//! docs/design/home-room-program.md section 10; Row Street and its draft homes were deleted on
+//! 2026-12-11, and this lights the neighbours of any plot).
 //!
 //! WHAT WAS WRONG. A neighbour's home is drawn without rooms (crates/humanity-ship/src/
 //! neighbours.rs: render only), and indoors every surface takes its indirect light from the room
@@ -45,8 +46,10 @@ use crate::engine::state::EngineState;
 use crate::renderer::light::RoomLight;
 use crate::renderer::room_probes::RoomBox;
 
-/// A neighbour's plot is lit while its box is within this of the eye (metres): from the middle of
-/// Row Street's green, every house of the terraces either side.
+/// A neighbour's plot is lit while its box is within this of the eye (metres): chosen 2026-11-14 to
+/// take in, from the middle of Row Street's green, every house of the terraces either side (Row
+/// Street went with the draft homes on 2026-12-11; from First Street it takes in the homestead plots
+/// either side of the one beside you, and the cabin block).
 pub const LIT_RANGE_M: f32 = 72.0;
 /// A lit plot stays lit until its box is this much farther, so walking at the boundary does not
 /// lay the room table out again every step.
@@ -197,13 +200,20 @@ mod tests {
     use crate::renderer::room_probes::{assign_lights, room_ambient_with_unlit, DirectSource};
     use humanity_ship::ship_structure::{HomeDesign, Plot};
 
-    /// The shipped ship with the two-bedroom row house on r1, as a dev start makes it.
-    fn row_ship() -> ShipStructure {
+    /// The shipped ship with the homestead on p1, as a new homestead game makes it. (Until
+    /// 2026-12-11 these tests stood on Row Street with the two-bedroom row house on r1; the draft
+    /// homes and Row Street were deleted that day, and the lighting is the same for any design.)
+    fn ship_on_p1() -> ShipStructure {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = ShipStructure::load_ship_file(&data).expect("the shipped ship file");
-        let design = HomeDesign::built_in("row_house_two_bedroom").expect("the shipped row house");
-        ship.assemble(design, "r1").expect("it assembles at r1")
+        let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
+        ship.assemble(design, "p1").expect("it assembles at p1")
     }
+
+    /// In First Street beside p2: p2 15 m off, p3 50 m, the cabin block 24 m, the player's own p1
+    /// 63 m (inside the range, so its being left out is the own-plot rule, not the distance), p4
+    /// 148 m.
+    const EYE: Vec3 = Vec3::new(70.0, 1.7, 150.0);
 
     fn in_plot(b: &RoomBox, p: &Plot) -> bool {
         let c = (b.min + b.max) * 0.5;
@@ -211,48 +221,50 @@ mod tests {
         c.cmpge(o).all() && c.cmple(o + s).all()
     }
 
-    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the green behind r3 (the
-    /// player's home on r1), r3's rooms are in the room table, and those with a lamp read lit at
-    /// night (no sky, no sun: their lamps alone, through the ambient colour); r20, 114 m away along
-    /// the green, is past the range and has no room, so it keeps the old floor; the player's own
-    /// plot is never a neighbour; the budget holds.
+    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From First Street beside p2 (the
+    /// player's home on p1), p2's rooms are in the room table, and those with a lamp read lit at
+    /// night (no sky, no sun: their lamps alone, through the ambient colour); p4, 148 m away down the
+    /// street, is past the range and has no room, so it keeps the old floor; the player's own plot,
+    /// within the range, is never a neighbour; the budget holds.
     ///
-    /// Seen red 2026-11-14 with the selection a stub: "no room of r3 is lit from the green behind it".
+    /// Seen red 2026-11-14 with the selection a stub: "no room of r3 is lit from the green behind it"
+    /// (the Row Street version of this test).
     #[test]
     fn a_neighbour_s_room_is_lit_within_range_and_dark_beyond() {
-        let ship = row_ship();
+        let ship = ship_on_p1();
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap_or_else(|| panic!("no plot {id}"));
-        let eye = Vec3::new(117.0, 1.7, 316.0);
+        let eye = EYE;
         let nl = neighbour_light(&ship, eye, &[]);
-        let r3 = plot("r3");
-        let r3_rooms: Vec<usize> = (0..nl.boxes.len()).filter(|&i| in_plot(&nl.boxes[i], &r3)).collect();
-        assert!(!r3_rooms.is_empty(), "no room of r3 is lit from the green behind it");
+        let p2 = plot("p2");
+        let p2_rooms: Vec<usize> = (0..nl.boxes.len()).filter(|&i| in_plot(&nl.boxes[i], &p2)).collect();
+        assert!(!p2_rooms.is_empty(), "no room of p2 is lit from the street beside it");
         let owned = assign_lights(&nl.boxes, &nl.lamps);
         let dark = DirectSource::Scene { lights: vec![], sun: None };
         let mut lit = 0;
-        for &i in &r3_rooms {
+        for &i in &p2_rooms {
             if owned[i].is_empty() {
                 continue;
             }
             let lamps: Vec<RoomLight> = owned[i].iter().map(|&k| nl.lamps[k]).collect();
             let amb = room_ambient_with_unlit(&nl.boxes[i], &dark, &lamps, |_| Vec3::ZERO);
-            assert!(amb.max_element() > 0.01, "r3's room {:?}..{:?} has lamps and reads {amb} at night", nl.boxes[i].min, nl.boxes[i].max);
+            assert!(amb.max_element() > 0.01, "p2's room {:?}..{:?} has lamps and reads {amb} at night", nl.boxes[i].min, nl.boxes[i].max);
             lit += 1;
         }
-        assert!(lit >= 4, "{lit} of r3's rooms are lit by their lamps at night");
-        let r20 = plot("r20");
-        let far = (Vec3::new(r20.origin.0, eye.y, r20.origin.2) - eye).length();
-        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r20 stands past the range ({far} m)");
-        assert!(nl.boxes.iter().all(|b| !in_plot(b, &r20)), "r20, {far:.0} m away, is lit beyond the range");
-        assert!(!nl.plots.iter().any(|p| p == "r1"), "the player's own plot is lit as a neighbour's");
+        assert!(lit >= 4, "{lit} of p2's rooms are lit by their lamps at night");
+        let p4 = plot("p4");
+        let far = plot_distance(eye, &p4);
+        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "p4 stands past the range ({far} m)");
+        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p4)), "p4, {far:.0} m away, is lit beyond the range");
+        assert!(plot_distance(eye, &plot("p1")) < LIT_RANGE_M, "the player's own plot stands within the range");
+        assert!(!nl.plots.iter().any(|p| p == "p1"), "the player's own plot is lit as a neighbour's");
         assert!(nl.boxes.len() <= MAX_NEIGHBOUR_ROOMS, "{} rooms, over the budget", nl.boxes.len());
     }
 
     /// A FRAGMENT OUTSIDE EVERY ROOM TESTS EACH PLOT ONCE (the frame cost, 2026-11-14). The first
     /// boot of the neighbours' light measured +1.2 to +2.4 ms of gpu.scene at Row Street's vantages
-    /// with `cs_ambient` unchanged: every fragment outside every room (the green, the street, the
-    /// yards, the houses' outside walls) walked every neighbour's room in the table, 175 to 201 of
-    /// them. Now each lit plot is one row of the table that the pick tests before its rooms. Over a
+    /// (the street went with the draft homes, 2026-12-11) with `cs_ambient` unchanged: every
+    /// fragment outside every room (the green, the street, the yards, the houses' outside walls)
+    /// walked every neighbour's room in the table, 175 to 201 of them. Now each lit plot is one row of the table that the pick tests before its rooms. Over a
     /// grid of floor points across the whole lit street: the pick picks what the old whole-table
     /// walk picks (the same room, or one exactly as near), and a point outside every room tests
     /// about one box a plot.
@@ -262,8 +274,8 @@ mod tests {
     #[test]
     fn a_fragment_outside_every_room_tests_each_plot_once() {
         use crate::renderer::room_probes::{pick_order, pick_room, pick_room_counted, table_order};
-        let ship = row_ship();
-        let eye = Vec3::new(117.0, 1.7, 316.0);
+        let ship = ship_on_p1();
+        let eye = EYE;
         let nl = neighbour_light(&ship, eye, &[]);
         assert_eq!(nl.runs.iter().sum::<usize>(), nl.boxes.len(), "the runs cover the rooms");
         let (order, plots) = table_order(&nl.boxes, 0, &nl.runs, eye);

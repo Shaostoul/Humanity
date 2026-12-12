@@ -239,21 +239,15 @@ mod tests {
     }
 
     /// The places a ship's door points list: its shared zones (the Commons, First Street, since
-    /// ship homes increment 6 the cabin block's hall and the South Commons, and since 2026-11-13
-    /// Row Street, its five alleys and its green), then every plot in the file's order.
+    /// ship homes increment 6 the cabin block's hall and the South Commons; Row Street, its five
+    /// alleys and its green from 2026-11-13 until the draft homes were deleted on 2026-12-11), then
+    /// every plot in the file's order.
     fn shipped_place_ids(ship: &ShipStructure) -> Vec<String> {
         [
             "zone:commons",
             "zone:street-1",
             "zone:cabins-1",
             "zone:commons-2",
-            "zone:row-street-1",
-            "zone:row-alley-1",
-            "zone:row-alley-2",
-            "zone:row-alley-3",
-            "zone:row-alley-4",
-            "zone:row-alley-5",
-            "zone:row-green-1",
             // General Services (2026-11-21, game-setting-and-intro.md rung 2).
             "zone:general-services-1",
         ]
@@ -265,11 +259,10 @@ mod tests {
 
     /// The doors of the shipped ship: its three corridors between shared zones (the Commons to
     /// First Street, and since increment 6 First Street to the cabin block and to the South
-    /// Commons) and one door per plot; since 2026-11-13 the lane from First Street to Row Street,
-    /// and Row Street's ten open joins (the street to each of its five alleys, each alley to the
-    /// green); since 2026-11-21 the corridor from First Street to General Services.
+    /// Commons) and one door per plot; since 2026-11-21 the corridor from First Street to General
+    /// Services. (Row Street's lane and its ten open joins went with the draft homes, 2026-12-11.)
     fn shipped_door_count(ship: &ShipStructure) -> usize {
-        3 + 1 + 10 + 1 + ship.plots.len()
+        3 + 1 + ship.plots.len()
     }
 
     /// The shipped ship, from either plot: the shared zones and every plot (twelve homesteads

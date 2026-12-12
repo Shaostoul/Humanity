@@ -2923,10 +2923,10 @@ mod tests {
         // is p1's door, put first by assembly; the Commons-to-street corridor follows it.
         let ship = shipped_ship();
         // The home's door, the Commons to First Street, and since ship homes increment 6 First
-        // Street to the cabin block's hall and to the South Commons, and since 2026-11-13 the lane
-        // from First Street to Row Street, and since 2026-11-21 the corridor from First Street to
-        // General Services (game-setting-and-intro.md rung 2).
-        assert_eq!(ship.corridors.len(), 6);
+        // Street to the cabin block's hall and to the South Commons, and since 2026-11-21 the
+        // corridor from First Street to General Services (game-setting-and-intro.md rung 2). (The lane
+        // to Row Street, 2026-11-13, went with the draft homes on 2026-12-11.)
+        assert_eq!(ship.corridors.len(), 5);
         assert_eq!((ship.corridors[0].from_zone.as_str(), ship.corridors[0].to_zone.as_str()), ("home", "commons"));
         assert_eq!((ship.corridors[1].from_zone.as_str(), ship.corridors[1].to_zone.as_str()), ("commons", "street-1"));
         assert_eq!((ship.corridors[2].from_zone.as_str(), ship.corridors[2].to_zone.as_str()), ("street-1", "cabins-1"));
@@ -3307,13 +3307,12 @@ mod tests {
         // The ship before the split: without street-1 and its corridors (1a), and without what
         // ship homes increment 6 (lane 1A) added: the cabin block's hall and the South Commons
         // (whose corridors run from street-1), the sixteen cabin plots, and the Commons'
-        // recreation room; and without Row Street, its alleys and its green (2026-11-13, reached
-        // from street-1 by a lane) and its twenty row house plots.
+        // recreation room.
         let mut before_shape = ship.clone();
         // And without General Services (2026-11-21, game-setting-and-intro.md rung 2).
-        before_shape.zones.retain(|z| !["street-1", "cabins-1", "commons-2", "general-services-1"].contains(&z.id.as_str()) && !z.id.starts_with("row-"));
+        before_shape.zones.retain(|z| !["street-1", "cabins-1", "commons-2", "general-services-1"].contains(&z.id.as_str()));
         before_shape.corridors.retain(|c| c.from_zone != "street-1" && c.to_zone != "street-1");
-        before_shape.plots.retain(|p| p.kind != "cabin" && !p.kind.starts_with("row_house"));
+        before_shape.plots.retain(|p| p.kind != "cabin");
         let ci = before_shape.zone_index("commons").expect("the Commons");
         before_shape.zones[ci].body.zones.retain(|v| v.id != "recreation");
         let rooms = before_shape.generate_meshes().room_info;
@@ -3347,8 +3346,7 @@ mod tests {
         )
         .len();
         assert!(bare_shell > 4, "a homestead's sight segments: its shell and its rooms' walls ({bare_shell})");
-        // Each neighbour plot holds its own kind's shipped design (since 2026-11-13 the room program's
-        // homesteads stand beside the homesteads and the cabins), so each adds its own design's share.
+        // Each neighbour plot holds its own kind's shipped design, so each adds its own design's share.
         let neighbour_segments: usize = before_shape
             .plots
             .iter()
@@ -3371,8 +3369,9 @@ mod tests {
         // 55 since Row Street (2026-11-13): its street, five alleys and green, seven rooms, and the
         // lane from First Street, a walkable bound. 59 since General Services (2026-11-21,
         // game-setting-and-intro.md rung 2): its hall, barracks and medbay (two walls with doors
-        // make three) and its corridor from First Street.
-        assert_eq!(all.len(), 59, "the whole ship's rooms");
+        // make three) and its corridor from First Street. 51 since Row Street went with the draft
+        // homes (2026-12-11).
+        assert_eq!(all.len(), 51, "the whole ship's rooms");
         assert!(all.iter().any(|r| r.id == "cabins-1:washroom-1"), "the cabin block's washroom is a room");
         // 48 rooms and 180 segments since the homestead's upper floor (2026-10-20); 41 and 148 before.
         // 305 since increment 7's review (2026-10-21): the same 180 walls and guards, 72 lintels
@@ -3386,8 +3385,9 @@ mod tests {
         // (neighbours' gardens are seen across, never walked onto) and the green's walls. 363 since
         // General Services (2026-11-21): 16 more, its shell, its two inner walls either side of
         // their doors, its corridor's rails and the cuts that corridor makes in First Street's east
-        // wall and in General Services' west wall.
-        assert_eq!(ship_wall_segments(&ship).len(), 363, "the whole ship's collision segments");
+        // wall and in General Services' west wall. 333 since Row Street's 30 went with the draft
+        // homes (2026-12-11).
+        assert_eq!(ship_wall_segments(&ship).len(), 333, "the whole ship's collision segments");
         // The home's corridor keeps its id in the whole ship too: assembly puts it first.
         let c0 = all.iter().find(|r| r.id == "corridor_0").expect("corridor_0");
         assert!((c0.center - Vec3::new(60.0, 1.5, 40.0)).abs().max_element() < 1e-3, "corridor_0 is the home's corridor, got {:?}", c0.center);
@@ -3490,10 +3490,9 @@ mod tests {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
         // p1 to p12 (the twelve plots along First Street, 2026-10-04), and since ship homes
-        // increment 6 the sixteen cabins c1 to c16, and since 2026-11-13 the room program's two
-        // homesteads h1 and o1 (docs/design/home-room-program.md), and the twenty row houses of Row
-        // Street, r1 to r20 (the same doc, section 10).
-        assert_eq!(ship.plots.len(), 50, "p1 to p12, c1 to c16, h1, o1 and r1 to r20");
+        // increment 6 the sixteen cabins c1 to c16. (From 2026-11-13 also the room program's h1, o1
+        // and Row Street's r1 to r20, 50 in all, until the draft homes were deleted on 2026-12-11.)
+        assert_eq!(ship.plots.len(), 28, "p1 to p12 and c1 to c16");
         assert_eq!(ship.default_plot_id().as_deref(), Some("p1"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -3723,9 +3722,8 @@ mod tests {
         assert_eq!(back.zones[back.home_zone_index()].origin, (0.0, 0.0, -10.0), "the home loads on its moved plot");
 
         // Turned away from its street: the panel says why, and the save refuses it. (East of the
-        // street at z 450: since ship homes increment 6 the cabin block stands at z 88 to 136, and
-        // since 2026-11-13 Row Street at z 300 to 436, and a p2 moved onto either would be refused
-        // for the overlap instead.)
+        // street at z 450: since ship homes increment 6 the cabin block stands at z 88 to 136, and a
+        // p2 moved onto it would be refused for the overlap instead.)
         let before = std::fs::read(&ship_path).unwrap();
         assert!(ship.move_plot("p2", (80.0, 0.0, 450.0)));
         let why = ship.plot_check("p2").expect("p2 takes the homestead").expect_err("p2 faces away from its street");
@@ -4286,6 +4284,13 @@ mod storey_fields_tests {
     /// fbdcd7525835df6b, now 92f6b6a8296ea952" for the file and the built-in ship, and "ship file,
     /// pretty: pinned 64dd9eaa4aeec3b1, now f6e8760010cf92d6". The new `open_shell` field is left out
     /// of a body's file while empty, so the homestead's and the cabin's pins did not move.
+    ///
+    /// MOVED ON PURPOSE 2026-12-11 (the operator deleted the room program's draft homes: "Let's go
+    /// through and delete the old stuff. Since the design is just placeholder."): the ship file lost
+    /// h1, o1, Row Street and r1 to r20, and the residential district went back to x 100, so its
+    /// three pins changed: "pinned 680c871f1a6cafb7, now 9b501964ff0dc07c" for the file and the
+    /// built-in ship, and "ship file, pretty: pinned 712b772bc61ea77d, now 445658235879f2a8". The
+    /// homestead's and the cabin's pins did not move.
     #[test]
     fn the_storey_fields_move_no_shipped_file() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -4314,9 +4319,11 @@ mod storey_fields_tests {
             // The three pretty pins were re-taken with "\n" line endings on 2026-11-28 (they had
             // been taken with Windows' "\r\n": 320f09c294add553, 2cbd4bb7bedbff4b, ffb704a6e5cf699b);
             // the content is unchanged, and the compact pins never depended on line endings.
-            "680c871f1a6cafb7",
-            "680c871f1a6cafb7",
-            "712b772bc61ea77d",
+            // The room program's drafts and Row Street (deleted 2026-12-11) moved these three on
+            // purpose; before it they were 680c871f1a6cafb7 (twice) and 712b772bc61ea77d.
+            "9b501964ff0dc07c",
+            "9b501964ff0dc07c",
+            "445658235879f2a8",
             // The homestead's upper floor (increment 7, lane C1, 2026-10-20) moved these two on
             // purpose; before it they were 7f2c00ab2c30e0ce and d015569462471165. Then ramp-1
             // became the train platform's 1:17 boarding ramp (2026-10-21; it was 069cc7d553362752

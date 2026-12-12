@@ -29,8 +29,9 @@ still cast, so a house's own shadow across its yard at a low sun stays. An opaqu
 stays opaque, under shut plating, and keeps casting: a steel roof's shade is real. Showcase
 `neighbour_glass` "0" is the red twin of both. Held by
 `neighbours::sky_tests::a_neighbours_open_yard_sees_the_sky_as_your_own_does` (the meshes, rays toward
-five noon suns and a low one) and the yards gate, `node scripts/home-shadow-metrics.mjs --yards` over
-tests/visual/row-yards-vantages.json (the pixels). BUG-307 in docs/BUGS.md.
+five noon suns and a low one, on the homestead's greenhouse floor since 2026-12-11). The pixels were
+held by a yards gate over Row Street's open yards (`home-shadow-metrics.mjs --yards`), which went
+with Row Street and the draft homes on 2026-12-11. BUG-307 in docs/BUGS.md.
 
 ## 1. How the sun shadow map works today, and why the home never casts
 

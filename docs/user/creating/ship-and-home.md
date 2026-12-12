@@ -19,9 +19,8 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   you play on your own.
 - **A home** is yours: the walls, doors, windows, rooms and lights inside your plot. Each kind of home
   has a design file in `data/homes/`, named after its kind: `homestead.ron` (the default, 55 by 89
-  metres), `household_homestead.ron`, `one_person_homestead.ron`, `cabin.ron` (one small room) and the
-  row houses (`row_house_*.ron`). `data/homes/starts.ron` lists which start uses which design. When
-  the world opens, the game puts your home's design on your plot.
+  metres) and `cabin.ron` (one small room). `data/homes/starts.ron` lists which start uses which
+  design. When the world opens, the game puts your home's design on your plot.
 - **The machines and furniture** in a home (beds, grow towers, screens) are a separate file per
   household in `data/machines/`. That is covered in [Creating Furniture](furniture.md) and
   [Adding a 3D Model](3d-model.md).

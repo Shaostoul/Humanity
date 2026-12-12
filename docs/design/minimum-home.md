@@ -94,7 +94,9 @@ Counted on 2026-12-11 from the files themselves:
 
 - **Eight home designs, and none of them is a working homestead.** `data/homes/starts.ron` offers
   the Cabin and the default Homestead. It also lists six developer drafts (two homesteads, four row
-  houses on Row Street) and an Apartment that is not offered.
+  houses on Row Street) and an Apartment that is not offered. (The operator deleted the six drafts
+  and Row Street the same day: "Let's go through and delete the old stuff. Since the design is just
+  placeholder.")
 - **The default home is an Earth homestead inside a spaceship.** `data/machines/home.ron` places 10
   solar panels, sized from "NREL PVWatts 8.5.0 for Silverdale" (a town on Earth), a small wind
   turbine, a well pump, a septic tank, a portable generator, four grain fields and a barn. It also

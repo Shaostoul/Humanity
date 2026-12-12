@@ -414,9 +414,10 @@ pub(crate) fn aboard_pose(state: &EngineState, bp: &humanity_systems::constructi
 /// A WALL laid along the builder's own plot line lands ON it (2026-11-13, the row houses' open
 /// green, docs/design/home-room-program.md section 10; the operator: "players that want a
 /// wall/fence can add one"). Placement keeps x and z on the ship's metre grid, and a terrace's plot
-/// lines fall between its points (the 5.5 and 6.5 m frontages put every other line on a half metre,
-/// Row Street's front and back lines are at x 93.25 and 111.25), so a fence aimed at the line between
-/// two yards landed half a metre inside it, or past it, where the plot rule refuses it. A piece of
+/// lines fall between its points (Row Street's 5.5 and 6.5 m frontages put every other line on a
+/// half metre, its front and back lines at x 93.25 and 111.25, until the draft homes and their
+/// street were deleted on 2026-12-11), so a fence aimed at the line between two yards landed half a
+/// metre inside it, or past it, where the plot rule refuses it. A piece of
 /// the wall kind (the walls and the fences, data/blueprints/basic.ron) whose long side runs along an
 /// edge of the plot (`lo` and `hi`, its corners in ship x and z), its centre within half a grid step
 /// of that line, is moved onto the line; the plot rule lets a wall lie there
@@ -1338,9 +1339,9 @@ mod plot_line_tests {
     use super::*;
     use humanity_systems::construction::{placement, BlueprintRegistry};
 
-    /// A FENCE ON YOUR OWN PLOT LINE (2026-11-13, the row houses' open green). Row Street's r2 is
-    /// x 93.25..111.25, z 307.5..313 (a 5.5 m frontage), so its north line is on a half metre and its
-    /// back line on a quarter. A low fence aimed just past the north line, running east-west, is put
+    /// A FENCE ON YOUR OWN PLOT LINE (2026-11-13, the row houses' open green). A plot x 93.25..111.25,
+    /// z 307.5..313 (a 5.5 m frontage: Row Street's r2, until it was deleted on 2026-12-11), so its
+    /// north line is on a half metre and its back line on a quarter. A low fence aimed just past the north line, running east-west, is put
     /// on the metre grid at z 308, past the line, where the plot rule refuses it; it lands on 307.5.
     /// Turned north-south at x 111.4, it lands on the back line, 111.25. A fence 2.5 m inside, a
     /// foundation, and a wall on a plot whose lines are on whole metres stay where they are.

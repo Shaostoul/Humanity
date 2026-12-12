@@ -112,8 +112,9 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         rooms[a].doors.push(DoorDef { connects_to: c.to_zone.clone(), direction: there.to_string() });
         rooms[b].doors.push(DoorDef { connects_to: c.from_zone.clone(), direction: back.to_string() });
     }
-    // Zones open to each other where their shells touch (Row Street, its alleys and its green:
-    // `open_span_joins`, no corridor), each way once, as the client's place list joins them.
+    // Zones open to each other where their shells touch (`open_span_joins`, no corridor: Row Street,
+    // its alleys and its green from 2026-11-13 until the draft homes went on 2026-12-11), each way
+    // once, as the client's place list joins them.
     for zi in 0..ship.zones.len().min(rooms.len()) {
         for (zj, _) in ship.open_span_joins(zi) {
             if zj >= rooms.len() || rooms[zi].doors.iter().any(|d| d.connects_to == zone_ids[zj]) {
@@ -215,8 +216,8 @@ impl GameWorld {
     }
 
     /// The rooms the explore quest asks a player to visit: every room of the ship but its
-    /// passages (2026-11-14: a zone whose purpose is "corridor", Row Street's alleys, is a way
-    /// through and no place, as the characters' map already had it).
+    /// passages (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a
+    /// way through and no place, as the characters' map already had it).
     fn quest_places(&self) -> impl Iterator<Item = &ShipRoom> + '_ {
         self.rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE)
     }
@@ -276,7 +277,7 @@ impl GameWorld {
     /// handle_game_position_update for every accepted move.
     pub fn quest_step_at(&mut self, player_id: u64, position: [f32; 3]) -> (Option<QuestProgress>, Option<(String, String)>) {
         if let Some(room) = self.room_for_position(position) {
-            // A passage (Row Street's alleys) is a way through, no place to visit or be greeted in.
+            // A passage (purpose "corridor") is a way through, no place to visit or be greeted in.
             if room.room_type == humanity_ship::ship_structure::PASSAGE_PURPOSE {
                 return (None, None);
             }
@@ -568,27 +569,38 @@ mod tests {
         assert_eq!(world.room_for_position([53.5, 1.7, 40.5]).map(|r| r.id), None, "p1's door is in no room of the ship");
     }
 
-    /// ROW STREET'S OPEN JOINS ARE EXITS (the batch critic, 2026-11-14): the street, its alleys and
-    /// the green join one another through open stretches of their shells (`open_span_joins`), not
-    /// corridors, so the relay's room graph must list them as exits, as the client's place list
-    /// (humanity-systems quests::ShipPlaces) already does; otherwise game_look in Row Green says it
-    /// has no way out.
+    /// A zone of the shared ship: `w` x 4 m at (x, 0, 900), 3 m high, open along its edge from `a` to
+    /// `b` (zone-local metres).
+    fn open_zone(id: &str, purpose: &str, x: f32, w: f32, a: (f32, f32), b: (f32, f32)) -> humanity_ship::ship_structure::ShipZone {
+        let text = format!(
+            "(id: \"{id}\", purpose: \"{purpose}\", origin: ({x:?}, 0.0, 900.0), body: (width: {w:?}, depth: 4.0, height: 3.0, open_shell: [(a: {a:?}, b: {b:?})]))"
+        );
+        ron::from_str(&text).unwrap_or_else(|e| panic!("{text}: {e}"))
+    }
+
+    /// OPEN JOINS ARE EXITS (the batch critic, 2026-11-14): two zones that touch face to face, each
+    /// open over the stretch they share (`open_span_joins`), join with no corridor, so the relay's
+    /// room graph must list each as the other's exit, as the client's place list (humanity-systems
+    /// quests::ShipPlaces) already does; otherwise game_look there says it has no way out. The ship
+    /// had such zones from 2026-11-13 (Row Street, its five alleys and its green) until the draft
+    /// homes went on 2026-12-11, so the test adds two of its own past the districts: a street and a
+    /// green beside it, open along their shared face.
     ///
     /// Seen red 2026-11-14 on the room graph before the fix (corridors, plot doors and labelled
-    /// volumes only): "row-green-1 has no exit to an alley: []".
+    /// volumes only): "row-green-1 has no exit to an alley: []" (the Row Street version of this test).
     #[test]
-    fn row_streets_open_joins_are_exits() {
-        let ship = ship();
+    fn open_joins_are_exits() {
+        let mut ship = ship();
+        ship.zones.push(open_zone("open-street", "street", 300.0, 4.0, (4.0, 0.0), (4.0, 4.0)));
+        ship.zones.push(open_zone("open-green", "commons", 304.0, 6.0, (0.0, 0.0), (0.0, 4.0)));
         let rooms = shared_rooms(&ship);
         let exits = |id: &str| -> Vec<String> {
             rooms.iter().find(|r| r.id == id).map(|r| r.doors.iter().map(|d| d.connects_to.clone()).collect()).unwrap_or_default()
         };
-        let green = exits("row-green-1");
-        assert!(green.iter().any(|c| c.starts_with("row-alley-")), "row-green-1 has no exit to an alley: {green:?}");
-        let alley = exits("row-alley-1");
-        assert!(alley.iter().any(|c| c == "row-street-1") && alley.iter().any(|c| c == "row-green-1"), "row-alley-1 joins the street and the green: {alley:?}");
-        let street = exits("row-street-1");
-        assert!(street.iter().any(|c| c.starts_with("row-alley-")), "row-street-1 lists its alleys: {street:?}");
+        let green = exits("open-green");
+        assert!(green.iter().any(|c| c == "open-street"), "open-green has no exit to the street beside it: {green:?}");
+        let street = exits("open-street");
+        assert!(street.iter().any(|c| c == "open-green"), "open-street has no exit to the green beside it: {street:?}");
         for r in &rooms {
             let mut seen = std::collections::HashSet::new();
             for d in &r.doors {
@@ -1257,20 +1269,22 @@ mod tests {
         assert!(finished, "a guest's quest finishes with the last room");
     }
 
-    /// A PASSAGE IS NO PLACE TO VISIT (2026-11-14, the Row Street follow-up). Row Street's five
-    /// alleys are zones whose purpose is "corridor": ways through, which the characters' map
-    /// already names no place (quests/mod.rs `ShipPlaces`). The explore quest listed them as
-    /// places to visit anyway, so "visit every shared place" asked a player to walk down five
-    /// alleys. Now the quest lists and counts only the places, and stepping into an alley counts
-    /// no visit; the world still knows the alleys as rooms (where a figure stands).
+    /// A PASSAGE IS NO PLACE TO VISIT (2026-11-14, the Row Street follow-up). A zone whose purpose is
+    /// "corridor" is a way through, which the characters' map already names no place (quests/mod.rs
+    /// `ShipPlaces`). The explore quest listed Row Street's five alleys as places to visit anyway, so
+    /// "visit every shared place" asked a player to walk down five alleys. Now the quest lists and
+    /// counts only the places, and stepping into a passage counts no visit; the world still knows a
+    /// passage as a room (where a figure stands). The shipped ship has had no passage since Row Street
+    /// went with the draft homes (2026-12-11), so the test makes First Street one.
     ///
     /// Seen red 2026-11-14 before the change: "the quest lists the passage row-alley-1 as a place
     /// to visit".
     #[test]
     fn the_explore_quest_lists_no_passage() {
         let mut world = GameWorld::new();
+        world.rooms.iter_mut().find(|r| r.id == "street-1").expect("First Street is a room").room_type = humanity_ship::ship_structure::PASSAGE_PURPOSE.to_string();
         let passages: Vec<ShipRoom> = world.rooms.iter().filter(|r| r.room_type == "corridor").cloned().collect();
-        assert_eq!(passages.len(), 5, "the shipped ship's passages are Row Street's five alleys");
+        assert_eq!(passages.len(), 1, "First Street is the one passage");
         let id = world.spawn_player("e11e0005", [0.0, 1.0, 0.0]);
         let q = world.entities[&id].components["current_quest"].clone();
         let places: Vec<String> = q["places"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap().to_string()).collect();

@@ -104,11 +104,12 @@ pub struct OpenSpan {
     pub height: f32,
     #[serde(default = "default_concrete")]
     pub material: u32,
-    /// How thick what marks the line is drawn, metres; None: [`OPEN_SPAN_THICKNESS_M`]. A row
-    /// house's front garden wall is a brick and a half, 0.33 m (215 + 10 + 102.5 mm), so it meets
-    /// the street's kerb across the gap a gate's corridor runs through (2026-11-14, the Row Street
-    /// follow-up: a 5 cm slot down to the deck showed between the kerb and the wall beside each
-    /// gate). The mesh and the sight blockers read it; the walk keeps the line itself.
+    /// How thick what marks the line is drawn, metres; None: [`OPEN_SPAN_THICKNESS_M`]. A front
+    /// garden wall a brick and a half thick, 0.33 m (215 + 10 + 102.5 mm), meets a street's kerb
+    /// across the gap a gate's corridor runs through (2026-11-14, the row houses' gates on Row
+    /// Street, deleted with the draft homes on 2026-12-11: a 5 cm slot down to the deck showed between
+    /// the kerb and the wall beside each gate). The mesh and the sight blockers read it; the walk
+    /// keeps the line itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thickness: Option<f32>,
 }

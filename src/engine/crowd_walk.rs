@@ -394,9 +394,9 @@ mod tests {
     /// RED, 2026-11-13, with `plan_seat` returning the row's own approach and no pull (the code
     /// before the fix), over the 182 seats of the six shipped homes: more than 55 failures (the
     /// head of the list was cut by the run's output filter), every dining chair of the ship's mess
-    /// halls in every home that merges the ship, "mess_chair_1 (chair_seat) in
-    /// one_person_homestead.ron on o1: 0.420 m into mess_table_1's footprint", and "bed_1
-    /// (bed_edge) in one_person_homestead.ron on o1: pushed 0.175 m by a wall". Red again with the
+    /// halls in every home that merges the ship, a mess chair 0.420 m into its mess table's
+    /// footprint, and a bed's edge pushed 0.175 m by a wall (both in the homestead for one, a draft
+    /// home deleted with the others on 2026-12-11). Red again with the
     /// grid only 0.9 m to each side: "2 of 182 seats ... couch_1 (couch_seat_middle) in home.ron on
     /// p1: 0.200 m into side_table_5's footprint" (and its home_solo.ron twin).
     #[test]

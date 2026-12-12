@@ -1,5 +1,7 @@
 //! NEIGHBOURS' GARDENS DRAWN (2026-11-14, the Row Street follow-up,
-//! docs/design/home-room-program.md section 10).
+//! docs/design/home-room-program.md section 10; Row Street and its draft homes were deleted on
+//! 2026-12-11, and since then no shipped design has soil beds in a machines file of its own name,
+//! so nothing draws until one does).
 //!
 //! WHAT WAS WRONG. A neighbour is drawn without machines (crates/humanity-ship/src/neighbours.rs),
 //! so its grow beds, and the plants in them, were not drawn at all: from Row Street's open green
@@ -313,50 +315,79 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 mod tests {
     use super::*;
 
-    fn row_ship() -> ShipStructure {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_ship_file(&data).expect("the shipped ship file");
-        let design = humanity_ship::ship_structure::HomeDesign::built_in("row_house_two_bedroom").expect("the shipped row house");
-        ship.assemble(design, "r1").expect("it assembles at r1")
+    fn data() -> std::path::PathBuf {
+        std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
     }
 
-    /// A NEIGHBOUR'S BED DRAWS (2026-11-14, the Row Street follow-up). From the green behind r10,
-    /// with each design's garden built, a neighbour plot within the near range draws its design's
-    /// near garden at its plot (r3, r6), one farther out the far garden (r2), and none past
-    /// `FAR_M`; the two-bedroom design's garden is its three soil beds' six plots of the showcase's
-    /// potato, and the far level asks for a quarter of the clumps. Measured on what is DRAWN (the
-    /// render objects and where they stand), not on what was asked.
+    /// The shipped ship with this game's home on p1: its neighbours are the other homestead plots,
+    /// 99 m apart down First Street (p2 at z 99, p3 at z 198, p4 at z 297, p5 at z 396), and the
+    /// cabins. (Until 2026-12-11 these tests stood on Row Street's r1 with the two-bedroom row house;
+    /// the draft homes and Row Street were deleted that day, and the drawing is the same for any
+    /// design and any plot.)
+    fn ship_on_p1() -> ShipStructure {
+        let ship = ShipStructure::load_ship_file(&data()).expect("the shipped ship file");
+        let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
+        ship.assemble(design, "p1").expect("it assembles at p1")
+    }
+
+    /// A DESIGN'S SOIL BEDS ARE ITS GARDEN: `design_beds` reads data/machines/<kind>.ron and keeps the
+    /// grow machines whose medium has plots on the ground (a medium id ending in "_bed", not
+    /// stacked), each where the game places it in the design. No shipped design kind has a machines
+    /// file of its own name with a soil bed since the draft homes went (2026-12-11), so the homestead's
+    /// family machines (data/machines/home.ron, five grow beds and an oilseed bed) stand in a scratch
+    /// data folder as machines/homestead.ron; the cabin's own file, which holds no bed, gives none.
+    #[test]
+    fn a_design_s_soil_beds_are_its_garden() {
+        let media = humanity_systems::grow_machines::load_grow_media(&data());
+        let design = humanity_ship::ship_structure::HomeDesign::built_in_ref("homestead").unwrap();
+        let scratch = humanity_core::test_temp::dir("neighbour_garden_beds");
+        std::fs::create_dir_all(scratch.join("machines")).unwrap();
+        std::fs::copy(data().join("machines").join("home.ron"), scratch.join("machines").join("homestead.ron")).unwrap();
+        let beds = design_beds(&scratch, "homestead", design, &media);
+        assert!(!beds.is_empty(), "the homestead's soil beds are read");
+        for b in &beds {
+            let medium = media.iter().find(|m| m.matches(&b.machine)).unwrap_or_else(|| panic!("{} has a medium", b.machine));
+            assert!(medium.id.ends_with("_bed") && !medium.stacked, "{} grows in {}, not a soil bed", b.machine, medium.id);
+            let (w, d) = (design.body.width, design.body.depth);
+            assert!(b.pos.x > 0.0 && b.pos.x < w && b.pos.z > 0.0 && b.pos.z < d, "{} stands inside the design: {:?}", b.machine, b.pos);
+        }
+        let cabin = humanity_ship::ship_structure::HomeDesign::built_in_ref("cabin").unwrap();
+        assert!(design_beds(&data(), "cabin", cabin, &media).is_empty(), "the cabin has no soil bed");
+    }
+
+    /// A NEIGHBOUR'S BED DRAWS (2026-11-14). A design's garden is its beds' plots, one crop a plot,
+    /// and the far level asks for a quarter of the clumps; and with each design's garden built, a
+    /// neighbour plot within the near range draws its design's near garden at its plot, one farther
+    /// out the far garden, and none past `FAR_M`. Measured on what is DRAWN (the render objects and
+    /// where they stand), not on what was asked.
     ///
     /// Seen red 2026-11-14 with `draws` pushing nothing: "r3's garden is not drawn from the green
-    /// behind it".
+    /// behind it" (the Row Street version of this test).
     #[test]
     fn a_neighbour_s_bed_draws() {
-        let ship = row_ship();
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let media = humanity_systems::grow_machines::load_grow_media(&data);
-        let design = humanity_ship::ship_structure::HomeDesign::built_in_ref("row_house_two_bedroom").unwrap();
-        let beds = design_beds(&data, "row_house_two_bedroom", design, &media);
-        assert_eq!(beds.len(), 3, "the two-bedroom's yard holds three soil beds: {beds:?}");
-        assert!(beds.iter().all(|b| b.pos.x > 10.0 && b.pos.x < 18.0), "every bed stands in the yard (x 10..18): {beds:?}");
+        let ship = ship_on_p1();
+        // Three soil beds of two plots each, as a design's yard might hold.
+        let beds: Vec<Bed> = (0..3).map(|i| Bed { machine: "grow_bed".into(), pos: Vec3::new(12.0, 0.0, 2.0 + 2.0 * i as f32), yaw_deg: 0.0, size: (2.4, 0.3, 1.2) }).collect();
         let crop_of = |_: &str| Some(("potato".to_string(), 4u32));
         let plots_of = |_: &str| 2u32;
-        let near = garden_job("row_house_two_bedroom", &beds, &crop_of, &plots_of, false).expect("a near garden");
-        let far = garden_job("row_house_two_bedroom", &beds, &crop_of, &plots_of, true).expect("a far garden");
+        let near = garden_job("homestead", &beds, &crop_of, &plots_of, false).expect("a near garden");
+        let far = garden_job("homestead", &beds, &crop_of, &plots_of, true).expect("a far garden");
         assert_eq!(near.crops.len(), 6, "six plots, one crop each");
         assert_eq!((near.cap_share, far.cap_share), (1.0, FAR_SHARE));
         assert_ne!(near.key, far.key);
         // Meshes 7 and 8 stand for the built near and far gardens.
         let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
-            if k == key("row_house_two_bedroom", false) {
+            if k == key("homestead", false) {
                 Some(vec![(7, 1)])
-            } else if k == key("row_house_two_bedroom", true) {
+            } else if k == key("homestead", true) {
                 Some(vec![(8, 1)])
             } else {
                 None
             }
         };
-        // On the green behind r10: r3 and r6 (two-bedroom) within the near range, r2 past it.
-        let eye = Vec3::new(117.0, 1.7, 345.0);
+        // Standing in p3: p3 itself within the near range, p2 and p4 (52 and 57 m off) in the far
+        // range, p5 (156 m) past it.
+        let eye = Vec3::new(27.5, 1.7, 240.0);
         let mut out = Vec::new();
         draws(&ship, eye, &slots, &mut out);
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap();
@@ -369,12 +400,13 @@ mod tests {
             let p = plot(id);
             out.iter().filter(move |o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect::<Vec<_>>()
         };
-        assert_eq!(at("r3"), vec![7], "r3's garden is not drawn from the green behind it");
-        assert_eq!(at("r6"), vec![7], "r6, {:.0} m away, draws the near garden", dist("r6"));
-        assert!(dist("r2") > NEAR_M && dist("r2") <= FAR_M, "r2 stands in the far range ({} m)", dist("r2"));
-        assert_eq!(at("r2"), vec![8], "r2, {:.0} m away, draws the far garden", dist("r2"));
-        assert!(at("r1").is_empty(), "the player's own plot is drawn as a neighbour's garden");
-        assert!(dist("r20") > FAR_M, "r20 stands past the far range");
-        assert!(at("r20").is_empty(), "r20, {:.0} m away, draws a garden", dist("r20"));
+        assert_eq!(at("p3"), vec![7], "p3's garden is not drawn from inside it");
+        for id in ["p2", "p4"] {
+            assert!(dist(id) > NEAR_M && dist(id) <= FAR_M, "{id} stands in the far range ({} m)", dist(id));
+            assert_eq!(at(id), vec![8], "{id}, {:.0} m away, draws the far garden", dist(id));
+        }
+        assert!(at("p1").is_empty(), "the player's own plot is drawn as a neighbour's garden");
+        assert!(dist("p5") > FAR_M, "p5 stands past the far range");
+        assert!(at("p5").is_empty(), "p5, {:.0} m away, draws a garden", dist("p5"));
     }
 }

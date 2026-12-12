@@ -6,7 +6,8 @@
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md)), neighbours drawn on every other plot
 (increment 2), storeys made from floor slabs (increment 7, 2026-10-20,
 [homestead-upper-floor.md](homestead-upper-floor.md)) and open shell spans (Row Street, 2026-11-13,
-[home-room-program.md](home-room-program.md)). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
+[home-room-program.md](home-room-program.md); no shipped zone or design uses one since the draft homes
+and Row Street were deleted on 2026-12-11). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
 expanded from `data/assemblies/*.ron` into members and fasteners; only its own tests call it) and the
 road and rail graphs' cars. Planned work is in section 7.
 **Code:** `crates/humanity-ship/src/ship_structure.rs`, `home_structure.rs`, `wall_collision.rs`,
@@ -41,10 +42,9 @@ editor and by an AI or a modder in a text editor.
 
 - **The ship file**, `data/blueprints/ship_structure.ron`, read into `ShipStructure { zones,
   corridors, plots, default_plot, districts, id }`. One frame for the whole ship: metres, y up, the
-  origin at plot p1's corner (its header, lines 3-4). As shipped it holds 12 zones (the Commons, First
-  Street, the cabin hall, the South Commons, Row Street with its five alleys and green, General
-  Services), 5 corridors, 50 plots (homesteads p1 to p12, cabins c1 to c16, one each of h1 and o1, row
-  houses r1 to r20), 13 districts, `default_plot: Some("p1")` and `id: "mothership-1"`. Its header,
+  origin at plot p1's corner (its header, lines 3-4). As shipped it holds 5 zones (the Commons, First
+  Street, the cabin hall, the South Commons, General Services), 4 corridors (the home's own is added
+  when it is assembled), 28 plots (homesteads p1 to p12, cabins c1 to c16), 13 districts, `default_plot: Some("p1")` and `id: "mothership-1"`. Its header,
   lines 8-10: "Homes are NOT zones here: each player's home is a design file (data/homes/<kind>.ron)
   that the loader places at that player's plot as zone "home"."
 - **A home design**, `data/homes/<kind>.ron`, read into `HomeDesign { kind, door, body }`. It carries
@@ -61,9 +61,6 @@ The shipped kinds (body width x depth x height, metres, read from each file's `b
 | Kind | Body | Door point | Plots |
 |---|---|---|---|
 | `homestead` | 55 x 89 x 6.0 | (55, 40), east wall | p1..p12 |
-| `household_homestead` | 55 x 34 x 6.0 | (0, 28), west wall | h1 |
-| `one_person_homestead` | 34 x 21 x 6.0 | (0, 11.25), west wall | o1 |
-| `row_house_two_bedroom` / `_three_bedroom` / `_couples` / `_friends` | 18 x 5.5 / 6.5 / 7 / 6.5 x 6.0 | (0, 1.5) | r1..r20 |
 | `cabin` | 3.15 x 2.5 x 2.6 | (0, 1.25) | c1..c16 |
 
 The homestead (the default start) is 1.21 acres in two 3.0 m storeys: 51 interior walls, 23 floor
@@ -114,7 +111,7 @@ convention; aboard, real north is worked out by `station::compass_north_yaw`).
 | `walls` | `InteriorWall { a, b, base, height, material, openings, thickness, layers, finish }`: a straight wall from corner `a` to `b`, rising from `base` (the floor it stands on) | `height` 3.0, `base` 0, thickness from the material |
 | `openings` (on a wall) | `Opening { kind: Door or Window, at, width, sill, height, style, open_dist, locked, auto_open, control_panel, locks }`; `at` is metres from corner `a`, `sill` from the wall's base | style "swing", `open_dist` 2.6, `auto_open` true |
 | `floors` | `FloorSlab { a, b, top, thickness, material, label }`: a level box under the walking surface `top`; Solid or Glass | thickness 0.25, Solid |
-| `open_shell` | `OpenSpan`s: stretches of the perimeter with no shell (a row house's garden edge), marked by a kerb or low wall of `height` | none |
+| `open_shell` | `OpenSpan`s: stretches of the perimeter with no shell (a garden edge open to a green), marked by a kerb or low wall of `height` | none |
 | `lights` | `PlacedLight { type_id, pos, dir, on, color, intensity, range, path, subdivision }`, types from `data/lighting/light_types.ron`; none means one automatic light per room | none |
 | `spawn` | (x, z) where a person arrives | none: the largest room |
 | `structures` | `PlacedStructure { id, type_id, pos, rot_deg, pair }`, types from `structure_types.ron`; ids are stable strings, never list positions | none |

@@ -16,11 +16,13 @@
 //! shut, so the plating over it shaded its yard too. Both covers had to go.
 //!
 //! WHAT this measures: the geometry the game draws (`ShipStructure::generate_meshes`, the home on
-//! r1, and the hull's plating, drawn while Show hull is on, its default), routed the way the frame
+//! p1, and the hull's plating, drawn while Show hull is on, its default), routed the way the frame
 //! routes it into the sun's casters (the opaque families cast in full; glass casts only partially,
 //! through the transmittance atlas, and the opaque roof slot is not drawn while Settings' Show roof
-//! is off, its default), and from a grid of points on your own yard and on a neighbour's yard of
-//! the same design, rays toward the sun. Whatever fraction of your own yard sees the sun, the
+//! is off, its default), and from a grid of points on your own open ground under glass and on a
+//! neighbour's of the same design, rays toward the sun. (Measured on Row Street's row-house yards,
+//! r1 and r2, until the draft homes went on 2026-12-11; since then on the homestead's greenhouse
+//! floor, p1 and p2, under the same kind of glass roof.) Whatever fraction of your own yard sees the sun, the
 //! neighbour's must see as much (the noon suns), and a low sun behind a house must still put its
 //! yard in that house's shadow, for both (real shade stays).
 
@@ -89,16 +91,15 @@ fn hits(o: Vec3, d: Vec3, t: &[Vec3; 3], max: f32) -> bool {
     dist > 1e-4 && dist < max
 }
 
-/// The yard of a row house on the plot whose corner is `o` (ship metres): the design's back
-/// garden, x 10 to 18 m from the street (the house is x 2 to 10, data/homes/shipped/
-/// row_house_two_bedroom.ron) and z 0 to 5.5 m along it, as a grid of points 5 cm above its floor,
-/// kept clear of its edges and of the beds and the washing line by staying inside x 11 to 17 and
-/// z 0.6 to 4.9.
+/// The greenhouse floor of a homestead on the plot whose corner is `o` (ship metres): the room under
+/// the design's glass roof (`room-greenhouse`, x 10 to 55 and z 51 to 73 in data/homes/shipped/
+/// homestead.ron), its west end beside the mushroom and aquaponics rooms at x 10, as a grid of points
+/// 5 cm above its floor, x 11 to 17 and z 55 to 69.
 fn yard_points(o: Vec3) -> Vec<Vec3> {
     let mut out = Vec::new();
     for ix in 0..7 {
         for iz in 0..5 {
-            out.push(o + Vec3::new(11.0 + ix as f32, 0.05, 0.6 + iz as f32 * 1.075));
+            out.push(o + Vec3::new(11.0 + ix as f32, 0.05, 55.0 + iz as f32 * 3.5));
         }
     }
     out
@@ -126,12 +127,12 @@ fn sunlit_fraction(points: &[Vec3], to_sun: Vec3, tris: &[[Vec3; 3]]) -> f32 {
     lit as f32 / points.len() as f32
 }
 
-/// THE CHECK. Your home on r1 (a two-bedroom row house), its neighbour r2 the same design: from
-/// every point of each yard, rays toward five noon suns (straight up and 17 degrees off it each
-/// way) and one low sun from the street's side (20 degrees up, behind the houses). At noon the
-/// neighbour's yard sees the sun from at least as much of it as your own (within one point in
-/// twenty); at the low sun both yards lie in their houses' shadow (less than half lit) and within
-/// one point in ten of each other, so the fix took away only what was never there.
+/// THE CHECK. Your home on p1 (the homestead), its neighbour p2 the same design: from every point of
+/// each greenhouse floor, rays toward five noon suns (straight up and 17 degrees off it each way)
+/// and one low sun from the west (20 degrees up, behind the rooms at the greenhouse's west end). At
+/// noon the neighbour's floor sees the sun from at least as much of it as your own (within one point
+/// in twenty); at the low sun both lie in those rooms' shadow (less than half lit) and within one
+/// point in ten of each other, so the fix took away only what was never there.
 ///
 /// Seen red 2026-11-14 on main as it stood (73b817e7a, the neighbour's glass roof baked opaque):
 /// "at the noon sun (0.00, 1.00, 0.00) the neighbour r2's yard sees the sun from 0% of its points,
@@ -139,14 +140,14 @@ fn sunlit_fraction(points: &[Vec3], to_sun: Vec3, tris: &[[Vec3; 3]]) -> f32 {
 /// plating left shut over the neighbours (the hull hole held back), so each cover alone fails it.
 #[test]
 fn a_neighbours_open_yard_sees_the_sky_as_your_own_does() {
-    let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("r1")).expect("the shipped ship assembles with the home on r1");
+    let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("p1")).expect("the shipped ship assembles with the home on p1");
     let corner = |id: &str| {
         let p = ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no plot {id} in the ship file"));
         Vec3::new(p.origin.0, p.origin.1, p.origin.2)
     };
     let view = neighbour_view(&ship);
-    let r2 = view.on_plot("r2").expect("r2 is drawn as a neighbour's");
-    assert_eq!(r2.design.kind, "row_house_two_bedroom", "r2 is the same design as the home on r1");
+    let p2 = view.on_plot("p2").expect("p2 is drawn as a neighbour's");
+    assert_eq!(p2.design.kind, "homestead", "p2 is the same design as the home on p1");
     let m = ship.generate_meshes();
     let mut tris = sun_blockers(&m);
     // The hull's plating: drawn in the opaque scene list while Show hull is on (its default), so
@@ -156,20 +157,20 @@ fn a_neighbours_open_yard_sees_the_sky_as_your_own_does() {
     for t in hull.1.chunks_exact(3) {
         tris.push([Vec3::from(hull.0[t[0] as usize].position), Vec3::from(hull.0[t[1] as usize].position), Vec3::from(hull.0[t[2] as usize].position)]);
     }
-    let own = yard_points(corner("r1"));
-    let theirs = yard_points(corner("r2"));
+    let own = yard_points(corner("p1"));
+    let theirs = yard_points(corner("p2"));
     let noon = [Vec3::Y, Vec3::new(0.3, 1.0, 0.0), Vec3::new(-0.3, 1.0, 0.0), Vec3::new(0.0, 1.0, 0.3), Vec3::new(0.0, 1.0, -0.3)];
     for sun in noon {
         let (a, b) = (sunlit_fraction(&own, sun, &tris), sunlit_fraction(&theirs, sun, &tris));
         let s = sun.normalize();
-        // Straight overhead nothing of your own covers your yard; a sun 17 degrees toward the street
-        // lets the house's back wall shade the strip of yard beside it (5 of the 35 points), real
-        // shade that the neighbour's yard must show alike.
+        // Straight overhead nothing of your own covers the floor; a sun 17 degrees off it may let the
+        // west rooms' wall shade the strip beside it, real shade that the neighbour's floor must
+        // show alike.
         let floor = if sun == Vec3::Y { 0.99 } else { 0.8 };
-        assert!(a >= floor, "at the noon sun ({:.2}, {:.2}, {:.2}) your own r1's yard sees the sun from only {:.0}% of its points: the check is not looking at an open yard", s.x, s.y, s.z, a * 100.0);
+        assert!(a >= floor, "at the noon sun ({:.2}, {:.2}, {:.2}) your own p1's greenhouse sees the sun from only {:.0}% of its points: the check is not looking at open ground", s.x, s.y, s.z, a * 100.0);
         assert!(
             b >= a - 0.05,
-            "at the noon sun ({:.2}, {:.2}, {:.2}) the neighbour r2's yard sees the sun from {:.0}% of its points, your own r1's from {:.0}%",
+            "at the noon sun ({:.2}, {:.2}, {:.2}) the neighbour p2's greenhouse sees the sun from {:.0}% of its points, your own p1's from {:.0}%",
             s.x,
             s.y,
             s.z,
@@ -177,9 +178,9 @@ fn a_neighbours_open_yard_sees_the_sky_as_your_own_does() {
             a * 100.0
         );
     }
-    // The low sun from the street's side (west, -x): each house stands between it and its yard.
+    // The low sun from the west (-x): the mushroom and aquaponics rooms stand between it and the floor.
     let low = Vec3::new(-1.0, 0.364, 0.0);
     let (a, b) = (sunlit_fraction(&own, low, &tris), sunlit_fraction(&theirs, low, &tris));
-    assert!(a < 0.5 && b < 0.5, "at a low sun behind the houses both yards lie in their house's shadow: your own r1's is {:.0}% lit, the neighbour r2's {:.0}%", a * 100.0, b * 100.0);
-    assert!((a - b).abs() <= 0.1, "at a low sun the two yards are shaded alike: your own r1's is {:.0}% lit, the neighbour r2's {:.0}%", a * 100.0, b * 100.0);
+    assert!(a < 0.5 && b < 0.5, "at a low sun behind the west rooms both floors lie in their shadow: your own p1's is {:.0}% lit, the neighbour p2's {:.0}%", a * 100.0, b * 100.0);
+    assert!((a - b).abs() <= 0.1, "at a low sun the two floors are shaded alike: your own p1's is {:.0}% lit, the neighbour p2's {:.0}%", a * 100.0, b * 100.0);
 }

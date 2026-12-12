@@ -261,7 +261,8 @@ and the same pose at night read 4.5%. Half of the cost is the lamps' shadow maps
 against rung 1's +0.2 to 0.26), so the per-room split named above is the next step if a clean
 reading confirms the trim over the bar.
 
-At a terrace of homes (Row Street) the neighbours' coarse trim adds a few thousand vertices each,
+At a terrace of homes (Row Street, until the draft homes were deleted on 2026-12-11) the
+neighbours' coarse trim adds a few thousand vertices each,
 merged into the same few draws. Later rungs keep the same rule: every finish is baked, merged by
 look and drawn at a lower detail for a neighbour; wall and floor finishes are shader patterns
 over the existing wall and floor meshes (tile and grout, plank seams from data widths), not new

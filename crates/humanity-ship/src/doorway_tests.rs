@@ -17,8 +17,8 @@
 //!   deep as it is wide) holds no piece's box at the heights the doorway stands across. The
 //!   doorways are every interior wall's door that opens (style other than "fixed") and every cut the
 //!   shipped ship makes through the home's shell (the front door's corridor), except a cut along
-//!   an open span (a row house's yard open to the green: a line, not a doorway). An interior door
-//!   is gone through from both sides, and a swinging one swings away from whoever opens it
+//!   an open span (a yard open to a green, as the row houses had: a line, not a doorway). An
+//!   interior door is gone through from both sides, and a swinging one swings away from whoever opens it
 //!   (`door_anim::swing_away_from`), so every opener pushes and both sides get the zone; a shell
 //!   cut gets it on the home's side.
 //! - **Every room is walked into round its furniture.** On each storey, the walk's floor (the
@@ -93,7 +93,7 @@ fn shipped_design(kind: &str) -> Option<HomeDesign> {
 }
 
 /// The cuts the shipped ship makes through the shell of a home on the first plot of `plot_kind`
-/// (the front door's corridor, a row house's yard opened to the green).
+/// (the front door's corridor, a yard opened to a green along an open span).
 fn shell_cuts(plot_kind: &str) -> Vec<ShellCut> {
     let data = repo().join("data");
     let ship = ShipStructure::load_ship_file(&data).expect("the ship file loads");
@@ -398,7 +398,8 @@ fn moved(homes: &[Home], kind: &str, file: &str, id: &str, x: f32, z: f32, rot: 
     (i, home)
 }
 
-/// NO PIECE STANDS IN A DOORWAY'S CLEAR ZONE, in any of the nine shipped homes.
+/// NO PIECE STANDS IN A DOORWAY'S CLEAR ZONE, in any of the shipped homes (nine on 2026-11-15, three
+/// since the room program's six drafts were deleted on 2026-12-11).
 ///
 /// RED on 2026-11-15's data, the first run: 19 pieces in 7 machine files, among them
 /// "homestead / home.ron: kitchen_counter_1 (room-kitchen) at (37.000, 46.405) stands 0.695 m into
@@ -412,13 +413,14 @@ fn moved(homes: &[Home], kind: &str, file: &str, id: &str, x: f32, z: f32, rot: 
 #[test]
 fn no_piece_stands_in_a_doorway() {
     let homes = shipped_homes();
-    assert!(homes.len() >= 9, "every shipped design with its households is checked, got {}", homes.len());
+    // The homestead with each of its two households and the cabin (2026-12-11: 89 doorways).
+    assert!(homes.len() >= 3, "every shipped design with its households is checked, got {}", homes.len());
     let doors: usize = homes.iter().map(|h| doorways(&h.design.body, &h.cuts).len()).sum();
-    assert!(doors >= 180, "the homes' doorways are read: {doors}");
-    // A row house's front garden opens onto the street along an open span; the cabin's and the
-    // homesteads' front doors are cut through the shell, and are doorways.
+    assert!(doors >= 85, "the homes' doorways are read: {doors}");
+    // The cabin's and the homestead's front doors are cut through the shell, and are doorways (a
+    // front garden open onto the street along an open span would not be).
     let shell_doors = homes.iter().filter(|h| doorways(&h.design.body, &h.cuts).iter().any(|d| d.sides.len() == 1)).count();
-    assert!(shell_doors >= 5, "the cabin's and the homesteads' front doors through the shell are doorways: {shell_doors} homes");
+    assert!(shell_doors >= 3, "the cabin's and the homestead's front doors through the shell are doorways: {shell_doors} homes");
     let mut out = Vec::new();
     for h in &homes {
         out.extend(zone_problems(h, &h.machines()));
@@ -435,16 +437,18 @@ fn no_piece_stands_in_a_doorway() {
     assert!(red.iter().any(|m| m.contains("bed_single_1") && m.contains("doorway through the shell")), "a bed in front of the front door is caught: {red:?}");
 }
 
-/// EVERY ROOM IS WALKED INTO ROUND ITS FURNITURE, in any of the nine shipped homes: a body stands a
-/// step inside every doorway, and walks from one of each room's doorways to its middle.
+/// EVERY ROOM IS WALKED INTO ROUND ITS FURNITURE, in any of the shipped homes: a body stands a step
+/// inside every doorway, and walks from one of each room's doorways to its middle.
 ///
 /// RED on 2026-11-15's data, the first run: 4 findings, "homestead / home.ron: no room to stand at
 /// (38.30, 46.45), a step inside the 1.60 m slide door at (38.30, 46.00)" (the kitchen counter),
-/// the entry's shelf at its 0.9 m door to the great room, and the one-person homestead's compost
-/// bays: "one_person_homestead / one_person_homestead.ron: room-compost (Compost bays): its middle
-/// (33.00, 11.10) is not walked to from its 1 doorway side(s)", the composter standing in the
-/// middle of a room 2 m deep behind a door 2.6 m wide. On the moved data both come back on copies
-/// with the two pieces put back.
+/// the entry's shelf at its 0.9 m door to the great room, and the compost bays of the room
+/// program's homestead for one (a draft deleted on 2026-12-11), "its middle (33.00, 11.10) is not
+/// walked to from its 1 doorway side(s)", the composter standing in the middle of a room 2 m deep
+/// behind a door 2.6 m wide. On the moved data the kitchen counter comes back on a copy with it put
+/// back; since 2026-12-11 the cut-off middle is the homestead's dressing room, on a copy with its
+/// wardrobe stood across the room's middle (seen red that day: "room-dressing (Dressing room): its
+/// middle (43.50, 33.30) is not walked to from its 2 doorway side(s)").
 #[test]
 fn every_room_is_walked_into_round_its_furniture() {
     let homes = shipped_homes();
@@ -456,13 +460,15 @@ fn every_room_is_walked_into_round_its_furniture() {
         ways += w.ways;
         rooms += w.rooms;
     }
-    assert!(ways >= 350 && rooms >= 150, "the walk checked {ways} doorway sides and {rooms} rooms");
+    // 173 doorway sides and 59 rooms on 2026-12-11, the homestead with each household and the cabin
+    // (over 350 and 150 with the room program's six drafts).
+    assert!(ways >= 170 && rooms >= 55, "the walk checked {ways} doorway sides and {rooms} rooms");
     assert!(out.is_empty(), "{} way(s) in blocked:\n{}", out.len(), out.join("\n"));
 
     let (i, home) = moved(&homes, "homestead", "home.ron", "kitchen_counter_1", 37.0, 46.405, None);
     let red = walk_problems(&homes[i], &home).problems;
     assert!(red.iter().any(|m| m.contains("no room to stand at (38.30, 46.45)")), "a counter across a door leaves no room to stand inside it: {red:?}");
-    let (i, home) = moved(&homes, "one_person_homestead", "one_person_homestead.ron", "composter_1", 33.0, 10.5, None);
+    let (i, home) = moved(&homes, "homestead", "home.ron", "wardrobe_1", 43.5, 34.0, Some(0.0));
     let red = walk_problems(&homes[i], &home).problems;
-    assert!(red.iter().any(|m| m.contains("room-compost") && m.contains("is not walked to")), "a room whose middle is cut off is caught: {red:?}");
+    assert!(red.iter().any(|m| m.contains("room-dressing") && m.contains("is not walked to")), "a room whose middle is cut off is caught: {red:?}");
 }

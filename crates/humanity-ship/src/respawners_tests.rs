@@ -118,7 +118,9 @@ fn every_household_draws_the_ships_pods() {
             }
         }
     }
-    assert!(checked >= 8, "the households checked: {checked}");
+    // The homestead's two households and the cabin's (eight until the room program's six drafts were
+    // deleted on 2026-12-11).
+    assert!(checked >= 3, "the households checked: {checked}");
     assert!(missing.is_empty(), "the households that draw none of the ship's pods: {missing:?}");
 }
 

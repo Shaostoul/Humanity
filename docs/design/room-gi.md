@@ -521,7 +521,8 @@ and the room looks the same in the two captures.
 
 ### The neighbours' rooms: ambient-only rooms and unlit lamps (2026-11-14)
 
-Row Street's open green showed what a closed shell hid: a neighbour is drawn
+Row Street's open green (deleted with the draft homes on 2026-12-11) showed what a
+closed shell hid: a neighbour is drawn
 without rooms, so its yard and house back took no indirect light at all. Since
 2026-11-14 the neighbours within 72 m of the eye hand the table their designs'
 rooms and lamps (`engine::neighbour_rooms`, `Renderer::set_room_gi_neighbours`;

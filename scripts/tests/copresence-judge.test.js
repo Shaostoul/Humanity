@@ -510,18 +510,9 @@ test("plots: the ship file's plots read the way the game has them", () => {
   const cabins = all.slice(12, 28);
   assert.deepEqual(cabins.map((p) => p.id), Array.from({ length: 16 }, (_, k) => `c${k + 1}`));
   for (const [k, p] of cabins.entries()) assert.deepEqual([p.kind, p.origin, p.size], ["cabin", [80.5, 0, 88 + 2.5 * k], [3.15, 3, 2.5]], p.id);
-  // And since 2026-11-13 the room program's two homesteads east of First Street, after the cabins
-  // (docs/design/home-room-program.md section 8).
-  assert.deepEqual(all.slice(28, 30).map((p) => [p.id, p.kind, p.origin, p.size]), [
-    ["h1", "household_homestead", [77, 0, 140], [55, 6, 34]],
-    ["o1", "one_person_homestead", [77, 0, 180], [34, 6, 21]],
-  ]);
-  // And since 2026-11-13 the twenty row houses of Row Street, r1 to r20, after them (the same doc,
-  // section 10): four terraces, each plot 18 m deep from x 93.25, its frontage its design's.
-  const rows = all.slice(30);
-  assert.deepEqual(rows.map((p) => p.id), Array.from({ length: 20 }, (_, k) => `r${k + 1}`));
-  const widths = { row_house_two_bedroom: 5.5, row_house_three_bedroom: 6.5, row_house_couples: 7, row_house_friends: 6.5 };
-  for (const p of rows) assert.deepEqual([p.origin[0], p.size], [93.25, [18, 6, widths[p.kind]]], p.id);
+  // And nothing after them: the room program's plots h1, o1 and r1 to r20 (2026-11-13) went with
+  // the draft homes on 2026-12-11.
+  assert.equal(all.length, 28, "the twelve homesteads and the sixteen cabins");
   assert.ok(inPlot(P2_SPAWN, PLOTS[1]) && !inPlot(P2_SPAWN, PLOTS[0]));
 });
 
@@ -749,9 +740,9 @@ test("routes: the walker's way to the meeting line never runs along it", () => {
 // the cabin block's hall and the South Commons.
 test("routes: the far places are the shared zones' corners", () => {
   const far = farPlaces(DOORS);
-  // Eleven shared zones since 2026-11-13: Row Street, its five alleys and its green. Twelve since
-  // 2026-11-21: General Services (game-setting-and-intro.md rung 2).
-  assert.equal(far.length, 48, "four corners of each of the twelve shared zones");
+  // Five since 2026-11-21: General Services (game-setting-and-intro.md rung 2). (Row Street, its five
+  // alleys and its green made twelve from 2026-11-13 until the draft homes went on 2026-12-11.)
+  assert.equal(far.length, 20, "four corners of each of the five shared zones");
   assert.deepEqual(far[0], [66, 1.7, 21]);
   assert.deepEqual(farthestFrom(far, P1_SPAWN), [74, 1.7, 1184]);
   assert.deepEqual(farthestFrom(far, P2_DOOR), [74, 1.7, 1184]);
@@ -782,8 +773,8 @@ test("far places: the farthest shared place every watching walker still has in v
     }
     const fromDoor = Math.hypot(far[0] - door[0], far[2] - door[2]);
     assert.ok(fromDoor > 100, `the far place is ${fromDoor.toFixed(1)} m from ${door}: past the 100 m the rejoin legs need`);
-    // A shared place the doors reach: First Street until 2026-11-13, since then the green behind Row
-    // Street (reached by the lane, Row Street and an alley).
+    // A shared place the doors reach: First Street (from 2026-11-13 until the draft homes went on
+    // 2026-12-11, the green behind Row Street).
     assert.ok(placeAt(DOORS, far) && placeAt(DOORS, far).id.startsWith("zone:"), `it stands on a shared place: ${JSON.stringify(far)}`);
     assert.ok(far[2] > 250, `well down the ship: ${JSON.stringify(far)}`);
   }

@@ -24,18 +24,12 @@ fn an_older_game_is_refused_as_another_ship() {
     for p in older.plots.iter_mut().filter(|p| p.kind == "homestead") {
         p.size.1 = 3.0;
     }
-    // The room program's plots and the residential district grown to hold them came later
-    // (2026-11-13): an older game's ship has neither.
-    older.plots.retain(|p| p.kind == "homestead" || p.kind == "cabin");
-    // Nor Row Street (the same day): its street, alleys and green, and the lane to it.
-    older.zones.retain(|z| !z.id.starts_with("row-"));
-    older.corridors.retain(|c| c.to_zone != "row-street-1");
-    // Nor General Services and its corridor (2026-11-21, game-setting-and-intro.md rung 2).
+    // General Services and its corridor came later (2026-11-21, game-setting-and-intro.md rung 2): an
+    // older game's ship has neither. (The room program's plots and Row Street, which came and went
+    // between, were deleted with the draft homes on 2026-12-11, and the residential district went
+    // back to the x 100 the older ship had.)
     older.zones.retain(|z| z.id != "general-services-1");
     older.corridors.retain(|c| c.to_zone != "general-services-1");
-    if let Some(d) = older.districts.iter_mut().find(|d| d.id == "res-1") {
-        d.size.0 = 100.0;
-    }
     assert_eq!(older.ship_hash(), "effbdfbec3360115", "the older game's ship is the ship file before increment 7");
     let welcome = |hash: &str| serde_json::json!({ "type": "game_welcome", "player_id": 7, "world_snapshot": [], "home_plot": null, "ship": { "id": now.id, "hash": hash }, "rejoin": false });
     let ctx = WelcomeContext { arrived_on: None, server: "http://127.0.0.1:3210", camera: Vec3::new(53.5, 1.7, 40.5), data_dir: None, other_kind: None };

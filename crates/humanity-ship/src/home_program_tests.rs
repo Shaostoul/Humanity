@@ -1,11 +1,13 @@
-//! THE ROOM PROGRAM'S HOMES, CHECKED (2026-11-13, docs/design/home-room-program.md).
+//! THE ROOM PROGRAM'S LAYOUT CHECKS (2026-11-13, docs/design/home-room-program.md).
 //!
-//! The two homesteads the operator approved that day (the homestead for a household of up to five,
-//! data/homes/shipped/household_homestead.ron, and the homestead for one,
-//! data/homes/shipped/one_person_homestead.ron) were drafted by a throwaway script that checked its
-//! own layout file. These are those checks as tests over the DATA the game builds, so the drawings
-//! (`node scripts/draw-homes.js`, which draws from the same files) and the game cannot disagree,
-//! and an edit that breaks a layout fails the build instead of a walk-through:
+//! The room program's draft homes (two homesteads and four row houses, approved and drafted on
+//! 2026-11-13) were drawn by a throwaway script that checked its own layout file; these are those
+//! checks as tests over the DATA the game builds, so the drawings (`node scripts/draw-homes.js`,
+//! which draws from the same files) and the game cannot disagree. The operator deleted the drafts on
+//! 2026-12-11 ("Let's go through and delete the old stuff. Since the design is just placeholder."),
+//! and the one-person home is replanned from scratch (docs/design/minimum-home.md). The checks stay
+//! for that replan and every design after it (`a_draft_passes_every_check` runs them all on a
+//! home-design file anywhere on disk):
 //!
 //! - each plot tiled by its ground zones with no gap or overlap, and the upper floor's zones over
 //!   its slabs and the stairwell, with no overlap;
@@ -17,34 +19,36 @@
 //! - every light inside a room on its storey, under its ceiling, and every room lit;
 //! - no wall through a door (its opening or the passage through it);
 //! - the flood fill finding every room its zones name, so each room has its function in the game;
-//! - every machine of each household in the room it names.
+//! - every machine of each household in the room it names;
+//! - every open span of a plot's shell along gardens only;
+//! - the house stair's risers, goings and width to the stairs finding.
 //!
-//! Each check is a function returning its problems, run once on the shipped data (none) and once
-//! on a copy broken on purpose (the problem named): the second half is the check seen RED, kept so
-//! it stays able to fail. A ZONE is one box of a room; a room drawn as several boxes (the L-shaped
-//! greenhouse, orchard and hen range) has its primary zone, which carries the room type, and parts
-//! named "<primary>-part-<n>" with the same label, joined to it with no wall between.
+//! Each check is a function returning its problems. The space standard and the lights hold for
+//! every shipped design today (the homestead with each of its households, and the cabin), so those
+//! two run on the shipped data (none) and on a copy broken on purpose (the problem named): the
+//! second half is the check seen RED, kept so it stays able to fail. The others are written to the
+//! room program's conventions, which the older designs do not keep (seen 2026-12-11: the homestead's
+//! upstairs lift lobby stands over the lift's open shaft, its train ramp counts as a stair that
+//! climbs to no room, its greenhouse air handlers hang at 2.7 m in a 6 m room; the flood fill finds
+//! the cabin's one room as the home itself, not as room-cabin), so they run on drafts through
+//! `a_draft_passes_every_check` until a shipped design keeps them. A ZONE is one box of a room; a
+//! room drawn as several boxes (an L-shaped greenhouse or orchard) has its primary zone, which
+//! carries the room type, and parts named "<primary>-part-<n>" with the same label, joined to it
+//! with no wall between.
 
 use crate::home_structure::{storey_index, wall_in_storey, OpeningKind, Storey, Zone};
-use crate::ship_structure::{HomeDesign, ShipStructure};
+use crate::ship_structure::HomeDesign;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const EPS: f32 = 1e-3;
 type Rect = (f32, f32, f32, f32);
 
-/// The kinds these tests hold, and their household machine files: the two homesteads and, since
-/// 2026-11-13, the four row houses of Row Street (docs/design/home-room-program.md section 10).
-const KINDS: [(&str, &str); 6] = [
-    ("household_homestead", "household_homestead.ron"),
-    ("one_person_homestead", "one_person_homestead.ron"),
-    ("row_house_two_bedroom", "row_house_two_bedroom.ron"),
-    ("row_house_three_bedroom", "row_house_three_bedroom.ron"),
-    ("row_house_couples", "row_house_couples.ron"),
-    ("row_house_friends", "row_house_friends.ron"),
-];
+/// The shipped designs and their household machine files (data/homes/starts.ron): the homestead
+/// with each of its households, and the cabin.
+const SHIPPED: [(&str, &str); 3] = [("homestead", "home.ron"), ("homestead", "home_solo.ron"), ("cabin", "cabin.ron")];
 
-/// The kinds drawn with no double bedroom (five friends, five singles).
-const NO_DOUBLE: [&str; 1] = ["row_house_friends"];
+/// The designs drawn with no double bedroom (the cabin: one single room).
+const NO_DOUBLE: [&str; 1] = ["cabin"];
 
 fn repo() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
@@ -398,134 +402,73 @@ fn machine_problems(h: &HomeDesign, file: &str) -> (Vec<String>, BTreeSet<String
 
 // ───────────────────────────────────────────────────────────────────────────── the tests
 
-/// The shipped files are what the exe embeds (a rebuild picks up an edit), and each is a start's
-/// design that stands on its plots (the starts test `each_offered_start_has_plots_and_its_places_aboard`
-/// holds the plots).
+/// The shipped design files are what the exe embeds (a rebuild picks up an edit), every one of them
+/// (`embedded_data::SHIPPED_HOMES`), each of its own kind with its ground floor at 0. (Until
+/// 2026-12-11 this held the room program's six drafts, and that each player's copy in the repo was
+/// its design's own-home text.)
 #[test]
 fn the_shipped_files_are_what_the_exe_embeds() {
-    for (kind, _) in KINDS {
+    for (kind, built) in humanity_core::embedded_data::SHIPPED_HOMES {
         let on_disk = std::fs::read_to_string(repo().join("data").join("homes").join("shipped").join(format!("{kind}.ron"))).unwrap().replace("\r\n", "\n");
-        let built = humanity_core::embedded_data::shipped_home_design(kind).unwrap_or_else(|| panic!("{kind} is not built in"));
         assert_eq!(on_disk, built.replace("\r\n", "\n"), "data/homes/shipped/{kind}.ron is not what the exe embeds: rebuild");
-        // The player's copy in the repo is the shipped design without its shipped-default paragraph.
-        let own = std::fs::read_to_string(repo().join("data").join("homes").join(format!("{kind}.ron"))).unwrap().replace("\r\n", "\n");
-        assert_eq!(own, humanity_core::embedded_data::own_home_text(built).replace("\r\n", "\n"), "data/homes/{kind}.ron is not the shipped design's own-home text");
         let h = design(kind);
-        assert_eq!(h.kind, kind);
+        assert_eq!(h.kind, *kind);
         assert_eq!(h.body.storeys().first().map(|s| s.floor), Some(0.0));
     }
 }
 
-/// Seen red (2026-11-13) on a copy with the yard 1 m shorter: "the ground zones cover 1860 m2 of
-/// the plot's 1870 (a gap or an overlap)"; and with bedroom 2 pushed 1 m east upstairs:
-/// "room-bedroom-2 and room-bedroom-3 overlap by 4 m2".
-#[test]
-fn each_plot_is_tiled_with_no_gap_or_overlap() {
-    for (kind, _) in KINDS {
-        let p = tiling_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("household_homestead");
-    h.body.zones.iter_mut().find(|z| z.id == "room-yard").unwrap().size.2 -= 1.0;
-    assert!(tiling_problems(&h).iter().any(|p| p.contains("a gap or an overlap")), "a gap in the ground floor is caught");
-    let mut h = design("household_homestead");
-    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom-2").unwrap().origin.0 += 1.0;
-    assert!(tiling_problems(&h).iter().any(|p| p.contains("room-bedroom-2 and room-bedroom-3 overlap")), "an overlap upstairs is caught");
-}
-
-/// Seen red (2026-11-13) on a copy with the shower room's hall wall slid 1 m into the hall: "the
-/// door at ... opens from room-hall to room-hall".
-#[test]
-fn every_door_is_on_a_wall_between_two_rooms() {
-    for (kind, _) in KINDS {
-        let p = door_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("household_homestead");
-    let shower = h.body.zones.iter().find(|z| z.id == "room-shower").map(rect).unwrap();
-    // The hall-side wall of the shower room carries its door: slide the whole wall 1 m into the hall.
-    let w = h
-        .body
-        .walls
-        .iter_mut()
-        .find(|w| w.base < EPS && (w.a.1 - shower.3).abs() < EPS && (w.b.1 - shower.3).abs() < EPS && w.a.0 <= shower.0 + EPS && w.b.0 >= shower.2 - EPS)
-        .expect("the shower room's hall wall");
-    w.a.1 += 1.0;
-    w.b.1 += 1.0;
-    let p = door_problems(&h);
-    assert!(p.iter().any(|p| p.contains("opens from room-hall to room-hall")), "a door inside one room is caught: {p:?}");
-}
-
-/// Seen red (2026-11-13) on a copy with the stair taken out: "room-bathroom cannot be reached from
-/// the street" (and the three bedrooms upstairs), and with the hen house's door removed:
-/// "room-hen-house cannot be reached from the street".
-#[test]
-fn every_room_is_reached_from_the_street_and_the_upper_floor_by_the_stair() {
-    for (kind, _) in KINDS {
-        let p = reach_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("household_homestead");
-    h.body.structures.clear();
-    assert!(reach_problems(&h).iter().any(|p| p == "room-bathroom cannot be reached from the street"), "the upper floor needs its stair");
-    let mut h = design("one_person_homestead");
-    let coop = h.body.zones.iter().find(|z| z.id == "room-hen-house").map(rect).unwrap();
-    for w in &mut h.body.walls {
-        let mid = |o: &crate::home_structure::Opening| along(w.a, w.b, o.at + o.width * 0.5).0;
-        let keep: Vec<_> = w.openings.iter().filter(|o| !(o.kind == OpeningKind::Door && seg_dist(mid(o), (coop.0, coop.1), (coop.2, coop.1)).min(seg_dist(mid(o), (coop.0, coop.1), (coop.0, coop.3))).min(seg_dist(mid(o), (coop.2, coop.1), (coop.2, coop.3))).min(seg_dist(mid(o), (coop.0, coop.3), (coop.2, coop.3))) < EPS)).cloned().collect();
-        w.openings = keep;
-    }
-    assert!(reach_problems(&h).iter().any(|p| p == "room-hen-house cannot be reached from the street"), "a room with no door is caught");
-}
-
-/// Seen red (2026-11-13) on a copy with bedroom 3 cut to 1.9 m wide: "room-bedroom-3 is 1.85 m wide
-/// inside its walls, under the standard's 2.15 m" (and its area under 7.5 m2); and with the one
-/// person's double bed moved into a 2.5 x 3.5 m bedroom, under 11.5 m2.
+/// Every shipped bedroom meets the space standard. Seen red (2026-11-13, on the room program's
+/// homestead for a household) on a copy with bedroom 3 cut to 1.9 m wide: "room-bedroom-3 is 1.85 m
+/// wide inside its walls, under the standard's 2.15 m"; and with the one person's double bed moved
+/// into a 2.5 x 3.5 m bedroom, under 11.5 m2. Since 2026-12-11 the broken copies are the homestead's
+/// bedroom (`room-bedroom`, the one zone of room type "bedroom" there: its second bedroom is a
+/// "guest_bedroom", which the check does not read), cut to 1.9 m wide, and to 2.5 x 3.5 m.
 #[test]
 fn every_bedroom_meets_the_space_standard() {
-    for (kind, file) in KINDS {
+    for (kind, file) in SHIPPED {
         let h = design(kind);
         let (_, doubles) = machine_problems(&h, file);
-        assert_eq!(doubles.is_empty(), NO_DOUBLE.contains(&kind), "{kind}: a double bed stands in a bedroom, unless it is drawn with none");
+        assert_eq!(doubles.is_empty(), NO_DOUBLE.contains(&kind), "{kind} / {file}: a double bed stands in a bedroom, unless it is drawn with none");
         let p = bedroom_problems(&h, &doubles);
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
+        assert!(p.is_empty(), "{kind} / {file}:\n{}", p.join("\n"));
     }
-    let mut h = design("household_homestead");
-    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom-3").unwrap().size.0 = 1.9;
+    let mut h = design("homestead");
+    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.0 = 1.9;
     let p = bedroom_problems(&h, &BTreeSet::new());
-    assert!(p.iter().any(|p| p.starts_with("room-bedroom-3 is") && p.contains("wide inside its walls")), "a narrow bedroom is caught: {p:?}");
-    let mut h = design("one_person_homestead");
+    assert!(p.iter().any(|p| p.starts_with("room-bedroom is") && p.contains("wide inside its walls")), "a narrow bedroom is caught: {p:?}");
+    let mut h = design("homestead");
     let bed = h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap();
     bed.size.0 = 2.5;
+    bed.size.2 = 3.5;
     let p = bedroom_problems(&h, &["room-bedroom".to_string()].into_iter().collect());
     assert!(p.iter().any(|p| p.contains("under the standard's 11.5 m2")), "a small double is caught: {p:?}");
-    // The doubles' widths (2026-11-13, the row houses): seen red on a copy of the two-bedroom with
-    // its front bedroom cut to 2.5 m deep, "room-bedroom-1 is a double 2.45 m wide inside its walls,
-    // under the standard's 2.55 m", and with both bedrooms cut to 2.7 m, "no double is 2.75 m wide
-    // inside its walls (the widest is 2.65 m)".
-    let both: BTreeSet<String> = ["room-bedroom-1".to_string(), "room-bedroom-2".to_string()].into_iter().collect();
-    let mut h = design("row_house_two_bedroom");
-    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom-1").unwrap().size.2 = 2.5;
-    let p = bedroom_problems(&h, &both);
-    assert!(p.iter().any(|p| p.starts_with("room-bedroom-1 is a double") && p.contains("under the standard's 2.55 m")), "a narrow double is caught: {p:?}");
-    let mut h = design("row_house_two_bedroom");
-    for z in h.body.zones.iter_mut().filter(|z| both.contains(&z.id)) {
-        z.size.2 = 2.7;
-    }
-    let p = bedroom_problems(&h, &both);
+    // The doubles' widths (2026-11-13, the row houses): seen red on a copy of the two-bedroom row
+    // house with its front bedroom cut to 2.5 m deep, "room-bedroom-1 is a double 2.45 m wide inside
+    // its walls, under the standard's 2.55 m", and with both bedrooms cut to 2.7 m, "no double is
+    // 2.75 m wide inside its walls (the widest is 2.65 m)". Since 2026-12-11 on the homestead's
+    // bedroom as its one double.
+    let double: BTreeSet<String> = ["room-bedroom".to_string()].into_iter().collect();
+    let mut h = design("homestead");
+    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.2 = 2.5;
+    let p = bedroom_problems(&h, &double);
+    assert!(p.iter().any(|p| p.starts_with("room-bedroom is a double") && p.contains("under the standard's 2.55 m")), "a narrow double is caught: {p:?}");
+    let mut h = design("homestead");
+    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.2 = 2.7;
+    let p = bedroom_problems(&h, &double);
     assert!(p.iter().any(|p| p.starts_with("no double is 2.75 m wide")), "no double 2.75 m wide is caught: {p:?}");
 }
 
 /// Seen red (2026-11-13) on a copy with the kitchen's light dropped under the floor and the
 /// mushroom room's light taken away: "light ... is not between room-kitchen's floor" and
-/// "room-mushroom has no light".
+/// "room-mushroom has no light" (the room program's homestead for a household then, the homestead
+/// since 2026-12-11: it has both rooms too).
 #[test]
 fn every_room_is_lit_and_every_light_is_inside_a_room() {
-    for (kind, _) in KINDS {
+    for (kind, _) in SHIPPED {
         let p = light_problems(&design(kind));
         assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
     }
-    let mut h = design("household_homestead");
+    let mut h = design("homestead");
     let kitchen = h.body.zones.iter().find(|z| z.id == "room-kitchen").map(rect).unwrap();
     let mushroom = h.body.zones.iter().find(|z| z.id == "room-mushroom").map(rect).unwrap();
     h.body.lights.iter_mut().filter(|l| inside(kitchen, l.pos.0, l.pos.2)).for_each(|l| l.pos.1 = -0.5);
@@ -535,86 +478,18 @@ fn every_room_is_lit_and_every_light_is_inside_a_room() {
     assert!(p.iter().any(|p| p == "room-mushroom has no light"), "an unlit room is caught: {p:?}");
 }
 
-/// Seen red (2026-11-13) on a copy with a wall drawn across the front door's passage: "wall ...
-/// runs through the door".
+/// The room program's house stair (`stairs_house`, data/blueprints/structure_types.ron): risers of
+/// at most 196 mm on goings of at least 254 mm, 1.0 m wide
+/// (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md). Until 2026-12-11 this also
+/// walked each two-storey draft's stair for 2.032 m of headroom over every step; no shipped design
+/// places the house stair since the drafts were deleted, so the type is what is held.
 #[test]
-fn no_wall_runs_through_a_door() {
-    for (kind, _) in KINDS {
-        let p = wall_through_door_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("one_person_homestead");
-    let (wi, at, width) = h
-        .body
-        .walls
-        .iter()
-        .enumerate()
-        .find_map(|(i, w)| w.openings.iter().find(|o| o.kind == OpeningKind::Door).map(|o| (i, o.at, o.width)))
-        .unwrap();
-    let w = &h.body.walls[wi];
-    let (m, u) = along(w.a, w.b, at + width * 0.5);
-    let mut cross = w.clone();
-    cross.openings.clear();
-    cross.a = (m.0 - u.1 * 0.8, m.1 + u.0 * 0.8);
-    cross.b = (m.0 + u.1 * 0.8, m.1 - u.0 * 0.8);
-    h.body.walls.push(cross);
-    assert!(wall_through_door_problems(&h).iter().any(|p| p.contains(&format!("runs through the door at {at} on wall {wi}"))), "a wall across a doorway is caught");
-}
-
-/// Seen red (2026-11-13) on a copy with the wall between the kitchen and the living room taken out:
-/// the two flood into one room, which the kitchen's zone names, so "room-living names 0 rooms the
-/// game finds".
-#[test]
-fn the_game_finds_every_room_its_zones_name() {
-    for (kind, _) in KINDS {
-        let p = flood_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("household_homestead");
-    let kitchen = h.body.zones.iter().find(|z| z.id == "room-kitchen").map(rect).unwrap();
-    // The wall between the kitchen and the living room (the kitchen's street-side edge).
-    h.body.walls.retain(|w| !((w.a.0 - kitchen.0).abs() < EPS && (w.b.0 - kitchen.0).abs() < EPS && w.a.1.min(w.b.1) <= kitchen.1 + EPS && w.a.1.max(w.b.1) >= kitchen.3 - EPS && w.base < EPS));
-    let p = flood_problems(&h);
-    assert!(p.iter().any(|p| p.contains("names 0 rooms")), "two rooms run together is caught: {p:?}");
-}
-
-/// Seen red (2026-11-13) with a single bed moved out of bedroom 2: "bed_single_2 at ... is outside
-/// room-bedroom-2".
-#[test]
-fn every_machine_stands_in_the_room_it_names() {
-    for (kind, file) in KINDS {
-        let (p, _) = machine_problems(&design(kind), file);
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("household_homestead");
-    h.body.zones.iter_mut().find(|z| z.id == "room-bedroom-2").unwrap().origin.2 += 10.0;
-    let (p, _) = machine_problems(&h, "household_homestead.ron");
-    assert!(p.iter().any(|p| p.contains("bed_single_2") && p.contains("is outside room-bedroom-2")), "a machine outside its room is caught: {p:?}");
-}
-
-/// The room program's stair: 16 risers of at most 196 mm on goings of at least 254 mm, the 1.0 m
-/// width the drafts drew, and the stairwell left open for it upstairs with 2.032 m of headroom over
-/// every step (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md).
-#[test]
-fn the_household_stair_meets_the_stairs_finding() {
-    // Every two-storey kind (the homestead for a household, and since 2026-11-13 the row houses).
-    for kind in KINDS.iter().map(|k| k.0).filter(|k| *k != "one_person_homestead") {
-        let h = design(kind);
-        let s = h.body.structures.iter().find(|s| s.type_id == "stairs_house").unwrap_or_else(|| panic!("{kind} has its stair"));
-        let ty = crate::structure::structure_type(&s.type_id).unwrap();
-        let riser = ty.size.1 / ty.steps as f32;
-        let going = ty.size.2 / ty.steps as f32;
-        assert!(riser <= 0.196 + EPS && going >= 0.254 - EPS, "riser {riser}, going {going}");
-        assert!((ty.size.0 - 1.0).abs() < EPS, "1.0 m wide, not {}", ty.size.0);
-        let (sn, cs) = s.rot_deg.to_radians().sin_cos();
-        for i in 0..ty.steps {
-            let lz = -ty.size.2 * 0.5 + (i as f32 + 0.5) * going;
-            let (x, z) = (s.pos.0 + lz * sn, s.pos.2 + lz * cs);
-            let tread_top = (i + 1) as f32 * riser;
-            let ceiling = ceiling_over(&h, x, z, tread_top);
-            assert!(ceiling - tread_top >= 2.032 - EPS || tread_top >= ty.size.1 - EPS, "{kind} step {i}: {} m of headroom", ceiling - tread_top);
-        }
-    }
+fn the_house_stair_meets_the_stairs_finding() {
+    let ty = crate::structure::structure_type("stairs_house").expect("the house stair is a structure type");
+    let riser = ty.size.1 / ty.steps as f32;
+    let going = ty.size.2 / ty.steps as f32;
+    assert!(riser <= 0.196 + EPS && going >= 0.254 - EPS, "riser {riser}, going {going}");
+    assert!((ty.size.0 - 1.0).abs() < EPS, "1.0 m wide, not {}", ty.size.0);
 }
 
 /// Every OPEN SPAN of a plot's shell (home_structure::OpenSpan, 2026-11-13) lies on one edge and
@@ -659,56 +534,10 @@ fn open_shell_problems(h: &HomeDesign) -> Vec<String> {
     out
 }
 
-/// Seen red (2026-11-13) on a copy of the two-bedroom with its yard's north strip run along the
-/// whole edge: "open span 3 opens room-kitchen at (6.6, 0.2)" (and the hall and the rooms over
-/// them upstairs).
-#[test]
-fn every_open_span_opens_on_a_garden() {
-    for (kind, _) in KINDS {
-        let p = open_shell_problems(&design(kind));
-        assert!(p.is_empty(), "{kind}:\n{}", p.join("\n"));
-    }
-    let mut h = design("row_house_two_bedroom");
-    let s = h.body.open_shell.iter_mut().find(|s| s.a == (10.0, 0.0)).expect("the yard's north line");
-    s.a = (2.0, 0.0);
-    let p = open_shell_problems(&h);
-    assert!(p.iter().any(|p| p.contains("opens room-kitchen")), "an open span along a house room is caught: {p:?}");
-}
-
-/// ROW STREET, as the ship file has it (2026-11-13): each row house plot's own yard, when it is
-/// this game's home, joins the green behind it (and a terrace's end plot the alley beside it), and
-/// never the plots beside it, which are no zones; the street, the alleys and the green join one
-/// another with no corridor.
-///
-/// Seen red (2026-11-13) with `open_span_cuts` left out of `shell_cuts_for_zone`: "r3's home has
-/// no cut onto the green".
-#[test]
-fn row_street_joins_the_green_the_alleys_and_each_home_to_its_own_yard() {
-    let data = repo().join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r3")).expect("Row Street's r3 assembles");
-    let home = ship.home_zone_index();
-    let cuts = ship.open_span_cuts(home);
-    let plot_depth = ship.zones[home].body.depth;
-    // r3 stands mid-terrace: one cut, its whole back edge (edge 1, the yard's x 18 line) onto the green.
-    assert_eq!(cuts.len(), 1, "r3's home has no cut onto the green, or more than one: {cuts:?}");
-    assert_eq!((cuts[0].edge, cuts[0].at, cuts[0].width), (1, 0.0, plot_depth), "r3 joins the green along its whole back line");
-    // r1 ends terrace A beside alley 1: its back line and its gardens' north lines join.
-    let ship1 = ShipStructure::load_and_assemble_shipped(&data, Some("r1")).expect("r1 assembles");
-    let c1 = ship1.open_span_cuts(ship1.home_zone_index());
-    assert_eq!(c1.iter().filter(|c| c.edge == 0).count(), 2, "r1's front garden and yard join alley 1: {c1:?}");
-    // The shared zones: the street joins all five alleys; the green the five alleys and r1's yard.
-    let zi = |id: &str| ship1.zone_index(id).unwrap_or_else(|| panic!("zone {id}"));
-    assert_eq!(ship1.open_span_cuts(zi("row-street-1")).len(), 5, "Row Street joins its five alleys");
-    assert_eq!(ship1.open_span_cuts(zi("row-green-1")).len(), 6, "the green joins the five alleys and the home's yard");
-    // A game whose home is elsewhere (p1): the green joins only the alleys.
-    let away = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("p1 assembles");
-    assert_eq!(away.open_span_cuts(away.zone_index("row-green-1").unwrap()).len(), 5, "no neighbour's yard ever joins the green");
-}
-
-/// A DRAFT, before it is data (the row house of docs/design/home-room-program.md section 9): run every
-/// check above on a home-design file anywhere on disk, so a draft is held to the same rules as the
-/// shipped homes before the operator sees it. Not part of the suite (it reads a path from the
-/// environment):
+/// A DRAFT, before it is data (the row house of docs/design/home-room-program.md section 9, and
+/// since 2026-12-11 the minimum home of docs/design/minimum-home.md): run every check above on a
+/// home-design file anywhere on disk, so a draft is held to the same rules before the operator sees
+/// it. Not part of the suite (it reads a path from the environment):
 /// `HUMANITY_HOME_DRAFT=<file.ron> HUMANITY_HOME_DRAFT_DOUBLES=<zone,zone> node scripts/lib-tests.js
 /// --crate humanity-ship a_draft_passes_every_check --ignored`. The doubles are the bedrooms drawn for
 /// two (a draft has no household machine file to say where its double beds stand).
@@ -726,6 +555,7 @@ fn a_draft_passes_every_check() {
     p.extend(light_problems(&h));
     p.extend(wall_through_door_problems(&h));
     p.extend(flood_problems(&h));
+    p.extend(open_shell_problems(&h));
     assert!(p.is_empty(), "{path}:\n{}", p.join("\n"));
     println!("{path}: every check passes ({} zones, {} walls, {} lights)", h.body.zones.len(), h.body.walls.len(), h.body.lights.len());
 }
