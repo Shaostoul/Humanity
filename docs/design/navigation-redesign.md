@@ -418,3 +418,55 @@ What it asks for, and where each part stands:
    under Stuff and the character's under Play.
 4. **"Home plans"** for the homestead planner (`src/gui/pages/homes.rs`), so only the game's page
    is called "Your home": proposed, waiting on the Life page's design.
+
+## 13. Three corners: real life, the game and the system (operator, 2026-12-11; proposed)
+
+Asked what people need from one app that has become their everything, he first wrote:
+
+> Okay, so, thinking of this from the perspective of 2 rows 4 columns. If life + stuff + chat + humanity is the top column and is related to real-life stuff, then the bottom row could be game related. Like character, inventory, quests, something. Hmmm, I'm not really sure where I was going with that. There's the real-life stuff and then the game stuff. However when people use the app they're either using it for one or the other. With chat working between either. However people are most likely to be using the app in game mode. Going on interdimensional adventures instead of checking on their home's water levels every 5 minutes. They might check once a day. We're really having to think of what life is going to be like afterwards. Let's say all other websites/apps go away. We have a globally adopted single everything in one app. What information is relevant to users? People living 10, 50, 100 years from now after all the chaos of today is made orderly.
+
+The answer given: when life is orderly, real life needs a glance a day and an alert when something
+needs you (the Background mode of the engagement modes, applied to the whole app), and the hours go
+to people, learning, making and adventure. Then, looking at the title screen on his TV:
+
+> I feel like we're getting close. What if there are 3 sections. Top left is the reality tab/bubble. Top right is the settings/dev/cheats/etc.
+> Then bottom left in an expandable window is the fantasy bubble/tab/thing. Then chat is the center footer button. Then we have a center right expandable tab if we want. When life it expanded to full page use the fantasy bubble gets moved to the bottom right. That way the button is always there but, it's as out of the way as possible. The settings/dev/cheats/etc. stays top right. Fits the red/green/blue aesthetic as well. The top bar is always reality bar unless the settings is expanded. Then the go back button at the top right is still the reality button/icon. Thoughts?
+
+### 13.1 The layout
+
+| Place | What | Colour (proposed) | Folded | Opened |
+|---|---|---|---|---|
+| Top left | Real life | green (Life is green already) | a small bubble: "all fine", or what needs you | the top bar across the screen, the page under it |
+| Top right | The system: Settings, Dev, Cheats, Server settings | red (the knobs that can break things) | a gear button | the top bar turns red; the top-right button shows the real-life icon, the way back |
+| Bottom left, or bottom right | The game | blue (space, the universe) | one button, bottom right, while real life or the system fills the screen | a panel from the bottom left in the world: character, inventory, quests |
+| Bottom edge, centre | Chat | none: it serves both | the chat footer folded | the chat footer unfolded |
+| Right edge, centre | Optional: proposed for notices, the bell's list | none: it serves both | a tab | a panel from the right |
+
+The rule underneath: the realm you are in is opened, the one you are not in is one button, and no
+button ever disappears. The two things that cross both realms (chat and notices) sit in the middle of
+an edge; the three realms sit in corners. Today's ten categories already split cleanly: real life is
+Life, Stuff, Humanity, Apps and Library; the game is Play (with Enter World); the system is Dev,
+Cheats and Settings; Chat becomes the footer, which exists (`docs/design/app-bottom-strip.md`,
+section 4, desktop) but is Off in the world today and would be on there.
+
+### 13.2 What to settle before building
+
+1. **Which colour is which.** Red, green and blue already mean how private something is: the
+   launcher (red offline, green open, blue closed) and the Files page (red private, green what you
+   share, blue what everyone shares). Corners always carry an icon and a word, so colour is never
+   the only sign (the tint-section rule), but one colour would mean two things.
+2. **The game button changes corner.** A button that moves loses people who find things by place.
+   Proposed: it slides along the bottom edge when it moves, so the eye follows it, and keeps its
+   icon and colour.
+3. **A phone.** Top corners are the hardest reach for a thumb, and on a phone real life is most of
+   the use. Open: whether the phone keeps the same corners or puts real life's bar at the bottom.
+4. **The website** has no game: its blue corner says the game is in the desktop app, as Cheats is
+   dimmed there.
+5. **Escape** in the world opens the system corner, as games do; the keys stay data
+   (`data/keybinds.toml`, `data/keymaps.ron`). In a shared world, opening Settings never pauses the game.
+6. **What happens to today's pieces:** Back, Forward, the Menu button and the breadcrumb (section 2)
+   become real life's bar; the bell moves to the right edge's tab; the title screen shows the three
+   realms as three coloured blocks with chat.
+
+Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
+the system opened) was drawn in the conversation on 2026-12-11.
