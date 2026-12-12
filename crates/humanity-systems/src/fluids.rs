@@ -54,18 +54,15 @@ impl FluidTable {
     }
 
     /// The table as `engine::registries` loads it for the crafts: the data
-    /// directory's copy, or the one built into the game when that is missing.
-    /// A file that does not parse gives an empty table, as the loader then
-    /// registers none: no tap water and no vessels.
+    /// directory's copy when this version reads it, else the one built into
+    /// the game (the shared rule, `embedded_data::load_data_or_embedded`,
+    /// 2026-12-11: a file that did not parse used to give an empty table).
+    /// With neither, an empty table: no tap water and no vessels.
     pub fn load(data_dir: &std::path::Path) -> Self {
-        match humanity_core::embedded_data::read_data_or_embedded(data_dir, Self::FILE).map(|s| Self::from_ron(s.as_bytes())) {
-            Some(Ok(t)) => t,
-            Some(Err(e)) => {
-                log::warn!("{e}");
-                Self::default()
-            }
-            None => Self::default(),
-        }
+        humanity_core::embedded_data::load_data_or_embedded(data_dir, Self::FILE, Self::from_ron).unwrap_or_else(|e| {
+            log::warn!("{e}");
+            Self::default()
+        })
     }
 
     /// Litres one unit of `item` is, when it is a measure of tap water.

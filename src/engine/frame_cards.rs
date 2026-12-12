@@ -39,16 +39,9 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.water_capacity_l = ws.capacity_l;
         state.gui_state.water_days_autonomy = ws.days_autonomy;
     }
-    if state.gui_state.quality_levels.levels.is_empty() {
-        if let Some(q) = state.data_store.get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels") {
-            state.gui_state.quality_levels = q.clone();
-        }
-    }
-    if state.gui_state.tap_litres.is_empty() {
-        if let Some(ft) = state.data_store.get::<humanity_systems::fluids::FluidTable>("fluid_table") {
-            state.gui_state.tap_litres = ft.tap.clone();
-        }
-    }
+    // The quality grades and the tap-water litres are the GUI's copies of two registries: every load
+    // and reload sets them (engine/registry_reload.rs `mirror`, 2026-12-11; copied here once, while
+    // empty, until then, so a saved edit never reached them).
 
     // Bridge the live home AIR readout (AtmosphereSystem writes it via Mutex). (v0.617)
     if let Some(asr) = state

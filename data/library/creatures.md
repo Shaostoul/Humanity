@@ -1,5 +1,11 @@
 # Adding a Creature to HumanityOS
 
+**Checked against the code 2026-12-11 (hot reload):** the three creature files are now read again a
+moment after you save them, but a creature copies its numbers when it appears, so the herd and the
+wild creatures already in the world change only when the game builds your home's world again. The
+Cheats page's list of species follows your saves (checked again 2026-12-12, after the spawner moved
+there from the Dev page).
+
 This guide shows you how to add a creature to the game: a farm animal, a wild animal, or a plant or
 rock you gather from. You do not need any programming experience. If you can open a folder and edit
 a text file, you can do this.
@@ -58,7 +64,7 @@ Only some of them do anything yet:
 | `health_base` | Its health: how many hits it takes. A predator's bite does 15% of the predator's own health, at most 25. |
 | `weight_kg` | Its size on screen (the box grows with the weight). |
 | `movement_speed` | How fast a farm animal ambles (about a third of this, in metres a second). Wild creatures move at speeds set in the game's code. |
-| `hostility` | Shown on the Dev page's list, and part of the hunting rule above. |
+| `hostility` | Shown on the Cheats page's list, and part of the hunting rule above. |
 | `loot_table` | What it drops when killed: `item:chance:min:max`, joined by `|`. The chance is a percentage. `raw_beef_0:100:2:4` always drops 2 to 4 raw beef. |
 | `ai_behavior` | How it behaves; see the table below. |
 | `renewable_product` | What you collect from it alive with E: `item:amount:seconds`. `egg_0:1:93600` is one egg every 26 hours. Leave it empty for none. |
@@ -136,8 +142,9 @@ Keep the comma at the end. [Skills](/library#skills) explains this file.
 ### 4. See it in the game
 
 1. Save every file.
-2. Restart the game and enter the world. The creature files are read when the game starts, and the
-   creatures are placed when the world opens.
+2. Enter the world. The game reads the creature files again a moment after you save them, and
+   places the creatures when the world opens. If you were already in the world, restart the game
+   (or switch to another save) so it builds your home's world again with your files.
 3. Walk out past the fields toward the berry bushes. Three brown boxes stand there; look at one and
    press E to pick mushrooms.
 
@@ -162,23 +169,22 @@ Each line places some animals of one species near one of the homestead's machine
 Adding a duck, which already has a line in `creatures.csv`:
 `(creature: "duck", count: 2, near: "grain_field_1", spread: 3.0, tint: (0.55, 0.45, 0.30)),`
 
-## Placing one by hand: the Dev page
+## Placing one by hand: the Cheats page
 
-To try a creature without editing a spawn file, use the Dev page:
+To try a creature without editing a spawn file, use the Cheats page:
 
-1. In **Settings > Gameplay**, set **Play mode** to **Dev**. (The spawner also needs **Enable dev
-   cheats**, in Settings > Animations; it is on unless you turned it off.)
-2. Enter the world, open **Dev** from the top menu, find the creature in the list (search by name or
-   id) and press **Spawn**. It appears about 2 m in front of you. Careful with **Despawn all**: it
+1. In **Settings > Gameplay**, set **Play mode** to **Dev**. (The spawner also needs the **Cheats
+   on** switch at the top of the Cheats page; it is on unless you turned it off.)
+2. Enter the world, open **Cheats** from the top menu, find the creature in the list (search by name
+   or id) and press **Spawn**. It appears about 2 m in front of you. Careful with **Despawn all**: it
    removes every creature in the world, your herd and the berry bushes included, not only the ones
    you spawned. A restart brings the shipped ones back.
 3. Look at any creature and press G to open its editor: rename it, change its health, size and
    colour, or despawn it. The editor changes that one creature, not the file.
 
-Like the rest of the game, the Dev page uses the creature list as it was when the game started, so
-a species you just added, or a number you just changed, shows up there after a restart. A creature
-placed this way ignores the Hostile wildlife setting, so this is how to meet a
-predator: spawn a `wolf`.
+The list and **Spawn** both use the creature list the game read last, so a species you add appears
+in the list a moment after you save, and a number you change is used by the next one you spawn. A creature placed this way ignores the Hostile wildlife setting, so this is
+how to meet a predator: spawn a `wolf`.
 
 ## Hostile wildlife
 
@@ -191,28 +197,40 @@ at the front.
 
 ## When your change shows up
 
-**Restart the game after saving any of the three files.** The game reads them when it starts and
-once more the first time the 3D world opens in that run, and never again until the next start:
-going back to the menu and pressing Play again does not read them. So an edit saved before you
-first enter the world is picked up; any later edit waits for a restart. [Modding
-basics](/library#modding-basics) and [the hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) explain which
-files do change while the game runs.
+**The three files are read again a moment after you save** them: they are among the game's lists
+([Modding basics](/library#modding-basics), section 3), and a message at the corner of the screen says
+"Data files read again:" with the file names. But a creature copies what it needs from
+`creatures.csv` when it appears (its name, health, speed, size, loot, yield and behaviour), and the
+two spawn files are used only when the game builds your home's world. So:
+
+- **Before you enter the world** in a run: save, and the world opens with your creatures.
+- **Already in the world:** a creature you spawn from the Cheats page uses your edit. The herd and the
+  wild creatures already there keep their old numbers and places until the game builds your home's
+  world again: restart the game, or switch to another save.
+
+Two things look the row up every time and change at once: the hunting rule (the `type` and
+`hostility` columns) and a species' name on the Home page's Animals card.
+[The hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) explains what changes while the game runs.
 
 ## If something goes wrong
 
 The game does not crash over a broken line.
 
-- **`creatures.csv`:** if a line cannot be read, the game sets your whole file aside for that run
-  and uses the creature list built into the program. **Settings > Data** then lists the file under
-  "Not used this run, because this version cannot read them", with the line and the reason. The same
-  line is in the game's log, `run.log`, starting with `[built-in data copy] data/creatures.csv`. The
-  log is in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game
-  in one folder.
+- **First, look at Settings > Data, "Live data files".** If you saved a file the game cannot read
+  while it runs, it names the file and why, and the game keeps the creatures and spawn lists it
+  had. Fix the line and save again. **Reload data files now** makes it check.
+- **`creatures.csv`:** if a line cannot be read when the game starts, the game sets your whole file
+  aside for that run and uses the creature list built into the program. **Settings > Data** then
+  lists the file under "Not used this run, because this version cannot read them", with the line
+  and the reason. The same line is in the game's log, `run.log`, starting with
+  `[built-in data copy] data/creatures.csv`. The log is in `%APPDATA%\HumanityOS\logs`, or in the
+  `logs` folder beside the game if you keep the game in one folder.
 - **The two `.ron` files:** a file that does not read is set aside the same way. A line that reads
   but names a creature that does not exist is skipped, and the log says
   `wild_spawns.ron: unknown creature <id>` (or `livestock.ron: ...`).
 - **Nothing appeared?** Check you are in the Homestead (other homes have no wilds or herd), that a
-  hostile creature has Hostile wildlife turned on, and that you restarted the game after saving.
+  hostile creature has Hostile wildlife turned on, and that the game built your home's world after
+  you saved (if you were already in the world, restart the game).
 - **Count the commas** on a `creatures.csv` line (nineteen), and check for empty numbers.
 - **Undo:** delete your lines and save. Settings > Data also offers "Use the game's copy", which puts
   the original file back and keeps yours beside it under a new name.
@@ -230,5 +248,7 @@ reads.
 `creatures.csv` is read by `CreatureRegistry::from_csv`, and the two spawn files by
 `LivestockSpawnList` and `WildSpawnList`, all in `crates/humanity-systems/src/livestock.rs` (which
 also holds `behavior_type_for`, the table above in code). They are loaded by `load_data_registries`
-in `src/engine/registries.rs`, and the creatures are placed by `spawn_wilds` and the herd spawn in
-`src/engine/world_sim.rs`. How creatures behave is `crates/humanity-systems/src/ai/mod.rs`.
+in `src/engine/registries.rs`, at start and again after each save (`src/engine/registry_reload.rs`),
+and the creatures are placed by `spawn_wilds` and `spawn_herd` in `src/engine/world_sim.rs` (the Dev
+page's by `spawn_creature_at` in `livestock.rs`); each copies the creature's numbers as it places it.
+How creatures behave is `crates/humanity-systems/src/ai/mod.rs`.

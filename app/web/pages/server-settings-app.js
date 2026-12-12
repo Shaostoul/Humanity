@@ -1,5 +1,5 @@
 /**
- * HumanityOS Admin Dashboard
+ * HumanityOS Server settings (the website's page, named Admin until 2026-12-11)
  * Requires admin role, authenticates via Dilithium3 signature (was Ed25519
  * pre-v0.266.0; the relay's identity-keyed endpoints all verify Dilithium
  * now, so an Ed25519 sig here silently fails). Inc5c-tail (v0.277.2).
@@ -150,7 +150,7 @@
     // Recent joins
     renderRecentJoins(data.recent_joins || []);
 
-    // Federation, alert channels, every admin action and the log: admin-console.js,
+    // Federation, alert channels, every admin action and the log: server-settings-console.js,
     // started once, the first time the dashboard is shown.
     if (!consoleStarted && typeof window.hosAdminConsoleStart === 'function') {
       consoleStarted = true;
@@ -258,7 +258,7 @@
 
   // ── Federation, alert channels, every admin action, the admin log ──
   //
-  // Moved to /pages/admin-console.js (2026-10-22), rebuilt on the server's
+  // Moved to /pages/server-settings-console.js (2026-10-22), rebuilt on the server's
   // action registry (POST /api/admin/actions/run). It starts once this page
   // has shown the dashboard, so a visitor who is not an admin is never asked
   // to sign twice.

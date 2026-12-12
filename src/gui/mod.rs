@@ -532,9 +532,9 @@ pub struct GuiState {
     /// generic "spawn any creature/NPC" the operator asked for; species come
     /// from CreatureRegistry (data/creatures.csv, 92 rows).
     pub pending_cheat_spawn: Option<String>,
-    /// Dev spawn tool: despawn every Creature in the world next frame (cleanup).
+    /// Cheats spawn tool: despawn every Creature in the world next frame (cleanup).
     pub pending_cheat_despawn: bool,
-    /// Search box text on the Dev page's species list.
+    /// Search box text on the Cheats page's species list.
     pub cheat_spawn_filter: String,
     pub music_dev: crate::gui::pages::dev_music::MusicDev, // the Dev page's Music card (engine/music.rs)
     pub music_page: crate::gui::pages::music::MusicPage, // the Music page: choice, tune, favourites, export, piano roll
@@ -1510,12 +1510,21 @@ pub struct GuiState {
     pub water_demand_lpm: f32,
     pub water_stored_l: f32,
     /// Tap-water items and litres per unit (data/containers/fluids.ron), so
-    /// the Crafting page counts what the tanks can supply (2026-09-26).
+    /// the Crafting page counts what the tanks can supply (2026-09-26). Set by
+    /// every load and reload of the registries (engine/registry_reload.rs `mirror`).
     pub tap_litres: std::collections::HashMap<String, f32>,
     /// Electric station types with no powered machine right now (2026-09-26).
     pub unpowered_station_types: std::collections::HashSet<String>,
-    /// Quality grades (data/manufacturing.ron), published once (2026-09-26).
+    /// Quality grades (data/manufacturing.ron, 2026-09-26). Set by every load and reload of the
+    /// registries (engine/registry_reload.rs `mirror`).
     pub quality_levels: humanity_systems::crafting::quality::QualityLevels,
+    /// The item registry (data/items.csv) the Inventory card reads names, categories and
+    /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
+    /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
+    pub item_registry: humanity_systems::inventory::ItemRegistry,
+    /// The spawnable species (data/creatures.csv) for the Cheats page's list, sorted by name. Set by
+    /// every load and reload of the registries (engine/registry_reload.rs `mirror`, 2026-12-11).
+    pub creature_species: Vec<crate::gui::pages::cheats::GuiSpecies>,
     pub water_capacity_l: f32,
     pub water_days_autonomy: f32,
     /// Live home AIR readout (v0.617), mirrored from AtmosphereSystem each frame: O2/CO2 percent, total
@@ -1817,6 +1826,9 @@ pub struct GuiState {
     /// Controls page wrote over it while it did not read (BUG-479, `keybinds_file::save_if_changed`).
     /// Settings > Controls says so, with the path, for the rest of the session.
     pub keybind_file_kept: Option<std::path::PathBuf>,
+    /// Runtime: the registries' live reload (hot reload rung 1, 2026-12-11): the Reload button's
+    /// request, how many files are watched and what the last reload did, for Settings > Data.
+    pub data_reload: crate::gui::pages::settings::data_reload::DataReloadState,
     /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
@@ -3635,6 +3647,8 @@ impl Default for GuiState {
             tap_litres: Default::default(),
             unpowered_station_types: Default::default(),
             quality_levels: Default::default(),
+            item_registry: Default::default(),
+            creature_species: Vec::new(),
             water_capacity_l: 0.0,
             water_days_autonomy: 0.0,
             air_o2_pct: 0.0,
@@ -3809,6 +3823,7 @@ impl Default for GuiState {
             keybinds_dirty: false,
             keybind_file_problems: Vec::new(),
             keybind_file_kept: None,
+            data_reload: Default::default(),
             keybind_capture: None,
             keybind_capture_modifier: None,
             keybind_conflict: None,

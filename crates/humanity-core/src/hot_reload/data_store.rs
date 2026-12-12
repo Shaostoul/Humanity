@@ -51,6 +51,20 @@ impl DataStore {
         self.entries.contains_key(key)
     }
 
+    /// Move every entry of `other` into this store, each as an insert (its stamp moves), and say
+    /// which keys moved, sorted. The registry reload (src/engine/registry_reload.rs, 2026-12-11)
+    /// builds every registry in a fresh store aside and moves them in at once, so no tick ever sees
+    /// some registries new and others old.
+    pub fn absorb(&mut self, other: DataStore) -> Vec<String> {
+        let mut keys: Vec<String> = other.entries.keys().cloned().collect();
+        keys.sort();
+        for (key, value) in other.entries {
+            self.entries.insert(key.clone(), value);
+            self.stamp_change(&key);
+        }
+        keys
+    }
+
     /// The key's change stamp: moves every time it is inserted or removed, 0 for a key never
     /// set. Two equal stamps mean the same entry, never re-inserted in between.
     pub fn stamp(&self, key: &str) -> u64 {
@@ -91,5 +105,25 @@ mod tests {
         let b = d.stamp("b");
         let _ = d.get::<u32>("b");
         assert_eq!(d.stamp("b"), b, "a read moves nothing");
+    }
+
+    /// Absorbing a store moves its entries in, moves each one's stamp, and leaves every other key
+    /// alone. Seen red 2026-12-12 with `absorb` inserting without stamping: "an absorbed key's stamp
+    /// moves".
+    #[test]
+    fn absorbing_a_store_moves_its_entries_and_their_stamps_only() {
+        let mut live = DataStore::new();
+        live.insert("items", 1u32);
+        live.insert("choice", "kept");
+        let (items, choice) = (live.stamp("items"), live.stamp("choice"));
+        let mut fresh = DataStore::new();
+        fresh.insert("items", 2u32);
+        fresh.insert("plants", 3u32);
+        assert_eq!(live.absorb(fresh), vec!["items".to_string(), "plants".to_string()]);
+        assert_eq!(live.get::<u32>("items"), Some(&2), "the fresh value replaced the old");
+        assert_eq!(live.get::<u32>("plants"), Some(&3), "a new key arrived");
+        assert_ne!(live.stamp("items"), items, "an absorbed key's stamp moves");
+        assert_eq!(live.get::<&str>("choice"), Some(&"kept"), "a key the fresh store lacks stays");
+        assert_eq!(live.stamp("choice"), choice, "and its stamp stays");
     }
 }

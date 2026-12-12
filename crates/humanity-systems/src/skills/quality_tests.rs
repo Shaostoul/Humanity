@@ -92,6 +92,36 @@ fn repeats_of_one_task_lose_value_and_recover_after_a_day() {
     assert_eq!(rested, gains[1], "after a day's rest the task is worth full value again: {gains:?} then {rested}");
 }
 
+/// A skill removed from skills.csv while the game runs (the registries reload on a save,
+/// 2026-12-11) keeps the person's progress until the next start; an id no registry named this run
+/// (one the base set retired) is still dropped.
+///
+/// Seen red 2026-12-12 with the old retain against the live registry: "a skill a live edit removed
+/// keeps its progress" failed with 0 where 7 was kept, the progress gone the tick after the reload.
+#[test]
+fn a_skill_removed_while_playing_keeps_its_progress_until_the_next_start() {
+    let (mut data, mut world, player) = world(LearningMode::Realistic);
+    let mut sys = SkillSystem::new();
+    {
+        let mut sk = world.get::<&mut PlayerSkills>(player).unwrap();
+        sk.skills.insert("mining".into(), SkillProgress { level: 7, xp: 3 });
+        sk.skills.insert("melee".into(), SkillProgress { level: 4, xp: 0 });
+    }
+    sys.tick(&mut world, 0.016, &data);
+    {
+        let sk = world.get::<&PlayerSkills>(player).unwrap();
+        assert!(!sk.skills.contains_key("melee"), "an id no registry named this run (retired) is dropped");
+        assert_eq!(sk.level("mining"), 7);
+    }
+    // A live edit removes mining from the registry.
+    let mut edited = super::shipped_for_tests();
+    edited.skills.remove("mining");
+    data.insert("skill_registry", edited);
+    sys.tick(&mut world, 0.016, &data);
+    let sk = world.get::<&PlayerSkills>(player).unwrap();
+    assert_eq!(sk.level("mining"), 7, "a skill a live edit removed keeps its progress");
+}
+
 /// The curve itself, as the shipped table gives it (the numbers the report quotes).
 #[test]
 fn the_shipped_curves_fall_to_their_floors() {

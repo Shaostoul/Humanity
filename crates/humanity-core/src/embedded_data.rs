@@ -591,6 +591,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
 /// This hands back the disk text whatever is in it, so a file this version
 /// cannot read is not caught here (BUG-163).
 pub fn read_data_or_embedded(data_dir: &std::path::Path, rel: &str) -> Option<String> {
+    note_read(rel);
     match std::fs::read_to_string(data_dir.join(rel)) {
         Ok(s) => Some(s),
         Err(e) => {
@@ -633,6 +634,7 @@ pub fn load_data_or_embedded<T>(
     rel: &str,
     build: impl Fn(&[u8]) -> Result<T, String>,
 ) -> Result<T, String> {
+    note_read(rel);
     let path = data_dir.join(rel);
     let (why, refused) = match std::fs::read(&path) {
         Ok(bytes) => match crate::data_parse::refusing_rows(|| build(&bytes)) {
@@ -647,6 +649,7 @@ pub fn load_data_or_embedded<T>(
             .map_err(|e| format!("data/{rel}: {why}, and the copy built into the exe does not load either ({e})"));
     }
     // Nothing built in to fall back to: what can be read of it beats nothing.
+    note_refused(rel, &why);
     match refused.map(|bytes| build(&bytes)) {
         Some(Ok(value)) => {
             log::warn!("data/{rel}: {why}; the exe has no copy of its own, so what can be read of it is used");
@@ -695,18 +698,177 @@ pub const BUILTIN_COPY_MARKER: &str = "[built-in data copy]";
 /// and why, and a player never needs the log to learn why their edit did
 /// nothing (BUG-163 part 2). `*` (the whole folder written out or refreshed) is
 /// not a file and is not listed.
+///
+/// Inside a load report (`reporting`, 2026-12-11) the file goes into the report instead, and onto
+/// the run's list only when the load is used (`settle_builtin_copies`): a registry reload that is
+/// refused uses nothing it built, so it must not list a file as served from the built-in copy.
 pub fn note_builtin_copy(rel: &str, why: impl std::fmt::Display) {
     let why = why.to_string();
     log::warn!(
         "{BUILTIN_COPY_MARKER} data/{rel}: {why}; this run uses the copy compiled into the exe, not the file on disk"
     );
-    if rel != "*" {
-        if let Ok(mut noted) = NOTED.lock() {
-            if noted.len() < NOTED_MAX && !noted.iter().any(|(r, _)| r == rel) {
-                noted.push((rel.to_string(), why));
+    if rel == "*" {
+        return;
+    }
+    let in_a_report = REPORT.with(|r| match r.borrow_mut().as_mut() {
+        Some(report) => {
+            report.note_refused(rel_key(rel), &why);
+            report.note_builtin(rel_key(rel), &why);
+            true
+        }
+        None => false,
+    });
+    if !in_a_report {
+        note_on_the_runs_list(rel, why);
+    }
+}
+
+fn note_on_the_runs_list(rel: &str, why: String) {
+    if let Ok(mut noted) = NOTED.lock() {
+        if noted.len() < NOTED_MAX && !noted.iter().any(|(r, _)| r == rel) {
+            noted.push((rel.to_string(), why));
+        }
+    }
+}
+
+/// A load whose report is `report` is now the game's: every file it served from the built-in copy
+/// goes onto the run's list (Settings > Data), and every file it read from the data folder comes off
+/// it, so a file a reload read once it was fixed is no longer listed as unused (2026-12-11).
+pub fn settle_builtin_copies(report: &LoadReport) {
+    if let Ok(mut noted) = NOTED.lock() {
+        noted.retain(|(rel, _)| !report.files.contains(&rel_key(rel)) || report.builtin.iter().any(|(b, _)| b == rel));
+    }
+    for (rel, why) in &report.builtin {
+        note_on_the_runs_list(rel, why.clone());
+    }
+}
+
+// ── What a load read, and what it could not read (hot reload rung 1, 2026-12-11) ──
+//
+// The registry reload (src/engine/registry_reload.rs; docs/design/hot-reload.md, "The registries
+// live") needs two things from a load: every data file it read, so a save to any of them reloads
+// (no list kept by hand that a new registry could miss), and every file whose copy in the data
+// folder did not read in full, so a reload whose saved file does not read is refused instead of
+// quietly falling back to the built-in copy. Every loader already goes through the functions in
+// this file, so they report here, inside a scope, like `data_parse::refusing_rows`.
+
+/// What one load read, collected by [`reporting`].
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct LoadReport {
+    /// Every data file asked for (a path under data/, `/` between folders), first-asked order,
+    /// each once.
+    pub files: Vec<String>,
+    /// Every folder read whole (a mod's own quest files), so a new file in it counts as a change.
+    pub folders: Vec<String>,
+    /// Each file whose copy in the data folder this version could not read in full, and why (the
+    /// first reason for each).
+    pub refused: Vec<(String, String)>,
+    /// Of those, each the load served from the copy built into the exe instead (`note_builtin_copy`).
+    pub builtin: Vec<(String, String)>,
+}
+
+impl LoadReport {
+    fn note_file(&mut self, rel: String) {
+        if !self.files.contains(&rel) {
+            self.files.push(rel);
+        }
+    }
+
+    fn note_folder(&mut self, rel: String) {
+        if !self.folders.contains(&rel) {
+            self.folders.push(rel);
+        }
+    }
+
+    fn note_refused(&mut self, rel: String, why: &str) {
+        if !self.refused.iter().any(|(r, _)| *r == rel) {
+            self.refused.push((rel, why.to_string()));
+        }
+    }
+
+    fn note_builtin(&mut self, rel: String, why: &str) {
+        if !self.builtin.iter().any(|(r, _)| *r == rel) {
+            self.builtin.push((rel, why.to_string()));
+        }
+    }
+
+    /// Everything `other` read and refused, added to this report.
+    fn absorb(&mut self, other: LoadReport) {
+        for f in other.files {
+            self.note_file(f);
+        }
+        for f in other.folders {
+            self.note_folder(f);
+        }
+        for (rel, why) in other.refused {
+            self.note_refused(rel, &why);
+        }
+        for (rel, why) in other.builtin {
+            self.note_builtin(rel, &why);
+        }
+    }
+}
+
+thread_local! {
+    /// The report the current scope on this thread collects into, if any.
+    static REPORT: std::cell::RefCell<Option<LoadReport>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A path under data/ as the watcher names it: `/` between folders.
+fn rel_key(rel: &str) -> String {
+    rel.replace('\\', "/")
+}
+
+/// Run `f` and return what every loader it called read and could not read in full. Scoped to this
+/// thread and to `f`; a scope inside another reports to both.
+pub fn reporting<R>(f: impl FnOnce() -> R) -> (R, LoadReport) {
+    struct PutBack(Option<Option<LoadReport>>);
+    impl Drop for PutBack {
+        fn drop(&mut self) {
+            if let Some(outer) = self.0.take() {
+                REPORT.with(|r| *r.borrow_mut() = outer);
             }
         }
     }
+    let outer = REPORT.with(|r| r.borrow_mut().replace(LoadReport::default()));
+    let mut put_back = PutBack(Some(outer));
+    let value = f();
+    let report = REPORT.with(|r| r.borrow_mut().take()).unwrap_or_default();
+    if let Some(Some(mut outer)) = put_back.0.take() {
+        outer.absorb(report.clone());
+        REPORT.with(|r| *r.borrow_mut() = Some(outer));
+    }
+    (value, report)
+}
+
+/// Note that a loader read data/`rel` (the functions in this file note their own reads; a loader
+/// that reads a file another way calls this).
+pub fn note_read(rel: &str) {
+    REPORT.with(|r| {
+        if let Some(report) = r.borrow_mut().as_mut() {
+            report.note_file(rel_key(rel));
+        }
+    });
+}
+
+/// Note that a loader read every file in the folder data/`rel`, so a file added to it later counts.
+pub fn note_read_folder(rel: &str) {
+    REPORT.with(|r| {
+        if let Some(report) = r.borrow_mut().as_mut() {
+            report.note_folder(rel_key(rel).trim_end_matches('/').to_string());
+        }
+    });
+}
+
+/// Note that data/`rel` in the data folder did not read in full, and why: `note_builtin_copy` and
+/// `load_data_or_embedded` call it, and so does a loader that skips a file of its own (a mod's quest
+/// file). The caller still logs it; this only tells a reload.
+pub fn note_refused(rel: &str, why: &str) {
+    REPORT.with(|r| {
+        if let Some(report) = r.borrow_mut().as_mut() {
+            report.note_refused(rel_key(rel), why);
+        }
+    });
 }
 
 /// The files this run served from the built-in copy, first reason each (`note_builtin_copy`).
@@ -886,6 +1048,81 @@ pub const EMBEDDED_KEYS: &[&str] = &[
 
 #[cfg(test)]
 mod tests {
+    // ── The load report (hot reload rung 1, 2026-12-11) ──
+
+    /// A load reports each file it asked for once, the folders it read whole, and each file that did
+    /// not read in full with why; outside a scope nothing is kept.
+    ///
+    /// Seen red 2026-12-12 with `load_data_or_embedded` not noting its read: "the read is reported,
+    /// once each" (nothing reported).
+    #[test]
+    fn a_load_reports_what_it_read_and_what_did_not_read() {
+        let dir = crate::test_temp::dir("load_report");
+        std::fs::write(dir.join("good.ron"), "5").unwrap();
+        std::fs::write(dir.join("bad.ron"), "not a number").unwrap();
+        let parse = |b: &[u8]| std::str::from_utf8(b).map_err(|e| e.to_string())?.trim().parse::<i32>().map_err(|e| e.to_string());
+        let ((), report) = reporting(|| {
+            assert_eq!(load_data_or_embedded(&dir, "good.ron", parse), Ok(5));
+            assert_eq!(load_data_or_embedded(&dir, "good.ron", parse), Ok(5));
+            assert!(load_data_or_embedded(&dir, "bad.ron", parse).is_err(), "no built-in copy and nothing readable");
+            note_read_folder("quests\\");
+        });
+        assert_eq!(report.files, vec!["good.ron".to_string(), "bad.ron".to_string()], "the read is reported, once each");
+        assert_eq!(report.folders, vec!["quests".to_string()], "the folder, with forward slashes and no trailing one");
+        assert_eq!(report.refused.len(), 1, "only the file that did not read: {:?}", report.refused);
+        assert_eq!(report.refused[0].0, "bad.ron");
+        assert!(report.refused[0].1.contains("bad.ron"), "the reason names the file: {}", report.refused[0].1);
+        // Outside a scope a read is not kept anywhere.
+        let _ = load_data_or_embedded(&dir, "good.ron", parse);
+        let ((), empty) = reporting(|| {});
+        assert_eq!(empty, LoadReport::default(), "a read outside the scope is not carried into the next one");
+    }
+
+    /// A built-in copy served instead of the disk copy is a refusal of that file, and a scope inside
+    /// another reports to both.
+    ///
+    /// Seen red 2026-12-12 with `note_builtin_copy` not noting the refusal: "the built-in copy is a
+    /// refusal: []".
+    #[test]
+    fn a_built_in_copy_is_a_refusal_and_scopes_nest() {
+        let dir = crate::test_temp::dir("load_report_builtin");
+        std::fs::write(dir.join("status_effects.csv"), "id,unknown_column
+x,1
+").unwrap();
+        let (((), inner), outer) = reporting(|| {
+            reporting(|| {
+                let _ = read_data_or_embedded(&dir, "missing_everywhere.csv");
+                note_builtin_copy("status_effects.csv", "a column it does not know");
+            })
+        });
+        let _ = inner;
+        assert!(outer.files.contains(&"missing_everywhere.csv".to_string()), "the outer scope sees the inner read");
+        assert!(outer.refused.iter().any(|(r, _)| r == "status_effects.csv"), "the built-in copy is a refusal: {:?}", outer.refused);
+        assert!(outer.builtin.iter().any(|(r, _)| r == "status_effects.csv"), "and a built-in copy");
+    }
+
+    /// A built-in copy noted inside a report reaches the run's list (Settings > Data) only when the
+    /// load is settled, and a settled load that read a file from the data folder takes it off.
+    /// The run's list is the whole process's, so this uses a file name no other test writes.
+    ///
+    /// Seen red 2026-12-12 with `settle_builtin_copies` not removing the files read: "a file the
+    /// settled load read comes off the list".
+    #[test]
+    fn a_reports_built_in_copies_reach_the_runs_list_only_when_settled() {
+        let rel = "load_report_settle_only/never_shipped.ron";
+        let listed = || builtin_copies_this_run().iter().any(|(r, _)| r == rel);
+        let ((), report) = reporting(|| {
+            note_read(rel);
+            note_builtin_copy(rel, "a field this version does not know");
+        });
+        assert!(!listed(), "a report's built-in copy is not listed before the load is used");
+        settle_builtin_copies(&report);
+        assert!(listed(), "and is once it is settled");
+        let ((), fixed) = reporting(|| note_read(rel));
+        settle_builtin_copies(&fixed);
+        assert!(!listed(), "a file the settled load read comes off the list");
+    }
+
     use super::*;
 
     // ── load_data_or_embedded (BUG-163) ──

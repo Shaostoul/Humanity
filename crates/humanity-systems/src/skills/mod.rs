@@ -478,12 +478,18 @@ pub fn queue_practice(id: &'static str) {
 /// Skill system processes XP events and levels up skills.
 pub struct SkillSystem {
     pending_xp: Vec<SkillXPEvent>,
+    /// Every skill id any skill registry named this run (hot reload, 2026-12-11). Saved progress is
+    /// dropped only for an id never named this run, so a skill removed from skills.csv while the
+    /// game runs keeps its progress, in memory and in saves, until the next start: a mistaken edit
+    /// saved in Notepad loses nothing, and an id the base set retired still goes.
+    named_this_run: std::collections::HashSet<String>,
 }
 
 impl SkillSystem {
     pub fn new() -> Self {
         Self {
             pending_xp: Vec::new(),
+            named_this_run: std::collections::HashSet::new(),
         }
     }
 
@@ -532,10 +538,16 @@ impl System for SkillSystem {
         // skills.md section 6: shelter_building, metalworking, engineering, melee, ranged,
         // defense) is dropped, not mapped: nobody plays yet (CLAUDE.md, no backwards
         // compatibility before launch), and a save keeps only what the base set names. Guarded so
-        // a registry that failed to load never wipes anyone's skills.
+        // a registry that failed to load never wipes anyone's skills, and (since the registries
+        // reload on a save, 2026-12-11) dropped only when no registry named the id this run: a
+        // skill removed from skills.csv mid-game keeps its progress until the next start.
         if let Some(reg) = registry.filter(|r| !r.skills.is_empty()) {
+            if reg.skills.keys().any(|id| !self.named_this_run.contains(id)) {
+                self.named_this_run.extend(reg.skills.keys().cloned());
+            }
+            let named = &self.named_this_run;
             for skills in world.query_mut::<&mut PlayerSkills>() {
-                skills.skills.retain(|id, _| reg.skills.contains_key(id));
+                skills.skills.retain(|id, _| named.contains(id));
             }
         }
 

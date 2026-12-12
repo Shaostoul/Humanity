@@ -1,8 +1,8 @@
 # Creating a Vehicle
 
-**Checked against the code 2026-12-11:** the two example `items.csv` rows are now the Rover's own pair; a server checks driving speed against its own `kits.ron`; where the data folder is; `just validate-data` is for source checkouts only.
+**Checked against the code 2026-12-11 (hot reload):** `kits.ron`, `items.csv` and `recipes.csv` are now read again a moment after you save them, with no restart, and a vehicle already in the world takes its new size and speed at once; a server still reads its own `kits.ron` when it starts. **Earlier on 2026-12-11:** the two example `items.csv` rows are now the Rover's own pair; a server checks driving speed against its own `kits.ron`; where the data folder is; `just validate-data` is for source checkouts only.
 
-This guide shows you how to add your own vehicle to HumanityOS. You do not need to know how to program. You will copy a few lines of text, change some words and numbers, and restart the game. That is all.
+This guide shows you how to add your own vehicle to HumanityOS. You do not need to know how to program. You will copy a few lines of text, change some words and numbers, and save. That is all.
 
 ## What is a vehicle in HumanityOS?
 
@@ -63,9 +63,11 @@ The easiest way to make something new is to copy something that already works an
 
 ## Seeing it in the game
 
-Close HumanityOS if it is running, then start it again. The game reads your vehicle list when it starts up, and once more the first time the 3D world opens in that run, so an edit saved before you first press Play is used without a restart. Going back to the title screen and pressing Play again does not read it again.
+You do not need to restart. The game reads `kits.ron`, `items.csv` and `recipes.csv` when it starts up, and while it runs it reads them again about a third of a second after you save one of them. A message at the corner of the screen says "Data files read again:" and names the files. A vehicle already standing in the world looks its entry up all the time, so a new size or speed shows on it at once. Two things do not follow an edit at once: which vehicles a brand-new home starts with (`starter: true`) is read only when the game starts, and a vehicle you summon keeps the speed it had when you called it until it arrives.
 
-For the curious, here is exactly what happens: at engine startup, and once more when the 3D world first opens, `src/engine/registries.rs` (the function `load_data_registries`) calls `embedded_data::load_data_or_embedded(data_dir, "vehicles/kits.ron", ...)`. The copy of the file on disk wins when the game can read all of it; if it is missing or cannot be read, the game falls back to a compile-time embedded copy (an `include_str!` in `crates/humanity-core/src/embedded_data.rs`, the `VEHICLE_KITS_RON` constant) and says so in its log. The file is parsed by `VehicleKitRegistry::from_ron` in `crates/humanity-systems/src/vehicles/mod.rs` (it is a plain RON list of `VehicleKitDef` records) and stored in the game's DataStore under the key `vehicle_kit_registry`. You do not need to touch any of those code files. The point is: edit the text file, restart, done.
+If you save a file the game cannot read, it keeps the vehicle list it had, and the message names the file and what is wrong.
+
+For the curious, here is exactly what happens: at engine startup, and again after each save of one of the game's lists (`src/engine/registry_reload.rs`), `src/engine/registries.rs` (the function `load_data_registries`) calls `embedded_data::load_data_or_embedded(data_dir, "vehicles/kits.ron", ...)`. The copy of the file on disk wins when the game can read all of it; if it is missing or cannot be read when the game starts, the game falls back to a compile-time embedded copy (an `include_str!` in `crates/humanity-core/src/embedded_data.rs`, the `VEHICLE_KITS_RON` constant) and says so in its log. The file is parsed by `VehicleKitRegistry::from_ron` in `crates/humanity-systems/src/vehicles/mod.rs` (it is a plain RON list of `VehicleKitDef` records) and stored in the game's DataStore under the key `vehicle_kit_registry`. You do not need to touch any of those code files. The point is: edit the text file, save, done.
 
 Once in game, get your kit item into your inventory (craft it, or spawn it if you have developer tools enabled), then deploy it on open ground. Your vehicle appears, built from simple box shapes. That is expected: body proportions are drawn as basic shapes until real 3D models are added to the game.
 
@@ -73,8 +75,9 @@ In a shared world on a server, the server decides how fast a driven vehicle may 
 
 ## If something goes wrong
 
-- **The vehicle does not appear.** The game does not crash over a file it cannot read: it uses its own built-in `kits.ron` for that run and writes one line in its log (`run.log` in `%APPDATA%\HumanityOS\logs`, in a line containing `[built-in data copy] data/vehicles/kits.ron`) saying where it stopped reading and why. Check for a missing comma, a missing quote mark, or an unmatched parenthesis in `kits.ron`.
-- **Check Settings > Data.** If the game set your `kits.ron` (or `items.csv`) aside, it is listed there under "Not used this run", with the reason.
+- **First, look at Settings > Data, "Live data files".** It says whether the game read your save again, or names the file it did not read and why (the game then keeps the vehicle list it had). Press **Reload data files now** to make it check.
+- **The vehicle does not appear.** The game does not crash over a file it cannot read. While it runs, it refuses your save and keeps what it had (above). When it starts, it uses its own built-in `kits.ron` for that run and writes one line in its log (`run.log` in `%APPDATA%\HumanityOS\logs`, in a line containing `[built-in data copy] data/vehicles/kits.ron`) saying where it stopped reading and why. Check for a missing comma, a missing quote mark, or an unmatched parenthesis in `kits.ron`.
+- **Check Settings > Data's Data folder box.** If the game set your `kits.ron` (or `items.csv`) aside when it started, it is listed there under "Not used this run", with the reason.
 - **Developers only.** If you work from a copy of the source code (with Rust and Node installed), `just validate-data` in that folder checks the data files there, not your game's data folder. Its first run takes minutes because it builds the program.
 - **Ids must match.** The most common mistake: the id in `kits.ron` does not exactly match the id in `items.csv`. They must be identical, letter for letter.
 - **Still stuck?** Compare your entry against the untouched Rover entry, one line at a time.

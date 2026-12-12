@@ -108,7 +108,7 @@ practice). `behavior_type_for` maps `ai_behavior` to the state machine:
   nodes; its wolf row is commented out (v0.1025.1: a hunting pack walked into the ship interior and
   killed a player at spawn).
 - **The homestead herd** (passive; [farm-animals.md](farm-animals.md)).
-- **The Dev page** (`livestock::spawn_creature_at`, v0.777): any species in front of the player,
+- **The Cheats page** (`livestock::spawn_creature_at`, v0.777, moved from the Dev page 2026-12-11): any species in front of the player,
   with the full set of components, regardless of Hostile wildlife. Its creature editor
   (`src/engine/frame_bridges_npc.rs`) sets health, tint and size, and a Hostile toggle that sets the
   behaviour to `predator` (on) or `passive` (off).

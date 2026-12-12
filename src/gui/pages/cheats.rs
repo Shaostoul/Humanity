@@ -366,38 +366,28 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
     });
 }
 
-/// One spawnable species row, loaded once from creatures.csv for the list.
-struct SpeciesRow {
-    id: String,
-    name: String,
-    kind: String,
-    hostility: String,
+/// One spawnable species for the list: a row of the creature registry.
+#[derive(Debug, Clone, Default)]
+pub struct GuiSpecies {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub hostility: String,
 }
 
-/// The species, sorted by name, loaded once. Reads the same creatures.csv the runtime
-/// CreatureRegistry does, by the same rule (the embedded copy when the data folder's is missing or
-/// this version cannot read it, BUG-163), so the list and the actual spawn never drift.
-fn species() -> &'static Vec<SpeciesRow> {
-    /// reuse: the spawnable species, read once per run from the data the spawn itself reads, so the
-    /// list and the spawn never drift: data read once per run, not a reuse that can go stale within
-    /// it.
-    static CACHE: std::sync::OnceLock<Vec<SpeciesRow>> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| {
-        let mut rows: Vec<SpeciesRow> = match humanity_core::embedded_data::load_data_or_embedded(
-            &humanity_core::storage::data_dir(),
-            "creatures.csv",
-            humanity_systems::livestock::CreatureRegistry::from_csv,
-        ) {
-            Ok(reg) => reg
-                .defs
-                .into_values()
-                .map(|d| SpeciesRow { id: d.id, name: d.name, kind: d.kind, hostility: d.hostility })
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-        rows
-    })
+/// The spawnable species, sorted by name: the creature registry's own rows, the ones the spawn
+/// itself reads, so the list and the spawn never drift. The list is `GuiState::creature_species`,
+/// set from this by every load and reload of the registries (engine/registry_reload.rs `mirror`),
+/// so a species a live edit adds is listed the moment it can be spawned. (Until 2026-12-12 the page
+/// read creatures.csv itself, once a run, so such a species was spawnable but never listed.)
+pub(crate) fn species_of(reg: &humanity_systems::livestock::CreatureRegistry) -> Vec<GuiSpecies> {
+    let mut rows: Vec<GuiSpecies> = reg
+        .defs
+        .values()
+        .map(|d| GuiSpecies { id: d.id.clone(), name: d.name.clone(), kind: d.kind.clone(), hostility: d.hostility.clone() })
+        .collect();
+    rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    rows
 }
 
 /// The creature and person spawner (v0.777, moved from the Dev page 2026-12-11): any species of
@@ -432,7 +422,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         });
         ui.add_space(theme.spacing_xs);
 
-        let all = species();
+        let all = &state.creature_species;
         if all.is_empty() {
             ui.label(RichText::new(t("cheats.no_species")).size(theme.font_size_small).color(theme.warning()));
             return;

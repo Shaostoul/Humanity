@@ -99,8 +99,8 @@ numbers of a shipped piece close to the colour you want and adjusting from there
   the description, and do not add `#` comment lines: the game does not know them as comments, and
   one with enough commas in it would turn up in the wardrobe.
 - **A colour that is not a number** becomes a middle grey (0.5) instead of an error.
-- **There is no built-in copy.** If the file is missing, the wardrobe is simply empty, and Settings
-  > Data does not mention it. Keep a copy of the original before you edit.
+- **There is no built-in copy.** If the file is missing, the wardrobe is simply empty, and
+  Settings > Data does not mention it. Keep a copy of the original before you edit.
 - **Everyone can wear everything.** The wardrobe lists every piece for every character; there is no
   owning or buying clothes yet.
 

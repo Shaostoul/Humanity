@@ -1,7 +1,10 @@
 # Tuning numbers: gravity, walking speed and the other knobs
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](/library#modding-basics)
-first: it says where the data folder is and how to edit a file safely.
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-11 (hot reload):
+`manufacturing.ron`, `garden/nutrients.ron`, `environment/climate.ron` and the cooking and preserving
+parts of `food_system.ron` are now read again a moment after you save them.** Read
+[modding-basics.md](/library#modding-basics) first: it says where the data folder is and how to edit a file
+safely.
 
 A *tuning number* is a number that changes how the game plays without adding anything new: how
 fast you walk, how strong gravity is aboard your home, how much a masterwork tool is worth. Most of
@@ -100,15 +103,17 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 
 | File | What its numbers change | When a change shows |
 |---|---|---|
-| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`), `price_multiplier` (what a vendor pays), `durability_multiplier` (how long a tool lasts) and `sellable` | at start, and the first time you enter the world |
-| `garden/nutrients.ron` | how much nitrogen, phosphate and potash crops take, in grams | at start, and the first time you enter the world |
-| `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | restart (part of it is read only at start) |
-| `environment/climate.ron` | each world's temperature, air pressure and wind | at start, and the first time you enter the world ([weather-and-climate.md](/library#weather-and-climate)) |
+| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`), `price_multiplier` (what a vendor pays), `durability_multiplier` (how long a tool lasts) and `sellable` | a moment after you save |
+| `garden/nutrients.ron` | how much nitrogen, phosphate and potash crops take, in grams | a moment after you save |
+| `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | the cooking and preserving parts a moment after you save; nutrition, spoilage and what eating a meal does only at start (restart) |
+| `environment/climate.ron` | each world's temperature, air pressure and wind | a moment after you save ([weather-and-climate.md](/library#weather-and-climate)) |
 | `world/death.ron` | what dying costs in the Realistic death mode: how long your pack stays, how close you must be to take it back | restart |
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |
 
-"The first time you enter the world" means exactly that: once you have been in the 3D world in a
-session, close the game and start it again to see the next change (modding-basics.md, section 3).
+"A moment after you save" means these files are among the game's lists, which the running game
+reads again about a third of a second after you save one, with a message at the corner of the screen
+("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
+what it had (modding-basics.md, section 3).
 
 In `manufacturing.ron`, only `quality_levels` is used today, and of each grade only the fields named
 above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
@@ -126,11 +131,13 @@ nothing yet.
 
 **I changed a number and nothing happened.**
 
-1. Is it one of the ten `game.csv` rows that are read? The other fourteen do nothing.
-2. Is it the row of the pace you are using (Settings > Gameplay > Walking pace)?
-3. For the files in the table above, did you restart (or, for some, change them before entering the
-   world)?
-4. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
+1. For the files the table says are read "a moment after you save", look at **Settings > Data**,
+   "Live data files": did the game read your save again, or did it refuse the file, and why?
+   **Reload data files now** makes it check.
+2. Is it one of the ten `game.csv` rows that are read? The other fourteen do nothing.
+3. Is it the row of the pace you are using (Settings > Gameplay > Walking pace)?
+4. For the files in the table above marked "restart", did you restart?
+5. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
 
 **All my speeds went back to the old ones.** If `game.csv` as a whole cannot be read (a broken line,
 say), the game uses its own built-in copy of the file. That shows only in the log (`run.log`, search
@@ -149,7 +156,8 @@ type the shipped values from the tables above.
   `src/engine/engine_boot.rs`.
 - The walking pace: `src/engine/walk_pace.rs` (`pace_for`, `apply`).
 - The gameplay levels: `src/gui/gameplay_levels.rs`.
-- The quality grades: `crates/humanity-systems/src/crafting/quality.rs`.
+- The quality grades: `crates/humanity-systems/src/crafting/quality.rs`; how the game's lists are
+  read again after a save: `src/engine/registry_reload.rs`.
 - A server's speed check: `src/relay/handlers/move_check.rs`, with its rules in
   `crates/humanity-ship/src/moves.rs`.
 - What reloads when: [hot-reload.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md).

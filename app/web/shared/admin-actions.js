@@ -11,7 +11,7 @@
 //
 // The pure rules (the purpose, the chat text, the confirm word, the inputs
 // from a form, a masked secret in words) are here and tested in Node; the
-// page's panels are web/pages/admin-console.js. The desktop app has the same
+// page's panels are web/pages/server-settings-console.js. The desktop app has the same
 // panels (src/gui/pages/server_settings/).
 //
 // A classic script in the browser (window.HosAdminActions), a CommonJS

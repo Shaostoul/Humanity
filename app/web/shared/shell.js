@@ -440,7 +440,7 @@
     // Apps (2026-10-20): HumanityOS's own tools, the external catalog's free programs and
     // real-world help, the website's mirror of the app's Apps page (was the Tools tab).
     else if (p.startsWith('/apps'))      active = 'apps';
-    else if (p.startsWith('/web'))       active = 'web';
+    else if (p.startsWith('/websites'))  active = 'websites';
     else if (p.startsWith('/settings'))  active = 'settings';
     else if (p.startsWith('/ops') || p.startsWith('/pages/ops'))  active = 'ops';
     else if (p.startsWith('/download'))  active = 'play';
@@ -1138,24 +1138,6 @@
   ];
   // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.
   var NAV_TREE = [
-    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "directory", href: "/identity", icon: "key", label: "Directory", key: "humanity.nav_directory", hint: "Shows your identity here: your key, what others have vouched for, and your trust score.", hintKey: "humanity.nav_directory_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support the project with money, and where the money goes.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
-    ] },
-    { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", hint: "Recipes, and making things from what you have.", hintKey: "nav.crafting_hint" } // i18n-exempt: en.json's words for its key
-    ] },
-    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
-    ] },
     { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks and your maps.", hintKey: "nav.home_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
@@ -1166,15 +1148,33 @@
       { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
       { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
+    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "directory", href: "/identity", icon: "key", label: "Directory", key: "humanity.nav_directory", hint: "Shows your identity here: your key, what others have vouched for, and your trust score.", hintKey: "humanity.nav_directory_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support the project with money, and where the money goes.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+    ] },
     { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
       { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
       { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
       { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "browser", href: "/web", icon: "website", label: "Browser", key: "nav.browser", hint: "Websites, read here or opened in your browser.", hintKey: "nav.browser_hint" } // i18n-exempt: en.json's words for its key
+      { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", hint: "Recipes, and making things from what you have.", hintKey: "nav.crafting_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1182,8 +1182,10 @@
       { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
       { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
     ] },
+    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true, items: [ // i18n-exempt: en.json's words for its key
+    ] },
     { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "server_settings", href: "/admin", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
+      { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
     ] }
   ];
   var NAV_OUTSIDE = [
@@ -1214,7 +1216,9 @@
     "nav.breadcrumb_parent_hint": "Goes to the page this one sits under.", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_more": "The rest of the path", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_more_hint": "Part of the path is hidden to fit the screen. Opens the Menu, which shows all of it.", // i18n-exempt: en.json's words for its key
-    "nav.breadcrumb_current": "{{page}}, current page ({{path}})" // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_current": "{{page}}, current page ({{path}})", // i18n-exempt: en.json's words for its key
+    "nav.in_desktop_app": "In the desktop app", // i18n-exempt: en.json's words for its key
+    "nav.in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page." // i18n-exempt: en.json's words for its key
   };
   // END GENERATED NAVIGATION
 
@@ -1316,6 +1320,8 @@
     }
     var best = null, score = 0;
     NAV_TREE.forEach(function (c) {
+      // A desktop-only category (Cheats) opens /download here: never a place in a path.
+      if (c.desktop) return;
       var s = match(c.href);
       if (s > score) { score = s; best = { c: c, i: null }; }
       c.items.forEach(function (i) {
@@ -1705,7 +1711,7 @@
       mobileLink('/calculator','Calculator') +
       mobileLink('/calendar',  'Calendar') +
       mobileLink('/notes',     'Notes') +
-      mobileLink('/web',       'Bookmarks') +
+      mobileLink('/websites',  'Websites') +
       mobileLink('/devlog',    'Devlog') +
     '</div>' +
     // Developer and operator surfaces: PERMANENT infrastructure (this project
@@ -1718,7 +1724,7 @@
       mobileLink('/ops',       'Ops') +
       mobileLink('/bugs',      'Bug Reports') +
       mobileLink('/dev',       'Dev') +
-      mobileLink('/admin',     'Admin') +
+      mobileLink('/server-settings', 'Server settings') +
     '</details>' +
     '</div>'; // close .mobile-hub-scroll
   document.body.appendChild(mobileBackdrop);
@@ -2635,7 +2641,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1589.9';
+    var CURRENT_VERSION = '0.1589.10';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min

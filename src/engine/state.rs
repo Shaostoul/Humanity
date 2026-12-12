@@ -194,6 +194,9 @@ pub(crate) struct EngineState {
     pub(crate) controller: CameraController,
     pub(crate) asset_manager: AssetManager,
     pub(crate) hot_reload: HotReloadCoordinator,
+    /// The registries' files and their marks, for reading them again when one is saved
+    /// (engine/registry_reload.rs, hot reload rung 1, 2026-12-11).
+    pub(crate) registry_reload: crate::engine::registry_reload::RegistryReload,
     pub(crate) game_world: GameWorld,
     pub(crate) system_runner: SystemRunner,
     pub(crate) data_store: DataStore,

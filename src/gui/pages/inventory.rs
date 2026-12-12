@@ -428,55 +428,10 @@ fn garden_medium_editor(
     });
 }
 
-/// data/items.csv, read once: the data folder's copy first, the copy built
-/// into the exe when there is none. (2026-10-03: this read the built-in copy
-/// only, so an items.csv edit changed nothing here until a rebuild, and the
-/// source stamp, BUG-133, could not see that the binary was behind.)
-fn items_csv() -> &'static str {
-    static TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    TEXT.get_or_init(|| humanity_core::embedded_data::read_data_or_embedded(&humanity_core::storage::data_dir(), "items.csv").unwrap_or_default())
-}
-
-/// Parse item data from items.csv to get details for a given item_id.
-fn lookup_item_details(item_id: &str) -> Option<ItemDetails> {
-    let csv = items_csv();
-    for line in csv.lines() {
-        if line.starts_with('#') || line.starts_with("id,") || line.is_empty() {
-            continue;
-        }
-        let fields: Vec<&str> = line.split(',').collect();
-        if fields.len() >= 9 && fields[0] == item_id {
-            return Some(ItemDetails {
-                name: fields[1].to_string(),
-                category: fields[2].to_string(),
-                subcategory: fields[3].to_string(),
-                base_material: fields[4].to_string(),
-                weight_kg: fields[5].parse().unwrap_or(0.0),
-                stack_size: fields[6].parse().unwrap_or(1),
-                durability: fields[7].parse().unwrap_or(0),
-                description: fields[8].to_string(),
-                // Column 10 (volume_l) added v0.726 (material-storage Stage A);
-                // 0.0 when a modded CSV lacks it.
-                volume_l: fields.get(10).and_then(|v| v.parse().ok()).unwrap_or(0.0),
-            });
-        }
-    }
-    None
-}
-
-#[derive(Debug, Clone)]
-struct ItemDetails {
-    name: String,
-    category: String,
-    subcategory: String,
-    base_material: String,
-    weight_kg: f32,
-    stack_size: u32,
-    durability: u32,
-    description: String,
-    /// Storage volume per unit in liters (v0.726).
-    volume_l: f32,
-}
+// An item's details come from the game's own item registry (`GuiState::item_registry`, the
+// DataStore's "item_registry" as the last load or reload built it), 2026-12-11. Until then this page
+// read items.csv itself, once a run, by splitting lines on commas: an edit never reached the card
+// and a description holding a comma (quoted in the CSV) cut its row short.
 
 /// Colour for a place/entity node by its `kind` — drives the tree swatches so the
 /// structure is scannable ("what is where"). All theme tokens, no literals.
@@ -907,8 +862,9 @@ fn draw_item_card(
     item: &crate::gui::GuiItemSlot,
     acts: Option<&mut ItemCardActions>,
     quality_levels: &humanity_systems::crafting::quality::QualityLevels,
+    items: &humanity_systems::inventory::ItemRegistry,
 ) {
-    let details = lookup_item_details(&item.item_id);
+    let details = items.items.get(&item.item_id);
     ui.add_space(theme.spacing_xs);
     ui.horizontal_top(|ui| {
         // Colored placeholder image / 3D-model stand-in (stable colour per item id).
@@ -951,12 +907,12 @@ fn draw_item_card(
         if let Some(d) = &details {
             widgets::detail_row(ui, theme, "Category", &d.category);
             widgets::detail_row(ui, theme, "Subcategory", &d.subcategory);
-            widgets::detail_row(ui, theme, "Weight", &format!("{:.2} kg", d.weight_kg));
+            widgets::detail_row(ui, theme, "Weight", &format!("{:.2} kg", d.mass_kg));
             if d.volume_l > 0.0 {
                 // Storage volume (v0.726, material-storage Stage A).
                 widgets::detail_row(ui, theme, "Volume", &format!("{:.2} L", d.volume_l));
             }
-            widgets::detail_row(ui, theme, "Stack Size", &d.stack_size.to_string());
+            widgets::detail_row(ui, theme, "Stack Size", &d.max_stack.to_string());
             widgets::detail_row(ui, theme, "Material", &d.base_material);
             if d.durability > 0 {
                 // Tools wear one use per craft and break at 0; the grade sets
@@ -2978,7 +2934,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal_wrapped(|ui| {
                     for (slot_id, label) in &slots {
                         let worn: Option<String> = state.outfit.equipped.get(slot_id).cloned();
-                        let display = worn.as_ref().map(|id| lookup_item_details(id).map(|d| d.name).unwrap_or_else(|| id.clone()));
+                        let display = worn.as_ref().map(|id| state.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
                         if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
                             state.pending_unequip = Some(slot_id.clone());
                         }
@@ -3121,7 +3077,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut stash_to: Option<String> = None;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.quality_levels);
+                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.quality_levels, &state.item_registry);
                             // Stash the whole stack OUT of the live backpack into a
                             // container (the backpack <-> container half of transfer).
                             if !containers.is_empty() {
@@ -3181,7 +3137,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut take_to_backpack = false;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &synth, None, &state.quality_levels);
+                            draw_item_card(ui, theme, &synth, None, &state.quality_levels, &state.item_registry);
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal(|ui| {
                                 ui.label(

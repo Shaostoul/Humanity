@@ -111,6 +111,9 @@ impl QuestRegistry {
                 Err(e) => log::warn!("{e}; its quests are missing"),
             }
         }
+        // A mod's own quest files: every .ron in the folder, so the registry reload counts a file added
+        // to it later (embedded_data's load report, 2026-12-11).
+        humanity_core::embedded_data::note_read_folder("quests");
         let mut own: Vec<std::path::PathBuf> = std::fs::read_dir(data_dir.join("quests"))
             .into_iter()
             .flatten()
@@ -126,7 +129,11 @@ impl QuestRegistry {
                 .and_then(|bytes| humanity_core::data_parse::parse_ron::<Vec<QuestDef>>(&bytes))
             {
                 Ok(defs) => quests.extend(defs.into_iter().map(|d| (d.id.clone(), d))),
-                Err(e) => log::warn!("Quest file {} skipped: {e}", path.display()),
+                Err(e) => {
+                    log::warn!("Quest file {} skipped: {e}", path.display());
+                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    humanity_core::embedded_data::note_refused(&format!("quests/{name}"), &e);
+                }
             }
         }
         log::info!("Loaded {} quest definitions", quests.len());

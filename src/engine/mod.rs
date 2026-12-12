@@ -413,6 +413,9 @@ pub mod footing;
 pub mod drone;
 pub mod net_route;
 pub mod registries;
+/// The registries live (hot reload rung 1, 2026-12-11): a save to any file they are read from reads
+/// them all again, or is refused with its words and the game keeps what it had.
+pub mod registry_reload;
 /// In-world screens: native pages on flat displays placed in the 3D world
 /// (quads, look-ray hit tests, input routing, per-frame surface drawing).
 pub mod screens;

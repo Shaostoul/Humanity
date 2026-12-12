@@ -1,6 +1,6 @@
 # Adding a Recipe to HumanityOS
 
-**Checked against the code 2026-12-11:** the example row is the current one (it makes slag too); leaving the world and entering it again does not read `recipes.csv` again (it said it did), so a running game needs a restart; item ids must be in `items.csv` (`components.csv` is read by nothing yet); the example id is one not already taken; hand tools come from `data/crafting/tools.ron`; where the data folder is; `just validate-data` is for source checkouts only.
+**Checked against the code 2026-12-11 (hot reload):** `recipes.csv` is now read again a moment after you save it, so a running game needs no restart; a save the game cannot read is refused and the game keeps the recipes it had. **Earlier on 2026-12-11:** the example row is the current one (it makes slag too); item ids must be in `items.csv` (`components.csv` is read by nothing yet); the example id is one not already taken; hand tools come from `data/crafting/tools.ron`; where the data folder is; `just validate-data` is for source checkouts only.
 
 This guide walks you through adding your own crafting recipe to the game. No experience needed. If you can open a folder and edit a text file, you can do this.
 
@@ -46,7 +46,7 @@ You do not need to do anything special to "install" the recipe. The game reads `
 
 - At startup, the game loads all data files, including recipes, into its internal catalog (in the code, `RecipeRegistry::from_csv` in `crates/humanity-systems/src/crafting/mod.rs` reads the file, and `load_data_registries` in `src/engine/registries.rs` stores it under the name `recipe_registry`).
 - The crafting system and the Crafting page's recipe browser both read from that catalog, so your recipe shows up in the recipe list automatically.
-- The data is read once more the first time the 3D world opens in a run. So an edit saved before you first press Play is picked up when the world opens. After that, close the game and start it again: going back to the title screen and pressing Play again does not read the file again.
+- While the game runs, it reads `recipes.csv` again about a third of a second after you save it (with the game's other lists, `src/engine/registry_reload.rs`). A message at the corner of the screen says "Data files read again: recipes.csv.", and your recipe is on the Crafting page with no restart. A craft already under way keeps the time it started with; the next one uses your new time.
 
 The website's crafting page reads a separate file, `data/recipes.json`, which is generated from the CSV. That only matters if you work on the website from a copy of the source code (the script is not part of the game's download): after editing the CSV there, run this command in a terminal from the source folder to regenerate it:
 
@@ -58,18 +58,19 @@ The CSV is always the source of truth. The desktop game never reads the JSON, so
 
 ## If something goes wrong
 
-The game does not crash over a broken line. If it cannot read a line in your `recipes.csv`, it sets your whole file aside for that run, crafts from its own built-in recipe list, and writes one line in its log saying which line it could not read and why. The log is `run.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs` folder beside the game, if you keep the game in one folder); look for a line containing `[built-in data copy] data/recipes.csv`. So the worst case is that your recipe, and any other change you made to the file, does not appear until that line is fixed.
+The game does not crash over a broken line. If you save a `recipes.csv` it cannot read while it runs, it uses none of your save and keeps the recipes it had; the message at the corner of the screen says "recipes.csv was not read, so the game keeps what it had." and what is wrong. If the game starts with such a file, it sets your whole file aside for that run, crafts from its own built-in recipe list, and writes one line in its log saying which line it could not read and why. The log is `run.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs` folder beside the game, if you keep the game in one folder); look for a line containing `[built-in data copy] data/recipes.csv`. So the worst case is that your recipe, and any other change you made to the file, does not appear until that line is fixed.
 
-1. **Check your line against the header.** Count the commas. Every recipe line needs exactly the ten columns from the header, in order. A missing or extra comma shifts everything after it.
-2. **Check your item ids.** Every id in inputs, outputs, and station_required must exist in `data\items.csv`. A typo in an id is the most common mistake.
-3. **Look in Settings > Data.** If the game set your file aside, it is listed there under "Not used this run", with the line it could not read.
-4. **Developers only: run the data checker.** If you work from a copy of the source code (with Rust and Node installed), open a terminal in that folder and run:
+1. **Look at Settings > Data, "Live data files".** It says whether the game read your save again, or which file it did not read and why. Press **Reload data files now** to make it check.
+2. **Check your line against the header.** Count the commas. Every recipe line needs exactly the ten columns from the header, in order. A missing or extra comma shifts everything after it.
+3. **Check your item ids.** Every id in inputs, outputs, and station_required must exist in `data\items.csv`. A typo in an id is the most common mistake.
+4. **Look in Settings > Data's Data folder box.** If the game set your file aside when it started, it is listed there under "Not used this run", with the line it could not read.
+5. **Developers only: run the data checker.** If you work from a copy of the source code (with Rust and Node installed), open a terminal in that folder and run:
    ```
    just validate-data
    ```
    It checks the data files in that copy, not your game's data folder, and its first run takes minutes because it builds the program.
-5. **Restart the game.** If in doubt, close the game fully and start it again so everything loads fresh.
-6. **Undo is always possible.** If things get messy, delete the line you added, save, and you are back where you started.
+6. **Restart the game.** If in doubt, close the game fully and start it again so everything loads fresh.
+7. **Undo is always possible.** If things get messy, delete the line you added, save, and you are back where you started.
 
 ## Field reference
 

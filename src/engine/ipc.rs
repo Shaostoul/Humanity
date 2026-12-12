@@ -853,6 +853,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         let note = crate::engine::planet_build::dev_stand(state, &spec, grab("stand_at").as_deref());
         log::info!("Showcase: stand -> {note}");
     }
+    // {"reload_data":"1"} (hot reload rung 1, 2026-12-11): the data files that changed since the game
+    // read them are read again now, before the other verbs, which then run on the new data; the
+    // answer is the log line "Showcase: reload_data -> <what the reload did>" (engine/verbs.rs
+    // `Verb::ReloadData`, engine/registry_reload.rs; the MCP tool game_reload_data reads it).
+    crate::engine::verbs::take(state, &grab, "reload_data");
     // {"walk":"1"} (2026-09-28): fly mode OFF, gravity on, the way a player
     // on foot is. Every camera park sets fly mode, and fly mode suspends the
     // survival rules, so until this a capture on a planet showed the HUD's

@@ -16,6 +16,7 @@ pub(crate) mod ai;
 /// Settings > Data > "Data folder": what the last update refreshed and kept (BUG-163 part 2).
 /// Crate-wide for the phone sweep, which draws it without the process-wide list of files not used.
 pub(crate) mod data_folder;
+pub(crate) mod data_reload;
 /// Settings > Data > "Map packs" (2026-12-09, docs/design/platforms.md S8): fetch or remove the map
 /// packs ahead of time; the Planet view's offer draws its download line and buttons.
 pub(crate) mod map_packs;
@@ -3950,6 +3951,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         storage_switch::draw(ui, theme, state, hint);
 
         data_folder::draw_data_folder(ui, theme, hint);
+        data_reload::draw(ui, theme, state, hint);
         map_packs::draw_map_packs(ui, theme, state, hint);
         synced_folders::draw(ui, theme, state, hint);
 

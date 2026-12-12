@@ -105,7 +105,16 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.grow_all_none")), "and opens to say so");
     click(&ctx, &mut theme, &mut state, t("cheats.despawn_all"));
     assert!(state.pending_cheat_despawn, "Despawn all asks for it");
-    // creatures.csv always loads (the embedded copy at worst, BUG-163), so the species list has rows.
+    // The list is the creature registry's rows, set on the GUI by the registries' load
+    // (engine/registry_reload.rs `mirror`); creatures.csv always reads (the embedded copy at worst,
+    // BUG-163), so it has rows.
+    let creatures = humanity_core::embedded_data::load_data_or_embedded(
+        &humanity_core::storage::data_dir(),
+        "creatures.csv",
+        humanity_systems::livestock::CreatureRegistry::from_csv,
+    )
+    .expect("creatures.csv reads");
+    state.creature_species = species_of(&creatures);
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.spawn")), "a Spawn button stands beside each species");
     click(&ctx, &mut theme, &mut state, t("cheats.spawn"));
     assert!(state.pending_cheat_spawn.is_some(), "Spawn asks for the species it stands beside");

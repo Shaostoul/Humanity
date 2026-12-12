@@ -15,9 +15,8 @@
 #                                     farming simulation from here.
 #   src/engine/registries.rs       -- `load_data_registries` reads it (PlantRegistry::from_csv,
 #                                     DataStore key "plant_registry") at startup and
-#                                     once more the first time the 3D world opens in a
-#                                     run; nothing watches the file, so after the world
-#                                     has opened an edit needs a restart (checked
+#                                     the running game reads it again about 300 ms
+#                                     after a save (src/engine/registry_reload.rs,
 #                                     2026-12-11).
 #   crates/humanity-core/src/embedded_data.rs           -- embedded at compile time so a bare exe works.
 #   data/food/crop_nutrition.ron   -- one entry per FOOD row here, keyed on `id`,

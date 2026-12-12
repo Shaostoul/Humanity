@@ -4231,6 +4231,21 @@ window.HOS_I18N_EN = {
     "source": "Source code",
     "source_hint": "Opens HumanityOS's source code on GitHub in your browser, the code this app is built from."
   },
+  "data_reload": {
+    "also_refused": "Also not read: {{file}}: {{why}}",
+    "button": "Reload data files now",
+    "button_hint": "Reads again every data file that changed since the game read it. Use it when an edit did not show, for instance in a folder the game cannot watch.",
+    "desc": "The game reads its data files again as soon as you save one (items, recipes, plants, skills, status effects, creatures, quests and more), so an edit made in a text editor shows in the running game without a restart. A file that does not read is named here with the reason, and the game keeps what it had until the file is fixed.",
+    "last_refused": "Not read at {{when}}: {{file}}: {{why}}. The game keeps what it had. Save the file again once it is fixed.",
+    "last_swapped": "Read again at {{when}}, after {{files}} changed.",
+    "last_unchanged": "Checked at {{when}}: every data file is as the game read it.",
+    "not_watching": "This data folder cannot be watched for saves ({{count}} files and folders read), so the game reads an edit when you press Reload or open the world.",
+    "refused_toast": "{{file}} was not read, so the game keeps what it had. {{why}}",
+    "swapped_toast": "Data files read again: {{files}}.",
+    "title": "Live data files",
+    "unchanged_toast": "Every data file is as the game read it, so there was nothing to read again.",
+    "watching": "Watching {{count}} data files and folders for a save."
+  },
   "dev": {
     "intro": "Developer tools: look inside the game while it runs. The cheats (spawning, travel, fly mode, stocking up) are on the Cheats page.",
     "journal_marked": "Marked #{{n}}. A Claude session can read what happened around it (the play journal).",

@@ -24,6 +24,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     for changed in &changes {
         log::info!("Hot-reload: {changed}");
     }
+    // The registries (hot reload rung 1, 2026-12-11): a save to any file they are read from, once
+    // it settles, reads them all again (or is refused with its words), and so does Settings >
+    // Data's "Reload data files now" (engine/registry_reload.rs).
+    crate::engine::registry_reload::poll(state, &changes);
     // Planet-def hot-reload (v0.764): saving a data/planets/<id>.ron while
     // the game runs re-reads the defs and drops the cached surface meshes,
     // so palette / noise / sea-level tuning shows in the sky within a

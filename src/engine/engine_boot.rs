@@ -141,11 +141,6 @@ impl EngineState {
         gui_state.bug_severities = sevs;
         gui_state.bug_categories = cats;
         gui_state.crafting_category_groups = crate::gui::load_crafting_category_groups(&data_dir);
-        // Populate the Crafting page's recipe browser from data/recipes.csv.
-        // (The runtime RecipeRegistry is loaded separately into the DataStore for
-        // CraftingSystem; this is the GUI-facing projection so the page lists
-        // recipes instead of showing the empty "No recipes match" state.)
-        gui_state.craft_recipes = crate::gui::load_crafting_recipes(&data_dir);
         // Load the runtime ECS registries (items / recipes / plants / status
         // effects / skills / quests / containers) into the DataStore EAGERLY at
         // startup — so the menu-driven loops (inventory / crafting / skills /
@@ -153,8 +148,18 @@ impl EngineState {
         // used to load only in lazy load_world (3D-world view), leaving raw item
         // ids, no recipes, empty skills + the quest shown by id. (load_world
         // re-loads them; idempotent.)
+        // Since 2026-12-11 through the reload's own load (engine/registry_reload.rs), which also
+        // builds the Crafting page's recipe list from the same files and reports every file it
+        // read, so a save to any of them reads them again while the game runs.
         let t_boot = std::time::Instant::now();
-        load_data_registries(&mut data_store, &data_dir);
+        let (game_data, data_report) = crate::engine::registry_reload::load(&data_dir);
+        humanity_core::embedded_data::settle_builtin_copies(&data_report);
+        data_store.absorb(game_data.store);
+        gui_state.craft_recipes = game_data.craft_recipes;
+        crate::engine::registries::seed_registry_state(&mut data_store);
+        crate::engine::registry_reload::mirror(&data_store, &mut gui_state);
+        let registry_reload = crate::engine::registry_reload::RegistryReload::new(&data_dir, &data_report);
+        gui_state.data_reload.watched = registry_reload.watched();
         opts.boot_timer.since("eager_data_registries", t_boot);
         // The star sky and the planet surfaces are prebuilt on their own threads by
         // engine/world_prep.rs (moved from here on 2026-11-20): with the rest of the world, beside the
@@ -314,6 +319,7 @@ impl EngineState {
             controller,
             asset_manager,
             hot_reload,
+            registry_reload,
             game_world,
             system_runner,
             data_store,

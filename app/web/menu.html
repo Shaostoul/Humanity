@@ -49,6 +49,10 @@
     .menu-row-text { display: flex; flex-direction: column; min-width: 0; }
     .menu-row-name { font-size: 1.4rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
     .menu-row-hint { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+    /* A desktop-only page (Cheats): dimmed, saying where it is; it opens /download. */
+    .menu-row-desktop { opacity: 0.6; }
+    .menu-row-desktop .menu-row-name, .menu-row-desktop .menu-row-icon { color: var(--text-muted); }
+    .menu-row-where { color: var(--text-muted); font-size: 0.95rem; font-style: italic; }
     .menu-topic { margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
     .menu-topic h3 { margin: 0 0 var(--space-xs); font-size: 1.05rem; color: var(--text); }
     .menu-topic p { margin: 0 0 var(--space-xs); color: var(--text-secondary); line-height: 1.45; }

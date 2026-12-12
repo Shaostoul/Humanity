@@ -1,8 +1,8 @@
-// Moved out of web/pages/web.html (2026-11-20) so the site's Content-Security-Policy can refuse
+// Moved out of web/pages/websites.html (2026-11-20) so the site's Content-Security-Policy can refuse
 // inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
 /**
  * The websites database, fetched at load. ONE list for both clients: the
- * desktop Browser page reads this same file (src/gui/mod.rs load_web_sites),
+ * desktop Websites page reads this same file (src/gui/mod.rs load_web_sites),
  * and tests/page_parity_lint.rs fails if either side stops reading it.
  * Before 2026-09-16 this page carried its own DEFAULT_SITES array and the
  * two lists had drifted apart.

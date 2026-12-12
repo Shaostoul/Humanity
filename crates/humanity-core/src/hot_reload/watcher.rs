@@ -1,7 +1,8 @@
 //! File watcher — monitors the data directory for changes via notify.
 //!
-//! When a file changes, the AssetManager's cache is invalidated for that path.
-//! The game re-loads the data on the next access (lazy reload).
+//! It only reports which files changed. What a change rebuilds is the engine's
+//! (engine/hot_reload_gates.rs: the registries through engine/registry_reload.rs, and an explicit
+//! list of other files); a file nothing there names is read at start only.
 //!
 //! It also watches single files OUTSIDE the data folder that the running game reads again when a
 //! person saves them (`watch_file`, 2026-12-08: the person's own keybinds.toml beside their

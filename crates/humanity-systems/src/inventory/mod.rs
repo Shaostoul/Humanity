@@ -575,6 +575,17 @@ pub struct ItemDef {
     pub max_stack: u32,
     /// Uses before one of these wears out (items.csv durability; 0 = never).
     pub durability: u32,
+    /// What the Inventory card shows about it (items.csv category, subcategory, base_material and
+    /// description; 2026-12-11: the card read items.csv itself until then, once a run, so an edit
+    /// never reached it and a description holding a comma cut its row short).
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub subcategory: String,
+    #[serde(default)]
+    pub base_material: String,
+    #[serde(default)]
+    pub description: String,
 }
 
 /// Registry of all item definitions, keyed by item ID.
@@ -628,8 +639,7 @@ impl ItemRegistry {
     /// so one malformed row never blanks the catalog; the game's own loader
     /// instead sets aside a data folder copy with such a row and uses the copy
     /// built into the exe, BUG-163). Only the columns the
-    /// registry needs are deserialized; the rest of items.csv (category,
-    /// subcategory, base_material, durability, description, content_class) is
+    /// registry and the Inventory card use are deserialized; the rest is
     /// ignored. This is the constructor the runtime calls to populate
     /// `DataStore["item_registry"]` — before v0.323 the CSV was loaded then
     /// discarded, so item-name/stack/mass lookups silently fell back to defaults.
@@ -653,6 +663,10 @@ impl ItemRegistry {
                     stackable: max_stack > 1,
                     max_stack,
                     durability: row.durability,
+                    category: row.category,
+                    subcategory: row.subcategory,
+                    base_material: row.base_material,
+                    description: row.description,
                 },
             );
         }
@@ -680,6 +694,14 @@ struct ItemRow {
     /// Uses before it wears out (tools; 0 = never).
     #[serde(default)]
     durability: u32,
+    #[serde(default)]
+    category: String,
+    #[serde(default)]
+    subcategory: String,
+    #[serde(default)]
+    base_material: String,
+    #[serde(default)]
+    description: String,
 }
 
 fn default_item_stack() -> u32 {

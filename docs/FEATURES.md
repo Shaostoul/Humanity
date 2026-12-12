@@ -4696,6 +4696,11 @@ System trait, SystemRunner, 20+ components, per-frame tick.
 File watcher (notify) invalidates asset cache per frame.
 - Native: `crates/humanity-core/src/hot_reload/`, `src/assets/mod.rs`
 
+### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
+Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and a toast and Settings > Data name the file and why. Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
+- Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
+- Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState::item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
+
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
 The ship and the home are separate files: `data/blueprints/ship_structure.ron`
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list

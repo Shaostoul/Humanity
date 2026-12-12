@@ -8,14 +8,16 @@ thing, step by step, with every term explained as you go.
 
 **Checked against the code 2026-12-11:** the index was rewritten to start with the basics every
 guide builds on and to list every guide, and the old claim that nothing here needs programming was
-replaced by the honest list at the end.
+replaced by the honest list at the end. **Again 2026-12-11 (hot reload):** the game's lists (items,
+recipes, plants, skills, quests and the rest) are read again while the game runs, so the basics
+entry no longer says "when you first enter the world".
 
 ## Start here
 
 - **[Modding basics](modding-basics.md)**: where your data folder is, how to edit the four kinds of
-  file (CSV, RON, TOML, JSON) without breaking them, when the game notices a change (while it runs,
-  when you first enter the world, or only after a restart), how to tell whether your change was used,
-  what a game update does to your changes, and how to undo one. Read this first.
+  file (CSV, RON, TOML, JSON) without breaking them, when the game notices a change (a moment after
+  you save, as the game's lists are, or only after a restart), how to tell whether your change was
+  used, what a game update does to your changes, and how to undo one. Read this first.
 
 After that, pick whatever sounds fun. There is no required order.
 

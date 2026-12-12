@@ -276,9 +276,11 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.wallet_credits = wallet.credits;
         break;
     }
-    // Vendor catalog, built once: goods that exist in BOTH
+    // Vendor catalog, built while empty: goods that exist in BOTH
     // trade_goods.ron and items.csv (never sell an id the game
-    // cannot hold), sorted by category then name.
+    // cannot hold), sorted by category then name. Every load and
+    // reload of the registries empties it (engine/registry_reload.rs
+    // `mirror`, 2026-12-11), so a saved trade_goods.ron shows here.
     if state.gui_state.vendor_goods.is_empty() {
         if let (Some(goods), Some(items)) = (
             state

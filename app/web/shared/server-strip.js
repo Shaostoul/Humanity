@@ -47,7 +47,7 @@
 //
 // Pages that load it (each with ?v= so a change reaches browsers past the
 // service worker's cache-first rule): /files (web/pages/files.html), /watch,
-// /chat (web/chat/index.html, right after shell.js) and /admin.
+// /chat (web/chat/index.html, right after shell.js) and /server-settings.
 //
 // A classic script in the browser (it mounts itself), a CommonJS module under
 // Node, where scripts/tests/server-strip-web.test.js holds it to the plan.

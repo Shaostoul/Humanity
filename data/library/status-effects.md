@@ -1,5 +1,9 @@
 # Changing Status Effects in HumanityOS
 
+**Checked against the code 2026-12-11 (hot reload):** `status_effects.csv` is now read again a
+moment after you save it, and an effect you already have follows the new row at once; the meal
+grades in `food_system.ron` and the files in `data/medical/` still need a restart.
+
 This guide shows you how to change the game's status effects, and how to add one of your own. You do
 not need any programming experience: everything here is editing a text file.
 
@@ -81,10 +85,10 @@ it starts. Well Nourished starts when you eat until you are well fed.
    ```
    Against the header: lasts 1800 seconds (half an hour), makes you 1.1 times as fast.
 3. **Change `speed:1.1:multiply` to `speed:1.25:multiply`.** Change nothing else on the line.
-4. **Save** (Ctrl+S).
-5. **Restart the game.** It reads this file when it starts and once more the first time the 3D world
-   opens, and not again after that (going back to the menu and pressing Play does not re-read it).
-6. **Eat a proper meal**, until your Satiation is high. Press I: the Inventory page's **Effects:**
+4. **Save** (Ctrl+S). No restart is needed: the running game reads the file again about a third of
+   a second later, and a message at the corner of the screen says "Data files read again:
+   status_effects.csv."
+5. **Eat a proper meal**, until your Satiation is high. Press I: the Inventory page's **Effects:**
    line now shows Well Fed and Well Nourished with their time left, and you walk a quarter faster
    instead of a tenth.
 
@@ -133,18 +137,24 @@ effect of type `disease` or `wound` does to the body, but what *starts* an illne
    ```
    `1.0` means every time; `0.5` would be half the time. The id in quotes must match your line
    exactly.
-3. **Save both files and restart the game.** The meal grades are read once when the game starts.
+3. **Save both files and restart the game.** The new line in `status_effects.csv` is read as soon as
+   you save it, but what eating a meal of each grade does is read once, when the game starts.
 4. **Cook a dish by hand** and eat it. How cooking works (the method, the heat, the time, and when a
    dish is "done") is in [the cooking design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/cooking.md). The Effects line on the
    Inventory page shows **Hearty** with twenty minutes on it.
 
 ## When your change shows up
 
-**Restart the game** after saving `status_effects.csv`, `food_system.ron` or a file in
-`data/medical/`. The game reads them when it starts (and `status_effects.csv` once more the first
-time the 3D world opens), never while you play. An effect you already have keeps the time it had
-left; a new duration counts from the next time it starts. [Modding basics](/library#modding-basics) and
-[the hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) say which files do change while the game runs.
+**`status_effects.csv`: save, and the running game uses it.** It is one of the game's lists, read
+again about a third of a second after you save it. An effect you already have follows its new row at
+once (its speed change, its damage and its healing) and keeps the time it had left; a new duration
+counts from the next time it starts. If you save a file the game cannot read, it keeps the effects
+it had and the message at the corner of the screen says why.
+
+**`food_system.ron` and the files in `data/medical/`: restart the game.** The meal grades (which
+effects a meal starts) and the illnesses, wounds and treatments are read when the game starts and
+not while you play. [Modding basics](/library#modding-basics) and
+[the hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) say which files change while the game runs.
 
 ## If something goes wrong
 
@@ -156,25 +166,30 @@ left; a new duration counts from the next time it starts. [Modding basics](/libr
 unreadable, and the game then sets your whole file aside. The schema itself says so for
 `dispel_type`, which was removed on 2026-10-05; trust the header in `status_effects.csv`.
 
-When the game cannot read a line of your file, it uses the effect list built into the program for
-that run instead. So the sign of a mistake is that *every* change you made to the file is missing.
+When you save a file the game cannot read while it runs, it uses none of your save and keeps the
+effects it had. When the game starts with such a file, it uses the effect list built into the
+program for that run instead. So the sign of a mistake is that *every* change you made to the file
+is missing.
 
-1. **Look in Settings > Data.** Under "Not used this run, because this version cannot read them" it
-   names the file, the line and why. The game's log, `run.log`, has the same line, starting with
+1. **Look at Settings > Data, "Live data files".** It says whether the game read your save again,
+   or names the file it did not read and why. Press **Reload data files now** to make it check.
+2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
+   started, it says under "Not used this run, because this version cannot read them" the file, the
+   line and why. The game's log, `run.log`, has the same line, starting with
    `[built-in data copy] data/status_effects.csv`. The log is in `%APPDATA%\HumanityOS\logs`, or in
    the `logs` folder beside the game if you keep the game in one folder.
-2. **Count the commas.** Twelve per line. A comma inside the description shifts everything after it.
-3. **Never leave a number empty.** Write `0`. `true` and `false` are lowercase.
-4. **Check the modifier** has exactly two colons and no `|`.
-5. **Undo.** Delete your line or put the old value back, and save. Settings > Data also offers "Use
+3. **Count the commas.** Twelve per line. A comma inside the description shifts everything after it.
+4. **Never leave a number empty.** Write `0`. `true` and `false` are lowercase.
+5. **Check the modifier** has exactly two colons and no `|`.
+6. **Undo.** Delete your line or put the old value back, and save. Settings > Data also offers "Use
    the game's copy", which puts the original file back and keeps yours beside it under a new name.
 
 ## For the curious
 
 The game reads the file through `StatusEffectRegistry::from_csv` in
 `crates/humanity-systems/src/status_effects.rs` (its row type, `StatusEffectDef`, refuses unknown
-columns), called from `load_data_registries` in `src/engine/registries.rs` at startup and the first
-time the world opens in a run. The damage and healing are applied in the food system's effect tick
+columns), called from `load_data_registries` in `src/engine/registries.rs` at startup and again
+after each save of one of the game's lists (`src/engine/registry_reload.rs`). The damage and healing are applied in the food system's effect tick
 (`crates/humanity-systems/src/food.rs`), the walking speed in `src/engine/frame_move_setup.rs`. The
 whole body model, including illness and wounds, is described in
 [body-and-health.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/body-and-health.md).

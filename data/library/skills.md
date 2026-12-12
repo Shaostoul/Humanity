@@ -1,5 +1,9 @@
 # Adding a Skill to HumanityOS
 
+**Checked against the code 2026-12-11 (hot reload):** the skill files and `recipes.csv` are now read
+again a moment after you save them; the words in `en.json` still need a restart; removing a skill
+now drops its progress as soon as the game reads the file.
+
 This guide shows you how to add a skill to the game, give it named stages, and make something in the
 game train it. You do not need any programming experience: everything here is editing text files.
 
@@ -160,8 +164,10 @@ driving, building, harvesting, trading and the rest already in the file). Two ki
 ### 5. See it in the game
 
 1. Save every file.
-2. **Restart the game.** The words in `en.json` are read once when the game starts, and the skill
-   files when it starts and the first time the 3D world opens.
+2. **Restart the game.** The words in `en.json` are read only when the game starts. (The skill files
+   and `recipes.csv` are read again a moment after you save them, so without a restart Basketry
+   already appears, but under its raw word key, `skills.basketry.name`, until the game reads
+   `en.json` at its next start.)
 3. Enter the world, open the **Profile** page and its **Skills** section, and open the "Materials
    and making" group (a group starts closed until you have practised one of its skills). Basketry
    is there, marked "Not practised yet".
@@ -182,27 +188,38 @@ works; its group is shown after all the others.
 ## Changing a skill that exists
 
 Changing a skill's `xp_per_level`, its words, its ladder or what trains it is safe. **Renaming or
-removing a skill is not:** the game deletes saved progress in any skill id it no longer knows, the
-next time your character loads. The same happens if your `skills.csv` has a mistake: the game then
-uses its own built-in skill list for that run, which does not have your new skills, so progress in
-them is lost. Check Settings > Data (below) before you play on a save you care about.
+removing a skill is not:** the game deletes your character's progress in any skill id it no longer
+knows, and since it reads `skills.csv` again a moment after you save it, that happens while you
+play, not only at the next start; the next save of your game keeps it that way. A mistake in
+`skills.csv` saved while the game runs is refused, so it costs nothing: the game keeps the skills it
+had. But if the game **starts** with a `skills.csv` it cannot read, it uses its own built-in skill
+list for that run, which does not have your new skills, so progress in them is lost. Check
+Settings > Data (below) before you play on a save you care about.
 
 ## When your change shows up
 
-**Restart the game** after saving any of these files. The skill files and `recipes.csv` are read
-when the game starts and once more the first time the 3D world opens in that run, never again until
-the next start; `en.json` only when the game starts. [Modding basics](/library#modding-basics) and
-[the hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) explain which files do change while the game
-runs.
+**The skill files and `recipes.csv`: save, and the running game uses them.** They are among the
+game's lists, read again about a third of a second after you save one (`skills/skills.csv`,
+`stages.json`, `families.json`, `practice.json`, `practice_quality.json` and `guides.json`). A
+message at the corner of the screen says "Data files read again:" and names the files.
+
+**`en.json`: restart the game.** Every word on screen, a skill's name, description and "I can"
+sentences included, is read only when the game starts.
+
+[Modding basics](/library#modding-basics) and [the hot reload design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md) explain
+which files change while the game runs.
 
 ## If something goes wrong
 
-- **Look in Settings > Data.** When a file cannot be read, the game uses the copy built into the
-  program for that run, and Settings > Data lists the file under "Not used this run, because this
-  version cannot read them", with the reason. The game's log, `run.log`, has the same line, starting
-  with `[built-in data copy] data/skills/skills.csv` (or the file concerned). The log is in
-  `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
-  folder.
+- **Look at Settings > Data, "Live data files".** It says whether the game read your save of a
+  skill file again, or names the file it did not read and why (the game then keeps the skills it
+  had). Press **Reload data files now** to make it check.
+- **Look in Settings > Data's Data folder box.** When a file cannot be read as the game starts, the
+  game uses the copy built into the program for that run, and Settings > Data lists the file under
+  "Not used this run, because this version cannot read them", with the reason. The game's log,
+  `run.log`, has the same line, starting with `[built-in data copy] data/skills/skills.csv` (or the
+  file concerned). The log is in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the
+  game if you keep the game in one folder.
 - **The skill shows `skills.basketry.name` instead of a name:** the words are missing or misspelt
   in `en.json`, or the game was not restarted. If `en.json` itself cannot be read, every word in the
   game falls back to the built-in ones, and Settings > Data says so.
@@ -235,5 +252,7 @@ design](https://github.com/Shaostoul/Humanity/blob/main/docs/design/skills.md) e
 
 The skill files are read by `SkillRegistry::from_csv`, `with_stages`, `with_families` and
 `with_practices` in `crates/humanity-systems/src/skills/mod.rs`, called from
-`load_data_registries` in `src/engine/registries.rs`. The Profile page's Skills section is drawn by
+`load_data_registries` in `src/engine/registries.rs` at start and again after each save
+(`src/engine/registry_reload.rs`). The progress in a skill id that is no longer a row is dropped in
+`SkillSystem::tick`, in the same file. The Profile page's Skills section is drawn by
 `src/gui/pages/profile_skills.rs`.

@@ -45,7 +45,7 @@ species' `health_base`) and `LootTable` (its `loot_table`, rolled if it is kille
 save's lost list is not spawned again. Farm animals get no `AIBehavior`: the `LivestockSystem` moves
 them, not the creature AI.
 
-The Dev page can place any species with `livestock::spawn_creature_at`, which gives a placed animal
+The Cheats page can place any species with `livestock::spawn_creature_at`, which gives a placed animal
 the same components (without a herd slot).
 
 ### 2.2 Each frame: the LivestockSystem

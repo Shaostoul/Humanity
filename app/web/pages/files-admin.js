@@ -4,7 +4,7 @@
 // (2026-10-12, docs/design/media-round-5-plan.md 3.10) it lives in one place:
 // the Files page's Admin tab (/files#admin), mounted there by files-app.js
 // through `mountFilesAdmin`, as the desktop app's lives on its Files page's
-// Admin tab. The Admin dashboard (/admin) keeps one line pointing there, so it
+// Admin tab. The Server settings page (/server-settings) keeps one line pointing there, so it
 // no longer starts a copy of its own (its `startFilesAdmin` is gone).
 //
 // It holds:

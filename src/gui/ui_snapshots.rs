@@ -7075,6 +7075,17 @@ fn snapshot_cheats() {
     render_page_png("cheats", 1280, 2000, |ctx, theme, state| {
         state.settings.play_mode = crate::config::PlayMode::Dev;
         theme.cheats_enabled = true;
+        // The species list is the creature registry's rows, set on the GUI by the registries' load
+        // (engine/registry_reload.rs `mirror`), which a headless page never runs.
+        if state.creature_species.is_empty() {
+            if let Ok(creatures) = humanity_core::embedded_data::load_data_or_embedded(
+                &humanity_core::storage::data_dir(),
+                "creatures.csv",
+                humanity_systems::livestock::CreatureRegistry::from_csv,
+            ) {
+                state.creature_species = crate::gui::pages::cheats::species_of(&creatures);
+            }
+        }
         crate::gui::pages::cheats::draw(ctx, theme, state);
     });
 }

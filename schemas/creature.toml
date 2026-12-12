@@ -9,9 +9,10 @@
 #   domesticable, spawn_weight, description, renewable_product
 # `CreatureRegistry::from_csv` (crates/humanity-systems/src/livestock.rs, one `CreatureDef` per
 # row) parses it into the DataStore key "creature_registry"; `load_data_registries`
-# (src/engine/registries.rs) loads it at startup and once more the first time the 3D world opens in a
-# run; leaving and re-entering re-reads nothing and no file watch reads it, so after the world has
-# opened an edit needs a restart. Adding a species is a CSV row.
+# (src/engine/registries.rs) loads it at startup, and the running game reads it again about 300 ms
+# after a save (src/engine/registry_reload.rs, 2026-12-11). A creature copies its row's numbers when it is placed,
+# so the creatures already in the world keep them until they are placed again; new ones use the
+# edit. Adding a species is a CSV row.
 #
 # WHAT THE ENGINE DOES WITH A ROW. `livestock::spawn_creature_at` (and the homestead and wild
 # spawns, placed by data/entities/livestock.ron and data/entities/wild_spawns.ron) gives the

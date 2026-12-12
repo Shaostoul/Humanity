@@ -8,7 +8,6 @@ use humanity_core::ecs::components::Controllable;
 use crate::engine::home_meshes::{apply_homestead_meshes, home_lights, rebuild_connection_objects, rebuild_door_panels, rebuild_hull};
 use crate::engine::home_spawn::spawn_home_air_space;
 use crate::engine::net_route::reload_planet_defs;
-use crate::engine::registries::load_data_registries;
 use crate::engine::state::EngineState;
 use crate::engine::world_sim::{spawn_herd, spawn_wilds};
 use crate::renderer::mesh::Mesh;
@@ -463,11 +462,11 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // name/stack/mass lookups, and FarmingSystem species data all silently
     // no-op'd — the central finding of the 2026-05-29 game-code audit.
     // The registries are loaded EAGERLY at startup (load_data_registries, called
-    // from resumed) — see that fn for why. This call re-loads them when the 3D
-    // world first opens (idempotent), so an edit saved before then is picked up.
-    // load_world runs once a run (`world_loaded` is never set back), so leaving and
-    // re-entering re-reads nothing: a later edit needs a restart (checked 2026-12-11).
-    load_data_registries(&mut state.data_store, state.asset_manager.data_dir());
+    // from resumed) — see that fn for why. Since 2026-12-11 a save to any of their
+    // files reads them again while the game runs (engine/registry_reload.rs); the
+    // world opening checks too, so an edit the watcher could not see (a junction,
+    // a network folder) is read now. Nothing changed: nothing is read.
+    crate::engine::registry_reload::reload(state, crate::engine::registry_reload::Trigger::WorldEntry);
 
     // ── Player avatar + character-select showroom (v0.440/441) ──
     // Place a blockman avatar on a podium in the respawner (where you wake) and OPEN the

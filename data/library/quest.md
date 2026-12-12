@@ -1,8 +1,11 @@
 # Creating a Quest
 
-**Checked against the code 2026-12-11:** `prerequisite` was replaced by `after` (a quest written
-with `prerequisite` is refused); six quest files, not five; every objective kind and the `starts`
-field listed; going back into a world does not read quest files again (a restart does); where the data folder and the log are; `just validate-data` is for source checkouts only.
+**Checked against the code 2026-12-11 (hot reload):** the quest files, a new one included, are now
+read again a moment after you save one, with no restart, and a file the game cannot read is refused
+with the reason on screen. **Earlier on 2026-12-11:** `prerequisite` was replaced by `after` (a
+quest written with `prerequisite` is refused); six quest files, not five; every objective kind and
+the `starts` field listed; where the data folder and the log are; `just validate-data` is for
+source checkouts only.
 
 This guide shows you how to add your own quest to HumanityOS. No programming
 knowledge is needed. If you can open a folder and edit a text file, you can do this.
@@ -124,32 +127,44 @@ refused as a whole.
 
 ## Seeing it in the game
 
-Close the game if it is running, then start it again. The game reads every
-quest file when it starts up, and once more the first time the 3D world opens
-in that run. So a quest you save before you first press Play is there when the
-world opens; after that, close the game and start it again. (Going back to the
-title screen and pressing Play again does not read the files again.)
+Just save. The game reads every quest file when it starts up, and while it
+runs it reads them all again about a third of a second after you save one (a
+new file you add to `data/quests/` counts too). A message at the corner of the
+screen says "Data files read again:" and names your file, and your quest is in
+the game with no restart. A quest already under way uses your changed steps
+too, carrying on from the step number it had reached.
 
-If a file has a mistake in it, the game does not crash. It writes a note in
-its log and keeps loading everything else. The log is `run.log` in
-`%APPDATA%\HumanityOS\logs` (or in the `logs` folder beside the app, if you
-keep everything beside it). A quest file of your own that it cannot read is
-skipped, and the log line starts with "Quest file" and names your file. One of
-the game's own quest files that it cannot read (because you edited it, or
-because it was written by an older version of the game) is set aside for that
-run, and the copy built into the game is used in its place; that one is also
-listed in the app under **Settings > Data**, "Not used this run".
+If a file has a mistake in it, the game does not crash.
+
+- **While the game runs**, a saved quest file it cannot read is refused: the
+  game keeps every quest as it had it, and the message at the corner of the
+  screen names the file and what is wrong ("quests/my_quests.ron was not read,
+  so the game keeps what it had." and the reason). **Settings > Data**, under "Live
+  data files", says the same until you fix the file and save it again.
+- **When the game starts**, it writes a note in its log and keeps loading
+  everything else. The log is `run.log` in `%APPDATA%\HumanityOS\logs` (or in
+  the `logs` folder beside the app, if you keep everything beside it). A quest
+  file of your own that it cannot read is skipped, and the log line starts with
+  "Quest file" and names your file. One of the game's own quest files that it
+  cannot read (because you edited it, or because it was written by an older
+  version of the game) is set aside for that run, and the copy built into the
+  game is used in its place; that one is also listed in the app under
+  **Settings > Data**, "Not used this run".
 
 For the curious: the code that does this is `QuestRegistry::load` in
 `crates/humanity-systems/src/quests/mod.rs`. It reads each of the game's own
 quest files from `data/quests/` (or its built-in copy), then every other
 `*.ron` file there in name order, parses each one as a list of quest
 definitions (`QuestDef`, which refuses unknown fields), and merges them all
-into one registry keyed by quest id. It runs at app startup and again on every
-world load (`src/engine/registries.rs`).
+into one registry keyed by quest id. It runs at app startup
+(`src/engine/registries.rs`) and again after each save of a quest file or
+another of the game's lists (`src/engine/registry_reload.rs`).
 
 ## If something goes wrong
 
+- **First, look at Settings > Data, "Live data files".** It says whether the
+  game read your save again, or names the file it did not read and why. Press
+  **Reload data files now** to make it check.
 - **Your quest does not show up.** Open `run.log` (above) and search for
   "Quest file". The line names your file and the place it could not read. Most
   problems are a missing comma, a missing quote, an unmatched parenthesis, or a
@@ -159,7 +174,7 @@ world load (`src/engine/registries.rs`).
   your file because of a mistake (or, if you added your quest to one of the
   game's own quest files, it used its built-in copy of that file: look under
   Settings > Data, "Not used this run"). It never crashes over a broken quest
-  file. Fix the mistake and restart.
+  file. Fix the mistake and save the file again; the game reads it then.
 - **Your quest never appears under Available.** Check its `after`: a quest
   that names another quest only appears once that quest is finished. Check
   `starts` too, if you used it: the quest is offered only to those starts.

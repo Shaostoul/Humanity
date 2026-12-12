@@ -48,9 +48,11 @@
   // ── A chapter per category: its page first, then its items ──
   function row(e) {
     var li = el('li');
-    var a = el('a', 'menu-row');
+    // A desktop-only page (Cheats, 2026-12-11): dimmed, saying where it is, and opening /download.
+    var a = el('a', e.desktop ? 'menu-row menu-row-desktop' : 'menu-row');
     a.href = e.href;
-    if (fromHref && e.href === fromHref) a.setAttribute('aria-current', 'location');
+    // (Never the desktop-only row: its /download is Play's page here.)
+    if (fromHref && e.href === fromHref && !e.desktop) a.setAttribute('aria-current', 'location');
     var icon = el('span', 'menu-row-icon');
     icon.setAttribute('aria-hidden', 'true');
     if (e.icon === 'humanity') { icon.className += ' menu-h'; icon.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
@@ -59,6 +61,11 @@
     text.appendChild(el('span', 'menu-row-name', nav.word(e)));
     var hint = nav.hint(e);
     if (hint) text.appendChild(el('span', 'menu-row-hint', hint));
+    if (e.desktop) {
+      text.appendChild(el('span', 'menu-row-where', t('nav.in_desktop_app')));
+      a.setAttribute('data-tip-desc', t('nav.in_desktop_app_hint'));
+      a.setAttribute('data-i18n-tip', 'nav.in_desktop_app_hint');
+    }
     a.appendChild(icon);
     a.appendChild(text);
     // A choice takes the Menu's place in the history, as in the app: Back from the page chosen

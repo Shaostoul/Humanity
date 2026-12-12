@@ -7,9 +7,10 @@
 # every tick, advances steps when met, and queues item rewards on completion.
 #
 # File format: RON (Rusty Object Notation) -- Vec<QuestDef>
-# Reloads: not live. The files are read at startup and once more when the 3D world first opens in a run (load_data_registries,
-# src/engine/registries.rs); nothing watches it, so after the world has opened an edit needs a
-# restart (checked 2026-12-11; docs/design/hot-reload.md).
+# Reloads: live (2026-12-11). load_data_registries (src/engine/registries.rs) reads every file in
+# data/quests/ at startup, and the running game reads them again about 300 ms after a save, a new
+# file included (src/engine/registry_reload.rs); a saved file that does not read is refused with its reason on
+# Settings > Data and the game keeps what it had (docs/design/hot-reload.md).
 # Engine structs: QuestDef, QuestStep, QuestObjective (crates/humanity-systems/src/quests/)
 # Referenced by: QuestRegistry (keyed by quest id), QuestTracker (player state)
 # References: data/items.csv (reward item_ids), data/blueprints/*.ron (blueprint_ids),

@@ -42,7 +42,8 @@ Return home steps you back in), and the page says so where it applies.
 ## 4. Rung 1 (2026-12-11): what moved
 
 From the Dev page: the creature and person spawner (any species of data/creatures.csv in front of
-you, despawn all, the count), the Travel card (teleport to any body of the solar system, land on
+you, despawn all, the count; its list is the creature registry's rows, `GuiState::creature_species`,
+so a species a live edit adds is listed at once, 2026-12-12), the Travel card (teleport to any body of the solar system, land on
 its surface, the fly speed, Return home, the F6 location bookmarks), and fly mode as a switch
 (no gravity, through walls: the F9 key does the same). From other pages: Stock seeds and Grow all
 (Inventory's Garden), Stock all materials (Crafting) and Every skill to Master (Profile's skills).

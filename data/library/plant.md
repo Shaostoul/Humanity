@@ -1,6 +1,8 @@
 # Adding a Plant to HumanityOS
 
-**Checked against the code 2026-12-11:** `plants.csv` has 35 columns, not 26 (nine added after
+**Checked against the code 2026-12-11 (hot reload):** `plants.csv` (and `items.csv`, for the seed)
+are now read again a moment after you save them, with no restart. **Earlier on 2026-12-11:**
+`plants.csv` has 35 columns, not 26 (nine added after
 `harvest_item`, which is no longer the last); `schemas/plant.toml` exists; the tomato line is the
 current one; a seed item is needed to sow from the backpack; where the data folder is; `just
 validate-data` is for source checkouts only.
@@ -102,33 +104,40 @@ plants change live.
 ## Seeing it in the game
 
 1. Save your edits.
-2. Start the game, or, if it is already running, close it and start it
-   again. The game reads `plants.csv` when it starts, and once more the first
-   time the 3D world opens in that run, so an edit saved before you first
-   press Play is used without a restart. Going back to the title screen and
-   pressing Play again does not read it again.
+2. If the game is closed, start it. If it is running, you need do nothing
+   more: the game reads `plants.csv` (and `items.csv`, for your seed) again
+   about a third of a second after you save, and a message at the corner of
+   the screen says "Data files read again:" with the file names. If the
+   message says instead that the file was not read, the game kept the plant
+   list it had; see "If something goes wrong".
 3. Plant your new seed in a grow bed or tower near you and watch it grow
    through the stages you listed.
 
 For the curious, here is what happens under the hood. When the game starts,
 it reads `plants.csv` right away: the startup code in
-`src/engine/registries.rs` (a function called `load_data_registries`, called
-once more the first time the 3D world opens in a run) hands the file to `PlantRegistry::from_csv` in
+`src/engine/registries.rs` (a function called `load_data_registries`, run
+again after each save of one of the game's lists by
+`src/engine/registry_reload.rs`) hands the file to `PlantRegistry::from_csv` in
 `crates/humanity-systems/src/farming/mod.rs`, and the result is stored in the
 game's data store under the name `plant_registry`. The file is read by a
 shared parser (`parse_csv` in `crates/humanity-core/src/data_parse.rs`) that
 skips the `#` comment lines and matches values to columns by the header line.
 The game uses your `plants.csv` only if it can read every line of it
 (`load_data_or_embedded` in `crates/humanity-core/src/embedded_data.rs`). If
-the file is missing, or one line in it cannot be read, the game uses the copy
-of the plant list that was built into the program instead, so the game always
-has plants and never runs on half a file.
+the file is missing, or one line in it cannot be read, when the game starts,
+the game uses the copy of the plant list that was built into the program
+instead; if that happens to a save while the game runs, it keeps the plant
+list it had. Either way the game always has plants and never runs on half a
+file.
 
 ## If something goes wrong
 
-The game does not crash over a broken line. If it cannot read a line in your
-`plants.csv`, it sets your whole file aside for that run, plays with its own
-built-in plant list, and says so in two places:
+The game does not crash over a broken line. If you save a `plants.csv` it
+cannot read while it runs, it keeps the plant list it had and says so in a
+message at the corner of the screen and in **Settings > Data**, under "Live
+data files", with the file and the reason. If it starts with such a file, it
+sets your whole file aside for that run, plays with its own built-in plant
+list, and says so in two places:
 
 - In the app: **Settings > Data**, under "Not used this run", lists
   `plants.csv` with the reason.
@@ -139,12 +148,13 @@ built-in plant list, and says so in two places:
 
 So if your plant does not show up, or your other changes seem to have vanished too:
 
-1. Find the line number in one of the two places above.
+1. Find the line number in one of the places above ("Live data files" first;
+   **Reload data files now** there makes the game check again).
 2. Open `plants.csv` again and re-read that line slowly. The most common
    mistakes are a missing comma, an extra comma, or words where a number
    belongs (a missing comma shifts every value after it one column left).
 3. Compare your line against the tomato line, value by value.
-4. Fix it, save, and restart the game.
+4. Fix it and save. The running game reads it then; no restart is needed.
 
 If you work from a copy of the project source code (with Rust and Node
 installed), you can also run `just validate-data` in that folder. It checks

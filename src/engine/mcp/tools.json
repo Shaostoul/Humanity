@@ -45,6 +45,13 @@
       "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
     },
     {
+      "name": "game_reload_data",
+      "title": "Read changed data files again",
+      "description": "Read again, now, every registry data file (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest) that changed since the game read it, as Settings > Data's Reload button does; the game also does this by itself about 300 ms after a save. Returns what happened: nothing had changed; which files changed and how many registries were swapped in, with the time it took; or which file did not read and why, in which case nothing was swapped and the game keeps what it had. Edit a data file, call this, then check the result in the game: no restart and no rebuild.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
       "name": "game_console",
       "title": "Run a build-console line",
       "description": "Run one line of the build editor's console (the verbs its `help` lists, e.g. `add_structure deck 32.5 2.8 62 0`, `rm_structure 8`, `help`) on the live home FOR THIS SESSION ONLY, through the showcase `console` verb: never written to the data files or a save. Returns what the console said.",

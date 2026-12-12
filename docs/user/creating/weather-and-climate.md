@@ -5,7 +5,8 @@
 (`crates/humanity-systems/src/weather_events.rs`), each world's climate
 (`crates/humanity-systems/src/env_layer1.rs`), the weather regions
 (`src/renderer/env_regions.rs`), where each file is loaded (`src/engine/registries.rs`), and
-which files no code reads at all.
+which files no code reads at all. **Again 2026-12-11 (hot reload):** the three files the game reads
+are now read again a moment after you save them, with no restart (`src/engine/registry_reload.rs`).
 
 This guide shows which parts of the game's weather and climate live in files you can edit, what
 changes in the world when you edit each one, and which parts are still in the program. You do not
@@ -47,17 +48,21 @@ Do not follow them.
 
 ## When the game picks up your change
 
-All three files the game reads are loaded **when the game starts, and once more the first time
-the 3D world opens** in that run. So:
+All three files the game reads are loaded when the game starts, and **read again about a third of
+a second after you save one** while the game runs: they are among the game's lists
+([Modding basics](modding-basics.md), section 3). A message at the corner of the screen says "Data
+files read again:" and names the file. No restart is needed:
 
-- Edit before you enter the world for the first time since starting the game: your change is used
-  when the world opens.
-- Edit after that: **restart the game**. Leaving to the title screen and entering the world again
-  does not read the files again.
+- **Climate and weather areas** change at once: the game looks them up all the time.
+- **Events:** the game picks from your new list at its next roll. An event already running keeps
+  the name, length and gust it started with until it ends (its clouds follow your edit at once).
 
-If a file cannot be read (a typing mistake, or a value the game refuses), the game uses the copy
-built into it instead. **Settings**, then **Data** lists the file under "Not used this run", with
-the reason.
+If a file cannot be read (a typing mistake, or a value the game refuses):
+
+- **while the game runs**, it refuses your save and keeps what it had, and the message names the
+  file and the reason. **Settings**, then **Data**, under "Live data files", says the same.
+- **when the game starts**, it uses the copy built into it instead. **Settings**, then **Data**
+  lists the file under "Not used this run", with the reason.
 
 ## Extreme events: `weather/events.ron`
 
@@ -140,8 +145,8 @@ Add this entry inside the `events` list, after the last `),` of another entry:
 ),
 ```
 
-Save, and restart the game (or start it, if it was closed). It joins the list of events the game
-may roll in summer when it is warm and windy. Look for "Dust Storm" on the weather line.
+Save. It joins the list of events the game may roll in summer when it is warm and windy, from the
+next roll on. Look for "Dust Storm" on the weather line.
 
 ## Climate: `environment/climate.ron`
 
@@ -188,7 +193,7 @@ to
 sea_level_mean_c: 25.59,
 ```
 
-Save, restart the game, and enter the world on Earth. The temperature on the weather line is about
+Save, and be in the world on Earth. Within a moment the temperature on the weather line is about
 10 degrees higher than before at the same place and time. Put the number back when you are done.
 
 ## Weather areas: `environment/region_kinds.ron`
@@ -207,9 +212,13 @@ file says how big and how soft-edged each kind of area is:
 | `params` | Four numbers whose meaning depends on the kind; the comments above each group explain them. |
 
 For example, raising `default_radius_km` of `storm` from 600 to 1200 makes a storm's cloud mass
-twice as wide, which you see best from high up or from orbit. Restart the game to see it.
+twice as wide, which you see best from high up or from orbit. It changes a moment after you save.
 
 ## If something goes wrong
+
+**First, look at "Live data files" in Settings, Data.** It says whether the game read your save
+again, or names the file it did not read and why (the game then keeps what it had). Fix the
+mistake and save again. **Reload data files now** makes it check.
 
 **The file is listed under "Not used this run" in Settings, Data.**
 The game could not read it and used its built-in copy. The reason names the problem. In a `.ron`
@@ -223,7 +232,8 @@ every 18 game hours. An `emitters` name that is not in `particles.ron` plays not
 does not check your names.
 
 **Nothing changed after you saved.**
-The world was already open. Restart the game.
+Look at "Live data files" (above): the game may have refused the file. An event already running
+keeps its numbers until it ends, and a new event waits for the next roll.
 
 ## Trying weather by hand: the weather panel
 

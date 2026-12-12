@@ -45,6 +45,7 @@ pub(crate) const HANDLERS: &[(&str, Handler)] = &[
     ("game_player_state", player_state),
     ("game_camera", camera),
     ("game_console", console),
+    ("game_reload_data", reload_data),
     ("game_showcase", showcase_tool),
     ("game_open_page", open_page),
     ("game_map", map),
@@ -421,6 +422,34 @@ fn console(link: &dyn GameLink, args: &Value) -> Value {
             }
         }
         Err(e) => tool_error(format!("console: {e}")),
+    }
+}
+
+/// game_reload_data (hot reload rung 1, 2026-12-11): the showcase verb `reload_data`, whose answer
+/// the verb table logs as "Showcase: reload_data -> <what the reload did>" (engine/verbs.rs,
+/// engine/registry_reload.rs `Outcome::sentence`). A refusal is an answer, not a tool error: the
+/// game is fine and says which file to fix.
+fn reload_data(link: &dyn GameLink, _args: &Value) -> Value {
+    let mut verbs = Map::new();
+    verbs.insert("reload_data".into(), json!("1"));
+    match showcase(link, &verbs) {
+        Ok(lines) => {
+            let marker = "Showcase: reload_data -> ";
+            match lines.iter().find_map(|l| l.find(marker).map(|i| l[i + marker.len()..].to_string())) {
+                Some(said) => {
+                    let refused = said.starts_with("refused");
+                    text_result(said.replace(" | ", "
+"), Some(json!({ "said": said, "refused": refused })))
+                }
+                None => tool_error(format!(
+                    "the game took the request but logged no answer for it; its showcase lines were:
+{}",
+                    lines.join("
+")
+                )),
+            }
+        }
+        Err(e) => tool_error(format!("reload_data: {e}")),
     }
 }
 

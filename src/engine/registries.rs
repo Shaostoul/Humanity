@@ -1,5 +1,7 @@
 //! The game's small data registries (items, recipes, plants, status effects, skills, quests,
-//! containers), loaded into the DataStore at startup, before any world loads.
+//! containers), loaded into the DataStore at startup, before any world loads, and again whenever one
+//! of their files is saved (engine/registry_reload.rs, 2026-12-11: `load_data_registries` is the one
+//! load both use, so it inserts DATA only; the person's own choices are seeded once, apart).
 //! So the menu's inventory, crafting, skills and quests work without the 3D world. Every file
 //! goes through `embedded_data::load_data_or_embedded` (BUG-163): the data folder's copy when
 //! this version can read it, else the copy built into the exe.
@@ -46,7 +48,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     put(store, data_dir, "items.csv", "item_registry", humanity_systems::inventory::ItemRegistry::from_csv);
     // Garden nutrients, N-P-K (data/garden/nutrients.ron, 2026-09-26): the
     // farming system prefers this entry, so an edited file takes effect.
-    store.insert("garden_nutrients", humanity_systems::farming::soil::NutrientData::load());
+    store.insert("garden_nutrients", humanity_systems::farming::soil::NutrientData::load_from(data_dir));
     // Quality grades for hand-made goods (data/manufacturing.ron, 2026-09-26).
     store.insert("quality_levels", humanity_systems::crafting::quality::load(data_dir));
     // Recipes, with the hand tools each needs (data/crafting/tools.ron, 2026-09-26).
@@ -55,14 +57,11 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         humanity_systems::crafting::RecipeRegistry::from_csv(b).map(|r| r.with_tools(&tool_rules))
     });
     put(store, data_dir, "plants.csv", "plant_registry", humanity_systems::farming::PlantRegistry::from_csv);
-    // Cooking (2026-11-21, rung 1): the dishes, food classes and methods of food_system.ron, and the
-    // cooking card's heat and time for the next craft of a dish.
+    // Cooking (2026-11-21, rung 1): the dishes, food classes and methods of food_system.ron (the
+    // cooking card's choice for the next craft is the person's, seeded in `seed_registry_state`).
     store.insert(humanity_systems::cooking::DATA_KEY, humanity_systems::cooking::Cooking::load(data_dir));
-    store.insert(humanity_systems::cooking::CHOICE_KEY, std::sync::Mutex::new(Option::<humanity_systems::cooking::Choice>::None));
-    // Preserving (2026-11-21, rung 1): the drying and canning procedures of food_system.ron, and the
-    // preserving card's method and time for the next craft of one.
+    // Preserving (2026-11-21, rung 1): the drying and canning procedures of food_system.ron.
     store.insert(humanity_systems::preserving::DATA_KEY, humanity_systems::preserving::Preserving::load(data_dir));
-    store.insert(humanity_systems::preserving::CHOICE_KEY, std::sync::Mutex::new(Option::<humanity_systems::preserving::Choice>::None));
 
     // Environment region kinds (v0.1329). Same loader as every other registry:
     // it is bytes in, parsed table out, so the RON gets disk-first modding and
@@ -280,6 +279,15 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
             }
         }
     }
+}
+
+/// The person's own choices that sit beside the registries in the DataStore: the cooking card's heat
+/// and time and the preserving card's method and time for the next craft (2026-11-21, rung 1). Seeded
+/// once at start, apart from `load_data_registries`, so a reload of the data never resets what the
+/// person picked (engine/registry_reload.rs, 2026-12-11).
+pub(crate) fn seed_registry_state(store: &mut DataStore) {
+    store.insert(humanity_systems::cooking::CHOICE_KEY, std::sync::Mutex::new(Option::<humanity_systems::cooking::Choice>::None));
+    store.insert(humanity_systems::preserving::CHOICE_KEY, std::sync::Mutex::new(Option::<humanity_systems::preserving::Choice>::None));
 }
 
 #[cfg(test)]

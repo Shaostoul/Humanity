@@ -438,11 +438,8 @@ pub(crate) fn send_due(gs: &mut GuiState, world: &mut hecs::World, real_dt: f32)
 pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     let p = state.camera.position;
     state.gui_state.fleet.my_position = Some([p.x, p.y, p.z]);
-    if state.gui_state.fleet.prices.is_empty() {
-        if let Some(reg) = state.data_store.get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry") {
-            state.gui_state.fleet.prices = reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value))).collect();
-        }
-    }
+    // The fleet's prices are the trade goods registry's: every load and reload sets them
+    // (engine/registry_reload.rs `mirror`, 2026-12-11).
     process_outbox(&mut state.gui_state, &mut state.game_world.world);
     mirror_held(&mut state.gui_state, &state.game_world.world);
     if !state.game_welcomed {

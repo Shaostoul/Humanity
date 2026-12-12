@@ -2,7 +2,9 @@
 //!
 //! On native: polls FileWatcher each frame for changed files and hands them to the engine, which
 //! invalidates the AssetManager's cache entries and runs the rebuild each file asks for
-//! (engine/hot_reload_gates.rs; systems reload on next access). On WASM: hot-reload is not
+//! (engine/hot_reload_gates.rs: the registries, through engine/registry_reload.rs, and an explicit
+//! list of other files; a file nothing there names is read at start only, docs/design/hot-reload.md).
+//! On WASM: hot-reload is not
 //! supported (data fetched from server). Since the crate split's rung 0 (2026-10-31) this module
 //! is the core's and reaches nothing above it: the gates that rebuild the engine's state moved to
 //! the engine (part B; the watcher had come down from the renderer in part A).
@@ -46,6 +48,13 @@ impl HotReloadCoordinator {
                 log::warn!("Hot-reload: {e}");
             }
         }
+    }
+
+    /// Is the data folder being watched? (false when the watcher did not start: then nothing is
+    /// reported, and Settings > Data says a save needs its Reload button, 2026-12-11.)
+    #[cfg(feature = "native")]
+    pub fn watching(&self) -> bool {
+        self.watcher.is_some()
     }
 
     /// Create a no-op coordinator (WASM).

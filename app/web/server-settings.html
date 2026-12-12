@@ -3,14 +3,14 @@
 <head>
   <meta charset=UTF-8>
   <meta name=viewport content="width=device-width, initial-scale=1.0">
-  <title data-i18n="page_titles.admin">Admin, HumanityOS</title>
+  <title data-i18n="page_titles.server_settings">Server settings, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.admin" content="The admin dashboard for the people who run this server: activity, members, alerts and the server's settings.">
+  <meta name="description" data-i18n-content="page_meta.server_settings" content="The settings of this server, for the people who run it: activity, members, alerts and every admin action.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
-  <meta property="og:title" data-i18n-content="page_titles.admin" content="Admin, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.admin" content="The admin dashboard for the people who run this server: activity, members, alerts and the server's settings.">
-  <meta property="og:url" content="https://united-humanity.us/admin">
+  <meta property="og:title" data-i18n-content="page_titles.server_settings" content="Server settings, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.server_settings" content="The settings of this server, for the people who run it: activity, members, alerts and every admin action.">
+  <meta property="og:url" content="https://united-humanity.us/server-settings">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -201,19 +201,19 @@
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=ops></script>
 <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-<script src="/shared/server-strip.js?v=1"></script>
+<script src="/shared/server-strip.js?v=2026121101"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 
 <div id="page-app">
   <div id="auth-gate" style="display:none">
-    <h1>Admin Dashboard</h1>
+    <h1 data-i18n="nav.server_settings">Server settings</h1>
     <p>You must be signed in with an admin account to access this page.</p>
     <p id="auth-status"></p>
   </div>
 
   <div id="dashboard" style="display:none">
-    <h1>Admin Dashboard</h1>
+    <h1 data-i18n="nav.server_settings">Server settings</h1>
 
     <!-- Overview cards -->
     <div class="cards">
@@ -368,7 +368,7 @@
          mirror of the desktop app's Server Settings > ADMIN > Alert channels. -->
     <!-- Channels: who can read and who can post (2026-11-02, docs/design/chat-access.md), the web
          mirror of the desktop app's Server Settings > Channels pickers, on the registry's
-         channels.list and channels.access (admin-console.js renderChannels). -->
+         channels.list and channels.access (server-settings-console.js renderChannels). -->
     <div class="panel" id="channels-panel">
       <h2 data-i18n="admin.channels_title">Channels: who can read and who can post</h2>
       <p class="fed-help" data-i18n="admin.channels_intro">Who can read: Anyone (no sign-up needed; visitors see only what is posted after you choose it), Members (a name on this server) or Verified. Who can post: Members, Verified, or Moderators and admins. Nobody can post where they cannot read. A new channel starts at Members for both.</p>
@@ -407,7 +407,7 @@
 
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md): the web mirror of the desktop
          app's Server Settings > ADMIN > Flood defense, on the registry's flood.* actions
-         (admin-console.js renderFlood). -->
+         (server-settings-console.js renderFlood). -->
     <div class="panel" id="flood-panel">
       <h2 data-i18n="flood.title">Flood defense</h2>
       <p class="fed-help" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
@@ -574,9 +574,9 @@
 <script src="/shared/pq-relay-auth.js?v=20261210"></script>
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
-<script src="/shared/admin-actions.js?v=1"></script>
-<script src="/pages/admin-console.js?v=5"></script>
-<script src="/pages/admin-app.js?v=4"></script>
-<script src="/pages/backups-admin.js?v=1"></script>
+<script src="/shared/admin-actions.js?v=2026121101"></script>
+<script src="/pages/server-settings-console.js?v=2026121101"></script>
+<script src="/pages/server-settings-app.js?v=2026121101"></script>
+<script src="/pages/backups-admin.js?v=2026121101"></script>
 </body>
 </html>

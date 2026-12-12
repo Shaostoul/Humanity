@@ -1,5 +1,10 @@
 # Adding an Item to HumanityOS
 
+**Checked against the code 2026-12-11 (hot reload):** `items.csv`, `recipes.csv`, `equipment.csv`
+and `trade_goods.ron` are read again a moment after you save them, and the Inventory page's item
+card now reads the same item list as the rest of the game; the trading post's list and eating still
+wait for a restart.
+
 This guide shows you how to add your own item to the game: a tool, a piece of food, a material,
 anything a person can carry. You do not need any programming experience. If you can open a folder
 and edit a text file, you can do this.
@@ -56,9 +61,9 @@ further down.
 Two rules matter more than any others, because a broken line costs you the whole file (see "If
 something goes wrong"):
 
-- **Keep all eleven columns, in this order.** The game finds most columns by the header's names, but
-  the Inventory page's item card reads them by position, so a column out of place shows the wrong
-  details there.
+- **Keep all eleven columns, in this order.** The game finds each column by the header's name, so
+  every line must give its values in the header's order: a value in the wrong place is read as the
+  column it landed in.
 - **Never leave a number empty.** Write `0`. An empty `weight_kg`, `stack_size`, `durability` or
   `volume_l` is a line the game cannot read.
 
@@ -107,8 +112,8 @@ The trading post (in your homestead, and aboard the ship) sells everything liste
    The `id` must match your `items.csv` id exactly. `base_value` is in credits: the trading post
    charges 1.25 times it (rounded up) and pays you half of it when you sell. Keep the quotes, the
    colons and the comma at the end.
-2. Save, then **close the game fully and start it again**: the trading post builds its list once per
-   run.
+2. Save, then **close the game fully and start it again**. The game reads `trade_goods.ron` again
+   as soon as you save it, but the trading post builds the list it shows only once per run.
 3. Walk up to the trading post, press E for its card, press **Trade**, and buy your walking stick.
 4. Press I to open the Inventory page. Your stick is in your pack; select it to see its card with
    the category, weight, material and description you wrote.
@@ -141,44 +146,60 @@ Each of these is a separate file that names your item by its id.
 - **Eat it or drink it: `data/food/item_profiles.ron`.** An item is food only if it is listed here:
   under `items`, as `("your_item_0", "profile_id")`, where the profile is a row of
   `nutrition_profiles` in `data/food_system.ron`; and under `portions` (grams eaten) or `drinks`
-  (litres drunk). The category `food` alone does nothing. Restart the game after this one.
+  (litres drunk). The category `food` alone does nothing. Restart the game after this one: what you
+  can eat or drink is read only when the game starts.
 - **Let it be fuel, feed or a tool for a recipe:** the machine files, `data/livestock/care.ron` (what
   animals eat) and `data/crafting/tools.ron` each name items by id the same way.
 
 ## When your change shows up
 
-**Restart the game after saving any of these files** (`items.csv`, `trade_goods.ron`,
-`recipes.csv`, `equipment.csv`, `food/item_profiles.ron`). The game reads them when it starts and
-once more the first time you open the 3D world in that run, and never again until the next start:
-going back to the menu and pressing Play again does not read them. So an edit saved before you
-first enter the world is picked up; any edit after that waits for a restart. (The Inventory page's
-item card is stricter still: it reads `items.csv` once per run.)
+**Save, and the running game uses it.** `items.csv`, `recipes.csv`, `equipment.csv` and
+`trade_goods.ron` are among the game's lists, which it reads again about a third of a second after
+you save one, with no restart. A message at the corner of the screen says "Data files read again:
+items.csv." Your item's name, weight and card change at once, in your pack too, and a recipe that
+makes it appears on the Crafting page.
+
+Two things still wait for a restart:
+
+- **The trading post's list.** It is built once per run, so a new line or a new price in
+  `trade_goods.ron` shows there after you close the game and start it again.
+- **Eating and drinking.** Which items `food/item_profiles.ron` makes food or drink, and how much
+  one is, are read only when the game starts.
+
+If you save a file the game cannot read, it keeps everything as it was before your save, and the
+message names the file and what is wrong (see "If something goes wrong").
 
 [Modding basics](modding-basics.md) explains this for every kind of file, and
-[the hot reload design](../../design/hot-reload.md) lists the few files that do change while the
-game runs.
+[the hot reload design](../../design/hot-reload.md) lists what changes while the game runs.
 
 ## If something goes wrong
 
-The game does not crash over a broken line. If it cannot read a line of your `items.csv`, it sets
-your whole file aside for that run and uses the item list built into the program instead. So the
-sign of a mistake is that your new item, *and every other change you made to the file*, is missing.
+The game does not crash over a broken line. If you save an `items.csv` it cannot read while it
+runs, it uses none of your save and keeps the item list it had. If the game starts with such a file,
+it sets your whole file aside for that run and uses the item list built into the program instead.
+Either way, the sign of a mistake is that your new item, *and every other change you made to the
+file*, is missing.
 
-1. **Look in Settings > Data.** Under "Not used this run, because this version cannot read them", it
-   names the file and the line it could not read, and why. The same line is in the game's log,
+1. **Look at Settings > Data, "Live data files".** It says whether the game read your save again,
+   or names the file it did not read and why ("items.csv was not read, so the game keeps what it
+   had." and the reason, which the message at the corner of the screen also showed). Press
+   **Reload data files now** to make it check again. Fix the line and save; the game reads it then.
+2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
+   started, it says under "Not used this run, because this version cannot read them" the file and
+   the line it could not read, and why. The same line is in the game's log,
    `run.log`, starting with `[built-in data copy] data/items.csv`. The log is in
    `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
    folder.
-2. **Count the commas on your line.** Ten commas, eleven values. A missing or extra comma (often one
+3. **Count the commas on your line.** Ten commas, eleven values. A missing or extra comma (often one
    inside the description) shifts every value after it.
-3. **Check for empty numbers** and for letters where a number belongs (`0,6` instead of `0.6`).
-4. **Check your ids match.** An id in `trade_goods.ron`, `recipes.csv` or `equipment.csv` that is
+4. **Check for empty numbers** and for letters where a number belongs (`0,6` instead of `0.6`).
+5. **Check your ids match.** An id in `trade_goods.ron`, `recipes.csv` or `equipment.csv` that is
    spelled differently from the one in `items.csv` is quietly ignored: the trading post will not
    list it, and a recipe that makes it puts a thing in your pack shown only by its bare id, with no
    weight and no details.
-5. **Two lines with the same id** confuse the game: the item list keeps the last one and the item
-   card shows the first. Make every id unique.
-6. **Undo.** Delete your line and save. If the file is past saving, Settings > Data offers "Use the
+6. **Two lines with the same id:** the game keeps only the last one, and the first is lost without
+   a word. Make every id unique.
+7. **Undo.** Delete your line and save. If the file is past saving, Settings > Data offers "Use the
    game's copy", which puts the original back and keeps yours beside it under a new name.
 
 If you work from a copy of the project's source code with the developer tools installed, `just
@@ -189,14 +210,15 @@ minutes because it builds the checks.
 ## The schema file
 
 `schemas/item.toml` is the written description of this format, with example values and the full
-list of categories. It agrees with this guide on the columns, with two differences: its line
-"Hot-reloadable: Yes (changes apply without restart)" is not true today (see "When your change shows
-up"), and its example row predates the `volume_l` column. Where they disagree, trust the header in
-`items.csv`.
+list of categories. It agrees with this guide on the columns, with two differences: its "Reloads:
+not live" line, which says an edit after the world has opened needs a restart, was written before
+2026-12-11 and is not true any more (the game reads `items.csv` again when you save it, see "When
+your change shows up"), and its example row predates the `volume_l` column. Where they disagree,
+trust the header in `items.csv` and this guide.
 
 For the curious: the game reads `items.csv` through `ItemRegistry::from_csv` in
 `crates/humanity-systems/src/inventory/mod.rs`, called from `load_data_registries` in
-`src/engine/registries.rs` when the game starts and again the first time the world opens; the
-Inventory page's card reads the same file in `lookup_item_details` in
-`src/gui/pages/inventory.rs`. The rule that anything there can be more than one of lives in a data
-file is in [infinite-of-x.md](../../design/infinite-of-x.md).
+`src/engine/registries.rs` at start and again after each save of one of the game's lists
+(`src/engine/registry_reload.rs`). The Inventory page's card shows the same item list, the copy the
+last read made (`GuiState::item_registry`). The rule that anything there can be more than one of
+lives in a data file is in [infinite-of-x.md](../../design/infinite-of-x.md).

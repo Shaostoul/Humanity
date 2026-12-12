@@ -45,10 +45,10 @@
 // item (context `media`, 2026-10-11) shows its title, kind, labels and
 // visibility with an Open that loads it on the Media page by its number
 // (its own page, /files/<n>, which asks the list route for `id=<n>`). It lives here,
-// in the chat app, and not on the Admin page (web/pages/admin.html): the Admin
+// in the chat app, and not on the Server settings page (web/pages/server-settings.html): the Admin
 // page is open to admins only and signs its requests over HTTP, while the
 // report frames go over the signed-in chat socket, and moderators review
-// reports too. The Admin page points here. Opened from the command palette's
+// reports too. The Server settings page points here. Opened from the command palette's
 // Moderation section (View Reports) or by typing /reports.
 //
 // Depends on: /shared/report.js, crypto.js (pqBuildReport), app.js (ws, myKey,

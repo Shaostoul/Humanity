@@ -12,7 +12,8 @@
 # container system reads on top of the base item fields.
 #
 # File format: CSV or TOML (one entry per container type)
-# Hot-reloadable: Yes
+# Reloads: live (2026-12-11): data/containers/ is read by load_data_registries and again about 300 ms
+# after a save (src/engine/registry_reload.rs; docs/design/hot-reload.md).
 # Referenced by: data/items.csv (container items), ship layouts (RON cargo holds)
 # References: data/items.csv (allowed_item_categories filters stored items),
 #             data/recipes.csv (materials_required for crafting),

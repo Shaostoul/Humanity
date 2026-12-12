@@ -45,6 +45,7 @@ pub(crate) fn enter(data_dir: &Path, saves_dir: PathBuf) -> Homestead {
     let mut sim = sim_boot::boot(SimBootOptions { data_dir: data_dir.to_path_buf(), saves_dir, config: None });
     let mut gui = GuiState::default();
     crate::engine::registries::load_data_registries(&mut sim.data_store, data_dir);
+    crate::engine::registries::seed_registry_state(&mut sim.data_store);
     sim_boot::starter_vehicles(&mut sim.game_world, &sim.data_store);
     // Home storage at the start, as lib.rs `resumed` seeds it (increment 4): the start's places and
     // the pool from them, before the save's progress (which replaces the pool when it is kept).

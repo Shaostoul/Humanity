@@ -1,7 +1,9 @@
 # Sharing a mod
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](modding-basics.md)
-first: this guide assumes you know where your data folder is and how a game update treats your edits.
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-11 (hot reload): the game's
+lists are now read again as you save them, so close the game before copying a mod in.** Read
+[modding-basics.md](modding-basics.md) first: this guide assumes you know where your data folder is
+and how a game update treats your edits.
 
 You changed the game: faster walking, a new planet, your own colours, a set of recipes. This guide
 shows how to give those changes to someone else, and how to apply a change someone gave you, the way
@@ -94,8 +96,10 @@ file, for one, appears only once the star catalogue lists it ([planet.md](planet
 
 ## Step by step: apply a mod someone gave you
 
-1. **Close HumanityOS.** Most files are read only when it starts, and closing it means nothing writes
-   over your files while you copy.
+1. **Close HumanityOS.** Many files are read only when it starts, and closing it means nothing writes
+   over your files while you copy. (The game's lists, such as `items.csv` and `recipes.csv`, are read
+   again as you save them while the game runs, so with the game open it could read a mod you have
+   only half copied in.)
 2. **Read the mod's README.** Check which version it was made for (your version is on **Settings >
    Updates**: "This version: v...") and which files it replaces.
 3. **Open your data folder:** Settings > Data, **Game data (modding)**, **Open** (modding-basics.md,
@@ -171,9 +175,11 @@ way, and the format in `data/mods/README.md` may change before it works.
 
 ## Troubleshooting
 
-**I copied a mod in and nothing changed.** Check the version (step 2), that you copied the *contents*
-of the mod's `data` folder into your data folder (not a `data` folder inside your `data` folder), and
-that you restarted. Then look at Settings > Data for "Not used this run".
+**I copied a mod in and nothing changed.** If you copied it in while the game was running, look first
+at Settings > Data, "Live data files": it says whether the game read the mod's files, or names the
+one it refused and why. Then check the version (step 2), that you copied the *contents* of the mod's
+`data` folder into your data folder (not a `data` folder inside your `data` folder), and that you
+restarted. Then look at Settings > Data for "Not used this run".
 
 **After applying a mod, a whole list went back to the original.** The mod's file could not be read,
 so the game used its own copy. Settings > Data names the file and the line. The mod is probably for

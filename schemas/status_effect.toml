@@ -6,10 +6,10 @@
 # blizzard, food buffs from a cooked meal, and poison from a venomous creature.
 #
 # File format: CSV (comma-separated, # lines are comments)
-# Reloads: not live (checked 2026-12-11). load_data_registries
-#   (src/engine/registries.rs) reads this CSV at startup and once more the first
-#   time the 3D world opens in a run (leaving and re-entering re-reads nothing), so
-#   after the world has opened an edit needs a restart; nothing watches the file. The medical files whose rows name these effects
+# Reloads: live (2026-12-11). load_data_registries (src/engine/registries.rs) reads
+#   this CSV at startup, and the running game reads it again about 300 ms after a
+#   save (src/engine/registry_reload.rs); a saved copy that does not read is refused with its
+#   reason on Settings > Data and the game keeps what it had. The medical files whose rows name these effects
 #   (data/medical/illnesses.ron, wounds.ron, treatments.ron, falls.ron) are read
 #   once at startup (FoodSystem::new), so editing them needs a restart.
 # Referenced by: data/items.csv (consumables that apply effects),

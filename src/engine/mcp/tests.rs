@@ -310,6 +310,22 @@ fn console_returns_what_the_console_said() {
     assert_eq!(text_of(&r), "add_structure <kind> x y z turns\nrm_structure <id>");
 }
 
+/// game_reload_data sends the showcase verb `reload_data` and returns what the reload said, from
+/// the game's own log line, a refusal included (marked, not a tool error).
+#[test]
+fn reload_data_returns_what_the_reload_did() {
+    let game = FakeGame::new(Box::new(|g: &FakeGame, req: &str, body: &Value| {
+        assert_eq!(req, "showcase_request.json");
+        assert_eq!(body, &json!({ "reload_data": "1" }));
+        g.log("[t WARN  registry_reload] Showcase: reload_data -> refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg | plants.csv: row 9");
+    }));
+    let r = call(&host(&game), "game_reload_data", json!({}));
+    assert_eq!(r["isError"], false, "{r}");
+    assert_eq!(r["structuredContent"]["refused"], true);
+    assert_eq!(text_of(&r), "refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg
+plants.csv: row 9");
+}
+
 /// The showcase verbs that reach a server or act for the identity are refused by name and
 /// NOTHING is sent: not the refused verb, and not the harmless ones beside it.
 #[test]
@@ -538,6 +554,10 @@ fn the_tools_name_the_requests_the_game_polls() {
     assert!(
         verbs.contains("log::info!(\"Showcase: {said}\");") && verbs.contains("format!(\"console {line} -> {}\""),
         "game_console reads the line \"Showcase: console <line> -> <answer>\"; engine/verbs.rs no longer writes it"
+    );
+    assert!(
+        verbs.contains("\"reload_data -> {}\""),
+        "game_reload_data reads the line \"Showcase: reload_data -> <answer>\"; engine/verbs.rs no longer writes it"
     );
     assert!(ipc.contains("\"home_systems\": crate::engine::home_probe::json"), "the recorder carries home_systems");
 }

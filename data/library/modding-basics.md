@@ -1,7 +1,8 @@
 # Modding basics: changing HumanityOS with a text editor
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Start here: every other guide in this
-folder assumes what this page explains.
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-11 (hot reload): the game's
+lists are now read again when you save one, or refused with the reason on screen.** Start here:
+every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
 recipes, the plants, the planets, the keys, the colours, the words on screen, the walking speed.
@@ -101,8 +102,9 @@ gravity_m_s2,9.81,Interior artificial gravity aboard the homestead; planet surfa
   underscores, no spaces.
 - Blank lines and note lines are skipped, and spaces around a value are ignored.
 - For most of the game's lists (items, recipes, plants, status effects and many more), one row the
-  game cannot read sets the whole file aside for that run, and the game uses its own built-in copy
-  instead (section 4 shows where it says so). That protects the game from half a list.
+  game cannot read when it starts sets the whole file aside for that run, and the game uses its own
+  built-in copy instead (section 4 shows where it says so). A save it cannot read while it runs is
+  refused, and the game keeps what it had (section 3). Either way it never runs on half a list.
 
 ### RON files (`.ron`): records inside records
 
@@ -156,11 +158,60 @@ likely to edit: [key-bindings.md](/library#key-bindings).
 
 ## 3. When the game notices your change
 
-The game watches its data folder while it runs, but it does not read every file again when you
-save it. Each file falls into one of three groups. (In the code, the files that change live are
-called "hot reloaded".)
+The game watches its data folder while it runs. The game's lists, and a few other files, are read
+again the moment you save them; the rest are read only when the game starts. Each file falls into
+one of three groups. (In the code, the files that change live are called "hot reloaded".)
 
-### Live: the running game uses it within a moment of saving
+### The game's lists: read again a moment after you save
+
+Save any of these files and the running game reads all of them again, about a third of a second
+after the save, with no restart and no rebuild:
+
+`items.csv`, `recipes.csv`, `crafting/tools.ron`, `plants.csv`, `status_effects.csv`,
+`equipment.csv`, `creatures.csv`, `abilities.csv`, the skill files (`skills/skills.csv`,
+`stages.json`, `families.json`, `practice.json`, `practice_quality.json` and `guides.json`), every
+`.ron` file in `quests/` (a new one you add counts too), `entities/destinations.ron`,
+`entities/livestock.ron`, `entities/wild_spawns.ron`, `livestock/care.ron`, `blueprints/basic.ron`,
+`weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, the five files in `containers/`,
+`garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron` and
+`environment/region_kinds.ron`.
+
+Two more files are read here only in part, and the rest of each only when the game starts:
+
+- `food_system.ron`: its cooking and preserving parts (how a dish or a jar comes out when you make
+  it) are read again when you save. Its nutrition, its spoilage and what eating a meal does are read
+  only at start: restart after editing those.
+- `food/item_profiles.ron`: what the containers make of each food is read again when you save.
+  Which items you can eat or drink, and how much one is, are read only at start.
+
+**What you see when the game reads your save.** A message at the corner of the screen (a "toast")
+says "Data files read again: items.csv." Things already in the world look their row up each time,
+so a changed name or craft time shows at once. A number the game copied into a thing when it made
+it stays on that thing: a creature keeps the health it was given when it appeared, and a craft
+already under way keeps the time it started with. New ones use your edit; the guides say where
+this matters.
+
+**What happens when the game cannot read your save.** If a file you saved has a row the game cannot
+read, a field it does not know or a missing bracket, or if you deleted it, the game uses none of
+it. It keeps every list exactly as it was before your save (it does not switch to its own built-in
+copy), and a toast says so with the reason, for example "items.csv was not read, so the game keeps
+what it had." followed by what is wrong. Fix the file and save it again. Until you do, the game
+reads nothing else you save from this group either, because it reads these files all together.
+
+**Settings > Data, "Live data files".** Just below the Data folder box (section 4), this block says
+"Watching N data files and folders for a save." and what the last reload did, as
+`Read again at <time>, after <files> changed.` or as
+`Not read at <time>: <file>: <reason>. The game keeps what it had. Save the file again once it is fixed.`
+Its button, **Reload data files now**, reads again every data file that changed since the game read
+it. Use it when an edit did not show: in a few folders (a linked folder, for one) the game is never
+told of a save. If the game could not watch your data folder at all, the block says "This data
+folder cannot be watched for saves", and your edits are read when you press the button or open the
+world.
+
+The first time you open the 3D world in a run, the game also checks these files and reads any that
+changed since it last read them. With nothing changed, it reads nothing.
+
+### Other files the running game reads again when you save
 
 | File | What it changes | Guide |
 |---|---|---|
@@ -174,31 +225,13 @@ called "hot reloaded".)
 | anything under `characters/` | bodies, the way they walk, their colours | [characters.md](/library#characters) |
 | pictures in `assets/emoji/` and `assets/icons/brands/` (beside the data folder) | the emoji and the website logos | |
 
-If you save a live file with a mistake in it, the key files say so on screen (section 4); the
+If you save one of these with a mistake in it, the key files say so on screen (section 4); the
 others say so only in the log. The top menu and the key files keep what they had until the file
 reads again; the hull goes back to its built-in shape.
 
 **For programmers:** the parts of the main 3D shader in `assets/shaders/pbr/` also reload live,
 checked once a second. Every start uses the shader built into the program, though, so a shader edit
 lasts only until you close the game; save the part again in the next session to see it again.
-
-### At start, and once more the first time you enter the 3D world
-
-Most of the game's lists are read when the app starts, and read once more the first time you press
-Play and walk into the 3D world in that session:
-
-`items.csv`, `recipes.csv`, `crafting/tools.ron`, `plants.csv`, `status_effects.csv`, the files in
-`skills/`, `equipment.csv`, `creatures.csv`, `abilities.csv`, every `.ron` file in `quests/`,
-`entities/destinations.ron`, `entities/livestock.ron`, `entities/wild_spawns.ron`,
-`blueprints/basic.ron`, `weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, the files in
-`containers/`, `food/item_profiles.ron`, `garden/nutrients.ron`, `manufacturing.ron`,
-`environment/climate.ron` and `environment/region_kinds.ron`. (`food_system.ron` is read here too,
-for cooking and preserving, but its nutrition and spoilage parts only at start: restart after
-editing it.)
-
-So: change one of these before you enter the world for the first time, and the change is there when
-the world opens. Change one after you have been in the world, and **close the game and start it
-again**. Leaving the world for the menu and coming back does not read them again.
 
 ### Only when the game starts
 
@@ -213,7 +246,9 @@ Everything else is read once, when the app starts. Among the files people change
 - `gameplay/levels.json`: the choices Settings > Gameplay offers;
 - `world/death.ron`: what dying costs in the Realistic death mode.
 
-**If a file is not named in the first two groups, assume it needs a restart.**
+**If a file is not named in the first two groups, assume it needs a restart.** To see whether the
+game read a save of one of its lists, look at Settings > Data, "Live data files": it names the files
+it read again, or the file it refused and why.
 
 A few things are read at other moments: the room types in `rooms.ron` when the world loads, when the
 construction editor opens and when your home is rebuilt ([room-structure.md](/library#room-structure));
@@ -224,18 +259,24 @@ the files again** on that page; and each download catalogue when its section of 
 
 1. **Look for the change itself.** For a live file, switch back to the game. For a start-time
    file, restart first.
-2. **Look at Settings > Data.** Scroll to the **Data folder** box. If the game could not read one of
-   its files this run, it lists it under "Not used this run, because this version cannot read them
-   (the game used its own copy instead):", one line per file, with the reason (often a line number
-   and what is wrong on it). Fix the file and save it. The list covers the whole run, so a file you
-   fixed stays listed until you restart.
-3. **For keys, look at Settings > Controls.** A key file the game refused is named at the top of
+2. **For one of the game's lists, look at Settings > Data, "Live data files"**, just below the
+   **Data folder** box. It says when the game last read your files again and which ones, or which
+   file it did not read and why (the toast at the corner of the screen said the same when you
+   saved). If it says nothing about your save, press **Reload data files now**.
+3. **Look at the Data folder box in Settings > Data.** If the game could not read one of its files
+   this run, it lists it under "Not used this run, because this version cannot read them (the game
+   used its own copy instead):", one line per file, with the reason (often a line number and what is
+   wrong on it). Fix the file and save it. A file from the game's lists comes off this list as soon
+   as the game reads your fixed copy; any other file stays listed until you restart.
+4. **For keys, look at Settings > Controls.** A key file the game refused is named at the top of
    the keys, with each wrong line and what to fix; a message at the corner of the screen (a
    "toast") says so too the moment you save.
-4. **Read the log.** Each run writes a log file, `run.log`: on Windows in
+5. **Read the log.** Each run writes a log file, `run.log`: on Windows in
    `%APPDATA%\HumanityOS\logs`, or in a `logs` folder next to the program in Portable mode. Open it
    in your text editor and search for the file's name:
    - `Hot-reload: game.csv` means the game saw you save it;
+   - a line with `Data reload:` in it says what the game did with a save of one of its lists (read
+     again, or refused and why);
    - a line starting `[built-in data copy] data/items.csv:` means the game did not use your file,
      and says why.
 
@@ -243,9 +284,10 @@ the files again** on that page; and each download catalogue when its section of 
    **Look at it first**. Nothing is sent unless you choose a person and send it.
 
 Not every problem reaches Settings > Data. `game.csv` and `gui/theme.ron` report a file they could
-not read only in the log. A live file you save with a mistake in it (other than the key files) says
-so only in the log while the game runs; at the next start, the files that have a built-in copy (the
-top menu's `gui/navigation.json`, for one) are listed in Settings > Data too.
+not read only in the log. A live file you save with a mistake in it (other than the key files and
+the game's lists) says so only in the log while the game runs; at the next start, the files that
+have a built-in copy (the top menu's `gui/navigation.json`, for one) are listed in Settings > Data
+too.
 
 ## 5. What a game update does to your changes
 
@@ -255,7 +297,8 @@ Your changes are never thrown away by an update. What happens depends on the fil
   files named in this guide): at the first start after an update, every such file you did not edit
   is brought up to date, and **every file you did edit is kept as you left it and stays in use**.
   Settings > Data then lists them under "Kept as you left them...", each with two buttons: **Use
-  the game's copy** (puts the new version in place, read from the next start, and renames yours to
+  the game's copy** (puts the new version in place, read from the next start, or a moment later for
+  the game's lists in section 3, and renames yours to
   `<name>.yours-<version>`, for example `items.csv.yours-0.1590.0`, never deleting it) and **Show
   the file**.
 - **Other files** (models, textures, sounds, map packs, large data): a file you edited is left alone
@@ -303,27 +346,32 @@ it checks the **source code's own** `data` folder, never the data folder of a ga
 It is not something you can run from the game's folder.
 
 For a game you play, Settings > Data is the checker: start the game and read the **Data folder**
-box (section 4).
+box, and, after you save one of the game's lists while it runs, the **Live data files** block
+below it (section 4).
 
 ## If something goes wrong
 
 **I changed a file and nothing happened.**
 
-1. Check that you edited the right folder: compare the path in Settings > Data, **Game data
+1. Look at Settings > Data, **Live data files**. Did the game read your save again, or did it
+   refuse the file, and why? Press **Reload data files now** to make it check. A refused file
+   changes nothing until you fix it and save again.
+2. Check that you edited the right folder: compare the path in Settings > Data, **Game data
    (modding)**, with where your file is. Editing a second copy (an old download in your Downloads
    folder, say) is a common mistake.
-2. Check which group the file is in (section 3). Most files need a restart, and the game's lists
-   need one after you have entered the world once.
-3. Look for the file under "Not used this run" in Settings > Data, and in the log.
-4. Check the file's ending: `items.csv.txt` is not `items.csv`.
-5. Some lines are read by nothing yet. In `game.csv`, only the gravity row and the speed rows do
+3. Check which group the file is in (section 3). Many files need a restart. The game's lists do
+   not, but a thing already in the world may keep a number it was given when it was made.
+4. Look for the file under "Not used this run" in Settings > Data, and in the log.
+5. Check the file's ending: `items.csv.txt` is not `items.csv`.
+6. Some lines are read by nothing yet. In `game.csv`, only the gravity row and the speed rows do
    anything ([tuning-numbers.md](/library#tuning-numbers)).
-6. Colours: in Per-user mode the game does not read the data folder's `theme.ron`
+7. Colours: in Per-user mode the game does not read the data folder's `theme.ron`
    ([themes.md](/library#themes)).
 
 **After my change, a whole list went back to how it was** (all the items are the original ones,
-say). The file was set aside because one line could not be read, and the game used its own copy.
-Settings > Data names the file and the line.
+say). When the game started, the file was set aside because one line could not be read, and the
+game used its own copy. Settings > Data names the file and the line. (While the game runs, a save
+it cannot read changes nothing instead: section 3.)
 
 **My change disappeared after an update.** Look in Settings > Data for "Kept as you left them",
 for a `.yours-` file beside the original, and in the `kept-edits` folder next to the data folder.
@@ -349,9 +397,11 @@ set aside, not fatal. Put your copy back (section 6), start the game, and if it 
 
 - Which data folder is read, and the storage modes: `crates/humanity-core/src/storage.rs`
   (`mode`, `writable_data_dir`) and `find_data_dir` in `src/lib.rs`.
-- The live group: `src/engine/hot_reload_gates.rs` (one function, one block per file).
-- The game's lists: `load_data_registries` in `src/engine/registries.rs`, called at start
-  (`src/engine/engine_boot.rs`) and when the world first loads (`src/engine/world_load.rs`).
+- The other live files: `src/engine/hot_reload_gates.rs` (one function, one block per file).
+- The game's lists: `load_data_registries` in `src/engine/registries.rs`, read at start and again
+  after each save by `src/engine/registry_reload.rs` (which files count is whatever that load reads;
+  there is no list kept by hand). Settings > Data's "Live data files":
+  `src/gui/pages/settings/data_reload.rs`.
 - The built-in copies and the "not used" list: `load_data_or_embedded` and `note_builtin_copy` in
   `crates/humanity-core/src/embedded_data.rs`.
 - What an update keeps: `crates/humanity-core/src/storage/refresh.rs`; Settings > Data's box:

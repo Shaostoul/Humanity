@@ -27,7 +27,7 @@ use humanity_core::input::bindings::GameAction;
 /// Every verb's key, in the order `poll_showcase_request` takes them (and so the order a request's
 /// verbs run in, on either transport). The test `the_showcase_poll_takes_every_verb_in_order`
 /// reads the poll and holds it to this list.
-pub(crate) const KEYS: &[&str] = &["walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam"];
+pub(crate) const KEYS: &[&str] = &["reload_data", "walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam"];
 
 /// The keys a verb reads beside its own (`hold_s` with `hold`, `weather_wind` with `weather`):
 /// not verbs, and not refused by the headless transport.
@@ -36,6 +36,13 @@ pub(crate) const COMPANIONS: &[&str] = &["hold_s", "weather_wind"];
 /// One verb, read from a request.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Verb {
+    /// `{"reload_data":"1"}` (hot reload rung 1, 2026-12-11): read the data files that changed since
+    /// the game read them, now, as Settings > Data's "Reload data files now" does
+    /// (engine/registry_reload.rs). First, so the verbs after it run on the new data. Its sentence is
+    /// the reload's own: what had changed and what was swapped in, or which file did not read and
+    /// why. An agent edits a data file and confirms it took without a restart (the MCP tool
+    /// `game_reload_data`).
+    ReloadData,
     /// `{"walk":"1"}` (2026-09-28): fly mode off, gravity on, the way a player on foot is. Every
     /// camera park sets fly mode, and fly mode suspends the survival rules.
     OnFoot,
@@ -117,6 +124,12 @@ impl Verb {
                     None => Err(format!("hold -> hold wants movement keys (forward, back, left, right, jump, sprint), not {raw:?}")),
                 }
             }
+            "reload_data" => {
+                if raw != "1" {
+                    return None;
+                }
+                Ok(Verb::ReloadData)
+            }
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),
             "time_scale" => Ok(Verb::TimeSpeed(raw.parse::<f32>().ok()?)),
@@ -137,6 +150,10 @@ impl Verb {
     /// for the verbs that have never said one.
     pub(crate) fn apply(self, state: &mut EngineState) -> Option<String> {
         match self {
+            Verb::ReloadData => Some(format!(
+                "reload_data -> {}",
+                crate::engine::registry_reload::reload(state, crate::engine::registry_reload::Trigger::ByHand)
+            )),
             Verb::OnFoot => {
                 state.gui_state.cheat_fly_mode = false;
                 state.gui_state.cheat_hover = false;
@@ -306,6 +323,8 @@ mod tests {
         assert_eq!(Verb::parse("hold", &request(r#"{"hold":"jump"}"#)), Some(Ok(Verb::Hold { keys: vec![GameAction::Jump], secs: 5.0 })), "five seconds when hold_s is missing");
         assert_eq!(Verb::parse("illness", &request(r#"{"illness":"Realistic"}"#)), Some(Ok(Verb::Illness("realistic".into()))));
         assert_eq!(Verb::parse("console", &request(r#"{"console":"rm_structure 3"}"#)), Some(Ok(Verb::Console("rm_structure 3".into()))));
+        assert_eq!(Verb::parse("reload_data", &request(r#"{"reload_data":"1"}"#)), Some(Ok(Verb::ReloadData)));
+        assert_eq!(Verb::parse("reload_data", &request(r#"{"reload_data":"0"}"#)), None, "only 1 asks for a reload");
         assert_eq!(Verb::parse("weather", &request(r#"{"weather":"rain","weather_wind":"99"}"#)), Some(Ok(Verb::Weather { name: "rain".into(), wind: Some(60.0) })));
         assert_eq!(Verb::parse("time_scale", &request(r#"{"time_scale":"0"}"#)), Some(Ok(Verb::TimeSpeed(0.0))));
         assert_eq!(Verb::parse("time", &request(r#"{"time_scale":"0"}"#)), None, "time_scale is not time");

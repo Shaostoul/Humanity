@@ -310,19 +310,16 @@ impl NutrientData {
     /// if that is missing or does not parse. The shipped copy always parses:
     /// a test pins it.
     pub fn load() -> Self {
-        let path = humanity_core::storage::data_dir().join("garden").join("nutrients.ron");
-        // Disk first; the shipped copy only when the file is missing or does not
-        // parse, and then the log says so (embedded_data::note_builtin_copy: a rig
-        // refuses a run that served a built-in copy, BUG-133).
-        let why = match std::fs::read_to_string(&path) {
-            Ok(text) => match Self::parse(&text) {
-                Ok(d) => return d,
-                Err(e) => format!("{} does not parse ({e})", path.display()),
-            },
-            Err(e) => format!("{} could not be read ({e})", path.display()),
-        };
-        humanity_core::embedded_data::note_builtin_copy("garden/nutrients.ron", why);
-        Self::parse(NUTRIENTS_RON).expect("the shipped data/garden/nutrients.ron parses")
+        Self::load_from(&humanity_core::storage::data_dir())
+    }
+
+    /// `load` from the data folder `data_dir`, by the shared rule (`embedded_data::load_text_or_embedded`,
+    /// BUG-163), so the registry reload sees the read and a file that does not parse (2026-12-11;
+    /// until then this read the file itself, which no reload could see).
+    pub fn load_from(data_dir: &std::path::Path) -> Self {
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, "garden/nutrients.ron", Self::parse)
+            // Err only when the built-in copy does not parse either, which a test rules out.
+            .expect("the shipped data/garden/nutrients.ron parses")
     }
 
     pub fn fertilizer(&self, item: &str) -> Option<&FertilizerDef> {
