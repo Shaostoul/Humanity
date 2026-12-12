@@ -432,22 +432,35 @@ to people, learning, making and adventure. Then, looking at the title screen on 
 > I feel like we're getting close. What if there are 3 sections. Top left is the reality tab/bubble. Top right is the settings/dev/cheats/etc.
 > Then bottom left in an expandable window is the fantasy bubble/tab/thing. Then chat is the center footer button. Then we have a center right expandable tab if we want. When life it expanded to full page use the fantasy bubble gets moved to the bottom right. That way the button is always there but, it's as out of the way as possible. The settings/dev/cheats/etc. stays top right. Fits the red/green/blue aesthetic as well. The top bar is always reality bar unless the settings is expanded. Then the go back button at the top right is still the reality button/icon. Thoughts?
 
+On the next day, answering the note that the chat footer is off in the world:
+
+> We can move chat to the bottom right as well. That way the notification button is right next to it. That way we can save the bottom middle for like the hotkeys for gameplay and other GUI game stuff we want to add.
+
+> Well, it doesn't disappear. There's just a different chat in the 3D world that shows up at the bottom left. This would just upgrade everything to better work together and flow. As we could have the zones grow to fill the area with their color instead of just instant switching like we presently have.
+
 ### 13.1 The layout
 
 | Place | What | Colour (proposed) | Folded | Opened |
 |---|---|---|---|---|
 | Top left | Real life | green (Life is green already) | a small bubble: "all fine", or what needs you | the top bar across the screen, the page under it |
 | Top right | The system: Settings, Dev, Cheats, Server settings | red (the knobs that can break things) | a gear button | the top bar turns red; the top-right button shows the real-life icon, the way back |
-| Bottom left, or bottom right | The game | blue (space, the universe) | one button, bottom right, while real life or the system fills the screen | a panel from the bottom left in the world: character, inventory, quests |
-| Bottom edge, centre | Chat | none: it serves both | the chat footer folded | the chat footer unfolded |
-| Right edge, centre | Optional: proposed for notices, the bell's list | none: it serves both | a tab | a panel from the right |
+| Bottom left | The game | blue (space, the universe) | one button in the bottom-right group, nearest the middle, while real life or the system fills the screen | a panel from the bottom left in the world: character, inventory, quests |
+| Bottom edge, centre | The game's own controls: the hotkeys (the hotbar, there since v0.880) and game controls to come | none | shown only in the world | |
+| Bottom right | Chat, with the notices bell beside it at the corner | none: they serve both | chat as one line; the bell with its count | chat unfolded; the notices list |
+| Right edge, centre | Free; his "if we want" | | | |
 
 The rule underneath: the realm you are in is opened, the one you are not in is one button, and no
-button ever disappears. The two things that cross both realms (chat and notices) sit in the middle of
-an edge; the three realms sit in corners. Today's ten categories already split cleanly: real life is
-Life, Stuff, Humanity, Apps and Library; the game is Play (with Enter World); the system is Dev,
-Cheats and Settings; Chat becomes the footer, which exists (`docs/design/app-bottom-strip.md`,
-section 4, desktop) but is Off in the world today and would be on there.
+button ever disappears. The two things that serve both realms (chat and notices) share the bottom
+right; the bottom middle belongs to the game's controls. Today's ten categories already split
+cleanly: real life is Life, Stuff, Humanity, Apps and Library; the game is Play (with Enter World);
+the system is Dev, Cheats and Settings; Chat becomes the one chat at the bottom right.
+
+**One chat, not two.** Today there are two: outside the world the chat footer
+(`docs/design/app-bottom-strip.md`, section 4, desktop), which is Off in the world, and in the world
+the HUD's own chat feed at the bottom left (`src/gui/pages/hud.rs`, since v0.771: read-only lines of
+the active channel; typing opens `chat::draw_ingame_chat`). Both already follow the same channel
+(`chat_active_channel`). The plan makes them one widget in one place, the bottom right, in the world
+and out of it.
 
 ### 13.2 What to settle before building
 
@@ -465,8 +478,37 @@ section 4, desktop) but is Off in the world today and would be on there.
 5. **Escape** in the world opens the system corner, as games do; the keys stay data
    (`data/keybinds.toml`, `data/keymaps.ron`). In a shared world, opening Settings never pauses the game.
 6. **What happens to today's pieces:** Back, Forward, the Menu button and the breadcrumb (section 2)
-   become real life's bar; the bell moves to the right edge's tab; the title screen shows the three
-   realms as three coloured blocks with chat.
+   become real life's bar; the bell moves to the bottom right beside chat; the title screen shows
+   the three realms as three coloured blocks with chat.
+7. **The bottom right holds three while real life is open:** the game's button, chat and the bell.
+   Proposed order from the corner inward: the bell, chat, the game's button.
+
+### 13.3 Zones grow to fill, instead of switching at once
+
+Opening a realm grows its coloured area out of its corner until it fills the space it opens into
+(the whole screen for real life and the system, the panel's size for the game), its page fading in
+as it lands; closing shrinks it back into its button. Today a page appears at once.
+
+- **Time:** about a quarter of a second, eased, from a theme token (data, editable in Settings like
+  every token), never a number in code.
+- **Cost:** the app redraws at full rate only while a zone moves, then falls back to the idle rule
+  of section 2.2. The world keeps drawing until the zone covers it, then the existing rule takes
+  over: a frame a page covers only clears the screen (`src/engine/frame_world_passes.rs`).
+- **Reduce motion,** or animations off: the switch is instant, as now.
+
+### 13.4 The game's corners today, and what moves
+
+The HUD gives each corner a job (`src/gui/pages/hud.rs`, the comment on the bottom-left stack):
+
+| Corner | In the HUD today | With the three corners |
+|---|---|---|
+| Top left | the vitals stack: health, needs, the quest, the shared world | real life's bubble. The vitals are the character's, so proposed: they move down to the game's corner, the bottom left, where many games keep health |
+| Top right | frame rate, clock, weather, power, altitude, the update notice | the system's gear; the readouts stay under it for now |
+| Top centre | compass, the movement line, the notice banner | unchanged |
+| Bottom centre | the hotbar | unchanged: this is his "hotkeys for gameplay" place |
+| Bottom left | the chat feed, with the room card standing on it | the game's panel and the room card ("where am I"); the chat feed moves to the bottom right |
+| Bottom right | the OpenStreetMap credit and the dev creature editor | chat and the bell. The map credit is a licence obligation and must stay visible with the map: it moves just above the chat |
 
 Status: proposed; nothing built. A mock-up of the three states (in the world, real life opened,
-the system opened) was drawn in the conversation on 2026-12-11.
+the system opened) was drawn in the conversation on 2026-12-11, and redrawn on 2026-12-12 with
+chat at the bottom right and the zones growing.
