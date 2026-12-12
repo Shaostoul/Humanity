@@ -139,7 +139,7 @@ pub(crate) fn run(state: &mut EngineState) {
             if !crate::engine::screens::page_drawn(state.gui_state.active_page, &state.screens.framed_pages, GuiPage::Quests) {
                 state.gui_state.quest_chain_open = None;
             }
-            let reveal = if state.gui_state.dev_cheats_active(&state.theme) { humanity_systems::quests::chain::Reveal::All } else { humanity_systems::quests::chain::Reveal::Learned };
+            let reveal = if state.gui_state.cheats_active(&state.theme) { humanity_systems::quests::chain::Reveal::All } else { humanity_systems::quests::chain::Reveal::Learned };
             state.gui_state.quest_chain = state.gui_state.quest_chain_open.as_deref().zip(quest_reg).and_then(|(id, reg)| {
                 humanity_systems::quests::chain::with_store_words(&state.data_store, |w| humanity_systems::quests::chain::build(reg, tracker, id, reveal, w))
             });

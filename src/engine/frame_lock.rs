@@ -816,8 +816,8 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
         (anchor, fwd_store, None)
     };
     // Same teleport bookkeeping as the main camera request path.
-    if state.dev_travel_home.is_none() {
-        state.dev_travel_home = Some((
+    if state.cheat_travel_home.is_none() {
+        state.cheat_travel_home = Some((
             state.ship_world_pos,
             state.camera.position,
             state.camera.yaw,
@@ -826,7 +826,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     }
     if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
         state.gui_state.copresence_solo = true;
-        state.dev_travel_stepped_out = true;
+        state.cheat_travel_stepped_out = true;
     }
     if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
         state
@@ -843,9 +843,9 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     let (yaw, pitch) = humanity_core::dev_travel::look_angles(fwd_world);
     state.camera.yaw = yaw;
     state.camera.pitch = pitch;
-    state.gui_state.dev_fly_mode = true;
+    state.gui_state.cheat_fly_mode = true;
     state.controller.fly_mode = true;
-    state.gui_state.dev_travel_away = true;
+    state.gui_state.cheat_travel_away = true;
     if let Some((bid, body_rel_earth, rot)) = lock {
         state.frame_lock_anchor =
             humanity_core::dev_travel::frame_lock_capture(body_rel_earth, rot, vantage);

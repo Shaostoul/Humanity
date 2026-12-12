@@ -121,7 +121,7 @@ fn the_views_numbers_are_each_systems_own() {
     assert_eq!(view.herd, humanity_systems::animal_care::herd_rows(world, data), "the herd's rows");
 
     // Ripen every crop (the Dev page's Grow crops), then the ripe count is the farm's own.
-    *home.sim.data_store.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+    *home.sim.data_store.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
     home.step(1.0);
     let view = view_of(&mut home);
     let world = &home.sim.game_world.world;

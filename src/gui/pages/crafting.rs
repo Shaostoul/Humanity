@@ -381,20 +381,6 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     with_local(|local| {
         with_hint(ui, "crafting.filter_hint", |ui| widgets::search_bar(ui, theme, &mut local.search, t("crafting.filter_placeholder")));
     });
-    // Dev/creative provisioning (the "develop as if 100% unlocked" posture):
-    // stock the player with one stack of every recipe input (raws AND
-    // intermediates) so EVERY recipe is craftable in one click right now.
-    // Dev play mode + cheats switch, both required (task #50 gate).
-    if state.dev_cheats_active(theme)
-        && widgets::Button::primary(t("crafting.dev_stock")).hint("crafting.dev_stock_hint").show(ui, theme)
-    {
-        state.dev_stock_materials = true;
-        state.craft_status = t("crafting.dev_stocking").to_string();
-    }
-    if state.dev_cheats_active(theme) {
-        ui.add_space(theme.spacing_sm);
-    }
-
     // ── Structures (v0.746, ladder rung 2): the blueprint-building
     // branch. Each blueprint lists its material cost (have/need, the
     // backpack and, at the home, its storage) and a Build button

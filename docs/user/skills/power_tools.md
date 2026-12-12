@@ -550,8 +550,8 @@ The game's craftsmanship is hand work, and no tool in it can hurt you.
   the parts and wears each tool by one use; in Creative, and in Dev if
   you choose it, it uses nothing up and wears no tool while the Inventory
   page's Creative mode switch is on (`crates/humanity-systems/src/crafting/mod.rs`). The
-  page's "Dev: stock all materials" button, shown only in Dev and while
-  the dev cheats switch is on, as it is by default, puts a full stack
+  Cheats page's "Stock all materials" button, usable only in Dev and
+  while the cheats switch is on, as it is by default, puts a full stack
   of every recipe's parts in your backpack, but no tools; the starting
   kit holds every tool the recipes name except the soldering iron and the
   chisel (`data/world/player.ron`).

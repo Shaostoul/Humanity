@@ -95,13 +95,15 @@ mode comparisons:
 |---|---|---|---|
 | `HomesteadEditing` (build your own home) | yes | yes | yes |
 | `FreeResources` (skip inventory and consumption) | no | yes | yes |
-| `DevTools` (Dev page, spawn, teleport, FTL, creature editor) | no | no | yes |
+| `DevTools` (the Dev page's inspection tools, the planet tuner, the drafts for developers) | no | no | yes |
+| `Cheats` (the Cheats page: spawn, teleport, fly through walls, stock up; the G creature editor; 2026-12-11) | no | no | yes |
 | `ShipStructureEditing` (zones, corridors, whole ship) | no | no | yes |
 
 - UI: Settings > Gameplay radio buttons (`src/gui/pages/settings.rs`, `PlayMode::ALL`).
 - Honesty: a CREATIVE / DEV tag paints on the HUD whenever the mode is not
   Normal (`src/gui/pages/hud.rs`, the play-mode tag), so screenshots cannot lie.
-- Dev tools additionally require the `Theme.cheats_enabled` kill-switch. Both.
+- Cheats additionally require the `Theme.cheats_enabled` switch (its one control is on the Cheats
+  page, docs/design/cheats.md). Both.
 - **A fresh install starts in `Normal`** (the operator's decision of 2026-10-04, from
   the first-hour audit; it was `Dev` before). Saved settings keep their mode, and the
   test rigs pin Dev in their sandboxes (`scripts/lib/rig-gameplay.js`). The test

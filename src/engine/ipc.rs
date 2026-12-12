@@ -1431,16 +1431,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.screen_settings_open = if id.is_empty() { None } else { Some(id.clone()) };
         log::info!("Showcase: screen_settings {id:?} -> the panel is {}", if id.is_empty() { "closed" } else { "open" });
     }
-    // {"stock":"1"} (ship homes increment 5, 2026-10-05): the Crafting page's "Dev: stock all
+    // {"stock":"1"} (ship homes increment 5, 2026-10-05): the Cheats page's "Stock all
     // materials" (a stack of every recipe input into the pack), under the button's own rule, the
-    // Dev mode with dev cheats on. verify-copresence --build stocks the game before it places.
+    // Dev mode with the cheats switch on. verify-copresence --build stocks the game before it places.
     // Permanent dev tooling.
     if grab("stock").as_deref() == Some("1") {
-        if state.gui_state.dev_cheats_active(&state.theme) {
-            state.gui_state.dev_stock_materials = true;
+        if state.gui_state.cheats_active(&state.theme) {
+            state.gui_state.cheat_stock_materials = true;
             log::info!("Showcase: stock -> a stack of every recipe input into the pack");
         } else {
-            log::warn!("Showcase: stock refused: like the Crafting page's button, it is the Dev mode's, with dev cheats on");
+            log::warn!("Showcase: stock refused: like the Cheats page's button, it is the Dev mode's, with the cheats switch on");
         }
     }
     // {"place":"<blueprint>@<x>,<z>,<turns>"} (ship homes increment 5): what E does with that
@@ -4366,8 +4366,8 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
                 }
             }
         }
-        if state.dev_travel_home.is_none() {
-            state.dev_travel_home = Some((
+        if state.cheat_travel_home.is_none() {
+            state.cheat_travel_home = Some((
                 state.ship_world_pos,
                 state.camera.position,
                 state.camera.yaw,
@@ -4458,19 +4458,19 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
                 t.position = position;
             }
         }
-        state.gui_state.dev_fly_mode = true;
+        state.gui_state.cheat_fly_mode = true;
         state.controller.fly_mode = true;
         // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
-        // PHYSICS reads gui_state.dev_hover - MoveMode::from_dev_flight(dev_hover)
-        // in lib.rs - not dev_fly_mode, so setting only the two flags above left
+        // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
+        // in lib.rs - not cheat_fly_mode, so setting only the two flags above left
         // the movement model in Walk: gravity pulled and the ground clamped, and
         // a camera placed at altitude SANK during the settle. Every probe-rig
         // capture in the cloud arc was taken below its requested altitude (5.9 km
         // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
         // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-        state.gui_state.dev_hover = true;
+        state.gui_state.cheat_hover = true;
         state.surface_vr = 0.0;
-        state.gui_state.dev_travel_away = false;
+        state.gui_state.cheat_travel_away = false;
         state.probe_hold = Some((state.camera.position, state.clock.elapsed_s));
         // camera_done is NOT written here. `position`, `yaw_pitch`,
         // `requested`, `station_ride` and `error_m` are filled in by
@@ -4667,8 +4667,8 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         surface_radius = radius_m + humanity_terrain::ocean_waves::SURFACE_LIFT_M as f64;
     }
     let vantage = body_rel_earth + dir_out * (surface_radius + altitude_km * 1000.0);
-    if state.dev_travel_home.is_none() {
-        state.dev_travel_home = Some((
+    if state.cheat_travel_home.is_none() {
+        state.cheat_travel_home = Some((
             state.ship_world_pos,
             state.camera.position,
             state.camera.yaw,
@@ -4677,7 +4677,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     }
     if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
         state.gui_state.copresence_solo = true;
-        state.dev_travel_stepped_out = true;
+        state.cheat_travel_stepped_out = true;
     }
     state.ship_world_pos = vantage;
     if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
@@ -4723,19 +4723,19 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         let (yaw, pitch) = humanity_core::dev_travel::look_angles(aim);
         state.camera.yaw = yaw;
         state.camera.pitch = pitch;
-        state.gui_state.dev_fly_mode = true;
+        state.gui_state.cheat_fly_mode = true;
         state.controller.fly_mode = true;
         // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
-        // PHYSICS reads gui_state.dev_hover - MoveMode::from_dev_flight(dev_hover)
-        // in lib.rs - not dev_fly_mode, so setting only the two flags above left
+        // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
+        // in lib.rs - not cheat_fly_mode, so setting only the two flags above left
         // the movement model in Walk: gravity pulled and the ground clamped, and
         // a camera placed at altitude SANK during the settle. Every probe-rig
         // capture in the cloud arc was taken below its requested altitude (5.9 km
         // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
         // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-        state.gui_state.dev_hover = true;
+        state.gui_state.cheat_hover = true;
         state.surface_vr = 0.0;
-        state.gui_state.dev_travel_away = true;
+        state.gui_state.cheat_travel_away = true;
         {
             let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
             let cam_local = glam::DVec3::new(
@@ -4792,19 +4792,19 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     let (yaw, pitch) = humanity_core::dev_travel::look_angles(aim);
     state.camera.yaw = yaw;
     state.camera.pitch = pitch;
-    state.gui_state.dev_fly_mode = true;
+    state.gui_state.cheat_fly_mode = true;
     state.controller.fly_mode = true;
     // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
-    // PHYSICS reads gui_state.dev_hover - MoveMode::from_dev_flight(dev_hover)
-    // in lib.rs - not dev_fly_mode, so setting only the two flags above left
+    // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
+    // in lib.rs - not cheat_fly_mode, so setting only the two flags above left
     // the movement model in Walk: gravity pulled and the ground clamped, and
     // a camera placed at altitude SANK during the settle. Every probe-rig
     // capture in the cloud arc was taken below its requested altitude (5.9 km
     // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
     // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-    state.gui_state.dev_hover = true;
+    state.gui_state.cheat_hover = true;
     state.surface_vr = 0.0;
-    state.gui_state.dev_travel_away = true;
+    state.gui_state.cheat_travel_away = true;
     // Frame-lock (v0.819): ride this body's rotating/orbiting frame so its
     // surface holds still instead of spinning past at tens of km/s. Capture
     // the anchor at the current spin from where the camera ends up.

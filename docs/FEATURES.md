@@ -3615,7 +3615,7 @@ top to bottom, quests needing the same one drawn as branches off it (finishing i
 all, so none locks another). Normal play shows only what the player has reached: the finished
 steps and the current one, "6 more steps to discover", "More quests to discover"; the steps
 ahead and the quests not unlocked are left out of the data itself (`Reveal::Learned`), not just
-hidden. The Dev play mode with dev cheats on (`dev_cheats_active`) shows every quest and step,
+hidden. The Dev play mode with the cheats switch on (`cheats_active`) shows every quest and step,
 the ones not reached dimmed. The chain is built only while its window is open on the Quests
 page. Web: the /onboarding guides (the web's Quests target) became the same cards, each opening
 its steps in a window (real-life guides: every step shows, the ones after the next dimmed).
@@ -7554,16 +7554,45 @@ timed in parts so a spike names its cause: a home rebuild (`cpu.home_rebuild.*`,
   `a_slow_frame_is_kept_with_what_made_it_slow`; the survey that used them:
   `docs/design/sim-frame-cost.md`, "Survey 2"
 
-### Dev Page: Spawn Any Creature + Walk-Up Editor
-The Dev tab's Dev section (cheats-gated, like every dev affordance): searchable list of all 92
-creatures.csv species, Spawn drops one ~2 m ahead (passive species keep the anchored
-livestock graze - no AIBehavior; hunt species spawn as predators), Despawn-all + live
-count. Walk-up editor: look at any creature, press G - rename, health (0 = kill via
-the real Dead marker), Hostile toggle (maps to "predator", the behavior that actually
-hunts the player), size, tint, despawn; the AI is only touched if the toggle is
-actually flipped (opening the editor never rewrites predator/guard behaviors).
-- Native: `src/gui/pages/dev.rs`, `src/lib.rs` (spawn/editor consumers),
-  `crates/humanity-systems/src/livestock.rs` (`spawn_creature_at`)
+### Cheats page: every cheat in one place (2026-12-11)
+The operator, 2026-12-11: "Let's add a dedicated cheats button between dev and settings. That way we
+can trim some of the stuff from dev that's mostly just cheats. Like teleportation, immortality, no
+clipping, spawning items, whatever." The Cheats category sits between Dev and Settings in the top
+menu (no row: its page is the whole category; desktop only, so the website's Menu page lists it
+dimmed with "In the desktop app", opening /download). Its page holds the cheats switch
+(`Theme::cheats_enabled`, its one control, moved from Settings > Animations; saved at the frame's end),
+the play mode the cheats need with a button to Settings > Gameplay, and the cheats themselves, moved
+out of the Dev page and the pages they were scattered over:
+- Fly: fly mode as a switch, "no gravity, through walls" (the operator's no clipping; F9 in the world,
+  the `fly_mode` binding), and its speed (1x to 1e9x; above x1k the homeship flies).
+- Travel: teleport to the Sun, every planet and the Moon (arriving in orbit on the sunlit side), land
+  on a surface (surface mode, the planet held still), Return home, and the F6 location bookmarks
+  (teleport, delete, move to a category). In a shared world, travel needs the Dev mode and steps you
+  out of that world first; the page says so.
+- Stock up: Stock all materials (was Crafting's "Dev: stock all materials"), Stock seeds and Grow all
+  (were the Inventory Garden's "Dev:" buttons), Every skill to Master (was Profile's). Each says what it
+  asked for; Stock seeds and Grow all are greyed with their own reason when there is nothing to stock
+  for or nothing planted.
+- Spawn creatures and people: the searchable list of every creatures.csv species, Spawn drops one
+  ~2 m ahead (passive species keep the anchored livestock graze - no AIBehavior; hunt species spawn as
+  predators), Despawn all and the live count. Walk-up editor: look at any creature, press G - rename,
+  health (0 = kill via the real Dead marker), Hostile toggle (maps to "predator", the behavior that
+  actually hunts the player), size, tint, despawn; the AI is only touched if the toggle is actually
+  flipped.
+A cheat works in the Dev play mode (`Capability::Cheats`) with the switch on (`GuiState::cheats_active`);
+otherwise every control stays in its place, greyed, opening to say why (`widgets::unavailable`).
+Can't be hurt (immortality) is not built: harm reaches the player's health in several systems, so it
+waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the inspection tools
+(Music, Simulation, Characters, Image) under the Dev play mode alone.
+- Native: `src/gui/pages/cheats.rs` (`draw`, `unavailable_reason`, `draw_creature_editor`),
+  `src/config.rs` (`Capability::Cheats`), `src/gui/mod.rs` (`cheats_active`, `pending_theme_save`),
+  `src/engine/frame_bridges.rs` (teleport, surface, spawn, despawn consumers), `src/engine/frame_tail.rs`
+  (the switch saved), `crates/humanity-systems/src/livestock.rs` (`spawn_creature_at`)
+- Data: `data/gui/navigation.json` (the `cheats` category), `data/gui/theme.ron` (`nav_cat_cheats`,
+  `cheats_enabled`), `data/keybinds.toml` (`fly_mode`), `data/i18n/en.json` (`cheats.*`)
+- Tests: `src/gui/pages/cheats_click_tests.rs` (`the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_says`),
+  `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
+- Design: docs/design/cheats.md
 
 ### Live funding figures on the Donate page (2026-11-22)
 The operator: "Can we update the values live? So people can see what current funding is at least via other things not my second job?" A server's owner enters, in Server Settings > ADMIN > Funding figures (mirrored in the web chat's Game Admin window), what each way of giving (Patreon, GitHub Sponsors, CashApp...) brings in each month and what each monthly cost is; the relay holds them to their shape (at most 32 rows each, https links, 0 to 1,000,000 dollars), stamps each new or changed figure with today's date, and serves them in `/api/server-info`'s `funding.channels` and `funding.costs`. The Donate page of both apps shows "This month": the sentence "Donations cover $20 of $241 a month.", each channel and cost with its date; nothing when a server publishes none (the shipped default). Rung 2 (automatic figures from GitHub Sponsors and Patreon) is design only. Design: docs/design/live-funding.md.

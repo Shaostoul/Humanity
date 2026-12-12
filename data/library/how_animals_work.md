@@ -466,8 +466,8 @@ resource nodes such as berry bushes and clay pits. It is in
   predator within 12 metres.
 - **Predators.** No wild predator is placed in the default world: wolves
   were taken out of the starting area so the home stays safe. In the Dev
-  play mode, with dev cheats on, the Dev page under Platform can spawn
-  any species in front of you, wolves included, and a spawned hunting
+  play mode, with the cheats switch on, the Cheats page can spawn any
+  species in front of you, wolves included, and a spawned hunting
   species stalks prey, the player among them.
 
 **Two settings change this.**
@@ -612,10 +612,10 @@ documents were read on 4 October 2026.
   of listed speed, fleeing predators within 12 metres); the home's
   animals in `data/entities/livestock.ron`; the removed wolf spawn in
   `data/entities/wild_spawns.ron`.
-- The Dev page and its spawn tool (`src/gui/pages/dev.rs`), the Play mode
-  setting (`PlayMode` in `src/config.rs`), the "Enable dev cheats" switch
-  (`cheats_enabled` in `src/gui/theme.rs`, on by default, shown in
-  `src/gui/pages/settings.rs`), and the "Start every session from the
+- The Cheats page and its spawn tool (`src/gui/pages/cheats.rs`), the Play
+  mode setting (`PlayMode` in `src/config.rs`), the "Cheats on" switch
+  (`cheats_enabled` in `src/gui/theme.rs`, on by default, shown on the
+  Cheats page), and the "Start every session from the
   default home" setting (`src/config.rs`, `src/save_load.rs`).
 - [Keeping Animals](/library#keeping-animals), [Animal Health and
   Disease](/library#animal-health-and-disease), [Chickens and

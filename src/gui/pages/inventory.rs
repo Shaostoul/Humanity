@@ -1554,9 +1554,6 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
 pub(crate) struct GardenActions {
     water_crop: Option<u64>,
     harvest_crop: Option<u64>,
-    dev_grow: bool,
-    /// "Dev: stock seeds": the seed item ids of the starter set to grant.
-    stock_seeds: Option<Vec<String>>,
     /// Plant a whole tower (v0.386): (tower id, plant ids) to spawn as crops.
     plant_tower: Option<(String, Vec<String>)>,
     /// Plant a bed/tray/field grow area (v0.738 grain loop): (machine id, plant id, unit count).
@@ -1577,8 +1574,8 @@ pub(crate) struct GardenActions {
 
 /// The Garden section's body, under its collapsible title (moved out of `draw` 2026-10-31, so a
 /// headless test can draw it alone in a scroll area of its own: inventory_garden_tests.rs).
-/// Numbered SLOT tiles per tower, bed or field; click a slot to expand its card. The Dev
-/// seed/grow buttons sit at the top.
+/// Numbered SLOT tiles per tower, bed or field; click a slot to expand its card. (Its "Dev:" seed
+/// and grow buttons moved to the Cheats page on 2026-12-11: Stock seeds and Grow all.)
 pub(crate) fn draw_garden_section(
     ui: &mut egui::Ui,
     theme: &Theme,
@@ -1589,39 +1586,6 @@ pub(crate) fn draw_garden_section(
 ) {
     // The section's own draw (cpu.garden.page, 2026-10-30): measured on a wall screen.
     let _garden_draw = humanity_core::frame_costs::stage("cpu.garden.page");
-    ui.horizontal_wrapped(|ui| {
-        // Dev: grant the starter seed set (one of each tower variety), so
-        // survival-mode planting is testable now. Creative ignores seeds.
-        // Dev play mode + cheats switch, both required (task #50 gate).
-        if state.dev_cheats_active(theme) && widgets::secondary_button(ui, theme, "Dev: stock seeds") {
-            let mut seeds: Vec<String> = Vec::new();
-            for t in &state.tower_configs {
-                for p in &t.plantings {
-                    let sid = format!("seed_{}_0", p.plant);
-                    if !seeds.contains(&sid) {
-                        seeds.push(sid);
-                    }
-                }
-            }
-            // Bed/tray/field crops too (v0.738): the medium defaults,
-            // so survival-mode bed planting is testable immediately.
-            for m in &state.grow_media {
-                if let Some(crop) = &m.default_crop {
-                    let sid = format!("seed_{crop}_0");
-                    if !seeds.contains(&sid) {
-                        seeds.push(sid);
-                    }
-                }
-            }
-            if !seeds.is_empty() {
-                act.stock_seeds = Some(seeds);
-            }
-        }
-        if state.dev_cheats_active(theme) && !state.crops.is_empty() && widgets::secondary_button(ui, theme, "Dev: grow all") {
-            act.dev_grow = true;
-        }
-    });
-    ui.add_space(theme.spacing_xs);
     // Grow-area overview: EVERY growing machine in the home's garden
     // (towers, beds, racks, tanks, fields) and how many of each, as tiles,
     // so the section shows the whole garden at a glance, not just the two
@@ -3464,9 +3428,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if let Some(req) = garden_acts.plant_bed {
         state.pending_plant_bed = Some(req);
     }
-    if let Some(seeds) = garden_acts.stock_seeds {
-        state.pending_stock_seeds = Some(seeds);
-    }
     if let Some(bits) = garden_acts.water_crop {
         state.pending_water_crop = Some(bits);
     }
@@ -3490,9 +3451,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     if let Some(bits) = garden_acts.clear_crop {
         state.garden_pests.clear_pending = Some(bits);
-    }
-    if garden_acts.dev_grow {
-        state.dev_grow_crops = true;
     }
     // (The drone manifest is built + launched in the per-asteroid mining modal, which
     // sends the trip to the one judge, `GuiState::home_acts`, companion play rung 2.)

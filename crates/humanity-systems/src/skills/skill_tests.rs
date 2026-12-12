@@ -397,12 +397,12 @@ fn a_retired_skill_id_in_a_save_is_dropped() {
     assert_eq!(sk.level("farming"), 4);
 }
 
-/// #8b dev affordance: the dev_max_skills command puts EVERY skill at Master (so skill-gated
+/// #8b dev affordance: the cheat_max_skills command puts EVERY skill at Master (so skill-gated
 /// recipes stay testable under the "100% unlocked" posture). There is no top level to max to.
 #[test]
 fn dev_max_skills_puts_every_skill_at_master() {
     let (mut data, mut world, player) = world_with_player();
-    data.insert("dev_max_skills", std::sync::Mutex::new(true));
+    data.insert("cheat_max_skills", std::sync::Mutex::new(true));
     let mut sys = SkillSystem::new();
     sys.tick(&mut world, 0.0, &data);
     let reg = shipped();

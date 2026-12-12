@@ -17,7 +17,7 @@
 //!   yet are LEFT OUT of the view, not just hidden on screen, so nothing drawing it can spoil
 //!   them: all that remains is how many steps are left ([`ChainQuest::hidden_steps`]) and
 //!   whether more quests follow ([`ChainQuest::hidden_next`]).
-//! - `All` (the Dev play mode with dev cheats on, `GuiState::dev_cheats_active`): every quest
+//! - `All` (the Dev play mode with dev cheats on, `GuiState::cheats_active`): every quest
 //!   and every step, each marked with how far the player has got, so the page can dim the ones
 //!   not reached yet.
 //!

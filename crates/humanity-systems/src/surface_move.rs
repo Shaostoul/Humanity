@@ -56,8 +56,8 @@ use humanity_core::ecs::components::EYE_HEIGHT_M;
 /// Which control law the surface frame-lock runs this frame.
 ///
 /// Built with `from_dev_flight` at the call site, from the F9 hover bit
-/// (`GuiState::dev_hover`, v0.1109.2), which is NOT the controller's fly bit
-/// (`GuiState::dev_fly_mode` -> `CameraController::fly_mode`): dev travel
+/// (`GuiState::cheat_hover`, v0.1109.2), which is NOT the controller's fly bit
+/// (`GuiState::cheat_fly_mode` -> `CameraController::fly_mode`): dev travel
 /// sets the fly bit alone. The HUD's movement line reads both bits
 /// (`gui::pages::hud::movement_line`, BUG-149, 2026-10-04), so it says FLY
 /// whenever either changes how the player moves, using these two words.
@@ -208,7 +208,7 @@ pub fn carry_gated_radial(
 /// operator's rule is "slower walking", so it applies to WALKING only: the
 /// walk band, on foot (`MoveMode::Walk`), out of the water. Dev flight, the
 /// flight band (10-100 km) and swimming get 1.0. Dev flight has two flags on
-/// a planet: `mode` is the F9 hover (`GuiState::dev_hover`), and `fly_mode`
+/// a planet: `mode` is the F9 hover (`GuiState::cheat_hover`), and `fly_mode`
 /// is the controller's fly flag, which dev travel sets on its own when it
 /// drops the player at a planet; either one means not walking. The first
 /// version folded the load into the controller-wide speed multiplier, which

@@ -99,7 +99,7 @@ projection (`humanity_terrain::celestial_projection`). An `off_axis` camera retu
 projection and eye unchanged. The anti-aliasing jitter and last frame's matrix are stamped into the
 uniforms by the renderer (`Renderer::taa_camera`, `src/renderer/taa.rs` ~:487), not by the camera.
 
-**Dev flight** (`fly_mode`, Dev > Travel, cheats-gated): W/S along the full look direction, A/D
+**Dev flight** (fly mode, the Cheats page's switch or F9, cheats-gated since 2026-12-11): W/S along the full look direction, A/D
 strafe, Space up and Shift down along the local up, Q/E roll; speed times `fly_speed_mult` up to
 `LOCAL_FLY_MULT_MAX` (1000), above which the engine moves the ship's f64 position instead so the
 f32 camera does not jitter.

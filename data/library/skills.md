@@ -168,9 +168,9 @@ driving, building, harvesting, trading and the rest already in the file). Two ki
 4. Gather three fibre bundles, open the Crafting page and make a Proofing Basket. Back on the Skills
    section, Basketry has reached Novice, with your first "I can" sentence.
 
-To look at every stage at once without the practice, the Skills section has a **Dev: every skill to
-Master** button when Settings > Gameplay **Play mode** is **Dev** (with **Enable dev cheats** on, in
-Settings > Animations).
+To look at every stage at once without the practice, the Cheats page has an **Every skill to
+Master** button, usable when Settings > Gameplay **Play mode** is **Dev** and the Cheats page's
+**Cheats on** switch is on.
 
 ## A new family
 

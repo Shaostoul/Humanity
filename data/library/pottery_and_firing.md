@@ -563,11 +563,10 @@ The game has clay, a kiln, and a handful of things fired in it.
   the Crafting page asks for the materials to be in your backpack or the
   home's storage and for a kiln to be where you are before it lets you
   press Craft, and a recipe that needs a skill level still needs it. In
-  Dev, while the "Enable dev cheats" switch is on (Settings > Animations,
-  on by default), the Crafting page also shows a "Dev: stock all
-  materials" button that puts a stack of every recipe input in your
-  backpack, clay included, and the Profile page a "Dev: max skills"
-  button.
+  Dev, while the Cheats page's "Cheats on" switch is on (as it is by
+  default), that page's "Stock all materials" button puts a stack of
+  every recipe input in your backpack, clay included, and its "Every
+  skill to Master" button raises every skill.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so the clay you
   collected, what you fired and the skill levels you earned are kept
@@ -693,10 +692,10 @@ place. Web pages and documents were read on 4 October 2026.
   `play_mode_allows` in `src/config.rs`); the crafting checks that
   skip materials, station and tools in Creative and Dev
   (`crates/humanity-systems/src/crafting/mod.rs`); the Crafting page's own checks on
-  materials, tools, station and skill, and its "Dev: stock all
-  materials" button (`src/gui/pages/crafting.rs`); the "Dev: max skills"
-  button (`src/gui/pages/profile.rs`); the "Enable dev cheats" switch
-  (`cheats_enabled` in `data/gui/theme.ron`, `src/gui/pages/settings.rs`).
+  materials, tools, station and skill (`src/gui/pages/crafting.rs`); the
+  "Stock all materials" and "Every skill to Master" buttons and the
+  "Cheats on" switch on the Cheats page (`src/gui/pages/cheats.rs`;
+  `cheats_enabled` in `data/gui/theme.ron`).
 - Coal as the kiln's fuel item, with charcoal as its material:
   `data/items.csv` (`coal_0`).
 - The "Start every session from the default home" setting

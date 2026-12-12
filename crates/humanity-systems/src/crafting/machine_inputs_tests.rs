@@ -2,7 +2,7 @@
 //! store they are fed from, and never from the player's backpack (BUG-150,
 //! 2026-10-04). In real life a machine takes what is put into it or what is
 //! in the store it is fed from, never what is in your pockets: the home's
-//! sawmill used to saw the logs the Crafting page's "Dev: stock all
+//! sawmill used to saw the logs the Cheats page's "Stock all
 //! materials" had just put in the backpack, before the player could craft
 //! the raft that needs them. Each test was seen red first; its doc comment
 //! quotes the failure.

@@ -213,7 +213,7 @@ page itself (what it draws, what a click does) is Rust.
   the engine references most: `gui::GuiState` (66 references), `gui::GuiPage` (20),
   `gui::ToastKind`, `gui::theme::Theme`.
 - **Out of the GUI:** pages leave requests in `GuiState` fields for the engine to act on next
-  frame (for example `pending_dev_spawn`, `quit_requested`, `time_hour_request`). The active relay
+  frame (for example `pending_cheat_spawn`, `quit_requested`, `time_hour_request`). The active relay
   connection (park, unpark, Disconnect) is `gui/connections.rs`.
 - **Dev IPC:** reports and sets the page by its `dispatch::page_id`.
 - **Settings keys:** the boot page (`page_to_config_str`), the hint mode (`settings.hint_display`),

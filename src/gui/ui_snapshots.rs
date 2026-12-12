@@ -7067,6 +7067,30 @@ fn snapshot_stuff_phone() {
     });
 }
 
+/// The Cheats page (2026-12-11, docs/design/cheats.md): the switch, the play mode, and every cheat
+/// ready to use (the Dev play mode, the switch on): fly, travel, stock up, the spawner.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_cheats() {
+    render_page_png("cheats", 1280, 2000, |ctx, theme, state| {
+        state.settings.play_mode = crate::config::PlayMode::Dev;
+        theme.cheats_enabled = true;
+        crate::gui::pages::cheats::draw(ctx, theme, state);
+    });
+}
+
+/// The same page in the Normal play mode: every cheat still in its place, greyed, the reason (the
+/// play mode) in the mode card and under any control opened.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_cheats_unavailable() {
+    render_page_png("cheats_unavailable", 1280, 1100, |ctx, theme, state| {
+        state.settings.play_mode = crate::config::PlayMode::Normal;
+        theme.cheats_enabled = false;
+        crate::gui::pages::cheats::draw(ctx, theme, state);
+    });
+}
+
 /// Performance page (resource budgets increment 1): the four live pies.
 ///
 /// Headless, so there is no renderer writing real costs into the store. This

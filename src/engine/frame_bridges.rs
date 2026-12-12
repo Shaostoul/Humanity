@@ -88,7 +88,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // min-angular-size disc floor is inactive at that range, so
     // visual radius == true radius and the body fills ~29
     // degrees of view on arrival).
-    if let Some(target) = state.gui_state.pending_dev_teleport.take() {
+    if let Some(target) = state.gui_state.pending_cheat_teleport.take() {
         // Shared-world handling (v0.801, operator: "As an admin this
         // should be overridden. If I can't teleport then I can't
         // moderate."): in DEV play mode the teleport STEPS OUT of the
@@ -101,7 +101,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if state.gui_state.copresence_active && !dev_mode {
             log::warn!("Dev travel: requires Dev play mode while in the shared world");
         } else if target == "home" {
-            if let Some((ship, cam, yaw, pitch)) = state.dev_travel_home.take() {
+            if let Some((ship, cam, yaw, pitch)) = state.cheat_travel_home.take() {
                 // Drop the surface FPS basis (task #76) before
                 // restoring the saved world-basis yaw/pitch, or
                 // they would be reinterpreted in the tangent
@@ -132,9 +132,9 @@ pub(crate) fn run(state: &mut EngineState) {
                 state.camera.pitch = pitch;
                 // Back inside the hull: fly mode off, gravity +
                 // walls + survival rules resume.
-                state.gui_state.dev_fly_mode = false;
+                state.gui_state.cheat_fly_mode = false;
                 state.controller.fly_mode = false;
-                state.gui_state.dev_travel_away = false;
+                state.gui_state.cheat_travel_away = false;
                 // Back home: release the planet frame-lock, anchor and
                 // all (v0.1225 - see the other release site).
                 state.frame_lock_body = None;
@@ -142,8 +142,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 // Rejoin the shared world if this session was shared
                 // before travel stepped out (launcher intent rules:
                 // only clear solo if the step-out set it).
-                if state.dev_travel_stepped_out {
-                    state.dev_travel_stepped_out = false;
+                if state.cheat_travel_stepped_out {
+                    state.cheat_travel_stepped_out = false;
                     state.gui_state.copresence_solo = false;
                 }
                 log::info!("Dev travel: returned home");
@@ -153,7 +153,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // branch above sends game_leave next frame).
             if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
                 state.gui_state.copresence_solo = true;
-                state.dev_travel_stepped_out = true;
+                state.cheat_travel_stepped_out = true;
                 log::info!("Dev travel: stepping out of the shared world to travel");
             }
             // Same live sim time the celestial pass uses, so the
@@ -178,8 +178,8 @@ pub(crate) fn run(state: &mut EngineState) {
             );
             // Stash home exactly once (first departure), so
             // chained teleports still return to the true home.
-            if state.dev_travel_home.is_none() {
-                state.dev_travel_home = Some((
+            if state.cheat_travel_home.is_none() {
+                state.cheat_travel_home = Some((
                     state.ship_world_pos,
                     state.camera.position,
                     state.camera.yaw,
@@ -214,9 +214,9 @@ pub(crate) fn run(state: &mut EngineState) {
                 humanity_core::dev_travel::look_angles(body_rel_earth - vantage);
             state.camera.yaw = yaw;
             state.camera.pitch = pitch;
-            state.gui_state.dev_fly_mode = true;
+            state.gui_state.cheat_fly_mode = true;
             state.controller.fly_mode = true; // effective this frame
-            state.gui_state.dev_travel_away = true;
+            state.gui_state.cheat_travel_away = true;
             // Frame-lock onto the target so its surface holds
             // still (see the field docs + dev_travel::frame_lock_*).
             {
@@ -246,14 +246,14 @@ pub(crate) fn run(state: &mut EngineState) {
 
     // Dev SURFACE landing (2026-07-12): drop to LOW altitude over
     // a surface point + engage surface mode, instead of the 4-radii
-    // orbit `pending_dev_teleport` gives (operator: the GUI teleport
+    // orbit `pending_cheat_teleport` gives (operator: the GUI teleport
     // left the planet "rotating super fast underneath" because it
     // parks in orbit; the AI camera tool lands on the surface via
     // lat/lon). This mirrors poll_camera_request's lat/lon branch:
     // park just above the DRAWN ground at a default coordinate so
     // the per-frame frame-lock engages surface mode (radial up,
     // gravity settle, planet held still) next frame.
-    if let Some(target) = state.gui_state.pending_dev_surface.take() {
+    if let Some(target) = state.gui_state.pending_cheat_surface.take() {
         let dev_mode =
             state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
         if state.gui_state.copresence_active && !dev_mode {
@@ -261,7 +261,7 @@ pub(crate) fn run(state: &mut EngineState) {
         } else if let Some(body) = humanity_core::cosmos::find_body(&target) {
             if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
                 state.gui_state.copresence_solo = true;
-                state.dev_travel_stepped_out = true;
+                state.cheat_travel_stepped_out = true;
             }
             let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
             let earth_helio_au = humanity_core::cosmos::find_body("earth")
@@ -294,8 +294,8 @@ pub(crate) fn run(state: &mut EngineState) {
             );
             let vantage =
                 body_rel_earth + dir_out * (surface_radius + altitude_km * 1000.0);
-            if state.dev_travel_home.is_none() {
-                state.dev_travel_home = Some((
+            if state.cheat_travel_home.is_none() {
+                state.cheat_travel_home = Some((
                     state.ship_world_pos,
                     state.camera.position,
                     state.camera.yaw,
@@ -328,9 +328,9 @@ pub(crate) fn run(state: &mut EngineState) {
             let (yaw, pitch) = humanity_core::dev_travel::look_angles(aim);
             state.camera.yaw = yaw;
             state.camera.pitch = pitch;
-            state.gui_state.dev_fly_mode = true;
+            state.gui_state.cheat_fly_mode = true;
             state.controller.fly_mode = true;
-            state.gui_state.dev_travel_away = true;
+            state.gui_state.cheat_travel_away = true;
             let cam_local = glam::DVec3::new(
                 state.camera.position.x as f64,
                 state.camera.position.y as f64,
@@ -361,7 +361,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // pose (published earlier this frame) and the CreatureRegistry
     // the game already loaded, so the spawned entity is identical
     // to a placed one (renders + walk-up + combat all work).
-    if let Some(def_id) = state.gui_state.pending_dev_spawn.take() {
+    if let Some(def_id) = state.gui_state.pending_cheat_spawn.take() {
         let cam = state
             .data_store
             .get::<Vec3>("camera_position")
@@ -415,7 +415,7 @@ pub(crate) fn run(state: &mut EngineState) {
             log::warn!("Dev spawn: no player in the world yet -- enter the world first");
         }
     }
-    if std::mem::take(&mut state.gui_state.pending_dev_despawn_creatures) {
+    if std::mem::take(&mut state.gui_state.pending_cheat_despawn) {
         let all: Vec<hecs::Entity> = state
             .game_world
             .world
@@ -433,7 +433,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Dev tab is open (its only consumer) -- no reason to walk
     // the archetypes at 60fps during normal play. (v0.779)
     if state.gui_state.active_page == GuiPage::Dev {
-        state.gui_state.dev_creature_count = state
+        state.gui_state.cheat_creature_count = state
             .game_world
             .world
             .query::<&humanity_core::ecs::components::Creature>()

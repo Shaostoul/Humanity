@@ -25,7 +25,7 @@ fn real_home(stock: &[(&str, u32)]) -> (DataStore, hecs::World, hecs::Entity) {
         "vehicle_kit_registry",
         crate::vehicles::VehicleKitRegistry::from_ron(&read("vehicles/kits.ron")).unwrap(),
     );
-    data.insert("dev_stock_materials", Mutex::new(false));
+    data.insert("cheat_stock_materials", Mutex::new(false));
     data.insert("craft_request", Mutex::new(Option::<String>::None));
     crate::notices::register(&mut data);
     let stock: HashMap<String, u32> = stock.iter().map(|(id, q)| (id.to_string(), *q)).collect();

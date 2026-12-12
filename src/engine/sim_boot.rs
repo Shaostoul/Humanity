@@ -139,14 +139,14 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // GUI -> ECS command channels (interior-mutable; the main loop writes
     // these from GuiState before each tick, the owning System reads + acts in
     // its tick). craft_request = a recipe id the player clicked Craft on;
-    // dev_stock_materials = dev/creative provisioning (stock every recipe input);
+    // cheat_stock_materials = dev/creative provisioning (stock every recipe input);
     // consume_request = an item id the player clicked Eat on (FoodSystem applies
     // its nutrition to the player's Vitals).
     data_store.insert(
         "craft_request",
         std::sync::Mutex::new(Option::<String>::None),
     );
-    data_store.insert("dev_stock_materials", std::sync::Mutex::new(false));
+    data_store.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     // Settings > Gameplay "Vitals drain" scale (v0.791): the food system
     // multiplies hunger/thirst/energy decay by this each tick; the frame
     // loop publishes the persisted slider value here.
@@ -207,7 +207,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     data_store.insert("harvest_request", std::sync::Mutex::new(Option::<u64>::None));
     // Bulk harvest (v0.739): the Garden group "Harvest N ready" button.
     data_store.insert("harvest_many_request", std::sync::Mutex::new(Vec::<u64>::new()));
-    data_store.insert("dev_grow_crops", std::sync::Mutex::new(false));
+    data_store.insert("cheat_grow_crops", std::sync::Mutex::new(false));
     // Per-area irrigation targets the garden edit modal publishes (tower_id ->
     // water level 0..1). FarmingSystem tops matching crops up to it; mirrored
     // from GuiState.garden_irrigation each frame by the bridge below.
@@ -345,7 +345,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     humanity_systems::skills::quality::register(&mut data_store);
     // Dev: max all skills (testing affordance — keeps every recipe craftable
     // under the #8b skill-gate, like "Dev: stock materials" for inventory).
-    data_store.insert("dev_max_skills", std::sync::Mutex::new(false));
+    data_store.insert("cheat_max_skills", std::sync::Mutex::new(false));
     // Quest progress events: action systems push "craft_<recipe>" /
     // "harvest_<crop>" keys; QuestSystem (registered after them) drains them
     // each frame to advance count-based Craft/Harvest objectives.

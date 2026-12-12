@@ -10,49 +10,49 @@ use crate::engine::frame_prelude::*;
 pub(crate) fn run(state: &mut EngineState) {
     // Walk-up creature editor (v0.778): snapshot on open, write the
     // edit buffers back to the entity live, and despawn on request.
-    if let Some(bits) = state.gui_state.dev_edit_target {
+    if let Some(bits) = state.gui_state.cheat_edit_target {
         match hecs::Entity::from_bits(bits) {
             Some(ent) if state.game_world.world.contains(ent) => {
                 use humanity_core::ecs::components::{AIBehavior, Creature, Dead, Health, Name};
                 let w = &mut state.game_world.world;
-                if state.gui_state.dev_edit_snapshot_pending {
+                if state.gui_state.cheat_edit_snapshot_pending {
                     // Fill the buffers from the creature's current state (each
                     // get is its own statement so the borrow releases between).
-                    state.gui_state.dev_edit_snapshot_pending = false;
-                    state.gui_state.dev_edit_name =
+                    state.gui_state.cheat_edit_snapshot_pending = false;
+                    state.gui_state.cheat_edit_name =
                         w.get::<&Name>(ent).map(|n| n.0.clone()).unwrap_or_default();
                     if let Ok(h) = w.get::<&Health>(ent) {
-                        state.gui_state.dev_edit_health = h.current;
-                        state.gui_state.dev_edit_health_max = h.max;
+                        state.gui_state.cheat_edit_health = h.current;
+                        state.gui_state.cheat_edit_health_max = h.max;
                     }
                     if let Ok(c) = w.get::<&Creature>(ent) {
-                        state.gui_state.dev_edit_tint = c.tint;
-                        state.gui_state.dev_edit_scale = c.body_side;
-                        state.gui_state.dev_edit_species = c.def_id.clone();
+                        state.gui_state.cheat_edit_tint = c.tint;
+                        state.gui_state.cheat_edit_scale = c.body_side;
+                        state.gui_state.cheat_edit_species = c.def_id.clone();
                     }
                     // Remember the ORIGINAL behavior ("" = no AIBehavior) so
                     // the write-back below can leave the AI alone unless the
                     // user actually flips the Hostile toggle. (v0.779)
-                    state.gui_state.dev_edit_behavior_orig = w
+                    state.gui_state.cheat_edit_behavior_orig = w
                         .get::<&AIBehavior>(ent)
                         .map(|a| a.behavior_type.clone())
                         .unwrap_or_default();
-                    let orig = &state.gui_state.dev_edit_behavior_orig;
-                    state.gui_state.dev_edit_hostile =
+                    let orig = &state.gui_state.cheat_edit_behavior_orig;
+                    state.gui_state.cheat_edit_hostile =
                         !orig.is_empty() && orig != "passive";
                 } else {
                     // Write the buffers back live (compare-before-write: these
                     // run at 60fps while the panel is open).
                     if let Ok(mut n) = w.get::<&mut Name>(ent) {
-                        if n.0 != state.gui_state.dev_edit_name {
-                            n.0 = state.gui_state.dev_edit_name.clone();
+                        if n.0 != state.gui_state.cheat_edit_name {
+                            n.0 = state.gui_state.cheat_edit_name.clone();
                         }
                     }
                     // Health 0 = KILL (v0.779): dragging the slider to zero
                     // routes through the same Dead marker the combat pipeline
                     // uses, instead of leaving an alive-at-zero creature that
                     // still wanders, harvests, and drops no loot.
-                    if state.gui_state.dev_edit_health <= 0.0 {
+                    if state.gui_state.cheat_edit_health <= 0.0 {
                         if let Ok(mut h) = w.get::<&mut Health>(ent) {
                             h.current = 0.0;
                         }
@@ -60,17 +60,17 @@ pub(crate) fn run(state: &mut EngineState) {
                         state.gui_state.close_in_world_modals();
                         log::info!("Dev: edited creature killed via health slider");
                     } else {
-                        let hmax = state.gui_state.dev_edit_health_max.max(1.0);
+                        let hmax = state.gui_state.cheat_edit_health_max.max(1.0);
                         if let Ok(mut h) = w.get::<&mut Health>(ent) {
-                            if h.max != hmax || h.current != state.gui_state.dev_edit_health.min(hmax) {
+                            if h.max != hmax || h.current != state.gui_state.cheat_edit_health.min(hmax) {
                                 h.max = hmax;
-                                h.current = state.gui_state.dev_edit_health.clamp(0.0, hmax);
+                                h.current = state.gui_state.cheat_edit_health.clamp(0.0, hmax);
                             }
                         }
                         if let Ok(mut c) = w.get::<&mut Creature>(ent) {
-                            let side = state.gui_state.dev_edit_scale.clamp(0.05, 5.0);
-                            if c.tint != state.gui_state.dev_edit_tint || c.body_side != side {
-                                c.tint = state.gui_state.dev_edit_tint;
+                            let side = state.gui_state.cheat_edit_scale.clamp(0.05, 5.0);
+                            if c.tint != state.gui_state.cheat_edit_tint || c.body_side != side {
+                                c.tint = state.gui_state.cheat_edit_tint;
                                 c.body_side = side;
                             }
                         }
@@ -83,9 +83,9 @@ pub(crate) fn run(state: &mut EngineState) {
                         // "predator" -- the one behavior that actually hunts
                         // the PLAYER ("aggressive" targets by faction and no
                         // creature has a Faction, so it never attacked anyone).
-                        let orig = state.gui_state.dev_edit_behavior_orig.clone();
+                        let orig = state.gui_state.cheat_edit_behavior_orig.clone();
                         let orig_hostile = !orig.is_empty() && orig != "passive";
-                        if state.gui_state.dev_edit_hostile == orig_hostile {
+                        if state.gui_state.cheat_edit_hostile == orig_hostile {
                             // Back at (or still at) the original setting:
                             // restore the exact original state.
                             if orig.is_empty() {
@@ -100,7 +100,7 @@ pub(crate) fn run(state: &mut EngineState) {
                                 }
                             }
                         } else {
-                            let want = if state.gui_state.dev_edit_hostile {
+                            let want = if state.gui_state.cheat_edit_hostile {
                                 "predator"
                             } else {
                                 "passive"
@@ -129,19 +129,19 @@ pub(crate) fn run(state: &mut EngineState) {
             }
             _ => {
                 // Entity gone (despawned elsewhere) - close the editor.
-                state.gui_state.dev_edit_target = None;
-                state.gui_state.dev_edit_snapshot_pending = false;
+                state.gui_state.cheat_edit_target = None;
+                state.gui_state.cheat_edit_snapshot_pending = false;
             }
         }
     }
-    if std::mem::take(&mut state.gui_state.pending_dev_edit_despawn) {
-        if let Some(bits) = state.gui_state.dev_edit_target.take() {
+    if std::mem::take(&mut state.gui_state.pending_cheat_edit_despawn) {
+        if let Some(bits) = state.gui_state.cheat_edit_target.take() {
             if let Some(ent) = hecs::Entity::from_bits(bits) {
                 let _ = state.game_world.world.despawn(ent);
                 log::info!("Dev: despawned edited creature {ent:?}");
             }
         }
-        state.gui_state.dev_edit_snapshot_pending = false;
+        state.gui_state.cheat_edit_snapshot_pending = false;
     }
     // NPC dialogue card upkeep (v0.797). The relay keeps
     // simulating chores while the card is open (freezing the NPC

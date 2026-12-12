@@ -530,17 +530,17 @@ pub struct GuiState {
     /// that creature/NPC in front of the player next frame and clears it. The
     /// generic "spawn any creature/NPC" the operator asked for; species come
     /// from CreatureRegistry (data/creatures.csv, 92 rows).
-    pub pending_dev_spawn: Option<String>,
+    pub pending_cheat_spawn: Option<String>,
     /// Dev spawn tool: despawn every Creature in the world next frame (cleanup).
-    pub pending_dev_despawn_creatures: bool,
+    pub pending_cheat_despawn: bool,
     /// Search box text on the Dev page's species list.
-    pub dev_spawn_filter: String,
+    pub cheat_spawn_filter: String,
     pub music_dev: crate::gui::pages::dev_music::MusicDev, // the Dev page's Music card (engine/music.rs)
     pub music_page: crate::gui::pages::music::MusicPage, // the Music page: choice, tune, favourites, export, piano roll
     pub orgs_page: crate::gui::pages::orgs::OrgsPage, // the Organisations page: its logs, forms and the text to copy
     /// Live count of Creature entities, mirrored from the ECS each frame so the
-    /// Dev page can show "N creatures in the world" without a world handle.
-    pub dev_creature_count: usize,
+    /// Cheats page can show "N creatures in the world" without a world handle.
+    pub cheat_creature_count: usize,
     /// Planet Tuner page state: live readout mirror + the PlanetDef editing
     /// copy (see pages::planet_tuner; mirrored by frame_lock each frame).
     pub planet_tuner: pages::planet_tuner::PlanetTunerState,
@@ -550,32 +550,32 @@ pub struct GuiState {
     /// freed, and look/move are disabled (same plumbing as the chat panel). The
     /// edit-buffer fields below are snapshotted from the creature on open and
     /// written back live each frame by lib.rs (edit-buffer-then-sync).
-    pub dev_edit_target: Option<u64>,
+    pub cheat_edit_target: Option<u64>,
     /// One-shot: fill the edit buffers from the target's components next frame
     /// (set on open; lib.rs clears it after the snapshot).
-    pub dev_edit_snapshot_pending: bool,
-    pub dev_edit_name: String,
-    pub dev_edit_health: f32,
-    pub dev_edit_health_max: f32,
+    pub cheat_edit_snapshot_pending: bool,
+    pub cheat_edit_name: String,
+    pub cheat_edit_health: f32,
+    pub cheat_edit_health_max: f32,
     /// True = hostile. Toggling ON maps to AIBehavior "predator" (the only
     /// behavior that hunts the PLAYER without a Faction component -- plain
     /// "aggressive" targets by faction and nothing attaches factions, so it
     /// never attacks anything). Toggling OFF maps to "passive". (v0.779)
-    pub dev_edit_hostile: bool,
+    pub cheat_edit_hostile: bool,
     /// The creature's ORIGINAL behavior_type at editor-open ("" = it had no
     /// AIBehavior at all). Lets the write-back leave the AI untouched unless
     /// the user actually flips the Hostile toggle -- without this, merely
     /// OPENING the editor lossily collapsed predator/guard to "aggressive"
     /// and force-attached AIBehavior to placed farm animals (breaking their
     /// anchored grazing). (v0.779)
-    pub dev_edit_behavior_orig: String,
-    pub dev_edit_tint: [f32; 3],
+    pub cheat_edit_behavior_orig: String,
+    pub cheat_edit_tint: [f32; 3],
     /// Body-box side length (metres); Creature.body_side.
-    pub dev_edit_scale: f32,
+    pub cheat_edit_scale: f32,
     /// Read-only species id label for the editor header.
-    pub dev_edit_species: String,
+    pub cheat_edit_species: String,
     /// Despawn the edited creature next frame (from the editor's Despawn button).
-    pub pending_dev_edit_despawn: bool,
+    pub pending_cheat_edit_despawn: bool,
     /// Dev travel (v0.791.x, the Dev tab's Dev section > Travel): when Some(body_id),
     /// lib.rs teleports the viewpoint next frame -- it moves ship_world_pos
     /// (f64 Earth-centred metres; planets are up to 4.5e12 m away, far past
@@ -583,35 +583,35 @@ pub struct GuiState {
     /// camera, and turns fly mode on. The special id "home" restores the
     /// stashed pre-teleport position. Offline/local world only (lib.rs +
     /// the Dev page both gate on copresence_active).
-    pub pending_dev_teleport: Option<String>,
+    pub pending_cheat_teleport: Option<String>,
     /// Dev travel SURFACE landing (2026-07-12): when Some(body_id), lib.rs drops
     /// the viewpoint to LOW altitude over a surface point of that body and
     /// engages surface mode (radial up, gravity settles to standing height, the
-    /// planet held STILL), instead of the 4-radii orbit `pending_dev_teleport`
+    /// planet held STILL), instead of the 4-radii orbit `pending_cheat_teleport`
     /// gives. Reuses the same lat/lon surface path as debug/camera_request.json,
     /// so the GUI "Land" matches the AI dev-tool. Only offered for bodies with a
     /// real heightmap.
-    pub pending_dev_surface: Option<String>,
+    pub pending_cheat_surface: Option<String>,
     /// Dev fly mode (free flight: no gravity, no wall collision). Synced into
     /// CameraController.fly_mode each frame; forced off when cheats are off or
     /// a shared world is joined.
-    pub dev_fly_mode: bool,
+    pub cheat_fly_mode: bool,
     /// TRUE HOVER: no gravity, no ground clamp, altitude held (F9, v0.1109.2).
     ///
-    /// Deliberately NOT `dev_fly_mode`. That flag is also set by every dev
+    /// Deliberately NOT `cheat_fly_mode`. That flag is also set by every dev
     /// TELEPORT - camera bookmarks, the showcase IPC, the probe rig's autopilot
     /// - which means reusing it made a teleport imply noclip, and the camera
     /// came to rest below the terrain looking at the Milky Way through it. Dev
     /// travel wants free 3D movement; hovering wants gravity switched off.
     /// Those are two different requests and now they are two different bits.
-    pub dev_hover: bool,
+    pub cheat_hover: bool,
     /// Dev fly speed multiplier, 1.0..=1e9, exponential steps. <=1000x moves
     /// the local camera; above that lib.rs moves ship_world_pos (FTL - the
     /// ship flies, carrying the player). Mouse wheel adjusts it while flying.
-    pub dev_fly_speed_mult: f32,
+    pub cheat_fly_speed_mult: f32,
     /// True while a pre-teleport home stash exists in lib.rs (the Dev page
     /// shows "Return home" enabled and the HUD notes you are away).
-    pub dev_travel_away: bool,
+    pub cheat_travel_away: bool,
     pub show_hud: bool,
     /// "Link a device" QR (Settings > Account, v0.837): when true, the account
     /// panel renders a scannable QR of this identity's backup JSON so a phone can
@@ -1345,7 +1345,7 @@ pub struct GuiState {
     pub pending_cook_choice: Option<humanity_systems::cooking::Choice>, // a dish's heat and time (pages/cooking_panel.rs)
     /// Dev/creative provisioning request: stock the player with one stack of every
     /// recipe input (raws + intermediates) so every recipe is craftable immediately.
-    pub dev_stock_materials: bool,
+    pub cheat_stock_materials: bool,
 
     // ── Survival / nutrition state ──
     /// Item id the player clicked "Eat" on this frame; the main loop bridges it to
@@ -1382,7 +1382,7 @@ pub struct GuiState {
     /// (machine_id, plant_id, unit count) — one CropInstance per unit, tagged
     /// with the machine id as its grow-area; drained into "plant_bed_request".
     pub pending_plant_bed: Option<(String, String, u32)>,
-    /// Seed item ids to grant the player (the "Dev: stock seeds" starter set);
+    /// Seed item ids to grant the player (the Cheats page's Stock seeds starter set);
     /// drained into "stock_seeds_request" for FarmingSystem.
     pub pending_stock_seeds: Option<Vec<String>>,
     /// Crop entity bits the player clicked "Water" on this frame.
@@ -1393,7 +1393,7 @@ pub struct GuiState {
     /// "Harvest N ready" button; drained into "harvest_many_request".
     pub pending_harvest_many: Vec<u64>,
     /// Dev: instantly mature all crops (testing affordance, like dev-stock).
-    pub dev_grow_crops: bool,
+    pub cheat_grow_crops: bool,
     /// Growing crops, synced from the ECS each frame for the Garden panel.
     pub crops: Vec<GuiCrop>,
     pub garden_pests: crate::gui::GardenPests, // pests per grow area + a chosen control (farming::pests)
@@ -1448,7 +1448,7 @@ pub struct GuiState {
     /// Practice quality in words (skills rung 2): the rules, the HUD's teacher lines, a guide read.
     pub practice: crate::gui::state_types::PracticeGui,
     /// Dev: max all skills next frame (testing affordance under #8b skill-gating).
-    pub pending_dev_max_skills: bool,
+    pub pending_cheat_max_skills: bool,
     /// Player quests (active + completed), synced from the ECS QuestTracker each
     /// frame for the profile Quests panel.
     pub quests: Vec<GuiQuest>,
@@ -3131,7 +3131,7 @@ impl GuiState {
     /// one site re-introduces the "typing 'i' opens the inventory" class of
     /// bug). (v0.779; NPC talk card joined v0.797)
     pub fn in_world_modal_open(&self) -> bool {
-        self.chat_input_active || self.dev_edit_target.is_some() || self.npc_talk_target.is_some()
+        self.chat_input_active || self.cheat_edit_target.is_some() || self.npc_talk_target.is_some()
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
@@ -3171,16 +3171,14 @@ impl GuiState {
         self.show_cloud_dev_panel && !self.cloud_dev_collapsed
     }
 
-    /// THE dev-tooling gate (task #50): the play mode must grant DevTools
-    /// (mode == Dev) AND the Settings "Developer cheats" switch must be on.
-    /// Every dev affordance funnels through this one predicate -- the Dev
-    /// page (spawn/travel), the G walk-up creature editor, the "Dev:"
-    /// provisioning buttons (stock materials/seeds, grow all, max skills),
-    /// and the fly/FTL per-frame sync -- so the surfaces can't drift apart.
-    /// Both flags stay independently togglable (forever-dev norm: the mode
-    /// is the master, cheats_enabled the extra kill-switch for demos).
-    pub fn dev_cheats_active(&self, theme: &theme::Theme) -> bool {
-        self.settings.play_mode.allows(crate::config::Capability::DevTools)
+    /// THE cheats gate (task #50; named for the Cheats page since 2026-12-11): the play mode
+    /// must grant Cheats (mode == Dev) AND the cheats switch (on the Cheats page) must be on.
+    /// Every cheat funnels through this one predicate -- the Cheats page (spawn, travel, fly,
+    /// stock up), the G walk-up creature editor, the F9 fly key and the fly/FTL per-frame sync --
+    /// so the surfaces can't drift apart. Both flags stay independently togglable (forever-dev
+    /// norm: the mode is the master, cheats_enabled the extra kill-switch for demos).
+    pub fn cheats_active(&self, theme: &theme::Theme) -> bool {
+        self.settings.play_mode.allows(crate::config::Capability::Cheats)
             && theme.cheats_enabled
     }
 
@@ -3189,8 +3187,8 @@ impl GuiState {
     pub fn close_in_world_modals(&mut self) {
         self.chat_input_active = false;
         self.chat_input_focus_pending = false;
-        self.dev_edit_target = None;
-        self.dev_edit_snapshot_pending = false;
+        self.cheat_edit_target = None;
+        self.cheat_edit_snapshot_pending = false;
         self.npc_talk_target = None;
     }
 
@@ -3235,31 +3233,31 @@ impl Default for GuiState {
             copresence_refused_note: None,
             save_slot: Default::default(),
             home_answer: None,
-            pending_dev_spawn: None,
-            pending_dev_despawn_creatures: false,
-            dev_spawn_filter: String::new(),
+            pending_cheat_spawn: None,
+            pending_cheat_despawn: false,
+            cheat_spawn_filter: String::new(),
             music_dev: Default::default(),
             music_page: Default::default(),
             orgs_page: Default::default(),
-            dev_creature_count: 0,
+            cheat_creature_count: 0,
             planet_tuner: Default::default(),
-            dev_edit_target: None,
-            dev_edit_snapshot_pending: false,
-            dev_edit_name: String::new(),
-            dev_edit_health: 100.0,
-            dev_edit_health_max: 100.0,
-            dev_edit_hostile: false,
-            dev_edit_behavior_orig: String::new(),
-            dev_edit_tint: [0.7, 0.6, 0.5],
-            dev_edit_scale: 0.5,
-            dev_edit_species: String::new(),
-            pending_dev_edit_despawn: false,
-            pending_dev_teleport: None,
-            pending_dev_surface: None,
-            dev_fly_mode: false,
-            dev_hover: false,
-            dev_fly_speed_mult: 1.0,
-            dev_travel_away: false,
+            cheat_edit_target: None,
+            cheat_edit_snapshot_pending: false,
+            cheat_edit_name: String::new(),
+            cheat_edit_health: 100.0,
+            cheat_edit_health_max: 100.0,
+            cheat_edit_hostile: false,
+            cheat_edit_behavior_orig: String::new(),
+            cheat_edit_tint: [0.7, 0.6, 0.5],
+            cheat_edit_scale: 0.5,
+            cheat_edit_species: String::new(),
+            pending_cheat_edit_despawn: false,
+            pending_cheat_teleport: None,
+            pending_cheat_surface: None,
+            cheat_fly_mode: false,
+            cheat_hover: false,
+            cheat_fly_speed_mult: 1.0,
+            cheat_travel_away: false,
             show_hud: true,
             link_device_qr_show: false,
             link_device_qr: None,
@@ -3567,7 +3565,7 @@ impl Default for GuiState {
             craft_selected_category: None,
             pending_craft_recipe: None,
             pending_cook_choice: None,
-            dev_stock_materials: false,
+            cheat_stock_materials: false,
             craft_status: String::new(),
             blueprints: Vec::new(),
             pending_build: None,
@@ -3588,7 +3586,7 @@ impl Default for GuiState {
             pending_water_crop: None,
             pending_harvest_crop: None,
             pending_harvest_many: Vec::new(),
-            dev_grow_crops: false,
+            cheat_grow_crops: false,
             crops: Vec::new(),
             garden_pests: Default::default(),
             auto_mine_enabled: false,
@@ -3606,7 +3604,7 @@ impl Default for GuiState {
             factory_status: Vec::new(),
             skills: Vec::new(),
             practice: Default::default(),
-            pending_dev_max_skills: false,
+            pending_cheat_max_skills: false,
             quests: Vec::new(),
             quests_available: Vec::new(),
             pending_accept_quest: None,

@@ -509,10 +509,10 @@ impl System for SkillSystem {
 
         // Dev: every skill to Master (testing affordance — preserves the "develop as if 100%
         // unlocked" posture even with skill-gated crafting). There is no top level, so "max" is
-        // the level each skill's Master stage starts at. Drains the dev_max_skills bool channel
+        // the level each skill's Master stage starts at. Drains the cheat_max_skills bool channel
         // (set by the profile Skills panel's button).
         let dev_max = data
-            .get::<std::sync::Mutex<bool>>("dev_max_skills")
+            .get::<std::sync::Mutex<bool>>("cheat_max_skills")
             .and_then(|m| m.lock().ok().map(|mut s| std::mem::replace(&mut *s, false)))
             .unwrap_or(false);
         if dev_max {

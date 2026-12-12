@@ -809,7 +809,7 @@ pub struct CameraController {
     /// person -- full-3D movement along the look direction, Space up / Shift
     /// down, no gravity, no ground snap (lib.rs also skips wall collision +
     /// teleporter pads while this is on). Synced each frame from
-    /// GuiState.dev_fly_mode; cheats-gated there.
+    /// GuiState.cheat_fly_mode; cheats-gated there.
     pub fly_mode: bool,
     /// Dev fly speed multiplier (1.0..=1e9) on top of the base `speed`. Up to
     /// `LOCAL_FLY_MULT_MAX` the controller moves the local camera; above that,

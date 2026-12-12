@@ -3163,7 +3163,7 @@ async function mainPlots() {
 // scripted builders, one run.
 //
 // WHAT THE GAME MUST PROVIDE (increment 5 Wave 2B, src/engine/ipc.rs), all of it read here:
-//   showcase verbs  {"stock":"1"}                    the Crafting page's "Dev: stock all
+//   showcase verbs  {"stock":"1"}                    the Cheats page's "Stock all
 //                                                    materials" (fills the pack)
 //                   {"place":"<blueprint>@<x>,<z>,<turns>"}  what E does with that piece in hand
 //                                                    aimed at that floor point (ship metres), through

@@ -531,10 +531,10 @@ and a duel, in `data/governance.ron`, alongside templates for laws and
 civic roles. No code in the game reads that file yet, so nothing in the
 game models a dispute or settles one. The Leadership skill, which this
 topic belongs to, appears in the skill list, but nothing a player does
-in the game earns it experience yet. Only the Profile page's "Dev: max
-skills" button raises it, along with every other skill, and that button
-shows only in the Dev play mode with the "Enable dev cheats" switch on.
-The game starts in the Normal play mode, where the button is not there.
+in the game earns it experience yet. Only the Cheats page's "Every skill
+to Master" button raises it, along with every other skill, and that
+button works only in the Dev play mode with the Cheats page's "Cheats on"
+switch on. The game starts in the Normal play mode, where it is greyed.
 
 Outside the game, HumanityOS's chat has a Report entry on a message's
 menu. It files a report about the sender with the server and tells the
@@ -741,9 +741,9 @@ wording is not.
   `GovernanceSystem` is never registered with the game's system runner,
   so nothing reads the file. The Leadership skill:
   `data/skills/skills.csv`; nothing in `src/` or the game's data awards
-  it experience, and the "Dev: max skills" button
-  (`src/gui/pages/profile.rs`, `crates/humanity-systems/src/skills/mod.rs`) sets every
-  skill to its top level, shown in Dev play mode with dev cheats on
+  it experience, and the "Every skill to Master" button
+  (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`) sets every
+  skill to its top level, usable in the Dev play mode with the cheats switch on
   (`src/config.rs`, `cheats_enabled` in `data/gui/theme.ron`).
 - The chat Report entry: `src/gui/pages/chat.rs` (it sends `/report`
   with the sender's name) and `src/relay/relay.rs` (the report stored,

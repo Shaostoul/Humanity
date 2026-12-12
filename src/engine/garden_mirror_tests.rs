@@ -294,7 +294,7 @@ fn every_kind_of_change_reaches_the_rows_the_same_build() {
     before = check(&mut page, &world, &data, &before, "pests realistic", true);
     // Picking reads the ripe crops picked over a season: the dev grow ripens every crop first (a
     // command), then the mode.
-    *data.get::<Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+    *data.get::<Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
     frame(&data, &mut world, &mut sys, 1.0);
     before = check(&mut page, &world, &data, &before, "a command (the dev grow)", true);
     // The modes differ once a picked crop has been ripe past its first share (Forgiving keeps the
@@ -383,7 +383,7 @@ fn every_stamped_entry_reaches_the_rows_when_published_again() {
     data.insert("creative_mode", Mutex::new(true));
     // Ripe crops, so the picking data shows: the dev grow (a command).
     frame(&data, &mut world, &mut sys, 1.0);
-    *data.get::<Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+    *data.get::<Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
     frame(&data, &mut world, &mut sys, 1.0);
     let mut page = Page::default();
     let mut before = page.kept(&world, &data);

@@ -138,8 +138,8 @@ impl Verb {
     pub(crate) fn apply(self, state: &mut EngineState) -> Option<String> {
         match self {
             Verb::OnFoot => {
-                state.gui_state.dev_fly_mode = false;
-                state.gui_state.dev_hover = false;
+                state.gui_state.cheat_fly_mode = false;
+                state.gui_state.cheat_hover = false;
                 state.controller.fly_mode = false;
                 Some("walk -> fly mode off, on foot".into())
             }

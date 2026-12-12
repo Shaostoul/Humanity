@@ -138,7 +138,7 @@ pub(crate) fn planet_walk(state: &crate::engine::state::EngineState) -> Option<(
 /// gravity is the planet walk's own this frame, not the ship's (`interior_gravity`), so a rig
 /// judges a planet landing against the gravity that made it.
 pub(crate) fn falls_json(state: &crate::engine::state::EngineState) -> serde_json::Value {
-    let flying = state.controller.fly_mode || state.gui_state.dev_fly_mode || state.gui_state.dev_hover;
+    let flying = state.controller.fly_mode || state.gui_state.cheat_fly_mode || state.gui_state.cheat_hover;
     let planet = planet_walk(state);
     falls_core(
         state.controller.landings_taken(),

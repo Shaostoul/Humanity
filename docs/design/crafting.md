@@ -286,7 +286,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
   `home_store::HAND_MADE_TO_STORAGE`.
 - **Reads from the DataStore:** `recipe_registry`, `item_registry`, `quality_levels`,
   `skill_registry`, `fluid_table`, `vehicle_kit_registry`, `creative_mode`, `craft_request`,
-  `dev_stock_materials`, `placed_machine_types`, `stations_where`, `home_storage_here`, `home_stock`,
+  `cheat_stock_materials`, `placed_machine_types`, `stations_where`, `home_storage_here`, `home_stock`,
   `abort_active_crafts`, `game_time`.
 - **Writes:** `home_stock_outputs` and `home_stock_hand_made` (filed by the engine after the tick),
   `auto_craft_status` and `auto_craft_lines`, `xp_grants` (through skills), `quest_events`,
@@ -297,7 +297,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
   filing what was made after it); `save_load` (the save and the time away).
 - **Pages:** the Crafting page (`src/gui/pages/crafting.rs`, with `cooking_panel.rs` and
   `preserving_panel.rs`), the Inventory page's factory lines, the Your home page.
-- **Dev tooling:** the page's "Dev: stock all materials" (Dev mode with dev cheats on) puts a full
+- **Dev tooling:** the Cheats page's "Stock all materials" (Dev mode with the cheats switch on; on Crafting until 2026-12-11) puts a full
   stack of every recipe input in the backpack; the dev IPC's `{"stock":"1"}` does the same
   (`src/engine/ipc.rs:1438`).
 

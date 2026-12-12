@@ -497,7 +497,7 @@ pub struct Theme {
     /// a public server where players shouldn't be able to conjure resources. Its one control is
     /// on the Cheats page (until 2026-12-11 it was Settings > Animations > Developer cheats).
     /// Since the play-mode system (task #50) every dev tool ALSO requires
-    /// PlayMode::Dev (Settings > Gameplay), see `GuiState::dev_cheats_active`;
+    /// PlayMode::Dev (Settings > Gameplay), see `GuiState::cheats_active`;
     /// this flag remains the extra kill-switch on top of the mode.
     #[serde(default = "default_cheats_enabled")]
     pub cheats_enabled: bool,

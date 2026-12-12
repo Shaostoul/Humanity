@@ -828,7 +828,7 @@ not.
 - The Fire Making skill (`data/skills/skills.csv`) and the experience
   calls in the code (`crates/humanity-systems/src/skills/mod.rs` and its callers); the
   Profile page's "Dev: max skills" button (`src/gui/pages/profile.rs`,
-  shown while `dev_cheats_active` in `src/gui/mod.rs` holds, which the
+  shown while `cheats_active` in `src/gui/mod.rs` holds, which the
   Dev play mode with the cheats setting on makes true), which sets every
   skill to its maximum (`crates/humanity-systems/src/skills/mod.rs`); the Campfire
   ability and what casting it does (`data/abilities.csv`,

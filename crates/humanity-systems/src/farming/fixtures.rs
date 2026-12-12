@@ -57,7 +57,7 @@ pub mod gardening {
         );
         data.insert("water_request", std::sync::Mutex::new(Option::<u64>::None));
         data.insert("harvest_request", std::sync::Mutex::new(Option::<u64>::None));
-        data.insert("dev_grow_crops", std::sync::Mutex::new(false));
+        data.insert("cheat_grow_crops", std::sync::Mutex::new(false));
         data.insert(
             "fertilize_crop_request",
             std::sync::Mutex::new(Option::<u64>::None),

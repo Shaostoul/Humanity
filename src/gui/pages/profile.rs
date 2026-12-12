@@ -582,16 +582,6 @@ fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
-
-    // Dev: every skill to Master (testing affordance; there is no top level since skills rung 1 — unlocks every #8b skill-gated
-    // recipe in one click, mirroring "Dev: stock materials" for inventory).
-    // Dev play mode + the dev-cheats toggle, both required (task #50 gate).
-    if state.dev_cheats_active(theme) {
-        ui.add_space(theme.spacing_sm);
-        if widgets::Button::secondary(humanity_core::i18n::t("skills_page.dev_master")).hint("skills_page.dev_master_hint").show(ui, theme) {
-            state.pending_dev_max_skills = true;
-        }
-    }
 }
 
 // v0.415.0: draw_quests moved to pages/quests.rs (draw_game_quests) — the

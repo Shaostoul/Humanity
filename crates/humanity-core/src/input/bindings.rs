@@ -147,8 +147,8 @@ game_actions! {
     SaveBookmark => "save_bookmark",
     /// Mark this moment for the play journal.
     PlayMark => "play_mark",
-    /// Dev flight on or off (cheats).
-    DevFlight => "dev_flight",
+    /// Fly mode on or off: no gravity, through walls (a cheat: the Cheats page, 2026-12-11).
+    FlyMode => "fly_mode",
     CloudDevPanel => "cloud_dev_panel",
     WeatherPanel => "weather_panel",
     DebugConsole => "debug_console",

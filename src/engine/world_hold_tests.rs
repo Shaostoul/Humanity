@@ -182,7 +182,7 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
                    fry,Fry,cooking,egg_0:1,fried_egg_0:1,2,stove_0,,0,test\n";
     f.data.insert("recipe_registry", RecipeRegistry::from_csv(recipes.as_bytes()).unwrap());
     f.data.insert("craft_request", Mutex::new(Option::<String>::None));
-    f.data.insert("dev_stock_materials", Mutex::new(false));
+    f.data.insert("cheat_stock_materials", Mutex::new(false));
     f.runner.register(CraftingSystem::new());
     let mut pack = Inventory::new(16);
     pack.add_item("egg_0", 3, 12);

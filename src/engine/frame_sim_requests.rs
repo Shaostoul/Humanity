@@ -52,10 +52,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     if crate::gui::pages::medbay::take_asked() {
         humanity_systems::medbay::request(data);
     }
-    if gui.dev_stock_materials {
-        gui.dev_stock_materials = false;
+    if gui.cheat_stock_materials {
+        gui.cheat_stock_materials = false;
         if let Some(slot) = data
-            .get::<std::sync::Mutex<bool>>("dev_stock_materials")
+            .get::<std::sync::Mutex<bool>>("cheat_stock_materials")
         {
             if let Ok(mut s) = slot.lock() {
                 *s = true;
@@ -165,10 +165,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    if gui.dev_grow_crops {
-        gui.dev_grow_crops = false;
+    if gui.cheat_grow_crops {
+        gui.cheat_grow_crops = false;
         if let Some(slot) =
-            data.get::<std::sync::Mutex<bool>>("dev_grow_crops")
+            data.get::<std::sync::Mutex<bool>>("cheat_grow_crops")
         {
             if let Ok(mut s) = slot.lock() {
                 *s = true;
@@ -258,10 +258,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         }
     }
     // Skills: bridge the "Dev: max skills" button to SkillSystem.
-    if gui.pending_dev_max_skills {
-        gui.pending_dev_max_skills = false;
+    if gui.pending_cheat_max_skills {
+        gui.pending_cheat_max_skills = false;
         if let Some(slot) =
-            data.get::<std::sync::Mutex<bool>>("dev_max_skills")
+            data.get::<std::sync::Mutex<bool>>("cheat_max_skills")
         {
             if let Ok(mut s) = slot.lock() {
                 *s = true;

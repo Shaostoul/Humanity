@@ -133,7 +133,7 @@ direction since v0.1012, because an f32 unit vector quantizes ground position at
 A teleport (`dev_travel::teleport_viewpoint`) moves `ship_world_pos`, an f64, and parks the camera a few
 metres from its origin. Dev fly mode moves the f32 camera while its speed multiplier is at or under
 `LOCAL_FLY_MULT_MAX` (1,000); above that `frame_house_power.rs` moves `ship_world_pos` instead and the
-camera stays at metre-scale coordinates. The first departure stashes home in `dev_travel_home` for the
+camera stays at metre-scale coordinates. The first departure stashes home in `cheat_travel_home` for the
 Dev page's Return home.
 
 ### 2.7 Other numbers that cross frames
@@ -171,7 +171,7 @@ Dev page's Return home.
 - **State** (`src/engine/state.rs`): `ship_world_pos`, `station_world_pos`, `sun_world_pos`,
   `frame_lock_anchor` (`DVec3`); `station_world_rot`, `frame_lock_last_rot` (`DQuat`); `station_off`
   (`Vec3`); `station_ride`, `aboard_station`, `station_spawn_snap`, `frame_lock_body`,
-  `surface_owns_translation`, `planet_body_frame`, `dev_travel_home`.
+  `surface_owns_translation`, `planet_body_frame`, `cheat_travel_home`.
 - **Functions:** `station::hull_frame_rot`, `render_to_world_rot`, `to_hull`, `compass_north_yaw`;
   `station::orbit::propagate`, `attitude`, `sim_seconds`, `over_its_longitude`, `hang_longitude_deg`;
   `dev_travel::frame_lock_capture`, `frame_lock_ship_pos`, `planet_spin_from_time`, `teleport_viewpoint`;

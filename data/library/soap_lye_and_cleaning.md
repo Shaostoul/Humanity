@@ -451,7 +451,7 @@ The game has soap, lye, animal fat, and a recipe that joins them.
 - **Where the parts come from.** Render Tallow, at a stove, turns 3 Raw
   Mutton into 1 Animal Fat (`data/recipes.csv`). No recipe makes lye; it
   comes by trade (`data/trade_goods.ron`), or, in the Dev play mode with
-  dev cheats on, from the Crafting page's "Dev: stock all materials"
+  the cheats switch on, from the Cheats page's "Stock all materials"
   button, described under the settings below. The default
   family home has a Chemistry Set in its workshop and a stove in its
   kitchen (`data/machines/home.ron`).
@@ -481,10 +481,10 @@ The game has soap, lye, animal fat, and a recipe that joins them.
   the fat, lye and water to be in your backpack or the home's storage
   (or the water in the home's tanks) and for a Chemistry Set to be where
   you are, and the recipe needs Chemistry level 2. In Dev, while the
-  "Enable dev cheats" switch is on (Settings > Animations, on by
-  default), the Crafting page also shows a "Dev: stock all materials"
-  button that puts a stack of every recipe input in your backpack, lye
-  included, and the Profile page a "Dev: max skills" button. Washing a
+  Cheats page's "Cheats on" switch is on (as it is by default), that
+  page's "Stock all materials" button puts a stack of every recipe input
+  in your backpack, lye included, and its "Every skill to Master" button
+  raises every skill. Washing a
   container wears the soap bar in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so the soap and lye
@@ -649,10 +649,10 @@ read through a page reader that returns the page's own text.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); the crafting checks and the
   stocking of every recipe input (`crates/humanity-systems/src/crafting/mod.rs`); the
-  Crafting page's own checks and its "Dev: stock all materials" button
-  (`src/gui/pages/crafting.rs`); the "Dev: max skills" button
-  (`src/gui/pages/profile.rs`); the "Enable dev cheats" switch
-  (`cheats_enabled` in `data/gui/theme.ron`, `src/gui/pages/settings.rs`).
+  Crafting page's own checks (`src/gui/pages/crafting.rs`); the "Stock
+  all materials" and "Every skill to Master" buttons and the "Cheats on"
+  switch on the Cheats page (`src/gui/pages/cheats.rs`; `cheats_enabled`
+  in `data/gui/theme.ron`).
 - The "Start every session from the default home" setting
   (`src/config.rs`, `src/save_load.rs`).
 - [Handwashing and Hygiene](/library#handwashing-and-hygiene), [Treating

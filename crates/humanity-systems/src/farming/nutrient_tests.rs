@@ -371,7 +371,7 @@ fn the_next_crop_in_a_unit_starts_on_what_the_last_one_left() {
     // The first crop has worked its unit down; ripen and pick it.
     let worked = Npk::new(0.01, 0.02, 0.03);
     world.get::<&mut CropSoil>(first[0]).unwrap().store = worked;
-    *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+    *data.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
     sys.tick(&mut world, 1.0, &data);
     *data.get::<std::sync::Mutex<Option<u64>>>("harvest_request").unwrap().lock().unwrap() =
         Some(first[0].to_bits().into());

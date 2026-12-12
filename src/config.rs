@@ -103,9 +103,9 @@ impl HudVitals {
 ///     frame (lib.rs bridge); picking Creative/Dev presets it on, and inside
 ///     those modes the Inventory page's toggle stays a fine-tune (testing
 ///     real consumption while in Dev is legitimate).
-///   - `Theme.cheats_enabled` (the Settings dev-cheats switch): still honored
-///     as a kill-switch, but every dev tool ALSO requires PlayMode::Dev now
-///     (see `GuiState::dev_cheats_active`).
+///   - `Theme.cheats_enabled` (the cheats switch, on the Cheats page since
+///     2026-12-11): still honored as a kill-switch, but every cheat ALSO
+///     requires PlayMode::Dev now (see `GuiState::cheats_active`).
 ///   - Construction editor scope: Dev edits the whole ship (all zones, zone
 ///     add/remove, corridors); Normal/Creative are pinned to the HOME zone.
 ///     Dev does so only OFFLINE: in a shared world the ship is the server's,
@@ -156,11 +156,15 @@ pub enum Capability {
     /// requirements + consumption -- the "creative_mode" DataStore slot the
     /// farming/crafting/vehicle systems read.
     FreeResources,
-    /// Dev tooling: the Dev page (spawn/despawn, teleport, FTL fly), the G
-    /// walk-up creature editor, and the "Dev:" provisioning buttons (stock
-    /// materials/seeds, grow all, max skills). Each call site ALSO keeps the
-    /// `Theme.cheats_enabled` kill-switch (both must be on).
+    /// Dev tooling: the Dev page's inspection tools (music, simulation, characters,
+    /// image), the planet tuner and the drafts for developers. Looks inside the
+    /// game without changing what it allows.
     DevTools,
+    /// Cheats (2026-12-11, docs/design/cheats.md): the Cheats page (spawn and
+    /// despawn, teleport and land, fly through walls, stock up) and the G walk-up
+    /// creature editor. Every cheat ALSO needs the `Theme.cheats_enabled` switch
+    /// (both must be on: `GuiState::cheats_active`).
+    Cheats,
     /// Whole-ship structural editing: zone add/remove/relabel/move,
     /// corridors, and selecting non-home zones in the construction editor.
     /// The operator's multi-zone mothership is untouchable without this.
@@ -186,11 +190,11 @@ pub fn play_mode_allows(mode: PlayMode, capability: Capability) -> bool {
         Capability::HomesteadEditing => true,
         // Free resources = anything past survival (Creative and Dev).
         Capability::FreeResources => mode != PlayMode::Normal,
-        // Dev tools + ship superstructure are Dev-only: Creative players get
+        // Dev tools, cheats + ship superstructure are Dev-only: Creative players get
         // free materials, NOT spawn/teleport or the ability to reshape the
         // shared mothership. Nor do they author the default home: their edits
         // are their own home's, kept in their save.
-        Capability::DevTools | Capability::ShipStructureEditing | Capability::DefaultHomeAuthoring => {
+        Capability::DevTools | Capability::Cheats | Capability::ShipStructureEditing | Capability::DefaultHomeAuthoring => {
             mode == PlayMode::Dev
         }
     }
@@ -2465,16 +2469,19 @@ mod play_mode_tests {
             (Normal, HomesteadEditing, true),
             (Normal, FreeResources, false),
             (Normal, DevTools, false),
+            (Normal, Cheats, false),
             (Normal, ShipStructureEditing, false),
             // Creative: free materials, still homestead-scoped, no dev tools.
             (Creative, HomesteadEditing, true),
             (Creative, FreeResources, true),
             (Creative, DevTools, false),
+            (Creative, Cheats, false),
             (Creative, ShipStructureEditing, false),
             // Dev: everything (the operator building the mothership).
             (Dev, HomesteadEditing, true),
             (Dev, FreeResources, true),
             (Dev, DevTools, true),
+            (Dev, Cheats, true),
             (Dev, ShipStructureEditing, true),
             // Only Dev writes the build editor's edits to the shared data files
             // (2026-10-04); Normal and Creative keep them in the character's save.

@@ -661,10 +661,10 @@ first-aid guides, rises when you craft medical supplies such as
 bandages, splints, antiseptic and medkits (`data/recipes.csv`); nothing
 about looking after a mind trains it. The Leadership skill appears in the
 skill list, but nothing you do in the game earns it experience yet. Only
-the Profile page's "Dev: max skills" button raises it, along with every
-other skill, and that button shows only in the Dev play mode with the
-"Enable dev cheats" switch on. The game starts in the Normal play mode,
-where the button is not there.
+the Cheats page's "Every skill to Master" button raises it, along with
+every other skill, and that button works only in the Dev play mode with
+the Cheats page's "Cheats on" switch on. The game starts in the Normal
+play mode, where it is greyed.
 
 Outside the game, HumanityOS's Tools page has a Help and services
 section. Its Health category lists the 988 Lifeline, its Emergency
@@ -927,9 +927,9 @@ advice.
   The Medicine skill trained by crafting medical recipes:
   `data/recipes.csv` and `crates/humanity-systems/src/crafting/mod.rs`. The Leadership
   skill: `data/skills/skills.csv`; nothing in `src/` or the game's data
-  awards it experience, and the "Dev: max skills" button
-  (`src/gui/pages/profile.rs`, `crates/humanity-systems/src/skills/mod.rs`) sets every
-  skill to its top level, shown in Dev play mode with dev cheats on
+  awards it experience, and the "Every skill to Master" button
+  (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`) sets every
+  skill to its top level, usable in the Dev play mode with the cheats switch on
   (`src/config.rs`, `cheats_enabled` in `data/gui/theme.ron`).
 - The Apps page's Help part: `src/gui/pages/apps.rs`, reading
   `data/external/catalog.json`.

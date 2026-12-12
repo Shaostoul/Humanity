@@ -376,7 +376,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // existing dev-flight flag (F9 / Dev page), so
             // the HUD word and the physics read one bit.
             let move_mode = humanity_systems::surface_move::MoveMode::from_dev_flight(
-                state.gui_state.dev_hover,
+                state.gui_state.cheat_hover,
             );
             // v0.1006 (operator: "I'm flying perpendicularly
             // to the surface but I seem to just be in

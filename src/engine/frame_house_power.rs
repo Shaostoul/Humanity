@@ -94,14 +94,14 @@ pub(crate) fn run(state: &mut EngineState) {
         if wish.length_squared() > 0.0 {
             // First world-scale departure stashes home so the
             // Dev page's "Return home" can restore it.
-            if state.dev_travel_home.is_none() {
-                state.dev_travel_home = Some((
+            if state.cheat_travel_home.is_none() {
+                state.cheat_travel_home = Some((
                     state.ship_world_pos,
                     state.camera.position,
                     state.camera.yaw,
                     state.camera.pitch,
                 ));
-                state.gui_state.dev_travel_away = true;
+                state.gui_state.cheat_travel_away = true;
             }
             let step = (state.controller.speed as f64)
                 * (state.controller.fly_speed_mult as f64)

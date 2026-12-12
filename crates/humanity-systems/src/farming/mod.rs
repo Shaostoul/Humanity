@@ -1197,7 +1197,7 @@ fn touched(world: &hecs::World, data: &DataStore) -> Touched {
             }
         }
     }
-    if data.get::<Mutex<bool>>("dev_grow_crops").is_some_and(|m| m.lock().is_ok_and(|v| *v)) {
+    if data.get::<Mutex<bool>>("cheat_grow_crops").is_some_and(|m| m.lock().is_ok_and(|v| *v)) {
         t.any = true;
         t.all = true;
     }
@@ -2228,7 +2228,7 @@ impl FarmingSystem {
         // game-days for growth). A command.
         let dev_grow = scope.commands
             && data
-                .get::<std::sync::Mutex<bool>>("dev_grow_crops")
+                .get::<std::sync::Mutex<bool>>("cheat_grow_crops")
                 .and_then(|m| m.lock().ok().map(|mut s| std::mem::replace(&mut *s, false)))
                 .unwrap_or(false);
         if dev_grow {
@@ -3512,7 +3512,7 @@ mod gardening_tests {
 
         // DEV-GROW to maturity (lettuce's last stage).
         let last = data.get::<PlantRegistry>("plant_registry").unwrap().get("lettuce").unwrap().last_stage().to_string();
-        *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+        *data.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
         sys.tick(&mut world, 1.0, &data);
         assert_eq!(
             world.get::<&CropInstance>(crop_entity).unwrap().growth_stage,
@@ -3610,7 +3610,7 @@ mod gardening_tests {
             .unwrap() = Some(("staple_grain_tray".to_string(), "wheat".to_string(), 3));
         sys.tick(&mut world, 1.0, &data);
         let crops: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
-        *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+        *data.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
         sys.tick(&mut world, 1.0, &data);
         // The pack is full to its volume, and there is no vessel.
         {
@@ -3741,7 +3741,7 @@ mod gardening_tests {
         assert_eq!(crops.len(), 3);
 
         // Mature them all, then bulk-harvest the whole set in ONE tick.
-        *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+        *data.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
         sys.tick(&mut world, 1.0, &data);
         *data
             .get::<std::sync::Mutex<Vec<u64>>>("harvest_many_request")
@@ -3818,7 +3818,7 @@ mod gardening_tests {
         );
 
         // GROW + HARVEST one unit: real grain lands in the pack.
-        *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
+        *data.get::<std::sync::Mutex<bool>>("cheat_grow_crops").unwrap().lock().unwrap() = true;
         sys.tick(&mut world, 1.0, &data);
         *data
             .get::<std::sync::Mutex<Option<u64>>>("harvest_request")

@@ -273,7 +273,7 @@ fn cook_eggs(mode: Mode, choice: Option<(Heat, f32)>) -> (Vec<(u32, u8)>, Vec<St
     let mut data = DataStore::new();
     data.insert("recipe_registry", RecipeRegistry::from_csv(csv.as_bytes()).unwrap());
     data.insert("item_registry", ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap());
-    data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+    data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
     data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
     crate::notices::register(&mut data);
@@ -328,7 +328,7 @@ fn burning_loses_the_food() {
     let mut data = DataStore::new();
     data.insert("recipe_registry", RecipeRegistry::from_csv(csv.as_bytes()).unwrap());
     data.insert("item_registry", ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap());
-    data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+    data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
     data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
     crate::notices::register(&mut data);

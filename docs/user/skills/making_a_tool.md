@@ -553,11 +553,10 @@ In the game, tools are something you make, use up and make again.
   your backpack, and the workbench or forge to be where you are, before
   it lets you press Craft; a recipe that needs a skill level still needs
   it, and the grade still depends on your skill. In Dev, while the
-  "Enable dev cheats" switch is on (Settings > Animations, on by
-  default), the Crafting page also shows a "Dev: stock all materials"
-  button that puts a stack of every recipe input in your backpack,
-  ingots and planks included, and the Profile page a "Dev: max skills"
-  button.
+  Cheats page's "Cheats on" switch is on (as it is by default), that
+  page's "Stock all materials" button puts a stack of every recipe input
+  in your backpack, ingots and planks included, and its "Every skill to Master"
+  button raises every skill.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so the tools you
   made, their wear and the Metalworking level you earned are kept
@@ -719,10 +718,10 @@ were read on 4 October 2026.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); tool checks, wear and the
   stocking of every recipe input in `crates/humanity-systems/src/crafting/mod.rs`; the
-  Crafting page's own checks and its "Dev: stock all materials" button
-  in `src/gui/pages/crafting.rs`; the "Dev: max skills" button in
-  `src/gui/pages/profile.rs`; the "Enable dev cheats" switch
-  (`cheats_enabled` in `data/gui/theme.ron`, `src/gui/pages/settings.rs`).
+  Crafting page's own checks in `src/gui/pages/crafting.rs`; the "Stock
+  all materials" and "Every skill to Master" buttons and the "Cheats on"
+  switch on the Cheats page (`src/gui/pages/cheats.rs`; `cheats_enabled`
+  in `data/gui/theme.ron`).
 - The Iron Ingot's description, "Smelted iron bar": `data/items.csv`
   (`iron_ingot_0`).
 - The "Start every session from the default home" setting

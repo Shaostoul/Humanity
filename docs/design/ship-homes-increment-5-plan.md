@@ -67,7 +67,7 @@ Date: 2026-10-05. Read against main at 2405e95d2 (v0.1462.x). Sources: docs/desi
 
 ### 1.8 Rig machinery
 - scripts/verify-copresence.js (2,818 lines): header :1-160; `--plots` per order `runPlotsOnce` :1577; walker spawn and "stop" on stdin :1689-1717; `doorPointsOf` :1089; `takeShots` :1101; `mainPlots` :2797. scripts/second-player.js: options :197-286, `deriveIdentity` :377-391 (exported library), `logOthers` :588-620, stdin lines :1019-1033, exports :1045-1078. scripts/lib/throwaway-relay.js: `relayEnv` drops ADMIN_KEYS :167-189, `startRelay` :422 (data/ mirrored, loopback only, expectSha256 required).
-- Game probes: showcase verbs src/engine/ipc.rs:382-502 (`build`, `solo`, `respawn`, `walk_to`, `build_editor`); recorder `debug/remote_players_request.json` :3418-3659 (done JSON :3607-3652, `notices` :3633); door points :3661-3682. `dev_stock_materials` (Crafting's "Dev: stock all materials", src/gui/pages/crafting.rs:307-309).
+- Game probes: showcase verbs src/engine/ipc.rs:382-502 (`build`, `solo`, `respawn`, `walk_to`, `build_editor`); recorder `debug/remote_players_request.json` :3418-3659 (done JSON :3607-3652, `notices` :3633); door points :3661-3682. `cheat_stock_materials` (Crafting's "Dev: stock all materials", src/gui/pages/crafting.rs:307-309).
 - Rules the rig must keep: one GPU, machine guard; BUG-133 (`runFreshGate`, `requireBootCopy`, `spawnGame`, `builtinDataLines`, `other_build`; scripts/tests/rig-boot.test.js:77-165); `just rig-tests` list (Justfile ~597); verify-copresence recipe Justfile:654-655.
 
 ### 1.9 Constraints that shape the waves

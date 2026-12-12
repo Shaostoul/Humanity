@@ -47,7 +47,7 @@
         (action: "System overlay (RAM, uptime)", keys: "{system_overlay}"),
         (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
         (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
-        (action: "Dev flight on / off (hover, no gravity)", keys: "{dev_flight}"),
+        (action: "Fly mode on / off (no gravity, through walls; a cheat)", keys: "{fly_mode}"),
         (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
         (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
         (action: "Debug console", keys: "{debug_console}"),

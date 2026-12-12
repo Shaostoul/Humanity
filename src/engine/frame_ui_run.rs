@@ -299,9 +299,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // creature you face; edits write back live (see the
         // consumer above). Cursor-free like the chat panel.
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.dev_edit_target.is_some()
+            && state.gui_state.cheat_edit_target.is_some()
         {
-            crate::gui::pages::dev::draw_creature_editor(
+            crate::gui::pages::cheats::draw_creature_editor(
                 ctx,
                 &state.theme,
                 &mut state.gui_state,

@@ -348,7 +348,7 @@ mod crafting_bridge_tests {
         let mut data = DataStore::new();
         data.insert("item_registry", items);
         data.insert("recipe_registry", recipes);
-        data.insert("dev_stock_materials", std::sync::Mutex::new(true));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(true));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
 
         // The CraftingSystem looks for a Controllable + Inventory entity (the player).
@@ -370,7 +370,7 @@ mod crafting_bridge_tests {
         // Dev flag is one-shot (consumed).
         assert!(
             !*data
-                .get::<std::sync::Mutex<bool>>("dev_stock_materials")
+                .get::<std::sync::Mutex<bool>>("cheat_stock_materials")
                 .unwrap()
                 .lock()
                 .unwrap(),
@@ -932,7 +932,7 @@ impl System for CraftingSystem {
         // Drain the command flags first — these read `data`, never `world`, so they
         // hold no ECS borrow.
         let do_stock = data
-            .get::<std::sync::Mutex<bool>>("dev_stock_materials")
+            .get::<std::sync::Mutex<bool>>("cheat_stock_materials")
             .and_then(|m| m.lock().ok().map(|mut s| std::mem::replace(&mut *s, false)))
             .unwrap_or(false);
         let requested = data
@@ -2023,7 +2023,7 @@ mod skill_xp_tests {
         let mut data = DataStore::new();
         data.insert("recipe_registry", recipes);
         data.insert("item_registry", items);
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert(
             "craft_request",
             std::sync::Mutex::new(Option::<String>::None),
@@ -2075,7 +2075,7 @@ mod skill_xp_tests {
         let mut data = DataStore::new();
         data.insert("recipe_registry", recipes);
         data.insert("item_registry", items);
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert(
             "craft_request",
             std::sync::Mutex::new(Option::<String>::None),
@@ -2141,7 +2141,7 @@ mod skill_xp_tests {
             )
             .unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut world = hecs::World::new();
@@ -2167,7 +2167,7 @@ mod skill_xp_tests {
             )
             .unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut ft = crate::fluids::FluidTable::default();
@@ -2211,7 +2211,7 @@ mod skill_xp_tests {
             )
             .unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut world = hecs::World::new();
@@ -2264,7 +2264,7 @@ mod skill_xp_tests {
             )
             .unwrap(),
         );
-        data.insert("dev_stock_materials", Mutex::new(false));
+        data.insert("cheat_stock_materials", Mutex::new(false));
         data.insert("craft_request", Mutex::new(Option::<String>::None));
         data.insert(home_store::HOME_STORAGE_HERE, Mutex::new(true));
         data.insert("home_stock", Mutex::new(HashMap::from([("pressure_canner_0".to_string(), 1u32), ("knife_utility_0".to_string(), 1u32)])));
@@ -2312,7 +2312,7 @@ mod skill_xp_tests {
             "item_registry",
             ItemRegistry::from_csv(b"id,name,weight_kg,stack_size,volume_l\negg_0,Egg,0.06,12,0.1\nfried_egg_0,Fried Egg,0.05,12,0.1\n").unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut world = hecs::World::new();
@@ -2365,7 +2365,7 @@ mod skill_xp_tests {
             "item_registry",
             ItemRegistry::from_csv(b"id,name,weight_kg,stack_size,volume_l\ngrain_0,Grain,0.5,20,0.9\nflour_0,Flour,0.5,20,0.9\n").unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut stock = std::collections::HashMap::new();
@@ -2427,7 +2427,7 @@ mod skill_xp_tests {
         );
         let bytes = std::fs::read(concat!(env!("HUMANITY_REPO_ROOT"), "/data/manufacturing.ron")).unwrap();
         data.insert("quality_levels", quality::QualityLevels::from_ron(&bytes).unwrap());
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         let mut world = hecs::World::new();
@@ -2461,7 +2461,7 @@ mod skill_xp_tests {
             "item_registry",
             ItemRegistry::from_csv(b"id,name,weight_kg,stack_size,volume_l\negg_0,Egg,0.06,12,0.1\nfried_egg_0,Fried Egg,0.05,12,0.1\n").unwrap(),
         );
-        data.insert("dev_stock_materials", std::sync::Mutex::new(false));
+        data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
         data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
         crate::notices::register(&mut data);
         data.insert("power_status", std::sync::Mutex::new(PowerStatus::default()));

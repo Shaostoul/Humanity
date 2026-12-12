@@ -51,18 +51,17 @@ opts in").
 
 | Part | Code | What it shows and does |
 |---|---|---|
-| The developer's tools | `dev.rs` | Travel (teleport to any rendered body, an FTL fly-speed multiplier), the Music card (`dev_music.rs`: the danger knob and what the music is doing), the Simulation card (`dev_sim.rs`: runs `HumanityOS --sim soak --days 7` as its own below-normal process, the in-app twin of `just sim-soak`), the Characters card (Show skeletons), and the creature spawner (any species of `data/creatures.csv` in front of the player, Despawn all, the walk-up creature editor on G) |
+| The developer's tools | `dev.rs` | The Music card (`dev_music.rs`: the danger knob and what the music is doing), the Simulation card (`dev_sim.rs`: runs `HumanityOS --sim soak --days 7` as its own below-normal process, the in-app twin of `just sim-soak`), the Characters card (Show skeletons, Feet on the world) and the Image card (what temporal anti-aliasing sees). Travel, fly mode, the creature spawner and the walk-up creature editor (G) moved to the Cheats page on 2026-12-11 ([cheats.md](cheats.md)) |
 | Performance | `performance.rs` | Four live pies (GPU, CPU, VRAM, RAM) over one registry of systems, from `humanity_core::frame_costs`: "where does my machine go?" answered in the app. Read-only (increment 1 of resource-budgets.md) |
 | Planet Tuner | `planet_tuner.rs` | A readout of where you stand (gravity at your altitude, temperature, air pressure, magnetic field, breathability) and editors over the current planet's `PlanetDef`; Save writes only the changed fields into `data/planets/<id>.ron` through `assets::ron_edit`, keeping its comments, and hot reload rebuilds the planet within a frame ([artificial-planet.md](artificial-planet.md), "In-game tuning") |
 | Claude | `dev_agents/mod.rs`, `read.rs`, `delivery.rs` | What the AI agents are doing, read only from this computer's files: worktrees with branch, last commit and uncommitted files, handoff notes (`.claude/handoff/*.md`), the newest journal decisions, the top of PRIORITIES TIER 0, the version against the newest GitHub release, whether the taskbar exe holds this tree's code (the Rust twin of `scripts/check-delivery.js`), the share guard, disk guard, rigs' boot lock and build slot |
 | Journal | `dev_journal.rs` | The play journal: each kind's count and latest event, the F8 marks with their pictures, Mark this moment, Open the folder, Clear the journal (asking first) |
 | AI | `dev_ai.rs` | The AI engine: which one (installed or the developer's fake), its state, process, job object, priority and memory; Start, Stop, Stop as a crash, Try again, a test question, status; the reuse switch's effect live; "pretend this PC has {n} GB free" so Settings > AI shows every memory notice |
 
-The developer's tools are gated twice: Play mode must allow dev tools ("Switch Play mode to Dev in
-Settings > Gameplay"), and the cheats switch must be on (`theme.cheats_enabled`, on the Cheats
-page since 2026-12-11, [cheats.md](cheats.md)). The page names whichever blocks it. The tools only set requests on `GuiState`
-(`pending_dev_spawn`, `pending_dev_teleport`); the engine applies them on the next frame, since the
-page has no handle on the world.
+The developer's tools need the Dev play mode ("Switch the play mode to Dev in Settings >
+Gameplay"); since the cheats moved to their own page (2026-12-11, [cheats.md](cheats.md)) they no
+longer ask for the cheats switch, which is the Cheats page's: they look inside the game and change
+nothing it allows.
 
 ### 2.2 Bugs and Testing
 
@@ -84,7 +83,7 @@ other key: [settings-page.md](settings-page.md)); F1 (`keymap_overlay`) lists th
 | F2, F3, F4 | `perf_overlay`, `network_overlay`, `system_overlay` | Painted readouts in the top-right corner: performance (FPS, frame time, a sparkline, entity count), network (connection, server, members online, messages), system (process memory, uptime, build) | `diagnostics.rs` |
 | F6 | `save_bookmark` | A save bookmark | the engine |
 | F8 | `play_mark` | A mark in the play journal | `humanity_core::play_journal` |
-| F9 | `dev_flight` | Dev flight | the engine (`MoveMode::from_dev_flight`) |
+| F9 | `fly_mode` | Fly mode, a cheat (no gravity, through walls; the Cheats page's switch, [cheats.md](cheats.md)) | the engine (`MoveMode::from_dev_flight`) |
 | F10 | `cloud_dev_panel` | The cloud dev panel: the cloud bisect toggles as checkboxes, driving the same renderer flags the showcase pins set, so the two can never disagree; a red TEST tag marks rows `data/gui/dev_tests.json` asks the operator to try | `cloud_dev.rs` |
 | F11 | `weather_panel` | The live weather panel: presets from glassy calm to hurricane, conditions, wind and intensity (wind also drives the sea state) | `weather_panel.rs` |
 | F12 | `debug_console` | The latest log lines over everything | `humanity_core::debug::draw_debug_console` |
@@ -126,7 +125,7 @@ marks them `desktop_only`).
 
 ## 4. Interfaces
 
-- **Requests to the engine**: `GuiState::pending_dev_spawn`, `pending_dev_teleport`, `dev_fly_*`,
+- **Requests to the engine**: `GuiState::pending_cheat_spawn`, `pending_cheat_teleport`, `dev_fly_*`,
   the renderer's cloud flags (F10), the weather state (F11).
 - **Readouts from the engine**: `PlanetTunerReadout` (`engine::frame_lock::publish_planet_tuner_readout`),
   `MusicDev::readout` (`engine/music.rs`), `humanity_core::frame_costs` (Performance), the diagnostics
@@ -143,7 +142,7 @@ marks them `desktop_only`).
   minutes) only while the panel is on screen; the Journal reads at most every two seconds.
 - **Claude is read-only**: it writes no file, takes no lock, and runs git with optional locks off,
   so it never holds an agent's index.
-- **Dev tools obey Play mode and the cheats switch.**
+- **Dev tools obey Play mode** (the cheats, on their own page, obey the cheats switch too).
 - **Overlays take no click** (`tests/layer_lint.rs`).
 - **Reuse obeys the switch**: F10's test requests are kept only while the file's time matches
   (`reuse::keeps`), and with reuse off the file is read every time.

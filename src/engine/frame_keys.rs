@@ -135,7 +135,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 && pressed
                 && state.gui_state.npc_talk_target.is_some()
                 && !state.gui_state.chat_input_active
-                && state.gui_state.dev_edit_target.is_none()
+                && state.gui_state.cheat_edit_target.is_none()
             {
                 state.gui_state.npc_talk_advance();
             }
@@ -285,29 +285,29 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // ON removes both and HOLDS the altitude when nothing
         // is held, so you can park at "5,000 feet or whatever"
         // for a scenery shot and press F9 again to fall
-        // normally. Same flag the Dev page checkbox and the
+        // normally. Same flag the Cheats page's fly switch and the
         // HUD's FLY indicator use - there is no second mode.
         // Cheats-gated like every other dev-travel affordance
         // (the per-frame sync at the top of the loop would
         // force it back off anyway; refusing here says why).
-        if pressed && does(GA::DevFlight) {
-            if state.gui_state.dev_cheats_active(&state.theme) {
-                let on = !state.gui_state.dev_hover;
-                state.gui_state.dev_hover = on;
-                state.gui_state.dev_fly_mode = on;
+        if pressed && does(GA::FlyMode) {
+            if state.gui_state.cheats_active(&state.theme) {
+                let on = !state.gui_state.cheat_hover;
+                state.gui_state.cheat_hover = on;
+                state.gui_state.cheat_fly_mode = on;
                 state.controller.fly_mode = on; // effective this frame
                 // Leaving flight starts a FRESH fall rather
                 // than inheriting whatever the last airborne
                 // moment left behind.
                 state.surface_vr = 0.0;
                 log::info!(
-                    "[DevFlight] F9: {}",
+                    "[FlyMode] F9: {}",
                     if on { "ON (no gravity, altitude held)" } else { "OFF (walking)" }
                 );
             } else {
                 log::info!(
-                    "[DevFlight] F9 ignored: dev tools are off (Settings > \
-                                     Gameplay > Play mode, plus the cheats switch)"
+                    "[FlyMode] F9 ignored: the cheats are off (the Dev play mode, \
+                                     plus the cheats switch on the Cheats page)"
                 );
             }
             return;
@@ -730,11 +730,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // its own clicks, and the death screen keeps the keyboard.
             && !state.gui_state.construction_active
             && state.gui_state.player_death_cause.is_none()
-            && state.gui_state.dev_cheats_active(&state.theme)
+            && state.gui_state.cheats_active(&state.theme)
         {
             if let Some(ent) = state.targeted_livestock {
-                state.gui_state.dev_edit_target = Some(u64::from(ent.to_bits()));
-                state.gui_state.dev_edit_snapshot_pending = true;
+                state.gui_state.cheat_edit_target = Some(u64::from(ent.to_bits()));
+                state.gui_state.cheat_edit_snapshot_pending = true;
                 state.controller.stop_movement();
                 state.data_store.insert("input_state", InputState::default());
             }

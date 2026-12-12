@@ -303,7 +303,7 @@ pub(crate) struct OtherKind<'a> {
 /// welcome that reached a player on a planet moved them by ship coordinates in the planet's
 /// frame).
 pub(crate) fn aboard(state: &EngineState) -> bool {
-    !state.gui_state.dev_travel_away && state.frame_lock_body.is_none()
+    !state.gui_state.cheat_travel_away && state.frame_lock_body.is_none()
 }
 
 /// Whether a `game_welcome` is applied: only while the game is in the shared world (it joined

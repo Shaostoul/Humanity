@@ -1,7 +1,7 @@
 # Cheats: one page for every cheat
 
-Status: the category and the page, with the switch and the play mode, built 2026-12-11; the cheats
-move out of Dev next (section 4). This document is the whole plan; later rungs are listed at the end.
+Status: rung 1 built 2026-12-11 (the category and the page, the switch and the play mode, the
+cheats moved out of Dev). This document is the whole plan; later rungs are listed at the end.
 
 ## 1. The operator's words (2026-12-11)
 
@@ -23,9 +23,9 @@ forever-development rule in CLAUDE.md).
 
 ## 3. The gate
 
-A cheat works while **both** hold (`GuiState::dev_cheats_active`, src/gui/mod.rs):
+A cheat works while **both** hold (`GuiState::cheats_active`, src/gui/mod.rs):
 
-- the play mode grants it (`Capability::DevTools`, src/config.rs: the Dev mode only; Normal plays
+- the play mode grants it (`Capability::Cheats`, src/config.rs: the Dev mode only; Normal plays
   by the survival rules, Creative gives free materials without cheats), and
 - the **cheats switch** is on (`Theme::cheats_enabled`, kept in data/gui/theme.ron). Its one
   control is on the Cheats page (until 2026-12-11 it was Settings > Animations > Developer
@@ -39,7 +39,7 @@ Every restriction a cheat had before it moved stays exactly: teleporting while j
 shared world needs the Dev mode and steps you out of that world first (others see you leave;
 Return home steps you back in), and the page says so where it applies.
 
-## 4. Rung 1 (2026-12-11): what moves
+## 4. Rung 1 (2026-12-11): what moved
 
 From the Dev page: the creature and person spawner (any species of data/creatures.csv in front of
 you, despawn all, the count), the Travel card (teleport to any body of the solar system, land on
@@ -52,15 +52,16 @@ The G walk-up creature editor, a cheat drawn in the world, is drawn from the Che
 
 - **Can't be hurt (immortality).** Not built in rung 1, on purpose: harm reaches the player's
   health in more than one place today (the food system's body pass for vitals, wounds and
-  illness; the combat system for a blow; the atmosphere system for bad air), so a switch would
-  mean scattered checks. The rung first funnels every harm to the player through one function,
+  illness; the combat system for a blow; the atmosphere system for bad air; the disasters system),
+  so a switch would mean scattered checks. The rung first funnels every harm to the player through one function,
   then puts the switch there, under the same gate.
 - **Which cheats a server allows, as data.** A server's rules (data the server sends with its
   other rules, the way it sends gameplay levels) name the cheats its players may use; the page
   greys the rest and says the server's rule is why. Offline, the switch and the mode decide.
-- **Key bindings for cheats in data/keybindings.** Fly mode has F9 today; each cheat that makes
-  sense from inside the world (spawn the last species, Return home, can't be hurt) gets a binding
-  in the bindings file, rebindable in Settings > Controls and in a text editor.
+- **Key bindings for cheats in the bindings data.** Fly mode has F9 today (`fly_mode` in
+  data/keybinds.toml, the desktop's key file; data/keybindings/ holds the website's); each cheat
+  that makes sense from inside the world (spawn the last species, Return home, can't be hurt) gets
+  a binding there, rebindable in Settings > Controls and in a text editor.
 - **More cheats as rows of data, not code:** give any item (the item registry, like the spawner's
   species list), set the time of day and the weather, set a vital, reveal the map. Each lists in
   a data file what it changes, so the page and an AI can enumerate them.

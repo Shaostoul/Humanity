@@ -956,12 +956,12 @@ pub(crate) struct EngineState {
     /// yaw, pitch) captured on the FIRST teleport / FTL departure, so the
     /// Dev page's "Return home" restores the exact pre-travel viewpoint.
     /// None = at home (never traveled, or already returned).
-    pub(crate) dev_travel_home: Option<(glam::DVec3, Vec3, f32, f32)>,
+    pub(crate) cheat_travel_home: Option<(glam::DVec3, Vec3, f32, f32)>,
     /// Travel STEPPED OUT of the shared world (v0.801): set when engaging
     /// travel flipped copresence_solo (admin moderation path); Return home
     /// clears solo again so the avatar rejoins. Launcher-chosen solo is
     /// deliberately NOT cleared by returning home.
-    pub(crate) dev_travel_stepped_out: bool,
+    pub(crate) cheat_travel_stepped_out: bool,
     /// Frame-lock (v0.819): while Some(body_id), each frame moves the local
     /// scene to ride that body's rotating + orbiting frame, so its surface
     /// holds still relative to the viewer instead of the planet's ~64 km/s

@@ -366,7 +366,7 @@ and drinks 666 wheat plants' worth, mod.rs's own example).
   as in section 2.7.
 - **Grow lights' timer**, **exhaust fans**, **humidifiers**, **heaters' thermostats** and **air
   handlers** (sections 2.11, 2.12).
-- **Dev grow** ("dev_grow_crops") and **dev stock seeds** are testing affordances.
+- **Dev grow** ("cheat_grow_crops") and **dev stock seeds** are testing affordances.
 
 ### 2.18 The farm clock (stepping)
 
@@ -484,7 +484,7 @@ are brought up to now): "plant_request" (seed id), "plant_tower_request" (tower,
 ids), "plant_bed_request" (area, plant, count), "showcase_tower_request", "stock_seeds_request",
 "water_request", "fertilize_crop_request", "harvest_request", "harvest_many_request" (entity bits),
 "clear_crop_request", "pest_control_request", "weed_control_request", "soil_ph_request",
-"pollinate_request", "dev_grow_crops".
+"pollinate_request", "cheat_grow_crops".
 
 **Settings and world in**: the channels in section 3.3, "garden_irrigation" and "garden_nutrient"
 (per-area sliders), "creative_mode", "game_time", "weather", "plant_registry", "item_registry",

@@ -479,11 +479,11 @@ pub fn draw(
             // Travel leave behind read WALK).
             let on_surface = state.surface_altitude_m.is_some();
             if let Some((label, warn)) = movement_line(
-                state.dev_fly_mode,
-                state.dev_hover,
-                state.dev_fly_speed_mult,
+                state.cheat_fly_mode,
+                state.cheat_hover,
+                state.cheat_fly_speed_mult,
                 on_surface,
-                state.dev_travel_away,
+                state.cheat_travel_away,
             ) {
                 // Plain walking is the NORMAL state, so it reads as secondary
                 // text; anything that changes how the player moves keeps the
@@ -1471,11 +1471,11 @@ pub(crate) fn marker_distance(dist_m: f64) -> String {
 /// the warning colour; None for no line (BUG-149, 2026-10-04).
 ///
 /// Two dev bits decide how the player moves, and the line must read both.
-/// `fly_mode` (`GuiState::dev_fly_mode`) is what the camera controller
+/// `fly_mode` (`GuiState::cheat_fly_mode`) is what the camera controller
 /// follows: lib.rs copies it into `CameraController::fly_mode` every frame,
 /// and with it on, walls and built pieces stop no one, there are no
 /// footsteps, the weather does not reach the body and the speed gear is not
-/// capped. `hover` (`GuiState::dev_hover`, F9) is the no-gravity law on a
+/// capped. `hover` (`GuiState::cheat_hover`, F9) is the no-gravity law on a
 /// planet (`surface_move::MoveMode`). F9 sets both. The Dev page's Land and
 /// Travel, and every dev teleport, set only `fly_mode`, which leaves the
 /// player under gravity but flying, and this line used to read the hover bit
@@ -2944,19 +2944,19 @@ mod marker_and_mode_tests {
         let mut state = GuiState::default();
         state.surface_altitude_m = Some(0.0);
         // What Land and Travel set (lib.rs): fly mode on, hover untouched.
-        state.dev_fly_mode = true;
-        state.dev_hover = false;
+        state.cheat_fly_mode = true;
+        state.cheat_hover = false;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - gravity on [F9 to hover]"),
             "fly mode on (Land, Travel)"
         );
         // Both off: walking for real.
-        state.dev_fly_mode = false;
+        state.cheat_fly_mode = false;
         assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 [F9 to fly]"), "walking");
         // F9: hover, both bits on.
-        state.dev_fly_mode = true;
-        state.dev_hover = true;
+        state.cheat_fly_mode = true;
+        state.cheat_hover = true;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - hover, no gravity [F9 to walk]"),
