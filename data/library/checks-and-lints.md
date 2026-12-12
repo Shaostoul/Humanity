@@ -13,9 +13,9 @@ never ran; it is kept as a record. Which check to run for which change, and how 
 
 | Family | What it is | Run them all | Run one |
 |---|---|---|---|
-| Std-only lints | 45 small Rust programs in `tests/*.rs` that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
+| Std-only lints | 46 small Rust programs in `tests/*.rs` that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
-| Node tests | 278 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
+| Node tests | 281 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
 | The data validator | how-tos, the menu, and the library tests that read the shipped data | `just validate-data` | the three lines of the recipe, below |
 | The warnings ratchet | rustc warnings in our crates, budget zero | inside `just verify` | `node scripts/warnings-ratchet.js native` (or `relay`) |
@@ -92,6 +92,7 @@ that caused it):
 | `schema_alter_order_lint` | `Storage::open` names a column before the `ALTER TABLE` that adds it, which stops a live server at startup while fresh-database tests pass (BUG-046) |
 | `settings_persistence_lint` | a setting bound on the Settings page is not a field on `AppConfig` that is both saved and loaded |
 | `settings_used_lint` | a setting the Settings page binds is read by nothing but its own control, save and load |
+| `signed_query_lint` | a relay handler reads a signed request's key or signature from the query string, an address of about 10 KB that nginx refuses with 414 (BUG-518) |
 | `sim_gpu_free_lint` | the simulation's setup files name a GPU, window or egui type, so the sim could not build without a GPU |
 | `sim_random_lint` | simulation code draws random numbers from the thread's generator instead of the run's seed |
 | `simready_lint` | an NVIDIA SimReady model folder lacks its licence text, `SOURCE.md` or `physics.ron` (credit is a condition of its CC BY 4.0 licence) |
@@ -277,7 +278,7 @@ terminal is not guarded; the same rules apply by hand.
 | `uptime.yml` | every 15 minutes | an off-server health check of the live site |
 
 What CI does **not** run: the native library tests (the engine's test build needs more memory than a
-runner has), 34 of the 45 lints, and anything that needs a GPU or boots the game. Those are `just
+runner has), 35 of the 46 lints, and anything that needs a GPU or boots the game. Those are `just
 verify` and the runtime checks on a developer's machine, which is why a green CI is not the whole bar.
 
 ## Related
