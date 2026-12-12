@@ -140,7 +140,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Single-Occupant Closed-Loop Homestead — Buildable Design for HumanityOS](homestead-solo-design.md)
 - [The homestead's upper floor (layout draft for ship homes increment 7)](homestead-upper-floor.md)
 - [The player's home](player-home.md)
-- [The minimum home: one studio on a spiral, one person, living forever in deep space](minimum-home.md)
+- [The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees](minimum-home.md)
 - [Home Design: one home, one surface, real-world-valid](home-design.md)
 - [The home room program: which rooms a home needs, and why](home-room-program.md)
 - [Room-purpose architecture](room-purpose-architecture.md)

@@ -1,7 +1,7 @@
-# The minimum home: one studio on a spiral, growing to cattle and trees
+# The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees
 
 Status: **direction approved by the operator, 2026-12-11; the details are a proposal.** Nothing here
-is built yet. Section 14 lists what is decided and what is still open.
+is built yet. Section 16 lists what is decided and what is still open.
 
 The operator, 2026-12-11, in order:
 
@@ -25,6 +25,16 @@ The operator, 2026-12-11, in order:
    scale everything to accommodate this. Like no dinky tiny water line to the home from the
    mothership."
 4. "We also want to support trees if possible."
+5. "Let's go through and delete the old stuff. Since the design is just placeholder. Let's make sure
+   we delete all of the old stuff and properly plan out the whole full homestead for 1 person. Having
+   the garden encapsulated makes sense for safety. For electronics and for them plants themselves. We
+   could theoretically have the windowed area be openable so the entire house can get refreshed air
+   wise on one system every once in a while. I think they term I've heard is burping the house. We
+   want to make sure we maintain the best air possible. I've heard breathing air with plants in it
+   is good for us. Especially like pine trees since they put off a bronchodilator."
+6. "We need to figure out how we can have multiple green houses for multiple different types of
+   plants. Also we want to think about the fact we can also use multiple floors." (the rest is quoted
+   in section 5)
 
 **Where the numbers come from.** The life-support numbers are from work already in the repository:
 
@@ -62,6 +72,22 @@ arithmetic.
   These set fruit with no bees and need no winter. Apples come later, with their own square, a hive
   and a cold spell.
 
+**The whole one-person homestead (sections 5 and 6)**
+
+- **Two levels.** On the surface: a small house over the trunk (40 m2), the greenhouses and open
+  grass. Below deck: life support, the makers, storage, the mushroom room and the freight hatch onto
+  the ship's utility corridor. Crops go up because the sunline lights the surface already; machines
+  go down because they need no light, and waste falls to the machines that treat it.
+- **One greenhouse per climate:** cool, warm, tropical, and temperate with its own winter, plus the
+  mushroom room in the dark below. The game's own plant data sorts into these. The start diet needs
+  only the first two.
+- **On the 21 by 34 m plot:** 40 m2 of house, 361 m2 under glass, 313 m2 of open grass.
+- **Air (section 6.1):**
+  - Each greenhouse is its own air zone, with its humidity, spores and an ethylene filter.
+  - The house holds 40 to 60% humidity on steady ventilation.
+  - An "Air the house" button purges every room to the drum at four air changes an hour.
+  - Pines are for scent, shade and nuts. The bronchodilator claim did not survive the research.
+
 **Cattle**
 
 - **One breeding unit is the minimum: a cow, her calf and last year's steer.** That is three
@@ -94,9 +120,9 @@ Counted on 2026-12-11 from the files themselves:
 
 - **Eight home designs, and none of them is a working homestead.** `data/homes/starts.ron` offers
   the Cabin and the default Homestead. It also lists six developer drafts (two homesteads, four row
-  houses on Row Street) and an Apartment that is not offered. (The operator deleted the six drafts
-  and Row Street the same day: "Let's go through and delete the old stuff. Since the design is just
-  placeholder.")
+  houses on Row Street) and an Apartment that is not offered. (The operator decided the same day to
+  delete the six drafts and Row Street, "Let's go through and delete the old stuff. Since the design
+  is just placeholder.", and they were deleted on 2026-12-12.)
 - **The default home is an Earth homestead inside a spaceship.** `data/machines/home.ron` places 10
   solar panels, sized from "NREL PVWatts 8.5.0 for Silverdale" (a town on Earth), a small wind
   turbine, a well pump, a septic tank, a portable generator, four grain fields and a barn. It also
@@ -127,7 +153,7 @@ multiplied before one home worked.
 
 ## 3. The minimum, loop by loop (one person)
 
-| Loop | What closes it | Machines (section 5) | What still leaks |
+| Loop | What closes it | Machines (section 7) | What still leaks |
 |---|---|---|---|
 | **Food** | The decided start garden: 13 crops, 94 m2 of canopy, 122.2 m2 with paths (survival-garden.md, decided 2026-11-07). A UV-flashed mushroom shelf for vitamin D. B12 as a tablet from the ship's stores | garden array, mushroom cabinet | nothing, while the nutrient loop holds |
 | **Air** | The crops, sized for food, make all the oxygen and take up all the CO2 (closed-loop-test.md 6.3). The electrolyser makes up the small shortfall, about 0.2 kg a day at 6.5 kWh a kg (ship-life-support.md), and is the backup with the scrubber | air and water processor, electrolyser | **nitrogen, through the hull's leak** |
@@ -135,7 +161,7 @@ multiplied before one home worked.
 | **Nutrients** | Urine (4.13 kg N, 0.40 kg P a year), faeces (0.52 kg N, 0.21 kg P) and inedible plants go back to the garden (person.ron). **This loop decides "forever"** | diverting toilet, bioreactor | phosphorus and nitrogen, at the loop's retention |
 | **Power** | The ship's reactor: about 10.8 kW a person delivered, 9.4 kW of it lighting the crops (closed-loop-test.md 6.3) | the trunk | none at home |
 | **Heat** | All of it ends as heat: about 15 m2 of habitat radiator a person, plus 52 m2 for the reactor's own heat, on the ship (closed-loop-test.md 6.4) | the trunk's coolant riser | none, but the game does not model it yet |
-| **Parts** | Everything that wears out is made again from rock and scrap (section 6) | refinery, printer-mill, polymer and ceramic printer, recycler, electronics bench | chips (section 6) |
+| **Parts** | Everything that wears out is made again from rock and scrap (section 8) | refinery, printer-mill, polymer and ceramic printer, recycler, electronics bench | chips (section 8) |
 
 ## 4. The studio on the spiral
 
@@ -172,7 +198,7 @@ rectangle to its limit). **The trunk stands there.**
 
 | Square | Size | What goes there | Why there |
 |---|---|---|---|
-| **A** | 1 x 1 | **The trunk** (section 10). The command center's screens hang on its faces | the eye: everything branches from here, and it never moves |
+| **A** | 1 x 1 | **The trunk** (section 12). The command center's screens hang on its faces | the eye: everything branches from here, and it never moves |
 | **B + C** | 1 x 1 and 2 x 2 | **The command center**: one swivel seat facing the trunk's screens, every page of the game on them at once, looking out over the garden | the busiest place. Its design is the in-world screens work's ([in-world-screens.md](in-world-screens.md)); this page only gives it the place |
 | **D** | 3 x 3 | **The wet corner**: diverting toilet, shower and basin, washer, behind a frosted screen | the most plumbing, the shortest drains. It touches the garden, where the bioreactor is |
 | **E** | 5 x 5 | **Living**: kitchen block, table and chair, bed, wardrobe | the sink on the trunk's edge, the bed furthest from the makers |
@@ -185,7 +211,8 @@ rectangle to its limit). **The trunk stands there.**
 out of its own air costs 27 Wh. Let that water leak into 50% studio air and it costs about 105 Wh
 (ship-life-support.md section 5), about 16 kWh a day more at 200 L (derived). Damp air also harms
 metal powder and electronics. So the garden has one glass wall, with a door. It stays one room to
-the eye, with two air spaces.
+the eye, with two air spaces. **Decided 2026-12-11** ("Having the garden encapsulated makes sense"),
+with the glass made to open so the whole house can be aired at once (section 6.1).
 
 **Noise, dust and fumes.** Each maker is an enclosed machine with its own extraction into the
 trunk's air return.
@@ -195,7 +222,293 @@ and 15 m from the furthest. The trunk is the fixed point for utilities and growt
 middle moves with every new square and the eye does not. The ship's deck carries the floor and
 ceiling. At district and ship scale, the trunk becomes the spine the mothership plan already has.
 
-## 5. The minimum machines and everything else
+## 5. Two levels: grow on the surface, make below deck
+
+The operator, 2026-12-11: "Maybe the top floor of all the homes and stuff is the ranch/garden/etc.
+maybe with the bedrooms and living space. Then going below deck is all the other stuff like
+industry, crafting, transport, etc. That way there's more ranch/grassland. However I like the idea
+of having small houses exposed on the surface for aesthetics. I'm still not sure on the design. I
+figure we get the technical details out might help."
+
+It is the layering he set out for the whole ship ([mothership-master-plan.md](mothership-master-plan.md)
+section 1): "The ranch/gardens/parks and maybe the homes are present on the inside of the ring able
+to see the other side of the drum. Then like the hangar and other like utilitarian stuff is on the
+outside to act as a layer of armor". Here it is brought down to one home. The technical details
+point the same way:
+
+| | Surface (the drum floor) | Below deck |
+|---|---|---|
+| **Light** | the sunline lights it already: 28 mol per m2 a day, decided 2026-11-07 ([survival-garden.md](survival-garden.md)) | none. Crops here need their own lamps: 2.78 kWh per m2 a day, and the start garden alone would add 10.9 kW (derived from survival-garden.md's 261 kWh a day) |
+| **What wants it** | crops, trees, grass, animals, people | machines, storage and mushrooms, which want the dark |
+| **Heat** | the greenhouses shed their light's heat (section 6) | the makers and life support shed theirs straight into the coolant, beside the ship's lines |
+| **Noise, dust, fumes** | the quiet house | contained in their own air zone, extracted through the trunk |
+| **Drains** | toilet, sinks and beds drain down | the bioreactor, digester and water processor stand under what they serve, so waste falls (spin gravity points toward the hull) |
+| **Freight** | none crosses the gardens | the basement opens onto the ship's utility corridor under the street: rock, feed and parts arrive below |
+| **Storage** | | dark and cool: the cellar for preserved food and the apple harvest |
+
+**What the lower level costs:**
+
+- **Height.** 3 m for life support and the makers; more where a hoist is needed (judgement).
+- **Gravity.** At a fixed spin, gravity grows with the radius. If the surface stays at 250 m, a basement floor 4 m further out is at 1.016 g. If the hull stays at 250 m and the surface rises 4 m, the surface is at 0.984 g (derived).
+- **Structure.** The surface becomes a deck that carries soil: orchard beds about 1 m deep ("a depth of at least 3 feet", OSU), pasture less. It spans between columns on the squares' edges, and the trunk is the main column. The operator's "single strong center post" really carries the house.
+- **Fire.** The basement is its own fire zone with its own extraction, and has a second way out, onto the utility corridor.
+- **Between the levels:** a spiral stair beside the trunk (a 2 m square fits one about 1.5 m across, to be checked against the residential code's spiral-stair rules) and a small goods lift for harvests, feedstock and parts.
+
+**The spiral on both levels.** The trunk stands at the same eye on both. The basement repeats the
+surface's squares, so each machine sits under what it serves.
+
+**The small house he likes stays on the surface:**
+
+- squares A to E: the trunk, the command center, the wet corner, and living with the bed
+- 5 by 8 m, 40 m2 (a golden rectangle), 3 m tall
+
+Life support and the makers go below, so the surface gains the 64 m2 they took in the one-level
+studio (section 4).
+
+### 5.1 The one-person homestead, laid out (proposal)
+
+The decided one-person plot is 21 by 34 m (714 m2). It is the studio's 13 by 21 m plus the next
+square of the spiral, 21 by 21 m, on its west side. The street runs along the 34 m south edge. The
+front door opens into the living square, and freight comes in below.
+
+```
+ SURFACE (drum floor, under the sunline)          y
+ x=-21              -8        0  3  5            13
+ y=21 +---------------+---------+-----------------+
+      |               | TROPICAL|                 |
+      |               |  8 x 8  |  G  WARM        |
+      |   OPEN GRASS  |  5 m    |  13 x 13, 5 m   |
+ y=13 |  hens' range, +---------+  soybean, peanut|
+      |  lawn, a      |TEMPERATE|  tomato, fig,   |
+      |  seat in the  |  8 x 8  |  citrus, olive  |
+      |  sun          |  5 m,   |                 |
+ y=8  |  13 x 21      |  winter +=====+===========+
+      |               |  + hive |D WET|A+B+C  F    |
+ y=5  |               +---------+-----+--+  COOL  |
+      |               | hens'   | E LIVING |  8 x 8|
+      |               | coop    | + bed    |  3 m  |
+ y=0  +---------------+---------+----------+------+
+                    street, front door into E
+```
+
+| Square | Size | Surface | Below deck |
+|---|---|---|---|
+| A, B, C | 1, 1, 2 x 2 | the trunk, the command center, the stair | the trunk's base: transformer, coolant exchanger, water main, data; the stair's foot |
+| D | 3 x 3 | the wet corner | the bioreactor, under the toilet |
+| E | 5 x 5 | living, kitchen, bed | the cellar: preserved food, the apple harvest |
+| F | 8 x 8 | **cool greenhouse**, 3 m | air and water processor, electrolyser, battery |
+| G | 13 x 13 | **warm greenhouse**, 5 m | the makers: refinery, printer-mill, polymer and ceramic printer, recycler, electronics bench, workbench |
+| H, east strip | 8 x 21 | **tropical** and **temperate** greenhouses, 8 x 8 each, 5 m; the hens' coop | the greenhouses' climate units, the mushroom room, the digester under the coop |
+| H, west | 13 x 21 | **open grass**: the hens' range, lawn, a seat in the sun | storage racks, water and nutrient tanks; the freight hatch onto the corridor |
+
+Totals (derived):
+
+- the house: 40 m2
+- under glass: 361 m2
+- open grass: 313 m2
+
+The hens' range: a pasture-raised hen takes 10 m2 (the 2026-11-13 sizes research in the master
+plan). How many hens one person keeps waits for an egg-yield source.
+
+## 6. One greenhouse per climate
+
+The operator, 2026-12-11: "We need to figure out how we can have multiple green houses for multiple
+different types of plants." And on keeping them closed: "Having the garden encapsulated makes sense
+for safety. For electronics and for them plants themselves."
+
+**The game's plant data already says which climate each crop wants.** `data/plants.csv` gives each
+crop's `temp_min_c` to `temp_max_c` and `humidity_min` to `humidity_max`. Sorting its 170 food and
+useful rows by those ranges gives five climates: four under glass and one in the dark.
+
+| Climate | Proposed set point | Crops and trees (their data ranges) |
+|---|---|---|
+| **Cool** | 18 C by day, 12 C by night, 60 to 75% | potato 10-24 C, cauliflower 10-22, lettuce 7-22, kale, carrot, garlic, pea, spinach, strawberry 15-26 |
+| **Warm** | 26 C by day, 20 C by night, 50 to 65% | soybean 18-30, peanut 20-32, tomato 18-30, pepper, bean, basil, cucumber; fig 15-35, lemon and orange, olive, grape, pomegranate, the woody herbs |
+| **Tropical** | 28 C by day, 24 C by night, 75 to 85% | banana 22-35 C at 70-95%, cacao, vanilla, ginger, turmeric, taro, rice, pineapple, coffee |
+| **Temperate, with a winter** | a summer like the warm house at 40 to 70%; a winter held between 0 and 7 C | apple 4-30, pear, cherry, plum, peach, blueberry, raspberry, currants, hazelnut, rhubarb, asparagus |
+| **Dark and damp** (below deck) | 15 to 20 C, 85 to 95%, no light | oyster mushroom 10-24 C at 85-95%, shiitake, button 15-20 |
+
+- The winter band comes from the chill model: "all temperatures between 0 and 7.2°C are equally
+  effective" (González Noguer 2023).
+- Most rows' temperatures and humidities are the older figures the file's own header calls
+  unsourced. A botanist pass sources them before the game relies on them.
+
+**The start garden splits in two** (its plots, from [survival-garden.md](survival-garden.md)):
+
+| House | Crops | Canopy | Floor with paths (x 1.3) |
+|---|---|---|---|
+| Warm | soybean 39, peanut 18, tomato 2, bell pepper 1, bean 1 | 61 m2 | 79 m2 |
+| Cool | potato 13, cauliflower 13, strawberry 2; kale, carrot, onion, garlic, lettuce 1 each | 33 m2 | 43 m2 |
+
+Today the garden is one room at one compromise climate. Two houses let each crop grow at its own.
+**One working before many:** these two houses grow the whole start diet. The tropical and
+temperate houses come with the trees.
+
+**Why separate houses beat one big glasshouse:**
+
+- the tropical house runs 30 points more humid than the warm one
+- the orchard needs a winter that would kill the bananas
+- a pest or disease stays in the house it started in
+
+The glass also keeps damp air away from the makers' metal powder and electronics.
+
+**What they share:**
+
+- Each house's climate unit sits below deck, under it.
+- Its condenser returns transpired water to the irrigation.
+- All the houses sit on one coolant loop.
+
+**Heat.** Under the sunline, every house takes in about **141 W of light per m2** through the 12-hour
+day (derived: 648 umol/m2/s x 0.217 J/umol; "the average energy content of photosynthetic photons is about 217 kJ mol-1", Bugbee and Salisbury 1988). All of it
+ends as heat. So the 64 m2 cool house must shed about 9 kW by day, and a winter orchard more. The
+tropical house wants warmth at night. One heat-pump loop moves heat from the houses that must stay
+cool into the ones that must stay warm. The rest goes to the ship's radiators through the trunk.
+
+**As data, not code** (infinite-of-x):
+
+- A greenhouse is one machine kind.
+- Its climate is a row in a data file: day and night temperatures, humidity, light, and its winter
+  months and temperature, if it has one.
+- A sixth climate (dry desert for dates and prickly pear, say) is a new row, not new code.
+
+### 6.1 Air: closed greenhouses, airing the house, and the best air
+
+The operator: "We want to make sure we maintain the best air possible." Researched 2026-12-11; the
+sources are at the end of this page.
+
+**Each greenhouse is its own air zone, for three reasons the research found:**
+
+1. **Humidity.** Plants want "about 75%" (NASA BVAD 2022), which BVAD calls "at the high end for crew comfort".
+   People's homes are healthiest between 40 and 60%: "The majority of adverse health effects caused
+   by relative humidity would be minimized by maintaining indoor levels between 40 and 60%"
+   (Arundel et al. 1986). Above that come dust mites and mould: "Most species of fungi cannot grow
+   unless the relative humidity exceeds 60%."
+2. **Spores.** Burge (1982): "especially under greenhouse conditions, plantings can harbor abundant
+   fungus growth that may become airborne, especially when agitated directly."
+3. **Ethylene, the plants' own ripening gas.** It builds up in a closed room and harms crops:
+   - "Yield was reduced by 36% in wheat and 63% in rice at 50 nmol mol-1" (Klassen and Bugbee 2002).
+   - NASA's plant chamber on the space station keeps it down with a filter: "ethylene is scrubbed to
+     below 25 ppb using a KMnO4 filter" (Massa 2016).
+
+   Derived for this garden: sealed tight, leaking a tenth of its air a day, it would sit near 170 ppb.
+   With a modest half an air change an hour, about 1.4 ppb.
+
+So every greenhouse gets a permanganate ethylene filter and its own condenser. The glass keeps its
+damp, spores and ethylene out of the house.
+
+**Airing the house ("burping").**
+
+- The word is growers' slang, from curing jars and venting grow rooms. Building codes call it
+  **purge ventilation**: "Manually controlled ventilation of rooms or spaces at a relatively high
+  rate to rapidly dilute pollutants and/or disperse water vapour" (UK Approved Document F, 2026).
+- Germans do it daily as **Stoßlüften**, windows wide open "2-3-mal am Tag für ca. 5 Minuten pro
+  Raum" in winter (Umweltbundesamt).
+
+The research found three things that shape the design:
+
+1. **A purge is fast and big.** "at least four air changes per hour per room directly to the outside"
+   (Approved Document F). At that rate, 15 minutes leaves about 37% of the old air and 30 minutes
+   about 14% (derived).
+2. **A purge adds to steady ventilation, never replaces it.**
+   - Approved Document F requires purge on top of "Whole dwelling ventilation ... Nominally continuous
+     ventilation".
+   - People and plants make CO2 and moisture all the time, and air is worst exactly when the airflow
+     stops. So the same air moved in bursts gives worse average air than the same air moved steadily
+     (derived, after Sherman 2006, LBNL).
+3. **Opening the glass between garden and house only mixes the two airs. It removes nothing,** and it
+   pours 75% humidity and spores into the house. To refresh, the air has to go somewhere:
+   - **On the drum floor, "outside" is the drum:** about 393 million m3 of air (derived from 250 m by
+     2 km), kept by the ship.
+   - In a sealed home in the spine, it is the ship's ventilation.
+
+So the design:
+
+- **Steady ventilation** sized by the US residential standard, ASHRAE 62.2: "Q fan = 0.03A floor +
+  7.5 (BR + 1)" in cubic feet a minute (via DOE Building America's summary). For the 40 m2 house with
+  one bedroom, that is 47 m3 an hour, 0.4 air changes an hour (derived).
+- One person breathes out 0.75 to 1.09 kg of CO2 a day (data/closed_loop/person.ron). At that
+  airflow the house sits 360 to 520 ppm above the drum's own level (derived).
+- **"Air the house", one button**, the operator's "one system":
+  - every window of the house and the greenhouses opens to the drum
+  - the fans run at four air changes an hour or more for 15 minutes (adjustable in data)
+  - the air panel shows CO2, humidity and particles falling
+- Each greenhouse purges to the drum, not into the house. Its door into the house stays a door you
+  walk through.
+
+**What plants do for air, honestly.**
+
+- **A pot plant cleans almost nothing.** Cummings and Waring (2019) worked back from 196 chamber tests:
+  it would take "10-1000 plants/m2 of a building's floor space" to match the air an ordinary building
+  already exchanges. The famous NASA study (Wolverton 1989) found "The plant root-soil zone appears
+  to be the most effective area", and it recommended carbon filters alongside.
+- **A food garden really is your oxygen.** "about 20-25 m2 of crops could supply the O2 for one
+  human, while about 50 m2 would be required for food" (Wheeler 2014, NASA). The 94 m2 start garden
+  makes about four to five times one person's oxygen (derived).
+- Two cautions:
+  - In the dark the garden uses oxygen. Yuegong-1's CO2 rose 251 to 312 ppm an hour with the lights
+    off.
+  - Anything else that soaks up CO2 drains oxygen. Biosphere 2's oxygen "decreased during the first
+    16 months of closure from the ambient 21% to 14%, enough to cause health problems", from soil
+    microbes and CO2 "reacting with the structure's concrete" (Severinghaus et al. 1994).
+  - So the air panel watches oxygen and CO2, and beds are not overloaded with compost.
+
+**Pine trees, honestly.**
+
+- The bronchodilator claim traces to a 2011 review (Russo) saying alpha-pinene "is a bronchodilator
+  in humans at low exposure levels", citing Falk et al. 1990.
+- Falk tested eight men and found "the tendency of change was towards increased bronchial diameter
+  rather than bronchoconstriction, but the changes in the mean values were not statistically
+  significant".
+- Falk's lowest dose, 10 mg/m3, is about 770 times the most alpha-pinene measured in pine forest air
+  (13.05 ug/m3, Antonelli 2020; derived).
+- At high doses the related terpenes did the opposite: after turpentine, "airway resistance was
+  increased" (Filipsson 1996).
+- Forest bathing has small, short-lived benefits for stress and mood ("moderate for stress", Qin
+  2026). Reviews say these benefits "cannot be solely attributed to VOC inhalation" (Antonelli 2020).
+
+So pines earn their place by scent, shade, looks and pine nuts. The game says that and claims no
+medicine. Where pines fit:
+
+| Pine | Size | Where | Notes |
+|---|---|---|---|
+| Dwarf mugo pine ('Mops') | "0.5-1 metres" over 20 to 50 years (RHS) | the temperate greenhouse, or open grass | "requires a lot of light" (JRC); assume it needs a winter until a source says otherwise |
+| Stone pine (*Pinus pinea*) | "up to 25-30m" (JRC) | the drum's open parks, under open sky | grafted trees gave "First cones ... on five-year-old trees" (Guàrdia 2021), about 1.3 kg of pine nuts from a good tree (derived); it gives off mostly limonene, not alpha-pinene (Niinemets 2002) |
+
+**Pines' real hazards:**
+
+- needle litter burns readily: second only to shredded rubber mulch in one test (Quarles and Smith
+  2011), so litter is swept
+- pine nuts can cause anaphylaxis
+- pine pollen is a "potential allergenic pollen especially where this pollen is abundant"
+  (Gastaminza 2009)
+
+**No ozone makers anywhere in the home.**
+
+- Terpenes (from pines, citrus, and cleaners) react with ozone into formaldehyde, "yields for most
+  conditions of 20-30% with respect to ozone consumed" (Destaillats 2006), and into fine particles.
+- In a habitat every ozone source is indoors:
+  - ionising and electrostatic air cleaners
+  - short-wave UV: 222 nm germicidal UV led to "an approximate increase of 10 ppb in O3 concentration" (Park 2024)
+  - Yuegong-1's slight ozone excess "may have been produced by the ultraviolet light source"
+- So: mechanical filters, the permanganate filter, and the mushroom shelf's vitamin D lamp chosen
+  from types that make no ozone.
+
+**The targets the air panel holds** (each from the research; derived conversions marked):
+
+| Measure | Target | Source |
+|---|---|---|
+| CO2, house | aim near 1,000 ppm; never above NASA's ceiling of 3 mmHg over an hour (about 3,950 ppm, derived) | NASA OCHMO-TB-004 (2026): "no more than 3 mmHg". The 1,000 ppm aim follows Allen et al. 2016 (scores "15% lower ... (~ 945 ppm)"), which pure-CO2 tests have not reproduced (Zhang 2017; Scully 2019: "no clear dose–response patterns"). The stale air that goes with CO2 is what harms: "moderate concentrations of bioeffluents, but not pure CO2" (Zhang 2017) |
+| Humidity, house | 40 to 60% | Arundel et al. 1986 |
+| Humidity, greenhouses | about 75%, kept behind glass | NASA BVAD 2022 |
+| Fine particles (PM2.5) | 5 ug/m3 a year, 15 in a day | WHO 2021, which "are applicable to both outdoor and indoor environments" |
+| Formaldehyde | 0.1 mg/m3 over 30 minutes | WHO 2010 indoor guidelines |
+| Ozone | no indoor source; WHO's peak-season guideline 60 ug/m3 (about 31 ppb, derived) | WHO 2021 |
+| All VOCs together | at most 0.3 mg/m3, "Hygienisch unbedenklich" | German Ad-hoc working group, 2007 |
+| Ethylene, greenhouses | under 25 ppb; harm from 50 | Massa 2016; Klassen and Bugbee 2002 |
+| Oxygen | held at about 21% | Severinghaus et al. 1994 (14% caused "health problems") |
+| Steady ventilation | ASHRAE 62.2's floor-area and occupant rates | DOE Building America summary of 62.2-2013 |
+
+## 7. The minimum machines and everything else
 
 **15 machines** (they have ports and run in a simulation):
 
@@ -224,7 +537,7 @@ workbench, the stock racks.
 The places tree (the Inventory page) already holds items in containers. Splitting machines,
 furniture and items is most of the cure for "scattered furniture and machines".
 
-## 6. The industry, and how it scales from one person to the mothership
+## 8. The industry, and how it scales from one person to the mothership
 
 **The chain:**
 
@@ -248,7 +561,7 @@ rows (infinite-of-x). Each size prints the parts of the next size up.
 | up to 13 | 13 x 21 m, 273 m2 | the minimum studio, one person, the first fruit trees |
 | + 21 | 21 x 34 m, 714 m2 | the one-person plot already decided: a second garden, bigger makers or a second person, hens or rabbits on garden residues |
 | + 34 | 34 x 55 m, 1,870 m2 | the household plot already decided: five people's gardens, the warm orchard, a temperate orchard with its hive |
-| + 55 | **55 x 89 m, 4,895 m2** | **the acre: the household's own cattle (section 8)** |
+| + 55 | **55 x 89 m, 4,895 m2** | **the acre: the household's own cattle (section 10)** |
 | + 89, 144 ... | | a neighbourhood's herd and park, a district |
 | 19 squares past the studio | about 121 x 196 km | a square wider than the mothership's 100 km |
 
@@ -256,7 +569,7 @@ rows (infinite-of-x). Each size prints the parts of the next size up.
 when the 55 m square is added. It comes back as a grown spiral with a reason for every square, not a
 box filled with scattered machines.
 
-## 7. Heights: Fibonacci upward too
+## 9. Heights: Fibonacci upward too
 
 A square's clear height is the next Fibonacci number above what grows or works there:
 
@@ -273,9 +586,9 @@ drum floor under the sunline, which lights them. Only a studio sealed on its own
 anywhere outside a drum) needs these heights as real ceilings. The design keeps the heights, so it
 works in both places.
 
-## 8. Cattle
+## 10. Cattle
 
-### 8.1 The unit: a cow, her calf and last year's steer
+### 10.1 The unit: a cow, her calf and last year's steer
 
 **Welfare sets the minimum at two animals.**
 
@@ -311,7 +624,7 @@ three animals.** It is never fewer than two, and it yields **one steer a year.**
 - **standard cattle in a neighbourhood herd:** they turn feed into beef more efficiently, about 33 kg
   of feed per kg of boneless beef against 43 to 91 for the Dexter (derived)
 
-### 8.2 What one standard unit needs, every day
+### 10.2 What one standard unit needs, every day
 
 | Need | Amount | Source |
 |---|---|---|
@@ -324,7 +637,7 @@ three animals.** It is never fewer than two, and it yields **one steer a year.**
 | Housing floor | about 32 m2 bedded and loafing, inside a 64 m2 barn (an 8 x 8 square) | RSPCA E 4.2: 8.5 m2 at 500 to 599 kg, 7.0 at 300 to 399, 3.3 under 100 kg; calving boxes "must be at least 12m²" |
 | Pasture | "From no later than five months of age, cattle must have permanent access to pasture during the entire grass growing season" | RSPCA E 8.1 |
 
-### 8.3 What the feed costs in light, and in space
+### 10.3 What the feed costs in light, and in space
 
 Under lamps, crops turn light into dry matter at "0.4 to 0.7 g biomass per mol of incident photons"
 (Bugbee 1995, NASA). On the sunline's 28 mol a day from 2.8 umol/J lamps, that works out as follows
@@ -371,7 +684,7 @@ that cost in words where the choice is made.**
    ("22.3 kWh/kg meat cells", Sinke 2023). That is 200 to 370 times less than lamp-fed cattle. The
    game can offer both and show each cost.
 
-### 8.4 The cattle's loop
+### 10.4 The cattle's loop
 
 1. The gardens' residues and the pasture feed the herd.
 2. The herd's manure goes to an **anaerobic digester** beside the barn. "The microorganisms in the
@@ -391,7 +704,7 @@ that cost in words where the choice is made.**
    carbon the herd, its manure and its digester give back. **The herd's air closes the way a
    person's does: grow its food and the air comes with it.**
 
-### 8.5 Breeding without a bull
+### 10.5 Breeding without a bull
 
 **Artificial insemination with frozen semen:**
 
@@ -406,7 +719,7 @@ So **the ship keeps the cattle gene bank and the liquid nitrogen.** A home keeps
 refilled from the ship. Sires for Dexters must be chosen with the breed's dwarfism gene in mind (not
 researched yet).
 
-## 9. Trees
+## 11. Trees
 
 **The warm orchard comes first: in the studio's 5 m garden square.**
 
@@ -466,7 +779,7 @@ and its light targets. The apple's yield (4 to 16 kg a tree) and the banana's (4
 sit well below the sources (a dwarf apple 22.7 to 68 kg, OSU; a banana bunch 11.3 to 22.1 kg, UF/IFAS
 and Langdon 2008). There is one apple row, with no rootstock.
 
-## 10. The trunk and the lines from the ship: no dinky lines
+## 12. The trunk and the lines from the ship: no dinky lines
 
 **The rule: size every line for the largest home the plot can become, not for the studio.** The
 studio's trunk is built once and never moves, so it is sized for the acre.
@@ -490,15 +803,15 @@ sized for the sealed case, so the same design works anywhere.
 | **Coolant, supply and return** | **two DN100 lines**, 12 L/s each way | every watt ends as heat: 500 kW at a 10 K rise is 11.9 L/s (derived); DN80 at copper's limit of "8 feet per second" (2.44 m/s, Copper Tube Handbook), DN100 at a quieter 1.5 m/s. **The biggest pipes in the trunk are coolant, not water** |
 | **Water and fire main** | **DN150** (DN80 if the barn and workshop use water mist) | fire sizes it. The sprinkler standard (NFPA 13 via its 2021 errata and NFSA TechNote 432) gives Ordinary Hazard Group 2 "0.2/1500" plus a 250 gpm hose allowance for 60 to 90 minutes: at least 2,082 L/min, which is DN150 at 2.44 m/s (derived). A home alone ("Light 0.1/1500", 100 gpm hose) needs 946 L/min, DN100. Water mist used "30% of the amount of water" in one study (Farrell 2023). Daily water is tiny beside this: about 0.4 m3 for five people and 0.1 for the cattle |
 | **Soil stack and drains** | to the plumbing code's fixture units | not sized here; the residues stay home (bioreactor and digester), so nothing solid goes to the ship |
-| **Gases** | nitrogen and oxygen make-up, liquid nitrogen for the semen tank | small flows; nitrogen is the asteroid's biggest yearly delivery (section 11) |
+| **Gases** | nitrogen and oxygen make-up, liquid nitrogen for the semen tank | small flows; nitrogen is the asteroid's biggest yearly delivery (section 13) |
 | **Data** | a single-mode fibre bundle with spare strands | the command center and every machine; size is never the limit |
-| **Freight** | a hatch for rock, feed and parts | a household with a refinery takes 5 to 20 t of rock a year (section 11); a cattle unit fed from the ship's farms takes 9 t of feed |
+| **Freight** | below deck, a hatch onto the ship's utility corridor for rock, feed and parts; with two levels, every ship line meets the trunk there, so none crosses the surface | a household with a refinery takes 5 to 20 t of rock a year (section 13); a cattle unit fed from the ship's farms takes 9 t of feed |
 
 **Against today's 3/4-inch main:** at 2.44 m/s that pipe carries about 46 L a minute (derived), 1/46th
 of a barn's fire demand. In the game, a line's size should show it can do the job: thick lines at the
 trunk, thinning at each branch, from data, the way real buildings are built.
 
-## 11. What the asteroids must supply, per person per year
+## 13. What the asteroids must supply, per person per year
 
 A carbonaceous (CI-type) asteroid holds every element that leaks. Lodders, Palme and Gail (2009),
 Table 3, "Abundances in CI-chondrites based on the Orgueil meteorite":
@@ -535,14 +848,14 @@ How each row was worked out (derived):
 - 1 to 2 t with a tight hull and a 99% residue loop, and nitrogen runs out first
 
 **Cattle add their own losses.** A standard unit cycles 151 kg of nitrogen and 28 kg of phosphorus a
-year through its manure (section 8.2). At 99% retention that is 1.5 kg N and 0.28 kg P to replace,
+year through its manure (section 10.2). At 99% retention that is 1.5 kg N and 0.28 kg P to replace,
 about 0.5 t of rock (derived), within the person's figure. The game's homes today leak 0.35 kg of
 nitrogen a day, **43 t of rock a person a year**, because each of 26 rooms counts as a module
 (`data/life_support.ron`). A studio with a glass wall and a barn counts as three. The leak of a
 studio-sized hull is the number nobody has a source for yet, and it decides the tonnage more than
 anything else.
 
-## 12. What the ship provides, and what the home does itself
+## 14. What the ship provides, and what the home does itself
 
 **The ship provides:**
 
@@ -559,53 +872,75 @@ anything else.
 **The home closes for itself:** food, air, water and nutrients, its own parts, and, once it has grown
 to them, its orchard and its herd.
 
-## 13. The build, in rungs
+## 15. The build, in rungs
 
 Each rung leaves the game working.
 
+0. **Delete the old homes.** The six developer drafts (two homesteads and four row houses, with Row
+   Street's plots) were deleted on 2026-12-12 (commit f25a11a4b, decided 2026-12-11). Today's acre
+   homestead is deleted in rung 2, the
+   moment the one-person homestead replaces it: about 150 source files, the opening quests, the
+   closed-loop test and most of the game's check rigs stand on it, so it is moved off, not cut off.
 1. **The data model.**
    - Split machines, furniture and items.
    - Keep one machine catalog, `data/machines/catalog.ron`, that every home names.
    - Store positions relative to the trunk.
    - Give lines sizes from `data/piping/pipe_materials.ron`, with the trunk's lines added as rows that
      carry their sources.
-2. **The minimum studio** (`data/homes/studio.ron`) as the default start, checked by the closed-loop
-   test (closed-loop-test.md section 8).
+2. **The one-person homestead** (`data/homes/homestead.ron`, rewritten) as the default start, checked
+   by the closed-loop test (closed-loop-test.md section 8).
+   - The surface house, the cool and warm greenhouses, and the level below deck (section 5).
    - Build the missing machines.
-   - Make the garden square 5 m tall, with the warm orchard.
-   - Delete the Earth-only machines from ship homes.
+   - Hold it to the room checks the drafts were held to. Since the drafts went, the tiling, door,
+     reach, wall-through-door, flood, machine and open-span checks run only on a file named to
+     `a_draft_passes_every_check` (`crates/humanity-ship/src/home_program_tests.rs`), so the new
+     homestead passes that first and then the checks run on it in the suite, each with a copy broken
+     on purpose. The bedroom check reads room type "bedroom" only, so a second bedroom typed
+     "guest_bedroom" goes unchecked today: give the check every sleeping room.
+   - Move every quest, test, rig and vantage off the acre, then delete the acre's files
+     (`data/machines/home.ron`, `home_solo.ron` and the acre's design) and its Earth-only machines.
 3. **The studio editor.**
    - Squares and heights, the trunk, and machines that snap to Fibonacci footprints.
    - A loop panel: food, air, water, nutrients, power, parts.
    - The ship-scale tools go to a separate Dev ship editor, and the old room-box editor is deleted.
 4. **Grow by squares:**
-   - the 21 m square: small livestock, a second person
-   - the 34 m square: the household, the temperate orchard and its hive
+   - the tropical and temperate greenhouses, the hens
+   - the 34 m square: the household, a second set of greenhouses, the hive
    - the 55 m square: the barn, the digester, the pasture and a Dexter unit
 
    Along the way, the tree rows in `data/plants.csv` get their areas, light targets and sourced
-   yields, and cattle get their per-head needs from section 8.2 in `data/livestock/care.ron`.
-5. **Only then, variants:** row houses, the apartment and the household homestead, as studios grown
-   to their size.
+   yields, and cattle get their per-head needs from section 10.2 in `data/livestock/care.ron`.
+5. **Only then, variants:** households, row houses and the apartment, each a homestead grown to its
+   size.
 
-## 14. Decided, and open
+## 16. Decided, and open
 
 **Decided by the operator, 2026-12-11:**
 
 - the minimalist habitat as the base to work up from
 - cattle aboard, with everything scaled for them, lines included
 - trees "if possible": this page finds they are
+- delete the old placeholder homes (rung 0: the drafts are gone; the acre goes in rung 2)
+- the garden behind glass, and the glass openable to air the whole house (section 6.1)
+- the best air possible (section 6.1)
+- several greenhouses, one per kind of plant, so the temperate one has its own winter (section 6)
 
 **Still open:**
 
-1. **Park or delete** the six developer drafts and today's acre homestead? The direction above
-   implies it, but he has not said which.
-2. **The one glass wall around the garden** (section 4), or one air space at about 16 kWh a day more?
+1. **One level or two.** The operator is "still not sure on the design". Section 5 sets out what each
+   level is good for. The recommendation is two levels: crops where the sunline already shines,
+   machines below, and the small house on the surface that he likes the look of.
+2. **The house's look.** The surface house is 40 m2 over the trunk. Its style, a second storey (a
+   bedroom loft would free more grass), and how the greenhouses join it are his to choose.
 3. **Cattle per household or per neighbourhood.** A Dexter unit on the acre, or standard cattle in
-   the farm band's shared pasture? The recommendation is both: the acre for a household that wants
-   its own, the farm band as the default, because it shares light the drum pays for anyway.
-4. **The temperate orchard's winter.** Is a cold spell a year acceptable in the game (an unbroken 15
-   to 90 days, depending on the variety), or are low-chill apples and the warm orchard enough?
+   the farm band's shared pasture? The recommendation is both: the farm band as the default, because
+   it shares light the drum pays for anyway, and the acre for a household that wants its own.
+4. **Hens on the one-person plot,** and how many. The range is sized (10 m2 a hen); the number waits
+   for an egg-yield source.
+
+**Kept, and why:** the Cabin start stays. It is the crew room with meals in the mess hall for a
+player who does not want to homestead, not a homestead design. The Apartment row stays as the
+greyed-out "comes later" choice; it has no design to delete.
 
 ## Sources
 
@@ -681,6 +1016,40 @@ Every figure below was read on 2026-12-11. The date after each title is the sour
 - Christersson and Verma, FAO Unasylva 223 (2006). https://www.fao.org/4/a0532e/a0532e07.htm
 - Yen, Botanical Studies 57:10 (2016). doi:10.1186/s40529-016-0126-x
 - RHS, "Fruit in containers". https://www.rhs.org.uk/fruit/fruit-trees/containers
+
+**Air**
+
+- NASA, Baseline Values and Assumptions Document (BVAD, 2022). https://ntrs.nasa.gov/citations/20210024855
+- Arundel, Sterling, Biggin and Sterling, Environ Health Perspect 65:351 (1986). https://pubmed.ncbi.nlm.nih.gov/3709462/
+- Burge et al. (1982), fungi in greenhouse plantings. https://pubmed.ncbi.nlm.nih.gov/7096819/
+- Klassen and Bugbee, Crop Science (2002). https://ntrs.nasa.gov/citations/20040087496
+- Massa et al. (2016), the ISS Advanced Plant Habitat (as quoted in the research report)
+- UK Approved Document F, Volume 1: Dwellings (2026). https://assets.publishing.service.gov.uk/media/6a9a918a01bbff0bf8f97e1b/Approved_Document_F__Volume_1_Dwellings.pdf
+- Umweltbundesamt, "Wie lüfte ich richtig?" (13 Dec 2024). https://www.umweltbundesamt.de/themen/gesundheit/umwelteinfluesse-auf-den-menschen/schimmel/wie-luefte-ich-richtig-tipps-tricks-zur
+- Sherman, "Efficacy of Intermittent Ventilation for Providing Acceptable Indoor Air Quality", ASHRAE Transactions 111(1), LBNL-56292 (2006)
+- US DOE Building America, summary of ASHRAE 62.2-2013 (2014)
+- Cummings and Waring, J Expo Sci Environ Epidemiol 30 (2019). https://pubmed.ncbi.nlm.nih.gov/31695112/
+- Wolverton, Johnson and Bounds, NASA-TM-101766 (15 Sep 1989). https://ntrs.nasa.gov/api/citations/19930073077/downloads/19930073077.pdf
+- Wheeler (2014), NASA. https://ntrs.nasa.gov/citations/20140017323
+- Yuegong-1 370-day run, bioRxiv (14 Jan 2021). doi:10.1101/2021.01.12.426282
+- Severinghaus et al., Eos 75(3) (18 Jan 1994). https://doi.org/10.1029/94EO00285
+- Falk et al., Scand J Work Environ Health 16:372 (1990). https://www.sjweh.fi/article/1771
+- Russo, Br J Pharmacol (2011). https://pmc.ncbi.nlm.nih.gov/articles/PMC3165946/
+- Filipsson (1996), turpentine. https://pubmed.ncbi.nlm.nih.gov/8777445/
+- Antonelli et al., IJERPH (7 Sep 2020). https://pmc.ncbi.nlm.nih.gov/articles/PMC7559006/
+- Qin et al., BMC Public Health (17 Apr 2026). https://pubmed.ncbi.nlm.nih.gov/41998562/
+- RHS and JRC (European Atlas of Forest Tree Species, 2016) entries for Pinus mugo and Pinus pinea; Guàrdia et al., Agriculture 11 (2021). https://www.mdpi.com/2077-0472/11/11/1034
+- Niinemets et al. (2002), stone pine emissions. https://pubmed.ncbi.nlm.nih.gov/12428002/
+- Quarles and Smith, UC ANR SP-11-04 (2011), mulch combustibility
+- Gastaminza et al. (2009), pine pollen. https://pubmed.ncbi.nlm.nih.gov/19573163/
+- Destaillats et al., Environ Sci Technol 40:4421 (2006). https://pubmed.ncbi.nlm.nih.gov/16903280/
+- Park et al., Environ Sci Technol (2024). https://pubmed.ncbi.nlm.nih.gov/38922431/
+- NASA OCHMO-TB-004 Rev D, carbon dioxide (10 Mar 2026). https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf
+- Allen et al., Environ Health Perspect 124(6) (2016). https://pmc.ncbi.nlm.nih.gov/articles/PMC4892924/
+- Zhang, Wargocki, Lian and Thyregod, Indoor Air 27:47 (2017). https://pubmed.ncbi.nlm.nih.gov/26825447/
+- Scully et al., npj Microgravity 5:17 (2019). https://pmc.ncbi.nlm.nih.gov/articles/PMC6584569/
+- WHO Global Air Quality Guidelines (Sep 2021); WHO guidelines for indoor air quality: selected pollutants (2010)
+- Ad-hoc-Arbeitsgruppe, Bundesgesundheitsbl 50:990 (2007), TVOC levels (via LGL Bayern)
 
 **Lines**
 
