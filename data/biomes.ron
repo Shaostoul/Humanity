@@ -1,6 +1,8 @@
 // HumanityOS Biome Definitions
 // 16 biomes for the heightmap terrain system.
-// Loaded by AssetManager, hot-reloadable.
+// READ BY NO CODE (checked 2026-12-11): editing it changes nothing in the game. How the planet's
+// ground is chosen today: docs/design/ground-materials.md;
+// crates/humanity-terrain/src/planet_surface.rs names hooking this palette in as later work.
 //
 // Biome enum variants (native/src/terrain/heightmap.rs):
 //   Ocean, DeepOcean, Beach, Grassland, Forest, Rainforest, Desert,

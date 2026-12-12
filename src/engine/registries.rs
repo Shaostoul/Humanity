@@ -183,9 +183,9 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         Err(e) => log::warn!("{e}; no wild creatures"),
     }
     // WeatherEventRegistry (v0.1034, extreme-weather schema increment):
-    // tornado/blizzard/meteor-shower definitions. Loaded + validated now;
-    // WeatherSystem starts CONSUMING it on the next rung (trigger rolls,
-    // wind profiles, hazards) - until then it is inert data.
+    // tornado/blizzard/meteor-shower definitions. WeatherSystem rolls them
+    // since v0.1035 (Front gusts, precipitation, the HUD line); a Vortex's
+    // wind and hazard damage are not built yet (corrected 2026-12-11).
     match load_data_or_embedded(data_dir, "weather/events.ron", humanity_systems::weather_events::WeatherEventRegistry::from_ron) {
         Ok(reg) => {
             log::info!("Loaded {} weather events from weather/events.ron", reg.len());

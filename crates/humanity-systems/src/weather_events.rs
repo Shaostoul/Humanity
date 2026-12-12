@@ -1,10 +1,10 @@
 //! Extreme-weather EVENT registry (v0.1034, weather-water roadmap
 //! section 5): tornadoes, blizzards, meteor showers - and whatever a
 //! modder invents - as DATA entries in `data/weather/events.ron`, per
-//! the infinite-of-x rule. This increment is the SCHEMA + loader +
-//! validation only; WeatherSystem consumption (trigger rolls, wind
-//! application, hazard damage) is the next rung, so nothing here
-//! affects gameplay yet.
+//! the infinite-of-x rule. WeatherSystem rolls them since v0.1035
+//! (weather.rs): a Front's gusts reach the exported wind, precipitation
+//! and the HUD. A Vortex's spatial wind and hazard damage are not built
+//! yet (comment corrected 2026-12-11).
 //!
 //! Posture mirrors the other registries: parse failures degrade to an
 //! empty registry with a log warning, and the shipped-data tests are

@@ -1,6 +1,9 @@
 // HumanityOS Room Type Definitions
 // Referenced by homestead_layout.ron and ship layouts.
-// Hot-reloadable: edit this file to change room properties without recompiling.
+// Read fresh, not watched (checked 2026-12-11): RoomTypeRegistry::load
+// (crates/humanity-ship/src/room_types.rs) re-reads this file at world entry, on every
+// home rebuild and on entering the editor, so an edit applies at the next of those
+// without recompiling; nothing reloads it while you stand still.
 //
 // Each entry maps a room type id (snake_case) to its properties.
 // The Rust code falls back to sensible defaults if a field is missing,

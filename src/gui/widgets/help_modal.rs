@@ -6,7 +6,7 @@
 //! Typical use:
 //!   - At startup: `gui_state.help_registry = load_help_registry(&data_dir);`
 //!   - Anywhere you want a help affordance:
-//!       `widgets::help_modal::help_button(ui, theme, "real-sim", &mut gui_state.active_help_topic);`
+//!       `widgets::help_modal::help_button(ui, theme, "identity", &mut gui_state.active_help_topic);`
 //!   - In the top-level render loop, after drawing pages:
 //!       `widgets::help_modal::draw(ctx, theme, &gui_state.help_registry,
 //!                                  &mut gui_state.active_help_topic);`

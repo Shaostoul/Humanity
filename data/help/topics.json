@@ -2,15 +2,6 @@
   "version": 1,
   "description": "Help topics consumed by both the web (window.hosHelp) and native (HelpRegistry) UIs. Each topic has a title and a body (array of paragraphs). HTML tags in body are allowed on web; native strips them. Adding a new topic here makes it available in both UIs next time they load. The pages map pairs a web route with the topics shown on it; the native app reads that SAME map, deriving the route from its page name (GuiPage::Chat -> /chat) or, when the name is not the route, via the native_pages alias map below. The \"pages\" map says which topics the help button shows on each page.",
   "topics": {
-    "real-sim": {
-      "title": "Real mode vs. Sim mode",
-      "body": [
-        "HumanityOS has two contexts that swap which data your pages show.",
-        "<strong>Real</strong> is for your actual life. Task boards hold real projects, the marketplace shows real listings, inventory is what you actually own, maps show the real world around you.",
-        "<strong>Sim</strong> is for the simulation. Same pages, same tools, but the data comes from the game world. Practice farming, building, crafting, and trading before the stakes are real.",
-        "The same habits and skills apply to both. Flip the toggle any time. Your identity and wallet stay the same."
-      ]
-    },
     "identity": {
       "title": "Your identity",
       "body": [
@@ -160,9 +151,6 @@
       "wallet",
       "identity"
     ],
-    "/market": [
-      "real-sim"
-    ],
     "/onboarding": [
       "onboarding",
       "recovery-phrase"
@@ -187,7 +175,6 @@
       "studio-scenes-sources"
     ],
     "/settings": [
-      "real-sim",
       "identity",
       "notifications"
     ],

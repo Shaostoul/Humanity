@@ -2,7 +2,8 @@
 # Maps sound IDs to audio assets for the kira spatial audio system.
 # Referenced by: creatures, spells, weather, structures, vehicles, UI
 # All paths relative to assets/audio/. Format: .ogg (Vorbis).
-# Hot-reloadable via FileWatcher.
+# Read once when the game starts (SoundCatalog::load, src/engine/engine_boot.rs): restart after
+# editing. Nothing watches this file (checked 2026-12-11; docs/design/hot-reload.md).
 #
 # Bus types: "ambient", "music", "sfx", "voice", "ui", "notifications". The bus is the volume slider
 # in Settings > Audio a sound follows (AudioManager::one_shot), and the game plays every catalogued

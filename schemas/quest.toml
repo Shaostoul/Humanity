@@ -2,12 +2,14 @@
 # Defines the format for quest chain files in data/quests/*.ron
 #
 # Quests are the primary progression driver. Each RON file contains a list of
-# QuestDef structs that the engine deserializes at startup (and on hot-reload).
+# QuestDef structs that the engine deserializes (QuestRegistry::load).
 # The quest system (crates/humanity-systems/src/quests/mod.rs) evaluates active objectives
 # every tick, advances steps when met, and queues item rewards on completion.
 #
 # File format: RON (Rusty Object Notation) -- Vec<QuestDef>
-# Hot-reloadable: Yes (FileWatcher triggers re-parse without restart)
+# Reloads: not live. The files are read at startup and once more when the 3D world first opens in a run (load_data_registries,
+# src/engine/registries.rs); nothing watches it, so after the world has opened an edit needs a
+# restart (checked 2026-12-11; docs/design/hot-reload.md).
 # Engine structs: QuestDef, QuestStep, QuestObjective (crates/humanity-systems/src/quests/)
 # Referenced by: QuestRegistry (keyed by quest id), QuestTracker (player state)
 # References: data/items.csv (reward item_ids), data/blueprints/*.ron (blueprint_ids),

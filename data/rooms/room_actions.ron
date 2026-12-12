@@ -2,8 +2,10 @@
 // list in data/rooms.ron) to a human label and the page/action it opens. Data-driven
 // (infinite-of-X): adding an action to a room is a data edit here + in rooms.ron, no code.
 //
-// `page` is the in-app page/action the walk-up [E] surface will open (UNWIRED in the
-// keystone slice v0.439, shown as text only; a later increment routes [E] to it).
+// `page` is the in-app page/action the walk-up [E] surface opens. Checked 2026-12-11: [E]
+// opens three of them (src/engine/frame_keys.rs): "appearance" (the look editor), "wardrobe"
+// (the outfit editor) and "medbay" (the medbay's treatment); every other page is still shown
+// as text only on the HUD's room card, waiting for [E] to route to it.
 // `filter` narrows a shared page (e.g. cook -> crafting page filtered to cooking recipes).
 {
     // computer

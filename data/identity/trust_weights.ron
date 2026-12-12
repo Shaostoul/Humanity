@@ -6,7 +6,11 @@
 // life-essentials), but server-specific actions (marketplace high-value listings,
 // governance vote weight) may apply higher minimum thresholds locally.
 //
-// Hot-reloadable: edit this file; relay reloads on next request.
+// NOT READ BY ANYTHING (checked 2026-12-11): editing this file changes nothing. The relay
+// uses its own fixed weights, constants in src/relay/storage/trust_score.rs (W_VCS 0.30,
+// W_VOUCHING 0.25, W_ACTIVITY 0.15, W_AGE 0.10, W_STAKE 0.10, W_REPUTATION 0.10, the same
+// numbers as `weights` below), and counts every VC alike, so `vc_schema_weights` has no
+// effect either. This file is the planned shape for when the relay reads it.
 
 (
     // Schema version. Increment when the structure changes.

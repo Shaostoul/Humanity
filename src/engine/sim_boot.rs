@@ -378,9 +378,10 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // ConstructionSystem: blueprint placement -> timed build -> Structure entity.
     // Reads "blueprint_registry" (loaded in load_data_registries from
     // data/blueprints/basic.ron). Registered 2026-07-01 (was fully coded but never
-    // turned on, per the afternoon audit) -- nothing calls queue_build() yet, so
-    // this ticks as a safe no-op until a GUI/economy-automation caller is wired in
-    // a later cycle; that's the honest current state, not a regression.
+    // turned on, per the afternoon audit). Its tick drains the "build_request"
+    // channel (created below in this file), which build mode's press
+    // (engine/build_place.rs) and shared builds (engine/shared_build.rs) fill
+    // (since v0.746; comment corrected 2026-12-11).
     system_runner.register(humanity_systems::construction::ConstructionSystem::new());
     // ManufacturingSystem: ProductionFacility entities -> timed recipe -> output_count.
     // Loads data/manufacturing.ron itself. Registered 2026-07-01 (same "coded but

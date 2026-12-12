@@ -1,33 +1,42 @@
 # HumanityOS Creature Schema
-# Defines the structure for all living entities: humans, animals, aliens, monsters, NPCs.
+# Field reference for data/creatures.csv: one CSV row per species (farm animals, wild animals,
+# aliens, monsters, demons, spirits, and rooted forage plants such as a berry bush). Checked
+# against the code 2026-12-11. No code reads this .toml file; it documents the CSV.
 #
-# Creatures are spawned as ECS entities with components derived from these fields.
-# The engine reads creature data files and attaches the appropriate components:
-#   - Transform, Velocity, PhysicsBody (from size/weight)
-#   - Health (from health_base)
-#   - AIBehavior (from ai_behavior + hostility)
-#   - Renderable (from model_id)
-#   - Faction (from faction_id)
-#   - Harvestable (from loot_table, for dead/tamed creatures)
-#   - Interactable (from domesticable/tameable/rideable)
+# THE CSV AND ITS LOADER. data/creatures.csv has exactly these 20 columns:
+#   id, name, type, species, health_base, stamina_base, mana_base, size_category, weight_kg,
+#   movement_speed, movement_types, diet, hostility, habitat_biomes, loot_table, ai_behavior,
+#   domesticable, spawn_weight, description, renewable_product
+# `CreatureRegistry::from_csv` (crates/humanity-systems/src/livestock.rs, one `CreatureDef` per
+# row) parses it into the DataStore key "creature_registry"; `load_data_registries`
+# (src/engine/registries.rs) loads it at startup and once more the first time the 3D world opens in a
+# run; leaving and re-entering re-reads nothing and no file watch reads it, so after the world has
+# opened an edit needs a restart. Adding a species is a CSV row.
 #
-# Connection to game systems:
-#   AI system (crates/humanity-systems/src/ai/) -- reads ai_behavior + hostility to drive
-#     state machines: idle, wandering, fleeing, attacking, following, etc.
-#     Off-screen creatures still simulate via autonomy ticks.
-#   Combat system (crates/humanity-systems/src/combat/) -- uses stats (strength, agility, etc.),
-#     health_base, abilities, and hostility to resolve damage, aggro, and targeting.
-#   Ecology system (crates/humanity-systems/src/ecology.rs) -- uses habitat_biomes, diet, and
-#     spawn_weight to maintain population balance per biome. Predator-prey chains
-#     are derived from diet + habitat overlap. Population caps scale with biome size.
-#   ECS (crates/humanity-core/src/ecs/) -- each creature becomes a hecs entity. Stats map to
-#     component fields. Type/species are string tags for query filtering.
-#   Farming system -- domesticable creatures can be penned, fed, and harvested
-#     (milk, wool, eggs) via the Harvestable component.
+# WHAT THE ENGINE DOES WITH A ROW. `livestock::spawn_creature_at` (and the homestead and wild
+# spawns, placed by data/entities/livestock.ron and data/entities/wild_spawns.ron) gives the
+# entity:
+#   - Creature: movement speed = movement_speed x 0.35 (an amble), body size from weight_kg
+#   - Transform, Name (name), Velocity
+#   - Health (max = health_base)
+#   - LootTable (loot_table, `item_id:chance:min:max`; in the CSV the chance is a PERCENT,
+#     0-100, which `loot_entries` divides by 100)
+#   - AIBehavior, only for species that are not passive: ai_behavior maps through
+#     `behavior_type_for` (hunt = predator, ambush or swarm = aggressive, guard or patrol =
+#     guard, stationary = stationary, anything else = passive)
+#   - Harvestable (renewable_product, `item_id:amount:regrow_seconds`: what the LIVING animal
+#     yields on a cooldown, egg, milk, wool; empty = none)
+# Hunting skill counts a kill when `type` is animal and `hostility` is passive or neutral
+# (combat/mod.rs). habitat_biomes and spawn_weight parse but nothing reads them yet; the
+# ecology system does not use them.
 #
-# File format: one creature per data file (TOML or RON). The schemas/ version
-# documents all valid fields. Actual creature definitions live in data/creatures/.
-# Mods can add new creatures by dropping files into that directory.
+# THE FIELD TABLES BELOW are an older, larger design and are not all real:
+#   - Not columns of the CSV, read by nothing: subspecies, strength, agility, intelligence,
+#     perception, charisma, luck, height_m, abilities, sound_set_id, model_id,
+#     animation_set_id, rideable, tameable, faction_id.
+#   - `movement_speed_mps` below is the CSV's `movement_speed` (metres per second).
+#   - `renewable_product` is a CSV column with no table below (described above).
+#   - loot_table's chance is 0-100 in the CSV, not 0.0-1.0 as its table says.
 
 # ── Field Definitions ────────────────────────────────────────────
 

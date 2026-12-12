@@ -1,5 +1,7 @@
 # HumanityOS Game Settings
-# Runtime-tunable gameplay parameters. Changes detected by file watcher trigger hot-reload.
+# Gameplay parameters. Only gravity_m_s2 and the walk, run and crouch speeds are read, and those apply
+# live when the file is saved (src/engine/hot_reload_gates.rs); every other row, enable_hot_reload
+# included, is read by no code (checked 2026-12-11; docs/design/hot-reload.md).
 #
 # Column definitions:
 #   setting     - Unique setting key (snake_case)

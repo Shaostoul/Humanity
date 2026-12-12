@@ -8,9 +8,10 @@
 # volume control across separate audio buses.
 #
 # File format: CSV (comma-separated, # lines are comments)
-# Hot-reloadable: Yes (new entries picked up on reload, changed entries
-#                 update on next play; currently-playing sounds finish
-#                 with their original data)
+# Reloads: not live. Which file, volume and bus a sound id plays is read once
+#   at startup (SoundCatalog::load, src/engine/engine_boot.rs), so restart after
+#   editing; only the loudness data re-reads on its own (AudioManager::read_data)
+#   (checked 2026-12-11; docs/design/hot-reload.md)
 # Referenced by: data/status_effects.csv (sound_loop_id),
 #                data/weather.csv (ambient_sound_id),
 #                data/creatures.csv (sound entries),

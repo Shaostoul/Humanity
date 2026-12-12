@@ -7,9 +7,10 @@
 // particle emitter ids it references in data/particles.ron).
 //
 // Loaded by: crates/humanity-systems/src/weather_events.rs (WeatherEventRegistry)
-// Status: SCHEMA increment - loader-validated, not yet consumed by
-// WeatherSystem (that wiring is the next rung; hazard numbers are
-// placeholders until then and deal no damage today).
+// Status (checked 2026-12-11): WeatherSystem rolls these since v0.1035
+// (crates/humanity-systems/src/weather.rs): a Front's gusts reach the wind,
+// precipitation and the screen's weather line. Not built yet: a Vortex's
+// spatial wind and hazard damage (hazard numbers deal no damage today).
 //
 // Field notes:
 // - seasons: which seasons the event may trigger in (Spring, Summer,

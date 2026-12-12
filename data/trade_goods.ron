@@ -1,6 +1,8 @@
 // HumanityOS Trade Goods, Base Values
 // Defines the base credit value for every tradeable item in the economy.
-// Loaded by AssetManager, hot-reloadable.
+// Read at startup and once more when the 3D world first opens in a run (load_data_registries,
+// src/engine/registries.rs); the vendor window's list is built once a run
+// (src/engine/frame_settles.rs). Nothing watches it: restart after editing (checked 2026-12-11).
 //
 // These values anchor NPC vendor prices and serve as reference points
 // for the player marketplace. Player-to-player prices are free market,

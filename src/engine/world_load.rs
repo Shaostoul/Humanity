@@ -127,8 +127,10 @@ fn drawing(state: &mut EngineState, what: &'static str) -> bool {
 pub(crate) fn load_world(state: &mut EngineState) {
     log::info!("Loading 3D world...");
     let load_start = Instant::now();
-    // A pages-only start (HUMANITY_PAGES_FIRST) builds the world's renderer here, the first time
-    // the world is entered; a desktop built it at start, so this is a no-op (engine/renderer_slot.rs).
+    // Builds the world's renderer here if it is not built yet: a phone, or a desktop whose
+    // background build (pages-first, the default since 2026-11-20) has not finished. A desktop set
+    // to build it at start (HUMANITY_PAGES_FIRST=0) already has it, so this is a no-op
+    // (engine/renderer_slot.rs).
     if let Some(gpu) = state.gpu.as_mut() {
         gpu.renderer.ensure_world("entering the world");
     }
@@ -462,7 +464,9 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // no-op'd — the central finding of the 2026-05-29 game-code audit.
     // The registries are loaded EAGERLY at startup (load_data_registries, called
     // from resumed) — see that fn for why. This call re-loads them when the 3D
-    // world opens (idempotent), so editing a data file + re-entering picks it up.
+    // world first opens (idempotent), so an edit saved before then is picked up.
+    // load_world runs once a run (`world_loaded` is never set back), so leaving and
+    // re-entering re-reads nothing: a later edit needs a restart (checked 2026-12-11).
     load_data_registries(&mut state.data_store, state.asset_manager.data_dir());
 
     // ── Player avatar + character-select showroom (v0.440/441) ──

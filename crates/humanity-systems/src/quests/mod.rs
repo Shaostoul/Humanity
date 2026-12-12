@@ -1250,7 +1250,8 @@ impl System for QuestSystem {
             }
 
             // Grant item + XP rewards for completed quests (XP via the shared
-            // xp_grants channel, drained by SkillSystem later this same frame).
+            // xp_grants channel). SkillSystem is registered BEFORE QuestSystem
+            // (src/engine/sim_boot.rs), so it drains these on the NEXT frame.
             for (quest_id, rewards, xp_rewards) in completed {
                 let mut stored: Vec<(String, u32)> = Vec::new();
                 for (item_id, quantity) in &rewards {
@@ -1300,7 +1301,8 @@ mod quest_tests {
     }
 
     /// v0.748 (ladder rung 4): completing a quest grants its xp_rewards through
-    /// the shared xp_grants channel (drained by SkillSystem the same frame).
+    /// the shared xp_grants channel (drained by SkillSystem on the next frame:
+    /// it is registered before QuestSystem).
     #[test]
     fn completion_grants_xp_rewards() {
         let mut reg = QuestRegistry::default();

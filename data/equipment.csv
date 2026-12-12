@@ -3,8 +3,9 @@
 # items.csv stays lean (mass/volume physics); only items with a row here do
 # anything when worn. Slots come from data/inventory/equipment_slots.json.
 #
-# armor_* columns: per-damage-type resistance 0..1 (populate the Armor
-#   component on equip; inert until CombatSystem registers - schema-ready).
+# armor_* columns: per-damage-type resistance 0..1 (populate the player's Armor
+#   component from worn gear every frame, src/engine/frame_settles.rs; CombatSystem,
+#   registered since v0.760, mitigates hostile hits by it).
 # damage/damage_type/range_m: held-tool columns for the future combat wiring.
 # grip (character animation rung 2b, 2026-11-10): how a held thing is held, a row of
 #   data/characters/grips.ron (power, pinch, staff, two_handed); empty for what is worn. A held thing

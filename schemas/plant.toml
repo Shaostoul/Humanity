@@ -13,15 +13,20 @@
 #                                     Growth, water, nutrients, pH, temperature,
 #                                     humidity, yield and stages all drive the
 #                                     farming simulation from here.
-#   src/assets/                    -- AssetManager loads and hot-reloads it.
+#   src/engine/registries.rs       -- `load_data_registries` reads it (PlantRegistry::from_csv,
+#                                     DataStore key "plant_registry") at startup and
+#                                     once more the first time the 3D world opens in a
+#                                     run; nothing watches the file, so after the world
+#                                     has opened an edit needs a restart (checked
+#                                     2026-12-11).
 #   crates/humanity-core/src/embedded_data.rs           -- embedded at compile time so a bare exe works.
 #   data/food/crop_nutrition.ron   -- one entry per FOOD row here, keyed on `id`,
 #                                     bridging yield to calories.
 #   data/curriculum/syllabus.json  -- the `bio_plants` and `grow_pests` topics
 #                                     declare this file as their data layer.
 #
-# EIGHT COLUMNS ARE NOT READ BY THE ENGINE AT ALL. `PlantDef` carries 24 of the
-# 35 (counted 2026-09-26, after the three removal columns, area_per_plant_m2 and the three dli columns). `description` and
+# EIGHT COLUMNS ARE NOT READ BY THE ENGINE AT ALL. `PlantDef` carries 27 of the
+# 35 (counted 2026-12-11; the three removal columns, area_per_plant_m2 and the three dli columns are among the 27). `description` and
 # `type` are documentation for a human or an AI reading the file; `seed_value`,
 # `harvest_value`, `seed_source`, `companion_plants` and `adverse_plants` are
 # read by nothing in `src/` today. They are content waiting for a system, not
