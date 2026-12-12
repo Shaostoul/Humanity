@@ -1,0 +1,242 @@
+{
+  "id": "check_which_data_edits_were_kept",
+  "title": "Check which of your data edits the app kept",
+  "summary": "After the HumanityOS desktop app updates, find out what happened to the files you changed in your data folder: which it left as you had them, which it replaced with the new version's copy (keeping yours in a folder beside it), and which this version could not read.",
+  "for": "Anyone who has changed a file in the desktop app's data folder (a mod, or a number of your own) and has since updated the app.",
+  "audience": "everyone",
+  "category": "humanityos_modding",
+  "tags": ["project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 5, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": ["change_a_number_in_your_data_folder"],
+  "steps": [
+    {
+      "id": "saw_line",
+      "kind": "check",
+      "text": "The first time you opened the app after it updated, did a line at the bottom of the page say the update replaced files that were not as this app had put them?",
+      "no": "open_data",
+      "why": [
+        "An update downloads the new version's files that are not built into the program, such as pictures, models, sounds and some data files. One of those you edited that the new version also changed is replaced with the new copy, and your copy is kept in a folder beside your data folder; that line names the folder. One the new version did not change is not touched."
+      ],
+      "detail": ["The line shows only during that first run after the update. The folder stays."],
+      "cites": ["updater", "line"]
+    },
+    {
+      "id": "write_folder",
+      "kind": "measure",
+      "text": "Write down the folder the line names.",
+      "record": { "type": "text", "label": "The folder holding your copies" },
+      "cites": ["line"]
+    },
+    {
+      "id": "look_copies",
+      "kind": "do",
+      "text": "Open that folder in your file manager and look at your copies.",
+      "detail": [
+        "Your copies are kept in the same sub-folders they had. Before putting one back over the new file, look at what the new version changed in it: your copy does not have those changes."
+      ],
+      "cites": ["updater", "kept_dir"]
+    },
+    {
+      "id": "open_data",
+      "kind": "go",
+      "text": "Open Settings, Data.",
+      "page": "settings",
+      "section": "data",
+      "cites": ["settings"]
+    },
+    {
+      "id": "find_block",
+      "kind": "do",
+      "text": "Under Storage, find Data folder, and read the line under its explanation.",
+      "detail": [
+        "It says which version's files the folder holds (Holds the data files of version, then the number), or that the game does not update this folder, and why."
+      ],
+      "cites": ["data_folder"]
+    },
+    {
+      "id": "has_update",
+      "kind": "check",
+      "text": "Is there a line below it that begins Last update?",
+      "no": "no_last_update",
+      "cites": ["data_folder"]
+    },
+    {
+      "id": "find_kept",
+      "kind": "do",
+      "text": "Under it, look for Kept as you left them: each file named there differed from the game's copy, so it was not brought up to date, and it is still as you left it and still used.",
+      "why": [
+        "The files built into the program, such as the game's lists, numbers and words, are handled when a new version first starts: it brings every one nobody edited up to its own copy, and keeps every one that was edited. It tells the two apart by comparing each file with exactly what the game last wrote there."
+      ],
+      "detail": ["A file changed by anything but the game counts, a mod's as well as your own."],
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "decide",
+      "kind": "choose",
+      "text": "For each file in that list, choose whether to keep your copy or take this version's.",
+      "options": [
+        { "id": "keep", "label": "Keep mine" },
+        { "id": "games", "label": "Use the game's copy" }
+      ],
+      "why": ["Your copy does not follow updates: anything a new version changes in that file is not in yours."],
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "keep_it",
+      "kind": "do",
+      "text": "Leave it as it is: your copy stays.",
+      "if": { "decide": "keep" },
+      "cites": ["refresh"]
+    },
+    {
+      "id": "press_use",
+      "kind": "do",
+      "text": "Press Use the game's copy beside the file.",
+      "if": { "decide": "games" },
+      "detail": [
+        "Your file is not deleted: it is renamed, with .yours- and the version after its name, and kept beside the new copy. To look at a file first, press Show the file beside it: it opens the file's folder, with the file picked out on Windows."
+      ],
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "check_used",
+      "kind": "check",
+      "text": "Does the line under the block say the file now holds the game's copy?",
+      "if": { "decide": "games" },
+      "no": "nothing_changed",
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "restart",
+      "kind": "do",
+      "text": "Close the app and open it again: it reads the new copy from the next start.",
+      "if": { "decide": "games" },
+      "cites": ["refresh"]
+    },
+    {
+      "id": "check_not_used",
+      "kind": "check",
+      "text": "Last, look further down the block. Does it end without a list headed Not used this run?",
+      "no": "not_used",
+      "why": [
+        "A file named there is one this version could not read, so the game used its own copy instead, and the reason follows the file's name. A file you kept can be one the new version cannot read."
+      ],
+      "cites": ["data_folder", "embedded"]
+    }
+  ],
+  "worked_if": [
+    "You know which of your changed files were kept as they were and which were replaced, and where your copies of the replaced ones are.",
+    "No file you rely on is listed under Not used this run."
+  ],
+  "problems": [
+    {
+      "id": "no_last_update",
+      "sign": "There is no Last update line.",
+      "why": "No update has brought this folder up to date since it was written, or the game does not update this folder at all: the line under Data folder then says why, for example that it is a copy of the source code's own data folder.",
+      "fix": "Nothing there was brought up to date: every file is as you left it. Go on to the last step, Not used this run.",
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "not_in_list",
+      "sign": "A file you changed is in neither place: not in the folder the line named, and not under Kept as you left them.",
+      "why": "Both say what the last update did. A file you changed after that update is in neither, and an update never touches a file the game does not ship, such as a new file you added.",
+      "fix": "Nothing replaced it: your file is as you left it.",
+      "cites": ["refresh", "updater"]
+    },
+    {
+      "id": "nothing_changed",
+      "sign": "The line under the block begins Nothing was changed.",
+      "why": "The game's copy could not be put in place; the rest of the line says why.",
+      "fix": "Your file is as it was. Read the reason, and report a bug if it does not make sense.",
+      "cites": ["data_folder", "refresh"]
+    },
+    {
+      "id": "want_mine_back",
+      "sign": "You pressed Use the game's copy and want your own file back.",
+      "why": "Your file was renamed, not deleted: it is beside the game's copy, with .yours- and the version after its name.",
+      "fix": "Open the data folder (Settings, Data, beside Game data (modding), Open), rename the game's copy to something else, rename yours back to the file's own name, and restart the app.",
+      "cites": ["settings", "refresh"]
+    },
+    {
+      "id": "not_used",
+      "sign": "There is a list headed Not used this run.",
+      "why": "This version could not read each file named there, so the game used the copy built into it; your change in that file is not in play.",
+      "fix": "Fix the file where its reason points (it often names the line), save it, and restart the app; or, if the file is also under Kept as you left them, press Use the game's copy.",
+      "cites": ["data_folder", "embedded"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "updater",
+      "in_project": "src/updater/desktop.rs",
+      "title": "The desktop's update: the files that changed come with the program",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "A person's edits stay.",
+      "note": "A file the person edited that the release does not change is never touched; one the release does change gets the new version, and the person's copy is kept in kept-edits/v<version>/ beside the data folder. The files compiled into the program are skipped and left to the data folder refresh (src/updater/data_sync.rs, WHAT IT LEAVES TO OTHERS, and plan's compiled_in). Nothing on a phone or in a copy of the source code. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "kept_dir",
+      "in_project": "src/updater/data_sync.rs",
+      "title": "Where an update keeps the person's copies",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "pub const KEPT_EDITS_DIR: &str = \"kept-edits\";",
+      "note": "The copies go under kept-edits/v<version>/ in the folder that holds the data folder, each at its own path (the updater's tests put data/c.bin at kept-edits/v<version>/data/c.bin). The count and the folder are written to a note that the next start reads once and deletes (take_kept). As the code stood on 2026-12-11."
+    },
+    {
+      "key": "line",
+      "in_project": "data/i18n/en.json",
+      "title": "The update line's words for the files an update replaced",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "The update replaced {{count}} files that were not as this app had put them (changed by you, or left from an older download). Copies of them are kept in {{folder}}.",
+      "note": "app_update.files_kept, drawn at the bottom of every app page by src/gui/bottom_strip/update_offer.rs; its Close hint says It shows only once. As the data stood on 2026-12-11."
+    },
+    {
+      "key": "settings",
+      "in_project": "src/gui/pages/settings.rs",
+      "title": "Settings, Data: Storage",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "Game data (modding)",
+      "note": "draw_data_content's Storage block: the storage mode, a line per folder with an Open button, then the Data folder block (data_folder.rs). As the code stood on 2026-12-11."
+    },
+    {
+      "key": "data_folder",
+      "in_project": "src/gui/pages/settings/data_folder.rs",
+      "title": "Settings, Data: Data folder",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "Kept as you left them, because they differ from the copy the game wrote there.",
+      "note": "The block's lines: Holds the data files of version, or The game does not update this folder; Last update, from one version to another, with how many files were brought up to date; Kept as you left them, each file with Use the game's copy and Show the file; a line under the block after a press, beginning Nothing was changed when it failed; and Not used this run, each file with its reason. The kept list is the last update's and shows only under a Last update line. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "refresh",
+      "in_project": "crates/humanity-core/src/storage/refresh.rs",
+      "title": "Keeping an installed data folder current after an update",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "The game reads the new copy from the next start.",
+      "note": "At the first start of a version whose built-in files differ from what data/.shipped.json records, each of those files holding exactly what the game last wrote is replaced, an absent one is written, and any other is kept and listed; a file the game does not ship is left alone. Use the game's copy renames the player's file to <name>.yours-<version> and writes the game's copy in its place. These are the files compiled into the program (embedded_data::EMBEDDED_KEYS). As the code stood on 2026-12-11."
+    },
+    {
+      "key": "embedded",
+      "in_project": "crates/humanity-core/src/embedded_data.rs",
+      "title": "load_data_or_embedded and the files this run did not use",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "this version cannot read",
+      "note": "A data file this version cannot read is set aside for the run and the copy built into the app is used, with the file and its reason noted for Settings, Data. As the code stood on 2026-12-11."
+    }
+  ],
+  "review": { "status": "sourced", "hash": null, "checked": null, "by": null, "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-11"
+}

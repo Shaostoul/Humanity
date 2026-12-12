@@ -1,5 +1,12 @@
 # Adding a Planet to HumanityOS
 
+**Checked against the code 2026-12-11:** saving an existing planet's `.ron` file shows the change
+within a frame (it said "restart"); a planet file is read only when its name is a body id in
+`sol.json` (so a new world needs its catalog entry first); the catalog holds 70 bodies; the
+fields `breathable`, `cloud_base_km`, `cloud_top_km` and `gravity_curve` added, and the three
+orbit fields marked as not read; where the data folder is; `just validate-data` is for source
+checkouts only.
+
 This guide walks you through creating your own planet, step by step.
 You do not need any experience with games or programming. If you can
 open a folder and edit a text file, you can do this.
@@ -14,21 +21,28 @@ the game reads when it starts. Change the text, and you change the world.
 
 1. **A text editor.** This is a program for writing plain text. Windows
    comes with one called Notepad. Any text editor works.
-2. **The game folder.** This is the folder that holds the game program
-   (`HumanityOS.exe`) and its `data` folder. If you have the source code,
-   it is the project folder, for example `C:\Humanity`. All paths below
-   start from there.
+2. **Your data folder.** This is the folder where the game keeps the files
+   you can edit. To find it, open HumanityOS, go to **Settings**, then
+   **Data**, and press **Open** on the line "Game data (modding)". (If you
+   unpacked the game's download, it is the `data` folder next to
+   `HumanityOS.exe`; some setups keep it in `%APPDATA%\HumanityOS\data`
+   instead; in a copy of the source code it is `C:\Humanity\data`.) The
+   paths below that start with `data/` mean this folder.
 
 A planet lives in two layers:
 
 - **Layer 1, the catalog:** one entry in `data/star_systems/sol.json`.
-  This file lists all 69 bodies in the solar system (planets, moons, the
+  This file lists all 70 bodies in the solar system (planets, moons, the
   Sun) and says what orbits what. Every view in the game (the Maps page,
-  the sky, the orrery) reads this one file.
-- **Layer 2, the surface file:** `data/planets/<name>.ron`, for example
+  the sky, the orrery) reads this one file. Each body has an `id`, a short
+  lowercase name such as `moon` or `mars`.
+- **Layer 2, the surface file:** `data/planets/<id>.ron`, for example
   `data/planets/moon.ron`. This optional file turns a plain dot in the
-  sky into a detailed world with terrain, colors, and gravity. RON is
-  just a text format, like a form with labeled blanks [glossary: RON].
+  sky into a detailed world with terrain, colors, and gravity. Its name
+  must be the body's `id` from the catalog: the game looks for exactly
+  `planets/<id>.ron` for each body, and never reads a file whose name is
+  not a body's id. RON is just a text format, like a form with labeled
+  blanks.
 
 There is also a third, optional layer: `data/solar_system/<name>.ron`
 holds encyclopedia facts (Earth, Mars, and the Sun have one). And
@@ -37,13 +51,23 @@ modding guide, if you want to read more later.
 
 ## Step by step
 
-We will copy the Moon and turn it into your own world.
+We will copy the Moon and turn it into your own world, called `myworld`.
+(If you only want to change an existing world, skip step 1 and edit its
+file, such as `moon.ron`, directly.)
 
-1. Open your file browser and go to the `data\planets` folder inside the
-   game folder (for example `C:\Humanity\data\planets`).
-2. Find the file `moon.ron`. Copy it, then paste the copy in the same
-   folder. Rename the copy to something like `myworld.ron`. Keep the
-   `.ron` ending.
+1. **Add your world to the catalog.** Open `data/star_systems/sol.json` in
+   your text editor. Find the Moon's entry (search for `"id": "moon"`); it
+   starts at the `{` on the line above that, and ends at the matching `}`
+   many lines below, just before the next `{`. Copy that whole block. Paste it right after the Moon's block, put a
+   comma between the two blocks, and in your copy change `"id"` to
+   `"myworld"` and `"name"` to the name you want. To keep it from sitting
+   exactly on top of the Moon, change `"semi_major_axis_km"` (its distance
+   from Earth, in kilometers) to another number, such as `600000`. Do not
+   touch the `catalog_version` line at the top (see "Seeing it in the game").
+2. Open your file browser and go to the `data\planets` folder. Find the
+   file `moon.ron`. Copy it, then paste the copy in the same folder.
+   Rename the copy to `myworld.ron`: exactly the id you gave your world in
+   the catalog, with the `.ron` ending.
 3. Open `myworld.ron` in your text editor. Ignoring the comment lines
    (lines that start with `//`), it looks like this:
 
@@ -87,6 +111,9 @@ We will copy the Moon and turn it into your own world.
    red, green, blue, and opacity. For example, `land_color:
    (0.2, 0.6, 0.2, 1.0)` is green land.
 8. Save the file. That is the surface layer done.
+9. Restart the game. Your world is now in the catalog (the sky, the Maps
+   page) with your surface on it. From now on, edits to `myworld.ron` show
+   while the game runs (see below).
 
 Want real-world detail instead of generated terrain? Earth uses extra
 data files (`data/planets/earth_heightmap.bin`, `earth_albedo.bin`,
@@ -103,13 +130,18 @@ That is an advanced topic, but it is the same pattern: point the
 
 Two situations, two different rules:
 
-- **You edited an existing planet** (like Mars or the Moon). Just
-  restart the game. The `.ron` files are plain data, read at startup.
-- **You added a brand new body.** It also needs an entry in the catalog,
-  `data/star_systems/sol.json`, next to the program. No rebuild is
-  needed: since v0.1121 the game reads that file from disk first and only
-  falls back to its built-in copy when the file is missing or unreadable.
-  Edit it, restart the game, and the body is there.
+- **You edited the surface file of a body the game already knows** (like
+  Mars, the Moon, or your own world after its first restart). Just save
+  the file. The game watches the `planets` folder: when you save a `.ron`
+  file there, it reads the planet files again and rebuilds their surfaces,
+  so a new color, sea level or terrain setting shows in the sky within a
+  frame, with no restart. (The code is the planet gate in
+  `src/engine/hot_reload_gates.rs`.)
+- **You added a brand new body, or changed the catalog.** The catalog,
+  `data/star_systems/sol.json`, is read once each time the game starts,
+  so restart the game after editing it. No rebuild is needed: the game
+  reads that file from your data folder first and only falls back to its
+  built-in copy when the file is missing or unreadable.
 
   One caveat, and it is the only one: the file carries a
   `catalog_version` number, and the built-in copy wins if the one on disk
@@ -124,15 +156,24 @@ without rebuilding.
 
 ## If something goes wrong
 
-- The game is forgiving. If a file has a mistake in it, the game skips
-  that file and keeps running instead of crashing. Your broken planet
-  just will not show up, or will fall back to defaults.
-- If you have the source code, run `just validate-data` in a terminal.
-  It checks every data file in about a fifth of a second and tells you
-  exactly which line is wrong.
-- Otherwise: restart the game, and if the planet looks wrong, compare
-  your file against `data/planets/moon.ron` or `data/planets/mars.ron`.
-  A missing comma or quote is the usual culprit.
+- The game is forgiving. If a planet file has a mistake in it, the game
+  skips that file and keeps running instead of crashing. Your broken
+  planet stays a plain dot in the sky. The game's log says which file and
+  where: open `run.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs`
+  folder beside the app, if you keep everything beside it) and search for
+  "Could not load planet def".
+- If your new world does not appear at all, check that its file name is
+  exactly its `id` in `sol.json`, and that you restarted after editing
+  `sol.json`. If `sol.json` itself has a mistake, the game uses its
+  built-in catalog instead and lists `star_systems/sol.json` under
+  **Settings > Data**, "Not used this run", with the reason.
+- If the planet looks wrong, compare your file against
+  `data/planets/moon.ron` or `data/planets/mars.ron`. A missing comma or
+  quote is the usual culprit.
+- If you work from a copy of the source code (with Rust and Node
+  installed), `just validate-data` checks the data files in that copy, not
+  your game's data folder. Its first run takes minutes because it builds
+  the program.
 - Worst case, delete your new file and copy `moon.ron` again. You cannot
   break anything permanently by editing these files.
 
@@ -149,13 +190,14 @@ left out entirely.
 - `atmosphere_color`: color of the air glow, or `None` for airless worlds.
 - `atmosphere_scale`: thickness of the air layer as a fraction of the radius (Earth is about 0.015).
 - `has_water`: `true` if the world has liquid water, `false` if not.
+- `breathable` (optional): `true` if a person without a suit can breathe the open air. Leave it out for `false` (Earth and the made world Agartha say `true`).
 - `sea_level`: how high the water sits, from 0.0 (none) to 1.0 (highest peaks).
 - `land_color`: base color of low land (red, green, blue, opacity, each 0.0 to 1.0).
 - `water_color`: color of the oceans.
-- `orbital_radius`: distance from the Sun (or parent body) in meters.
-- `orbital_period`: how long one trip around the orbit takes, in seconds.
-- `rotation_period`: how long one day lasts, in seconds.
-- `axial_tilt`: how far the spin axis leans, in radians (Earth is about 0.41).
+- `orbital_radius`: distance from the Sun (or parent body) in meters. Not read by the game today: where the body sits and how it moves come from its catalog entry in `sol.json`.
+- `orbital_period`: how long one trip around the orbit takes, in seconds. Not read today, for the same reason.
+- `rotation_period`: how long one day lasts, in seconds (shown as the day length when you stand on the world).
+- `axial_tilt`: how far the spin axis leans, in radians (Earth is about 0.41). Not read today: the tilt comes from the catalog.
 - `surface_relief`: how tall mountains get, as a fraction of the radius (Earth is about 0.02).
 - `noise_frequency`: higher numbers give more, smaller continents.
 - `noise_octaves`: 1 to 8; more octaves give rougher, more detailed ground.
@@ -168,6 +210,8 @@ left out entirely.
 - `heightmap` (optional): path to a real elevation data file, or leave out for generated terrain.
 - `albedo` (optional): path to a real surface color map; when present it replaces the color fields above.
 - `scale_height_m` (optional): thickness of the visible atmosphere shell, in meters.
-- `cloud_coverage` (optional): how cloudy the sky is, 0.0 (clear) to 1.0 (overcast).
+- `cloud_coverage` (optional): how cloudy the sky is, 0.0 (clear) to 1.0 (overcast). Leave it out for no clouds at all.
+- `cloud_base_km` and `cloud_top_km` (optional): the lowest and highest the clouds reach, in kilometers above the ground. Leave them out for Earth-like heights scaled to your world.
+- `gravity_curve` (optional): gravity that changes with height, as a list of (height in meters, gravity) pairs, such as `Some([(0.0, 9.81), (5000.0, 0.0)])` (heights below the ground are negative). Leave it out for the same `gravity` everywhere, which is right for any natural world; `agartha.ron` has a worked example.
 
 Happy world building.

@@ -1,5 +1,7 @@
 # Adding a 3D Model to HumanityOS
 
+**Checked against the code 2026-12-11:** `data/machines/home.ron` is the machine file of the Homestead start's family household only (each start and household has its own); placing a machine in the Normal play mode takes an item named after it; planet trees come from `data/vegetation/trees.ron`, a data file; where the data folder is; `just validate-data` is for source checkouts only. The example block and the loader names were already right.
+
 This guide walks you through adding your own 3D model to the game.
 No experience needed. Every term is explained as we go.
 
@@ -15,10 +17,12 @@ lines to a plain text file, and the game does the rest.
 
 1. **A text editor.** Any program that edits plain text, like Notepad on
    Windows. You do not need anything fancy.
-2. **The game folder.** This is the folder where HumanityOS lives on your
-   computer. Inside it you will find a folder named `data`. That `data`
-   folder is where all the game's editable content lives, and it is where
-   your changes go.
+2. **Your data folder.** This is where the game keeps the files you can
+   edit, and it is where your changes go. To find it, open HumanityOS, go
+   to **Settings**, then **Data**, and press **Open** on the line "Game data
+   (modding)". (If you unpacked the game's download, it is the `data`
+   folder next to `HumanityOS.exe`; some setups keep it in
+   `%APPDATA%\HumanityOS\data` instead.)
 3. **A model file** ending in `.glb` (or `.gltf`). If you do not have one
    yet, the game already ships with a demo model at
    `data/models/test_crate.glb`, and this guide uses it.
@@ -37,9 +41,14 @@ a placeable object in your homestead.
 
 1. Open the file `data/machines/home.ron` in your text editor. RON is a
    plain text format the game reads: names and values, grouped with
-   parentheses. You can read it like a list of labeled facts.
-2. Scroll through the file. Each machine is a block that starts with a
-   name in quotes, like `"loom": (` and ends with `),`. Find one block and
+   parentheses. You can read it like a list of labeled facts. This file
+   belongs to one household: the Homestead start's family. Each kind of
+   home and household has its own machine file in `data/machines/` (the
+   Homestead's "Just you" is `home_solo.ron`, the Cabin is `cabin.ron`;
+   `data/homes/starts.ron` lists which is which), so edit the one for the
+   home you play.
+2. Scroll down to the `catalog:` section, the list of machine types.
+   Each machine type is a block that starts with a name in quotes, like `"loom": (` and ends with `),`. Find one block and
    look at it for a moment so the shape feels familiar.
 3. Copy a whole block, from its `"name": (` line down to its closing `),`
    line. Paste the copy right after the original, inside the same list.
@@ -79,7 +88,12 @@ a placeable object in your homestead.
    `models/test_crate.glb` to see the demo crate.
 7. Save the file. Start the game (or restart it if it was running), open
    the construction editor, and place your new machine. It appears in the
-   catalog under the `category` you chose.
+   catalog under the `category` you chose. In the Creative and Dev play
+   modes it is placed free. In the Normal play mode, placing a machine
+   takes one of its item from your backpack or home storage: an item whose
+   id is the machine's name plus `_0` (for `"my_crate"`, the item
+   `my_crate_0` in `data/items.csv`). Without that item, the editor says
+   it cannot be placed in Normal mode.
 
 ## Seeing it in the game
 
@@ -112,20 +126,28 @@ For the curious, here is what happens inside the game code:
   through a special sun-lit, see-through-edges material (search
   `src/engine/world_load.rs` for "Type 19: textured mesh").
 - Not everything takes models yet: vehicle kits in
-  `data/vehicles/kits.ron` do not have the `model` field so far, and the
-  trees you see on planets come from a built-in list, not a data file.
+  `data/vehicles/kits.ron` do not have the `model` field so far. The trees
+  you see on planets are species rows in `data/vegetation/trees.ron`,
+  whose `model` field names a model folder under `assets/models/plants/`
+  (or is left empty for a tree the game builds from the row's numbers).
 
 ## If something goes wrong
 
 - The game is forgiving. If a model file is missing or broken, the game
   skips it and draws the fallback box instead of crashing. Check the log
-  for a warning line naming your file.
-- If your new machine does not appear at all, the text file itself
-  probably has a typo (a missing comma or parenthesis). If you downloaded
-  the source code, run `just validate-data` in a terminal: it checks every
-  data file in a fraction of a second and points at the broken line.
-  Otherwise, compare your block character by character against the
-  example above.
+  (`run.log` in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder
+  beside the app if you keep everything beside it) for a warning line
+  naming your file.
+- If your new machine does not appear at all, or the home's other
+  machines are missing too, the text file itself probably has a typo (a
+  missing comma or parenthesis): the game then skips the whole machine
+  file. The log
+  line starts with `machines: failed to parse` and says where. Compare your
+  block character by character against the example above.
+- If you work from a copy of the source code (with Rust and Node
+  installed), `just validate-data` checks the data files in that copy, not
+  your game's data folder. Its first run takes minutes because it builds
+  the program.
 - Still stuck? Undo your change (delete your new block), save, and
   restart. The game returns to normal, and you can try again.
 

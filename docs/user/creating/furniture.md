@@ -1,5 +1,7 @@
 # Creating Furniture
 
+**Checked against the code 2026-12-11:** leaving the world and entering it again does not read `items.csv` again (it said it did); a server now builds its rooms' furniture from `room_equipment.ron` every time it starts (it said a stored world kept the old furniture); the room types in that file listed; `rooms.ron`'s equipment lists are read by nothing; `decorations.ron` holds two entries, not none; the list of live-reloading files; where the data folder is; `just validate-data` is for source checkouts only.
+
 A beginner's guide to adding your own furniture to HumanityOS. No experience needed.
 
 ## What is a furniture in HumanityOS?
@@ -9,7 +11,7 @@ Furniture is any object you can place and use inside a room: a bed, a shelf, a d
 ## What you need
 
 1. **A text editor.** A program for editing plain text files. Windows comes with one called Notepad. Anything similar works.
-2. **The game folder.** The folder on your computer where HumanityOS is installed. Inside it is a folder named `data`. That is where all the game's content lives. If you are working from the project source, the folder is `C:\Humanity\data`.
+2. **Your data folder.** The folder where the game keeps the files you can edit. To find it, open HumanityOS, go to **Settings**, then **Data**, and press **Open** on the line "Game data (modding)". (If you unpacked the game's download, it is the `data` folder next to `HumanityOS.exe`; some setups keep it in `%APPDATA%\HumanityOS\data` instead. If you are working from the project source, the folder is `C:\Humanity\data`.)
 
 That is all. The game reads its content from plain files, on purpose, so anyone can change them. (This is a core design rule of the project, described in `docs/design/infinite-of-x.md`: anything that can exist more than once lives in a data file, not in program code.)
 
@@ -39,20 +41,22 @@ That is all. The game reads its content from plain files, on purpose, so anyone 
    ),
    ```
 
-   Each entry names a room type and the furniture that spawns in it. The room types are those of the shared world's rooms: `commons` (the Commons), `mess_hall` (its mess hall) and `street` (First Street). Add your item's id to the list for the room you want, in quotes, separated by commas. Notice the list says `"locker"`, not `"locker_0"`: this file uses the base id without the `_0` ending. (The file `data/rooms.ron` carries a parallel per-room equipment list; the same idea applies there.)
+   Each entry names a room type and the furniture that spawns in it. The room types are those of the ship's shared rooms, as the ship file `data/blueprints/ship_structure.ron` names them (a zone's `purpose`, or a labelled room's type inside it): `commons`, `mess_hall`, `street`, `corridor`, `residence`, `room_bathroom`, `recreation`, `barracks`, `medical` and the rest listed in the file. Add your item's id to the list for the room you want, in quotes, separated by commas. Notice the list says `"locker"`, not `"locker_0"`: this file uses the base id without the `_0` ending. (The file `data/rooms.ron` also lists equipment for each room type, but nothing reads that list yet, so it places nothing.)
 9. **(Optional) If your furniture stores things.** A cabinet, a crate, or any furniture that other items go inside is called a storage vessel. Its storage behavior is defined by one row in `data/containers/types.csv`, the same copy-a-line-and-edit approach as step 4. No code involved.
 
-One path to leave alone for now: `data/entities/decorations.ron` exists, but it is a different system that scatters decorative models around anchor points in the world. It is currently empty and reserved for future ground structures. It is not how furniture works.
+One path to leave alone for now: `data/entities/decorations.ron` exists, but it is a different system that scatters decorative models (today, a few carrots and tomatoes) around machines in the world, kept for future ground structures. It is not how furniture works.
 
 ## Seeing it in the game
 
-The game reads `items.csv` once, when it starts up. (For the curious: the loading code lives in `src/engine/registries.rs`, in a function called `load_data_registries`, which hands the file to the item registry in `crates/humanity-systems/src/inventory`. It prefers the file on disk; a backup copy baked into the program via `crates/humanity-core/src/embedded_data.rs` is used only if the disk file is missing or has a line the game cannot read, and then the game's log, `run.log` in `%APPDATA%\HumanityOS\logs`, names that line in a line containing `[built-in data copy] data/items.csv`.)
+The game reads `items.csv` when it starts up, and once more the first time the 3D world opens. (For the curious: the loading code lives in `src/engine/registries.rs`, in a function called `load_data_registries`, which hands the file to the item registry in `crates/humanity-systems/src/inventory`. It prefers the file on disk; a backup copy baked into the program via `crates/humanity-core/src/embedded_data.rs` is used only if the disk file is missing or has a line the game cannot read, and then the game's log, `run.log` in `%APPDATA%\HumanityOS\logs`, names that line in a line containing `[built-in data copy] data/items.csv`.)
 
 The game watches the `data` folder while it runs, but items are NOT among the
 files it rebuilds live. The watcher drops its cached copy of the file, and the
-handful of things that genuinely regenerate on save are planet definitions,
-plant visuals, hull profiles and `game.csv`. The item registry itself is built
-once at startup and again on every world entry.
+short list of things that genuinely regenerate on save (planet definitions,
+plant visuals, the hull profile, `game.csv`, the top menu, key bindings, the
+social sites list and the characters; `src/engine/hot_reload_gates.rs`) does
+not include items. The item registry itself is built at startup and once more
+the first time the 3D world opens in that run, never again after that.
 
 (`schemas/item.toml` says "Hot-reloadable: Yes". Nothing reads that flag; treat
 it as a wish rather than a description.)
@@ -60,11 +64,12 @@ it as a wish rather than a description.)
 So, in practice:
 
 1. Save your change to `items.csv`.
-2. Leave the world and re-enter it. That rebuilds the registry and is usually
-   faster than restarting.
-3. Or close the game and start it again. A fresh start always picks up the file.
+2. If the 3D world has not opened yet in this run (you have not pressed Play
+   since starting the game), your change is used when it opens.
+3. Otherwise close the game and start it again. Going back to the title
+   screen and pressing Play again does not read the file again.
 
-Changes to `data/ships/room_equipment.ron` affect what the SERVER puts in the shared world's rooms when it builds the world, which it does once: a server that restarts keeps the world it stored, furniture included, so a change shows on a new server or when the world's stored version moves on (`PERSIST_KEY` in `src/relay/handlers/game_state.rs`). That furniture is what AI agents see when they look around the shared world; the game does not draw it yet.
+Changes to `data/ships/room_equipment.ron` affect what the SERVER puts in the shared world's rooms. The server reads the file once when it starts and furnishes every room from it at every start (a stored world never brings back old furniture: `carry_over_ship_state` in `src/relay/handlers/ship_world.rs`), so a change shows the next time the server restarts. That furniture is what AI agents see when they look around the shared world; the game does not draw it yet.
 
 ## If something goes wrong
 
@@ -72,9 +77,10 @@ Do not worry: the game is built to skip a broken file or a broken line rather th
 
 1. **Check the commas.** Every line needs exactly 11 values, so exactly 10 commas. A missing or extra comma is the most common mistake.
 2. **Check the id.** It must be unique, lowercase, with underscores and no spaces.
-3. **Run the checker (if you have the developer tools).** From the project folder, the command `just validate-data` reads every data file and reports problems in about a second, pointing at the exact file and line.
-4. **Restart the game.** This forces a clean re-read of everything.
-5. **Undo if stuck.** Delete your added line, save, and the game is back to normal. You cannot permanently break anything by editing these files.
+3. **Look in Settings > Data.** If the game could not read a line of your `items.csv`, it set the whole file aside for that run and lists it there under "Not used this run", with the line and the reason.
+4. **Developers only: run the checker.** If you work from a copy of the source code (with Rust and Node installed), `just validate-data` in that folder checks the data files there, not your game's data folder. Its first run takes minutes because it builds the program.
+5. **Restart the game.** This forces a clean re-read of everything.
+6. **Undo if stuck.** Delete your added line, save, and the game is back to normal. You cannot permanently break anything by editing these files.
 
 ## Field reference
 

@@ -1,5 +1,12 @@
 # Adding 3D Models
 
+**Checked against the code 2026-12-11:** type 19 lives in `assets/shaders/pbr/90-fragment-main.wgsl`
+(`pbr_simple.wgsl` is gone); `add_textured_material` is in `src/renderer/materials.rs`; machine models
+load WITH their texture and are fitted to their def's height; `parse_gltf_mesh` and `load_gltf` have no
+caller outside `src/assets/mod.rs` today; `decorations.ron` was emptied in v0.911 and now holds two
+rows; the triangle counts come from the manifest; model-pipeline.md's texture rule was corrected on
+2026-09-25, so the drift note is closed.
+
 The real glTF pipeline: what the engine loader actually supports, how to
 prepare a model so all of it renders, and where files go. Companion to
 [docs/game/model-pipeline.md](../game/model-pipeline.md) (the GLB authoring
@@ -8,22 +15,30 @@ the photoscanned-plant pipeline added v0.904-v0.909.
 
 ## The loader, exactly (`src/assets/mod.rs`)
 
-Four entry points, all native-gated:
+Four entry points on `AssetManager`, all native-gated:
 
 - `parse_gltf_mesh(device, relative_path)` - geometry only, returns an
-  uncached, caller-owned `Mesh`. Used for per-instance machine models (a
-  shared cache would let the construction editor's `replace_mesh` corrupt
-  every copy, see the hazard note in model-pipeline.md).
+  uncached, caller-owned `Mesh` (uncached because a shared cache would let the
+  construction editor's `replace_mesh` corrupt every copy, see the hazard note
+  in model-pipeline.md). No caller outside `src/assets/mod.rs` today.
 - `parse_gltf_mesh_with_texture(relative_path)` - CPU-only: geometry plus the
   base-color texture decoded to RGBA8, `Some((rgba, width, height))` when the
   first primitive's material has a `pbrMetallicRoughness.baseColorTexture`,
-  `None` otherwise.
+  `None` otherwise. The one most callers use: placed machines
+  (`src/engine/home_meshes.rs`), garden plants (`src/engine/plant_pass.rs`),
+  near trees (`src/engine/near_tree_models.rs`).
 - `parse_gltf_mesh_textured(device, relative_path)` - GPU convenience over the
   above: uploads the mesh, hands back `(Mesh, Option<texture>)` ready for
   `Renderer::add_textured_material`.
 - `load_gltf(renderer, relative_path)` - the CACHED path: registers the mesh
-  on the renderer and returns a mesh index, cached per path. Use for shared,
-  never-mutated geometry.
+  on the renderer and returns a mesh index, cached per path (re-read on every
+  call with the reuse switch off). No caller outside `src/assets/mod.rs` today.
+
+Two other readers exist for other jobs: rigged characters go through
+`src/assets/skin.rs`, which reads every primitive drawn with a skin
+([docs/design/character-animation.md](../design/character-animation.md)), and
+the in-app model inspector has its own glTF and STL reader (`src/gui/model_view/load.rs`).
+The limits below are the four entry points' limits.
 
 Hard limits every model must respect:
 
@@ -40,7 +55,11 @@ Hard limits every model must respect:
    (`decode_base_color_texture` + `downscale_rgba_if_needed`, Triangle filter,
    aspect preserved) to keep per-model VRAM sane. jpg and png sources work
    (whatever the `image` crate decodes); jpg decodes with alpha = 255.
-6. **Units are meters, Y up.** No scaling applied on load.
+6. **Units are meters, Y up.** The loader applies no scaling. A placed
+   machine's model is then turned by its def's `model_yaw`, fitted to the
+   def's `size` height and centred on its placement
+   (`GltfCpuMesh::fit_for_machine`, `src/assets/mod.rs:156`; since v0.1324), so a
+   machine model authored at the wrong scale still stands at its declared height.
    The axes, checked against the camera code on 2026-11-16 (right-handed, as glTF is):
 
    | Direction | Axis |
@@ -96,9 +115,10 @@ until a multi-primitive loader exists).
 ## Rendering textured models: material type 19
 
 `Renderer::add_textured_material(base_color, metallic, roughness,
-material_type, emissive, rgba, width, height)` (`src/renderer/mod.rs`) uploads
+material_type, emissive, rgba, width, height)` (`src/renderer/materials.rs:277`) uploads
 the RGBA8 texture and binds it as the draw's group-3 albedo texture. Material
-type **19.0** is the textured-mesh path in `assets/shaders/pbr_simple.wgsl`:
+type **19.0** is the textured-mesh path in the megashader's Surface entry
+(`assets/shaders/pbr/90-fragment-main.wgsl`):
 albedo texture times `base_color`, **alpha cutout at a < 0.35** (photoscan
 leaf textures carry alpha; fragments below the cutoff `discard`), then the
 normal sun-lit PBR path. See [adding-shaders.md](adding-shaders.md) for the
@@ -106,7 +126,10 @@ full material-type table.
 
 ## Scattering models in the world: `data/entities/decorations.ron`
 
-Pure-visual decoration scatter (v0.909), no code per model:
+Pure-visual decoration scatter (v0.909), no code per model. The operator moved photoscanned
+greenery to planet surfaces in v0.911 (the file's header says why), so today the file holds two
+rows of Quaternius crops (`carrot_4`, `tomato_4`) and stays as the placement system for future
+ground structures. The row format:
 
 ```ron
 (model: "grass_medium_02_v1", near: "grain_field_1", count: 8, spread: 5.0),
@@ -114,14 +137,15 @@ Pure-visual decoration scatter (v0.909), no code per model:
 ```
 
 Each row scatters `count` copies of a variant near a machine instance from
-`data/machines/home.ron`, within `spread` meters (+ optional `offset`). Yaw
-and scale jitter are deterministic, so layouts are stable across reloads.
-Adding greenery = adding a row here.
+`data/machines/home.ron`, within `spread` meters (+ optional `offset` and `scale`). Yaw
+and scale jitter are deterministic, so layouts are stable across reloads. The file is
+read when the world loads (`place_decorations`, `src/engine/world_load.rs`), and only for a
+home whose start carries decorations.
 
 ## Triangle budgets
 
-Measured guidance from the shipped plant set (see the budget comment at the
-top of `decorations.ron`):
+Measured guidance from the plant set's variant triangle counts in
+`assets/models/plants/manifest.json`:
 
 - **Scatter-safe: under ~3k triangles per instance.** The grass variants are
   714-2489 tris, ferns 784-2384. Scatter these freely.
@@ -166,10 +190,10 @@ rips, no unlicensed "free" models.
    `%APPDATA%/HumanityOS/logs/run.log` for loader warnings; a bad model falls
    back to the primitive shape rather than blanking the object.
 
-## Known doc drift (as of 2026-07-20)
+## Doc drift, closed (2026-12-11)
 
-`docs/game/model-pipeline.md` rule 7 says "textures/images inside the GLB are
-currently ignored". That was true at v0.734; since v0.904 the
-`parse_gltf_mesh_with_texture` path DOES decode the base-color texture (this
-doc is current). The machine `model:` path still loads geometry-only via
-`parse_gltf_mesh`.
+This section once noted that `docs/game/model-pipeline.md` rule 7 called textures ignored. That
+rule was corrected on 2026-09-25 ("Only the base-colour texture is used"), and the machine
+`model:` path now loads through `parse_gltf_mesh_with_texture`, texture included
+(`src/engine/home_meshes.rs`). Machine models draw with fixed roughness and metallic values
+(model-pipeline.md rule 7).

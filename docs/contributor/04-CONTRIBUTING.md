@@ -1,5 +1,9 @@
 # 04-CONTRIBUTING
 
+**Checked 2026-12-11:** the step-by-step path for a change (fork, branch, commit, what CI and review look
+for) is [first-pull-request.md](first-pull-request.md), and every check is in
+[checks-and-lints.md](checks-and-lints.md). This page keeps the short checklist.
+
 ## Goal
 
 Make it easy for humans and AIs to contribute safely with minimal onboarding.
@@ -23,7 +27,8 @@ Make it easy for humans and AIs to contribute safely with minimal onboarding.
 - [ ] Tests included (or rationale documented)
 - [ ] Docs updated for behavioral changes (`docs/FEATURES.md`, `docs/PRIORITIES.md`,
       `docs/ROADMAP.md` as applicable)
-- [ ] No em dashes in any doc prose (project-wide style rule)
+- [ ] Em dashes used sparingly (a handful in a long document), and quoted text reproduced exactly
+      (CLAUDE.md, "Writing style")
 - [ ] No backwards-compatibility shims added for their own sake (nobody uses this
       yet, see CLAUDE.md's Working norm; change formats outright instead)
 

@@ -2,16 +2,17 @@
 
 This file links **vision -> design docs -> implementation status** so new humans and AIs can quickly tell what is already real vs planned.
 
-> **Reality note (v0.422.x):** the precedence list in section 1 is current and correct.
-> The specific `docs/design/<subfolder>/...` paths cited later (for example
-> `design/product/`, `design/systems/`, `design/core/`) are **illustrative groupings,
-> not the on-disk layout**, the actual `docs/design/` folder is **flat** (files live
-> directly in `design/`, not in product/systems/core subfolders). For the real, current
-> picture use **[../../CLAUDE.md](https://github.com/Shaostoul/Humanity/blob/main/CLAUDE.md)** (architecture + file map) and the
-> docs router **[../README.md](https://github.com/Shaostoul/Humanity/blob/main/docs/README.md)**. Treat the cited subpaths below as
-> "the design doc named X exists somewhere under design/", not as exact paths.
+**Checked against the code 2026-12-11:** corrected the "single Rust crate" claims (a workspace of
+crates by layer, [02-ARCHITECTURE](/library#02-architecture)); replaced the `docs/design/` subfolders,
+which do not exist (the folder is flat), and `web/activities/`, which does not exist, with real
+paths; the protocol crate's file list; the systems' registered and deferred counts; the update
+distribution doc, which is at `docs/design/update_distribution_architecture.md`; and the crate
+split's planned count (15 crates in `scripts/crate-layers.json`).
 
-Last updated: 2026-05-15 (reality note added 2026-06-12)
+> For the real, current picture of the code use **[02-ARCHITECTURE](/library#02-architecture)**,
+> **[../../CLAUDE.md](https://github.com/Shaostoul/Humanity/blob/main/CLAUDE.md)** and the docs router **[../README.md](https://github.com/Shaostoul/Humanity/blob/main/docs/README.md)**.
+
+Last updated: 2026-12-11
 
 ## 1) Canonical source hierarchy
 
@@ -20,7 +21,7 @@ When files disagree, use this precedence:
 1. `docs/accord/` (principles, governance, constraints)
 2. `docs/design/` (architecture/system behavior and contracts)
 3. `data/` (structured runtime/canonical datasets)
-4. `src/`, `web/` (implementation layers, single Rust crate since the v0.90 unified-binary restructure; `server/` + `crates/` no longer exist)
+4. `src/`, `crates/`, `web/` (implementation layers: one Cargo workspace that compiles into one binary; `server/` and `native/` were folded into `src/` at v0.90 and no longer exist)
 5. `docs/website/` content is presentation; canonical meaning stays upstream
 
 See also: `docs/website/README.md`.
@@ -30,14 +31,15 @@ See also: `docs/website/README.md`.
 ### Rust workspace (one unified binary, post-v0.90)
 
 - `src/`, the root package, all features behind flags, and the crates cut
-  out of it so far, `crates/humanity-core/`, `crates/humanity-protocol/`, `crates/humanity-ship/`,
-  `crates/humanity-terrain/` and `crates/humanity-systems/`
-  (the crate split, `docs/design/crate-split.md`). `src/relay/` is the axum
+  out of it so far: core, protocol, ship, terrain, systems, music, animation, ai-protocol and dm
+  under `crates/` (the root `Cargo.toml`'s `[workspace] members` is the list; the crate split,
+  `docs/design/crate-split.md`). `src/relay/` is the axum
   relay server (was `server/`); the rest is the game engine. Build
   modes: `HumanityOS` (native desktop) / `HumanityOS --headless` (relay).
 
 ### Other implemented runtime surfaces
 - `web/chat/` (web client served by relay)
+- `web/pages/` (the website's pages, mirroring the native app's) and `web/home/`
 - `web/shared/` (shared front-end assets/scripts)
 - `docs/website/` (public docs/presentation site)
 
@@ -68,7 +70,7 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
   - `docs/design/canonical_encoding_and_hashing.md`
   - `docs/network/object_format.md`
 - Implementation now:
-  - `crates/humanity-protocol/src/{encoding,hashing,identity,signing}.rs` (+ `pq_crypto.rs`, `did.rs`, `kdf.rs`)
+  - `crates/humanity-protocol/src/{encoding,hash,object,signed_request,key_card}.rs` (+ `pq_crypto.rs`, `did.rs`, `kdf.rs`); which algorithm does what: `docs/reference/cryptography.md`
 - Status:
   - **Documented: strong**
   - **Implemented: strong (core foundation)**
@@ -90,48 +92,46 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
 ## D) Systems domains (construction, farming, education loops, etc.)
 
 - Design sources:
-  - `docs/design/systems/`
-  - `docs/design/core/`
-  - `docs/design/gameplay/`
-  - `docs/design/pages/`
+  - the flat `docs/design/` folder, one document per system (`docs/README.md` routes it);
+    the ECS and how systems are registered: `docs/design/ecs-and-systems.md`
 - Implementation now:
-  - Mostly design/spec stage
-  - Domain systems live in `crates/humanity-systems/src/` inside the single `src/` crate
+  - Domain systems live in `crates/humanity-systems/src/`, a crate of its own since the crate
+    split's rung 2 (2026-11-02), registered in `src/engine/sim_boot.rs`
 - Status:
   - **Documented: strong**
-  - **Implemented: mostly registered.** As of 2026-09-14 only EcologySystem,
-    HydrologySystem, DisasterSystem and PlacementSystem remain deferred, each
-    with a written reason in `DEFERRED_SYSTEMS`. Combat and AI were registered
-    in v0.760 and v0.761, Atmosphere in v0.617.
+  - **Implemented: mostly registered.** On 2026-12-11, 24 systems are registered and 15 are
+    deferred, each with a written reason in `DEFERRED_SYSTEMS` (`tests/engine_wiring_lint.rs`),
+    which is the list to read, since it cannot go stale without failing a test.
 
 ## E) Game/immersive integration
 
 - Design sources:
-  - `docs/design/game/`
-  - `docs/design/game_integration/`
-  - `docs/design/engine/`
+  - `docs/design/frame-loop.md` (the frame as built), `docs/design/engine-architecture.md`
+    (the v1.0 engine target), `docs/design/gameplay-loop-map.md`
 - Implementation now:
-  - `web/activities/` has web assets/pages
-  - `src/` and `crates/` contain the Rust game engine and systems (one workspace)
+  - `src/` and `crates/` contain the Rust game engine and systems (one workspace); the web
+    mirrors pages, not the 3D game
 - Status:
   - **Documented: medium-strong**
   - **Implemented: engine substantial, content early.** The renderer, terrain,
-    physics, audio, ECS and the farming/crafting/combat/AI systems are built and
-    registered; what is early is game CONTENT and progression, not the engine
-    under it. `DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs` is the
+    collision, audio, ECS and the farming/crafting/combat/AI systems are built and
+    registered (the rapier rigid-body world is linked but never stepped:
+    `docs/design/physics-and-collision.md`); what is early is game CONTENT and progression,
+    not the engine under it. `DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs` is the
     enforced list of what is still unwired.
 
 ## F) Desktop app distribution
 
 - Design sources:
-  - `docs/admin/distribution-mirrors.md` and `docs/admin/torrent-infrastructure.md`
-    (the old `docs/design/runtime/update_distribution_architecture.md` is gone)
+  - `docs/admin/distribution-mirrors.md`, `docs/admin/torrent-infrastructure.md` and
+    `docs/design/update_distribution_architecture.md` (once under `docs/design/runtime/`)
 - Implementation now:
   - The native binary, published per-platform by `.github/workflows/build-desktop.yml`,
-    mirrored to the VPS release directory. Tauri was deprecated and removed.
+    mirrored to the VPS release directory; the in-app updater (`src/updater/`). Tauri was
+    deprecated and removed.
 - Status:
   - **Documented: present**
-  - **Implemented: deprecated**
+  - **Implemented: the native binary's releases and updater are live; the Tauri path is removed**
 
 ## G) Website/docs publishing
 
@@ -154,10 +154,10 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
 
 ## 5) Next execution step (recommended)
 
-> Updated 2026-11-01: the v0.90 restructure removed the old workspace and
+> Updated 2026-12-11: the v0.90 restructure removed the old workspace and
 > its sub-crates; the crate split (decided 2026-10-30, `docs/design/crate-split.md`)
-> brought back a workspace of ten crates BY LAYER, the first two, `humanity-core`
-> and `humanity-protocol`, cut on 2026-11-01. New domains are still not crates of
+> brought back a workspace of crates BY LAYER (15 planned in `scripts/crate-layers.json`;
+> rungs 0 to 2 cut 2026-10-31 to 2026-11-02, rung 3 next). New domains are still not crates of
 > their own: add a domain as a **module** inside the crate its layer belongs to
 > (`scripts/crate-layers.json`).
 
@@ -167,7 +167,8 @@ Add one pilot domain module (example: `crates/humanity-systems/src/orbital.rs` o
 - reuses shared primitives from `crates/humanity-protocol/src/` (crypto/encoding) and
   the ECS in `crates/humanity-core/src/ecs/` where appropriate,
 - has clear inputs/outputs and `#[cfg(test)]` unit tests,
-- maps directly to one existing `docs/design/systems/*` doc,
-- registers with the `SystemRunner` if it ticks per-frame,
+- maps directly to one existing `docs/design/*.md` doc,
+- registers with the `SystemRunner` in `src/engine/sim_boot.rs` if it ticks per-frame
+  (`docs/design/ecs-and-systems.md`, "How to add a system"),
 - keeps domain content data-driven (`data/*.csv|toml|ron|json`) per the
   infinite-of-X rule, no hardcoded arrays of domain objects.

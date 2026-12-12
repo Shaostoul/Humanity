@@ -9,6 +9,10 @@
 > Status: direction, not built. The pieces already built are listed under "What exists". The near
 > increments live in [files-showcase.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/files-showcase.md) (answers 9 and 10, resumable uploads);
 > this document is the shape they grow into.
+>
+> **Checked against the code 2026-12-11:** "What exists" now lists the device-to-device big files
+> built 2026-10-11 (step 1's transfer), uses the Files page's name, and says data channels open
+> only between a person's own devices since 2026-10-09.
 
 ## Is it a torrent?
 
@@ -71,11 +75,18 @@ same "contribute what you can" rule as the rest of the project.
 
 ## What exists
 
-- Resumable Media uploads in 8 MiB pieces with a BLAKE3 check at the end (2026-10-11,
-  `src/relay/resumable.rs`).
+- Resumable uploads to the Files page (called Media until v0.1524.0, 2026-10-20) in 8 MiB pieces
+  with a BLAKE3 check at the end (2026-10-11, `src/relay/resumable.rs`).
 - Encrypted DM and group files, sealed on the sender's device (CLAUDE.md, Cryptography,
   "Encrypted attachments").
-- WebRTC data channels for chat between browsers (`web/chat/chat-p2p.js`) and P2P groups
+- Device-to-device big files (2026-10-11, desktop): a file bigger than the person's private file
+  limit goes from one device to the other in a DM, while both are online and once the receiver
+  says yes, over a WebRTC data channel through the server's call forwarder, in pieces with their
+  hashes, never stored on the server (`src/net/file_offer.rs`, `file_link.rs`,
+  `file_transfer.rs`, `part_file.rs`). This is step 1's device-to-device transfer below: a swarm
+  of two.
+- WebRTC data channels between one person's own devices (`web/chat/chat-p2p.js`); since
+  2026-10-09 no direct channel opens to anyone else, the P2P groups' member mesh included
   ([p2p-groups.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/p2p-groups.md)).
 - The call forwarder that keeps addresses private (`src/relay/call_forwarder.rs`; its port opens
   when the operator opens it).
@@ -90,7 +101,8 @@ same "contribute what you can" rule as the rest of the project.
 
 1. The near increments in files-showcase.md: per-person caps, the 30-day expiry, the
    device-to-device transfer with the receiver accepting (a swarm of two, through the forwarder
-   between strangers).
+   between strangers). *(The device-to-device transfer is built, 2026-10-11: see "What exists".
+   The caps and the expiry were not checked for this note.)*
 2. Pieces checked one by one (layer 1), so a transfer can resume from anyone.
 3. Group swarms (layer 3), the biggest saving for the server.
 4. Fair shares that follow the pool (the operator's million-user question).

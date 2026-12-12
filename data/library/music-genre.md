@@ -1,5 +1,10 @@
 # The Music Generator, and Making a Genre
 
+**Checked against the code 2026-12-11:** where a genre file goes and when it appears (at the next
+time the music is read, not the moment you save); a genre file with a mistake stops the composed
+music from loading; a genre with no palette plays the mood's own instruments rather than being
+refused. The field names were already right.
+
 HumanityOS composes its own music, live, while you use the app and play the game. It is not a
 playlist of recorded songs: the app works like a musician improvising within rules. It picks a key, a
 song shape, chords, melodies and instruments, and plays them on the spot, so it never plays exactly
@@ -76,10 +81,26 @@ there keeps playing after you leave the page.
 
 ## Make your own genre
 
-A genre is one text file in RON format. Put it in `data/music/genres/` next to the app and it appears
-in the genre list; that is the whole install. The easiest start is to **copy an existing genre**
-(synthwave and electro swing show nearly every field) and change what you like. Keep its palette
-(which instrument plays each role): a genre that names no instrument for any role is not accepted.
+A genre is one text file in RON format. Put it in the `music/genres/` folder of your data folder; that
+is the whole install. (To find your data folder, open **Settings**, then **Data**, and press **Open**
+on the line "Game data (modding)". If you unpacked the game's download, it is the `data` folder next
+to `HumanityOS.exe`.) The easiest start is to **copy an existing genre** (synthwave and electro swing
+show nearly every field) and change what you like. Keep its palette (which instrument plays each
+role): a genre with none has no sound of its own, so the mood's instruments play under its rhythm,
+and the project's tests refuse a built-in genre without one.
+
+**When it appears.** The app reads the music files again each time it builds new music: when a new
+piece starts (every four minutes, unless you changed "A new piece" in Settings > Music), when you
+choose another genre, and when the game starts. Your genre appears in the genre list in Settings >
+Music after the next of those; restarting the game is the sure way.
+
+**If the music stops.** The music files are read as one set, so a genre file the app cannot read (a
+missing bracket or comma, words where a number belongs) stops all of the composed music from loading,
+not only yours, and so do two genres with the same `id`. The music already playing carries on, but
+after a restart there is none until the file is fixed or moved out of the folder. The log (`run.log`
+in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the app if you keep everything beside
+it) has a line starting `[Music] the music data did not load, so no music plays:` that names the file
+and the place in it.
 
 Give your genre its own `id` (lower case, with underscores), and its name and one-line description in
 plain words with `name:` and `about:` (the built-in genres use word keys instead, so they can be

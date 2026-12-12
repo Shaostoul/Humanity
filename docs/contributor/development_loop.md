@@ -1,5 +1,9 @@
 # Development Loop
 
+> **Superseded (2026-12-11):** by [dev-loop.md](dev-loop.md), which describes the edit, check and run
+> loop as it really is: which recipe for which change, roughly how long each takes, and what reloads
+> without a restart. Kept as a record of the older continuous-development cycle.
+
 Standard cycle for continuous HumanityOS development. Follow these steps in order, then repeat.
 
 ## Step 1: Evaluate Current State

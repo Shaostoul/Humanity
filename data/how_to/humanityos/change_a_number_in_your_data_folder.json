@@ -1,0 +1,266 @@
+{
+  "id": "change_a_number_in_your_data_folder",
+  "title": "Change a number in your data folder",
+  "summary": "Find the folder of files the HumanityOS desktop app reads its numbers from, change how fast you walk in one of them, and see the app use your number without restarting.",
+  "for": "Anyone curious about changing the game (modding) in the HumanityOS desktop app. You need a plain text editor such as Notepad; no programming.",
+  "audience": "everyone",
+  "category": "humanityos_modding",
+  "tags": ["project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 10, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "steps": [
+    {
+      "id": "see_pace",
+      "kind": "go",
+      "text": "Open Settings, Gameplay.",
+      "page": "settings",
+      "section": "gameplay",
+      "cites": ["gameplay"]
+    },
+    {
+      "id": "read_pace",
+      "kind": "do",
+      "text": "Under Walking pace, see which pace is chosen, and read the line under it: how many metres a second you walk.",
+      "why": ["That line is worked out from the same file you are about to change, so it is where your change shows first."],
+      "cites": ["gameplay", "words", "walk_pace"]
+    },
+    {
+      "id": "open_data",
+      "kind": "go",
+      "text": "Open Settings, Data.",
+      "page": "settings",
+      "section": "data",
+      "cites": ["settings"]
+    },
+    {
+      "id": "open_folder",
+      "kind": "do",
+      "text": "Under Storage, beside Game data (modding), press Open.",
+      "detail": [
+        "That folder is your data folder: the files the app reads its items, plants, recipes, words and numbers from, kept where you may edit them. Which folder it is depends on where you chose to keep your files the first time the app started."
+      ],
+      "cites": ["settings", "storage"]
+    },
+    {
+      "id": "open_file",
+      "kind": "do",
+      "text": "In that folder, right-click game.csv, choose Open with, and pick Notepad or another plain text editor.",
+      "detail": ["Avoid a spreadsheet program: it may change the file's commas or numbers when it saves it (our reading)."],
+      "cites": ["game_csv"]
+    },
+    {
+      "id": "find_line",
+      "kind": "do",
+      "text": "Find the line that begins with walk_speed_ and the name of your pace in small letters, such as walk_speed_simplified_mps for Simplified.",
+      "detail": ["Lines that begin with # are notes for people, and the game skips them. Every other line is one setting: its name, a comma, its number, then a comma and words saying what it is."],
+      "cites": ["game_csv", "walk_pace"]
+    },
+    {
+      "id": "write_old",
+      "kind": "measure",
+      "text": "Write down the number after the first comma, so you can put it back later.",
+      "record": { "type": "text", "label": "The number before you changed it", "unit": "metres a second" },
+      "cites": ["game_csv"]
+    },
+    {
+      "id": "change",
+      "kind": "do",
+      "text": "Change that number to a clearly different one, such as half of it, and leave every comma where it is.",
+      "detail": [
+        "Write a decimal with a full stop, not a comma: a comma there starts a new column.",
+        "A smaller number walks slower. The two numbers near the end of the line are the smallest and largest the file suggests."
+      ],
+      "cites": ["game_csv", "walk_pace"]
+    },
+    {
+      "id": "save",
+      "kind": "do",
+      "text": "Save the file (in Notepad: File, then Save).",
+      "cites": ["gates"]
+    },
+    {
+      "id": "back_to_app",
+      "kind": "go",
+      "text": "Go back to HumanityOS and open Settings, Gameplay again.",
+      "page": "settings",
+      "section": "gameplay",
+      "cites": ["gameplay"]
+    },
+    {
+      "id": "check_new",
+      "kind": "check",
+      "text": "Does the line under Walking pace show your new number?",
+      "no": "number_unchanged",
+      "why": ["The app watches its data folder while it runs: saving game.csv reads it again and sets the walking speeds at once, with no restart."],
+      "cites": ["gates", "walk_pace", "gameplay"]
+    },
+    {
+      "id": "try_it",
+      "kind": "do",
+      "text": "If you like, enter the world and walk: you move at your new speed.",
+      "short": false,
+      "detail": ["Running has its own line, run_speed_ and the pace's name, and is never slower than walking."],
+      "cites": ["walk_pace", "words"]
+    },
+    {
+      "id": "put_back",
+      "kind": "do",
+      "text": "When you are done, change the number back to the one you wrote down, and save the file again.",
+      "detail": [
+        "A file you changed counts as yours. When the app updates, a file built into the app that you changed, as game.csv is, is kept as you left it and still used, and Settings, Data lists it under Kept as you left them instead of bringing it up to date. A file put back exactly as it was counts as the game's again (our reading)."
+      ],
+      "cites": ["refresh", "data_folder"]
+    }
+  ],
+  "worked_if": [
+    "The line under Walking pace showed your new number without restarting the app.",
+    "The number is back as it was, or you chose to keep your change."
+  ],
+  "problems": [
+    {
+      "id": "no_folder_line",
+      "sign": "Under Storage there is no Game data (modding) line, or no Open button beside it.",
+      "why": "The app makes your data folder only after you have chosen where it keeps your files, and the Open button shows only once the folder is there.",
+      "fix": "Close the app and open it again. If it asks where to keep your files, choose; the folder is written as the app starts.",
+      "cites": ["settings", "storage"]
+    },
+    {
+      "id": "no_descriptions",
+      "sign": "There is no line under Walking pace.",
+      "why": "Descriptions are hidden: Hints in Settings, Appearance is set to Hover or Off.",
+      "fix": "Set Hints to Full, or with Hover, point at the small (?) beside Walking pace.",
+      "cites": ["settings", "words"]
+    },
+    {
+      "id": "number_unchanged",
+      "sign": "The line still shows the old number.",
+      "why": "The app did not take your change: the file was not saved, the number is on another pace's line, or the app could not read the file.",
+      "fix": "Check that you saved, and that you changed the line of the pace that is chosen. If you chose where to keep your files during this run of the app, close it and open it again: it starts watching the folder from its next start (our reading). Then open Settings, Data: if game.csv is listed under Not used this run, the app could not read your file and used its own copy. Look for a missing or extra comma on the line you changed, fix it and save again. That list keeps the name until the app restarts.",
+      "cites": ["data_folder", "assets", "walk_pace", "boot"]
+    },
+    {
+      "id": "source_tree",
+      "sign": "You run HumanityOS from a copy of its source code.",
+      "why": "The app then reads the data folder inside the source code, the one beside Cargo.toml, which may not be the Game data (modding) folder.",
+      "fix": "Make the change in the source code's data folder.",
+      "cites": ["find_data"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "settings",
+      "in_project": "src/gui/pages/settings.rs",
+      "title": "Settings, Data: Storage; Settings, Appearance: Hints",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "Game data (modding)",
+      "note": "draw_data_content's Storage block: the storage mode, then a line per folder with an Open button that shows only when the folder exists (storage_path_row); the data folder's line is drawn only when the app has a writable data folder. draw_appearance_content's Hints choice, Full, Hover or Off. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "gameplay",
+      "in_project": "src/gui/pages/settings_gameplay.rs",
+      "title": "Settings, Gameplay: each setting's levels and the chosen level's sentence",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "A level's sentence with its numbers filled in: the walking pace's speeds come from",
+      "note": "The sentence under the chosen level is a description (widgets::setting_hint), so Hints decides whether it shows. For Walking pace its numbers are the speeds read from data/game.csv. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "words",
+      "in_project": "data/i18n/en.json",
+      "title": "The words of Walking pace and of Hints",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "How fast you walk and run (hold Shift to run, C to crouch).",
+      "note": "settings.walking_pace is Walking pace; gameplay.walk_pace_simplified reads Simplified: {{walk}} metres a second walking and {{run}} sprinting; settings.hints_desc says what Full, Hover and Off show. As the data stood on 2026-12-11."
+    },
+    {
+      "key": "game_csv",
+      "in_project": "data/game.csv",
+      "title": "HumanityOS Game Settings",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "Runtime-tunable gameplay parameters. Changes detected by file watcher trigger hot-reload.",
+      "note": "Columns setting, value, description, category, min_value, max_value, data_type; # lines are comments. Rows walk_speed_realistic_mps, walk_speed_brisk_mps and walk_speed_simplified_mps, and a run_speed_ and crouch_speed_ row for each pace. As the data stood on 2026-12-11."
+    },
+    {
+      "key": "gates",
+      "in_project": "src/engine/hot_reload_gates.rs",
+      "title": "poll_and_apply: what a changed data file rebuilds in the running game",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "The walking pace's speeds tune live too (2026-11-09).",
+      "note": "A save to game.csv re-reads it and calls walk_pace::apply, which sets the walking speeds and the numbers Settings, Gameplay shows. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "walk_pace",
+      "in_project": "src/engine/walk_pace.rs",
+      "title": "How fast a person walks and runs, by the walking pace mode",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "a missing row keeps the compiled-in pace",
+      "note": "The pace's rows are walk_speed_<pace>_mps, run_speed_<pace>_mps and crouch_speed_<pace>_mps; a value that is missing, not a number or not above 0 falls back to the built-in speed; the run is never slower than the walk. The min_value and max_value columns are not checked here. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "storage",
+      "in_project": "crates/humanity-core/src/storage.rs",
+      "title": "Storage modes and writable_data_dir",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "note": "The data folder is beside the app in the portable and beside-the-app modes and in the per-user folder (%APPDATA%\\HumanityOS\\data on Windows) when installed; there is none until the storage choice is made. The choice writes it (choose_installed, choose_portable), and at each later start extract_data_if_needed writes it if it is missing or brings it up to date. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "find_data",
+      "in_project": "src/lib.rs",
+      "title": "find_data_dir: which data folder the app reads",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "1st preference: a full repo data dir (live source-tree data).",
+      "note": "A data folder whose parent holds Cargo.toml (a copy of the source code) is preferred over the extracted one. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "boot",
+      "in_project": "src/engine/engine_boot.rs",
+      "title": "Engine start: the data folder watcher",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "HotReloadCoordinator::new(&data_dir)",
+      "note": "The watcher is made once, when the window opens, on the folder find_data_dir chose then; the first-start storage chooser (src/gui/pages/title.rs) comes after it and writes the data folder only when a choice is made. That a folder written after the watcher started is not watched until the next start is our reading of that order. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "assets",
+      "in_project": "src/assets/mod.rs",
+      "title": "load_csv_or_embedded: a game.csv the app cannot read",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "AssetManager fell back to the built-in copy (see the line above)",
+      "note": "A game.csv that does not parse is replaced by the copy built into the app, and the file is noted for Settings, Data's Not used this run. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "data_folder",
+      "in_project": "src/gui/pages/settings/data_folder.rs",
+      "title": "Settings, Data: Data folder",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "Not used this run, because this version cannot read them (the game used its own copy instead):",
+      "note": "The block lists the files the last update kept because they were edited (Kept as you left them) and the files this run did not use. The second list is the whole run's (embedded_data::builtin_copies_this_run), never emptied while the app runs. As the code stood on 2026-12-11."
+    },
+    {
+      "key": "refresh",
+      "in_project": "crates/humanity-core/src/storage/refresh.rs",
+      "title": "Keeping an installed data folder current after an update",
+      "dated": "undated",
+      "read": "2026-12-11",
+      "quote": "a player's edit is never overwritten",
+      "note": "For the files built into the app (embedded_data::EMBEDDED_KEYS, game.csv among them), an update replaces a file only when it still holds exactly the bytes the game last wrote there (their hash, kept in data/.shipped.json); anything else is kept. The update's own file download skips these files and leaves them to this refresh (src/updater/data_sync.rs plan, compiled_in). That a file put back byte for byte counts as unedited is our reading of that comparison. As the code stood on 2026-12-11."
+    }
+  ],
+  "review": { "status": "sourced", "hash": null, "checked": null, "by": null, "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-11"
+}

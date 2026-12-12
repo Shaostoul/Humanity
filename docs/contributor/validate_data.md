@@ -1,5 +1,9 @@
 # tools/validate_data.md
 
+> **Superseded (2026-12-11):** by [checks-and-lints.md](checks-and-lints.md), which describes what
+> `just validate-data` and every other check actually run. Kept as a record of the data-validation gate
+> as first specified; `just validate-data` never ran the checks listed below as one tool.
+
 Validation is a mandatory gate that must pass before any simulation, replay, or merge.
 
 ## Inputs

@@ -170,7 +170,8 @@
         { "id": "humanityos_account", "title": "Your account", "line": "Your recovery phrase, your passphrase and getting back in.", "order": 2 },
         { "id": "humanityos_saves", "title": "Your saves", "line": "Your game saves, their snapshots and putting one back.", "order": 3 },
         { "id": "humanityos_server", "title": "Running a server", "line": "Hosting, backing up, restoring and moving a HumanityOS server.", "order": 4 },
-        { "id": "humanityos_developing", "title": "Developing HumanityOS", "line": "The procedures for building HumanityOS itself, shown with Developer mode on.", "order": 5, "audience": "developer" }
+        { "id": "humanityos_modding", "title": "Your data folder", "line": "Changing the files the app reads (modding), and what an update keeps.", "order": 5 },
+        { "id": "humanityos_developing", "title": "Developing HumanityOS", "line": "The procedures for building HumanityOS itself, shown with Developer mode on.", "order": 6, "audience": "developer" }
       ]
     }
   ]

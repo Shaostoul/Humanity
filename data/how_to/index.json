@@ -91,6 +91,68 @@
       "search": "change furnace filter put clean in forced air the right way round so it runs as should anyone with no experience needed furnace's own manual says where its is turn off electrical supply open door or cover and slide old out write down size of one you throw away washable take new same wash by spraying tap water through from side comes rinse let dry into slot arrow on frame pointing flows toward if sits inside blower fan look again does point close back points will not compare filter's do run torn replace rather than washing screwdriver flat"
     },
     {
+      "id": "change_a_number_in_your_data_folder",
+      "file": "humanityos/change_a_number_in_your_data_folder.json",
+      "title": "Change a number in your data folder",
+      "summary": "Find the folder of files the HumanityOS desktop app reads its numbers from, change how fast you walk in one of them, and see the app use your number without restarting.",
+      "category": "humanityos_modding",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 10,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": null,
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 13,
+      "hash": "9977444a6ff68066036b6bbbac5cc6025423adc2a82814e51fdf8e44693d658d",
+      "search": "change number in your data folder find the of files humanityos desktop app reads its numbers from how fast you walk one them and see use without restarting anyone curious about changing game modding need plain text editor such as notepad no programming open settings gameplay under walking pace which is chosen read line it many metres second storage beside press that right click csv choose with pick or another begins speed name small letters simplified mps for write down after first comma so can put back later to clearly different half leave every where save file then go again does show new if like enter world move at when are done wrote there button close asks keep written starts set hints full hover point still shows old check saved changed chose during this run watching next start our reading listed not used could own copy look missing extra on fix list keeps until restarts source code make code's"
+    },
+    {
+      "id": "check_which_data_edits_were_kept",
+      "file": "humanityos/check_which_data_edits_were_kept.json",
+      "title": "Check which of your data edits the app kept",
+      "summary": "After the HumanityOS desktop app updates, find out what happened to the files you changed in your data folder: which it left as you had them, which it replaced with the new version's copy (keeping yours in a folder beside it), and which this version could not read.",
+      "category": "humanityos_modding",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 5,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": null,
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 13,
+      "hash": "5a66b7c9b3e6f96bb5fd36f21671618485e21448c0f9d7f5779f01d382cba5b1",
+      "search": "check which of your data edits the app kept after humanityos desktop updates find out what happened to files you changed in folder it left as had them replaced with new version's copy keeping yours beside and this version could not read anyone who has file app's mod or number own since updated first time opened did line at bottom page say update that were put write down names open manager look copies settings under storage its explanation is there below begins last for each named differed from game's so was brought up date still used list choose whether keep take leave stays press use does block now holds close again reads next start further end without headed run no nothing every go on step neither place reason report bug if make sense pressed want back game modding rename something else file's name restart fix where points often save also"
+    },
+    {
       "id": "cook_meat_to_a_safe_temperature",
       "file": "food/cook_meat_to_a_safe_temperature.json",
       "title": "Cook meat, fish and eggs safely",
@@ -267,7 +329,7 @@
     }
   },
   "counts": {
-    "written": 7,
+    "written": 9,
     "planned": 48
   }
 }

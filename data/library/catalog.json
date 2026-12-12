@@ -1929,6 +1929,126 @@
           ]
         },
         {
+          "title": "Modding Basics: Start Here",
+          "src": "docs/user/creating/modding-basics.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "beginner"
+          ]
+        },
+        {
+          "title": "Change Your Key Bindings",
+          "src": "docs/user/creating/key-bindings.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Tune the Numbers",
+          "src": "docs/user/creating/tuning-numbers.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Make a Theme",
+          "src": "docs/user/creating/themes.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Add an Item",
+          "src": "docs/user/creating/items.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Creature",
+          "src": "docs/user/creating/creatures.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Skill",
+          "src": "docs/user/creating/skills.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Status Effect",
+          "src": "docs/user/creating/status-effects.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Change How Characters Look",
+          "src": "docs/user/creating/characters.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Change the Weather and Climate",
+          "src": "docs/user/creating/weather-and-climate.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Translate the App",
+          "src": "docs/user/creating/translations.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Change the Top Menu",
+          "src": "docs/user/creating/top-menu.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Write a How-to Procedure",
+          "src": "docs/user/creating/how-to-procedure.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Share Your Mod",
+          "src": "docs/user/creating/sharing-a-mod.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Add a Planet",
           "src": "docs/user/creating/planet.md",
           "tags": [
@@ -1947,8 +2067,8 @@
           ]
         },
         {
-          "title": "Add a Spaceship",
-          "src": "docs/user/creating/spaceship.md",
+          "title": "Change Your Home and the Ship",
+          "src": "docs/user/creating/ship-and-home.md",
           "tags": [
             "guide",
             "contributor",
@@ -2133,16 +2253,56 @@
           ]
         },
         {
-          "title": "Development Loop",
-          "src": "docs/contributor/development_loop.md",
+          "title": "Set Up on Windows",
+          "src": "docs/contributor/setup-windows.md",
           "tags": [
             "contributor",
             "technical"
           ]
         },
         {
-          "title": "Validating Data Files",
-          "src": "docs/contributor/validate_data.md",
+          "title": "Set Up on Linux",
+          "src": "docs/contributor/setup-linux.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Your First Build and Run",
+          "src": "docs/contributor/first-build-and-run.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "The Development Loop",
+          "src": "docs/contributor/dev-loop.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Checks and Lints",
+          "src": "docs/contributor/checks-and-lints.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Words and Docs",
+          "src": "docs/contributor/words-and-docs.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Your First Pull Request",
+          "src": "docs/contributor/first-pull-request.md",
           "tags": [
             "contributor",
             "technical"

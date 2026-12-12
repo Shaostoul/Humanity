@@ -1,5 +1,7 @@
 # Creating a Vehicle
 
+**Checked against the code 2026-12-11:** the two example `items.csv` rows are now the Rover's own pair; a server checks driving speed against its own `kits.ron`; where the data folder is; `just validate-data` is for source checkouts only.
+
 This guide shows you how to add your own vehicle to HumanityOS. You do not need to know how to program. You will copy a few lines of text, change some words and numbers, and restart the game. That is all.
 
 ## What is a vehicle in HumanityOS?
@@ -9,7 +11,7 @@ A vehicle is something you can drive around the game world, like a truck or a ro
 ## What you need
 
 1. **A text editor.** This is a program for editing plain text. Windows comes with one called Notepad. Anything similar works.
-2. **The game folder.** This is the folder on your computer where HumanityOS is installed. It contains the game program (`HumanityOS.exe`) and a folder named `data`. All the files you will edit live inside that `data` folder.
+2. **Your data folder.** This is the folder where the game keeps the files you can edit. To find it, open HumanityOS, go to **Settings**, then **Data**, and press **Open** on the line "Game data (modding)". (If you unpacked the game's download, it is the `data` folder next to `HumanityOS.exe`; some setups keep it in `%APPDATA%\HumanityOS\data` instead.) All the files you will edit live inside that `data` folder.
 
 A vehicle is defined across three files inside `data`:
 
@@ -47,9 +49,8 @@ The easiest way to make something new is to copy something that already works an
 6. Open `data/items.csv` in your text editor. Every item in the game is one line in this file. Your vehicle needs two lines: one for the kit, one for the assembled vehicle. Here are the real lines these follow (a kit row, and an assembled vehicle row):
 
    ```
-   -- matching data/items.csv rows:
    rover_kit_0,Rover Kit,vehicle,kit,aluminum,350.0,1,400,Flat-packed all-terrain rover. Deploy it to assemble the real thing on the spot,solid,518.5
-   truck_pickup_0,Pickup Truck,vehicle,motorized,steel,2000.0,1,500,Open-bed utility truck,solid,1019.1
+   rover_0,Rover,vehicle,motorized,aluminum,500.0,1,400,All-terrain exploration vehicle,solid,740.7
    ```
 
 7. Copy those two lines, paste them at the end of the vehicle section of the file, and edit your copies:
@@ -62,16 +63,19 @@ The easiest way to make something new is to copy something that already works an
 
 ## Seeing it in the game
 
-Close HumanityOS if it is running, then start it again. Your vehicle list is read once, when the game starts up, so a restart is required.
+Close HumanityOS if it is running, then start it again. The game reads your vehicle list when it starts up, and once more the first time the 3D world opens in that run, so an edit saved before you first press Play is used without a restart. Going back to the title screen and pressing Play again does not read it again.
 
-For the curious, here is exactly what happens: at engine startup, `src/engine/registries.rs` calls `embedded_data::load_data_or_embedded(data_dir, "vehicles/kits.ron", ...)`. The copy of the file on disk wins when the game can read all of it; if it is missing or cannot be read, the game falls back to a compile-time embedded copy (an `include_str!` in `crates/humanity-core/src/embedded_data.rs`, the `VEHICLE_KITS_RON` constant) and says so in its log. The file is parsed by `VehicleKitRegistry::from_ron` in `crates/humanity-systems/src/vehicles/mod.rs` (it is a plain RON list of `VehicleKitDef` records) and stored in the game's DataStore under the key `vehicle_kit_registry`. You do not need to touch any of those code files. The point is: edit the text file, restart, done.
+For the curious, here is exactly what happens: at engine startup, and once more when the 3D world first opens, `src/engine/registries.rs` (the function `load_data_registries`) calls `embedded_data::load_data_or_embedded(data_dir, "vehicles/kits.ron", ...)`. The copy of the file on disk wins when the game can read all of it; if it is missing or cannot be read, the game falls back to a compile-time embedded copy (an `include_str!` in `crates/humanity-core/src/embedded_data.rs`, the `VEHICLE_KITS_RON` constant) and says so in its log. The file is parsed by `VehicleKitRegistry::from_ron` in `crates/humanity-systems/src/vehicles/mod.rs` (it is a plain RON list of `VehicleKitDef` records) and stored in the game's DataStore under the key `vehicle_kit_registry`. You do not need to touch any of those code files. The point is: edit the text file, restart, done.
 
 Once in game, get your kit item into your inventory (craft it, or spawn it if you have developer tools enabled), then deploy it on open ground. Your vehicle appears, built from simple box shapes. That is expected: body proportions are drawn as basic shapes until real 3D models are added to the game.
+
+In a shared world on a server, the server decides how fast a driven vehicle may go, from its own copy of `kits.ron` (`src/relay/handlers/move_check.rs`). A vehicle you added only on your own computer is not in the server's file, so there it may go no faster than walking. To drive it at full speed on a server, the server's operator adds the same entry to the server's `kits.ron` and restarts the server, which reads that file when it starts.
 
 ## If something goes wrong
 
 - **The vehicle does not appear.** The game does not crash over a file it cannot read: it uses its own built-in `kits.ron` for that run and writes one line in its log (`run.log` in `%APPDATA%\HumanityOS\logs`, in a line containing `[built-in data copy] data/vehicles/kits.ron`) saying where it stopped reading and why. Check for a missing comma, a missing quote mark, or an unmatched parenthesis in `kits.ron`.
-- **Check your files quickly.** If you have the developer tools installed, open a terminal in the game folder and run `just validate-data`. It reads every data file and reports problems in about a fifth of a second. If you do not have that, simply restart the game and watch whether your vehicle shows up.
+- **Check Settings > Data.** If the game set your `kits.ron` (or `items.csv`) aside, it is listed there under "Not used this run", with the reason.
+- **Developers only.** If you work from a copy of the source code (with Rust and Node installed), `just validate-data` in that folder checks the data files there, not your game's data folder. Its first run takes minutes because it builds the program.
 - **Ids must match.** The most common mistake: the id in `kits.ron` does not exactly match the id in `items.csv`. They must be identical, letter for letter.
 - **Still stuck?** Compare your entry against the untouched Rover entry, one line at a time.
 

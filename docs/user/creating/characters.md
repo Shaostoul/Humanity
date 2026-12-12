@@ -1,0 +1,192 @@
+# Changing Characters in HumanityOS
+
+This guide shows what you can change about the people in the game, from your own character's look
+to new clothes in the wardrobe and how fast everyone walks. You do not need any programming
+experience.
+
+Most of it needs no files at all, so start there.
+
+## What a character is made of
+
+As of 2026-12-11, the people in the game are full human bodies made from the open-source MakeHuman
+models (released under CC0, free for anyone to use): a woman's and a man's body, each reshaped by
+sliders, with garments, hairstyles and animations fitted to the shape. If the character files cannot
+be read, plain box figures stand in.
+
+How the bodies, clothes and movement work, and what is still to come, is in
+[Character animation](../../design/character-animation.md) (section 16, "the look", covers the
+clothes and sliders). How your characters relate to your saves and to servers is in
+[Play characters](../../design/play-characters.md).
+
+## Changing your own character: no files needed
+
+Your character's look is part of the character, saved with it, and changed inside the game:
+
+- **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
+  the skin, hair and eye colours, the height, the build and proportions, the face details, the
+  hairstyle, brows and lashes.
+- **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
+  same look editor opens.
+- **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
+  each body slot (head, chest, legs, feet, hands, back). Pick one to wear it, or **None** to go back
+  to your default clothes.
+
+Everything below is for changing what the game *offers*: new clothes in the wardrobe, the default
+looks of people who have none of their own, and how fast people move.
+
+## What you need for the files
+
+1. **A text editor.** Notepad works. Do not use Word or another word processor.
+2. **Your data folder.** Settings > Data shows its path on the line **Game data (modding)**.
+   [Modding basics](modding-basics.md) explains the data folder, when changes show up, and how to
+   undo them.
+
+| What you want to change | File | When the change shows |
+|---|---|---|
+| Clothes in the wardrobe | `cosmetics/cosmetics.csv` | Restart |
+| How fast people walk, run and crouch | `game.csv` | As soon as you save |
+| The default looks of people without a look of their own | `characters/characters.ron` | As soon as you save |
+| Bodies, sliders, animations | other files in `characters/` | As soon as you save (advanced) |
+
+## Adding clothes to the wardrobe: `cosmetics/cosmetics.csv`
+
+The header line names nine columns:
+
+```
+id,name,slot,r,g,b,description,model,covers
+```
+
+| Column | What it means |
+|---|---|
+| `id` | The piece's internal name. Lowercase, underscores, no spaces. |
+| `name` | What the wardrobe shows. |
+| `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`). |
+| `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
+| `description` | A short sentence. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron`. Leave it out for a plain painted piece. |
+| `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
+
+There are two kinds of clothing:
+
+- **A painted piece** (no `model`), like the shipped Red Tee: no garment is drawn; the body's own
+  clothing area for that slot (the shirt area, for `chest`) is painted in the piece's colour. This
+  is the kind you can make with nothing but this file.
+- **A modelled garment** (with a `model`), like the MakeHuman outfits: a real fitted garment is
+  drawn, in the colours of its own texture, so the `r`, `g`, `b` numbers do not change it (they are
+  used only when the box figures stand in). Every garment there is comes from the MakeHuman
+  converter, so a new garment needs a new 3D model run through it, not a line in this file
+  ([Character animation](../../design/character-animation.md), section 16).
+
+### Worked example: a rust-coloured tee
+
+1. **Open `cosmetics/cosmetics.csv`** with Notepad.
+2. **Add this line at the end:**
+   ```
+   rust_tee,Rust Tee,chest,0.55,0.20,0.08,A rust-orange t-shirt
+   ```
+   Seven values: a painted piece needs no `model` or `covers`, the same as the shipped Red Tee line.
+3. **Save, and restart the game.** The wardrobe reads this file once, when the 3D world first opens.
+4. **Enter the world**, walk to the Dressing Room, press E, and under **Chest** pick **Rust Tee**.
+
+About the colours: the numbers are *linear* light, not the 0 to 255 of a paint program, so a number
+looks lighter on screen than you might expect. A middle grey is about 0.2, not 0.5. Copying the
+numbers of a shipped piece close to the colour you want and adjusting from there is the easy way.
+
+### Things to know about this file
+
+- **It is read more simply than the other files.** The game skips the first line (the header) and
+  blank lines, and reads each line by position, so **keep the columns in order**, put no commas in
+  the description, and do not add `#` comment lines: the game does not know them as comments, and
+  one with enough commas in it would turn up in the wardrobe.
+- **A colour that is not a number** becomes a middle grey (0.5) instead of an error.
+- **There is no built-in copy.** If the file is missing, the wardrobe is simply empty, and Settings
+  > Data does not mention it. Keep a copy of the original before you edit.
+- **Everyone can wear everything.** The wardrobe lists every piece for every character; there is no
+  owning or buying clothes yet.
+
+## How fast people move: `game.csv`
+
+The walking speeds are rows of `game.csv`, one set per **Walking pace** level in Settings > Gameplay
+(Realistic, Brisk and Simplified; Simplified is the default):
+
+```
+walk_speed_simplified_mps,5.0,...
+run_speed_simplified_mps,9.5,...
+crouch_speed_simplified_mps,1.6,...
+```
+
+The second value on each line is the speed in metres per second: walking, running (holding Shift)
+and crouching (holding C). Change the number, save, and the game uses it **at once**, without a
+restart. Running is never slower than walking and crouching never faster, whatever you write. The
+animations follow on their own: the body plays its walk at the speed it really moves.
+
+On a multiplayer server the server checks how fast people move on foot (by its own setting, in
+`ship/shared_world.ron` on the server), and stands someone who went faster back where it last
+accepted them. In your own game the speeds are yours to set.
+
+## Default looks: `characters/characters.ron`
+
+This file says what people look like when they have no look of their own, in its `wearers` section.
+There are three kinds of wearer:
+
+- `"player"`: you. Your look editor sets your body, colours and shape, so from this entry only the
+  `dress` lists matter: the hairstyle, brows, lashes and outfit a character wears where their look
+  does not choose one (a new character, or **None** in the wardrobe).
+- `"crew"`: the ship's crew members. The server runs them, so you meet them while connected to
+  one.
+- `"other"`: anyone else; today that is the crowd and line-ups the developers test with.
+
+Each entry has:
+
+| Part | What it does |
+|---|---|
+| `bodies` | Which bodies (`"female"`, `"male"`) people of this kind are drawn with. |
+| `skin`, `hair`, `eyes` | Colours, `(red, green, blue)`, linear like the wardrobe's. |
+| `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. |
+| `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
+| `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
+| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
+
+Save, and the game reads every file in `characters/` again at once. So a change shows while you
+watch, which makes this a good file to experiment with.
+
+**If you break it,** for example a missing bracket or comma, there is no built-in copy to fall back
+on: every person turns into a box figure until the file reads again, and only the game's log,
+`run.log`, says why, in a line starting `Characters: the character data did not load`. Settings >
+Data does not list it. Fix the file and save, and the people come back. The log is in
+`%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
+folder.
+
+## Advanced: the other files in `characters/`
+
+These are real data you can edit, but they need care, and they are described in
+[Character animation](../../design/character-animation.md), section 9 ("Data files and where the code
+lives") and the "Built" sections after it:
+
+- `bodies/*.ron`: each body's painted areas (which part takes the skin colour, the hair colour, a
+  clothing slot's colour) and its shape sliders. A slider's words are `characters.shape_<id>` in
+  `i18n/en.json`.
+- `clips.ron`, `locomotion.ron`, `interactions.ron`, `grips.ron`: the animations, how walking blends
+  between them, how hands meet the things you use and hold.
+- `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
+  another.
+
+**Do not edit `garments.ron` or `details.ron`.** Both are written by a converter
+(`scripts/gen-makehuman-look.js`) from MakeHuman's data, say so on their first line, and are
+replaced whenever it runs again.
+
+## What you cannot change by file yet
+
+- **New garments, hairstyles or bodies:** each needs a 3D model brought in through the converter.
+- **What equipment does** (armour, tools in your hand) belongs to items, not looks: see
+  [Adding an Item](items.md) and its part on `equipment.csv`.
+- **Your character's look** is saved with the character, not in a data file: change it in the game.
+
+## For the curious
+
+The character files are read by `CharacterLibrary::load` in
+`crates/humanity-animation/src/library.rs` (which also holds the `Wearer` entry and how a person's
+dress is chosen); the game reads them again when a file under `characters/` is saved
+(`src/engine/hot_reload_gates.rs`). The wardrobe's file is read by `load_cosmetics` in
+`crates/humanity-core/src/cosmetics.rs`; the walking pace by `src/engine/walk_pace.rs`. The crate's
+own card is [humanity-animation](../../crates/humanity-animation.md).

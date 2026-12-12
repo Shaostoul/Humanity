@@ -6,6 +6,12 @@
 > parallel system where one is half-built. Schemas are concrete so an
 > implementing session writes loaders against them, not interpretations.
 
+**Checked against the code 2026-12-11:** "Current state" said equipment was dormant, abilities
+absent (data/spells.csv with no loader) and CombatSystem dormant; all three are live (v0.750,
+v0.753, v0.760), corrected in place, and Part 2 is marked built. Pillar 4's "Real mode" predates
+the rule that there is no Real/Sim toggle ([two-realities.md](/library#two-realities)), so no Real
+mode exists to filter by.
+
 ## Design pillars
 
 1. **Learn by doing.** XP comes from performing the act (craft, harvest,
@@ -36,18 +42,21 @@
 - Quests partial: Gather/Craft/Harvest objectives work; Build/Travel/Talk
   have no emitters; no accept UI; QuestTracker not saved; rewards are items
   only (no XP field).
-- Equipment DORMANT: six slots (data/inventory/equipment_slots.json) render
-  in the GUI; Equip copies a name string into page-local state with no slot
-  matching, no persistence, no effect. Meanwhile the Outfit component
-  (cosmetics) correctly models slot->item and persists. Two forks of the
-  same idea; the cosmetic one is the better-built.
-- Abilities ABSENT in engine; data/spells.csv (110 rows: mana, cast time,
-  cooldown, range, AoE, damage, healing, DoT, skill gate) and
-  data/enchantments.csv (107 rows) fully authored with schemas, zero
-  loaders.
-- Weapons in items.csv (23 rows) carry no damage stats; Armor component
-  exists (per-damage-type resistance) read by dormant CombatSystem,
-  inserted by nothing. Hardpoints component (mount slots) has no consumer.
+- Equipment LIVE since v0.750 (2026-12-11 correction; it read "DORMANT"): the
+  equip bridge (`src/engine/frame_settles.rs`) moves an item from the pack into
+  the `Outfit` component (saved with the world) by its slot in
+  data/equipment.csv, and `EquipmentRegistry::armor_from_worn` turns what is
+  worn into the player's `Armor`. Today's slots, stats and gaps:
+  [loadouts.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/loadouts.md), section 2.
+- Abilities LIVE since v0.753 (2026-12-11 correction; it read "ABSENT"):
+  data/spells.csv was renamed data/abilities.csv (110 rows) and is loaded by
+  `crates/humanity-systems/src/abilities.rs`; `AbilitySystem` is registered in
+  `src/engine/sim_boot.rs`. data/enchantments.csv is still embedded but read
+  by nothing.
+- `CombatSystem` registered since v0.760 (no longer dormant): damage events
+  by channel, armour mitigation, loot. Weapon damage lives in
+  data/equipment.csv's damage columns, not items.csv. Hardpoints component
+  (mount slots) still has no consumer.
 - THREE progression stores: native PlayerSkills (canonical), relay
   game_state JSON xp/reputation (hardcoded quest chain), relay skill_dna
   (reality_xp/fantasy_xp per user). They share nothing.
@@ -86,6 +95,10 @@ metalworking,Metalworking,crafting,25,150,"...",craft_speed:0.02|craft_quality:0
   zero callers) into a HUD toast + a chat-style log line.
 
 ## Part 2: Abilities
+
+**Built (v0.753; checked 2026-12-11):** the rename to data/abilities.csv, its loader and the
+action pipeline are `crates/humanity-systems/src/abilities.rs`; offensive rows hit creatures
+through `CombatSystem` since v0.760. The plan below is kept as written.
 
 Abilities are the activation layer: castable/usable actions with costs and
 cooldowns. data/spells.csv is the authored content; the engine work is one

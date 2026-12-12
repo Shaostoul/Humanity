@@ -2,7 +2,15 @@
 
 Canonical design system spec. Read this before adding a widget, page, or visual element to either the native desktop app or the web frontend. The rules here protect dual-UI parity and prevent the "CSS magic that can't port" trap.
 
-Last updated: v0.113.0 (2026-04-25).
+First written v0.113.0 (2026-04-25); sections since are dated each.
+
+**Checked against the code 2026-12-11:** the page recipe (the menu comes from
+`data/gui/navigation.json` through `scripts/gen-navigation.js`, never a hand edit of shell.js), the
+help paragraph (14 topics, the per-page `pages` map, `help_button` on the Studio page only), the
+widget table's web classes (six named classes exist nowhere in `web/`; there is no shared `.btn`),
+the toast and chat-footer rows (both built), the test command (`just test-lib`), and what the
+website serves from `data/`. The frame and page model is in [gui-architecture.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/gui-architecture.md),
+the website's shell in [web-shell.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/web-shell.md), the word system in [words-i18n.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/words-i18n.md).
 
 ## Principles
 
@@ -89,8 +97,9 @@ writing system"). The decision for the mirror:
   `data/fonts/noto/` files to browsers as WOFF2 with `@font-face` rules generated from
   `data/fonts/scripts.json` (one rule per row, its `unicode-range` from the file's character map),
   the pattern Noto Sans already uses, so a browser downloads a file only when a page shows that
-  script. Not built now: `data/` is not served by the website (the deploy copies `web/` only), and
-  27.7 MB of TrueType would want converting to WOFF2 first.
+  script. Not built now: the website serves only `data/`'s tracked JSON files and a few named CSVs
+  (`scripts/sync-web-root.sh`), not `data/fonts/`, and 27.7 MB of TrueType would want converting to
+  WOFF2 first.
 - **The line that says a script cannot be shown: native only, and why.** A browser gives a page
   no reliable way to know a character fell back to a box (the Font Loading API answers for the
   page's own fonts, not the device's), so the web cannot say it honestly; a guess from measuring
@@ -216,8 +225,8 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
   only; `Close::Decide`: its own buttons only, and Back and Escape leave the page under it where it
   is), and Back and Escape reach every popup through the one close path (`history::close_popup`,
   `layers::close_nearest`). `tests/layer_lint.rs` (in `just lints`) refuses `egui::Area::new`,
-  `egui::Window::new` or an `egui::Order` outside layers.rs. lib.rs calls `layers::arrange` last in
-  the frame.
+  `egui::Window::new` or an `egui::Order` outside layers.rs. `engine/frame_ui_run.rs` calls
+  `layers::arrange` last in the frame.
 - **Nothing on layer 1 takes a click (2026-11-15, BUG-316 and its follow-up).** egui gives every
   Area a widget rect the size of what it holds, `interactable(false)` included, and its hit test
   stops at the topmost layer with a widget over the pointer, so an Area on the tooltip layer takes
@@ -240,43 +249,43 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
 
 ## Component registry
 
-Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed.
+Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed. **That is the rule, not yet the state (checked 2026-12-11):** a "Web class" cell marked *none* names no class anywhere in `web/` (the native widget has no web twin yet), and *page-local* means the class is styled inside one or a few pages rather than in `web/shared/`. There is no shared button class: `.btn` and its variants are styled per page.
 
 ### Native widgets in `src/gui/widgets/`
 
 | Widget | Native fn | Web class | Tokens consumed |
 |--------|-----------|-----------|-----------------|
-| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.btn.btn-{primary,secondary,danger,success,ghost}` | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
-| Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | `.btn.btn-primary` | tokens above |
-| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | `.btn.btn-secondary` | tokens above |
-| Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | `.btn.btn-danger` | tokens above |
+| **Universal button** (preferred) | `widgets::Button::new(...)` builder | page-local: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages; `.btn-success` and `.btn-ghost` *none* | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
+| Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | page-local `.btn-primary` (as above) | tokens above |
+| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | page-local `.btn-secondary` (`download.html`) | tokens above |
+| Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | page-local `.btn-danger` (`settings.html`) | tokens above |
 | Card | `card` | `.card` (inline in most pages) | `bg_card`, `border`, `border_radius`, `card_padding` |
-| Card with header | `card_with_header` | `.card.card-header` | as above + `heading_size` |
+| Card with header | `card_with_header` | *none* (`.card-header` exists nowhere; the chat has its own `.profile-card-header`) | as above + `heading_size` |
 | Collapsible section | `collapsible_section` | `<details>` styled via `.details` | `text_primary`, `section_gap` |
-| Settings row | `settings_row` | `.settings-row` | `settings_label_width`, `text_secondary` |
+| Settings row | `settings_row` | *none* | `settings_label_width`, `text_secondary` |
 | Custom slider | `custom_slider` | `<input type="range">` styled | `slider_track`, `slider_track_height`, `slider_thumb_radius` |
 | Labeled slider | `labeled_slider` | wraps slider + label | tokens above + `text_muted`, `font_size_small` |
 | Custom checkbox | `custom_checkbox` | `<input type="checkbox">` styled | `checkbox_size`, `accent`, `text_on_accent`, `border` |
-| Toggle row | `toggle` | `.toggle-row` | settings_row tokens + checkbox |
+| Toggle row | `toggle` | *none* | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
-| Tab bar | `tab_bar` | `.tab-bar` | `accent`, `border_radius`, `font_size_body` |
-| Role badge | `role_badge` | `.role-badge.r-admin\|r-mod\|r-verified\|r-donor` | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
+| Tab bar | `tab_bar` | page-local `.tab-bar` (`dev.html`) | `accent`, `border_radius`, `font_size_body` |
+| Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
 | Badge | `badge` | `.badge` | passed color + `badge_padding`, `small_size` |
-| Badge small | `badge_sm` | `.badge.badge-sm` | tighter padding |
-| Detail row | `detail_row` | `.detail-row` | `text_secondary`, `text_primary`, `small_size` |
-| Detail row bold | `detail_row_bold` | `.detail-row.bold` | above + `.strong` |
-| Search bar | `search_bar` | `.search-bar` | `text_secondary`, `body_size` |
+| Badge small | `badge_sm` | *none* (`.badge-sm` exists nowhere) | tighter padding |
+| Detail row | `detail_row` | page-local `.detail-row` (`dev.html`) | `text_secondary`, `text_primary`, `small_size` |
+| Detail row bold | `detail_row_bold` | page-local `.detail-row` (`dev.html`) | above + `.strong` |
+| Search bar | `search_bar` | *none* as a shared class (the chat's message search is the element `#search-bar`, `web/chat/modals.css`) | `text_secondary`, `body_size` |
 | Words with glossary terms | `glossary_words` / `glossary_text` / `glossary_note` (`glossary_text.rs`) | `[data-term]` + `.glossary-tooltip` (`web/shared/glossary.js`) | `accent`, `text_primary`, `text_muted`, `font_size_body`, `font_size_small`, `spacing_xs` |
-| Sidebar nav | `sidebar_nav` | `.sidebar-nav` + `.sidebar-nav-item.active` | `accent`, `text_secondary`, `body_size` |
-| Category filter | `category_filter` | `.category-filter` | `accent`, `bg_card`, `text_on_accent`, `badge_radius`, `small_size` |
-| Stat card | `stat_card` | `.stat-card` | card tokens + `success`, `danger`, `small_size`, `heading_size` |
-| Page frame | `page_frame` | `main > .container` | `bg_panel`, `card_padding` |
+| Sidebar nav | `sidebar_nav` | *none* | `accent`, `text_secondary`, `body_size` |
+| Category filter | `category_filter` (no caller today) | *none* | `accent`, `bg_card`, `text_on_accent`, `badge_radius`, `small_size` |
+| Stat card | `stat_card` | page-local `.stat-card` (`settings.html`) | card tokens + `success`, `danger`, `small_size`, `heading_size` |
+| Page frame | `page_frame` | page-local `.container` (several pages) | `bg_panel`, `card_padding` |
 | Sidebar frame | `sidebar_frame` | `.sidebar` | `bg_sidebar`, `panel_margin` |
-| Section header | `section_header` | `h2.section-heading` | `heading_size`, `text_primary`, `section_gap`, `row_gap` |
+| Section header | `section_header` | page-local `.section-heading` (`donate.html`) | `heading_size`, `text_primary`, `section_gap`, `row_gap` |
 | Themed separator | `themed_separator` | `<hr>` | `section_gap` |
 | Modal | `widgets::dialog::dialog` / `dialog_anchored` | `.hos-help-backdrop` + `.hos-help-modal` | `bg_modal`, `bg_card`, `border`, `border_radius_lg`, `card_padding`, `modal_width` |
-| Help button (`?`) | (new, see below) | `.hos-help-btn` | `border`, `text_muted`, `accent` |
-| Help modal | (new, see below) | already done | same as modal |
+| Help button (`?`) | `widgets::help_modal::help_button` (see below) | `.hos-help-btn` | `border`, `text_muted`, `accent` |
+| Help modal | `widgets::help_modal::draw`, drawn over every page each frame | the help modal in `web/shared/shell.js` (`window.hosHelp`) | same as modal |
 | Quest card and chain window (2026-10-30) | `pages/quests.rs` (`active_card`, `step_meter`, `now_block`) and `pages/quests/chain_window.rs` on `widgets::dialog::dialog_scrolling` | `.chain-card` / `.chain-meter` / `.chain-now` and `.chain-backdrop` / `.chain-modal` / `.quest-step` (`onboarding.html`, the learn-by-doing chains) | `bg_card`, `border`, `accent` (and its faint tint), `success`, `slider_track`, `text_muted` for what is not reached, `border_radius(_lg)`, spacing. On the desktop the learn-by-doing chains are the Tasks page's suggested cards in Todo (2026-10-30), a pattern of their own; the website shows them in TWO places, its Tasks page's suggested cards (the desktop's mirror) and `/onboarding` as these quest cards, both with the chain's `purpose` line and, on a step with a written how-to, Open the how-to (`tasks.suggested_how_to`). The second place is a known difference, kept until the chains become how-tos (`docs/design/how-to.md`, increment 6) |
 | Panes (2026-10-19) | `widgets::panes::{arrange_for, show}` | the website's Files page (`web/pages/files-panes.js`), its places too (2026-10-19) | `bg_card`, `border`, `border_radius`, `accent`, `spacing_sm/md/lg` |
 | Waveform and sound player (2026-10-19) | `widgets::waveform::show`, `widgets::sound_view::SoundView` | the browser's `<audio>` | `bg_tertiary`, `accent`, `text_muted`, `text_primary`, `border`, `border_radius`, `spacing_xs/sm`, `font_size_small`, `button_height` |
@@ -288,7 +297,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Card grid and a card's parts (2026-10-30) | `widgets::cards::{Grid, status_badge, plain_badge, gauge, fold, clamped, prose, readable, group_heading, detail_heading, columns_for}`: cards in rows that fill the width (as many to a row as fit at a minimum width, the cards of a row one height; a cell's place fixed by its index, so opening a fold never moves another card), and `Grid::show_with_details`, where a card's opened long words draw in a panel the grid's width under its row (so they read at a comfortable width and never stretch the cards beside it); a word in a tinted pill, a have-of-need bar, a small "How this is worked out" line, words cut to a few lines with the whole on hover. The Home page first | `.card-grid` (dense flow) + `.card-cell`, `.card-detail` (a whole row after its card, opened by a `.fold-btn` with `aria-expanded`), `.status-badge.tone-*`, `.gauge`, `.fold` (a `<details>`), `.clamp-2/3` in `web/shared/list-views.css`; the website's Home page | `bg_card`, `border`, `border_radius`, `card_padding`, `pill_radius`, `badge_padding_h/v`, `slider_track` (web `--bg-tertiary`), `success`, `warning`, `danger`, `info`, `accent`, `spacing_xs/sm/md`, `font_size_*` |
 | View toggle: Table or Cards (2026-10-30) | `widgets::view_toggle::{show, remembered, set_remembered, ListView}`: two joined segments, each a painted picture and its word (`common.view_table`, `common.view_cards`, hints by key), the choice kept per list while the app runs; with `widgets::data_table::{show, Column, text_cell, dot, widths}`, a compact striped table whose columns share the width by weight, none under its minimum (it scrolls sideways past that). The Home page's animals and ideal loops | `HosViewToggle.render` (`web/shared/view-toggle.js`, the choice kept per list on the device) + `.view-toggle`, `.data-table` in `web/shared/list-views.css`; the website's Home page's loops | `bg_secondary`, `bg_tertiary`, `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `pill_radius`, `compact_button_height`, `row_stripe`, `row_height`, `status_dot_size`, `spacing_*`, `font_size_small` |
 | Characters past a limit (2026-10-24) | `widgets::over_limit::{layouter, count, layout_job, over_from}`: a `TextEdit` layouter drawing every character past the limit in the danger colour on the danger background, and its "312 / 280" count. A SOFT limit, for a field whose limit a server enforces: what is over shows and Save says to shorten it, where `char_limit` would cut a paste without a word. The chat's message box, the in-world chat panel's (one line) and the Profile page's bio | `hosOverLimit(input, limit)` (`web/shared/over-limit.js`, a mirror layer behind the box) + `web/shared/over-limit.css`; the chat's message box and the profile page's bio | `danger`, `danger_bg`, `warning`, `text_muted` |
-| The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: lib.rs draws it on every page but the first-person world, before the page, the warning outermost and the planned chat footer above it; `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-wip-spacer` ending the page | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
+| The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: `engine/frame_ui_run.rs` draws it on every page but the first-person world, before the page, the warning outermost and the chat footer above it (built 2026-11-15, `src/gui/bottom_strip/chat_footer.rs`); `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-wip-spacer` ending the page | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
 | Notice bell and its panel (2026-10-31, notifications rung 2) | `widgets::notice_bell::{notice_bell, count_text, label_for}` (a square bell button, `icons::paint_bell`, with the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"); the panel is app chrome, `gui::notice_panel::draw` (anchored just left of the help button the way that button is, so a wrapping nav row never moves it; the nav row reserves both; docs/design/notifications.md section 3) | `.notice-bell` + `.notice-count`, `.notice-panel` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` in the chat page's own header (the website's notices come only from an open chat tab) | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `bg_card`, `font_size_small` |
 | A link's mark on one tile (2026-11-29) | `widgets::logo_tile::show` (`src/gui/widgets/logo_tile.rs`): a site's real logo (its Simple Icons file in `assets/icons/brands/`, drawn by resvg in the brand's own colour on the tile's colour) or a neutral icon from `icons::social` on a theme tile, every one the sites file's `logo_tile` (36 points square, the mark 30 in its middle), so every mark on a row is one size on both apps; the site's name, or why there is no logo, as its hover and accessible name. Which mark: `humanity_protocol::profile_links::mark`. The Profile page's Social links, the Streaming list, the profile card | `HosProfileLinks.tileHtml` (`web/shared/profile-links.js`) + `.logo-tile` / `.logo-tile-neutral` in `web/shared/logo-tile.css`; the website's Profile page and chat profile card | `border_radius` (capped at twice the padding), `bg_tertiary`, `border`, `text_secondary` for the neutral tile; a logo's colours and the sizes are data in `data/social/sites.json`, never tokens (Tokens, above) |
 | A control that cannot be used here, and says why (2026-12-10) | `widgets::unavailable::show(ui, theme, name, words, reason, size, Look::Button \| Look::Row { indent })` (`src/gui/widgets/unavailable.rs`): the control stays in its place greyed, a lock before its words and an arrow after them, never left out; it opens in place, the reason written under its words, while the pointer is over it, after a tap or a click until the next one, and while the keyboard is on it; a screen reader hears the words and the reason together; pressing it never does the thing. The reason is what the hardware-notice rule asks for (what it needs, what works instead). `Look::Row` sits in a list (the lock in the icon column, no box until pointed at). The title screen's Enter World and Characters where the 3D world cannot run (operator, 2026-12-10: "grey out the button ... then on tap on phone or mouse over on pc it expands to display the text as to why it is disabled") | `.btn-unavailable` (+ `.btn-unavailable-row`) in `web/shared/unavailable.css`, CSS only: open on hover, on focus (a tap gives it), and while `aria-expanded="true"`, the reason its `aria-describedby`; shown on the Widget Playground | `bg_secondary`, `bg_tertiary`, `border`, `border_radius`, `text_muted`, `text_secondary`, `nav_icon_size`, `button_padding_h`, `button_pad_y`, `spacing_sm/md`, `font_size_body`, `touch_target` on a phone |
@@ -297,7 +306,10 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 ### Widgets planned but not yet shared
 
-- **Toast notification** (`hosToast` on web, `toast` widget in native), transient feedback.
+- **Toast notification:** built natively (`widgets::draw_toasts`, drawn over every page each frame
+  since v0.861, fed by `GuiState` toasts of a `ToastKind`); the website has no shared toast (no
+  `hosToast` exists; the chat, Dev and Profile pages each draw their own), so the shared web half is
+  what is still planned.
 - **Confirmation dialog** (replaces `window.confirm()` web and `modal_dialog` with Confirm/Cancel in native).
 - **Context menu** (color-coded sections for role-based actions).
 - **Inline tooltip** (hover-triggered, web has it partially in `shell.js`).
@@ -306,7 +318,10 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 - Compact mode toggle (web uses `[data-compact]` attribute to reduce spacing scale).
 - Light theme (`[data-theme="light"]`).
-- Accessibility overrides (high contrast, reduced motion, colorblind filters).
+- Accessibility overrides (high contrast, reduced motion, colorblind filters). The desktop has
+  related switches of its own but no twin of these: Settings > Animations (the theme's
+  `animations_enabled` master switch) and a first-person Reduce motion that keeps the camera off the
+  drawn head (`config.rs` `reduce_motion`, 2026-11-10); no high-contrast or colourblind mode.
 - Service worker integration.
 
 These do not need native equivalents until there is a clear user benefit. When one is requested, it promotes to the shared list.
@@ -379,7 +394,7 @@ Help topics live in `data/help/topics.json`. Both UIs read from the same file.
 
 **Web** consumes this via `window.hosHelp.show('my-topic-id')` and the `[data-help-id="my-topic-id"]` attribute on any button.
 
-**Native** consumes via `src/gui/widgets/help_modal.rs`, wired into the render loop and reading `gui_state.active_help_topic` (shipped; this note was stale, corrected 2026-07-01 -- it was never revisited after the widget landed). As of this correction only `chat.rs` actually calls it ("What's a group vs a server?"); most pages with controls that could use a help topic don't yet -- see `data/help/topics.json` (9 topics today) to add more.
+**Native** consumes via `src/gui/widgets/help_modal.rs`: the registry is loaded at start (`engine/engine_boot.rs`) and `help_modal::draw` runs over every page each frame (`engine/frame_ui_run.rs`), showing `gui_state.active_help_topic`. Checked 2026-12-11: `data/help/topics.json` has 14 topics (the "real-sim" topic, which described the removed Real/Sim toggle, was deleted that day), and its `pages` map (a website address such as `/chat` to a list of topic ids) decides which topics belong to which page on BOTH apps. The desktop finds a page's list by its `GuiPage` name turned into an address (`Chat` to `/chat`), or through the file's `native_pages` map when the name is not the address (`HowTo` to `/how-to`, `Library` to `/accord`); the keys panel ("?" at the top right) and the Menu page's Help chapter show that list (`HelpRegistry::topics_for_page`). The `help_button` beside a control is called only by the Studio page today (`pages/studio.rs`, four topics).
 
 To add a help button next to any UI element:
 
@@ -390,11 +405,13 @@ To add a help button next to any UI element:
 
 1. **Check existing pages first.** If there is an overlap, enhance the existing page instead.
 2. **Check `docs/FEATURES.md`.** If the feature is listed, do not rebuild it.
-3. **Create native page first:** add a file under `src/gui/pages/`, add the variant to `GuiPage` enum in `src/gui/mod.rs`, register it in the page dispatch.
+3. **Create native page first:** add a file under `src/gui/pages/` (declared in `src/gui/pages/mod.rs`), add the variant to the `GuiPage` enum in `src/gui/mod.rs`, and register it in `src/gui/dispatch.rs`: its arm in `draw_tool_page`, its id in `page_id`, and its entry in `ALL_PAGES`.
 4. **Register state in `GuiState`** for anything the page needs to remember across frames.
 5. **Create web page:** `web/pages/<name>.html` using the generated `theme.css`, sharing copy and structure with the native page. Its script lives in a file (`web/pages/<name>-app.js`), never in a `<script>` block, and its controls say what they do with `data-on-click="..."`, never `onclick` (next section).
-6. **Link it** in `web/shared/shell.js` nav (if top-level) and in any onboarding or help content.
+6. **Put it in the menu through the data file, never by editing shell.js:** add an entry to its category in `data/gui/navigation.json` (its `page`, the `page_id` from step 3; its `label` and `hint` keys; its `icon`; its `web` address), then run `node scripts/gen-navigation.js`, which rewrites the generated block in `web/shared/shell.js` (a hand edit there is overwritten and fails `scripts/tests/navigation-web.test.js`). The desktop reads the same file. Add its help topics to the `pages` map in `data/help/topics.json`, and register it in `docs/PAGES.md`.
 7. **Add to the component registry** if it introduces any new shared widget.
+
+The whole flow, with the frame and the history it hangs on: [gui-architecture.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/gui-architecture.md), "Adding a page, step by step".
 
 ## The web's markup: no inline script (2026-11-20)
 
@@ -499,8 +516,9 @@ These need a GPU, so they are `#[ignore]`d and run single-threaded.
 
 Rendering is not interactivity: an egui panel can paint yet be un-clickable (the
 "shows != works" trap). `ui_snapshots.rs` drives SYNTHETIC pointer input through the
-app's own egui with NO GPU, so a click can be asserted in the normal
-`cargo test --features native --lib` pass (and in CI):
+app's own egui with NO GPU, so a click can be asserted in the normal lib-test pass
+(`just test-lib`; a bare `cargo test --lib` fails on Windows with LNK1318, CLAUDE.md "Known
+gotchas") and in CI:
 
 - `headless_run(screen, frames, build)` runs `build` once per frame, feeding that
   frame's `egui::Event`s, and returns the `Context` to read post-run state.

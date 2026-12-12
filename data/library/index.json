@@ -2045,6 +2045,126 @@
           ]
         },
         {
+          "title": "Modding Basics: Start Here",
+          "file": "modding-basics.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "beginner"
+          ]
+        },
+        {
+          "title": "Change Your Key Bindings",
+          "file": "key-bindings.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Tune the Numbers",
+          "file": "tuning-numbers.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Make a Theme",
+          "file": "themes.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Add an Item",
+          "file": "items.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Creature",
+          "file": "creatures.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Skill",
+          "file": "skills.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Add a Status Effect",
+          "file": "status-effects.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Change How Characters Look",
+          "file": "characters.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Change the Weather and Climate",
+          "file": "weather-and-climate.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
+          "title": "Translate the App",
+          "file": "translations.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Change the Top Menu",
+          "file": "top-menu.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Write a How-to Procedure",
+          "file": "how-to-procedure.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
+          "title": "Share Your Mod",
+          "file": "sharing-a-mod.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Add a Planet",
           "file": "planet.md",
           "tags": [
@@ -2063,8 +2183,8 @@
           ]
         },
         {
-          "title": "Add a Spaceship",
-          "file": "spaceship.md",
+          "title": "Change Your Home and the Ship",
+          "file": "ship-and-home.md",
           "tags": [
             "guide",
             "contributor",
@@ -2249,16 +2369,56 @@
           ]
         },
         {
-          "title": "Development Loop",
-          "file": "development_loop.md",
+          "title": "Set Up on Windows",
+          "file": "setup-windows.md",
           "tags": [
             "contributor",
             "technical"
           ]
         },
         {
-          "title": "Validating Data Files",
-          "file": "validate_data.md",
+          "title": "Set Up on Linux",
+          "file": "setup-linux.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Your First Build and Run",
+          "file": "first-build-and-run.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "The Development Loop",
+          "file": "dev-loop.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Checks and Lints",
+          "file": "checks-and-lints.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Words and Docs",
+          "file": "words-and-docs.md",
+          "tags": [
+            "contributor",
+            "technical"
+          ]
+        },
+        {
+          "title": "Your First Pull Request",
+          "file": "first-pull-request.md",
           "tags": [
             "contributor",
             "technical"

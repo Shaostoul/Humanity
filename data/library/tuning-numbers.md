@@ -1,0 +1,155 @@
+# Tuning numbers: gravity, walking speed and the other knobs
+
+**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](/library#modding-basics)
+first: it says where the data folder is and how to edit a file safely.
+
+A *tuning number* is a number that changes how the game plays without adding anything new: how
+fast you walk, how strong gravity is aboard your home, how much a masterwork tool is worth. Most of
+them live in a handful of data files. This guide lists the ones that really do something today, says
+which file looks like a tuning file but is read by nothing, and says when each change shows.
+
+## game.csv: gravity and walking speed (live)
+
+`data/game.csv` is a table of settings, one per line: the setting's name, its value, a description
+and some notes. Change the number in the `value` column (the second one), save, and the game uses it
+**within a moment, even while you play**.
+
+Only ten of its rows are read by the game today:
+
+| Setting | Shipped value | Unit | What it changes |
+|---|---|---|---|
+| `gravity_m_s2` | 9.81 | metres per second squared | Gravity aboard your home. 9.81 is Earth's. On a planet's surface each planet uses its own gravity, from its file in `data/planets/`. |
+| `walk_speed_realistic_mps` | 1.4 | metres per second | Walking, in the Realistic walking pace |
+| `run_speed_realistic_mps` | 4.0 | metres per second | Running (Shift), Realistic pace |
+| `crouch_speed_realistic_mps` | 0.8 | metres per second | Crouched walking (hold C), Realistic pace |
+| `walk_speed_brisk_mps` | 2.0 | metres per second | Walking, Brisk pace |
+| `run_speed_brisk_mps` | 6.0 | metres per second | Running, Brisk pace |
+| `crouch_speed_brisk_mps` | 1.0 | metres per second | Crouched walking, Brisk pace |
+| `walk_speed_simplified_mps` | 5.0 | metres per second | Walking, Simplified pace |
+| `run_speed_simplified_mps` | 9.5 | metres per second | Sprinting, Simplified pace |
+| `crouch_speed_simplified_mps` | 1.6 | metres per second | Crouched walking, Simplified pace |
+
+**Which pace you are using** is chosen in **Settings > Gameplay > Walking pace**: Realistic, Brisk or
+Simplified (Simplified for a new player). Only the three rows of the chosen pace move you.
+
+### Step by step: make walking faster
+
+1. Check your pace: **Settings > Gameplay > Walking pace**. Say it is Simplified.
+2. Open `game.csv` in the data folder with your text editor.
+3. Find the line that starts `walk_speed_simplified_mps,5.0,`.
+4. Change `5.0` to `6.0`. Change nothing else on the line: keep every comma where it is.
+5. Save.
+
+What you should see: walking in the game is faster straight away. The words under **Walking pace** in
+Settings > Gameplay show the new numbers ("Simplified: 6.0 metres a second walking and 9.5
+sprinting...").
+
+### The rules the game applies
+
+- **A value that is not a number, or is zero or less,** is ignored, and that row falls back to the
+  speed built into the program.
+- **Running is never slower than walking**, and **crouching is never faster than walking**: the
+  game raises or lowers them to the walking speed if you write otherwise.
+- **The `min_value` and `max_value` columns are notes.** The game does not check your value against
+  them.
+- **On a shared server, the server has the last word on speed.** It checks every move against its own
+  limit, 25 metres per second on foot as shipped (`on_foot_mps` in the server's
+  `data/ship/shared_world.ron`), and stands you back where it last saw you if you go faster. Your
+  `game.csv` changes how fast your own game moves you; it cannot make you faster than a server
+  allows.
+
+### The rows that do nothing (yet)
+
+These fourteen rows are in the file but **no code reads them** (each name was searched for in the
+code on 2026-12-11), so changing them does nothing at all:
+
+`hold_to_build_time`, `grid_snap_size`, `show_build_grid`, `max_build_distance`,
+`enable_hot_reload`, `day_length_minutes`, `time_scale`, `crop_growth_multiplier`,
+`water_evaporation_rate`, `hunger_rate`, `thirst_rate`, `stamina_regen`, `trade_price_variance`,
+`terminal_velocity`.
+
+The file's header also says changes are noticed and reloaded, and `enable_hot_reload` mentions an
+"F5 hot-reload". Only the ten rows above are reloaded, and there is no F5 reload.
+
+### Adding a walking pace of your own
+
+A pace's name is what ties it to its rows: a pace called `stroll` would read `walk_speed_stroll_mps`,
+`run_speed_stroll_mps` and `crouch_speed_stroll_mps`. The list of paces Settings offers is in
+`data/gameplay/levels.json` (the entry with `"id": "walk_pace"`), and each level's name and sentence
+are word keys in `data/i18n/en.json` (see [translations.md](/library#translations)). So a new pace is three
+rows in `game.csv`, one level in `levels.json` and its words. `levels.json` is read only when the game
+starts, so restart afterwards.
+
+## The choices in Settings > Gameplay (restart)
+
+`data/gameplay/levels.json` lists every gameplay setting that has levels (body heat, illness, death,
+hostile wildlife, garden pests and more), each level in the order Settings shows it, and the level a
+new player gets (`default`). Some levels carry a `value`, a number the setting uses as it is:
+
+- `hostile_wildlife`: the share of each wild pack that spawns (`few` is 0.34, `normal` is 1);
+- `garden_pests`, `pollination`, `soil_ph`: how strongly each acts, from 0 (off) to 1 (realistic);
+  a value outside 0 to 1 is held to that range.
+
+The file is read once, when the game starts. A level you add must be one its system understands
+(each system turns the level's `id` into its own mode), so adding levels is mostly for paces and
+these numbered settings.
+
+## Other files with numbers in them
+
+Each of these explains its own numbers in notes at its top. Open it and read those first.
+
+| File | What its numbers change | When a change shows |
+|---|---|---|
+| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`), `price_multiplier` (what a vendor pays), `durability_multiplier` (how long a tool lasts) and `sellable` | at start, and the first time you enter the world |
+| `garden/nutrients.ron` | how much nitrogen, phosphate and potash crops take, in grams | at start, and the first time you enter the world |
+| `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | restart (part of it is read only at start) |
+| `environment/climate.ron` | each world's temperature, air pressure and wind | at start, and the first time you enter the world ([weather-and-climate.md](/library#weather-and-climate)) |
+| `world/death.ron` | what dying costs in the Realistic death mode: how long your pack stays, how close you must be to take it back | restart |
+| `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |
+
+"The first time you enter the world" means exactly that: once you have been in the 3D world in a
+session, close the game and start it again to see the next change (modding-basics.md, section 3).
+
+In `manufacturing.ron`, only `quality_levels` is used today, and of each grade only the fields named
+above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
+`pipelines`) and the grades' `description`, `appearance_modifier` and `recyclable` are read by
+nothing yet.
+
+## Files that look like tuning files but are read by nothing
+
+- `data/config.toml` (graphics, paths, accessibility), `data/player.toml` (new player defaults) and
+  `data/calendar.toml`. They are carried with the game, but no code reads them (searched
+  2026-12-11). The real settings are in **Settings**, saved in your `config.json`.
+- The fourteen `game.csv` rows above.
+
+## Troubleshooting
+
+**I changed a number and nothing happened.**
+
+1. Is it one of the ten `game.csv` rows that are read? The other fourteen do nothing.
+2. Is it the row of the pace you are using (Settings > Gameplay > Walking pace)?
+3. For the files in the table above, did you restart (or, for some, change them before entering the
+   world)?
+4. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
+
+**All my speeds went back to the old ones.** If `game.csv` as a whole cannot be read (a broken line,
+say), the game uses its own built-in copy of the file. That shows only in the log (`run.log`, search
+for `game.csv`), not in Settings > Data. Look for a missing or extra comma.
+
+**I am faster in my own home than on a server.** Expected: the server checks speed against its own
+limit (above).
+
+**I want the original numbers back.** Copy your saved copy back (modding-basics.md, section 6), or
+type the shipped values from the tables above.
+
+## For the curious
+
+- `game.csv` is read by `game_setting_f64` in `src/assets/mod.rs`; the live reload is the `game.csv`
+  block of `src/engine/hot_reload_gates.rs`; gravity is also set at start in
+  `src/engine/engine_boot.rs`.
+- The walking pace: `src/engine/walk_pace.rs` (`pace_for`, `apply`).
+- The gameplay levels: `src/gui/gameplay_levels.rs`.
+- The quality grades: `crates/humanity-systems/src/crafting/quality.rs`.
+- A server's speed check: `src/relay/handlers/move_check.rs`, with its rules in
+  `crates/humanity-ship/src/moves.rs`.
+- What reloads when: [hot-reload.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/hot-reload.md).

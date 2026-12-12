@@ -1,20 +1,30 @@
 # Adding Planets and Celestial Bodies
 
-How the solar system is defined in data, how a body gets a walkable detailed
-surface, and how the real-imagery pipelines work. Terrain internals live in
-[docs/design/terrain-detail.md](../design/terrain-detail.md); this is the
+**Checked against the code 2026-12-11:** sol.json has 70 bodies (one `artificial`, Agartha) and
+loads from disk with the built-in copy as a fallback; the planet defs are baked by
+`net_route::bake_planet_defs`, not `src/lib.rs`; `agartha.ron` ships too; a body without a
+heightmap gets a synthesized one; `PlanetDef` gained five fields; the gas-giant materials are made
+in `src/engine/world_load.rs` and type 18 lives in `assets/shaders/pbr/`; the Cosmos page was
+merged into Maps (v0.1145); `tooltips.json` feeds the in-world planet card; reload behaviour added.
+
+How the solar system is defined in data, how a body gets a walkable detailed surface, and how the
+real-imagery pipelines work. How the terrain itself is built (the chunked surface, the heightmaps,
+the streaming) is [docs/design/planet-terrain.md](../design/planet-terrain.md); this is the
 content-adding workflow.
 
 ## Two layers of definition
 
-**Layer 1 - the catalog: `data/star_systems/sol.json`** (69 bodies as of
-2026-07-20: 1 star, 4 terrestrials, 40 moons, 2 gas giants, 2 ice giants,
-5 dwarf planets, 10 asteroids, 5 comets). Loaded by `crates/humanity-core/src/cosmos.rs`
-(`sol_bodies()`, one Kepler propagator drives all orbits) and embedded at
-compile time (`crates/humanity-core/src/embedded_data.rs`). Each body entry:
+**Layer 1 - the catalog: `data/star_systems/sol.json`** (70 bodies on 2026-12-11: 1 star,
+4 terrestrials, 40 moons, 2 gas giants, 2 ice giants, 5 dwarf planets, 10 asteroids, 5 comets and
+1 artificial world, Agartha). Loaded by `crates/humanity-core/src/cosmos.rs` (`sol_bodies()`, one
+Kepler propagator drives all orbits) from the data folder, read once per run. A copy is also built
+into the exe (`crates/humanity-core/src/embedded_data.rs`) and wins only when the disk file is
+missing, does not parse, or carries an older `catalog_version` (`load_sol_json`); an edited file
+keeps its version number, so the edit wins. Each body entry:
 
 - `id`, `name`, `type` (`star | terrestrial | moon | gas_giant | ice_giant |
-  dwarf_planet | asteroid | comet`), `parent` (orbit center id)
+  dwarf_planet | asteroid | comet | artificial`; a `region` row, an asteroid belt, is skipped as
+  a body), `parent` (orbit center id)
 - `orbit`: `semi_major_axis_au`, `eccentricity`, `inclination_deg`,
   `orbital_period_days`, `mean_anomaly_deg`,
   `longitude_ascending_node_deg`, `argument_perihelion_deg` (J2000 epoch,
@@ -27,36 +37,47 @@ compile time (`crates/humanity-core/src/embedded_data.rs`). Each body entry:
 **Adding a moon, asteroid, or comet = adding one JSON entry here** with real
 orbital elements (JPL Horizons or the NASA fact sheets, the file's `meta`
 block names its sources and units). Set `parent` correctly and add the id to
-the parent's `moons` list for moons. It then exists in the Cosmos page, the
-sky, and the 3D system with no code.
+the parent's `moons` list for moons. It then exists on the Maps page (its body list and system
+view), in the sky and in the 3D system with no code. **Restart** to see it: the catalog is read once
+per run.
 
 **Layer 2 - the detailed surface: `data/planets/<id>.ron`** (a `PlanetDef`,
-struct in `crates/humanity-terrain/src/planet.rs`). At world load, `src/lib.rs` walks every
-sol.json body and checks whether `data/planets/<id>.ron` exists; if yes, the
-body gets an icosphere LOD surface you can approach and walk on. Shipped:
-`earth.ron`, `mars.ron`, `moon.ron`, `pluto.ron`. **Giving a body a real
+struct in `crates/humanity-terrain/src/planet.rs`). `bake_planet_defs`
+(`src/engine/net_route.rs:763`) walks every sol.json body and reads `data/planets/<id>.ron` when it
+exists; that body gets a chunked level-of-detail surface you can approach and walk on. Shipped:
+`earth.ron`, `mars.ron`, `moon.ron`, `pluto.ron` and `agartha.ron` (the artificial world,
+[docs/design/artificial-planet.md](../design/artificial-planet.md)). **Giving a body a real
 surface = writing this RON file**, named exactly after the sol.json id.
+
+**Saving a planet RON while the game runs reloads it live:** the defs are read again and the
+surface meshes rebuilt within a frame (`src/engine/hot_reload_gates.rs`, `reload_planet_defs`). A
+new body in sol.json still needs a restart ([docs/design/hot-reload.md](../design/hot-reload.md)).
 
 ## PlanetDef fields (see `crates/humanity-terrain/src/planet.rs` for defaults and full docs)
 
-Core: `name`, `radius` (meters), `gravity`, `terrain_seed`, `ore_seed`,
+Core: `name`, `radius` (meters), `gravity`, `gravity_curve` (optional: a world whose gravity
+varies with depth or altitude declares its whole profile), `terrain_seed`, `ore_seed`,
 `orbital_radius`, `orbital_period`, `rotation_period`, `axial_tilt`.
 
 Atmosphere: `atmosphere_color` (`Option`; rgb = relative per-channel
 scattering strengths, a = overall density, consumed by the v0.807 analytic
 scattering, material type 14), `atmosphere_scale` (shell thickness as radius
-fraction), `scale_height_m`, `cloud_coverage` (`Option`; omit for cloudless
-worlds, Mars deliberately has none).
+fraction), `scale_height_m`, `breathable`, `cloud_coverage` (`Option`; omit for cloudless
+worlds, Mars deliberately has none), `cloud_base_km` and `cloud_top_km` (the cloud slab in
+kilometres; `None` gives an Earth-proportional default).
 
 Surface: `has_water`, `sea_level`, `surface_relief` (vertical scale as a
 fraction of radius; Earth uses 0.003123 which is TRUE scale for its heightmap
 window, see the long comment in `earth.ron` before touching this),
 `noise_frequency`, `noise_octaves`, and the fallback band palette
 (`land_color`, `water_color`, `shore_color`, `highland_color`,
-`mountain_color`, `cap_color`, `polar_cap_latitude`).
+`mountain_color`, `cap_color`, `basin_color` for a waterless world's low basins,
+`polar_cap_latitude`).
 
 Real-data grids (both `Option`, both bypass the procedural equivalents):
-`heightmap` and `albedo`, paths relative to `data/`.
+`heightmap` and `albedo`, paths relative to `data/`. A body with no `heightmap` gets one
+synthesized from its noise settings at load (v0.919, `procedural_heightmap::synthesize`), so its
+ground is chunked and walkable rather than a bare icosphere.
 
 `data/planets/earth.ron` is heavily commented and is the reference example;
 copy it and prune for a new body.
@@ -116,12 +137,13 @@ face colors and texture colors agree by construction.
 ## Gas giants: the type-18 shader path
 
 Gas and ice giants have no PlanetDef surface; they render via material type
-18 in `assets/shaders/pbr_simple.wgsl`. The four materials are created in
-`src/lib.rs`:
+18 in the megashader's Surface entry (`assets/shaders/pbr/90-fragment-main.wgsl`). The four
+materials are created in `src/engine/world_load.rs:424-427`:
 
 ```rust
 renderer.add_material_full([1.0, 1.0, 1.0, 1.0], 0.0, 0.9, 18.0, 0.0) // jupiter
-// params.w selects the palette: 0 jupiter, 1 saturn, 2 uranus, 3 neptune
+// the last argument lands in params.w and selects the palette:
+// 0 jupiter, 1 saturn, 2 uranus, 3 neptune
 ```
 
 The shader builds latitude-band palettes warped by value noise (Jupiter gets
@@ -146,5 +168,7 @@ bar).
    (`debug/camera_request.json` with body/lat/lon/altitude, see
    [performance-profiling.md](performance-profiling.md)) + the screenshot
    protocol to verify from orbit and from the ground.
-5. Description surfaces: `data/planets/tooltips.json` feeds the Cosmos page
-   hover info; keep it in sync for new bodies.
+5. Description surfaces: `data/planets/tooltips.json` feeds the in-world planet card (aim at a
+   body's hologram pin: its resources and status, keyed by display name; `planet_tooltip_info`,
+   `src/engine/ipc_parse.rs`). Keep it in sync for new bodies; an unlisted body shows Unknown /
+   Uncharted. It is read once per run.
