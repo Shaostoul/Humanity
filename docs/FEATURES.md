@@ -1605,7 +1605,7 @@ The operator, reworking the menu for people with low tech skills, asked whether 
 - Web: `web/pages/stuff.html`, `web/pages/stuff-app.js`, `web/shared/stuff-store.js` (`openStore`, `clamped`, `groups`, `body`), `web/shared/pq-relay-auth.js` (`getPqStuffKey`)
 - Menu: `data/gui/navigation.json` (category `stuff`), `data/gui/theme.ron` (`nav_cat_stuff`), `src/gui/widgets/icons.rs` (`box`)
 - Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
-- Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `src/gui/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
+- Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `crates/humanity-core/src/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
 
 ## Marketplace
 
