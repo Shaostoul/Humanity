@@ -190,10 +190,24 @@ pub(crate) fn file_if_refused_in(store: &mut DmStore, inner: &DmInner) -> bool {
     if admits_text {
         return false;
     }
-    if store.reach_settings().unwrap_or_default().message != Audience::Nobody {
+    let nobody = store.reach_settings().unwrap_or_default().message == Audience::Nobody;
+    // A gift (2026-12-12, pages/give_made.rs) to someone who takes them: kept, not screened into
+    // Requests, because its text is the file's key and the giver's promise, and the relay let it
+    // through only because the server names us as a receiver (relay/handlers/reach.rs). Only a gift
+    // file passes, only when this app's own data names us too, and never under "Nobody".
+    if !nobody && crate::net::dm_pq::file_marker_given(&inner.text).is_some() && takes_gifts(&inner.to) {
+        return false;
+    }
+    if !nobody {
         store.add_request(ContactRequest { key: inner.from.clone(), ts: inner.ts, pass: String::new() });
     }
     true
+}
+
+/// Whether `key` is one of the people this app's data/contributions.json names to receive gifts
+/// (`send_to`). Read when a stranger's gift arrives, which is rare, so never kept.
+pub(crate) fn takes_gifts(key: &str) -> bool {
+    humanity_core::credits::load_give_setup(&humanity_core::storage::data_dir()).send_to.iter().any(|s| s.key == key)
 }
 
 /// What became of a contact request on arrival.
@@ -778,4 +792,29 @@ pub(crate) mod tests {
         gs.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
+    /// A gift (2026-12-12, pages/give_made.rs) from a stranger to someone this app's
+    /// data/contributions.json names as a receiver is kept, not screened into Requests; a gift to
+    /// anyone else is screened as before, so is anything else a stranger sends a receiver, and under
+    /// Nobody even a gift is screened.
+    /// Seen red 2026-12-12 with the gift rule taken out of `file_if_refused_in`: "a gift to a
+    /// receiver is kept".
+    #[test]
+    fn a_gift_to_a_receiver_is_kept_and_nothing_else_is() {
+        use crate::net::dm_pq::{build_given_marker, DmAttachment, Given, GIVE_AGREEMENT};
+        use crate::net::reach::ReachSettings;
+        let (my_seed, me) = identity(91);
+        let (_s, stranger) = identity(92);
+        let receiver = humanity_core::credits::load_give_setup(&humanity_core::storage::data_dir()).send_to.first().expect("data/contributions.json names a receiver").key.clone();
+        let mut gs = app(&me, &my_seed, "reach-gift");
+        let att = DmAttachment { url: "/uploads/g.bin".into(), k: "k".into(), n: "n".into(), name: "aquarium.tar.gz".into(), mime: "application/gzip".into(), size: 10 };
+        let given = Given { agreed: GIVE_AGREEMENT.into(), title: "Live backgrounds".into(), about: String::new(), name: String::new(), blake3: "a".repeat(64) };
+        let gift = build_given_marker(&att, &given);
+        let store = gs.dm_store.as_mut().unwrap();
+        assert!(!file_if_refused_in(store, &inner(&stranger, &receiver, &gift)), "a gift to a receiver is kept");
+        assert!(file_if_refused_in(store, &inner(&stranger, &receiver, "hello")), "the control: a stranger's words to a receiver are screened");
+        assert!(file_if_refused_in(store, &inner(&stranger, &me, &gift)), "a gift to someone who takes none is screened");
+        store.set_reach_settings(ReachSettings { message: Audience::Nobody, ..Default::default() });
+        assert!(file_if_refused_in(store, &inner(&stranger, &receiver, &gift)), "nobody means nobody");
+        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+    }
 }

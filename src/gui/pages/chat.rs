@@ -2591,6 +2591,11 @@ fn build_dm_puts(
     if crate::net::dm_pq::file_marker_voice_ms(content).is_some() {
         put_recipient["voice_message"] = serde_json::Value::Bool(true);
     }
+    // Something given from "Give something you made" (2026-12-12, pages/give_made.rs) says so too,
+    // so it reaches a receiver who is not the giver's friend (relay/handlers/reach.rs `DmAsk::Gift`).
+    if crate::net::dm_pq::file_marker_given(content).is_some() {
+        put_recipient["gift"] = serde_json::Value::Bool(true);
+    }
     let put_self =
         serde_json::json!({ "type": "dm_put", "to": state.profile_public_key, "content": env_self })
             .to_string();

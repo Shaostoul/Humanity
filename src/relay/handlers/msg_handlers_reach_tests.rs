@@ -196,6 +196,26 @@ fn hidden_presence_gets_the_same_answer_online_or_not() {
 /// disabled, "trade requests and DM knocks spend one budget" failed with 20
 /// DMs landing instead of 15 (the five trade requests had spent nothing).
 /// Restored, it passes.
+/// A gift (2026-12-12, docs/design/contributions.md): a stranger's `dm_put` flagged `gift`
+/// reaches someone this server takes gifts for (data/contributions.json `send_to`) whose messages
+/// are from friends only, at a stranger's knock; "nobody" still refuses it, and to anyone else the
+/// flag is worth nothing (the ordinary refusal).
+/// Seen red 2026-12-12 with the gift rule taken out of dm_gate: "a gift reaches a receiver".
+#[test]
+fn a_gift_reaches_a_receiver_and_no_one_else() {
+    use crate::relay::handlers::reach::{dm_gate, gift_receivers, Cost, DmAsk};
+    let st = fresh_state();
+    let receiver = gift_receivers().first().expect("data/contributions.json names a receiver").clone();
+    let (_, stranger) = identity(41);
+    let (_, someone) = identity(42);
+    let gate = |to: &str, ask: DmAsk| dm_gate(&st, &stranger, to, None, ask, "", None);
+    assert_eq!(gate(&receiver, DmAsk::Ordinary), None, "the control: an ordinary DM to a friends-only receiver is refused");
+    assert_eq!(gate(&receiver, DmAsk::Gift), Some(Cost::Knock), "a gift reaches a receiver");
+    assert_eq!(gate(&someone, DmAsk::Gift), None, "a gift to someone who takes none is refused like any DM");
+    st.db.set_reach_settings(&receiver, &[("message", "nobody")]).unwrap();
+    assert_eq!(gate(&receiver, DmAsk::Gift), None, "nobody means nobody");
+}
+
 #[test]
 fn trade_requests_share_the_knock_budget() {
     let st = fresh_state();

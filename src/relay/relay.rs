@@ -1333,6 +1333,12 @@ pub enum RelayMessage {
         /// recipient's `voice_message` audience instead of `message` (handlers/reach.rs).
         #[serde(default)]
         voice_message: bool,
+        /// Something given from the app's "Give something you made" (2026-12-12,
+        /// docs/design/contributions.md): let through to someone this server takes gifts for
+        /// (data/contributions.json `send_to`), unless they take messages from nobody, as a
+        /// stranger's knock (handlers/reach.rs `DmAsk::Gift`). To anyone else it is worth nothing.
+        #[serde(default)]
+        gift: bool,
         /// The sender's own id for this send (spec 10l, blocking-and-safe-mode.md): with one, a
         /// put to someone else is answered to the sender alone with `dm_put_ok` or
         /// `dm_put_refused`, so an app counts a friendship pass as given only once it is stored.
@@ -5867,8 +5873,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 handle_profile_sign(&state_clone, &my_key_for_recv, at, signature).await;
                             }
                             // DM — deposit a sealed envelope into a mailbox.
-                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, voice_message, put_ref, file_pass, door } => {
-                                let ask = crate::relay::handlers::reach::DmAsk::from_flags(contact_request, group_report, voice_message);
+                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, voice_message, gift, put_ref, file_pass, door } => {
+                                let ask = crate::relay::handlers::reach::DmAsk::from_flags(contact_request, group_report, voice_message, gift);
                                 handle_dm_put(&state_clone, &my_key_for_recv, to, content, friend_cert, ask, put_ref, file_pass, door).await;
                             }
                             // DM fetch — page the caller's own mailbox.

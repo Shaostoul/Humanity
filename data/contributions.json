@@ -1,4 +1,48 @@
 {
-  "_comment": "The project's contributions log (2026-12-11, docs/design/contributions.md): every piece of work taken into HumanityOS from someone outside the core, each credited as they chose. Settings > Credits shows it as 'People who built it' (crates/humanity-core/src/credits.rs load_contributions). Written by `just intake --accept` (scripts/intake-contribution.js) when the work lands, never by hand except to take someone off at their request. Fields: id (received day and a short name), title, credit (empty: asked not to be named), via (app or pull request), agreed (the agreement it came under: offer-v1, the words of offer_work.agreement in data/i18n/en.json, or inbound=outbound for a pull request), blake3 (of the file as offered from the app), received and taken_in (YYYY-MM-DD), landed_in (commits), release (the first release that carries it). No key, no address and no message ever goes here: the offer's own note stays on the maintainer's computer.",
+  "_comment": "Contributions (docs/design/contributions.md): who receives things given from the app, what a packed folder leaves out, and the log of what has been taken in. Edit with any text editor; the app reads send_to and leave_out each time someone opens the steps of Give something you made (Donate page, src/gui/pages/give_made.rs). send_to: the people a gift goes to, each a name and their identity public key (Dilithium3, hex, as Settings > Account shows it); the first is chosen for the giver, and with several the giver picks. A fork names its own. leave_out: names the app never packs from a chosen folder. made_by_computer are build and editor leftovers nobody needs; private are files that usually hold passwords or keys, left out to protect the giver. A pattern is an exact name, *.ext (ends with) or name* (starts with), any case. contributions: written by `just intake --accept` (scripts/intake-contribution.js) when the work lands, never by hand except to take someone off at their request. Each: id (received day and a short name), title, name (empty: asked not to be named), via (app or github), agreed (the agreement it came under: give-v1, the promise of give_made.promise_* in data/i18n/en.json, or inbound=outbound for a pull request), blake3 (of the file as given from the app), received and taken_in (YYYY-MM-DD), landed_in (commits), release (the first release that carries it). No key, no address and no message ever goes in the log: the giver's note stays on the maintainer's computer.",
+  "send_to": [
+    {
+      "name": "Shaostoul",
+      "key": "3ef2f3dc264dbdf519f533d9f10450ef92ec51a1fbfe2b908d1cf24faab8b0676b4eca235f938cec6bcb6e469881e67b50b78ecfc5c9d3d27789844b9c794c9298f11889d542dea18433071bdf4448cbcc2871617ca90fe199eac7bdee319aec179a175be33a6645d87225c82e90f7a01f20acdf04bbe3c93e7febed5a84f2bfb7d446d33f47f9d55534f4d275035d8fb55289d4cfb0a1eb0d6147bef716a4e29ed0022918f69f9925b7a0e8e1bf8d536629d562eafbc00e68f5a161880e07c481d74404e169329baf2121d20dc8070d3e5d5a1026f9357d1970a17e8b54c8ab6869d2e902cad648854419e42d3531a1499db8ed016544083c48a8fb6740ec3a609ac8822f6e39e6bc3bd5fcecab262c54fcd60f301d7758a7a632cf2a396c585a1ad34e14e140f69d256ba2bdf9ea6aca941ab494c4bf5fbd58dabe038a64fde334fd919b5569d1f57db64390d2fb8dbc034e3b434f3dbc8732ae518f175e5e6b10af8a1b6652ae8cb1a9d60997d1c7f21453f90364e6e1a2596b044f27901c2db2754c314bca5a68e6e55fb5a0426c610a20d89744fceac1072442e70d8d09ad8e7f2653165a8025c67b87bba4c9cdc76ea4b21abdb5c1f5e470d5254bbf6f79b5bfbd899b844fc1aa3a99052f8b525790de2ec072d368014f3fc47ae97a815b20026151a01b3d84479778f693c91576267def012a0c82ae5759683b5b98a842aececff027056c600f01a965b42a90cce9fdd2edd4eaf73121ca1561405600f8c9b72b6abfd5c9e386c4c14a80388e4b7d2fe681cee18e9e60bef584a9e025f2d208465eb95b159612f81958b3488e6b3c2d8d584740e25c61b3d79d4164cd8412ae41f8fce731cfc2ee73b7a4e0931bb41ef03b3a126cf1ad628fe9668ad6702187a4da06e18aa297d6019800865ed202c27407f956c9ae0f0338cd6997bbcfca67d64eb3bc810b4f2c719e5d64f16a3cc5f390d012a37b456895655fba049e1227ce4733b3ecd8b0235186d1fa2614e16864dc0ea2280da12c84ccacbac981504f31a0393c178d24bded587b4c72942bfa79075645c1ef77ba5d36381ae8c4bb5b809cb091681e60fa30ebac89eda34b71082911e6c34f3ea4c71c7d722037de76e756eea2b1b750c4e30dd9af1868e05191bca34a56e90bf11d8158bea3157b35881c1a7beb373820863e5386e05bf4439f0f01a73396af0821642292fe812c9d7b5b15925b2d09c95124893477d2b02209e6c03b47315180bef38630f51e68f3347c02acea38e760be45bdbb27eeac987953ceab6238235b064300e678afed83c88a3c8b924d3dd461fa609dc5c31a0181a3528afe3a9b0a2c8c46d854ae92492ab31f70b8a65950a00f9df262f477f76e66a7e8b33623fa8df848d9578168052ef631ea6ac369e26bfaa877d1a28a302fd46c801f7d776d1747936256f37245d1b630df7daa75d551875184d7226598ad21b9ae3fd6faeaff0ec40838a6f5217a33016b3155961f0dc66d78a3a9c86513fbf326972015af3a3462b4bdefba5abe328db4396501bd10ae7d287cd2c688ee584f0efa5fd9b5f9317122bdbf45caf9855c35fa81dd5a67e427949e496e5e8b8575ff6468dd7b2e22e183e42f605ff0177e0dba700ed05cbe4390d27d3fdbbabe10e9744343e427be39c1f4dedf4bc5648c41860a5226be316a4c3ac26bdaa1838aa54db1eaacfcfe03f5fadaa23b5dafde6f50299b5a17367975d33c325aacda495e6f251b2440a6c03b6d883cc4522dd0de74aa8a5a14c4a2edbb879799aab317a0697fdd3015fe02d69d81e42c05db7bb189101dce4848aec7017a950af3d59f7aee4d8153cfbd8ab3d458d94b88eba42aa3c94ea70e21173ca2543e6c2ebda7121d78edbea3c080337e9f2eec26aa5d46e6f7ed7b0b234c3c40a0232dfdea65822268053314ce816dd52db4a44bed2005c354673930561d6ed9b0cb8aa86110fc8828dbfbfdb4bb8bfc18548b09c591f855b7716ad8d2bce9f8f93a0288336b536597edd7390f563093350f3539c9f7a86c600bf746a3ab8817ea5a7fa8eefcd13f193449cdf04a1630a1a5fd9baa56dcccf554ac460fa999e0400b92e09a29d4dc79e01e1101ad3b713ba6dca36714cd671fff8b05e56022172ca708aabb827384bdb15dbe558f684b7d91ba9d24c4b114c998488ec17a2849894b8d74d822f6c85eee2ca9757dd363081602eda13c033da176f53e230f09cfb31d91f28b316c49c328ef60a7943051471353901e8653df339f42b6d5c9f6dc2aadc6befbe415ddddef617eaa0dc313089e769a94cc116505d332d6ad8de05c328ae3897e882789fbd7a9d53562de94c370d35db61e0da050a4f8a392be0bc95dd38eb0fc65417c28c5038f679fe832518c4c0127a3fde182af3e60b170e0e1e1f3ce4d766a39b124bc0b68d0f619fcc8aaa272e282d23fc67e4c0aa571b72c1517101f86b2ea570017891e7c1a6f832c9aa6fabfe2ae2e16efed037de6fbd5ec0187130e02052bcb0bd47685d0de2e93062a6ede66c9dbb98d5b65df394dee9412d932e815a990f71c976dc9329106f6339be4acc0cedb58a2de15d711184bde5fe0e76f6c31d8e9cea3fe91254e301ff084925d53ca088e235ff20dee9559927ba5074b33a47f7fb8605817c1644d1ce834d88e45c985d26cb7fb8dc8c45e04819e7918f725a3ae8065f9cbe2203b21f4dc5b61bca81dc64cd7264af3037829a2132613901a9a26935dcd5135dccf"
+    }
+  ],
+  "leave_out": {
+    "made_by_computer": [
+      "target",
+      "node_modules",
+      ".git",
+      "__pycache__",
+      ".venv",
+      "venv",
+      ".gradle",
+      ".idea",
+      ".vs",
+      ".vscode",
+      ".cache",
+      "Thumbs.db",
+      ".DS_Store",
+      "desktop.ini",
+      "*.pyc",
+      "*.pdb",
+      "*.obj"
+    ],
+    "private": [
+      ".env",
+      ".env*",
+      "*.pem",
+      "*.key",
+      "*.p12",
+      "*.pfx",
+      "id_rsa",
+      "id_ed25519",
+      "id_ecdsa",
+      ".npmrc",
+      ".pypirc",
+      ".netrc",
+      "credentials.json",
+      "secrets.json",
+      "*.kdbx"
+    ]
+  },
   "contributions": []
 }

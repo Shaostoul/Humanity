@@ -24,10 +24,10 @@ Thank you for your interest. This page is a map: the steps themselves live in
 
 ## No GitHub account?
 
-Offer your work from inside the app: the **Bugs page**, **Offer your work to the project**. One file (a
-.zip of the folder is best), what it is, how you want to be credited, and one box to agree to the licence
-below; it goes encrypted to a maintainer in your direct messages. Details:
-[first-pull-request.md](docs/contributor/first-pull-request.md#no-github-account-offer-it-from-the-app)
+Give it from inside the app: the **Donate** page, **Give something you made**. Choose a file or a
+folder (the app packs a folder for you), say what it is and what name to show, and tick one box to agree
+to the licence below; it goes encrypted to the person who looks after HumanityOS. Details:
+[first-pull-request.md](docs/contributor/first-pull-request.md#no-github-account-give-it-from-the-app)
 and [docs/design/contributions.md](docs/design/contributions.md).
 
 ## Going further

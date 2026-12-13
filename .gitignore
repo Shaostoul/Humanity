@@ -113,7 +113,7 @@ Thumbs.db
 
 # ── Claude Code ──
 .claude/worktrees/
-# Work offered to the project, unpacked for review by `just intake` (docs/design/contributions.md):
+# Things given to HumanityOS from the app, unpacked for review by `just intake` (docs/design/contributions.md):
 # someone else's files, never committed as they are.
 .intake/
 data/stars-athyg.bin

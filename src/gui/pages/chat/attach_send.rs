@@ -460,70 +460,102 @@ where
     Ok(crate::net::dm_pq::build_voice_marker(&att, ms))
 }
 
-/// A file offered to the project (2026-12-11, pages/offer_work.rs): exactly `run`'s sealed path,
-/// then its marker made the offer marker (dm_pq.rs `build_offer_marker`), so the agreement, the
-/// credit and the file's fingerprint travel in the one sealed, signed message with the file's key.
-/// Only to a private conversation: code offered to the project may hold anything, a secret
-/// included, so it never goes public.
-pub(crate) fn run_offer<U>(job: AttachJob, offer: crate::net::dm_pq::Offer, upload: U) -> Result<String, String>
+/// Something given to HumanityOS (2026-12-11, pages/give_made.rs): exactly `run`'s sealed path,
+/// then its marker made the given marker (dm_pq.rs `build_given_marker`), so the promise, the name
+/// to show and the file's fingerprint travel in the one sealed, signed message with the file's key.
+/// Only to a private conversation: what someone made may hold anything, a secret included, so it
+/// never goes public.
+pub(crate) fn run_given<U>(job: AttachJob, given: crate::net::dm_pq::Given, upload: U) -> Result<String, String>
 where
     U: FnOnce(&str, &str, Upload) -> Result<String, String>,
 {
     if !job.to.encrypts_file() {
-        return Err("an offer goes only to a private conversation".to_string());
+        return Err("something given goes only to a private conversation".to_string());
     }
     let marker = run(job, upload)?;
-    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the offer's marker could not be read".to_string())?;
-    Ok(crate::net::dm_pq::build_offer_marker(&att, &offer))
+    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the file's marker could not be read".to_string())?;
+    Ok(crate::net::dm_pq::build_given_marker(&att, &given))
 }
 
-/// Read the offered file in `job` (on the worker, never the frame), put its BLAKE3 in `offer`, and
-/// send it with [`run_offer`]: the fingerprint is taken over the very bytes that are encrypted and
-/// uploaded, so a file changed on disk after it was picked cannot go under another file's name.
-pub(crate) fn read_and_offer<U>(mut job: AttachJob, mut offer: crate::net::dm_pq::Offer, upload: U) -> Result<String, String>
+/// Read the file in `job` (on the worker, never the frame), put its BLAKE3 in `given`, and send it
+/// with [`run_given`]: the fingerprint is taken over the very bytes that are encrypted and
+/// uploaded, so what arrives is exactly what the fingerprint names.
+pub(crate) fn read_and_give<U>(mut job: AttachJob, mut given: crate::net::dm_pq::Given, upload: U) -> Result<String, String>
 where
     U: FnOnce(&str, &str, Upload) -> Result<String, String>,
 {
     let body = std::mem::replace(&mut job.body, Body::Bytes(Vec::new()));
     let limit = if job.to.encrypts_file() { job.limit.min(private_ceiling()) } else { job.limit };
     let bytes = attach_body::read(body, limit)?;
-    offer.blake3 = blake3::hash(&bytes).to_hex().to_string();
-    let offer = offer.tidy().ok_or_else(|| "the offer could not be made".to_string())?;
+    given.blake3 = blake3::hash(&bytes).to_hex().to_string();
+    let given = given.tidy().ok_or_else(|| "its details could not be made".to_string())?;
     job.body = Body::Bytes(bytes);
-    run_offer(job, offer, upload)
+    run_given(job, given, upload)
 }
 
-/// Send the file at `path` into the direct messages with `key` (`name`: theirs), offered to the
-/// project with `offer` (pages/offer_work.rs; its `blake3` is filled in on the worker). The same
-/// opening of the conversation, size cap and guard as [`send_bytes_to_dm`], but sent exactly as it
-/// is (`clean` off), so the bytes that arrive are the bytes the offer's fingerprint names. Whether
-/// it started; when not, the chat's status line says why.
-pub(crate) fn send_offer_to_dm(state: &mut GuiState, key: &str, name: &str, path: &std::path::Path, offer: crate::net::dm_pq::Offer) -> bool {
-    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
-    let len = match std::fs::metadata(path) {
-        Ok(m) => m.len(),
-        Err(e) => {
-            state.ws_status = format!("{filename} could not be read ({e}).");
-            return false;
-        }
-    };
-    if !state.chat_dms.iter().any(|d| d.user_key == key) {
-        state.chat_dms.push(crate::gui::ChatDm { user_name: name.to_string(), user_key: key.to_string(), last_message: String::new(), timestamp: String::new(), unread: false });
+/// The job for `bytes` given as the file `filename`: built for a direct message whatever is on
+/// screen (unlike `job_for`, which follows the conversation on screen, because the Give steps send
+/// from the Donate page), with this server's private file limit, and sent exactly as it is (`clean`
+/// off) so the bytes that arrive are the bytes the fingerprint names. Err: why not, in words.
+pub(crate) fn give_job(state: &GuiState, filename: &str, bytes: Vec<u8>) -> Result<AttachJob, String> {
+    let token = upload_token_here(state).ok_or_else(|| NOT_SIGNED_IN_YET.to_string())?;
+    let to = Destination::DirectMessage;
+    let limit = limit_for(Limits::of(state), to);
+    let len = bytes.len() as u64;
+    if len > limit {
+        return Err(too_large_line(filename, len, limit, to));
     }
-    if state.chat_active_channel != format!("dm:{key}") {
-        super::open_dm_conversation(state, key);
-    }
-    let Some(mut job) = job_for(state, &filename, Body::File { path: path.to_path_buf(), len }) else { return false };
-    job.clean = false;
+    Ok(AttachJob {
+        server: state.server_url.clone(),
+        token,
+        filename: filename.to_string(),
+        mime: mime_for_filename(filename).to_string(),
+        body: Body::Bytes(bytes),
+        share: false,
+        to,
+        limit,
+        clean: false,
+        allow_unchecked: false,
+    })
+}
+
+/// Start giving `bytes` as `filename` with `given` (its fingerprint filled in on the worker): the
+/// upload runs on a worker and its marker comes back on the receiver, for [`send_dm_to`] once it
+/// is done (pages/give_made.rs `poll`, every frame on every page, so leaving the page does not
+/// stop it).
+pub(crate) fn start_give(state: &GuiState, filename: &str, bytes: Vec<u8>, given: crate::net::dm_pq::Given) -> Result<std::sync::mpsc::Receiver<Result<String, String>>, String> {
+    let job = give_job(state, filename, bytes)?;
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(read_and_offer(job, offer, |server, token, up| {
+        let _ = tx.send(read_and_give(job, given, |server, token, up| {
             let flags = UploadFlags { share: false, encrypted: up.encrypted, keep_metadata: false };
             upload_with_poster_keep(server, token, &up.filename, &up.mime, up.bytes, flags, None, None).map_err(|(_, words)| words)
         }));
     });
-    state.clipboard_upload = Some((state.chat_active_channel.clone(), rx));
-    true
+    Ok(rx)
+}
+
+/// Seal `content` for the person with `key` and put it in the outbox, whatever conversation is on
+/// screen: what a conversation's own send does for a direct message (chat.rs
+/// `send_composed_content`: their checked key card, sealed-sender v2, the outbox), without the
+/// copy shown in the view on screen. The line is kept in the direct-message store, so their
+/// conversation shows it when opened. Fail closed: what cannot be sealed is not sent, and Err says
+/// why in words.
+pub(crate) fn send_dm_to(state: &mut GuiState, key: &str, content: &str) -> Result<(), String> {
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+    crate::engine::dm::ensure_dm_store(state);
+    crate::engine::key_cards::ensure_pins(state); // their checked key card, offline too
+    match super::build_dm_puts(state, key, content, ts) {
+        Ok((to_them, to_me, inner)) => {
+            if !super::outbox::keep_dm(state, key, &to_them, &to_me, &inner) {
+                return Err("this device could not keep the message".to_string());
+            }
+            super::outbox::pump(state, std::time::Instant::now(), true);
+            state.chat_sent_timestamps.push(ts);
+            Ok(())
+        }
+        Err(reason) => Err(super::key_change::why_not_sent(state, reason, key).text().to_string()),
+    }
 }
 
 /// The poster picture of the video in `body` (chat/video_poster.rs `make_poster`), or None (logged)

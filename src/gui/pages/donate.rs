@@ -321,6 +321,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_lg);
                 }
 
+                // "Give something you made" (2026-12-12, pages/give_made.rs,
+                // docs/design/contributions.md): the other way to support HumanityOS, right after
+                // the ways to give money, so a newcomer finds it where giving already lives (it
+                // was on the Bugs page, in the Dev chapter, until the operator asked for it to be
+                // rebuilt for people new to computers).
+                widgets::card(ui, theme, |ui| crate::gui::pages::give_made::draw_section(ui, theme, state));
+                ui.add_space(theme.spacing_lg);
+
                 // More direct links, under one sentence that says they are not
                 // tax-deductible either. Hidden when there is nothing to list.
                 let show_direct = !sources.is_empty() || state.donate_funding_goal.is_some() || !state.donate_figures.is_empty();

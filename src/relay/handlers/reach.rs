@@ -62,6 +62,16 @@
 //! exactly as the same DM without it. The relay keeps nothing about who reported whom: the
 //! budget counts per sender, in memory.
 //!
+//! Gifts (2026-12-12, docs/design/contributions.md): something given from the app's "Give
+//! something you made" goes to the people the project names (data/contributions.json `send_to`) as
+//! an ordinary signed, sealed v2 DM sent with `"gift": true`. A newcomer is not their friend, and
+//! messages default to friends only, so without this the people the feature is for could never
+//! give. It is let through to someone THIS SERVER takes gifts for ([`gift_receivers`], read from
+//! the same file), unless they take messages from nobody, as a stranger's knock (the same daily
+//! budget). To anyone else the flag is worth nothing: the same DM without it. The receiver's app
+//! keeps such a DM only when it holds a gift file and its owner is a receiver too (engine/reach.rs
+//! `file_if_refused_in`); anything else from a stranger still goes to Requests.
+//!
 //! The settings: `{"type":"reach_set","settings":{"message":"...","voice_message":"...",
 //! "call":"...","trade":"..."}}` from the person's own signed-in socket saves any subset of kinds
 //! ([`handle_reach_set`]); the relay answers `{"type":"reach_settings","settings":{...}}` with all
@@ -396,7 +406,8 @@ pub enum Cost {
 
 /// What a `dm_put` asks of the gate, read from its flags: an ordinary message, a contact request
 /// (`contact_request: true`, 10c), a report about a group to its creator (`group_report: true`,
-/// 10j) or a recorded voice message (`voice_message: true`, 2026-12-08).
+/// 10j), a recorded voice message (`voice_message: true`, 2026-12-08) or a gift (`gift: true`,
+/// 2026-12-12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DmAsk {
     Ordinary,
@@ -405,6 +416,8 @@ pub enum DmAsk {
     /// A voice message: checked against the recipient's `voice_message` audience, with none of the
     /// other asks' exceptions (no file pass, no group report, no contact request).
     VoiceMessage,
+    /// Something given from the app, to someone this server takes gifts for (the module doc).
+    Gift,
 }
 
 impl DmAsk {
@@ -412,13 +425,16 @@ impl DmAsk {
     /// wins, then a group report: each is let through by its own narrow rule and spends its own
     /// budget, and the recipient's app reads such a DM only as that request or report (a contact
     /// request's text is the marker alone, anything else is dropped), never as a voice message.
-    pub fn from_flags(contact_request: bool, group_report: bool, voice_message: bool) -> DmAsk {
+    /// A gift only when none of the others is set.
+    pub fn from_flags(contact_request: bool, group_report: bool, voice_message: bool, gift: bool) -> DmAsk {
         if contact_request {
             DmAsk::ContactRequest
         } else if group_report {
             DmAsk::GroupReport
         } else if voice_message {
             DmAsk::VoiceMessage
+        } else if gift {
+            DmAsk::Gift
         } else {
             DmAsk::Ordinary
         }
@@ -429,7 +445,7 @@ impl DmAsk {
     pub fn kind(self) -> Kind {
         match self {
             DmAsk::VoiceMessage => Kind::VoiceMessage,
-            DmAsk::Ordinary | DmAsk::ContactRequest | DmAsk::GroupReport => Kind::Message,
+            DmAsk::Ordinary | DmAsk::ContactRequest | DmAsk::GroupReport | DmAsk::Gift => Kind::Message,
         }
     }
 }
@@ -487,6 +503,11 @@ pub fn dm_gate(
     if let_in && free {
         return Some(Cost::Free);
     }
+    // A gift to someone this server takes gifts for, whom an ordinary DM would not reach (the
+    // module doc): let in as a stranger's knock, unless they take messages from nobody.
+    if ask == DmAsk::Gift && audience(state, to, Kind::Message) != Audience::Nobody && gift_receivers().iter().any(|k| k == to) {
+        return Some(if free { Cost::Free } else { Cost::Knock });
+    }
     if ask == DmAsk::GroupReport
         && audience(state, to, Kind::Message) != Audience::Nobody
         && created_a_group_with(state, to, sender)
@@ -497,6 +518,27 @@ pub fn dm_gate(
         return Some(Cost::Knock);
     }
     refuse()
+}
+
+/// The identity keys this server takes gifts for: data/contributions.json `send_to`, the people the
+/// app's "Give something you made" sends to. Read once, at the first gift (a change takes a
+/// restart, as for the relay's other data files), from disk first, else the copy built into the
+/// program, for a server run from the program alone.
+pub fn gift_receivers() -> &'static [String] {
+    static RECEIVERS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    RECEIVERS.get_or_init(|| {
+        let path = humanity_core::storage::data_dir().join("contributions.json");
+        let setup = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| humanity_core::credits::parse_give_setup(&t)) {
+            Ok(setup) => setup,
+            Err(why) => {
+                humanity_core::embedded_data::note_builtin_copy("contributions.json", format!("{} ({why})", path.display()));
+                // Declared after the disk read, so the compiled-in check sees this file read disk first.
+                const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/contributions.json"));
+                humanity_core::credits::parse_give_setup(BUILT_IN).unwrap_or_default()
+            }
+        };
+        setup.send_to.into_iter().map(|s| s.key).collect()
+    })
 }
 
 /// Pay what [`dm_gate`] said a send costs. False (and the sender told why) when today's budget

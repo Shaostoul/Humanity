@@ -107,8 +107,9 @@ pub mod orgs;
 pub mod bugs;
 /// "Send my log": a scrubbed copy of the app's log, sent to someone helping (2026-12-03).
 pub mod send_log;
-/// "Offer your work to the project": code, art or data sent to the maintainers with its agreement (2026-12-11).
-pub mod offer_work;
+/// "Give something you made": a file or folder given to HumanityOS from the Donate page, with its
+/// promise, to the people data/contributions.json names (2026-12-11; rebuilt 2026-12-12).
+pub mod give_made;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
 pub mod studio;

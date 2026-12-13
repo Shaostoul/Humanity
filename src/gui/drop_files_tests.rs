@@ -237,3 +237,26 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let form = state.files.form.as_ref().expect("the upload window opens");
     assert!(!form.post_on, "nothing ticked");
 }
+
+/// A PLACE THAT TAKES FOLDERS GETS THEM AS DROPPED: the Donate page's Give steps pack a dropped
+/// folder themselves (pages/give_made.rs), so a folder reaches them whole and no "left out" note is
+/// left; an ordinary place of the same level drawn before them gets nothing.
+/// Seen red 2026-12-12 with `finish` ignoring the folders flag: the folder was left out and named.
+#[test]
+fn a_place_that_takes_folders_gets_them_as_dropped() {
+    let (_dir, a, _b, folder) = files("drop_folders_too");
+    let ctx = crate::gui::headless::context();
+    let theme = crate::gui::theme::load_theme();
+    let mut state = GuiState::default();
+    let got: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let dropped = [folder.clone(), a.clone()];
+    let _ = ctx.run_pass(input(&dropped, &[]), |ctx| {
+        begin_frame(ctx);
+        register(ctx, Level::Page, "files only", |_s: &mut GuiState, _paths| panic!("the files-only page got the drop"));
+        let got = got.clone();
+        register_with_folders(ctx, Level::Page, "give", move |_s: &mut GuiState, paths| got.lock().unwrap().extend(paths));
+        finish(ctx, &theme, &mut state);
+    });
+    assert_eq!(*got.lock().unwrap(), vec![folder, a], "the folder and the file, as dropped");
+    assert!(note_now(&ctx).is_none(), "nothing was left out, so nothing is said");
+}

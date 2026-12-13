@@ -88,18 +88,19 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
         serde_json::json!({ "type": "reach_refused", "kind": "message", "to": "them", "request": true }),
         "a refused contact request carries request: true"
     );
-    let put = |extra: serde_json::Value| -> (bool, bool, bool) {
+    let put = |extra: serde_json::Value| -> (bool, bool, bool, bool) {
         let mut v = serde_json::json!({ "type": "dm_put", "to": "them", "content": "{}" });
         v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         match serde_json::from_value::<RelayMessage>(v).expect("dm_put parses") {
-            RelayMessage::DmPut { contact_request, group_report, voice_message, .. } => (contact_request, group_report, voice_message),
+            RelayMessage::DmPut { contact_request, group_report, voice_message, gift, .. } => (contact_request, group_report, voice_message, gift),
             other => panic!("expected DmPut, got {other:?}"),
         }
     };
-    assert_eq!(put(serde_json::json!({ "contact_request": true })), (true, false, false), "a contact request is read");
-    assert_eq!(put(serde_json::json!({ "group_report": true })), (false, true, false), "a group report is read (10j)");
-    assert_eq!(put(serde_json::json!({ "voice_message": true })), (false, false, true), "a voice message is read (2026-12-08)");
-    assert_eq!(put(serde_json::json!({})), (false, false, false), "and an ordinary dm_put is none of them");
+    assert_eq!(put(serde_json::json!({ "contact_request": true })), (true, false, false, false), "a contact request is read");
+    assert_eq!(put(serde_json::json!({ "group_report": true })), (false, true, false, false), "a group report is read (10j)");
+    assert_eq!(put(serde_json::json!({ "voice_message": true })), (false, false, true, false), "a voice message is read (2026-12-08)");
+    assert_eq!(put(serde_json::json!({ "gift": true })), (false, false, false, true), "a gift is read (2026-12-12)");
+    assert_eq!(put(serde_json::json!({})), (false, false, false, false), "and an ordinary dm_put is none of them");
 }
 
 /// The flags of a `dm_put` become one ask of the gate (handlers/reach.rs `DmAsk::from_flags`): a
@@ -111,17 +112,21 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
 fn a_dm_puts_flags_make_one_ask() {
     use crate::relay::handlers::reach::DmAsk;
     use crate::relay::handlers::reach::Kind;
-    assert_eq!(DmAsk::from_flags(false, false, false), DmAsk::Ordinary);
-    assert_eq!(DmAsk::from_flags(true, false, false), DmAsk::ContactRequest);
-    assert_eq!(DmAsk::from_flags(false, true, false), DmAsk::GroupReport);
-    assert_eq!(DmAsk::from_flags(true, true, false), DmAsk::ContactRequest, "both flags: a contact request");
+    assert_eq!(DmAsk::from_flags(false, false, false, false), DmAsk::Ordinary);
+    assert_eq!(DmAsk::from_flags(true, false, false, false), DmAsk::ContactRequest);
+    assert_eq!(DmAsk::from_flags(false, true, false, false), DmAsk::GroupReport);
+    assert_eq!(DmAsk::from_flags(true, true, false, false), DmAsk::ContactRequest, "both flags: a contact request");
     // A voice message (2026-12-08) only when neither of the other two is set, and it alone is
     // checked as the voice_message kind.
-    assert_eq!(DmAsk::from_flags(false, false, true), DmAsk::VoiceMessage);
-    assert_eq!(DmAsk::from_flags(true, false, true), DmAsk::ContactRequest, "a contact request wins over a voice message");
-    assert_eq!(DmAsk::from_flags(false, true, true), DmAsk::GroupReport, "a group report wins over a voice message");
+    assert_eq!(DmAsk::from_flags(false, false, true, false), DmAsk::VoiceMessage);
+    assert_eq!(DmAsk::from_flags(true, false, true, false), DmAsk::ContactRequest, "a contact request wins over a voice message");
+    assert_eq!(DmAsk::from_flags(false, true, true, false), DmAsk::GroupReport, "a group report wins over a voice message");
+    // A gift (2026-12-12) only when none of the others is set, checked as a message.
+    assert_eq!(DmAsk::from_flags(false, false, false, true), DmAsk::Gift);
+    assert_eq!(DmAsk::from_flags(true, false, false, true), DmAsk::ContactRequest, "a contact request wins over a gift");
+    assert_eq!(DmAsk::from_flags(false, false, true, true), DmAsk::VoiceMessage, "a voice message wins over a gift");
     assert_eq!(DmAsk::VoiceMessage.kind(), Kind::VoiceMessage);
-    for ask in [DmAsk::Ordinary, DmAsk::ContactRequest, DmAsk::GroupReport] {
+    for ask in [DmAsk::Ordinary, DmAsk::ContactRequest, DmAsk::GroupReport, DmAsk::Gift] {
         assert_eq!(ask.kind(), Kind::Message, "{ask:?} is checked as a message");
     }
 }

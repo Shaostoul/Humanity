@@ -2,11 +2,11 @@
 //! project's contributions log, data/contributions.json, loaded with the other credits at start
 //! (humanity_core::credits `load_contributions`). Child of settings.rs.
 //!
-//! Each entry is the work, the name its contributor chose (or that they asked not to be named),
-//! when it was taken in, the first release that carries it, and how it came in, so the log
-//! answers "on what terms is this here?" for anyone who asks. The log is written by
-//! `just intake --accept` when an offer lands (scripts/intake-contribution.js); the offer itself
-//! comes from the Bugs page's "Offer your work to the project" (pages/offer_work.rs).
+//! Each entry is the thing given, the name its giver chose (or that they asked not to be named),
+//! when it was added, the first version that carries it, and how it came in, in plain words. The
+//! agreement it came under is in the log file itself for anyone who asks. The log is written by
+//! `just intake --accept` when a gift lands (scripts/intake-contribution.js); the gift itself comes
+//! from the Donate page's "Give something you made" (pages/give_made.rs).
 //!
 //! WEB: the website has no Credits page at all (the dual-UI parity rule asks that this be said);
 //! CREDITS.md on GitHub points at the same log.
@@ -17,26 +17,22 @@ use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 
-/// The line under a contribution's name: when it was taken in, its release, how it came in.
+/// The line under a contribution's name: when it was added, its version, how it came in.
 pub(crate) fn detail_line(c: &Contribution) -> String {
     let mut line = tf("credits.contributors_when", &[("date", &c.taken_in)]);
     if !c.release.is_empty() {
         line.push(' ');
-        line.push_str(&tf("credits.contributors_release", &[("version", &c.release)]));
+        line.push_str(&tf("credits.contributors_release", &[("version", &c.release.trim_start_matches('v'))]));
     }
     line.push(' ');
-    if c.via == "pull request" {
-        line.push_str(t("credits.contributors_terms_pr"));
-    } else {
-        line.push_str(&tf("credits.contributors_terms", &[("agreed", &c.agreed)]));
-    }
+    line.push_str(if c.via == "github" { t("credits.contributors_from_github") } else { t("credits.contributors_from_app") });
     line
 }
 
-/// The contribution's first line: its title and who made it, as they chose.
+/// The contribution's first line: what it is called and who made it, as they chose.
 pub(crate) fn by_line(c: &Contribution) -> String {
-    let credit = if c.credit.trim().is_empty() { t("credits.contributors_unnamed").to_string() } else { c.credit.clone() };
-    tf("credits.contributors_by", &[("title", &c.title), ("credit", &credit)])
+    let name = if c.name.trim().is_empty() { t("credits.contributors_unnamed").to_string() } else { c.name.clone() };
+    tf("credits.contributors_by", &[("title", &c.title), ("name", &name)])
 }
 
 /// The section, drawn after the project's own licences.
@@ -61,13 +57,13 @@ pub(crate) fn draw_contributors(ui: &mut egui::Ui, theme: &Theme, log: &[Contrib
 mod tests {
     use super::*;
 
-    fn entry(credit: &str, via: &str, release: &str) -> Contribution {
+    fn entry(name: &str, via: &str, release: &str) -> Contribution {
         Contribution {
             id: "2026-12-11-live-backgrounds".into(),
             title: "Live backgrounds".into(),
-            credit: credit.into(),
+            name: name.into(),
             via: via.into(),
-            agreed: if via == "app" { "offer-v1".into() } else { "inbound=outbound".into() },
+            agreed: if via == "app" { "give-v1".into() } else { "inbound=outbound".into() },
             blake3: String::new(),
             received: "2026-12-11".into(),
             taken_in: "2026-12-12".into(),
@@ -76,21 +72,23 @@ mod tests {
         }
     }
 
-    /// The credit is the name they chose, and an empty one says they asked not to be named, never
+    /// The line shows the name they chose, and an empty one says they asked not to be named, never
     /// a blank or a key.
     #[test]
-    fn the_by_line_credits_as_chosen() {
+    fn the_by_line_shows_the_name_they_chose() {
         assert!(by_line(&entry("Ada", "app", "")).contains("Ada"));
         let unnamed = by_line(&entry("  ", "app", ""));
         assert!(unnamed.contains(t("credits.contributors_unnamed")), "{unnamed}");
     }
 
-    /// The detail says the day, the release once there is one, and the terms it came in under.
+    /// The detail says the day, the version once there is one (without its "v"), and how it came
+    /// in, in plain words: never the agreement's code name or "pull request".
     #[test]
-    fn the_detail_line_says_when_and_on_what_terms() {
+    fn the_detail_line_says_when_and_how_in_plain_words() {
         let app = detail_line(&entry("Ada", "app", "v0.2000.0"));
-        assert!(app.contains("2026-12-12") && app.contains("v0.2000.0") && app.contains("offer-v1"), "{app}");
-        let pr = detail_line(&entry("Ada", "pull request", ""));
-        assert!(pr.contains(t("credits.contributors_terms_pr")) && !pr.contains("release"), "{pr}");
+        assert!(app.contains("2026-12-12") && app.contains("0.2000.0") && !app.contains("v0.2000.0"), "{app}");
+        assert!(app.contains(t("credits.contributors_from_app")) && !app.contains("give-v1"), "{app}");
+        let pr = detail_line(&entry("Ada", "github", ""));
+        assert!(pr.contains(t("credits.contributors_from_github")) && !pr.contains("0.2000"), "{pr}");
     }
 }

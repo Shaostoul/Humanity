@@ -101,6 +101,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         state.gui_state.image_cache.poll(ctx);
         // An Add to Media upload carries on whatever page is open.
         crate::gui::pages::files::poll_upload(ctx, &mut state.gui_state);
+        // So does something given from the Donate page: its folder packing, its upload, then its
+        // sealed message once the receiver's key card is here (pages/give_made.rs).
+        crate::gui::pages::give_made::poll(ctx, &mut state.gui_state);
 
         // Universal help modal overlay — draws on top of any page
         // when state.gui_state.active_help_topic is Some.

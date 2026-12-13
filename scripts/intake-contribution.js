@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
- * intake-contribution.js: take in work someone offered to the project, for review, and log it once
- * it lands (2026-12-11, docs/design/contributions.md).
+ * intake-contribution.js: take in something a person gave to HumanityOS, for review, and log it
+ * once it lands (2026-12-11, rebuilt 2026-12-12; docs/design/contributions.md).
  *
- * A person offers their work from the app (the Bugs page's "Offer your work to the project",
- * src/gui/pages/offer_work.rs): one file, sent encrypted in a direct message whose marker carries
- * the offer (its name, what it does, how they want to be credited, the agreement they ticked and
- * the BLAKE3 of the exact bytes). The maintainer presses Save on it in the chat, which writes the
- * file and, beside it, `<file>.offer.json` (src/gui/pages/chat/attach_view.rs). Then:
+ * A person gives it from the app (the Donate page's "Give something you made",
+ * src/gui/pages/give_made.rs): one file (a chosen folder is packed by the app into
+ * `<folder>.tar.gz`, leaving out build leftovers and files that usually hold passwords), sent
+ * encrypted in a direct message whose marker carries what was given (what it is called, what it
+ * does, the name to show, the promise they ticked and the BLAKE3 of the exact bytes). The receiver
+ * presses Save on it in the chat, which writes the file and, beside it, `<file>.given.json`
+ * (src/gui/pages/chat/attach_view.rs). Then:
  *
  *   just intake <file>                     unpack it for review (this script, no flags)
  *   just intake --accept <folder> --commits <sha>[,<sha>] [--release vX.Y.Z]
  *                                          log it in data/contributions.json once it has landed
- *   just intake --accept-pr --title "..." --credit "..." --commits <sha> [--release vX.Y.Z]
- *                                          log a pull request's work the same way
+ *   just intake --accept-pr --title "..." --name "..." --commits <sha> [--release vX.Y.Z]
+ *                                          log work sent through GitHub the same way
  *
  * SAFETY, which is the point: what someone sends is DATA until a person has read it. This script
  * never runs anything from it (no build, no install, no script, no opening in a program); it reads
@@ -26,16 +28,17 @@
  * licence files and SPDX lines, things that look like secrets, and every web address the code
  * names (a livestream app reaches out to the internet; the reviewer should see where).
  *
- * The fingerprint: the BLAKE3 in the offer is checked against the file (web/shared/blake3.js, the
+ * The fingerprint: the BLAKE3 in the note is checked against the file (web/shared/blake3.js, the
  * same hash the app takes on its upload worker). A file whose fingerprint does not match, or with
- * no offer beside it (sent some other way), is still unpacked for review, and the report says so
- * plainly; `--accept` refuses it, because then nothing records that its author agreed to the
- * licence. Ask them to send it again from the app.
+ * no note beside it (sent some other way), is still unpacked for review, and the report says so
+ * plainly; `--accept` refuses it, because then nothing records that its maker made the promise.
+ * Ask them to give it again from the app.
  *
  * The log: `--accept` appends the work to data/contributions.json (shown in the app's Settings >
- * Credits, "People who built it") with only what the contributor chose to be public: the title,
- * the credit (or none), how it came in, the agreement, the file's fingerprint, the days, the
- * commits and the release. Never their key, their address or their message.
+ * Credits, "People who built it") with only what the giver chose to be public: the title, the name
+ * to show (or none), how it came in (app or github), the agreement, the file's fingerprint, the
+ * days, the commits and the release. Never their key, their address or their message. Writing the
+ * log keeps every other key in that file (send_to, leave_out) as it was.
  */
 'use strict';
 
@@ -47,11 +50,12 @@ const ROOT = path.resolve(__dirname, '..');
 const INTAKE_DIR = path.join(ROOT, '.intake');
 const LOG_PATH = path.join(ROOT, 'data', 'contributions.json');
 
-/** The caps an archive is held to: an offer is source code, not a disk image. */
+/** The caps an archive is held to: a gift is source code, not a disk image. */
 const CAPS = { entries: 20000, totalBytes: 512 * 1024 * 1024, fileBytes: 256 * 1024 * 1024 };
 
-/** The agreement names this build knows (src/net/dm_pq.rs OFFER_AGREEMENT and its history). */
-const AGREEMENTS = ['offer-v1'];
+/** The agreement names this build knows (src/net/dm_pq.rs GIVE_AGREEMENT; offer-v1, its first
+ * name, was replaced on 2026-12-12 before any release carried it). */
+const AGREEMENTS = ['give-v1'];
 
 // ── BLAKE3 ──────────────────────────────────────────────────────────────────
 
@@ -108,7 +112,7 @@ function readZip(buf) {
   const count = buf.readUInt16LE(eocd + 10);
   const cdSize = buf.readUInt32LE(eocd + 12);
   const cdOff = buf.readUInt32LE(eocd + 16);
-  if (count === 0xffff || cdOff === 0xffffffff || cdSize === 0xffffffff) throw new Error('a zip64 archive (too big for an offer; send a smaller one)');
+  if (count === 0xffff || cdOff === 0xffffffff || cdSize === 0xffffffff) throw new Error('a zip64 archive (too big to give this way; send a smaller one)');
   if (cdOff + cdSize > buf.length) throw new Error('its directory runs past the end of the file');
   const entries = [];
   const refused = [];
@@ -206,7 +210,7 @@ function plan(listing) {
   const files = [];
   const refused = [...listing.refused];
   let total = 0;
-  if (listing.entries.length > CAPS.entries) return { files, refused, stop: `${listing.entries.length} entries, over the ${CAPS.entries} an offer may hold` };
+  if (listing.entries.length > CAPS.entries) return { files, refused, stop: `${listing.entries.length} entries, over the ${CAPS.entries} a gift may hold` };
   const seen = new Set();
   for (const e of listing.entries) {
     const safe = safeEntryPath(e.name);
@@ -297,25 +301,26 @@ function survey(files) {
   return out;
 }
 
-// ── The offer beside the file ───────────────────────────────────────────────
+// ── The note beside the file ────────────────────────────────────────────────
 
-/** The offer note beside `file` (or at `notePath`), checked against the file; never throws. */
-function readOffer(file, bytes, notePath) {
-  const p = notePath || file + '.offer.json';
+/** The note beside `file` (or at `notePath`) saying what was given, checked against the file;
+ * never throws. */
+function readGiven(file, bytes, notePath) {
+  const p = notePath || file + '.given.json';
   const res = { path: p, found: false, verified: false, problems: [], note: null, blake3: blake3Hex(bytes) };
   let note;
   try { note = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) {
-    res.problems.push(fs.existsSync(p) ? `the offer note does not parse (${e.message})` : 'no offer note beside the file: it was not sent from the app\'s "Offer your work", so nothing records the sender\'s agreement');
+    res.problems.push(fs.existsSync(p) ? `the note does not parse (${e.message})` : 'no note beside the file: it was not given from the app\'s "Give something you made", so nothing records the giver\'s promise');
     return res;
   }
   res.found = true;
   res.note = note;
-  const offer = note && note.offer;
-  if (!note || note.kind !== 'humanityos-offer' || note.v !== 1 || !offer) { res.problems.push('the note is not a HumanityOS offer (kind humanityos-offer, v 1)'); return res; }
-  if (!AGREEMENTS.includes(offer.agreed)) res.problems.push(`it names an agreement this script does not know (${JSON.stringify(offer.agreed)})`);
-  if (typeof offer.blake3 !== 'string' || offer.blake3 !== res.blake3) res.problems.push(`the file's BLAKE3 (${res.blake3}) is not the one the offer names (${offer.blake3}): this is not the file that was offered`);
-  if (typeof note.size === 'number' && note.size !== bytes.length) res.problems.push(`the file is ${bytes.length} bytes; the offer says ${note.size}`);
-  if (!offer.title || !String(offer.title).trim()) res.problems.push('the offer has no title');
+  const given = note && note.given;
+  if (!note || note.kind !== 'humanityos-given' || note.v !== 1 || !given) { res.problems.push('the note is not a HumanityOS gift note (kind humanityos-given, v 1)'); return res; }
+  if (!AGREEMENTS.includes(given.agreed)) res.problems.push(`it names an agreement this script does not know (${JSON.stringify(given.agreed)})`);
+  if (typeof given.blake3 !== 'string' || given.blake3 !== res.blake3) res.problems.push(`the file's BLAKE3 (${res.blake3}) is not the one the note names (${given.blake3}): this is not the file that was given`);
+  if (typeof note.size === 'number' && note.size !== bytes.length) res.problems.push(`the file is ${bytes.length} bytes; the note says ${note.size}`);
+  if (!given.title || !String(given.title).trim()) res.problems.push('the note has no title');
   res.verified = res.problems.length === 0;
   return res;
 }
@@ -323,7 +328,7 @@ function readOffer(file, bytes, notePath) {
 // ── The report ──────────────────────────────────────────────────────────────
 
 function slug(s) {
-  return String(s || 'offer').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'offer';
+  return String(s || 'gift').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'gift';
 }
 
 function today() {
@@ -340,23 +345,23 @@ function human(n) {
   return `${n} B`;
 }
 
-function report({ id, file, size, offer, listing, planned, found, intakeDir }) {
-  const o = (offer.note && offer.note.offer) || {};
-  const from = (offer.note && offer.note.from) || {};
+function report({ id, file, size, given, listing, planned, found, intakeDir }) {
+  const g = (given.note && given.note.given) || {};
+  const from = (given.note && given.note.from) || {};
   const L = [];
-  L.push(`# Intake: ${o.title || path.basename(file)}`, '');
+  L.push(`# Intake: ${g.title || path.basename(file)}`, '');
   L.push(`Made by scripts/intake-contribution.js on ${today()}. Nothing in this folder has been run. Read before you build.`, '');
-  L.push('## The offer', '');
-  if (offer.found) {
-    L.push(`- What it is: ${o.title || '(none)'}`);
-    L.push(`- Credit: ${o.credit ? o.credit : 'asked not to be named'}`);
-    L.push(`- Agreement: ${o.agreed || '(none)'} (its words: offer_work.agreement in data/i18n/en.json, kept in docs/design/contributions.md)`);
+  L.push('## What was given', '');
+  if (given.found) {
+    L.push(`- What it is: ${g.title || '(none)'}`);
+    L.push(`- Name to show: ${g.name ? g.name : 'asked not to be named'}`);
+    L.push(`- Agreement: ${g.agreed || '(none)'} (its words: give_made.promise_intro and promise_1 to promise_4 in data/i18n/en.json, kept in docs/design/contributions.md)`);
     L.push(`- From: ${from.name || '(no name)'} (key ${String(from.key || '').slice(0, 16)}..., the key the direct message's signature was checked against)`);
-    L.push(`- Sent: ${dayOf(offer.note.sent_ms)}`);
-    if (o.about) L.push('', 'In their words:', '', ...String(o.about).split(/\r?\n/).map((l) => `> ${l}`));
+    L.push(`- Sent: ${dayOf(given.note.sent_ms)}`);
+    if (g.about) L.push('', 'In their words:', '', ...String(g.about).split(/\r?\n/).map((l) => `> ${l}`));
   }
-  L.push('', `- File: ${path.basename(file)}, ${human(size)}, BLAKE3 ${offer.blake3}`);
-  L.push(offer.verified ? '- Fingerprint and agreement: CHECKED. This is the file that was offered, under the agreement named.' : `- Fingerprint and agreement: NOT CHECKED. ${offer.problems.join('; ')}.`);
+  L.push('', `- File: ${path.basename(file)}, ${human(size)}, BLAKE3 ${given.blake3}`);
+  L.push(given.verified ? '- Fingerprint and agreement: CHECKED. This is the file that was given, under the agreement named.' : `- Fingerprint and agreement: NOT CHECKED. ${given.problems.join('; ')}.`);
   L.push('', '## What it holds', '');
   L.push(`${listing.kind === 'file' ? 'A single file' : `A ${listing.kind} archive`}: ${planned.files.length} files, ${human(planned.files.reduce((a, f) => a + f.size, 0))}.`);
   if (planned.stop) L.push('', `**Not unpacked:** ${planned.stop}.`);
@@ -378,7 +383,7 @@ function report({ id, file, size, offer, listing, planned, found, intakeDir }) {
   L.push(`1. Read the unpacked files in \`${path.relative(ROOT, path.join(intakeDir, 'unpacked')).replace(/\\/g, '/')}\`, starting with the lists above.`);
   L.push('2. Search docs/FEATURES.md for what it does: enhance what exists rather than add a second one.');
   L.push('3. Bring it in the house way (native first, words in en.json, data in data/, the lints), crediting it in the commit message with a line:');
-  L.push(`   \`Contributed-by: ${o.credit || 'someone who asked not to be named'} (offer ${id}, agreement ${o.agreed || 'none'}, BLAKE3 ${offer.blake3.slice(0, 16)})\``);
+  L.push(`   \`Contributed-by: ${g.name || 'someone who asked not to be named'} (contribution ${id}, agreement ${g.agreed || 'none'}, BLAKE3 ${given.blake3.slice(0, 16)})\``);
   L.push(`4. Once it has landed: \`just intake --accept ${path.relative(ROOT, intakeDir).replace(/\\/g, '/')} --commits <sha>\` logs it in data/contributions.json.`);
   return L.join('\n') + '\n';
 }
@@ -388,9 +393,9 @@ function report({ id, file, size, offer, listing, planned, found, intakeDir }) {
 /** Unpack `file` for review under `intakeRoot`; returns what was done. Writes nothing outside it. */
 function intake(file, { notePath = null, intakeRoot = INTAKE_DIR } = {}) {
   const bytes = fs.readFileSync(file);
-  const offer = readOffer(file, bytes, notePath);
-  const o = (offer.note && offer.note.offer) || {};
-  const baseId = `${dayOf(offer.note && offer.note.sent_ms)}-${slug(o.title || path.basename(file).replace(/\.[^.]+$/, ''))}`;
+  const given = readGiven(file, bytes, notePath);
+  const g = (given.note && given.note.given) || {};
+  const baseId = `${dayOf(given.note && given.note.sent_ms)}-${slug(g.title || path.basename(file).replace(/\.[^.]+$/, ''))}`;
   let id = baseId;
   for (let n = 2; fs.existsSync(path.join(intakeRoot, id)); n++) id = `${baseId}-${n}`;
   const dir = path.join(intakeRoot, id);
@@ -403,7 +408,7 @@ function intake(file, { notePath = null, intakeRoot = INTAKE_DIR } = {}) {
   const planned = plan(listing);
   fs.mkdirSync(path.join(dir, 'original'), { recursive: true });
   fs.copyFileSync(file, path.join(dir, 'original', path.basename(file)));
-  if (offer.found) fs.copyFileSync(offer.path, path.join(dir, 'original', path.basename(offer.path)));
+  if (given.found) fs.copyFileSync(given.path, path.join(dir, 'original', path.basename(given.path)));
   const written = [];
   if (!planned.stop) {
     const into = path.join(dir, 'unpacked');
@@ -424,18 +429,18 @@ function intake(file, { notePath = null, intakeRoot = INTAKE_DIR } = {}) {
   }
   const found = survey(written);
   planned.files = written;
-  fs.writeFileSync(path.join(dir, 'INTAKE.md'), report({ id, file, size: bytes.length, offer, listing, planned, found, intakeDir: dir }));
+  fs.writeFileSync(path.join(dir, 'INTAKE.md'), report({ id, file, size: bytes.length, given, listing, planned, found, intakeDir: dir }));
   const record = {
     id,
     file: path.basename(file),
     size: bytes.length,
-    blake3: offer.blake3,
-    verified: offer.verified,
-    problems: offer.problems,
-    offer: offer.note && offer.note.offer,
-    from: offer.note && offer.note.from,
-    sent_ms: offer.note && offer.note.sent_ms,
-    received: dayOf(offer.note && offer.note.sent_ms),
+    blake3: given.blake3,
+    verified: given.verified,
+    problems: given.problems,
+    given: given.note && given.note.given,
+    from: given.note && given.note.from,
+    sent_ms: given.note && given.note.sent_ms,
+    received: dayOf(given.note && given.note.sent_ms),
     files: written.length,
     unpacked: !planned.stop,
   };
@@ -453,17 +458,17 @@ function writeLog(logPath, log) {
   fs.writeFileSync(logPath, JSON.stringify(log, null, 2) + '\n');
 }
 
-/** Log an intake folder's offer as taken in. Throws, with the words to show, when it may not be. */
+/** Log an intake folder's gift as taken in. Throws, with the words to show, when it may not be. */
 function accept(intakeDir, { commits, release = '', logPath = LOG_PATH, takenIn = today() }) {
   const rec = JSON.parse(fs.readFileSync(path.join(intakeDir, 'intake.json'), 'utf8'));
-  if (!rec.verified) throw new Error(`not logged: ${rec.problems.join('; ')}. Ask the sender to offer it again from the app (Bugs page, "Offer your work to the project").`);
+  if (!rec.verified) throw new Error(`not logged: ${rec.problems.join('; ')}. Ask them to give it again from the app (Donate page, "Give something you made").`);
   if (!commits.length) throw new Error('not logged: name the commits it landed in (--commits <sha>[,<sha>])');
   return addEntry(logPath, {
     id: rec.id,
-    title: rec.offer.title,
-    credit: rec.offer.credit || '',
+    title: rec.given.title,
+    name: rec.given.name || '',
     via: 'app',
-    agreed: rec.offer.agreed,
+    agreed: rec.given.agreed,
     blake3: rec.blake3,
     received: rec.received,
     taken_in: takenIn,
@@ -472,11 +477,11 @@ function accept(intakeDir, { commits, release = '', logPath = LOG_PATH, takenIn 
   });
 }
 
-/** Log a pull request's work. */
-function acceptPr({ title, credit = '', commits, release = '', logPath = LOG_PATH, takenIn = today() }) {
+/** Log work sent through GitHub (a pull request, under its inbound=outbound licence). */
+function acceptPr({ title, name = '', commits, release = '', logPath = LOG_PATH, takenIn = today() }) {
   if (!title || !String(title).trim()) throw new Error('not logged: give it a --title');
   if (!commits.length) throw new Error('not logged: name the commits it landed in (--commits <sha>[,<sha>])');
-  return addEntry(logPath, { id: `${takenIn}-${slug(title)}`, title: String(title).trim(), credit: String(credit).trim(), via: 'pull request', agreed: 'inbound=outbound', blake3: '', received: takenIn, taken_in: takenIn, landed_in: commits, release });
+  return addEntry(logPath, { id: `${takenIn}-${slug(title)}`, title: String(title).trim(), name: String(name).trim(), via: 'github', agreed: 'inbound=outbound', blake3: '', received: takenIn, taken_in: takenIn, landed_in: commits, release });
 }
 
 function addEntry(logPath, entry) {
@@ -499,32 +504,32 @@ function main(argv) {
   const commits = (arg(argv, '--commits') || '').split(',').map((s) => s.trim()).filter(Boolean);
   const release = arg(argv, '--release') || '';
   if (argv.includes('--accept-pr')) {
-    const e = acceptPr({ title: arg(argv, '--title'), credit: arg(argv, '--credit') || '', commits, release });
+    const e = acceptPr({ title: arg(argv, '--title'), name: arg(argv, '--name') || '', commits, release });
     console.log(`Logged ${e.id} in data/contributions.json. Stage it with your commit: just mine data/contributions.json`);
     return 0;
   }
   if (argv.includes('--accept')) {
     const dir = path.resolve(arg(argv, '--accept') || '');
     const e = accept(dir, { commits, release });
-    console.log(`Logged ${e.id} in data/contributions.json (credit: ${e.credit || 'not named'}). Stage it: just mine data/contributions.json`);
+    console.log(`Logged ${e.id} in data/contributions.json (name shown: ${e.name || 'not named'}). Stage it: just mine data/contributions.json`);
     return 0;
   }
   const file = argv.find((a) => !a.startsWith('--') && a !== arg(argv, '--note'));
   if (!file) {
-    console.error('usage: just intake <file> [--note <file.offer.json>]\n       just intake --accept <.intake/folder> --commits <sha>[,<sha>] [--release vX]\n       just intake --accept-pr --title "..." [--credit "..."] --commits <sha> [--release vX]');
+    console.error('usage: just intake <file> [--note <file.given.json>]\n       just intake --accept <.intake/folder> --commits <sha>[,<sha>] [--release vX]\n       just intake --accept-pr --title "..." [--name "..."] --commits <sha> [--release vX]');
     return 2;
   }
   const { dir, record, planned, found } = intake(path.resolve(file), { notePath: arg(argv, '--note') ? path.resolve(arg(argv, '--note')) : null });
   const rel = path.relative(ROOT, dir).replace(/\\/g, '/');
   console.log(`Taken in for review: ${rel}/ (report: ${rel}/INTAKE.md)`);
-  console.log(record.verified ? `The offer checks: "${record.offer.title}", credit ${record.offer.credit || 'not named'}, agreement ${record.offer.agreed}.` : `NOT CHECKED: ${record.problems.join('; ')}`);
+  console.log(record.verified ? `It checks: "${record.given.title}", name shown ${record.given.name || 'not named'}, agreement ${record.given.agreed}.` : `NOT CHECKED: ${record.problems.join('; ')}`);
   console.log(planned.stop ? `Not unpacked: ${planned.stop}` : `${record.files} files unpacked. Nothing was run.`);
   const look = found.binaries.length + found.scripts.length + found.hooks.length + found.secrets.length;
   if (look) console.log(`Look first: ${found.binaries.length} binaries, ${found.scripts.length + found.hooks.length} scripts or build hooks, ${found.secrets.length} possible secrets (INTAKE.md lists them).`);
   return 0;
 }
 
-module.exports = { safeEntryPath, kindOf, readZip, readTar, entriesOf, plan, survey, readOffer, intake, accept, acceptPr, blake3Hex, CAPS };
+module.exports = { safeEntryPath, kindOf, readZip, readTar, entriesOf, plan, survey, readGiven, intake, accept, acceptPr, blake3Hex, CAPS };
 
 if (require.main === module) {
   try {

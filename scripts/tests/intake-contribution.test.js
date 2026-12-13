@@ -1,15 +1,15 @@
-// Taking in work offered to the project, run under Node:
+// Taking in something given to HumanityOS, run under Node:
 //
 //   node --test scripts/tests/intake-contribution.test.js      (in `just rig-tests`)
 //
-// What it proves (scripts/intake-contribution.js, docs/design/contributions.md): an offer saved from
+// What it proves (scripts/intake-contribution.js, docs/design/contributions.md): a gift saved from
 // the app is unpacked for review with its fingerprint and agreement checked; its report lists the
 // binaries, the build hooks, the possible secrets and the web addresses; an archive with any entry
 // that would land outside its folder (a ".." step, an absolute path, a drive) is not unpacked at
 // all and nothing is written outside the intake folder; a link is left out; a file that is not the
-// one offered, or one with no offer beside it, is reported NOT CHECKED and `--accept` refuses it;
-// and the log entry `--accept` writes carries only what the contributor chose (no key, no name of
-// the sender's account). Every archive here is built by hand, hostile ones included.
+// one given, or one with no note beside it, is reported NOT CHECKED and `--accept` refuses it;
+// and the log entry `--accept` writes carries only what the giver chose (no key, no name of the
+// sender's account), keeping the log file's other keys. Every archive here is built by hand, hostile ones included.
 //
 // Seen red 2026-12-11: with the ".." guard removed from safeEntryPath, "../evil.txt: stopped for the
 // right reason" failed; with the zip reader's link check removed, "a link is left out and listed"
@@ -80,17 +80,17 @@ function tar(entries) {
   return Buffer.concat(blocks);
 }
 
-/** Save `bytes` as `name` in `dir` with an offer note beside it, as the app's Save writes it. */
+/** Save `bytes` as `name` in `dir` with its gift note beside it, as the app's Save writes it. */
 function saved(dir, name, bytes, over = {}) {
   const file = path.join(dir, name);
   fs.writeFileSync(file, bytes);
   const note = {
-    kind: 'humanityos-offer', v: 1, file: name, size: bytes.length,
-    offer: { agreed: 'offer-v1', title: 'Live backgrounds', about: 'Aquarium and ISS streams as the desktop background.', credit: 'Big brother', blake3: I.blake3Hex(bytes), ...over },
+    kind: 'humanityos-given', v: 1, file: name, size: bytes.length,
+    given: { agreed: 'give-v1', title: 'Live backgrounds', about: 'Aquarium and ISS streams as the desktop background.', name: 'Big brother', blake3: I.blake3Hex(bytes), ...over },
     from: { key: 'ab'.repeat(32), name: 'Brother' },
     sent_ms: Date.UTC(2026, 11, 11),
   };
-  fs.writeFileSync(file + '.offer.json', JSON.stringify(note));
+  fs.writeFileSync(file + '.given.json', JSON.stringify(note));
   return file;
 }
 
@@ -102,7 +102,7 @@ function tree(dir) {
   return out.sort();
 }
 
-test('an offer from the app is unpacked, checked and surveyed, and nothing is run', () => {
+test('a gift from the app is unpacked, checked and surveyed, and nothing is run', () => {
   const where = tmp('good');
   const root = path.join(where, 'intake');
   const bytes = zip([
@@ -115,7 +115,7 @@ test('an offer from the app is unpacked, checked and surveyed, and nothing is ru
   ]);
   const file = saved(where, 'live-bg.zip', bytes);
   const { dir, record, found } = I.intake(file, { intakeRoot: root });
-  assert.ok(record.verified, `the offer checks: ${record.problems}`);
+  assert.ok(record.verified, `the gift checks: ${record.problems}`);
   assert.strictEqual(record.files, 5);
   assert.deepStrictEqual(tree(path.join(dir, 'unpacked')), ['live-bg/LICENSE', 'live-bg/bin/helper.exe', 'live-bg/config.ini', 'live-bg/package.json', 'live-bg/src/main.rs']);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'unpacked', 'live-bg', 'src', 'main.rs'), 'utf8').startsWith('fn main()'), true, 'unpacked byte for byte');
@@ -125,11 +125,11 @@ test('an offer from the app is unpacked, checked and surveyed, and nothing is ru
   assert.ok(found.hosts.has('www.youtube.com'), 'the web address is listed');
   assert.ok(found.dependencies.some((d) => d.includes('electron')), 'the dependency is listed');
   const md = fs.readFileSync(path.join(dir, 'INTAKE.md'), 'utf8');
-  for (const must of ['Live backgrounds', 'Big brother', 'offer-v1', 'CHECKED', 'helper.exe', 'postinstall', 'www.youtube.com', 'Nothing in this folder has been run', 'Contributed-by: Big brother']) {
+  for (const must of ['Live backgrounds', 'Big brother', 'give-v1', 'CHECKED', 'helper.exe', 'postinstall', 'www.youtube.com', 'Nothing in this folder has been run', 'Contributed-by: Big brother']) {
     assert.ok(md.includes(must), `INTAKE.md says ${must}`);
   }
-  assert.ok(fs.existsSync(path.join(dir, 'original', 'live-bg.zip')) && fs.existsSync(path.join(dir, 'original', 'live-bg.zip.offer.json')), 'the original and its note are kept');
-  assert.deepStrictEqual(fs.readdirSync(where).sort(), ['intake', 'live-bg.zip', 'live-bg.zip.offer.json'], 'nothing is written beside the file');
+  assert.ok(fs.existsSync(path.join(dir, 'original', 'live-bg.zip')) && fs.existsSync(path.join(dir, 'original', 'live-bg.zip.given.json')), 'the original and its note are kept');
+  assert.deepStrictEqual(fs.readdirSync(where).sort(), ['intake', 'live-bg.zip', 'live-bg.zip.given.json'], 'nothing is written beside the file');
 });
 
 test('an archive with an entry that would land outside its folder is not unpacked at all', () => {
@@ -168,22 +168,22 @@ test('an archive over the caps is not unpacked (its directory is believed before
   assert.deepStrictEqual(tree(path.join(dir, 'unpacked')), []);
 });
 
-test('a file that is not the one offered, or with no offer, is NOT CHECKED and cannot be logged', () => {
+test('a file that is not the one given, or with no note, is NOT CHECKED and cannot be logged', () => {
   const where = tmp('tamper');
   const logPath = path.join(where, 'contributions.json');
   fs.writeFileSync(logPath, JSON.stringify({ _comment: 'test', contributions: [] }));
-  const file = saved(where, 'x.zip', zip([{ name: 'a.txt', data: 'offered' }]));
+  const file = saved(where, 'x.zip', zip([{ name: 'a.txt', data: 'given' }]));
   fs.writeFileSync(file, zip([{ name: 'a.txt', data: 'swapped' }])); // the note now names other bytes
   const a = I.intake(file, { intakeRoot: path.join(where, 'intake') });
   assert.strictEqual(a.record.verified, false);
-  assert.ok(a.record.problems.some((p) => /not the file that was offered/.test(p)), a.record.problems.join('; '));
+  assert.ok(a.record.problems.some((p) => /not the file that was given/.test(p)), a.record.problems.join('; '));
   assert.ok(fs.readFileSync(path.join(a.dir, 'INTAKE.md'), 'utf8').includes('NOT CHECKED'));
-  assert.throws(() => I.accept(a.dir, { commits: ['abc1234'], logPath }), /Offer your work/);
+  assert.throws(() => I.accept(a.dir, { commits: ['abc1234'], logPath }), /Give something you made/);
   const bare = path.join(where, 'bare.zip');
   fs.writeFileSync(bare, zip([{ name: 'a.txt', data: 'x' }]));
   const b = I.intake(bare, { intakeRoot: path.join(where, 'intake') });
   assert.strictEqual(b.record.verified, false);
-  assert.ok(b.record.problems.some((p) => /no offer note/.test(p)));
+  assert.ok(b.record.problems.some((p) => /no note beside the file/.test(p)));
   assert.throws(() => I.accept(b.dir, { commits: ['abc1234'], logPath }));
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(logPath, 'utf8')).contributions, [], 'nothing logged');
 });
@@ -191,19 +191,22 @@ test('a file that is not the one offered, or with no offer, is NOT CHECKED and c
 test('accepting logs only what the contributor chose, once', () => {
   const where = tmp('accept');
   const logPath = path.join(where, 'contributions.json');
-  fs.writeFileSync(logPath, JSON.stringify({ _comment: 'test', contributions: [] }));
+  fs.writeFileSync(logPath, JSON.stringify({ _comment: 'test', send_to: [{ name: 'Receiver', key: 'cd'.repeat(8) }], leave_out: { private: ['.env'] }, contributions: [] }));
   const file = saved(where, 'x.zip', zip([{ name: 'a.txt', data: 'a' }]));
   const { dir, record } = I.intake(file, { intakeRoot: path.join(where, 'intake') });
   assert.throws(() => I.accept(dir, { commits: [], logPath }), /commits/);
   const e = I.accept(dir, { commits: ['abc1234'], release: 'v0.2000.0', logPath, takenIn: '2026-12-12' });
-  assert.deepStrictEqual(e, { id: record.id, title: 'Live backgrounds', credit: 'Big brother', via: 'app', agreed: 'offer-v1', blake3: record.blake3, received: '2026-12-11', taken_in: '2026-12-12', landed_in: ['abc1234'], release: 'v0.2000.0' });
+  assert.deepStrictEqual(e, { id: record.id, title: 'Live backgrounds', name: 'Big brother', via: 'app', agreed: 'give-v1', blake3: record.blake3, received: '2026-12-11', taken_in: '2026-12-12', landed_in: ['abc1234'], release: 'v0.2000.0' });
   const text = fs.readFileSync(logPath, 'utf8');
+  const kept = JSON.parse(text);
+  assert.deepStrictEqual([kept.send_to, kept.leave_out], [[{ name: 'Receiver', key: 'cd'.repeat(8) }], { private: ['.env'] }], 'the receivers and the leave-out names survive a write');
   assert.ok(!text.includes('ab'.repeat(32)) && !text.includes('Brother"') && !text.includes('Aquarium'), 'no key, no account name, no message in the public log');
   assert.throws(() => I.accept(dir, { commits: ['abc1234'], logPath }), /already in the log/);
-  const unnamed = saved(where, 'y.zip', zip([{ name: 'b.txt', data: 'b' }]), { credit: '', title: 'Second thing' });
+  const unnamed = saved(where, 'y.zip', zip([{ name: 'b.txt', data: 'b' }]), { name: '', title: 'Second thing' });
   const u = I.intake(unnamed, { intakeRoot: path.join(where, 'intake') });
-  assert.strictEqual(I.accept(u.dir, { commits: ['def5678'], logPath }).credit, '', 'asked not to be named: no name');
-  assert.strictEqual(I.acceptPr({ title: 'A fix', credit: 'Ada', commits: ['0123abc'], logPath, takenIn: '2026-12-12' }).via, 'pull request');
+  assert.strictEqual(I.accept(u.dir, { commits: ['def5678'], logPath }).name, '', 'asked not to be named: no name');
+  const pr = I.acceptPr({ title: 'A fix', name: 'Ada', commits: ['0123abc'], logPath, takenIn: '2026-12-12' });
+  assert.deepStrictEqual([pr.via, pr.name, pr.agreed], ['github', 'Ada', 'inbound=outbound']);
 });
 
 test('tar and tar.gz are read the same way, a ".." in one stopping it too', () => {

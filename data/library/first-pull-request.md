@@ -34,24 +34,26 @@ A contribution is accepted under the licence of the folder it lands in
 | Plain data (`data/`) and the project's own media (`assets/`), and the Humanity Accord (`docs/accord/`) | CC0 1.0 (public domain) |
 
 There is no contributor licence agreement and no copyright assignment: you keep the copyright in what
-you wrote, and opening a pull request means you agree to the folder's licence. Work offered from the app
+you wrote, and opening a pull request means you agree to the folder's licence. Work given from the app
 instead (below) carries the same agreement as one ticked box, word for word in
 [../design/contributions.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/contributions.md). Bring in someone else's
 work only when its licence allows it, with its licence file beside it and a line in `LICENSES.md` or
 `data/credits.ron`. Never paste text from a source that `data/sources/registry.json` marks `"use":
 "facts"`: restate the fact in your own words and cite the source.
 
-## No GitHub account? Offer it from the app
+## No GitHub account? Give it from the app
 
-Since 2026-12-11 you can send your work from inside HumanityOS, with no GitHub account and no git:
-on the **Bugs page**, open **Offer your work to the project**, say what it is and what it does, choose
-one file (a .zip of the folder, without build folders such as `target` or `node_modules`), say how you
-want to be credited (or tick Do not name me), tick **I agree**, and send it to a person who looks after
-the project, from your direct-message conversations (start one in Chat first if you have none). The
-file goes encrypted, with your agreement and a fingerprint of the exact file in the same message,
-signed by your identity. The maintainers unpack it for review without running any of it, bring it in,
-and log it in the app's Settings > Credits, "People who built it", credited as you chose. How each step
-works: [../design/contributions.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/contributions.md).
+Since 2026-12-11 you can give your work from inside HumanityOS, with no GitHub account and no git: on
+the **Donate** page, under **Give something you made**, press **Start** and follow the five steps.
+Choose a file or a whole folder (or drop either on the window): the app packs a folder for you,
+leaving out what the computer makes by itself (such as `target` or `node_modules`) and files that
+often hold passwords, and tells you what it left out. Say what it is and what it does, choose the name
+to show (your own, another, or none), tick **I agree** to the four promises, and press **Send it**. It
+goes to the person who looks after HumanityOS, with no conversation needed first. The file goes
+encrypted, with your promise and a fingerprint of the exact file in the same message, signed by your
+identity. The people who look after HumanityOS unpack it for review without running any of it, bring it
+in, and log it in the app's Settings > Credits, "People who built it", under the name you chose. How
+each step works: [../design/contributions.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/contributions.md).
 
 ## Part 1: the GitHub fork and pull request
 

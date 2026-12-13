@@ -489,16 +489,16 @@ validate-data:
     node scripts/gen-navigation.js --check
     node scripts/lib-tests.js registry parses data_is_wired shipped from_csv from_ron xp_curve
 
-# Take in work someone offered to the project from the app (the Bugs page's "Offer your work to the
-# project", 2026-12-11, docs/design/contributions.md). Save the file from the chat first: Save writes
-# <file>.offer.json beside it. `just intake <file>` unpacks it into .intake/<id>/ (git ignores it),
+# Take in something a person gave to HumanityOS from the app (the Donate page's "Give something you
+# made", 2026-12-11, docs/design/contributions.md). Save the file from the chat first: Save writes
+# <file>.given.json beside it. `just intake <file>` unpacks it into .intake/<id>/ (git ignores it),
 # checks its BLAKE3 and agreement, and writes INTAKE.md: binaries, scripts and build hooks, dependencies,
 # licences, possible secrets and web addresses, for a person to read BEFORE anything is built.
 # Nothing from the archive is ever run. Once the work has landed:
 #   just intake --accept .intake/<id> --commits <sha>[,<sha>] [--release vX.Y.Z]
-# logs it in data/contributions.json (Settings > Credits, "People who built it"); a pull request's
-# work: just intake --accept-pr --title "..." [--credit "..."] --commits <sha>.
-# Unpack work offered from the app for review (nothing runs); --accept logs it once it lands
+# logs it in data/contributions.json (Settings > Credits, "People who built it"); work sent through
+# GitHub: just intake --accept-pr --title "..." [--name "..."] --commits <sha>.
+# Unpack something given from the app for review (nothing runs); --accept logs it once it lands
 [positional-arguments]
 intake *ARGS:
     node scripts/intake-contribution.js "$@"

@@ -10,8 +10,10 @@
 //! Infinite-of-X: sources are data rows. The list only ever grows.
 //!
 //! Since 2026-12-11 it also carries the project's own contributions log, `data/contributions.json`
-//! (docs/design/contributions.md): the work people offered to HumanityOS that is now part of it,
-//! each credited as they chose, which Settings > Credits shows as "People who built it".
+//! (docs/design/contributions.md): the things people gave to HumanityOS that are now part of it,
+//! each with the name they chose, which Settings > Credits shows as "People who built it". The same
+//! file says who receives what is given from the app and what a packed folder leaves out
+//! ([`load_give_setup`], read by the Donate page's "Give something you made").
 
 use std::path::Path;
 
@@ -41,21 +43,21 @@ pub struct CreditSource {
 /// One piece of work taken into HumanityOS, as `data/contributions.json` logs it
 /// (docs/design/contributions.md). Written by `just intake --accept`
 /// (scripts/intake-contribution.js) when the work lands; nothing here names a person beyond the
-/// credit they chose (no key, no address: the offer's own note stays on the maintainer's computer).
+/// name they chose (no key, no address: the giver's own note stays on the maintainer's computer).
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct Contribution {
     /// `YYYY-MM-DD-<short-name>`: the day it was received and a slug of its title.
     pub id: String,
     pub title: String,
-    /// The name the contributor chose; empty: they asked not to be named.
+    /// The name the giver chose to show; empty: they asked not to be named.
     #[serde(default)]
-    pub credit: String,
-    /// How it came in: `app` (offered from the app, pages/offer_work.rs) or `pull request`.
+    pub name: String,
+    /// How it came in: `app` (given from the app, pages/give_made.rs) or `github` (a pull request).
     pub via: String,
-    /// The agreement it came under: an `OFFER_AGREEMENT` name (`offer-v1`) for an offer from
+    /// The agreement it came under: a `GIVE_AGREEMENT` name (`give-v1`) for something given from
     /// the app; `inbound=outbound` for a pull request (CONTRIBUTING.md).
     pub agreed: String,
-    /// BLAKE3 of the file as offered, lowercase hex; empty for a pull request.
+    /// BLAKE3 of the file as given, lowercase hex; empty for a pull request.
     #[serde(default)]
     pub blake3: String,
     /// The day it was received and the day it was taken in, YYYY-MM-DD.
@@ -69,11 +71,72 @@ pub struct Contribution {
     pub release: String,
 }
 
-/// `data/contributions.json`'s shape: the log (its `_comment` is ignored).
+/// `data/contributions.json`'s shape: who receives, what is left out, and the log (its `_comment`
+/// is ignored).
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 struct ContributionsFile {
     #[serde(default)]
+    send_to: Vec<SendTo>,
+    #[serde(default)]
+    leave_out: LeaveOut,
+    #[serde(default)]
     contributions: Vec<Contribution>,
+}
+
+/// A person something given from the app goes to: their name and their identity public key
+/// (Dilithium3, hex), the key their direct messages are sealed to once their key card checks out
+/// against it. Shipped in the data file rather than asked of a server, so a server cannot point
+/// a gift at someone else.
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct SendTo {
+    pub name: String,
+    pub key: String,
+}
+
+/// The names a packed folder never takes: `made_by_computer`, build and editor leftovers nobody
+/// needs, and `private`, files that usually hold passwords or keys, left out to protect the giver.
+/// A pattern is an exact name, `*.ext` (ends with) or `name*` (starts with), any case.
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct LeaveOut {
+    #[serde(default)]
+    pub made_by_computer: Vec<String>,
+    #[serde(default)]
+    pub private: Vec<String>,
+}
+
+/// What "Give something you made" reads from `data/contributions.json`: who it goes to and what a
+/// packed folder leaves out.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GiveSetup {
+    pub send_to: Vec<SendTo>,
+    pub leave_out: LeaveOut,
+}
+
+/// Load the giving setup from `data/contributions.json`, read fresh each time the steps open (so an
+/// edit in Notepad applies at once). A person without a name or with a key that is not hex is
+/// skipped. Missing or broken: nobody to send to, nothing left out, and a warning.
+pub fn load_give_setup(data_dir: &Path) -> GiveSetup {
+    let p = data_dir.join("contributions.json");
+    match std::fs::read_to_string(&p).map_err(|e| e.to_string()).and_then(|t| parse_give_setup(&t)) {
+        Ok(setup) => setup,
+        Err(e) => {
+            log::warn!("credits: {} failed to load: {e}", p.display());
+            GiveSetup::default()
+        }
+    }
+}
+
+/// What the text of a contributions.json says about giving: its receivers (one with a blank name or
+/// a key that is not hex is skipped) and what a packed folder leaves out. The relay reads its gift
+/// receivers through this too (relay/handlers/reach.rs `gift_receivers`), from disk or its built-in copy.
+pub fn parse_give_setup(text: &str) -> Result<GiveSetup, String> {
+    let f = serde_json::from_str::<ContributionsFile>(text).map_err(|e| e.to_string())?;
+    let send_to = f
+        .send_to
+        .into_iter()
+        .filter(|s| !s.name.trim().is_empty() && !s.key.is_empty() && s.key.bytes().all(|b| b.is_ascii_hexdigit()))
+        .collect();
+    Ok(GiveSetup { send_to, leave_out: f.leave_out })
 }
 
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -227,10 +290,41 @@ mod tests {
         let file: ContributionsFile = serde_json::from_str(&text).expect("data/contributions.json parses");
         for c in &file.contributions {
             assert!(!c.id.is_empty() && !c.title.trim().is_empty(), "a contribution needs an id and a title: {c:?}");
-            assert!(c.via == "app" || c.via == "pull request", "{}: via must be app or pull request, got {:?}", c.id, c.via);
+            assert!(c.via == "app" || c.via == "github", "{}: via must be app or github, got {:?}", c.id, c.via);
             assert!(!c.agreed.is_empty(), "{}: names no agreement", c.id);
-            assert!(c.via != "app" || c.blake3.len() == 64, "{}: an offer from the app carries its file's BLAKE3", c.id);
+            assert!(c.via != "app" || c.blake3.len() == 64, "{}: something given from the app carries its file's BLAKE3", c.id);
         }
+    }
+
+    /// The shipped file names someone to receive what is given, each with a whole Dilithium3 public
+    /// key (1,952 bytes, so 3,904 hex), and leaves out both build leftovers and password files: the
+    /// Give steps have someone to send to and protect the giver from the start.
+    #[test]
+    fn shipped_give_setup_names_a_receiver_and_protects_the_giver() {
+        let setup = load_give_setup(&data_dir());
+        assert!(!setup.send_to.is_empty(), "data/contributions.json names nobody under send_to");
+        for s in &setup.send_to {
+            assert_eq!(s.key.len(), 3904, "{}: not a whole Dilithium3 public key in hex", s.name);
+        }
+        for must in ["node_modules", ".git", "target"] {
+            assert!(setup.leave_out.made_by_computer.iter().any(|p| p == must), "made_by_computer lost {must}");
+        }
+        assert!(setup.leave_out.private.iter().any(|p| p == ".env"), "private lost .env");
+    }
+
+    /// A receiver with no name or a key that is not hex is skipped, and a broken file gives nobody.
+    #[test]
+    fn give_setup_skips_bad_receivers_and_survives_a_broken_file() {
+        let dir = crate::test_temp::dir("give-setup");
+        std::fs::write(dir.path().join("contributions.json"), "{ not json").unwrap();
+        assert_eq!(load_give_setup(dir.path()), GiveSetup::default());
+        std::fs::write(
+            dir.path().join("contributions.json"),
+            r#"{"send_to":[{"name":"","key":"ab"},{"name":"Bad","key":"not hex"},{"name":"Good","key":"0aF9"}]}"#,
+        )
+        .unwrap();
+        let names: Vec<String> = load_give_setup(dir.path()).send_to.into_iter().map(|s| s.name).collect();
+        assert_eq!(names, vec!["Good".to_string()]);
     }
 
     /// A broken log is an empty one, not a crash, and the newest comes first.
@@ -240,7 +334,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("contributions.json"), "{ not json").unwrap();
         assert!(load_contributions(&dir).is_empty());
-        let entry = |id: &str, day: &str| format!(r#"{{"id":"{id}","title":"t","via":"app","agreed":"offer-v1","blake3":"{}","received":"{day}","taken_in":"{day}"}}"#, "a".repeat(64));
+        let entry = |id: &str, day: &str| format!(r#"{{"id":"{id}","title":"t","via":"app","agreed":"give-v1","blake3":"{}","received":"{day}","taken_in":"{day}"}}"#, "a".repeat(64));
         std::fs::write(dir.join("contributions.json"), format!(r#"{{"contributions":[{},{}]}}"#, entry("old", "2026-01-01"), entry("new", "2026-12-11"))).unwrap();
         let got: Vec<String> = load_contributions(&dir).into_iter().map(|c| c.id).collect();
         let _ = std::fs::remove_dir_all(&dir);

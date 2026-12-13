@@ -4,8 +4,9 @@
 
 ## The question
 
-When someone sends work to HumanityOS through the app (the Bugs page's "Offer your work to the
-project", docs/design/contributions.md) instead of opening a GitHub pull request, what records that
+When someone sends work to HumanityOS through the app (since 2026-12-12 the Donate page's "Give
+something you made"; until then the Bugs page's "Offer your work to the project";
+docs/design/contributions.md) instead of opening a GitHub pull request, what records that
 they agreed to license it under the project's folder licences, and what should the box they tick say?
 
 ## The short answer
@@ -94,3 +95,10 @@ that text.
   bytes, so the record is the sender's own signed statement about one file. Changing the words means a
   new name (`offer-v2`) and the old words kept in the design doc.
 - `CONTRIBUTING.md`'s pull-request sentence stays; it now sits beside the app's way in.
+- **2026-12-12, the same agreement in plainer words.** The operator asked for the whole flow to be
+  rebuilt for people new to computers. `offer-v1` was replaced, before any release carried it, by
+  `give-v1` (`give_made.promise_intro` and `promise_1` to `promise_4`, quoted in
+  docs/design/contributions.md): the same four points as four short promises (you made it or may give
+  it; anyone may use, change and pass it on under the folder licences, named as before; you still own
+  it; that you gave it and the name you chose may stay in the public record for good). No source was
+  re-read for this: the meaning did not change, only the wording, and the reasoning above still holds.

@@ -58,6 +58,9 @@ struct Taker {
     words: String,
     /// None: the place says why it takes nothing (signed out, say); the drop is refused with its words.
     handler: Option<Handler>,
+    /// The place takes folders as well as files (`register_with_folders`): every dropped path goes to
+    /// it as dropped. Otherwise folders are named and left out.
+    folders: bool,
 }
 
 /// This frame's state, kept in the context's memory.
@@ -105,7 +108,16 @@ pub fn begin_frame(ctx: &egui::Context) {
 /// #global"), `handler` what is done with them.
 pub fn register(ctx: &egui::Context, level: Level, words: impl Into<String>, handler: impl FnOnce(&mut GuiState, Vec<PathBuf>) + Send + 'static) {
     if let Ok(mut t) = frame(ctx).takers.lock() {
-        t.push(Taker { level, words: words.into(), handler: Some(Box::new(handler)) });
+        t.push(Taker { level, words: words.into(), handler: Some(Box::new(handler)), folders: false });
+    }
+}
+
+/// [`register`] for a place that takes a folder as well as files: the Donate page's "Give something
+/// you made" packs a dropped folder itself (pages/give_made.rs, 2026-12-12), so its handler gets
+/// every dropped path as it was dropped, folders included.
+pub fn register_with_folders(ctx: &egui::Context, level: Level, words: impl Into<String>, handler: impl FnOnce(&mut GuiState, Vec<PathBuf>) + Send + 'static) {
+    if let Ok(mut t) = frame(ctx).takers.lock() {
+        t.push(Taker { level, words: words.into(), handler: Some(Box::new(handler)), folders: true });
     }
 }
 
@@ -113,7 +125,7 @@ pub fn register(ctx: &egui::Context, level: Level, words: impl Into<String>, han
 /// and after a drop).
 pub fn refuse(ctx: &egui::Context, level: Level, words: impl Into<String>) {
     if let Ok(mut t) = frame(ctx).takers.lock() {
-        t.push(Taker { level, words: words.into(), handler: None });
+        t.push(Taker { level, words: words.into(), handler: None, folders: false });
     }
 }
 
@@ -122,7 +134,7 @@ pub fn refuse(ctx: &egui::Context, level: Level, words: impl Into<String>) {
 pub fn take_for_picker(ctx: &egui::Context) -> Option<Vec<PathBuf>> {
     let f = frame(ctx);
     if let Ok(mut t) = f.takers.lock() {
-        t.push(Taker { level: Level::Picker, words: PICKER_WORDS.to_string(), handler: None });
+        t.push(Taker { level: Level::Picker, words: PICKER_WORDS.to_string(), handler: None, folders: false });
     }
     let taken = f.dropped.lock().ok().and_then(|mut d| d.take());
     taken.map(|paths| paths.into_iter().filter(|p| p.is_file()).collect())
@@ -152,8 +164,17 @@ pub fn finish(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let takes = best.is_some_and(|w| takers[w].handler.is_some() || takers[w].level == Level::Picker);
     let dropped = f.dropped.lock().ok().and_then(|mut d| d.take());
     if let Some(paths) = dropped {
-        let (files, folders): (Vec<PathBuf>, Vec<PathBuf>) = paths.into_iter().partition(|p| !p.is_dir());
+        let folders_too = best.is_some_and(|w| takers[w].folders);
         let handler = best.and_then(|w| takers[w].handler.take());
+        if folders_too {
+            match handler {
+                Some(h) => h(state, paths),
+                None => leave_note(ctx, words.clone()),
+            }
+            draw_hover_and_note(ctx, theme, &words, takes);
+            return;
+        }
+        let (files, folders): (Vec<PathBuf>, Vec<PathBuf>) = paths.into_iter().partition(|p| !p.is_dir());
         match handler {
             _ if files.is_empty() => leave_note(ctx, FOLDERS_LEFT_OUT.to_string()),
             Some(h) => {
@@ -165,9 +186,14 @@ pub fn finish(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             None => leave_note(ctx, words.clone()),
         }
     }
+    draw_hover_and_note(ctx, theme, &words, takes);
+}
+
+/// The overlay while files are dragged over the window, then any note a drop left.
+fn draw_hover_and_note(ctx: &egui::Context, theme: &Theme, words: &str, takes: bool) {
     let over = hovering(ctx);
     if !over.is_empty() {
-        draw_overlay(ctx, theme, &words, takes, &over);
+        draw_overlay(ctx, theme, words, takes, &over);
     }
     draw_note(ctx, theme);
 }
