@@ -851,7 +851,10 @@ pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl F
             |ui| {
                 ui.set_min_width(theme.settings_label_width);
                 ui.set_max_width(theme.settings_label_width);
-                let label_resp = ui.label(RichText::new(label).color(theme.text_secondary()));
+                // `.wrap()`: a left-to-right layout lays a label on one line whatever its length,
+                // so a long one ran past the column and pushed its control right (2026-12-12: the
+                // Cheats page's "Fly mode: no gravity, through walls", 14 points; settings_row_tests).
+                let label_resp = ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
                 // A hint waiting for this row's control (`with_hint`) shows on
                 // its label too: people point at the words, not the box.
                 hint::apply_pending(ui, label_resp);
@@ -2275,6 +2278,10 @@ pub fn rgb_section_divider(ui: &mut Ui, theme: &Theme) {
     ui.ctx().request_repaint(); // keep the colour animating
 }
 
+
+#[cfg(test)]
+#[path = "settings_row_tests.rs"]
+mod settings_row_tests;
 
 #[cfg(test)]
 mod slider_snap_tests {

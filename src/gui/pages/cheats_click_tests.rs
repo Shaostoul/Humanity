@@ -42,11 +42,11 @@ fn click(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, text: &st
 fn click_switch(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, label: &str) {
     let out = settled(ctx, theme, state);
     let name = find_text_in_shapes(&out.shapes, label).unwrap_or_else(|| panic!("{label:?} is drawn")).rect;
-    // A label longer than its column does not wrap there (2026-12-12: "Fly mode: no gravity, through
-    // walls" ran 14 points past it), and the box then starts after the words, not after the column.
-    let column_end = (name.left() + theme.settings_label_width).max(name.right());
-    let x = column_end + ctx.global_style().spacing.item_spacing.x + 8.0;
-    let pos = egui::pos2(x, name.center().y);
+    // A label longer than its column wraps inside it ("Fly mode: no gravity, through walls" takes two
+    // lines) and the box sits at the row's top, so aim beside the label's first line.
+    let spacing = ctx.global_style().spacing.clone();
+    let x = name.left() + theme.settings_label_width + spacing.item_spacing.x + 8.0;
+    let pos = egui::pos2(x, name.top() + name.height().min(spacing.interact_size.y) / 2.0);
     let m = egui::Modifiers::default();
     frame(ctx, theme, state, vec![egui::Event::PointerMoved(pos)]);
     frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);

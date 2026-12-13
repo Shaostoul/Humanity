@@ -3,7 +3,6 @@
 # page not listed has a budget of zero, and the tester's own path is held at zero in the test.
 # Faults: 198
 12 page_apps
-6 page_browser
 16 page_calculator
 73 page_calendar
 4 page_crafting
@@ -20,6 +19,7 @@
 9 page_testing
 4 page_wallet
 1 page_watch
+6 page_websites
 1 settings_animations
 2 settings_appearance
 5 settings_audio
