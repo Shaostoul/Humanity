@@ -18,6 +18,18 @@ build, `verify-runtime` and the rigs, tag, `archive-build`) once or twice a day 
 per feature: each release costs 30 to 45 minutes of the one machine, which ten releases in a day
 took from the agents' builds. The steps below are the release, not every push.
 
+**Daily, not weekly (operator, 2026-12-12: "Keep it daily").** A weekly release was weighed that
+day (one deeper check a week, fewer phone updates) and declined: releases stay once or twice a day.
+
+**A release reaches the operator's PC in the same step that tags it (2026-12-12).** His PC runs
+the copy in the main checkout, which never updates itself (`src/updater/desktop.rs`
+`never_by_itself`), so a release changes his game only when it is delivered. `just tag` now
+delivers first (`check-delivery.js --fix` archives this tree's release build into his taskbar
+copy) and refuses to tag without one or from a worktree; the tool guard refuses a release tag made
+any other way. Why: v0.1589.9 and v0.1589.10 were tagged around the release skill and never built
+on his PC, and he kept launching the build from before both, 174 files behind (operator: "What can
+we do to prevent this desync from happening?").
+
 ## Component updates
 
 **Keep components current, deliberately (operator, 2026-10-23).** `rust-toolchain.toml` pins one Rust for the PC, GitHub and both servers; `just brief`'s UPDATES row says when Rust, rustup or crates have updates and never applies them. Judge the release notes, update in a quiet window, servers first: docs/SOP.md "Keeping components up to date".

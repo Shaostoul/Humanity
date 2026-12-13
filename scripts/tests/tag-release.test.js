@@ -45,11 +45,20 @@ function repo(version = '1.2.3') {
  * The fake runner. `world` says how origin and gh answer.
  */
 function fake(world = {}) {
-  const w = { remoteTags: '', remoteStatus: 0, onMain: 0, push: 0, gh: 0, ghVersion: 0, ...world };
+  const w = { remoteTags: '', remoteStatus: 0, onMain: 0, push: 0, gh: 0, ghVersion: 0, delivery: 0, deliveryOut: 'Delivery OK: HumanityOS.exe is v1.2.3 and holds exactly this tree\'s code', ...world };
   const calls = [];
   const unexpected = [];
   const run = (cmd, args, opts) => {
     calls.push([cmd, ...args].join(' '));
+    // The delivery check (scripts/check-delivery.js, run as `node <path> [--fix]`): answered by the
+    // test, never run, so no game is closed and no exe copied.
+    if (cmd === 'node') {
+      if (!/check-delivery\.js$/.test(args[0] || '')) {
+        unexpected.push(`node ${args.join(' ')}`);
+        return { status: 128, stdout: '', stderr: 'not allowed in this test' };
+      }
+      return { status: w.delivery, stdout: w.deliveryOut, stderr: '' };
+    }
     if (cmd === 'gh') {
       if (args[0] === '--version') return { status: w.ghVersion, stdout: 'gh version 2', stderr: '' };
       return { status: w.gh, stdout: '', stderr: w.gh ? 'HTTP 422: release exists' : '' };
@@ -227,6 +236,69 @@ test('a failed push leaves the local tag, says how to push it again, and makes n
     assert.match(res.out, /Do not delete or move the tag/);
     assert.strictEqual(r.tags(), 'v1.2.3');
     assert.ok(!res.calls.some((c) => c.startsWith('gh release')));
+  });
+});
+
+// 2026-12-12 (guards 7 and 8): v0.1589.9 and v0.1589.10 were tagged and never reached the
+// operator's PC. A tag now exists only after his exe holds the tagged tree's code.
+test('the operator\'s exe is delivered BEFORE the tag exists', () => {
+  withRepo('1.2.3', (r) => {
+    const res = attempt(r, {});
+    assert.strictEqual(res.code, 0, res.out);
+    const deliver = res.calls.findIndex((c) => /^node \S*check-delivery\.js --fix$/.test(c));
+    const tag = res.calls.indexOf('git tag v1.2.3');
+    assert.ok(deliver >= 0, `the delivery ran: ${res.calls.join(' | ')}`);
+    assert.ok(deliver < tag, `the delivery came before the tag: ${res.calls.join(' | ')}`);
+    assert.match(res.out, /delivered: the operator's exe holds exactly this tree's code/);
+    assert.doesNotMatch(res.out, /deliver-release/, 'on Windows the PC was just delivered to');
+  });
+});
+
+test('no release build of this tree: refused, nothing tagged or pushed', () => {
+  withRepo('1.2.3', (r) => {
+    const out = 'DELIVERY STALE -- the operator is not launching this work:\n  NOT BUILT      174 compiled-in file(s) differ from what the taskbar exe was built from (first: src/x.rs), and target/release does not hold them either -- rebuild\n\n  Not archiving: the build itself is stale. Run `just deliver` (build + archive).';
+    const res = refused(r, { delivery: 1, deliveryOut: out }, [], /no release build of exactly this tree/);
+    assert.match(res.out, /NOT BUILT +174 compiled-in file/);
+  });
+});
+
+test('a worktree is refused: a build archived there never reaches the operator', () => {
+  withRepo('1.2.3', (r) => {
+    const wt = r.dir + '-wt';
+    r.g('worktree', 'add', '-q', '-b', 'wt', wt);
+    try {
+      const before = r.tags();
+      const f = fake({});
+      const res = tagRelease({ cwd: wt, argv: [], run: f.run });
+      const out = res.lines.join('\n');
+      assert.strictEqual(res.code, 1, out);
+      assert.match(out, /this is a worktree/);
+      assert.strictEqual(r.tags(), before);
+      assert.ok(!f.calls.some((c) => c.startsWith('node ') || c.startsWith('git push')), f.calls.join(' | '));
+    } finally {
+      r.g('worktree', 'remove', '--force', wt);
+    }
+  });
+});
+
+test('--dry-run asks the delivery check but never archives; a missing build is refused', () => {
+  withRepo('1.2.3', (r) => {
+    const stale = 'DELIVERY STALE -- the operator is not launching this work:\n  NOT DELIVERED  target/release holds this tree\'s code and the taskbar exe does not';
+    let res = attempt(r, { delivery: 1, deliveryOut: stale }, ['--dry-run']);
+    assert.strictEqual(res.code, 0, res.out);
+    assert.match(res.out, /would archive the waiting release build/);
+    assert.ok(!res.calls.some((c) => /--fix/.test(c)), res.calls.join(' | '));
+    res = refused(r, { delivery: 1, deliveryOut: 'DELIVERY STALE\n  NOT BUILT      target/release/HumanityOS.exe does not exist' }, ['--dry-run'], /no release build of exactly this tree/);
+    assert.strictEqual(r.tags(), '');
+  });
+});
+
+test('off Windows the report says the PC takes the tag\'s own exe', () => {
+  withRepo('1.2.3', (r) => {
+    const f = fake({});
+    const res = tagRelease({ cwd: r.dir, argv: [], run: f.run, platform: 'linux' });
+    assert.strictEqual(res.code, 0, res.lines.join('\n'));
+    assert.match(res.lines.join('\n'), /just deliver-release/);
   });
 });
 

@@ -26,6 +26,13 @@
 //      the filter matches nothing and a build with errors looks clean (2026-12-10: six type errors
 //      hidden, a second ten-minute compile to find them; the operator: "This seems to come up a
 //      lot"). Filtering on the message, or a path pattern that takes both separators, passes.
+//   6. A release made by hand: `git tag v1.2.3`, a version tag pushed by hand, `gh release create
+//      v1.2.3` (which makes the tag on GitHub when it is missing), or a version tag deleted. Only
+//      `just tag` (scripts/tag-release.js) makes one, because it delivers the build to the
+//      operator's PC first (2026-12-12: two releases tagged around it never reached him). Tags are
+//      shared by every worktree, so this holds in worktrees too. Listing tags, and the asset
+//      releases (`assets-...`), are not releases and pass. Proven red 2026-12-12: the rule removed
+//      failed nine cases, the gh check alone one.
 //
 // Exit 2 refuses the command and shows the reason to the agent; exit 0 lets it run. Any error
 // inside this script lets the command run (fail open): a broken guard must never stop work.
@@ -157,9 +164,33 @@ function gitArgs(segment, sub) {
 
 const WHOLE_TREE = new Set(['.', ':/', ':', '*', './', ':/*']);
 
+/** A game release's tag name: v<major>.<minor>.<patch>, alone or as refs/tags/... */
+const RELEASE_TAG = /^(refs\/tags\/)?v\d+\.\d+\.\d+$/;
+const BY_HAND = 'A release tag is made only by `just tag` (scripts/tag-release.js), which first delivers the release build to the operator\'s PC, so his game is never behind a release (2026-12-12: v0.1589.9 and v0.1589.10 were tagged around it and never reached him). Run `just tag` (`just tag --release <notes-file>` for the GitHub release) instead.';
+
+/** Release tags and releases made by hand (rule 6). Not skipped in worktrees: tags are shared. */
+function checkReleaseByHand(segment) {
+  const problems = [];
+  const tag = gitArgs(segment, 'tag');
+  if (tag) {
+    const listing = tag.some((a) => /^(-l|--list|-n\d*|-v|--verify|--contains|--no-contains|--merged|--no-merged|--points-at)$/.test(a) || /^--(sort|format|contains|points-at)=/.test(a));
+    const deleting = tag.some((a) => a === '-d' || a === '--delete');
+    if (tag.some((a) => RELEASE_TAG.test(a)) && (deleting || !listing)) {
+      problems.push(deleting ? 'A release tag is never deleted or moved (the never-delete, never-re-tag rule): bump to the next version and tag that with `just tag`.' : BY_HAND);
+    }
+  }
+  const push = gitArgs(segment, 'push');
+  if (push && push.some((a) => RELEASE_TAG.test(a.replace(/^\+/, '').split(':').pop()) || a === '--tags' || a === '--follow-tags')) problems.push(BY_HAND);
+  const t = tokens(segment);
+  const gh = t.findIndex((x) => x === 'gh' || /[\\/]gh(\.exe)?$/i.test(x));
+  if (gh >= 0 && t[gh + 1] === 'release' && t[gh + 2] === 'create' && RELEASE_TAG.test(t[gh + 3] || '')) problems.push(BY_HAND);
+  return problems;
+}
+
 function checkGit(command, cwd) {
   const problems = [];
   for (const segment of segments(command)) {
+    problems.push(...checkReleaseByHand(segment));
     const dir = gitDir(segment, command, cwd);
     if (inWorktree(dir)) continue;
 

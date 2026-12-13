@@ -80,15 +80,21 @@ git add -- $(cat target/release-bump-files.txt)   # every file the bump changed,
 git add -A -- app/web                              # scoped: only the bundle
 git commit -F <msg-file>                           # never -m; ends with the Co-Authored-By line
 git push origin main
-node scripts/tag-release.js --release <notes-file> # reads the version from the committed Cargo.toml
+node scripts/tag-release.js --release <notes-file> # reads the version from the committed Cargo.toml; delivers first
 gh release list --limit 3                          # the new tag is a Draft (published once every file is on it, docs/ai/release.md), nothing stray
 ```
 
-## 5. Deliver to the operator, record it
+`just tag` (tag-release.js) DELIVERS BEFORE IT TAGS (2026-12-12): it archives this tree's release
+build into the operator's taskbar copy (`check-delivery.js --fix`) and refuses, tagging nothing,
+when there is no release build of exactly this tree or when run from a worktree. A tag therefore
+never exists that his PC does not have. A release tag made any other way (`git tag v...`, a tag
+pushed by hand, `gh release create v...`) is refused by the tool guard: two releases made around
+`just tag` on 2026-12-12 never reached him.
+
+## 5. Confirm the delivery, record it
 
 ```bash
-node scripts/archive-build.js      # v<version>_HumanityOS.exe, what `just launch` boots
-node scripts/check-delivery.js     # must say the operator's exe is this release
+node scripts/check-delivery.js     # must say the operator's exe is this release (just tag archived it)
 ```
 
 On the Linux laptop (docs/ai/linux-dev-box.md) these archive the laptop's own build; the Windows PC

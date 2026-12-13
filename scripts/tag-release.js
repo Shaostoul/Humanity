@@ -35,7 +35,23 @@
  *   5. HEAD is not on origin/main yet: the safe order pushes main first, so the release
  *      builds a commit that main has (CLAUDE.md's pattern: commit, push main, then tag).
  *   6. With --release: the notes file is missing or empty, or `gh` is not installed.
+ *   7. This is a worktree, not the main checkout: the operator's exe lives in the main checkout
+ *      (C:\Humanity), and a build archived from a worktree lands in the worktree's own folder.
+ *   8. The operator's exe cannot be made to hold exactly this tree's code. `check-delivery.js
+ *      --fix` runs BEFORE the tag: it archives a waiting release build of this tree into his
+ *      taskbar copy, and refuses when no such build exists (the release is built, and checked,
+ *      before it is tagged). So a tag never exists that his PC does not have.
  * Never deletes or moves a tag (the never-delete, never-re-tag rule).
+ *
+ * WHY 7 AND 8 (2026-12-12, the operator: "What can we do to prevent this desync from
+ * happening?"): v0.1589.9 was tagged in the same second as its commit and v0.1589.10 on a commit
+ * that arrived from elsewhere; neither was ever built on his PC, and he kept launching the build
+ * from before both, 174 files behind. Delivering was a separate last step of the release skill
+ * that any other path skipped. scripts/hooks/tool-guard.js refuses a release tag made by hand
+ * (`git tag v1.2.3`, a tag pushed by hand, `gh release create v1.2.3`), so this is the one door.
+ * PROVEN RED, 2026-12-12: guard 8 removed failed 2 tests (the delivery before the tag, and the
+ * missing build); a failed delivery ignored, 1; guard 7 removed, 1 (the worktree); the dry run
+ * archiving, 1. Each restored after its run.
  *
  * The commands go through one `run(cmd, args)` function, which scripts/tests/
  * tag-release.test.js replaces so it can record pushes and gh calls instead of making them.
@@ -111,7 +127,7 @@ function parseArgs(argv) {
 /**
  * Do it. Returns { code, lines, tag }. `run` is the command runner; `cwd` the checkout.
  */
-function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {} }) {
+function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {}, platform = process.platform }) {
   const lines = [];
   const say = (s) => {
     lines.push(s);
@@ -203,6 +219,40 @@ function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {} }) {
       }
       if (run('gh', ['--version'], { cwd }).status !== 0) {
         throw new Refusal('--release needs the GitHub CLI (gh), which did not run. Nothing was tagged.');
+      }
+    }
+
+    // 7. The main checkout, where the operator's exe lives: a worktree's git folder is not the
+    //    common one.
+    const gitDir = git('rev-parse', '--git-dir');
+    const common = git('rev-parse', '--git-common-dir');
+    if (gitDir.status === 0 && common.status === 0 && path.resolve(cwd, gitDir.stdout.trim()) !== path.resolve(cwd, common.stdout.trim())) {
+      throw new Refusal(
+        'this is a worktree. A release is tagged in the main checkout, where the operator\'s exe lives:\n' +
+          '  a build archived here would land in this worktree\'s folder and never reach him.\n' +
+          '  Merge the work to main, build the release there, and run `just tag` there. Nothing was tagged.',
+      );
+    }
+
+    // 8. The operator's exe holds exactly this tree's code BEFORE the tag exists: a waiting
+    //    release build is archived into his taskbar copy, and a missing or stale one refuses.
+    const delivery = path.join(cwd, 'scripts', 'check-delivery.js');
+    const notBuilt = (out) =>
+      'there is no release build of exactly this tree, so the operator\'s PC cannot have this release.\n' +
+      '  Build it and run its checks first (the release skill, steps 2 and 3:\n' +
+      '  cargo build --features native --release), then run `just tag` again. Nothing was tagged.' +
+      (out ? `\n  The delivery check said: ${out}` : '');
+    const firstProblem = (out) => (String(out).split('\n').find((l) => /NOT (BUILT|DELIVERED)|NO STAMP/.test(l)) || '').trim();
+    if (opts.dryRun) {
+      const d = run('node', [delivery], { cwd });
+      if (d.status !== 0 && /NOT BUILT/.test(d.stdout)) throw new Refusal(notBuilt(firstProblem(d.stdout)));
+      say(d.status === 0 ? 'delivery: the operator\'s exe already holds this tree\'s code' : 'delivery: would archive the waiting release build into the operator\'s exe first');
+    } else {
+      const d = run('node', [delivery, '--fix'], { cwd });
+      if (d.status !== 0) throw new Refusal(notBuilt(firstProblem(d.stdout)));
+      say('delivered: the operator\'s exe holds exactly this tree\'s code (check-delivery.js --fix)');
+      if (platform !== 'win32') {
+        say('  (this delivered this computer\'s own build; the Windows PC takes this tag\'s exe with `just deliver-release` once its Build Desktop run has uploaded it)');
       }
     }
 
