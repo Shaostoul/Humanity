@@ -72,7 +72,7 @@ A category also has a `colour` and `items`.
      { "id": "calendar", ... },
      { "id": "calculator", ... },
      { "id": "music", ... },
-     { "id": "browser", "label": "nav.browser", "hint": "nav.browser_hint", "icon": "website", "page": "browser", "web": "/web" }
+     { "id": "browser", "label": "nav.browser", "hint": "nav.browser_hint", "icon": "website", "page": "browser", "web": "/websites" }
    ]
    ```
 

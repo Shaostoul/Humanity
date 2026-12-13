@@ -1,6 +1,6 @@
 # The Server Settings page: one server's settings, in tiers by who may use them
 
-**Status (2026-12-11):** built on the desktop, with the website's `/admin` page as its mirror. The
+**Status (2026-12-11):** built on the desktop, with the website's `/server-settings` page as its mirror. The
 page dates from the role-tiered rebuild of 2026-05-08 (Channels and Reports merged into Overview);
 its pieces carry their own dates: System health v0.720, Backups v0.938, Reports 2026-10-09, member
 erase 2026-10-10, role upload limits 2026-10-11, the admin console on the server's action registry
@@ -11,7 +11,7 @@ fail2ban, secrets), listed in [in-app-ops.md](in-app-ops.md).
 **Code:** `src/gui/pages/server_settings.rs` (164 KB) and `src/gui/pages/server_settings/` (14
 files), plus sections drawn from `src/gui/pages/game_admin.rs`, `gameplay_rules_admin.rs`,
 `world_clock_admin.rs`, `fleet_ledger.rs`, `funding_admin.rs`; the website's
-`web/pages/admin.html` with `admin-app.js`, `admin-console.js`, `backups-admin.js`,
+`web/pages/server-settings.html` with `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`,
 `ops-admin-map.js`. **Data:** `data/admin/ops_registry.json` (the Admin map),
 `data/admin/actions.json` (the server's action registry, read by the relay). **Related:**
 [in-app-ops.md](in-app-ops.md), [hide-and-keep.md](hide-and-keep.md),
@@ -36,7 +36,7 @@ under the title shows the full address (`resolve_scope`, after federation-ux.md 
 (src/gui/pages/server_settings.rs:103). People reach it from the cog on a server's row in the
 chat's left panel (`chat/left_panel.rs:1103`, which first switches to that server) and from the
 server menu's "Server Settings" for admins (`left_panel.rs:1552`); the navigation entry
-`server_settings` sits under Settings in `data/gui/navigation.json`, with the website's `/admin`.
+`server_settings` sits under Settings in `data/gui/navigation.json`, with the website's `/server-settings`.
 Both use `How::From`, so Escape returns to the chat.
 
 ### 2.2 Two tabs, three tiers
@@ -136,9 +136,9 @@ back; a line starting "Error" or "Failed" is shown as an error.
 
 ### 2.5 The website's mirror
 
-`/admin` (`web/pages/admin.html`) asks for an admin's Dilithium3-signed authentication
-(`admin-app.js`), then shows the server's statistics (messages per hour, top channels, recent
-joins), the same registry panels (`admin-console.js`: Federation, Alert channels, Flood defense,
+`/server-settings` (`web/pages/server-settings.html`) asks for an admin's Dilithium3-signed authentication
+(`server-settings-app.js`), then shows the server's statistics (messages per hour, top channels, recent
+joins), the same registry panels (`server-settings-console.js`: Federation, Alert channels, Flood defense,
 Every admin action and the Admin log), channel permissions, System Health, Backups and continuous
 backup (`backups-admin.js`), a Reports pointer, the Files page's admin part and the Admin map
 (`ops-admin-map.js`). It is an admins' page: the USER and MODERATOR tiers have no website twin
@@ -219,5 +219,5 @@ the action registry (its "Build order").
 - `src/gui/pages/game_admin.rs`, `funding_admin.rs`: the game and funding parts.
 - `src/gui/ops_registry.rs`, `data/admin/ops_registry.json`: the Admin map.
 - `src/relay/admin/`, `data/admin/actions.json`: the registry on the server.
-- `web/pages/admin.html`, `admin-app.js`, `admin-console.js`, `backups-admin.js`,
+- `web/pages/server-settings.html`, `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`,
   `ops-admin-map.js`: the website's page.

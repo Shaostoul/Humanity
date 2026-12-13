@@ -1,8 +1,8 @@
 //! Server Settings > ADMIN > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7):
 //! what the server sees (the attack state, the connections in use, the puzzles asked), the attack
 //! switch, the shared limits and each tier's allowance. Every control runs an action of the
-//! server's registry (`flood.*`, src/relay/admin/flood.rs); the website's admin page has the same
-//! panel (web/pages/admin-console.js). Every word by key (`flood.*`), every control with its hint.
+//! server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the same
+//! panel (web/pages/server-settings-console.js). Every word by key (`flood.*`), every control with its hint.
 //!
 //! A box left empty keeps the server's number, which the box shows in grey; Save sends only what
 //! was typed (the registry's "a field left empty keeps what it has").

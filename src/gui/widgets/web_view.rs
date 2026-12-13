@@ -60,8 +60,8 @@ pub struct WebViewState {
     pub rules: ReadRules,
     /// When false, `show` never dispatches a fetch (tests). Default true.
     pub fetch_enabled: bool,
-    /// Draw the toolbar's "Sites" button (return to the Browser page's card
-    /// list). The Browser page wants it; an in-world screen has no card
+    /// Draw the toolbar's "Sites" button (return to the Websites page's card
+    /// list). The Websites page wants it; an in-world screen has no card
     /// list to return to and turns it off. Default true.
     pub show_sites_button: bool,
     /// Visited URLs; `pos` indexes the current one.
@@ -72,7 +72,7 @@ pub struct WebViewState {
     /// The background fetch, keyed by the URL it is for.
     inflight: Option<(String, mpsc::Receiver<Result<Page, WebError>>)>,
     /// True while the view has something to show (a page, a fetch or an
-    /// error); the Browser page swaps to the view on this.
+    /// error); the Websites page swaps to the view on this.
     open: bool,
     /// Scroll the page to the top on the next frame (new page arrived).
     scroll_top: bool,

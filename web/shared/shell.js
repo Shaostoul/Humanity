@@ -440,7 +440,7 @@
     // Apps (2026-10-20): HumanityOS's own tools, the external catalog's free programs and
     // real-world help, the website's mirror of the app's Apps page (was the Tools tab).
     else if (p.startsWith('/apps'))      active = 'apps';
-    else if (p.startsWith('/web'))       active = 'web';
+    else if (p.startsWith('/websites'))  active = 'websites';
     else if (p.startsWith('/settings'))  active = 'settings';
     else if (p.startsWith('/ops') || p.startsWith('/pages/ops'))  active = 'ops';
     else if (p.startsWith('/download'))  active = 'play';
@@ -1167,7 +1167,7 @@
       { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
       { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
       { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "browser", href: "/web", icon: "website", label: "Browser", key: "nav.browser", hint: "Websites, read here or opened in your browser.", hintKey: "nav.browser_hint" } // i18n-exempt: en.json's words for its key
+      { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
@@ -1185,7 +1185,7 @@
     { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true, items: [ // i18n-exempt: en.json's words for its key
     ] },
     { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "server_settings", href: "/admin", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
+      { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
     ] }
   ];
   var NAV_OUTSIDE = [
@@ -1711,7 +1711,7 @@
       mobileLink('/calculator','Calculator') +
       mobileLink('/calendar',  'Calendar') +
       mobileLink('/notes',     'Notes') +
-      mobileLink('/web',       'Bookmarks') +
+      mobileLink('/websites',  'Websites') +
       mobileLink('/devlog',    'Devlog') +
     '</div>' +
     // Developer and operator surfaces: PERMANENT infrastructure (this project
@@ -1724,7 +1724,7 @@
       mobileLink('/ops',       'Ops') +
       mobileLink('/bugs',      'Bug Reports') +
       mobileLink('/dev',       'Dev') +
-      mobileLink('/admin',     'Admin') +
+      mobileLink('/server-settings', 'Server settings') +
     '</details>' +
     '</div>'; // close .mobile-hub-scroll
   document.body.appendChild(mobileBackdrop);

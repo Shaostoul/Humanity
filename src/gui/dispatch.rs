@@ -20,10 +20,10 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, browser, bugs, calculator, calendar, chat, cheats, crafting, donate, governance,
+    apps, bugs, calculator, calendar, chat, cheats, crafting, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
     files, relay_control, server_settings, settings, studio, stuff, tasks, testing,
-    wallet, watch, ship_status, your_home,
+    wallet, watch, websites, ship_status, your_home,
 };
 use super::theme::Theme;
 use super::{GuiPage, GuiState};
@@ -83,7 +83,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::HowTo => how_to::draw(ctx, theme, state),
         GuiPage::Maps => maps::draw(ctx, theme, state),
         GuiPage::Testing => testing::draw(ctx, theme, state),
-        GuiPage::Browser => browser::draw(ctx, theme, state),
+        GuiPage::Websites => websites::draw(ctx, theme, state),
         GuiPage::Play => play::draw(ctx, theme, state),
         GuiPage::ShipStatus => ship_status::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
@@ -142,7 +142,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::HowTo => "how_to",
         GuiPage::Maps => "maps",
         GuiPage::Testing => "testing",
-        GuiPage::Browser => "browser",
+        GuiPage::Websites => "websites",
         GuiPage::Play => "play",
         GuiPage::ShipStatus => "ship_status",
         GuiPage::YourHome => "your_home",
@@ -200,7 +200,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::HowTo,
     GuiPage::Maps,
     GuiPage::Testing,
-    GuiPage::Browser,
+    GuiPage::Websites,
     GuiPage::Play,
     GuiPage::ShipStatus,
     GuiPage::YourHome,

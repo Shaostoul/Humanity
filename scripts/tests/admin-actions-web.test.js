@@ -1,5 +1,5 @@
 // The admin action registry on the website (2026-10-22, docs/design/in-app-ops.md): the shared
-// rules in web/shared/admin-actions.js and the admin page's wiring.
+// rules in web/shared/admin-actions.js and the Server settings page's wiring.
 //
 // Run: node --test scripts/tests/admin-actions-web.test.js   (in `just rig-tests`)
 // HOS_WEB_DIR points it at another copy of web/ (used to see each test red).
@@ -13,7 +13,7 @@
 //  3. A form becomes the inputs the relay takes (numbers as numbers, an unticked box false, a
 //     required box refused when empty), read against the real registry entries.
 //  4. A masked secret and a peer's state read as words, the desktop's words.
-//  5. The admin page loads the pieces in order, the console writes the server's answers as text
+//  5. The Server settings page loads the pieces in order, the console writes the server's answers as text
 //     and never as markup, and its key check is the relay's key length (the old panel asked for
 //     64 hex characters and refused every Dilithium3 server key).
 //
@@ -21,7 +21,7 @@
 // with the assertion named, then passing again on the real web/:
 //  1: admin-actions.js adminRunPurpose joining with ':' for '\n': "the browser signs the relay's words".
 //  3: adminInputsFromForm sending the number as text: "a number is sent as a number".
-//  5: admin-console.js setting box.innerHTML for the alert list: "the console never writes markup".
+//  5: server-settings-console.js setting box.innerHTML for the alert list: "the console never writes markup".
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -83,17 +83,17 @@ test('a masked secret and a peer\'s state read as words', () => {
   );
 });
 
-test('the admin page loads the pieces in order and the console writes only text', () => {
-  const html = fs.readFileSync(path.join(WEB, 'pages', 'admin.html'), 'utf8');
+test('the Server settings page loads the pieces in order and the console writes only text', () => {
+  const html = fs.readFileSync(path.join(WEB, 'pages', 'server-settings.html'), 'utf8');
   const at = (s) => html.indexOf(s);
-  for (const s of ['/shared/pq-relay-auth.js', '/shared/blake3.js', '/shared/admin-actions.js', '/pages/admin-console.js', '/pages/admin-app.js']) {
+  for (const s of ['/shared/pq-relay-auth.js', '/shared/blake3.js', '/shared/admin-actions.js', '/pages/server-settings-console.js', '/pages/server-settings-app.js']) {
     assert.ok(at(s) > 0, 'the page loads ' + s);
   }
-  assert.ok(at('/shared/blake3.js') < at('/shared/admin-actions.js') && at('/shared/admin-actions.js') < at('/pages/admin-console.js') && at('/pages/admin-console.js') < at('/pages/admin-app.js'), 'in order');
+  assert.ok(at('/shared/blake3.js') < at('/shared/admin-actions.js') && at('/shared/admin-actions.js') < at('/pages/server-settings-console.js') && at('/pages/server-settings-console.js') < at('/pages/server-settings-app.js'), 'in order');
   for (const id of ['alerts-panel', 'federation-panel', 'actions-panel', 'adminlog-panel', 'fed-channels', 'fed-own-key']) {
     assert.ok(html.includes('id="' + id + '"'), 'the page has #' + id);
   }
-  const consoleJs = fs.readFileSync(path.join(WEB, 'pages', 'admin-console.js'), 'utf8');
+  const consoleJs = fs.readFileSync(path.join(WEB, 'pages', 'server-settings-console.js'), 'utf8');
   assert.ok(!/\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/.test(consoleJs), 'the console never writes markup');
   const fed = fs.readFileSync(path.join(ROOT, 'src', 'relay', 'handlers', 'federation.rs'), 'utf8');
   const len = /SERVER_KEY_HEX_LEN: usize = (\d+);/.exec(fed)[1];

@@ -427,7 +427,7 @@ server; until you fill it in, it says "This server's operator has not said who t
   is in, and the regulators people may complain to (tap a country: the Philippines' National
   Privacy Commission, Singapore's PDPC; the list is `data/server/regulators.json`). **Save**. Only
   the owner can; an admin cannot put another name there. On the website, the same action is
-  `operator.set` under the admin page's Every admin action.
+  `operator.set` under the Server settings page's Every admin action.
 - The privacy page then shows it with what the server keeps, why, how long (your own settings: the
   private-message mailbox days, room message retention, the erased-account record), who sees it,
   people's rights and where to complain. The rules page gives your address for legal notices.

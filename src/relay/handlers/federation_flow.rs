@@ -281,7 +281,7 @@ impl PeerFlow {
         self.pauses += 1;
     }
 
-    /// What the admin page shows for this peer.
+    /// What the Server settings page shows for this peer.
     pub fn snapshot(&self, limits: &FlowLimits, now: Instant) -> serde_json::Value {
         let paused_for = self.paused_until.filter(|u| *u > now).map(|u| u.saturating_duration_since(now));
         let slowed_recently: Duration = self

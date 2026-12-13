@@ -45,7 +45,7 @@
 //      test failed on its own.
 //   4. "light: no base palette inline" and "dark: ..." failed: --bg was inline on <html>.
 //   5. 104 literal dark backgrounds in 21 files (settings.html 18, settings-app.js 12,
-//      chat/voice.css 10, shell.js 9, tasks.html 7, calendar.html 7, admin.html 6, ...).
+//      chat/voice.css 10, shell.js 9, tasks.html 7, calendar.html 7, server-settings.html 6, ...).
 //   6. theme.css's own --bg-tertiary, --bg-panel, --bg-sidebar, --dm-bg, --server-bg, ...,
 //      --bg-panel on admin, maps, market, ops and trade, and tasks.html's --col-backlog,
 //      --col-done, --border-bright, ... had no light value.

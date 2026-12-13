@@ -465,7 +465,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 }
             }
             // Click on a link → OS default browser (same pattern
-            // as the Browser page's bookmarks). v0.702.
+            // as the Websites page's bookmarks). v0.702.
             if let Some(idx) = row_resp.clicked_link {
                 if let Some(url) = link_targets.get(idx) {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(url));

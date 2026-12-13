@@ -308,7 +308,7 @@ impl IpLimits {
         verdict
     }
 
-    /// What the admin page shows: addresses tracked and held now, the cap, requests refused by
+    /// What the Server settings page shows: addresses tracked and held now, the cap, requests refused by
     /// class since the start, and how many requests had to share the overflow bucket.
     pub fn summary(&self, now: Instant) -> serde_json::Value {
         let Ok(table) = self.table.lock() else {

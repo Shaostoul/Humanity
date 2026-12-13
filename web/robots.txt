@@ -28,7 +28,7 @@ Disallow: /profile
 Disallow: /notes
 Disallow: /wallet
 Allow: /wallet-guide
-Disallow: /admin
+Disallow: /server-settings
 Disallow: /ops
 Disallow: /dev
 Allow: /devlog

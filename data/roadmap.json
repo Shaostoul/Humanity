@@ -677,7 +677,7 @@
         {
           "status": "building",
           "version": null,
-          "text": "In-app ops console: bring every admin action into the app (the GUI-first mandate), paying down the CLI-only debt. Concrete driving case (2026-06-30): the operator should be able to edit what a hosted website shows from the HumanityOS exe on their own PC, authenticated by their existing admin-tiered Dilithium identity, no SSH required, and no one without that admin role should be able to. The native Server Settings service-control bridge already does this for relay ops; the web admin surface is still read-only (web/pages/admin.html/admin-app.js has a single GET, no mutating calls) and is the next parity gap to close."
+          "text": "In-app ops console: bring every admin action into the app (the GUI-first mandate), paying down the CLI-only debt. Concrete driving case (2026-06-30): the operator should be able to edit what a hosted website shows from the HumanityOS exe on their own PC, authenticated by their existing admin-tiered Dilithium identity, no SSH required, and no one without that admin role should be able to. The native Server Settings service-control bridge already does this for relay ops; the web admin surface is still read-only (web/pages/server-settings.html/server-settings-app.js has a single GET, no mutating calls) and is the next parity gap to close."
         },
         {
           "status": "future",

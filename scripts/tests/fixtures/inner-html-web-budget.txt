@@ -19,7 +19,7 @@
 1 web/chat/chat-warnings.js
 2 web/chat/crypto.js
 2 web/pages/accord-app.js
-3 web/pages/admin-app.js
+3 web/pages/server-settings-app.js
 4 web/pages/backups-admin.js
 2 web/pages/bugs-app.js
 4 web/pages/calculator-app.js
@@ -50,7 +50,7 @@
 23 web/pages/tasks-app.js
 6 web/pages/wallet-app.js
 2 web/pages/wallet-guide-app.js
-3 web/pages/web-app.js
+3 web/pages/websites-app.js
 2 web/pages/widgets-cistercian.js
 1 web/shared/accessibility.js
 1 web/shared/file-risk.js

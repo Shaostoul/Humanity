@@ -268,7 +268,7 @@
       "name": "List federated servers",
       "what": "Shows the other servers this one federates with: trust, paused or not, whether a link is open now and for how long, when each was last heard from, which channels travel to peers, and this server's own federation key to hand to another admin.",
       "where": "native-app",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.list.",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.list.",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-list (any user, src/relay/relay.rs)"
@@ -279,7 +279,7 @@
       "what": "Registers another server to share messages with; the relay fetches its name and details automatically.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.add (by address) or federation.add_key (by its 3,904-character key, for a server behind a home router).",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.add (by address) or federation.add_key (by its 3,904-character key, for a server behind a home router).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-add <url> [name], /server-add-key <key> [name]"
@@ -290,7 +290,7 @@
       "what": "Stops federating with a server (confirm step in the app).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.remove, after \"Really remove?\".",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.remove, after \"Really remove?\".",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-remove <server_id or url>"
@@ -301,7 +301,7 @@
       "what": "Rates how much you trust another server, from 0 (unverified) to 3 (verified + Accord).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.trust, the per-row trust list.",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.trust, the per-row trust list.",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-trust <server_id> <0-3>"
@@ -312,7 +312,7 @@
       "what": "Tries to open live connections to every registered peer server at once.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused).",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-connect"
@@ -323,7 +323,7 @@
       "what": "Stops federating with a peer for now and keeps it, its trust and its key: an open link closes within 15 seconds and none opens until it is resumed. Resume federates again at the trust it had.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.pause, federation.resume (storage/federation_pause.rs: a paused peer is left out of the registry read every federation path makes).",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.pause, federation.resume (storage/federation_pause.rs: a paused peer is left out of the registry read every federation path makes).",
       "also_available": [
         "web-page: the admin page, Federation"
       ]
@@ -333,7 +333,7 @@
       "what": "Chooses which channels travel to peer servers (today united-humanity.us and public.guide federate #global and #announcements). The guaranteed local-only room never federates while that setting is on.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/admin-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.channel, the \"Channels that travel to peers\" boxes.",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.channel, the \"Channels that travel to peers\" boxes.",
       "also_available": [
         "web-page: the admin page, Federation",
         "native-app: Server Settings > ADMIN > Channels grid, Federated column",
@@ -385,7 +385,7 @@
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > System health (public /health + /api/stats) (src/gui/pages/server_settings.rs:749-900); richer signed snapshot in Relays > Health via Dilithium3-signed POST to /api/admin/stats (src/gui/pages/relay_control.rs:87-157, 346-408).",
       "also_available": [
-        "web-page: /pages/admin.html read-only dashboard (web/pages/admin-app.js:74-263); wrapped-only identities are told to 'Sign in via Chat first'",
+        "web-page: /pages/server-settings.html read-only dashboard (web/pages/server-settings-app.js:74-263); wrapped-only identities are told to 'Sign in via Chat first'",
         "vps-shell: just status / just vps-health / just relay-status (Justfile:173-216, 247-248, 260-261)"
       ]
     },
@@ -713,7 +713,7 @@
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action status. Engine: src/relay/backup_stream/ (WAL shipping), docs/admin/continuous-backup.md.",
       "also_available": [
-        "web-page: /admin, Backups panel"
+        "web-page: /server-settings, Backups panel"
       ]
     },
     {
@@ -733,7 +733,7 @@
       "how": "Server Settings > ADMIN > Backups: auto-loads the list; Back up now takes a VACUUM INTO snapshot into backups/ (works on any host, no scripts) and, when continuous backup is on, asks it for a fresh full copy (src/relay/storage/backups.rs backup_now; panel in src/gui/pages/server_settings.rs). Web: the admin page's Backups panel, action back_up_now of POST /api/admin/backups.",
       "audience": "any-admin",
       "also_available": [
-        "web-page: /admin, Backups panel, Back up now"
+        "web-page: /server-settings, Backups panel, Back up now"
       ]
     },
     {
@@ -743,7 +743,7 @@
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action restore_drill (src/relay/backup_stream/mod.rs drill); the result appears in the panel.",
       "also_available": [
-        "web-page: /admin, Backups panel, Restore drill",
+        "web-page: /server-settings, Backups panel, Restore drill",
         "vps-shell: HumanityOS --backup-drill --data <folder with backup.key> (restores the newest state into a temporary file; exit 0 passed, 7 too old)"
       ]
     },
@@ -754,7 +754,7 @@
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions test_destination and set_destination; saved to data/backup-destination.secrets.json (src/relay/backup_stream/mod.rs apply_settings).",
       "also_available": [
-        "web-page: /admin, Backups panel, Change where the copies go"
+        "web-page: /server-settings, Backups panel, Change where the copies go"
       ]
     },
     {
@@ -764,7 +764,7 @@
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions host_allow and host_remove; the list is data/backup-host.json, the copies data/backup-host/<fingerprint>/ (src/relay/backup_stream/host.rs). The other server copies its key from its own panel (This server's backup sending key).",
       "also_available": [
-        "web-page: /admin, Backups panel, Keep other servers' backups here"
+        "web-page: /server-settings, Backups panel, Keep other servers' backups here"
       ]
     },
     {

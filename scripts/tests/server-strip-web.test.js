@@ -28,8 +28,8 @@
 //     never links; the list is asked once.
 //  4. A server name of `<img src=x onerror=alert(1)>` is shown as the words it is, in the strip and
 //     in Switch's list.
-//  5. /admin's Media panel is one line linking /files#admin; /admin loads none of the Media
-//     section's scripts or styles, and admin-app.js no longer starts the section.
+//  5. /server-settings's Media panel is one line linking /files#admin; /server-settings loads none of the Media
+//     section's scripts or styles, and server-settings-app.js no longer starts the section.
 //  6. The strip's tag is on Watch, Chat (right after shell.js, the order CLAUDE.md lists) and Admin,
 //     and the script mounts itself in the browser.
 //  7. While the protected setup is on (10h), Switch shows no other server, as Chat's server list.
@@ -48,7 +48,7 @@
 //  4: server-strip.js showName writing the name as `label.innerHTML = '<span ...>' + n + ...`: the
 //     stand-in threw on innerHTML, the strip fell back to the host alone: "the name is shown as
 //     text" (1 and 6 red with it).
-//  5: admin.html and admin-app.js as they were before this lane (main at 60c9ae156): "the
+//  5: server-settings.html and server-settings-app.js as they were before this lane (main at 60c9ae156): "the
 //     Media panel holds one link, to /files#admin" (6 red with it: no strip tag yet).
 //  6: watch.html without the strip's tag: "Watch loads the strip after shell.js".
 //  7: server-strip.js hidesServers returning false: "no linked server is listed".
@@ -462,10 +462,10 @@ test("4. a server name of <img src=x onerror=alert(1)> is shown as text", async 
   assert.equal(walkAll(doc.body).filter((e) => e.tagName === "IMG").length, 0, "no picture was made from a name");
 });
 
-// ── 5. /admin points to the Media page ────────────────────────────────────
+// ── 5. /server-settings points to the Media page ────────────────────────────────────
 
-test("5. /admin's Media panel is one line linking /files#admin", () => {
-  const html = fs.readFileSync(path.join(WEB, "pages", "admin.html"), "utf8");
+test("5. /server-settings's Media panel is one line linking /files#admin", () => {
+  const html = fs.readFileSync(path.join(WEB, "pages", "server-settings.html"), "utf8");
   const at = html.indexOf('id="files-admin-panel"');
   assert.ok(at > 0, "the Media panel is still there");
   const end = html.indexOf("</div>", at);
@@ -476,16 +476,16 @@ test("5. /admin's Media panel is one line linking /files#admin", () => {
   assert.ok(panel.includes("This server's Files page settings, categories and space are on the Files page, under Admin."), "the line's words");
   assert.ok(!html.includes("files-admin-root"), "nothing is mounted there any more");
   for (const gone of ["/pages/files-admin.js", "/pages/files-app.js", "/pages/files-upload.js", "/shared/relay-session.js", "/shared/files.css"]) {
-    assert.ok(!html.includes(gone), "/admin no longer loads " + gone);
+    assert.ok(!html.includes(gone), "/server-settings no longer loads " + gone);
   }
-  const app = fs.readFileSync(path.join(WEB, "pages", "admin-app.js"), "utf8");
-  assert.ok(!app.includes("startFilesAdmin"), "admin-app.js no longer starts the Media section");
+  const app = fs.readFileSync(path.join(WEB, "pages", "server-settings-app.js"), "utf8");
+  assert.ok(!app.includes("startFilesAdmin"), "server-settings-app.js no longer starts the Media section");
 });
 
 // ── 6. The pages that carry it ────────────────────────────────────────────
 
 test("6. Watch, Chat and Admin load the strip after shell.js, and it mounts itself", async () => {
-  const pages = { Watch: ["pages", "watch.html"], Chat: ["chat", "index.html"], Admin: ["pages", "admin.html"] };
+  const pages = { Watch: ["pages", "watch.html"], Chat: ["chat", "index.html"], Admin: ["pages", "server-settings.html"] };
   for (const [name, rel] of Object.entries(pages)) {
     const html = fs.readFileSync(path.join(WEB, ...rel), "utf8");
     const shellAt = html.search(/src="?\/shared\/shell\.js/);

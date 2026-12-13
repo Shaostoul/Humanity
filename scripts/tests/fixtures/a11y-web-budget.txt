@@ -2,7 +2,6 @@
 # static checks (scripts/a11y-web.js) still find. Checked by scripts/tests/a11y-web.test.js;
 # the numbers only go DOWN, and a page not listed has a budget of zero.
 # Problems: 138
-1 page admin name
 1 page chat img-alt
 18 page chat keyboard
 14 page chat name
@@ -15,6 +14,7 @@
 1 page maps zoom
 7 page profile name
 1 page roadmap keyboard
+1 page server-settings name
 23 page settings keyboard
 31 page settings name
 1 web/shared/qrcode.js img-alt

@@ -68,7 +68,7 @@ A fresh server's first claimer becomes its owner. There is no separate "first ad
 
 **As an admin** (the role counts as admin in every gate: `is_admin_role` matches `admin` and `owner`
 on the relay, `src/net/roles.rs` and `web/shared/roles.js` in the apps): everything an admin does,
-Server Settings and the website's admin pages included. The admin action registry ranks roles 4 for
+Server Settings and the website's Server settings pages included. The admin action registry ranks roles 4 for
 the owner, 3 an admin, 2 a moderator (`src/relay/admin/mod.rs` `role_rank`).
 
 **As the owner alone:**
@@ -93,7 +93,7 @@ never touches the owner.
 The relay sends each person's role in the member lists, and `owner_state {has_owner}` to everyone.
 The desktop's Server Settings shows the admin sections when `net::roles::is_admin_role` is true, and
 the **Ownership** panel (Server Settings > Moderator, under Held copies) only when `is_owner_role` is.
-The website's admin pages ask the relay, which checks the role on every request (`/api/admin/stats`
+The website's Server settings pages ask the relay, which checks the role on every request (`/api/admin/stats`
 answers 403 to anyone not admin or owner). The apps only decide what to offer; the relay checks every
 action again.
 

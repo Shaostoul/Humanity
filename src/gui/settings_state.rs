@@ -239,7 +239,7 @@ pub struct SettingsState {
     pub ai_talk_offer_dismissed: bool,
     /// Read websites inside HumanityOS (the readable web, 2026-09-16). OFF
     /// by default and independent of the privacy tier: a person who wants
-    /// no website access from the app never has any. On, a Browser-page
+    /// no website access from the app never has any. On, a Websites-page
     /// card fetches the page (one HTTPS GET for the URL, plus its images)
     /// and draws it in the in-app web view; off, cards open the OS browser.
     pub readable_web: bool,

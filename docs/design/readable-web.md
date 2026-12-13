@@ -69,10 +69,10 @@ webview, and the reasons hold up in use:
 
 In-app web reading is **off by default** and **independent of the privacy
 tier**. A person who never turns it on never has the app fetch a web page:
-the Browser page's cards open the system browser exactly as before. The switch
+the Websites page's cards open the system browser exactly as before. The switch
 is Settings > Privacy > "Read websites inside HumanityOS"
 (`AppConfig.readable_web`, persisted through the normal config path; a config
-that predates the field reads as off). The Browser page shows a one-click
+that predates the field reads as off). The Websites page shows a one-click
 button to that switch while it is off, per the GUI-first rule.
 
 When it is on and a page is opened, this is everything that leaves the
@@ -133,12 +133,12 @@ scroll area. Links are clickable labels in the accent color; the layout
 approach is the markdown reader's (one wrapped run per paragraph, even-width
 grid for tables, card-colored frame for code). Every color is a theme token.
 
-`src/gui/pages/browser.rs` is the Browser page: the site cards from the
+`src/gui/pages/websites.rs` is the Websites page: the site cards from the
 database, grouped by category, and the web view when the opt-in is on and a
 card or typed address was opened. A card's hover text shows the site's embed
 review state so the review backlog is visible where the sites are.
 
-`web/pages/web.html` is the web mirror: the same cards from the same file,
+`web/pages/websites.html` is the web mirror: the same cards from the same file,
 opening in a new window (a website cannot host the reader). The parity lint
 (`tests/page_parity_lint.rs`) fails if either side stops reading
 `data/web/sites.json`.
@@ -146,8 +146,8 @@ opening in a new window (a website cannot host the reader). The parity lint
 ## The websites database
 
 `data/web/sites.json` (schema `schemas/web_sites.toml`) is one record per site
-the Browser page offers. It was seeded on 2026-09-16 by merging the native
-page's `data/browser/bookmarks.json` and web.html's `DEFAULT_SITES` array, two
+the Websites page offers. It was seeded on 2026-09-16 by merging the native
+page's `data/browser/bookmarks.json` and websites.html's `DEFAULT_SITES` array, two
 lists that had drifted apart (17 shared URLs out of 42); both are gone.
 
 Each record: `id`, `name`, `url`, `category`, `description`, `icon`, and two
@@ -337,7 +337,7 @@ contact URL, which the Wikimedia User-Agent policy asks for.
 `own_domains` prefix) or reviewed `allowed`; `forbidden`; listed but
 unreviewed (`needs_review`, or `unknown` when the terms could not be
 found); or not listed at all. `WebViewState::apply_embed_gate`, which the
-Browser page and every `web:` wall screen call right before drawing,
+Websites page and every `web:` wall screen call right before drawing,
 REFUSES a queued navigation to a `forbidden` site before it is fetched (a
 link, the address field, Back or Forward), puts the view back on the page
 it had, and says why in the words the operator's rule asks for: the
@@ -366,7 +366,7 @@ Still wanted:
 | `src/web_reader/parse.rs` | Readability pass and block conversion, fixture tests |
 | `src/web_reader/fetch.rs` | Scheme gate, capped fetch, manual redirects, background thread |
 | `src/gui/widgets/web_view.rs` | The egui view: toolbar, history, status, page drawing |
-| `src/gui/pages/browser.rs` | The Browser page: cards + the view |
+| `src/gui/pages/websites.rs` | The Websites page: cards + the view |
 | `src/engine/screens/web.rs` | The view on an in-world screen (`WebProvider`) |
 | `scripts/verify-screens.js` | The runtime rig that clicks the wall screens (`just verify-screens`) |
 | `src/gui/pages/settings.rs` | The Privacy-section opt-in toggle |
@@ -374,5 +374,5 @@ Still wanted:
 | `data/web/sites.json`, `schemas/web_sites.toml` | The websites database |
 | `data/web/readability.json`, `schemas/web_readability.toml` | Readability hints |
 | `scripts/check-web-sites.js` | The gate on the database (preflight) |
-| `web/pages/web.html` | The web mirror of the Browser page |
+| `web/pages/websites.html` | The web mirror of the Websites page |
 | `tests/fixtures/web/` | Parser fixtures |

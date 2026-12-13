@@ -684,7 +684,7 @@ test("12. the page is in the nav beside Watch and loads its scripts in order", (
   assert.ok(at2.every((i) => i > 0), "every script is loaded: " + at2);
   assert.deepEqual(at2.slice().sort((a, b) => a - b), at2, "in order");
   assert.ok(html.includes('id="files-root"'));
-  // The Admin page no longer mounts the section (round 5, lane 1F): its Media panel is one line
+  // The Server settings page no longer mounts the section (round 5, lane 1F): its Media panel is one line
   // linking /files#admin and it loads none of these scripts, which server-strip-web.test.js checks.
   // Shared Files is a place of this page since 2026-10-19 (its own page until then): the place's
   // scripts load before the page's (files-web-places.test.js drives the place itself).

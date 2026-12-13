@@ -924,7 +924,7 @@ pub fn paint_clipboard(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
-/// Globe — Browser.
+/// Globe: Websites.
 pub fn paint_globe(painter: &egui::Painter, rect: Rect, color: Color32) {
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.4;
@@ -1016,7 +1016,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::RelayControl => paint_server,
         P::BugReport   => paint_bug,
         P::Testing     => paint_clipboard,
-        P::Browser     => paint_globe,
+        P::Websites     => paint_globe,
         // Folded carve tabs (v0.363). Humanity's icon IS the brand "H" — the H
         // is the icon, "Humanity" is the label, so the old separate brand button
         // is retired (operator: "only have a single H/Humanity page").

@@ -1,4 +1,4 @@
-// The web admin page's Backups panel (web/pages/backups-admin.js, 2026-10-22), the
+// The website's Server settings page's Backups panel (web/pages/backups-admin.js, 2026-10-22), the
 // mirror of the desktop app's Server Settings > ADMIN > Backups. Pure node, no
 // browser: runs in `just rig-tests`.
 //
@@ -99,9 +99,9 @@ test("the status shown names the destination by its summary and nothing more", (
   assert.strictEqual(B.describe({ stream: { state: "behind" } }, now).tone, "err");
 });
 
-test("every element the panel script uses is on the admin page", () => {
+test("every element the panel script uses is on the Server settings page", () => {
   const js = fs.readFileSync(path.join(ROOT, "web/pages/backups-admin.js"), "utf8");
-  const html = fs.readFileSync(path.join(ROOT, "web/pages/admin.html"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "web/pages/server-settings.html"), "utf8");
   const ids = new Set();
   for (const m of js.matchAll(/\$\('([a-z0-9-]+)'\)/g)) ids.add(m[1]);
   for (const m of js.matchAll(/getElementById\('([a-z0-9-]+)'\)/g)) ids.add(m[1]);

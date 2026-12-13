@@ -46,7 +46,7 @@ files into the data directory and the game loads them.
 | `sound.toml` | Music, SFX, ambient, voice, spatial audio | TOML |
 | `provider.toml` | Provider Directory entries (who OFFERS: shops, libraries, food banks, individuals) | Signed object (`provider_v1`) |
 | `offering.toml` | Published goods and services (the Market's rows) | Signed object (`offering_v1`) |
-| `web_sites.toml` | The websites database: Browser-page sites with their embed-legality and affiliate records | JSON (`data/web/sites.json`) |
+| `web_sites.toml` | The websites database: Websites-page sites with their embed-legality and affiliate records | JSON (`data/web/sites.json`) |
 | `web_readability.toml` | Class/id conventions the readable-web parser drops as chrome | JSON (`data/web/readability.json`) |
 | `pipe_marking.toml` | Pipe marking schemes (the bands that say what flows) and pipe body materials | RON (`data/piping/`) |
 | `closed_loop.toml` | The closed-loop test's sourced figures: one person, Earth today, the mothership, technologies, population steps, the 1,000-year drift, the test cases | RON (`data/closed_loop/`) |

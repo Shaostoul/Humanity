@@ -72,7 +72,7 @@
         { "id": "calendar", "label": "nav.calendar", "hint": "nav.calendar_hint", "icon": "calendar", "page": "calendar", "web": "/calendar" },
         { "id": "calculator", "label": "nav.calculator", "hint": "nav.calculator_hint", "icon": "grid", "page": "calculator", "web": "/calculator" },
         { "id": "music", "label": "nav.music", "hint": "nav.music_hint", "icon": "music", "page": "music", "web": "/music" },
-        { "id": "browser", "label": "nav.browser", "hint": "nav.browser_hint", "icon": "website", "page": "browser", "web": "/web" }
+        { "id": "websites", "label": "nav.websites", "hint": "nav.websites_hint", "icon": "website", "page": "websites", "web": "/websites" }
       ]
     },
     {
@@ -127,8 +127,8 @@
       "id": "settings", "label": "nav.settings", "hint": "nav.settings_hint", "icon": "settings", "colour": "nav_cat_settings",
       "page": "settings", "web": "/settings",
       "items": [
-        { "id": "server_settings", "label": "nav.server_settings", "hint": "nav.server_settings_hint", "icon": "lock", "page": "server_settings", "web": "/admin",
-          "_note": "The website's /admin holds the ADMIN part only (section 9, a gap); the chat's cog still opens the desktop page too." }
+        { "id": "server_settings", "label": "nav.server_settings", "hint": "nav.server_settings_hint", "icon": "lock", "page": "server_settings", "web": "/server-settings",
+          "_note": "The website's /server-settings holds the ADMIN part only (section 9, a gap); the chat's cog still opens the desktop page too." }
       ]
     }
   ],

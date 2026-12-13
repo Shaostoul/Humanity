@@ -117,7 +117,7 @@ server by `src/relay/chat_access.rs` `rank_of`):
 | public.guide | #local | local only | 0 | Members / Members |
 | public.guide | #general | federated | 19 | Anyone / Members |
 
-The operator can change any of them in Server Settings > Channels (desktop) or the admin page's
+The operator can change any of them in Server Settings > Channels (desktop) or the Server settings page's
 Channels panel (website).
 
 ### 4.1 What a visitor sees of a channel opened to Anyone: only what was posted after it opened
@@ -181,7 +181,7 @@ looks the same as one posted after.
   messages are sealed; each channel says above the box you type in who can read it, and some
   channels can be read by anyone, even without signing up.
 - **Server Settings > Channels** (desktop) replaces the Read-only tick with two pickers, Who can
-  read and Who can post; the channel's own editor has the same two. The website's admin page has a
+  read and Who can post; the channel's own editor has the same two. The website's Server settings page has a
   Channels panel with the same pickers, on the registry action `channels.access` (so an AI can list
   and run it too).
 

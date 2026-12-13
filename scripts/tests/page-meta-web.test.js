@@ -134,7 +134,7 @@ test('the checker catches a page with no description or no picture', () => {
   assert.ok(problemsOf('x.html', good.replace('/x"', '/y"'), row).some((p) => /og:url/.test(p)));
   // And the generator puts a block in a bare page, keeping CRLF.
   const bare = '<html>\r\n<head>\r\n  <title>X</title>\r\n</head>\r\n</html>\r\n';
-  const r = GEN.render(data, en, { file: 'x.html', path: '/x', description: 'page_meta.web' }, bare);
+  const r = GEN.render(data, en, { file: 'x.html', path: '/x', description: 'page_meta.websites' }, bare);
   assert.deepStrictEqual(r.problems, []);
   assert.ok(!/[^\r]\n/.test(r.text), 'line endings kept as CRLF');
   assert.deepStrictEqual(problemsOf('x.html', r.text, row), []);

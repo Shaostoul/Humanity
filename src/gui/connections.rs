@@ -691,7 +691,7 @@ impl GuiState {
     }
 
     /// The relay's `server_settings_state` (sent after `server_settings_request`, and to
-    /// everyone after an admin's change): cached for the admin page and the message limits.
+    /// everyone after an admin's change): cached for the Server settings page and the message limits.
     /// The erase window is read from the RAW frame, never from the parsed settings, whose
     /// missing fields are filled with defaults: an older relay that has no such setting would
     /// otherwise be shown promising "30 days" it does not keep (review finding 6).

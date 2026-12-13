@@ -1,5 +1,5 @@
 //! `POST /api/admin/backups`: the one endpoint behind the Backups panel on both apps (native
-//! Server Settings > ADMIN > Backups, and the web admin page), so the two cannot drift. One
+//! Server Settings > ADMIN > Backups, and the website's Server settings page), so the two cannot drift. One
 //! action per request, each listed in `data/admin/ops_registry.json`:
 //!
 //! | action | what it does |
@@ -138,7 +138,7 @@ pub async fn post_admin_backups(State(state): State<Arc<RelayState>>, Json(req):
             let s = state.clone();
             match tokio::task::spawn_blocking(move || s.db.backup_now()).await {
                 Ok(Ok(done)) => {
-                    tracing::info!("Back up now (admin page): {}", done.entry.file);
+                    tracing::info!("Back up now (Server settings page): {}", done.entry.file);
                     Ok(done.reply())
                 }
                 Ok(Err(e)) => Err(format!("Backup FAILED: {e}")),

@@ -105,7 +105,7 @@ fn every_page_in_the_rows_exists() {
         ("stuff", vec!["files", "wallet", "market"]),
         ("chat", vec!["watch", "studio", "orgs"]),
         ("humanity", vec!["directory", "governance", "laws", "donate"]),
-        ("apps", vec!["notes", "calendar", "calculator", "music", "browser"]),
+        ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),

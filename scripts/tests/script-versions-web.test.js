@@ -20,7 +20,7 @@
 //
 // RED EVIDENCE (2026-11-21): with web/chat/pq.js changed by one comment and its ?v= left as it was,
 // "every versioned script is recorded with exactly its bytes" failed: "chat/pq.js changed but
-// ?v=20261121 already meant other bytes"; with pages/admin.html back at blake3.js?v=1, "every page
+// ?v=20261121 already meant other bytes"; with pages/server-settings.html back at blake3.js?v=1, "every page
 // loads a script at one version" failed naming shared/blake3.js.
 
 const test = require('node:test');

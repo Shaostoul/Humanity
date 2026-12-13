@@ -1585,7 +1585,7 @@ fn a_profile_saved_before_the_word_counts_as_unlisted() {
 }
 
 /// THE ADMINS STILL COUNT EVERY MEMBER. The public directory leaves out whoever has not chosen it,
-/// but the server's admin dashboard (`POST /api/admin/stats`, the website's admin page and the
+/// but the server's admin dashboard (`POST /api/admin/stats`, the website's Server settings page and the
 /// desktop's Relay Control) counts every member, as its list of recent joins already shows every
 /// join: three members, none listed, one of them the admin asking.
 ///

@@ -542,7 +542,7 @@ Every operator gets the same sovereignty tools, not just the original.
   on their own PC, authenticated by their existing admin-tiered Dilithium identity, no
   SSH required, and no one without that admin role should be able to. The native
   Server Settings service-control bridge already does this for relay ops; the web
-  admin surface is still read-only (`web/pages/admin.html`/`admin-app.js` has a single
+  admin surface is still read-only (`web/pages/server-settings.html`/`server-settings-app.js` has a single
   GET, no mutating calls) and is the next parity gap to close.
 - `[future]` Multi-site hosting from one relay: united-humanity.us is the first
   HumanityOS-branded site; the operator may stand up additional branded sites

@@ -14,8 +14,8 @@
 //!   (signed with this identity, src/relay/admin/operator.rs refuses anyone but the owner). The
 //!   regulators are picked by country from data/server/regulators.json, built into this program.
 //!
-//! The website's twin of the form is the admin page's "Every admin action" (operator.set, drawn
-//! from the registry by web/pages/admin-console.js).
+//! The website's twin of the form is the Server settings page's "Every admin action" (operator.set, drawn
+//! from the registry by web/pages/server-settings-console.js).
 
 use crate::net::http::RequestExt;
 use std::sync::mpsc::Receiver;

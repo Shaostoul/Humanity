@@ -18,6 +18,6 @@
     { "name": "Files", "page": "files", "line": "What people share on this server, the app's own folder, and your folders." },
     { "name": "Market", "page": "market", "line": "Offer things and find what others offer." },
     { "name": "Wallet", "page": "wallet", "line": "Your wallet: its balance, its address and sending." },
-    { "name": "Browser", "page": "browser", "line": "Websites, read here or opened in your browser." }
+    { "name": "Websites", "page": "websites", "line": "Websites, read here or opened in your browser." }
   ]
 }

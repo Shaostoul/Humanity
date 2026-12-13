@@ -593,7 +593,7 @@ PRIORITIES.md, trust PRIORITIES.md.
   between the operator's two servers, united-humanity.us and public.guide, since October 2026
   (corrected 2026-12-11: this line used to say "dormant"). An admin UI to add, trust and
   remove peers DOES exist now: native Server Settings has had one since v0.722,
-  and the web admin page gained the same controls on 2026-09-06 via
+  and the website's Server settings page gained the same controls on 2026-09-06 via
   POST /api/admin/federation, since 2026-11-21 the registry's federation.* actions through
   POST /api/admin/actions/run (the older route was deleted; the /server-* slash commands remain).
   What is still true: only two nodes have ever federated, both the operator's

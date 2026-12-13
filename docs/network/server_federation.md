@@ -427,7 +427,7 @@ server's did on 2026-09-06, when server identity moved from Ed25519 to Dilithium
 refuse its hello until they pin the new key, and the link drops within a second of each try. The
 log then says, once, that the peer may not trust this server's current key. To fix it, on EACH
 server, re-check the other's key: Server Settings > Federation > Re-check key (desktop), the Re-check
-key button in the Admin page's federation list (web), `/server-recheck <server_id>` in chat, or
+key button in the Server settings page's federation list (web), `/server-recheck <server_id>` in chat, or
 the admin API's `recheck` action. It re-reads the key from the peer's own /api/server-info over
 HTTPS and pins it; the next connection uses it. Both servers must run a version from after
 2026-09-06. A peer added by key alone (no web address) is removed and added again with its new key.

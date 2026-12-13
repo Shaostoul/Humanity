@@ -1,13 +1,13 @@
 //! The web provider: a `web:<url>` screen shows the readable web view on a
 //! wall (in-world screens, rung 6 integration; the core reader is
 //! `src/web_reader/` and the widget is `src/gui/widgets/web_view.rs`, both
-//! already used by the Browser page).
+//! already used by the Websites page).
 //!
 //! What this file decides, and why:
 //!
 //! * The provider owns ONE `WebViewState` per screen: its own history, its
 //!   own in-flight fetch, its own status line. Two wall screens showing two
-//!   sites never share a page, and neither touches the Browser page's view.
+//!   sites never share a page, and neither touches the Websites page's view.
 //! * The screen navigates to its url ONCE, on the first frame drawn while
 //!   in-app web reading is on. It is not re-fetched every frame (the view's
 //!   own fetch runs on a background thread and the view polls it per frame,
@@ -16,7 +16,7 @@
 //! * When `AppConfig.readable_web` is OFF the screen draws a notice saying
 //!   in-app web reading is off and where the switch is, and NEVER calls the
 //!   view: no navigate, no `show`, so no fetch can be dispatched. That is
-//!   the same promise the Browser page makes ("a person who never turns it
+//!   the same promise the Websites page makes ("a person who never turns it
 //!   on never has the app fetch a web page"), kept on the wall too.
 //!   `off_switch_draws_a_notice_and_never_fetches` proves it through the
 //!   view's own fetch state.
@@ -36,7 +36,7 @@ use crate::gui::widgets::{self, AlertKind};
 use crate::gui::GuiState;
 use crate::web_reader::Block;
 
-/// Where the switch lives, for the off notice. Matches the Browser page's
+/// Where the switch lives, for the off notice. Matches the Websites page's
 /// own button ("Turn on in-app reading (Settings > Privacy)") and the
 /// Settings toggle's label, so the wall names the same control.
 const SWITCH_LOCATION: &str = "Settings > Privacy";

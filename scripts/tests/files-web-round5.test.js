@@ -131,7 +131,7 @@ test("2. the Admin place is an admin's alone; Admin holds the section, /files#ad
   assert.deepEqual(history.calls.at(-1), ["replace", "/files"]);
   assert.equal(mounted.length, 1, "switching places mounts nothing again");
 
-  // /files#admin opens the Admin place for an admin (Server Settings and /admin link there).
+  // /files#admin opens the Admin place for an admin (Server Settings and /server-settings link there).
   const direct = await openPage({ hash: "#admin", session: fakeSession({ role: "owner" }), mountAdmin: () => {}, routes: listRoutes(listAnswer([])) });
   assert.equal(byId(direct.doc, "files-admin-wrap").hidden, false, "/files#admin opens Admin");
   assert.equal(byId(direct.doc, "files-main").hidden, true);

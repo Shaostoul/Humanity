@@ -2438,7 +2438,7 @@ function requestSkillEndorsements(userKey) {
 // right; MMO play is a privilege). The relay admin-gates every message on the
 // socket's already-authenticated identity and replies privately, so a non-admin
 // who sends these is ignored. Payloads are byte-identical to the native Game
-// Admin page (src/gui/pages/game_admin.rs). The UI lives in chat-game-admin.js.
+// Server settings page (src/gui/pages/game_admin.rs). The UI lives in chat-game-admin.js.
 
 /**
  * Ban a player from the game world only. Chat is unaffected.

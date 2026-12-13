@@ -4,7 +4,6 @@
 # not listed has a budget of zero. HINT_REPORT=1 prints controls and coverage per page.
 # Controls without a hint: 1134 of 2480
 15 page apps
-5 page browser
 104 page chat
 1 page chat_text
 28 page cloud_dev
@@ -37,6 +36,7 @@
 5 page vendor
 4 page watch
 14 page weather_panel
+5 page websites
 2 page world_clock_admin
 1 src/gui/model_view/mod.rs
 1 src/gui/screen_surface.rs

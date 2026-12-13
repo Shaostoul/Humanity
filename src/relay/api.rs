@@ -2568,7 +2568,7 @@ pub async fn get_accord_doc(Path(slug): Path<String>) -> impl IntoResponse {
 /// POST /api/admin/stats — admin-only server analytics: a signed request (`SignedBody`), purpose
 /// `admin_stats`. The signed fields ride in the JSON body (v0.851); the GET form that took them in
 /// the query string, which nginx refuses with 414, was removed with BUG-518 (2026-12-11). The
-/// website's admin page and the desktop's Relay Control Center both use this.
+/// website's Server settings page and the desktop's Relay Control Center both use this.
 pub async fn post_admin_stats(
     State(state): State<Arc<RelayState>>,
     Json(q): Json<SignedBody>,
@@ -2625,7 +2625,7 @@ pub async fn post_admin_stats(
             "name": s.name,
             "url": s.url,
             "trust_tier": s.trust_tier,
-            // Included so the admin page's federation panel renders the same
+            // Included so the Server settings page's federation panel renders the same
             // rows on its first (stats-driven) paint as it does after a
             // management action, which returns the fuller shape.
             "accord_compliant": s.accord_compliant,

@@ -1,11 +1,11 @@
 //! The websites database: `data/web/sites.json`, one record per site the
-//! Browser page offers, with whether its pages may legally be shown inside
+//! Websites page offers, with whether its pages may legally be shown inside
 //! HumanityOS and any affiliate relationship.
 //!
 //! Schema: `schemas/web_sites.toml`. Gate: `scripts/check-web-sites.js`
 //! (unique ids, http(s) URLs, a decided `embed.status` needs its evidence,
 //! our own domains allowed, an affiliate tag needs its disclosure). The web
-//! mirror (`web/pages/web.html`) reads the same file; `tests/page_parity_lint.rs`
+//! mirror (`web/pages/websites.html`) reads the same file; `tests/page_parity_lint.rs`
 //! holds both clients to it. The loader is `crate::gui::load_web_sites`.
 //! Workflow for the legality fields: docs/design/readable-web.md.
 
@@ -104,7 +104,7 @@ impl WebSites {
 
 /// What may be done with a page at a given url, from the database (the
 /// embed placement gate, 2026-09-25). Every host of the readable view (the
-/// Browser page and every `web:` wall screen) asks this before a
+/// Websites page and every `web:` wall screen) asks this before a
 /// navigation is fetched, through `WebViewState::apply_embed_gate`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum EmbedVerdict {
@@ -380,7 +380,7 @@ mod tests {
     }
 
     /// Every shipped record gets a verdict matching its own status, so the
-    /// gate agrees with what the Browser page's cards say about each site.
+    /// gate agrees with what the Websites page's cards say about each site.
     #[test]
     fn every_shipped_site_gets_the_verdict_its_record_states() {
         let text = std::fs::read_to_string("data/web/sites.json").expect("data/web/sites.json readable");

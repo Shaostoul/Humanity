@@ -12,7 +12,7 @@
 //  3. The chat's line above the box says who can read the channel, and what I may post, by the
 //     channel's levels and my rank; a direct message has none.
 //  4. A poster below verified has their links, pictures and files drawn as plain words.
-//  5. The admin page's Channels panel draws each channel's two pickers and Save runs the
+//  5. The Server settings page's Channels panel draws each channel's two pickers and Save runs the
 //     registry's channels.access with what was picked.
 //
 // The page scripts run as in the browser, in one shared global scope (node:vm), on the stand-in
@@ -244,9 +244,9 @@ test("4. a poster below verified has links, pictures and files drawn as plain wo
   assert.ok(body("ann").includes("<a "), "in a direct message links are drawn as before");
 });
 
-// ── 5. The admin page's Channels panel ──
+// ── 5. The Server settings page's Channels panel ──
 
-test("5. the admin page's Channels panel sets who can read and who can post through channels.access", async () => {
+test("5. the Server settings page's Channels panel sets who can read and who can post through channels.access", async () => {
   const doc = H.fakeDocument();
   const list = doc.createElement("div");
   list.setAttribute("id", "channels-list");
@@ -268,7 +268,7 @@ test("5. the admin page's Channels panel sets who can read and who can post thro
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "admin-console.js"), "utf8"), ctx, { filename: "admin-console.js" });
+  vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "server-settings-console.js"), "utf8"), ctx, { filename: "server-settings-console.js" });
   ctx.hosAdminChannels.renderChannels(view);
   const row = all(list).find((e) => e.className.includes("channel-access-row"));
   assert.ok(row && row.textContent.includes("#lounge"), "the channel's row");
@@ -287,8 +287,8 @@ test("5. the admin page's Channels panel sets who can read and who can post thro
   assert.strictEqual(JSON.stringify(ran), JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }]]), "Save runs channels.access with what was picked");
   const after = all(list).filter((e) => e.tagName === "SELECT").map((s) => s.value);
   assert.deepStrictEqual(after, ["anyone", "mods"], "and the panel draws the server's answer");
-  const adminHtml = fs.readFileSync(path.join(WEB, "pages", "admin.html"), "utf8");
-  assert.ok(adminHtml.includes('id="channels-panel"') && adminHtml.includes('id="channels-list"'), "admin.html has the panel");
+  const adminHtml = fs.readFileSync(path.join(WEB, "pages", "server-settings.html"), "utf8");
+  assert.ok(adminHtml.includes('id="channels-panel"') && adminHtml.includes('id="channels-list"'), "server-settings.html has the panel");
   assert.ok(adminHtml.indexOf('src="/shared/i18n.js"') < adminHtml.indexOf("/shared/shell.js"), "the words load before the shell");
 });
 // ── 6. A room that is gone ──

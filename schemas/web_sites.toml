@@ -1,8 +1,8 @@
 # Websites database schema
 #
 # WHY THIS EXISTS
-# Before 2026-09-16 the Browser page (native) read data/browser/bookmarks.json
-# and the web bookmarks page (web/pages/web.html) carried its own DEFAULT_SITES
+# Before 2026-09-16 the Websites page (native) read data/browser/bookmarks.json
+# and the web bookmarks page (web/pages/websites.html) carried its own DEFAULT_SITES
 # array in a <script> tag: two lists, 17 shared URLs, no record anywhere of
 # whether a site's pages may legally be shown INSIDE HumanityOS. The readable
 # web (src/web_reader/, docs/design/readable-web.md) renders sites in-app today
@@ -23,11 +23,11 @@
 [schema]
 name = "web_site"
 file = "data/web/sites.json"
-description = "One website the Browser page offers, with whether its pages may be shown inside HumanityOS and any affiliate relationship."
+description = "One website the Websites page offers, with whether its pages may be shown inside HumanityOS and any affiliate relationship."
 consumers = [
   "src/gui/mod.rs (load_web_sites, WebSites/WebSite structs)",
-  "src/gui/pages/browser.rs (cards, in-app open when the readable_web opt-in is on)",
-  "web/pages/web.html (fetches the same file at load)",
+  "src/gui/pages/websites.rs (cards, in-app open when the readable_web opt-in is on)",
+  "web/pages/websites.html (fetches the same file at load)",
   "scripts/check-web-sites.js (the gate)",
 ]
 
@@ -126,7 +126,7 @@ and allowed/forbidden also require terms_url. The checker enforces this so a
 record cannot claim a decision without saying whose and on what.
 
 Enforced since v0.1339.0 (the placement gate, WebViewState::apply_embed_gate,
-on the Browser page and every wall screen): a "forbidden" site is refused
+on the Websites page and every wall screen): a "forbidden" site is refused
 before it is fetched and the reader says whose rule it is; "needs_review"
 and "unknown" sites are shown with a one-line note; an "allowed" site shows
 its attribution line. The native card also shows the status on hover.

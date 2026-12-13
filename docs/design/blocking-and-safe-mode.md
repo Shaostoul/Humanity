@@ -1380,7 +1380,7 @@ it down and date it").
   tick as evidence (the most recent one ticked by default); for a post, the post itself.
   "Also block them" is ticked by default for DM reports (it runs step C's Block).
 - **Reports page for admins and mods**, native in the admin or moderation area that exists
-  (find it), web in the admin page's equivalent: open and decided lists, each report's evidence
+  (find it), web in the Server settings page's equivalent: open and decided lists, each report's evidence
   with a "Signature checked: sent by <name> to the reporter" badge on proven items and
   "Not proven" on the rest, and the decision buttons. The page says what a checked signature
   does not prove: the time is the sender's own clock, and the reporter chose which messages to

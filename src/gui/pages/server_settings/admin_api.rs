@@ -94,7 +94,7 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
 /// Put an action's sentence where its panel shows it.
 fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
     // A list answers with what the panel then draws, so its sentence would only repeat it (the
-    // website does the same, web/pages/admin-console.js `run`).
+    // website does the same, web/pages/server-settings-console.js `run`).
     let message = if ok && (action.ends_with(".list") || action == "flood.status") { String::new() } else { message };
     let c = &mut state.admin_console;
     if action.starts_with("alerts.") {

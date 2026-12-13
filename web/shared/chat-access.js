@@ -9,7 +9,7 @@
  * whether the box is open, an unverified poster's links as plain words, and the words a member
  * signs to read a channel that is not open to everyone.
  *
- * Loaded by /chat (before app.js), /chat/read and /admin. window.HosChatAccess; module.exports
+ * Loaded by /chat (before app.js), /chat/read and /server-settings. window.HosChatAccess; module.exports
  * for node.
  */
 (function () {

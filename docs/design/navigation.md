@@ -110,7 +110,7 @@ not theme tokens. The website's `web/shared/shell.js` writes the same row again 
 Download for Play) and a phone drawer listing 39 links in four groups. Two hand-written copies of one menu: they have
 drifted before (ui-navigation-map.md, open item 9).
 
-Many pages the operator uses are not in the row at all: Notes, Calendar, Calculator and Browser
+Many pages the operator uses are not in the row at all: Notes, Calendar, Calculator and Websites
 are tiles on the Apps page; Governance, Laws, the Directory and Donate are the Humanity page's side
 list; Wallet, Market, Trade and Guilds are the Profile page's side list; the Servers you run open
 from the chat's sidebar; Bugs, Testing, Performance, Planet Tuner, Claude and Journal are the Dev
@@ -234,7 +234,7 @@ Playground), and Directory under Humanity until People takes it in;
 | 2 | **Stuff** *(added 2026-12-10, docs/design/stuff.md)*: what you own and where each thing is kept | cardboard tan (`nav_cat_stuff`, #C8955E) | Files · Wallet · Market |
 | 3 | **Chat**: the chat | cyan (`section_cyan`) | Watch · Studio · Organisations (Guilds retired into it, 2026-11-15; Files moved to Stuff, 2026-12-10) |
 | 4 | **Humanity**: the overview (the bands You, Your character and Us; the six question cards; the latest updates) | red (`nav_reality`) | Mission · People *(new)* · Governance · Laws · Rules *(new on the desktop)* · Donate · Roadmap *(new on the desktop)* · Devlog *(new on the desktop)* |
-| 5 | **Apps**: every program in one place | blue (`nav_tools`) | Notes · Calendar · Calculator · Browser |
+| 5 | **Apps**: every program in one place | blue (`nav_tools`) | Notes · Calendar · Calculator · Websites |
 | 6 | **Library**: everything to read | magenta (`section_magenta`) | How-to |
 | 7 | **Play**: the world, first person, with the character and world played last (its hint names them, C1) | purple (`nav_sim`) | Characters · Worlds *(new)* · Servers *(new)* · Quests · Inventory · Crafting |
 | 8 | **Dev**: the developer's tools (the creature spawner and friends, today's Dev section) | amber (`nav_dev`) | Bugs · Testing · Performance · Planet Tuner · Claude · Journal |
@@ -253,7 +253,7 @@ Playground), and Directory under Humanity until People takes it in;
   page's Wallet, Market, Trade and Guilds (out of Profile, into the Home and Chat rows; Profile
   keeps its own sections: Body and Measurements, Identity, Private Notes, Network Profile,
   Interests, Skills, Social Links, Streaming); the Apps page's Notes, Calendar, Calculator and
-  Browser tiles (still tiles too: the Apps page lists every tool); the Dev page's sections (each a
+  Websites tiles (still tiles too: the Apps page lists every tool); the Dev page's sections (each a
   page in the Dev row); Server Settings (from the chat's cog today; a Settings item now, the cog
   still opens it); the Servers you run (`RelayControl`, from the chat's sidebar today: the Servers
   page's "Yours" part, as 4d's D1 planned).
@@ -277,7 +277,7 @@ Worlds, Studio, Quests, Testing, Performance, Planet Tuner, Journal) shows in th
 dimmed with "In the desktop app", the way the website's Apps page already marks Quests and Studio,
 and opens `/download`: the difference is visible, never silent. The other way round, the
 website's Dev row also holds its two pages of its own, Ops and the Widget Playground, and its
-Settings row's Server settings opens `/admin`. The website's Play opens
+Settings row's Server settings opens `/server-settings`. The website's Play opens
 `/download`, as today. The website keeps its front-door link at the row's left end, drawn as the
 site's name instead of a house.
 
@@ -618,8 +618,8 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/hi` | The printed card's QR address | none | One-sided by nature: a card's address, never in a menu. |
 
 **Website pages whose desktop twin has another name or shape** (both exist; listed so nothing
-reads as a gap): `/admin` is Server Settings > ADMIN (one name for both: question 11); `/web` is the
-Browser page (one name for both: question 11); `/accord` is the Library's Accord shelf (the
+reads as a gap): `/server-settings` is Server Settings > ADMIN (one name for both since 2026-12-11, question 11); `/websites` is the
+Websites page (one name for both since 2026-12-11, question 11); `/accord` is the Library's Accord shelf (the
 permalink stays the website's, an address to share); `/identity` is the Humanity page's Directory
 (both become People's Look someone up); `/recovery` is Settings > Account > Recovery through
 trusted people; `/widgets` is Settings > Widgets' test bench (the website lists it under Dev);
@@ -638,7 +638,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 | Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/onboarding`). |
 | Studio | Chat > Studio | One-sided (operator, 2026-08-17): broadcasting is the desktop's; the website watches (Watch). |
 | Dev > Testing, Performance, Dev, Planet Tuner, Journal | the Dev row | One-sided by nature (they work on the running game); the website's Dev page lists them as the desktop's. |
-| Server Settings > USER and MOD | Settings > Server settings | **A gap:** the website's `/admin` holds the ADMIN part only. Its USER and MOD parts belong on the same website page, for a member and a moderator. |
+| Server Settings > USER and MOD | Settings > Server settings | **A gap:** the website's `/server-settings` holds the ADMIN part only. Its USER and MOD parts belong on the same website page, for a member and a moderator. |
 | Settings > Credits | Humanity > People | **A gap:** moves to People, which both apps have. |
 | Parts of pages: Apps' Games and Added by you; Files' Your folders; the Servers page's Yours | their pages | One-sided parts: a website cannot see what is installed or run anything on the computer (operator, 2026-10-13, for Your folders). |
 
@@ -651,7 +651,7 @@ Tuner and Journal), all by nature: no game, no saves and no broadcast in a brows
 are gaps** on the website: Server Settings' USER and MOD parts, and the Credits.
 
 **To build:** on the desktop, **Roadmap, Devlog and Rules**; on the website, **Mission** (and the
-Civilization merge, the Wallet guide into help, Server Settings' USER and MOD on `/admin`); on both,
+Civilization merge, the Wallet guide into help, Server Settings' USER and MOD on `/server-settings`); on both,
 **People** (with Credits and the Directory in it) and **Servers**; and Worlds on the desktop. The
 parity lint (`tests/page_parity_lint.rs`) gains a pair for each page both read: Roadmap
 (`roadmap.json`), the menu itself (`gui/navigation.json`), the destinations, People's credits.
@@ -676,7 +676,7 @@ same on both apps, because the website's addresses already name these places:
 | A how-to | How-to, its id | `/how-to#<id>` |
 | A Maps view | Maps, `galaxy` | `/maps#galaxy` |
 | The Market's faces | Market, `classifieds` | `/market#classifieds` |
-| A page in the readable web view | Browser, its address | (the browser's own history) |
+| A page in the readable web view | Websites, its address | (the browser's own history) |
 
 **Not a step:** scrolling, typing, opening a fold, a sort or a filter, a search being typed (opening
 a result is a step), choosing an item in a list that stays on screen (the Apps page's details), a
@@ -1018,7 +1018,7 @@ warning bar and the menu's words by key, each band tagged with its layer number 
     down and back at the first scroll up. *Recommended:* always visible.
 11. **One name each:** "Server settings" (desktop) and "Admin" (website) for one page; "Browser"
     (desktop), "Web" and "Bookmarks" (website) for another. *Recommended:* "Server settings" and
-    "Websites".
+    "Websites". *Answered 2026-12-11: "Agreed."* (16.1).
 12. **People:** the name (People, Members, or Community), and AI participants listed among them,
     labelled AI. *Recommended:* People, with AI listed and labelled.
 
@@ -1055,6 +1055,7 @@ until he answers.
 - **Question 10, the phone's rows always visible.** "Yes."
 - **Stuff, a ninth category (2026-12-10).** He asked whether "stuff" and "things" could be two pages and what each would hold; the recommendation kept Stuff (what you have) and dropped Things (a near-synonym that would only list other pages, the trap of section 2.4), and asked "Should Stuff become the name of the possessions page and a menu category holding Files, Wallet and Market?" His answer: "Yes, use Stuff". Built the same day: the category between Life and Apps, its page the real-possessions list two-realities.md planned (docs/design/stuff.md), its row Files (from Chat), Wallet and Market (from Life).
 - **The order, and Cheats, a tenth category (2026-12-11).** Asked about the order "Life · Stuff · Chat · Humanity · Apps · Library · Play · Dev · Settings", he answered: "I like your suggestion. Let's add a dedicated cheats button between dev and settings. That way we can trim some of the stuff from dev that's mostly just cheats. Like teleportation, immortality, no clipping, spawning items, whatever." Built the same day: the categories in that order, and Cheats between Dev and Settings, its page holding every cheat out of Dev (the spawner, travel, fly mode, the provisioning buttons) with the cheats switch and the play mode they need (docs/design/cheats.md). Desktop only, so the website's Menu page lists it dimmed with "In the desktop app", opening `/download`.
+- **Question 11, one name each (2026-12-11).** On "Browser on the desktop, Web on the website: call both Websites" and "Server settings on the desktop, Admin on the website: call both Server settings, with the website address renamed too": "Agreed." Done on 2026-12-12: the desktop's Browser and the website's Web and Bookmarks are Websites (`GuiPage::Websites`, `websites.rs`, `websites.html` at `/websites`), and the website's Admin is Server settings (`server-settings.html` at `/server-settings`); the old addresses went with no redirect, the `/api/` routes kept theirs, and `src/web_reader` (the reader engine, not the page) kept its name.
 
 On the mock-up of the Files page (`nav_double_tv_hover.png`): "I feel like that first image should
 be ordered as your private local files files, your publicly shared files, then files by

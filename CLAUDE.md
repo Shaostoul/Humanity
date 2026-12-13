@@ -175,7 +175,7 @@ source of truth for every UI pattern; the website reflects it ("just the GUI of 
 inspire the website"). Serve what we can via web, but design native-first, then mirror; never
 build web-only pages that diverge into a second thing to maintain (the "two partial gardening
 games" anti-pattern). Reading the web on in-game monitors: OUR OWN lightweight reader
-(`src/web_reader`, seeded by web.html and the native Browser page), NOT Chromium/CEF. **AMENDED
+(`src/web_reader`, seeded by websites.html and the native Websites page), NOT Chromium/CEF. **AMENDED
 2026-09-18 for WATCHING video platforms only**, whose players are JavaScript our reader cannot
 run: "watching YouTube, Twitch and Rumble on the in-world monitors is what we want." So an embedded
 Chromium is the agreed route FOR THAT CASE ONLY, as a separate opt-in host process whose runtime

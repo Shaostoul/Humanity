@@ -1,6 +1,6 @@
 //! The registry's channel access actions (2026-11-02, docs/design/chat-access.md): `channels.list`
 //! (every channel with who can read it and who can post) and `channels.access` (set both). The
-//! website's admin page draws its Channels panel from these, and an AI can list and run them; the
+//! website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
 //! desktop app's Server Settings > Channels sets the same levels through `channel_update`.
 
 use std::sync::Arc;

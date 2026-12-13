@@ -1023,7 +1023,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
 
         // ── Game world bans (v0.479): folded in from the former dedicated Game
-        // Admin page. STRUCTURALLY SEPARATE from the chat "Banned users" panel
+        // Server settings page. STRUCTURALLY SEPARATE from the chat "Banned users" panel
         // above (its own table + disclaimer) -- chat is a right, MMO play is a
         // privilege. Placed adjacent so an admin manages all bans in one place,
         // but clearly distinct.

@@ -763,7 +763,7 @@ pub fn refused_in_shared_room(state: &RelayState, key: &str, channel: &str) -> b
     true
 }
 
-/// What the admin page shows for one linked server: how it is sending (flow), where this server
+/// What the Server settings page shows for one linked server: how it is sending (flow), where this server
 /// is in its log, how this server is sending to it, and the bans it told this server about.
 pub fn peer_view(state: &RelayState, peer: Option<&str>) -> Value {
     let Some(peer) = peer else { return Value::Null };

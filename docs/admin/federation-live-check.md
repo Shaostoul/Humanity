@@ -15,7 +15,7 @@ nothing here lands in a room people read. Allow about 20 minutes.
    a release comes out; check both:
    `curl -s https://united-humanity.us/api/server-info` and
    `curl -s https://public.guide/api/server-info`, and compare `version`.
-2. **The link is up.** On each server, the Admin page's federation list (or Server Settings >
+2. **The link is up.** On each server, the Server settings page's federation list (or Server Settings >
    Federation in the desktop app) shows the other at trust tier 2 and online. Each row now carries
    a `link` object (the admin console's federation panel shows it): `sending.mode` should read
    `live` and `flow.state` `ok`. Until the panel shows it, the same data is in the answer to the
@@ -46,7 +46,7 @@ Do each step in a room both servers share; the first step makes one.
      which has banned you, so you cannot post in it. This server's own rooms are still open to
      you." The post appears nowhere.
    - On B, as fedtest, post in a room of B's own (not federated): it works.
-   - On B, the Admin page's row for A lists fedtest under `link.bans`.
+   - On B, the Server settings page's row for A lists fedtest under `link.bans`.
 7. **The ban lifted.** On A, type `/unban fedtest`. On B, fedtest posts in #fed-test: it appears
    on both servers.
 8. **Nothing lost while one is away.** On B, run `sudo systemctl restart humanity-relay`. While
@@ -63,7 +63,7 @@ Do each step in a room both servers share; the first step makes one.
 
 Send the lines containing `Federation:` from both servers' journals for the minute around the
 step (`journalctl -u humanity-relay --since "10 min ago" | grep Federation`), and the `link`
-object of each server's row for the other from the Admin page's federation list. The lines to
+object of each server's row for the other from the Server settings page's federation list. The lines to
 look for:
 
 - `refused ... not signed by it` or `rejected chat ... invalid or missing signature`: one server

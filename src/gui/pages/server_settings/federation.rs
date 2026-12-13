@@ -2,8 +2,8 @@
 //! `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the peer
 //! servers this one links with, which channels travel between them, how much each is trusted,
 //! whether a link is open now and when each was last heard from; add, trust, pause, resume,
-//! re-check and remove a peer, and federate a channel. The website's admin page has the same
-//! panel (web/pages/admin-console.js).
+//! re-check and remove a peer, and federate a channel. The website's Server settings page has the same
+//! panel (web/pages/server-settings-console.js).
 //!
 //! Every action answers with the whole view, so the panel always draws what the server holds
 //! after the change, never a guess.

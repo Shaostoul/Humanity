@@ -5,7 +5,7 @@
 //! inputs. An action that runs through the registry runs from here; one that is still a chat
 //! command is sent as one; one with a panel of its own says where. Nothing here names an action:
 //! a new entry in the server's file appears without a change to this page. The website's admin
-//! page draws the same list (web/pages/admin-console.js).
+//! page draws the same list (web/pages/server-settings-console.js).
 
 use std::collections::HashMap;
 

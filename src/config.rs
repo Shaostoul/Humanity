@@ -850,7 +850,7 @@ pub struct AppConfig {
     pub live_weather: bool,
     /// Read websites inside HumanityOS (the readable web, 2026-09-16).
     /// Default OFF: a person who never turns this on never has the app
-    /// fetch a web page. Independent of the privacy tier. On, Browser-page
+    /// fetch a web page. Independent of the privacy tier. On, Websites-page
     /// cards open in the in-app web view (one HTTPS GET for the page you
     /// chose, plus the images it declares; no cookies, no scripts).
     #[serde(default)]

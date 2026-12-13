@@ -429,12 +429,13 @@ pub enum GuiPage {
     /// QA testing tasks — operator-facing checklist of features to manually verify.
     /// Each task has Mark Passed / Report Issue buttons that post results to chat.
     Testing,
-    /// The Browser page: the websites database (`data/web/sites.json`) as
+    /// The Websites page (named Browser until 2026-12-11, when one name for both apps was
+    /// agreed: docs/design/navigation.md section 16.1): the websites database (`data/web/sites.json`) as
     /// site cards, and, when the readable-web opt-in is on, the in-app web
     /// view that reads a site's pages without a browser engine or
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
-    Browser,
+    Websites,
     /// Play's own page, the game's hub (navigation rung 2, 2026-11-03; the hub, 2026-11-11): the
     /// world you will enter with its Enter the world button, and a card for each page of the Play
     /// row (Characters, Quests, Inventory, Crafting) with what is in it now. A press on Play opens
@@ -450,7 +451,7 @@ pub enum GuiPage {
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It
     /// replaced the Platform tab (v0.360), whose Calculator, Notes, Calendar
-    /// and Browser are on the Apps page and whose Recovery is in Settings.
+    /// and Websites are on the Apps page and whose Recovery is in Settings.
     Dev,
     /// Cheats (2026-12-11, the category between Dev and Settings; docs/design/cheats.md): every
     /// cheat in one place, its switch and the play mode they need. pages/cheats.rs. Desktop only.
@@ -2797,10 +2798,10 @@ pub struct GuiState {
     pub qa_test_filter: String,
     /// The websites database (`data/web/sites.json`): categories + one record
     /// per site with its embedding-legality and affiliate fields. Shown on the
-    /// Browser page; the web mirror (web/pages/web.html) reads the same file.
+    /// Websites page; the web mirror (web/pages/websites.html) reads the same file.
     pub web_sites: WebSites,
-    /// Filter chip on the Browser page: "all" / category id.
-    pub browser_filter: String,
+    /// Filter chip on the Websites page: "all" / category id.
+    pub websites_filter: String,
     /// The readable web view (widgets/web_view.rs): history, the in-flight
     /// fetch and the page on screen. Only used when `settings.readable_web`.
     pub web_view: widgets::web_view::WebViewState,
@@ -4151,7 +4152,7 @@ impl Default for GuiState {
             qa_test_note: std::collections::HashMap::new(),
             qa_test_filter: "all".to_string(),
             web_sites: WebSites::default(),
-            browser_filter: "all".to_string(),
+            websites_filter: "all".to_string(),
             web_view: widgets::web_view::WebViewState::new(),
             // v0.174.0: default to two-tier nav for fresh installs. Existing
             // users with `nav_two_tier=false` saved in config keep their

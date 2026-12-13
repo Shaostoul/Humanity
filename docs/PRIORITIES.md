@@ -1891,7 +1891,7 @@ the readable web. Design in `docs/design/in-world-screens.md`,
 Remaining, in the order they were fenced:
 
 - ~~A placement gate on `embed.status`~~ BUILT 2026-09-25: a forbidden site
-  is refused before it is fetched on the Browser page and every wall, an
+  is refused before it is fetched on the Websites page and every wall, an
   unreviewed one carries a note (`docs/design/readable-web.md`). **All 34
   records DECIDED 2026-09-25 by the operator** from
   `docs/reference/findings/2026-09-25-site-embed-terms.md`: 21 allowed, each
@@ -2380,7 +2380,7 @@ Real features the system promises but does not deliver on every platform. Weeks
 of work each.
 
 **Candidate (suggested to the operator by a member of the public, 2026-10-05; not yet
-decided): search from the Browser page's address bar.** Today the address bar takes URLs only.
+decided): search from the Websites page's address bar.** Today the address bar takes URLs only.
 Suggested: Ecosia as the default engine, and privacy-first defaults like FireDragon or
 Brave. Before building: the engine list as a data file the player chooses from, and a
 dated findings document on each engine's terms for being queried from inside another

@@ -12,7 +12,7 @@
 //! It replaced the Platform tab (page carve v0.360), which the operator called
 //! redundant on 2026-10-20 ("I feel like the platform page we had before is
 //! redundant now"). What Platform held went where it belongs:
-//! - Calculator, Notes, Calendar and Browser are HumanityOS tools on the Apps
+//! - Calculator, Notes, Calendar and Websites are HumanityOS tools on the Apps
 //!   page (data/gui/humanityos_tools.json), each opening its own page.
 //! - Recovery through trusted people is a subsection of Settings > Account,
 //!   beside the recovery phrase (gui/pages/settings/recovery.rs).

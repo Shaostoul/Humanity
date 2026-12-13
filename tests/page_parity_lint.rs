@@ -115,14 +115,14 @@ const PARITY_PAIRS: &[ParityPair] = &[
             ("web/pages/library-things.js", "fetch('/data/' + rel, { cache: 'no-cache' })"),
         ],
     },
-    // Browser: the websites database. Until 2026-09-16 native read
-    // data/browser/bookmarks.json and web.html carried its own DEFAULT_SITES
+    // Websites (named Browser until 2026-12-11): the websites database. Until 2026-09-16 native read
+    // data/browser/bookmarks.json and websites.html carried its own DEFAULT_SITES
     // array (17 shared URLs out of 42). Both now read this one file, which
     // also records each site's embed-legality decision.
     ParityPair {
-        page: "Browser",
-        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/browser.rs"],
-        web: &["web/pages/web.html"],
+        page: "Websites",
+        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/websites.rs"],
+        web: &["web/pages/websites.html"],
         data_file: "web/sites.json",
         reads: &[],
     },

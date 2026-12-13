@@ -448,7 +448,7 @@ function webPageExists(href) {
 
 // Seen red 2026-10-20 with Browser's page written "/browser" in TOOL_PAGES: "Browser opens a page
 // the website has: /browser" failed (no web/pages/browser.html: the website's Browser is
-// web.html); with toolButton linking every tool to /download: "Browser opens /web" got
+// websites.html); with toolButton linking every tool to /download: "Browser opens /websites" got
 // "/download"; and with a tool's page id taken out of TOOL_PAGES: "every page id in the data is in
 // the table: wallet" failed.
 test("4. every tool of the shipped file has a tile; each opens the website's page for it, or says it is in the desktop app", async () => {
@@ -481,7 +481,7 @@ test("4. every tool of the shipped file has a tile; each opens the website's pag
   }
   assert.deepStrictEqual(desktopOnly.sort(), ["Quests", "Studio"], "the two the website has no page for");
   assert.strictEqual(openButton(host, "Maps").parentNode.querySelector(".app-btn").getAttribute("href"), "/maps", "Maps opens /maps");
-  assert.strictEqual(openButton(host, "Browser").parentNode.querySelector(".app-btn").getAttribute("href"), "/web", "Browser opens the website's Web page");
+  assert.strictEqual(openButton(host, "Websites").parentNode.querySelector(".app-btn").getAttribute("href"), "/websites", "Websites opens the website's Websites page");
 
   // A tool the table does not know yet (a new entry in the data) is shown, said to be in the
   // desktop app, rather than left out or linked nowhere.

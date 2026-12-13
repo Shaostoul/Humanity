@@ -186,7 +186,7 @@
     files: { href: '/files', icon: 'image' },
     market: { href: '/market', icon: 'market' },
     wallet: { href: '/wallet', icon: 'coin' },
-    browser: { href: '/web', icon: 'globe' },
+    websites: { href: '/websites', icon: 'globe' },
   };
 
   // ── The data ──────────────────────────────────────────────────────────

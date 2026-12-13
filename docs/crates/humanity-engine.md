@@ -29,7 +29,7 @@ edit re-checks the least.
   - the crate root: `lib.rs`
   - the binary: `main.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 125,295 lines in 254 files, 20,231 of them in 69 test files.
+- **Size:** 125,299 lines in 254 files, 20,231 of them in 69 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `lib.rs` 1,295 of 1,310, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_ws_poll.rs` 1,773 of 1,800, `engine/frame_sky_body.rs` 1,810 of 1,850, `engine/map_rig.rs` 242 of 250, `engine/map_rig_ship.rs` 109 of 115, `engine/map_feed.rs` 188 of 200, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 385 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 44, `relay` 5, `wasm` 1.
 - **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 862, gui 817, systems 680, renderer 398, ship 390, terrain 176, animation 140, net 111, music 33, protocol 12, relay 12.

@@ -1,5 +1,5 @@
 {
-  "_purpose": "The websites database: every site the Browser page (native) and web.html (web mirror) offer, one record each, with whether its pages may legally be shown INSIDE HumanityOS (the readable web view today, in-world screens next) and any affiliate relationship. Schema: schemas/web_sites.toml. Checked by scripts/check-web-sites.js (unique ids, http(s) URLs, status enum, a decided status needs its evidence, our own domains allowed). Design: docs/design/readable-web.md.",
+  "_purpose": "The websites database: every site the Websites page (native) and websites.html (web mirror) offer, one record each, with whether its pages may legally be shown INSIDE HumanityOS (the readable web view today, in-world screens next) and any affiliate relationship. Schema: schemas/web_sites.toml. Checked by scripts/check-web-sites.js (unique ids, http(s) URLs, status enum, a decided status needs its evidence, our own domains allowed). Design: docs/design/readable-web.md.",
   "_workflow": "embed.status starts at needs_review. It leaves that state only when a person reads the site's terms and records basis (the clause), terms_url, reviewed_on (ISO date) and reviewed_by. affiliate.tag stays null until a programme is joined; when it is set, affiliate.disclosure is shown above every page of that site. Nothing here decides legality; it records the decision a human made.",
   "version": 1,
   "own_domains": [
@@ -79,7 +79,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "github-mirror",
@@ -100,7 +100,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "forgejo-mirror",
@@ -121,7 +121,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "release-notes",
@@ -142,7 +142,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "wikipedia",
@@ -164,7 +164,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "internet-archive",
@@ -186,7 +186,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "project-gutenberg",
@@ -207,7 +207,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "openstax",
@@ -229,7 +229,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "khan-academy",
@@ -250,7 +250,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "ifixit",
@@ -272,7 +272,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "instructables",
@@ -293,7 +293,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "appropedia",
@@ -315,7 +315,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "codeberg",
@@ -337,7 +337,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "forgejo-project",
@@ -359,7 +359,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "gnu-project",
@@ -381,7 +381,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "free-software-foundation",
@@ -403,7 +403,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "stellarium-web",
@@ -424,7 +424,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "spaceweather-com",
@@ -445,7 +445,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from data/browser/bookmarks.json (native Browser page)"
+      "notes": "seeded from data/browser/bookmarks.json (native Websites page)"
     },
     {
       "id": "mit-opencourseware",
@@ -467,7 +467,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "coursera",
@@ -488,7 +488,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "github",
@@ -510,7 +510,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "mdn-web-docs",
@@ -532,7 +532,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "stack-overflow",
@@ -554,7 +554,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "rust-book",
@@ -576,7 +576,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "discord",
@@ -597,7 +597,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "element",
@@ -619,7 +619,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "signal",
@@ -640,7 +640,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "nasa",
@@ -662,7 +662,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "arxiv",
@@ -684,7 +684,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "openstreetmap",
@@ -706,7 +706,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "libreoffice",
@@ -728,7 +728,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "steam",
@@ -750,7 +750,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "gog",
@@ -771,7 +771,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "itch-io",
@@ -792,7 +792,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "pubmed",
@@ -814,7 +814,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     },
     {
       "id": "examine",
@@ -835,7 +835,7 @@
         "tag": null,
         "disclosure": ""
       },
-      "notes": "seeded from web/pages/web.html DEFAULT_SITES (web bookmarks page)"
+      "notes": "seeded from web/pages/websites.html DEFAULT_SITES (web bookmarks page)"
     }
   ]
 }

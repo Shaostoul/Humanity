@@ -245,14 +245,14 @@ and `link_rects()` (the links drawn last frame, what `link` clicks).
 
 `web:<url>` puts the readable web (`docs/design/readable-web.md`) on a
 wall. The provider (`src/engine/screens/web.rs`, `WebProvider`) owns one
-`WebViewState` per screen, the same widget the Browser page hosts, so a wall
+`WebViewState` per screen, the same widget the Websites page hosts, so a wall
 has its own history, its own in-flight fetch and its own status line; two
-walls showing two sites never share a page, and neither touches the Browser
+walls showing two sites never share a page, and neither touches the Websites
 page's view. What the player sees is the view's toolbar (Back, Forward,
 Reload, the address row with Go, Open in browser; the "Sites" button is
 hidden because a wall has no card list to return to), the status line, and
 the page in a scroll area with clickable links. Looking at a link and
-clicking navigates the wall, exactly as in the Browser page.
+clicking navigates the wall, exactly as in the Websites page.
 
 The rules that make it safe to hang a web page on a wall:
 
@@ -265,7 +265,7 @@ The rules that make it safe to hang a web page on a wall:
   websites inside HumanityOS") is off by default. While it is off the
   screen draws a notice ("In-app web reading is off", the url it would
   show, and the exact switch) and NEVER calls the view: no navigate, no
-  `show`, so no fetch can be dispatched. The promise the Browser page makes,
+  `show`, so no fetch can be dispatched. The promise the Websites page makes,
   that a person who never turns the switch on never has the app fetch a
   page, holds on the wall. Turning the switch on later starts the one
   navigation on the next frame; turning it off again stops the view being
@@ -278,7 +278,7 @@ The rules that make it safe to hang a web page on a wall:
   other software never navigates and says why; a link or typed address to
   such a site is refused before it is fetched; an unreviewed or unlisted
   site is shown with a one-line note. The gate itself lives in the view,
-  so the Browser page runs the identical check. Detail:
+  so the Websites page runs the identical check. Detail:
   `docs/design/readable-web.md`, "The placement gate".
 
 Status for the dev IPC: `{url, title, status, links}`, where the title is

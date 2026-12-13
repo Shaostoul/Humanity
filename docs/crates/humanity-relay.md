@@ -126,8 +126,8 @@ And 68 more items, 76 references (`node scripts/crate-cards.js --interface human
   servers), the socket admin messages in the coverage lint, the Backups panel's actions through the
   registry. Source: [PRIORITIES.md](../PRIORITIES.md), TIER 2 item 3, and TIER 0 NOW item 8.
 - **Federation activation, Phase 4: vetted third-party peers.** Phases 1 to 3 are built: the web
-  mirror of Phase 1 is the admin page's Federation panel (`web/pages/admin.html`, running the
-  registry's `federation.*` actions through `web/pages/admin-console.js`), Phase 2's per-peer
+  mirror of Phase 1 is the Server settings page's Federation panel (`web/pages/server-settings.html`, running the
+  registry's `federation.*` actions through `web/pages/server-settings-console.js`), Phase 2's per-peer
   allowance for every kind of frame is `src/relay/handlers/federation_flow.rs` (2026-10-22), and
   Phase 3's two-relay test is automated (`handlers/federation_phase3_tests.rs`); the operator's
   two servers have federated since October 2026. Source:

@@ -57,7 +57,7 @@ pub mod profile_skills;
 /// world. (An older play module, the v0.360 Crafting/Studio fold, went in v0.415.0.)
 pub mod play;
 // The Platform tab (v0.360) was retired on 2026-10-20: its developer tools are
-// the Dev tab (dev_tab.rs), its Calculator, Notes, Calendar and Browser are on
+// the Dev tab (dev_tab.rs), its Calculator, Notes, Calendar and Websites are on
 // Apps, its Recovery is in Settings > Account.
 pub mod humanity;
 pub mod library;
@@ -152,7 +152,7 @@ pub mod maps;
 // orchestration infrastructure (data/coordination/* + relay
 // agent_sessions table) is unaffected — only the UI surface is gone.
 pub mod testing;
-pub mod browser;
+pub mod websites;
 /// The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place, under the Dev
 /// play mode and the cheats switch it carries.
 pub mod cheats;

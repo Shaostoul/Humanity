@@ -57,7 +57,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Donate            -> Donate page
 |   |  (planned, `new`, not drawn: Mission, People, Rules, Roadmap, Devlog)
 |- Apps           -> Apps page
-|   |- Notes | Calendar | Calculator | Music | Browser
+|   |- Notes | Calendar | Calculator | Music | Websites
 |- Library        -> Library page
 |   |- How-to            -> How-to page
 |- Play           -> Play page, the game's hub (Enter the world is on it; a press on Play never
@@ -122,9 +122,9 @@ built): Humanity `/humanity` (`/identity`, `/governance`, `/laws`, `/donate`; pl
 website pages already: `/mission`, `/rules`, `/roadmap`, `/devlog`); Play `/download`
 (`/inventory`, `/crafting`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
-`/calculator`, `/music`, `/web`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
+`/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
-it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/admin`, Server
+it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
 settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`, `/civilization`,
 `/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
@@ -186,10 +186,11 @@ The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each 
   website's drawer and its page say "Identity". Still open; the file's note says People will take
   the Directory's place (rung 7).
 - **9. The drawer is still hand-written:** `#mobile-hub-drawer` in `shell.js` lists pages by hand
-  and has drifted from the file: it has no Stuff, Music or Menu entry, calls `/web` "Bookmarks"
-  where the menu says "Browser", and calls `/bugs` "Bug Reports" where the menu says "Bugs".
+  and has drifted from the file: it has no Stuff, Music or Menu entry, and calls `/bugs` "Bug
+  Reports" where the menu says "Bugs" (its "Bookmarks" for the Websites page and "Admin" for Server
+  settings took the menu's names on 2026-12-11).
   Recommendation: draw it from `NAV_TREE` as `/menu` does, or remove it now that `/menu` exists.
-- **10. Web orphans:** `/admin` is now Server settings' address and `/devlog`, `/mission`,
+- **10. Web orphans:** `/server-settings` is now Server settings' address and `/devlog`, `/mission`,
   `/rules`, `/roadmap` are planned items with website pages; `/wallet-guide` and `/recovery` are
   outside the rows with reasons. No `agents` page exists any more.
 - **11. Icon collisions (native):** every entry names its own icon in the file, and the desktop

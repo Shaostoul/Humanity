@@ -37,7 +37,7 @@ const GENERAL: i64 = 1;
 const PRUNE_TABS: [&str; 4] = ["Largest", "Oldest", "Least viewed", "Waiting to be published"];
 
 /// What Server Settings > ADMIN says where the section went, beside its "Open them" (the
-/// website's /admin says the same words: web/pages/admin.html).
+/// website's /server-settings says the same words: web/pages/server-settings.html).
 pub(crate) const POINTER_LINE: &str = "This server's Files page settings, categories and space are on the Files page, under Admin.";
 
 /// The section. Asks the server for the categories, suggestions and usage the first time it is

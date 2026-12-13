@@ -676,7 +676,7 @@ Nothing started by 2026-12-08.
   `erased-accounts.key` with the database.
 - **From a phone.** Moderation, channels, invites, federation trust, backups and the Admin map are
   in Server Settings on the phone app (5 layout faults left; now 7, counted again with the new
-  phone menu of 2026-11-30) and the website's admin page. Setting the server up and restoring it
+  phone menu of 2026-11-30) and the website's Server settings page. Setting the server up and restoring it
   need a shell once.
 - **Status 2026-12-08.** Not built: the load test (no such script in `scripts/`), servers run by
   other people (Phase 4) and direct messages between servers, both queued in the journal on

@@ -1,4 +1,6 @@
-//! Browser: the websites database as site cards, and the readable web view.
+//! Websites: the websites database as site cards, and the readable web view. (Named Browser until
+//! 2026-12-11, and Web and Bookmarks on the website: one name for both, the operator's "Agreed.",
+//! docs/design/navigation.md section 16.1.)
 //!
 //! Two modes, decided by the `readable_web` opt-in (Settings > Privacy, off
 //! by default):
@@ -14,7 +16,7 @@
 //!
 //! The cards come from `data/web/sites.json` (schema `schemas/web_sites.toml`),
 //! one record per site with its embedding-legality and affiliate fields. The
-//! web mirror (`web/pages/web.html`) reads the same file. A card's hover text
+//! web mirror (`web/pages/websites.html`) reads the same file. A card's hover text
 //! shows the site's embed status so the review backlog is visible where the
 //! sites are. Design: docs/design/readable-web.md.
 
@@ -141,15 +143,15 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("All").active(state.browser_filter == "all").show(ui, theme) {
-            state.browser_filter = "all".to_string();
+        if widgets::Button::secondary("All").active(state.websites_filter == "all").show(ui, theme) {
+            state.websites_filter = "all".to_string();
         }
         let cats: Vec<(String, String)> =
             state.web_sites.categories.iter().map(|c| (c.id.clone(), c.name.clone())).collect();
         for (id, name) in cats {
-            let is_active = state.browser_filter == id;
+            let is_active = state.websites_filter == id;
             if widgets::Button::secondary(&name).active(is_active).show(ui, theme) {
-                state.browser_filter = id;
+                state.websites_filter = id;
             }
         }
     });
@@ -166,7 +168,7 @@ fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state:
         return;
     }
 
-    let filter = state.browser_filter.clone();
+    let filter = state.websites_filter.clone();
     let readable = state.settings.readable_web;
     // Collect the click during the immutable draw, act on it after.
     let mut clicked: Option<String> = None;

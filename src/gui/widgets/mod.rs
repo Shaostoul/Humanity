@@ -88,7 +88,7 @@ pub mod one_pane;
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;
 // The readable web view (2026-09-16): draws a `web_reader::Page` with
-// clickable links, history and a URL row. Used by the Browser page; the
+// clickable links, history and a URL row. Used by the Websites page; the
 // in-world monitor surface is the next rung up.
 pub mod web_view;
 /// Pie chart (resource budgets increment 1): the widget the Performance page

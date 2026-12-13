@@ -1,5 +1,5 @@
 /**
- * The admin page's console on the server's action registry (2026-10-22;
+ * The Server settings page's console on the server's action registry (2026-10-22;
  * docs/design/in-app-ops.md). Four panels, the web mirror of the desktop
  * app's Server Settings > ADMIN (src/gui/pages/server_settings/):
  *
@@ -625,7 +625,7 @@
     loadRegistry();
   }
 
-  // The dashboard is revealed once the stats sign-in works (admin-app.js); the
+  // The dashboard is revealed once the stats sign-in works (server-settings-app.js); the
   // console starts when it is shown, so a non-admin is not asked to sign twice.
   window.hosAdminConsoleStart = init;
   window.hosAdminChannels = { renderChannels: renderChannels, loadChannels: loadChannels };

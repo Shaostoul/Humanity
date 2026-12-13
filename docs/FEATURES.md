@@ -140,7 +140,7 @@ Real-time text chat with channels, threads, and message history.
   socket's lines only to those who may read them, one link and no attachment below Verified,
   @everyone and @here for moderators and admins, only Anyone channels federated. A visitor reads an
   Anyone channel's posts since it opened, names only. Set in Server Settings > Channels (desktop)
-  and the admin page's Channels panel (web, registry `channels.access`); the line above the box
+  and the Server settings page's Channels panel (web, registry `channels.access`); the line above the box
   you type in and a badge beside each channel's name say who can read and post, in both apps; an
   unverified poster's links are drawn as plain words. The website's read-only view for a visitor
   without a name: `/chat/read` (`web/chat/read.html`).
@@ -672,12 +672,12 @@ html5ever into a readable document (headings, paragraphs, links, images, lists,
 tables, code, quotes; scripts/styles/forms/nav/footer/aside dropped, main/article
 kept), and drawn in egui with clickable links, back/forward, an editable URL row and
 an "Open in browser" escape hatch. OFF by default (`AppConfig.readable_web`, Settings
-> Privacy, independent of the privacy tier); off = Browser-page cards open the OS
+> Privacy, independent of the privacy tier); off = Websites-page cards open the OS
 browser as before. The websites database records per site whether its pages may
 legally be shown in-app (`embed.status`, evidence fields enforced by the checker)
 and any affiliate tag with its mandatory disclosure. Design: `docs/design/readable-web.md`.
-- Native: `src/web_reader/` (mod.rs model + limits, dom.rs arena TreeSink, parse.rs readability + blocks, fetch.rs gate + capped fetch), `src/gui/widgets/web_view.rs` (the view), `src/gui/pages/browser.rs` (cards + view), `src/gui/pages/settings.rs` (Privacy toggle), `src/config.rs` (`readable_web`)
-- Web: `web/pages/web.html` (mirror: same cards from the same file, opens in a new window)
+- Native: `src/web_reader/` (mod.rs model + limits, dom.rs arena TreeSink, parse.rs readability + blocks, fetch.rs gate + capped fetch), `src/gui/widgets/web_view.rs` (the view), `src/gui/pages/websites.rs` (cards + view), `src/gui/pages/settings.rs` (Privacy toggle), `src/config.rs` (`readable_web`)
+- Web: `web/pages/websites.html` (mirror: same cards from the same file, opens in a new window)
 - Data: `data/web/sites.json` (schema `schemas/web_sites.toml`), `data/web/readability.json` (schema `schemas/web_readability.toml`)
 - Checks: `scripts/check-web-sites.js` (preflight), `tests/page_parity_lint.rs` (both clients read `web/sites.json`), fixtures `tests/fixtures/web/`
 - Cargo deps: `html5ever = =0.40.1` (native-only), `url` (now native too)
@@ -760,7 +760,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   affiliated with Valve, Epic Games or GOG."
 - **GREEN, HumanityOS tools** (`apps/own_tools.rs`): the app's own pages a person uses (Maps, Tasks, Inventory,
   Crafting, Quests, Home, Library, Notes, Calendar, Calculator, Chat, Studio, Watch, Media, Market, Wallet,
-  Browser), as DATA in `data/gui/humanityos_tools.json` (name, page id, one line; dev-only pages left out), loaded
+  Websites), as DATA in `data/gui/humanityos_tools.json` (name, page id, one line; dev-only pages left out), loaded
   at startup; each tile shows its page's nav icon (`widgets::icons::nav_icon`) and Open goes to its page.
 - **BLUE, Other programs** (`apps/programs.rs`; readers `src/software/`): the catalog's 40 free programs. Which are
   installed: Windows' installed-programs list (Uninstall keys, both hives, both views) and App Paths
@@ -1290,7 +1290,7 @@ registered or a named member command) and the runner-table test. The design and
 what is left: `docs/design/in-app-ops.md` ("The action registry").
 - Server: `src/relay/admin/` (`mod.rs`, `alerts.rs`, `federation.rs`, `members.rs`, `tests.rs`), `src/relay/storage/admin_log.rs`, `src/relay/storage/federation_pause.rs`
 - Native: `src/gui/pages/server_settings/` (`admin_api.rs`, `alerts.rs`, `federation.rs`, `all_actions.rs`), `src/gui/state_types/admin_console.rs`
-- Web: `web/shared/admin-actions.js`, `web/pages/admin-console.js`, `web/pages/admin.html`; test `scripts/tests/admin-actions-web.test.js`
+- Web: `web/shared/admin-actions.js`, `web/pages/server-settings-console.js`, `web/pages/server-settings.html`; test `scripts/tests/admin-actions-web.test.js`
 
 ### Threads
 Reply threads on messages.
@@ -1362,7 +1362,7 @@ Encrypted cloud backup of settings/keys (AES-256-GCM + PBKDF2-SHA-256 at 600,000
 ### Rate Limiting
 Fibonacci backoff per public key to prevent spam.
 - Server: `src/relay/relay.rs`, `src/relay/handlers/chat_rate.rs`
-- Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the admin page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/admin-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
+- Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
 - The onion door (2026-11-29, docs/design/flood-defense.md section 5, docs/admin/tor-onion-service.md): with `ONION_PORT` set the relay also listens on 127.0.0.1 (only) for Tor's onion service, taking only connections that begin with the PROXY protocol v1 line Tor writes under `HiddenServiceExportCircuitID haproxy` (read strictly: 107 bytes, exact format, 5 s, TCP6 from fc00:dead:beef:4dad::/96, at most 256 waiting); each Tor circuit then counts as its own address in every per-address limit (the edge, the flood defense, new accounts an hour) at an ordinary address's allowance, never the trusted proxy's tenfold, never "this computer" for reach, no header believed; the main port never reads a PROXY line and an address in Tor's range there counts as none; Files views and downloads and the copyright form's three a day count the whole onion as one person; the new-account table holds at most 50,000 addresses as 16-byte key digests and, full, drops its least recently active address (never a shared count that would lock newcomers out), the drops shown in `flood.status` (`new_accounts`). `src/relay/onion.rs`, `src/relay/client_addr.rs` (`decide`, `bucket`), `scripts/tor-onion-setup.sh` (refuses a port the relay uses before changing anything, backs up the torrc, rewrites only its own three lines in place, checks it, sets ONION_PORT; `scripts/tests/tor-onion-setup.test.js`).
 - Per-address limits on every HTTP route (2026-10-22): one edge layer decides the client's address (headers believed only from a trusted proxy, `TRUSTED_PROXIES`, loopback by default) and takes each request from that address's allowance for the route's class (bot, costly, write, upload, read, socket, static); 429 with `Retry-After`, Fibonacci holds for an address that keeps asking; a bounded table. `src/relay/client_addr.rs`, `src/relay/ip_limit.rs`; summary in the admin stats (`ip_limits`)
 
@@ -2138,7 +2138,7 @@ literal asterisks), and the 14 documents containing tables showed raw pipe text.
 
 ### Admin Dashboard
 Server analytics for admins. Users, messages, channels, federation, game state.
-- Web: `web/pages/admin.html`, `web/pages/admin-app.js`
+- Web: `web/pages/server-settings.html`, `web/pages/server-settings-app.js`
 - Server: `src/relay/api.rs` (`POST /api/admin/stats`, `post_admin_stats`: a signed request in the body)
 
 ### Server → Services (feature + daemon toggles)
@@ -2412,11 +2412,11 @@ sending key; the keeper allowlists senders with a size limit and stores cipherte
 Generations with periodic snapshots, retention window (default 72 h), point-in-time restore
 (`HumanityOS --restore-backup <file> [--at <time>]`), restore drill (in-app, compares with
 the live database; `--backup-drill` for the PC's monthly task, `scripts/backup-drill-pc.ps1`),
-alerts when behind. Both apps: Server Settings > ADMIN > Backups and the web admin page's
+alerts when behind. Both apps: Server Settings > ADMIN > Backups and the website's Server settings page's
 Backups panel, one endpoint `POST /api/admin/backups`. Runbook: `docs/admin/continuous-backup.md`.
 - Server: `src/relay/backup_stream/` (wal, capture, seal, names, dest, s3, peer, host, restore, api)
 - Native: `src/gui/pages/server_settings/continuous_backup.rs`
-- Web: `web/pages/backups-admin.js`, `web/pages/admin.html`
+- Web: `web/pages/backups-admin.js`, `web/pages/server-settings.html`
 
 ### Environment Validation
 Fail-fast startup with clear error messages for missing config.

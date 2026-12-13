@@ -266,8 +266,8 @@
     {
       "id": "v0163-browser-page",
       "version": "0.163.0",
-      "feature": "Browser page, curated bookmarks",
-      "what_to_test": "Open the Browser page (top nav, blue group, between Testing and Bugs). Try the All / category filter chips. Click any card.",
+      "feature": "Websites page, curated bookmarks",
+      "what_to_test": "Open the Websites page (the Apps category's row, or a tile on the Apps page). Try the All / category filter chips. Click any card.",
       "expected": "Page renders with 5 categories (HumanityOS / Open knowledge / Real-world skills / Sovereign software / Spaceflight). Each card shows icon + title + description + host. Click opens the URL in your default OS browser. Hover tints the card and brightens the border.",
       "category": "ui",
       "note": "Foundation for the in-app browser. When that ships, the same data file drives it."
