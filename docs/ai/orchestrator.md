@@ -233,6 +233,22 @@ differ only in line endings, so put those back to HEAD's bytes before rewriting 
 `node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`, never `rm -rf`
 through it.
 
+**Landing your OWN worktree branch when the shared checkout has uncommitted edits in some of its
+files (2026-12-12, the hot reload: en.json, FEATURES.md, i18n-en.js and the Library index open in
+another session).** Skip the hand-staging above: make the whole release commit in the worktree,
+which is main plus your work and nothing else. Rebase on `origin/main`, run `node
+scripts/bump-version.js patch --changed-list <scratch file>` (in a worktree `.git` is a file, so
+not `.git/HUMANITY_BUMPED`), `just theme`, `just bundle-web`, `git add -A` (allowed in your own
+worktree), `git commit -F`. Then in `C:\Humanity`, with nothing staged and HEAD equal to that
+commit's parent: `git reset <commit>` fast-forwards main and the index and leaves the working tree
+alone; `git checkout -- <path>` writes each of your files nobody has open (`rm` the ones it
+deletes); each file another session has open gets `git merge-file -p <their copy> <base> <yours>`
+(feed it LF, give the result back their line endings); a generated one is regenerated instead
+(`node scripts/build-library.js` for the search index). Prove it before pushing: each open file's
+`git diff` +/- lines equal what they were before, and `git write-tree` equals the commit's tree.
+Then `git push origin main` and `just tag`. The bundle and its manifest come from a clean tree, so
+nothing of theirs rides along, and the branch tip IS main, so no ledger line is needed.
+
 **A merge conflict in a GENERATED file is resolved by regenerating it, never by
 hand (2026-11-14).** Resolve its SOURCE first, then run the generator and stage
 what it writes; the checks compare against a fresh generation, so a hand-merged
