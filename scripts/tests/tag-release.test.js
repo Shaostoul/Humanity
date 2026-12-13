@@ -86,9 +86,13 @@ function fake(world = {}) {
   return { run, calls, unexpected };
 }
 
+// The release is cut on the Windows PC, so these runs say win32 rather than taking the platform of
+// whatever machine runs the tests: on CI's Linux runner the delivery's words differ (they name
+// `just deliver-release`), which turned "delivered BEFORE the tag" red there on 2026-12-12. The
+// Linux case asks for itself (`platform: 'linux'`, below).
 function attempt(r, world, argv = []) {
   const f = fake(world);
-  const res = tagRelease({ cwd: r.dir, argv, run: f.run });
+  const res = tagRelease({ cwd: r.dir, argv, run: f.run, platform: 'win32' });
   const out = res.lines.join('\n');
   assert.deepStrictEqual(f.unexpected, [], `unexpected commands: ${f.unexpected.join(', ')}`);
   assert.ok(!f.calls.some((c) => /\bcommit\b/.test(c)), `never git commit: ${f.calls.join(' | ')}`);
