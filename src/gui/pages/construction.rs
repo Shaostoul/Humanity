@@ -4068,6 +4068,7 @@ mod multi_select_tests {
             ship_machines: None,
             ship_part: Default::default(),
             catalog,
+            overrides: BTreeMap::new(),
             instances: vec![inst("a"), inst("b"), inst("c")],
             arrays: Vec::new(),
             connections: vec![MachineConnection { from: "a".into(), to: "b".into(), kind: "power".into(), spec: None }],

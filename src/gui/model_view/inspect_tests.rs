@@ -138,9 +138,9 @@ fn the_inspector_s_fit_is_the_game_s_fit() {
     let manager = crate::assets::AssetManager::new(repo.join("data"));
     let tol = conventions().tolerance;
     let mut checked = 0;
-    for file in std::fs::read_dir(repo.join("data/machines")).unwrap().flatten().map(|e| e.path()) {
-        let Some(home) = humanity_systems::grow_machines::load_home(&file) else { continue };
-        for (id, def) in &home.catalog {
+    {
+        for (_, id, def) in humanity_ship::machines::catalog::written_defs(&repo.join("data/machines")) {
+            let (id, def) = (&id, &def);
             let Some(model) = def.model.as_deref() else { continue };
             let Ok((mut cpu, _)) = manager.parse_gltf_mesh_with_texture(model) else { continue };
             let positions: Vec<Vec3> = cpu.vertices.iter().map(|v| Vec3::from(v.position)).collect();
@@ -206,12 +206,9 @@ fn every_catalog_box_fits_its_fitted_model() {
     let mut excused: Vec<(String, String)> = Vec::new();
     let mut not_here: Vec<String> = Vec::new();
     let mut checked = 0;
-    let mut files: Vec<PathBuf> = std::fs::read_dir(repo.join("data/machines")).unwrap().flatten().map(|e| e.path()).collect();
-    files.sort();
-    for file in files {
-        let Some(home) = humanity_systems::grow_machines::load_home(&file) else { continue };
-        let fname = file.file_name().unwrap().to_string_lossy().to_string();
-        for (id, def) in &home.catalog {
+    {
+        for (fname, id, def) in humanity_ship::machines::catalog::written_defs(&repo.join("data/machines")) {
+            let (id, def) = (&id, &def);
             let Some(model) = def.model.as_deref() else { continue };
             let size = [def.size.0, def.size.1, def.size.2];
             if seen.iter().any(|(i, s, m, y)| i == id && *s == size && m == model && *y == def.model_yaw) {
@@ -285,10 +282,9 @@ fn a_row_that_clears_the_skirting_has_room_for_it() {
     let top = skirtings.iter().map(|p| p.height()).fold(0.0f32, f32::max);
     assert!(need > 0.0 && top > 0.0, "room_finishes.ron has skirtings");
     let mut claims = 0;
-    for file in std::fs::read_dir(repo.join("data/machines")).unwrap().flatten().map(|e| e.path()) {
-        let Some(home) = humanity_systems::grow_machines::load_home(&file) else { continue };
-        let fname = file.file_name().unwrap().to_string_lossy().to_string();
-        for (id, def) in home.catalog.iter().filter(|(_, d)| d.clears_skirting) {
+    {
+        let written = humanity_ship::machines::catalog::written_defs(&repo.join("data/machines"));
+        for (fname, id, def) in written.iter().filter(|(_, _, d)| d.clears_skirting) {
             claims += 1;
             let model = def.model.as_deref().unwrap_or_else(|| panic!("{fname} {id} claims clears_skirting but draws no model: a plain box is solid to the floor"));
             let (mut cpu, _) = manager.parse_gltf_mesh_with_texture(model).unwrap_or_else(|e| panic!("{fname} {id}: {model}: {e}"));

@@ -9,9 +9,20 @@
 // 8, "What this homestead cannot close the loop on," for that half of the lesson.
 //
 // Selected via Settings -> Data -> Home Design -> "Solo"; loaded by
-// `crate::machines::home_ron_path()` in place of the default `home.ron`. Same catalog/
-// instance/connection/loop shape as the family home -- just fewer units. Data-driven
-// (infinite-of-X): edit here, no code.
+// `crate::machines::home_ron_path()` in place of the default `home.ron`. Same instance/
+// connection/loop shape as the family home -- just fewer units, every position measured from the
+// home's trunk the same way (home.ron's header, note 3). Data-driven (infinite-of-X): edit here,
+// no code.
+//
+// OVERRIDES (minimum-home rung 1, 2026-12-12). Every type is defined once, in
+// data/machines/catalog.ron, with a family's figures. The `overrides` block below gives 20 of them
+// this home's OWN definition: the water fixtures and water services sized for one person (a third
+// of the family's flows), the air handler's and CO2 fan's averages measured in this home, the
+// one-person survey figures of the washer, water heater and freezer, and the older fixtures this
+// layout was drawn around (its toilet, sinks, humidifier, septic tank, desk monitor and
+// workbench). They are whole definitions, exactly as this file carried them before the catalog
+// came out of it, so nothing this home shows or charges changed. Rung 2 replaces this file with the
+// one-person homestead, whose demand comes from its people rather than from copies.
 //
 // THE SHIP'S MACHINES (2026-11-21): `ship_machines` below merges the ship's own rows in
 // (data/machines/ship.ron: the Commons' gardens, fish tank and humidifiers, General Services' and
@@ -22,48 +33,11 @@
 // grows about 94% of the food), and the Commons' loads never ask this home's battery for power.
 // Until then this file could not merge the ship's rows, and its world drew none of the ship's
 // pods. Its own composter and wall screen are smaller than the ship's (a composter sized for one
-// person, a 1.2 m screen), so they are their own types, composter_small and wall_screen_small: a
-// household file's definition wins a clash on a merge, and the same name would have drawn the
-// ship's composter and screens with this home's definitions.
+// person, a 1.2 m screen), so they are their own types in the catalog, composter_small and
+// wall_screen_small.
 (
     ship_machines: Some("ship.ron"),
-    catalog: {
-        "solar_panel": (
-            shape: "box", size: (1.1, 0.12, 0.7), color: (0.12, 0.16, 0.45),
-            label: "Solar panel",
-            category: "Power",
-            stats: [(kind: "power", value: "+1.1 kWh/d a year's average here, 0.5 in January", status: "ok")],
-            // What a panel makes at the home's site (2026-09-27), the same machine and figures as
-            // home.ron's solar_panel, whose comment quotes them: NREL PVWatts 8.5.0 for Silverdale,
-            // WA (queried 2026-09-27), "ac_annual" 440.68 kWh a year for 0.4 kW at a 40 degree
-            // tilt, and Tesla's Powerwall 2 "Round Trip Efficiency 90%": 440.68 x 0.90 / 8,760 h =
-            // 45.3 W averaged, 1.09 kWh a day (the meter counted 400 W x 4.5 sun-hours, 1.8, and
-            // this home's Energy loop 1.44 at a generic 4.5 sun-hours x 0.80).
-            power: Some(Solar(peak_watts: 400.0, average_watts: Some(45.3))),
-        ),
-        "battery_bank": (
-            shape: "box", size: (0.6, 0.9, 0.5), color: (0.20, 0.60, 0.32),
-            label: "Battery bank",
-            category: "Power",
-            stats: [(kind: "storage", value: "~4 kWh", status: "ok"), (kind: "power", value: "charging", status: "ok")],
-            power: Some(Battery(capacity_wh: 4000.0, max_charge_w: 2000.0, max_discharge_w: 2000.0)),
-        ),
-        "wind_turbine_small": (
-            shape: "cylinder", size: (0.1, 2.4, 0.1), color: (0.85, 0.86, 0.90),
-            label: "Wind turbine",
-            category: "Power",
-            stats: [(kind: "power", value: "+0.11 kWh/d here: the wind averages 2.4 m/s, under the 3.1 it starts at", status: "warn")],
-            // What the turbine makes at the home's site (2026-09-27), the same machine and figures
-            // as home.ron's wind_turbine_small, whose comment quotes them: Primus Wind Power's AIR
-            // 40 ("Rated Power: 160 watts @ 28 mph (12.5 m/s)", "40 kWh/month @ 12 mph (5.5 m/s)")
-            // in the Bremerton airport's 2.37 m/s average wind (WRCC, 1996-2006), a Rayleigh
-            // distribution as AWEA 9.1-2009 rates small turbines: 4.4 W averaged, 0.11 kWh a day,
-            // a 2.8% capacity factor (the meter counted 150 W for 24 hours, 3.6 kWh a day, and
-            // this home's Energy loop +0.7). `watts` is that average (the electrical sim has no
-            // wind model); the port keeps the 160 W nameplate, which sizes the cable.
-            power: Some(Generator(watts: 4.4)),
-            ports: [(utility: Electricity, dir: Out, label: "160 W at 12.5 m/s", watts: 160.0)],
-        ),
+    overrides: {
         "exhaust_fan": (
             shape: "box",
             size: (0.45, 0.36, 0.31),
@@ -148,109 +122,6 @@
             container_type: None,
             model: None,
         ),
-        "tent_humidifier": (
-            shape: "box",
-            size: (0.172, 0.357, 0.172),
-            color: (0.9, 0.9, 0.88),
-            label: "Tent humidifier (mushroom rack)",
-            category: "Food",
-            // A small ultrasonic grow-tent humidifier with a humidity
-            // controller (AC Infinity CLOUDFORGE T3: "Output Rate: 8.11 fl
-            // oz/h" = 240 ml/h, "Power Consumption: 24 W", a 4.5 L reservoir,
-            // 17.2 x 17.2 x 35.7 cm). It stands on a mushroom rack's bottom
-            // shelf inside the rack's fruiting tent and holds the tent at 90%,
-            // drawing its watts in proportion to its output and its litres from
-            // the home's tanks with the irrigation (data/garden/humidity.ron,
-            // THE FRUITING TENT, has the balance).
-            humidifies_l_h: 0.24,
-            stats: [
-                (
-                    kind: "power",
-                    value: "~20 W holding one rack's tent at 90% with its CO2 fan, 24 W flat out",
-                    status: "ok",
-                ),
-                (
-                    kind: "water",
-                    value: "~5 L a day from the tanks",
-                    status: "ok",
-                ),
-                (
-                    kind: "air",
-                    value: "holds a mushroom rack's tent at 90% humidity",
-                    status: "ok",
-                ),
-            ],
-            // average_watts (2026-09-27): the power meter's estimate for a day
-            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
-            // about 20 W a tent with the tents' CO2 fans running, measured in the family home's
-            // tents (this home's measured about 17 W): the ship's own definition, byte for byte,
-            // since this file merges data/machines/ship.ron, whose Commons rack uses this type
-            // (2026-11-21; the test a_type_two_machine_files_define_is_defined_the_same). Once a
-            // tent has run a game day the meter charges what it really drew instead.
-            power: Some(Consumer(
-                watts: 24.0,
-                priority: 4,
-                average_watts: Some(20.4),
-            )),
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
-        "tent_co2_fan": (
-            shape: "box",
-            size: (0.303, 0.188, 0.176),
-            color: (0.62, 0.64, 0.66),
-            label: "Tent CO2 fan (mushroom rack)",
-            category: "Food",
-            // A 4 inch inline fan (AC Infinity CLOUDLINE S4: "Airflow" "226 CFM"
-            // = 384 m3/h, "Max Power Draw" "28 W", 30.3 x 18.8 x 17.6 cm, with
-            // "backup memory that retains the last speed setting whenever power is
-            // cut off", so it runs at its set speed whenever its outlet is on),
-            // switched by an AC Infinity CO2 controller (AC-CTC7: "2" outlets,
-            // "0 - 10,000 PPM"). It sits on top of a mushroom rack inside its
-            // fruiting tent and draws the room's air through the tent while the
-            // tent holds more than 900 ppm of carbon dioxide: on for the share of
-            // the time that holds it there, off below, drawing its 28 W for that
-            // share (data/garden/humidity.ron, THE CO2 FANS).
-            // 900 ppm is a GAME CHOICE, 100 under the 1,000 the oysters fruit
-            // under (Lin 2022; Won 2010's best yield), and not the 800 Cornell's
-            // growers keep oysters below: measured in the family home (the model,
-            // docs/design/ship-life-support.md), holding 800 draws more air than
-            // the tent's small humidifier can wet, and the tents fall to 81 to 89%
-            // humidity with it flat out; at 900 they hold 90.0%. (The one-person
-            // home's two racks could hold 800.)
-            ventilation_m3_h: 384.0,
-            co2_setpoint_ppm: 900.0,
-            stats: [
-                (
-                    kind: "power",
-                    value: "28 W while on, on part of the time",
-                    status: "ok",
-                ),
-                (
-                    kind: "air",
-                    value: "holds a mushroom rack's tent under 900 ppm of CO2",
-                    status: "ok",
-                ),
-            ],
-            // average_watts (2026-09-27): the power meter's estimate for a day
-            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
-            // about 1.7 W a tent, on about 6% of the time, measured in the family home's tents
-            // (this home's measured about 1.5 W): the ship's own definition, as the humidifier's is
-            // (2026-11-21). Once a fan has run a game day the meter charges what it really drew.
-            power: Some(Consumer(
-                watts: 28.0,
-                priority: 4,
-                average_watts: Some(1.7),
-            )),
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
         "room_co2_fan": (
             shape: "box",
             size: (0.32, 0.212, 0.2),
@@ -302,38 +173,6 @@
             auto_recipe: None,
             container_type: None,
             model: None,
-        ),
-        "generator_portable": (
-            shape: "box", size: (0.55, 0.45, 0.45), color: (0.45, 0.45, 0.20),
-            label: "Generator (backup)",
-            category: "Power",
-            stats: [(kind: "fuel", value: "200 L drum", status: "ok"), (kind: "power", value: "backstop 1.8 kW while it runs, 1.1 L of fuel an hour", status: "off")],
-            // A backstop (2026-09-27; it had no power role at all, so it was a prop wired to a
-            // battery bank). The same machine as home.ron's generator_portable, whose comment
-            // quotes its figures: a Honda EU2200i class inverter set, "Rated output" "1.8 kVA",
-            // "3.2hr @ rated load" on its 3.6 L tank, so 1,800 W while it runs on 1.125 L of fuel
-            // an hour. It burns only the fuel `fuels` names, Gasoline, what its engine runs on
-            // (BUG-154; home.ron's generator_portable says why),
-            // from its 200 L drum, which this home has no refinery to fill: its fuel is traded
-            // for. The meter shows what it can add, apart from what the home makes on its own.
-            power: Some(Generator(watts: 1800.0, fuel_lph: 1.125, fuels: ["gasoline_0"])),
-            container_type: Some("steel_fuel_drum"),
-            level_gauge: true,
-        ),
-        "generator_diesel": (
-            shape: "box", size: (1.07, 0.70, 0.62), color: (0.85, 0.45, 0.12),
-            label: "Generator (diesel)",
-            category: "Power",
-            stats: [(kind: "fuel", value: "200 L drum of diesel", status: "ok"), (kind: "power", value: "backstop 6.5 kW while it runs, 2.6 L of diesel an hour", status: "off")],
-            // What burns diesel (2026-10-20). The same machine as home.ron's generator_diesel,
-            // whose comment quotes its figures: a Kubota GL-7000 class set, "Prime output" "6.5
-            // kVA (6.5 kW)" on "2.6 (0.69)" L/h of diesel at full load, 0.40 L a kWh against the
-            // gasoline set's 0.63. Not placed: built at a workbench (build_generator_diesel) and
-            // placed from the Construction page. It burns only Diesel, from its 200 L drum, which
-            // this home has no refinery to fill: its fuel is traded for.
-            power: Some(Generator(watts: 6500.0, fuel_lph: 2.6, fuels: ["diesel_0"])),
-            container_type: Some("steel_fuel_drum"),
-            level_gauge: true,
         ),
         "water_tank": (
             shape: "cylinder", size: (0.9, 2.2, 0.9), color: (0.20, 0.45, 0.75),
@@ -495,365 +334,6 @@
             storage: [(utility: Waste, capacity: 2000.0)],
             ports: [(utility: Waste, dir: In, label: "inlet", flow_lpm: 0.0097)],
         ),
-        // ── Furniture (v0.1028, homestead.md section 6): ported verbatim
-        // from home.ron - same house, same rooms, same GLTF models with
-        // primitive fallback. ──
-        "bed": (
-            shape: "box",
-            // SIZE: a queen bed's length: a queen mattress is 80 in (2.03 m) long, US standard mattress sizes,
-            // and beddouble.gltf fitted to 0.68 m tall (its headboard; the covers at 0.45 m) is 2.04 m long
-            // and 1.73 m wide. Wider than a queen frame (about 1.6 m): the model is wider for its length than
-            // a real bed, and a uniform fit keeps its proportions; a person lying in it needs the length.
-            // The model lies along its file's +Z with its head there; model_yaw 270 turns it so its head is
-            // at the box's -X end; each home turns the box so the head stands where its room wants it
-            // (between the nightstands in the family homestead, against an end wall in the row houses).
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.60 x 1.00: a single bed's box under a double model turned across it.
-            size: (2.04, 0.68, 1.73),
-            model_yaw: 270.0,
-            color: (0.42, 0.44, 0.50),
-            label: "Bed",
-            category: "Furniture",
-            // Where a person sits, lies or works at it (character animation rung 2b,
-            // data/characters/interactions.ron).
-            anchors: ["bed_lie", "bed_edge"],
-            stats: [
-                (
-                    kind: "storage",
-                    value: "sleep here",
-                    status: "ok",
-                ),
-            ],
-            // E sleeps the night here, as at a bed you build (first-hour audit F5, 2026-10-04).
-            provides: Some("rest"),
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/beddouble/beddouble.gltf"),
-        ),
-        "nightstand": (
-            shape: "box",
-            // SIZE: a nightstand is about 0.45 to 0.6 m wide and 0.4 to 0.45 m deep, its top a few cm over the
-            // mattress (the bed's covers stand at 0.45 m). cabinetbeddrawertable.gltf at 0.55 m tall is
-            // 0.56 x 0.45 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.40 m.
-            size: (0.56, 0.55, 0.45),
-            color: (0.52, 0.38, 0.24),
-            label: "Nightstand",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "small drawer",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/cabinetbeddrawertable/cabinetbeddrawertable.gltf"),
-        ),
-        "wardrobe": (
-            shape: "box",
-            // SIZE: a two-door wardrobe: 2.0 m tall, about 0.6 m deep so a coat hanger (about 0.45 m) hangs across
-            // it, 0.9 to 1.0 m wide. bookcasecloseddoors.gltf at 2.0 m tall is 0.94 x 0.59 m.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.20 m wide: 0.26 m of box beside the doors nobody could see.
-            size: (0.94, 2.00, 0.59),
-            color: (0.52, 0.38, 0.24),
-            label: "Wardrobe",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "clothing",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("wardrobe_cabinet"),
-            model: Some("assets/models/furniture/bookcasecloseddoors/bookcasecloseddoors.gltf"),
-        ),
-        "couch": (
-            shape: "box",
-            // SIZE: an apartment-size three-seat sofa is 1.7 to 1.9 m wide; this one's seat stands at 0.40 m
-            // (a lounge sofa's 0.38 to 0.43 m; the seats in data/characters/interactions.ron were measured
-            // there). loungesofa.gltf at 0.8 m tall is 1.70 x 0.71 m, shallower than most sofas (0.85 m and
-            // more). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.90 m.
-            size: (1.70, 0.80, 0.71),
-            color: (0.42, 0.44, 0.50),
-            label: "Couch",
-            category: "Furniture",
-            // Where a person sits, lies or works at it (character animation rung 2b,
-            // data/characters/interactions.ron).
-            anchors: ["couch_seat_left", "couch_seat_middle", "couch_seat_right"],
-            stats: [
-                (
-                    kind: "storage",
-                    value: "seats three",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/loungesofa/loungesofa.gltf"),
-        ),
-        "chair": (
-            shape: "box",
-            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); chaircushion.gltf at 0.9 m
-            // tall puts it at 0.47 m and stands 0.39 x 0.39 m, a little narrower than most chairs (0.43
-            // to 0.5 m). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.50 m.
-            size: (0.39, 0.90, 0.39),
-            color: (0.52, 0.38, 0.24),
-            label: "Chair",
-            category: "Furniture",
-            // Where a person sits, lies or works at it (character animation rung 2b,
-            // data/characters/interactions.ron).
-            anchors: ["chair_seat"],
-            stats: [
-                (
-                    kind: "storage",
-                    value: "seats one",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/chaircushion/chaircushion.gltf"),
-        ),
-        "dining_table": (
-            shape: "box",
-            size: (2.00, 0.75, 1.00),
-            color: (0.52, 0.38, 0.24),
-            label: "Dining table",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "seats six",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/table/table.gltf"),
-        ),
-        "side_table": (
-            shape: "box",
-            // SIZE: a coffee table stands 0.40 to 0.46 m tall; tablecoffee.gltf at 0.46 m is 1.32 x 0.80 m, as in
-            // home.ron since v0.1324. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.50 x 0.75 x 0.80: fitted to 0.75 m the model was
-            // 2.16 x 1.30 m.
-            size: (1.32, 0.46, 0.80),
-            color: (0.52, 0.38, 0.24),
-            label: "Side table",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "surface",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/tablecoffee/tablecoffee.gltf"),
-        ),
-        "bookshelf": (
-            shape: "box",
-            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall; bookcaseopen.gltf at 2.0 m tall
-            // is 0.91 m wide and 0.57 m deep, deeper than a real bookcase (0.30 to 0.35 m), because the
-            // model is, and a uniform fit keeps its proportions. A better-proportioned model is the fix.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.35 m, so the back 0.22 m of the drawn shelf stood in the wall behind it.
-            size: (0.91, 2.00, 0.57),
-            color: (0.52, 0.38, 0.24),
-            label: "Bookshelf",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "books + boxes",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("bookshelf_bin"),
-            model: Some("assets/models/furniture/bookcaseopen/bookcaseopen.gltf"),
-        ),
-        "desk": (
-            shape: "box",
-            size: (1.40, 0.75, 0.70),
-            // clears_skirting: desk.gltf stands on four legs set 20 to 24 mm in from every edge of its top
-            // (measured on the model fitted to this height, below 0.17 m, the tallest skirting), so its top
-            // meets the wall over the skirting, as a desk on legs does (furniture_fit_tests).
-            clears_skirting: true,
-            color: (0.52, 0.38, 0.24),
-            label: "Desk",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "work surface + drawer",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/desk/desk.gltf"),
-        ),
-        "shelf": (
-            shape: "box",
-            // SIZE: a low bookcase, 0.9 m tall and wide; bookcaseopenlow.gltf at 0.9 m is 0.90 x 0.56 m (deeper
-            // than a real one, 0.30 m, because the model is), as in home.ron since v0.1324. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15).
-            // Was 1.00 x 1.80 x 0.30: fitted to 1.8 m the model was 1.80 x 1.13 m.
-            size: (0.90, 0.90, 0.56),
-            color: (0.52, 0.38, 0.24),
-            label: "Shelf unit",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "open storage",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("dry_goods_crate"),
-            model: Some("assets/models/furniture/bookcaseopenlow/bookcaseopenlow.gltf"),
-        ),
-        "pantry_cabinet": (
-            shape: "box",
-            // SIZE: a kitchen base cabinet at worktop height, 0.9 m (36 in, the usual worktop height);
-            // kitchencabinet.gltf at 0.9 m is 0.86 x 0.90 m, as in home.ron since v0.1324. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15).
-            // Was 2.00 x 2.00 x 0.60: fitted to 2.0 m the base cabinet stood as a 1.91 x 2.00 m block across
-            // its box.
-            size: (0.86, 0.90, 0.90),
-            color: (0.52, 0.38, 0.24),
-            label: "Pantry cabinet",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "dry + jarred food",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("pantry_cabinet_bin"),
-            model: Some("assets/models/furniture/kitchencabinet/kitchencabinet.gltf"),
-        ),
-        "respawn_pod": (
-            shape: "box",
-            // THE RESPAWNER (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21): the pod
-            // that grows a new body for a mind that never stopped. Its door is its +Z face, and a
-            // person wakes standing just in front of it (crates/humanity-ship/src/respawners.rs
-            // `wake_floor`). Sized to stand in: 0.9 m square, 2.2 m tall. `provides: "respawn"` is
-            // what makes a machine a respawner, and E at one makes it the place you wake.
-            size: (0.9, 2.2, 0.9),
-            color: (0.62, 0.7, 0.78),
-            label: "Respawner",
-            category: "Medical",
-            stats: [],
-            provides: Some("respawn"),
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
-        "rug": (
-            shape: "box",
-            size: (3.00, 0.02, 2.00),
-            color: (0.50, 0.30, 0.25),
-            label: "Rug",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "soft floor",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/rugrectangle/rugrectangle.gltf"),
-        ),
-        "mirror": (
-            shape: "box",
-            // The model's own proportions at 0.8 m tall (bathroommirror.gltf, 0.301 x 0.435 x 0.144 m as
-            // authored): a 0.03 m deep box put its frame 0.12 m inside the wall once it stood flush.
-            size: (0.555, 0.80, 0.266),
-            color: (0.85, 0.88, 0.90),
-            label: "Mirror",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "appearance",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: Some("assets/models/furniture/bathroommirror/bathroommirror.gltf"),
-        ),
-        "tool_rack": (
-            shape: "box",
-            // SIZE: a rolling tool chest with its top cabinet, as in home.ron: the SimReady model at its own
-            // height, 1.09 m, is 0.76 x 0.35 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was a standing coat rack
-            // (coatrackstanding.gltf, 0.35 x 0.35 m fitted to 1.0 m) in a 1.50 x 0.20 m box.
-            size: (0.76, 1.088, 0.345),
-            color: (0.40, 0.40, 0.42),
-            label: "Tool rack",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "hand tools",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("tool_cabinet"),
-            model: Some("assets/models/simready/equipment_rolling_tool_chest_cabinet_combo_d01/equipment_rolling_tool_chest_cabinet_combo_d01.glb"),
-        ),
         "freezer": (
             shape: "box",
             // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
@@ -862,7 +342,7 @@
             size: (0.84, 1.80, 0.57),
             color: (0.88, 0.90, 0.92),
             label: "Freezer",
-            category: "Furniture",
+            category: "Kitchen",
             stats: [
                 (
                     kind: "storage",
@@ -888,48 +368,12 @@
             container_type: Some("freezer_chest"),
             model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
         ),
-        // In-world screens (rung 2): displays that show a native app page on
-        // one face. Same two defs as home.ron; place an instance and set its
-        // screen_source ("page:inventory", "page:tasks", "watch:<stream>", ...) to choose
-        // what it shows.
-        // The bedroom's standing mirror: a real mirror since 2026-11-21 (planar reflection,
-        // docs/design/mirrors.md), and still the look editor (walk up, press E). Same def as
-        // home.ron; the Profile page it showed until then has its own wall screen beside it
-        // (`profile_screen_1`).
-        "standing_mirror": (
-            shape: "box", size: (1.0, 2.0, 0.08), color: (0.30, 0.20, 0.13),
-            label: "Standing mirror",
-            category: "Furniture",
-            stats: [(kind: "mirror", value: "silvered glass, 0.92 x 1.92 m", status: "ok")],
-            mirror: Some((face: "front", frame_m: 0.04, tint: (0.86, 0.88, 0.86))),
-        ),
-        "wall_screen_small": (
-            shape: "box", size: (1.2, 0.7, 0.05), color: (0.08, 0.08, 0.1),
-            label: "Wall screen",
-            category: "Displays",
-            stats: [(kind: "display", value: "1280 x 720 touchscreen", status: "ok")],
-            screen: Some((source: "page:inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.2)),
-        ),
         "desk_monitor": (
             shape: "box", size: (0.6, 0.36, 0.04), color: (0.08, 0.08, 0.1),
             label: "Desk monitor",
             category: "Displays",
             stats: [(kind: "display", value: "1024 x 600 touchscreen", status: "ok")],
             screen: Some((source: "page:inventory", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
-        ),
-        // In-world screens (rung 3): a camera post, same def as home.ron. A
-        // screen with screen_source "camera:<the post's instance id>" shows
-        // what it sees. `camera` = (yaw, pitch, fov) degrees; the instance's
-        // rotation adds to the yaw. `camera_px` = the size the camera renders
-        // at (a quarter of a 1280 x 720 wall's pixels for about a quarter of
-        // the cost; the wall stretches it; see home.ron).
-        "camera_post": (
-            shape: "box", size: (0.14, 1.7, 0.14), color: (0.2, 0.2, 0.22),
-            label: "Camera post",
-            category: "Displays",
-            stats: [(kind: "display", value: "camera, 70 degree lens, 10 pictures a second", status: "ok")],
-            camera: Some((0.0, -8.0, 70.0)),
-            camera_px: (640, 360),
         ),
         "air_handler": (
             shape: "box", size: (1.831, 0.242, 0.56), color: (0.78, 0.8, 0.82),
@@ -961,213 +405,6 @@
             // Water leaving the coil is condensate, not drinking water: its line to the cistern carries ISO 14726's condensate marker (2026-10-04).
             outlet_media: {"water": "condensate"},
         ),
-        "air_recycler": (
-            shape: "box", size: (0.8, 1.2, 0.4), color: (0.55, 0.78, 0.82),
-            label: "CO2 scrubber (molecular sieve)",
-            category: "Life support",
-            // The ISS's Carbon Dioxide Removal Assembly: a four-bed molecular sieve
-            // that takes carbon dioxide out of the air and vents it overboard
-            // (Hanford 2004, Table 7.3.2: peak "1,487" W, operational average "860"
-            // W; Peters 2017: it removed "4.74 kg/day" of CO2 at a "267 Pa (2.0
-            // torr)" inlet, more than 4 crew breathe out). It runs only above 2,636
-            // ppm, BVAD 2022's coming 24-hour limit for a crew, cycling to hold it,
-            // and takes a fixed share of the carbon dioxide in the air it draws
-            // (data/life_support.ron). Below that the crops take the carbon dioxide
-            // up. Until 2026-09-26 this was a 25 W "air recycler" that also made
-            // oxygen; aboard, only the crops make oxygen (the Air loop below). Its
-            // id is kept so its wiring stands.
-            scrubs_co2_kg_day: 4.74,
-            stats: [(kind: "power", value: "860 W while it runs, idle below 2,636 ppm of CO2", status: "warn"), (kind: "air", value: "takes CO2 overboard, up to 4.74 kg a day", status: "ok")],
-            // average_watts (2026-09-27): the power meter's estimate for a day
-            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
-            // idle: the crops hold the carbon dioxide far under its 2,636 ppm, measured by crates/humanity-systems/src/farming/life_support_tests.rs
-            // (which holds this figure to the measured draw).
-            power: Some(Consumer(watts: 860.0, priority: 1, average_watts: Some(0.0))),
-            ports: [
-                (utility: Electricity, dir: In, label: "bed heaters + blower", watts: 860.0),
-            ],
-        ),
-        "heater": (
-            shape: "box", size: (0.178, 0.234, 0.152), color: (0.78, 0.79, 0.8),
-            label: "Space heater",
-            category: "Life support",
-            // The same electric space heater as home.ron's `heater` (2026-10-05, BUG-155), whose
-            // comment quotes its sources: the Lasko 754200's 1,500 W ceramic element, all of it
-            // heat, cycled by its thermostat, set to 24 C (a GAME CHOICE, 75 F, the middle of
-            // UGA Bulletin 792's 70 to 80 F days). Not placed in the seed design: one heater
-            // flat out is 36 kWh a day, about eight times the 4.45 this home makes. No
-            // average_watts, as in home.ron: its data's estimate is its full draw, and once it has
-            // run a game day the meters and the time away charge what its thermostat ran it at
-            // (about 182 W in a fruiting tent, 1,500 W in a grow room or the home's own air).
-            heats_w: 1500.0,
-            heat_setpoint_c: 24.0,
-            // Its owner sets its thermostat from 10 to 30 C: home.ron's heater says why (a GAME CHOICE).
-            heat_setpoint_range_c: Some((10.0, 30.0)),
-            stats: [(kind: "power", value: "1,500 W while it heats, none once its air is at 24 C", status: "warn"), (kind: "air", value: "warms the air it stands in, a grow room's or a tent's, else the whole home's, up to 24 C", status: "ok")],
-            power: Some(Consumer(watts: 1500.0, priority: 4)),
-        ),
-        "heat_pump": (
-            shape: "box", size: (0.925, 0.305, 0.234), color: (0.93, 0.93, 0.91),
-            label: "Heat pump",
-            category: "Life support",
-            // The same heat pump as home.ron's `heat_pump` (2026-10-20), whose comment quotes its
-            // submittal sheet: the Mitsubishi Electric MSZ-FS09NA / MUZ-FS09NA, "Rated Capacity"
-            // "9,600" BTU/H on "Rated Power Input" "620" at 47 F outdoors, "COP at 47°F" "4.54",
-            // and its lower COPs down to -13 F (`heat_cop`, in C). Its heat is its draw times the
-            // COP at the station's air around the home (about 20 C, above the sheet's warmest
-            // point, so 4.54). Not placed in the seed design: built at a workbench
-            // (build_heat_pump) and placed from the Construction page. Flat out it draws 14.9 kWh
-            // a day, about three times the 4.45 this home makes, and gives 1.9 times the space
-            // heater's heat on 41% of its power; charged as electricity like the heater, never its
-            // heat.
-            heats_w: 2814.8,
-            heat_setpoint_c: 24.0,
-            // Its owner sets its thermostat from 16 to 31 C: home.ron's heat pump says where that comes from.
-            heat_setpoint_range_c: Some((16.0, 31.0)),
-            heat_cop: [(-25.0, 1.89), (-20.6, 2.2), (-15.0, 2.2), (-8.3, 2.63), (8.3, 4.54)],
-            stats: [(kind: "power", value: "620 W while it heats, none once its air is at 24 C", status: "warn"), (kind: "air", value: "moves heat in from the ship's air: 2,815 W of heat for its 620 W, up to 24 C", status: "ok")],
-            power: Some(Consumer(watts: 620.0, priority: 4)),
-        ),
-        "wood_stove": (
-            shape: "box", size: (0.664, 0.765, 0.657), color: (0.13, 0.13, 0.14),
-            label: "Wood stove",
-            category: "Life support",
-            // The same wood stove as home.ron's `wood_stove` (2026-10-20), whose comment quotes
-            // and works its figures: an EPA-certified Drolet Escape 1800, "Maximum overall heat
-            // output rate" "44,500 BTU/h (13.04 kW)" at "72 %" (HHV), so 4.07 kg an hour of
-            // air-dried Wood Log, burning 1.094 kg of oxygen for each kilogram; its carbon
-            // dioxide, water and carbon monoxide go up its flue. Its 68 L firebox takes only Wood
-            // Logs, two to a load. combustion_air Outside (2026-10-20): it has its maker's outside
-            // air kit fitted, which Drolet's manual requires in a mobile home and the US
-            // manufactured-home standard requires of any solid-fuel stove (24 CFR 3280.709(g);
-            // home.ron's comment quotes both, and the dated finding is
-            // docs/reference/findings/2026-10-20-stove-combustion-air.md), so its fire takes none
-            // of the home's oxygen: it comes from the ship's air beyond the home, which the ship's
-            // life support keeps and the game does not model, metered against the home in the
-            // ship's supply ledger in either Ship life support mode. Not placed in the seed
-            // design: built at a workbench (build_wood_stove) and placed from the Construction
-            // page. It draws no power; at full it burns about 98 kg of wood a day and 107 kg of the
-            // ship's oxygen. A stove with combustion_air Room would burn the home's instead.
-            heats_w: 13040.0,
-            heat_setpoint_c: 24.0,
-            burns_fuel: Some((kg_per_h: 4.07, o2_kg_per_kg: 1.094, fuels: ["wood_log_0"], combustion_air: Outside)),
-            stats: [(kind: "fuel", value: "Wood Logs from its box, two to a load: 4.07 kg an hour at full", status: "ok"), (kind: "air", value: "13,040 W of heat into the air it stands in, up to 24 C; its fire's air comes from outside through its kit", status: "ok")],
-            container_type: Some("stove_firebox"),
-        ),
-        "composter_small": (
-            shape: "box", size: (0.7, 0.55, 0.7), color: (0.35, 0.25, 0.14),
-            label: "Composter (one person)",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "+0.6 kg/d", status: "ok"), (kind: "water", value: "+52 L/d greywater", status: "ok")],
-        ),
-        "grow_light": (
-            shape: "box", size: (1.2, 0.1, 0.6), color: (0.72, 0.30, 0.78),
-            label: "LED grow light",
-            category: "Food",
-            lights_crops: true, // lights the grow machines nearest it while powered (data/garden/lighting.ron); fields have only the sun
-            stats: [(kind: "power", value: "-1.4 kWh/d (100 W x 14 h)", status: "warn"), (kind: "food", value: "light past the sun, at a cost", status: "warn")],
-            // The honest teaching machine (v0.664, self-sufficiency.md's "light cap"): the solo
-            // home's whole budget is ~4 kWh/day, and ONE 100 W LED on a 14 h crop photoperiod
-            // eats 1.4 kWh/day of it -- three lights alone rival the entire home. The grow-light
-            // power meter in the construction editor shows exactly that (green -> amber -> red).
-            // NOT placed in the seed design: the solo garden closes on sunlight alone, which is
-            // the lesson. Priority 5 = optional, shed first.
-            power: Some(Consumer(watts: 100.0, priority: 5)),
-        ),
-        "bumblebee_hive": (
-            shape: "box", size: (0.35, 0.28, 0.28), color: (0.85, 0.62, 0.20),
-            label: "Bumblebee hive",
-            category: "Food",
-            pollinates_crops: true, // pollinates the indoor grow areas within ~18 m (data/garden/pollination.ron); corn still needs a hand
-            stats: [(kind: "food", value: "pollinates flowers within ~18 m", status: "ok"), (kind: "progress", value: "needs a bought colony; it works 10 weeks", status: "warn")],
-            // Not placed in the seed design: the solo garden is hand-pollinated until the player
-            // chooses bees. The hive holds no colony until the player introduces a bought one
-            // (Garden panel, Introduce colony); it works 70 garden days, Koppert's "Remove
-            // bumblebee hives the latest 10 weeks after introduction", and is then spent
-            // (2026-09-27, cited in pollination.ron). A colony can also over-work the few flowers
-            // of a small garden (LSU, cited there); that is not modelled.
-        ),
-        "circulation_fan": (
-            shape: "box", size: (0.247, 0.30, 0.20), color: (0.20, 0.22, 0.24),
-            label: "Circulating fan (clip-on)",
-            category: "Food",
-            // A 6 inch clip-on grow fan (AC Infinity CLOUDRAY S6, read 2026-09-27:
-            // "Maximum Airflow 325 CFM", "Power 11 W", "Total Dimensions 9.73 x 11.82 in.
-            // (24.7 x 30.0 cm)"; the 0.20 m depth is a game estimate). Clipped over a grow
-            // machine and powered, its wind pollinates the strawberries there to about 79% of a
-            // full crop (Allen and Gaede via McGregor: 77% of flowers set under a fan, 97% brushed
-            // daily; data/garden/pollination.ron `devices`). No source has a fan pollinate
-            // tomatoes, peppers or eggplants indoors. Serves the grow machine nearest it. Not
-            // placed in the seed design.
-            stats: [(kind: "air", value: "wind over one grow machine", status: "ok"), (kind: "food", value: "strawberries set ~79%; not tomatoes", status: "ok")],
-            power: Some(Consumer(watts: 11.0, priority: 4)),
-        ),
-        "aeroponic_tower_nutrition": (
-            shape: "cylinder", size: (0.3, 2.4, 0.3), color: (0.30, 0.65, 0.38),
-            label: "Variety tower",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "vitamins + protein", status: "ok"), (kind: "power", value: "sun-lit; a 48 W pump on 5 minutes in every 50: 4.8 W averaged", status: "ok")],
-            // Its pump (2026-09-27; the port was 15 W of "pump + light" for 24 hours, and the tower
-            // has no light). Tower Garden's high capacity pump, "rated at 714 GPH, 0.43 amps, 48
-            // watts" (https://us.towergarden.com/products/pump-model-3-0, read 2026-09-27; which
-            // pump is a game choice, reasoned on home.ron's tower), on the maker's indoor timer,
-            // "5 min on, 45 min off" (https://us.towergarden.com/products/tower-garden-timer, read
-            // 2026-09-27): 4.8 W averaged. No power role, so the port is what the meter charges
-            // and carries that continuous-equivalent.
-            ports: [
-                (utility: Electricity, dir: In, label: "pump (48 W, on 5 min in 50: 4.8 W averaged)", watts: 4.8),
-            ],
-        ),
-        "aeroponic_tower_apothecary": (
-            shape: "cylinder", size: (0.16, 1.9, 0.16), color: (0.45, 0.55, 0.30),
-            label: "Apothecary tower",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "herbs + teas", status: "ok"), (kind: "power", value: "sun-lit; a 35 W pump on 5 minutes in every 50: 3.5 W averaged", status: "ok")],
-            // Its pump (2026-09-27; it had none, so the meter charged it nothing while its stat said
-            // -12 W). Tower Garden's standard pump, "rated at 357 US GPH, 0.65 amps, 35 watts"
-            // (https://us.towergarden.com/products/pump, read 2026-09-27), on the maker's indoor
-            // timer, "5 min on, 45 min off": 3.5 W averaged, carried by the port as on the variety
-            // tower above.
-            ports: [
-                (utility: Electricity, dir: In, label: "pump (35 W, on 5 min in 50: 3.5 W averaged)", watts: 3.5),
-            ],
-        ),
-        "grow_bed": (
-            shape: "box", size: (2.0, 0.4, 1.0), color: (0.55, 0.42, 0.25),
-            label: "Grow bed",
-            category: "Food",
-            stats: [(kind: "power", value: "sun-lit, 0 W", status: "ok")],
-        ),
-        "staple_grain_tray": (
-            shape: "box", size: (2.0, 0.3, 1.0), color: (0.78, 0.66, 0.30),
-            label: "Grain tray",
-            category: "Food",
-            stats: [(kind: "power", value: "sun-lit, 0 W", status: "ok")],
-        ),
-        "oilseed_bed": (
-            shape: "box", size: (2.0, 0.4, 1.0), color: (0.80, 0.74, 0.35),
-            label: "Oilseed bed",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "fats (oil)", status: "ok"), (kind: "power", value: "sun-lit, 0 W", status: "ok")],
-        ),
-        "mushroom_rack": (
-            shape: "box", size: (1.2, 1.8, 0.6), color: (0.62, 0.55, 0.45),
-            label: "Mushroom rack",
-            category: "Food",
-            stats: [(kind: "power", value: "no light needed", status: "ok")],
-        ),
-        "aquaponic_tank": (
-            shape: "box", size: (1.6, 1.0, 1.6), color: (0.20, 0.45, 0.70),
-            label: "Aquaponic tank",
-            category: "Food",
-            stats: [(kind: "food", value: "+75 kcal/d (estimate, fish not modelled)", status: "ok"), (kind: "nutrient", value: "B12 + omega-3", status: "ok"), (kind: "power", value: "-17 W air pump, all day: 0.41 kWh/d", status: "ok")],
-            // Its air pump (2026-09-27; the stat said 50 W, which no source backed, and it had no
-            // power), the same pump as home.ron's aquaponic_tank, whose comment quotes FAO 589's
-            // "5–8 litres of air per minute for each cubic metre of water" (12.8 to 20.5 L a
-            // minute for this 2.56 m3 tank) and the HIBLOW HP-20's spec sheet, 20 L/min at 9.8 kPa
-            // for "Power Consumption W 17". A steady load, priority 1: the fish need it all day.
-            power: Some(Consumer(watts: 17.0, priority: 1)),
-        ),
         "irrigation_system": (
             shape: "box", size: (0.45, 0.3, 0.45), color: (0.30, 0.55, 0.65),
             label: "Irrigation",
@@ -1180,40 +417,11 @@
                 (utility: Water, dir: In, label: "to garden", flow_lpm: 0.17),
             ],
         ),
-        "grain_field": (
-            shape: "box", size: (2.4, 0.18, 2.4), color: (0.78, 0.66, 0.30),
-            label: "Grain field",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "-N -P -K", status: "warn")],
-        ),
-        "legume_field": (
-            shape: "box", size: (2.4, 0.18, 2.4), color: (0.45, 0.62, 0.30),
-            label: "Legume field",
-            category: "Food",
-            stats: [(kind: "nutrient", value: "+N (fixing)", status: "ok")],
-        ),
         "grain_silo": (
             shape: "cylinder", size: (0.6, 1.9, 0.6), color: (0.70, 0.60, 0.35),
             label: "Grain silo",
             category: "Food",
             stats: [(kind: "food", value: "750 days stored", status: "ok"), (kind: "storage", value: "85%", status: "ok")],
-        ),
-        // THE FIRST QUESTS' STATIONS (2026-10-04, the first-hour audit's B4). A hand craft
-        // needs its recipe's station placed in the home, and this home placed no smelter and
-        // no workbench: a one-person player could never smelt the first iron ingot (the only
-        // smelter a player can build, the furnace in data/blueprints/basic.ron, takes 3 iron
-        // ingots) nor forge the hammer after it. One small smelter and one workbench, the
-        // same machines as home.ron's, where the family home has its forge and workshop.
-        // homestead-solo-design.md section 8 already allows a homestead small metal jobs;
-        // what one home cannot do is mine and refine at scale, and the ore still comes from
-        // outside, by drone or trade. The test that holds every shipped home to the starter
-        // quests: every_shipped_home_has_what_the_starter_quests_need (crates/humanity-ship/src/machines.rs).
-        "smelter": (
-            shape: "box", size: (0.7, 0.9, 0.7), color: (0.55, 0.22, 0.12),
-            label: "Smelter",
-            category: "Production",
-            stats: [(kind: "heat", value: "1200 C", status: "ok"), (kind: "power", value: "-1.0 kWh/d", status: "warn")],
-            auto_recipe: Some("smelt_iron"),
         ),
         "workbench": (
             shape: "box", size: (1.2, 0.9, 0.6), color: (0.45, 0.35, 0.22),
@@ -1226,18 +434,6 @@
             stats: [(kind: "progress", value: "auto-crafting", status: "ok")],
             auto_recipe: Some("craft_hammer"),
             auto_keep: Some(2),
-        ),
-        // THE TRADING POST (2026-10-04, the first-hour audit's F3). The first quest sends a
-        // new player for ore to "Inventory > Mining, or the trading post", and the quests
-        // after it need goods this home cannot make: Build First Habitat's window takes a
-        // glass pane, and the smelter's own recipe burns coal. A one-person home trading for
-        // what it cannot make is the lesson of homestead-solo-design.md section 8. The same
-        // machine as home.ron's, where the family home stands it, in the vehicle bay.
-        "trading_post": (
-            shape: "box", size: (1.6, 1.1, 0.8), color: (0.55, 0.42, 0.25),
-            label: "Trading post",
-            category: "Logistics",
-            stats: [(kind: "trade", value: "buys + sells goods", status: "ok")],
         ),
     },
 
@@ -1258,7 +454,7 @@
             id: "solar_1",
             machine: "solar_panel",
             room: "room-power",
-            offset: (3.0, 0.0, 17.0),
+            offset: (0.5, 0.0, -19.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1266,7 +462,7 @@
             id: "solar_2",
             machine: "solar_panel",
             room: "room-power",
-            offset: (5.0, 0.0, 17.0),
+            offset: (2.5, 0.0, -19.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1274,7 +470,7 @@
             id: "solar_3",
             machine: "solar_panel",
             room: "room-power",
-            offset: (7.0, 0.0, 17.0),
+            offset: (4.5, 0.0, -19.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1282,7 +478,7 @@
             id: "solar_4",
             machine: "solar_panel",
             room: "room-power",
-            offset: (9.0, 0.0, 17.0),
+            offset: (6.5, 0.0, -19.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1290,7 +486,7 @@
             id: "wind_1",
             machine: "wind_turbine_small",
             room: "room-power",
-            offset: (14.0, 0.0, 18.0),
+            offset: (11.5, 0.0, -18.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1298,7 +494,7 @@
             id: "battery_1",
             machine: "battery_bank",
             room: "room-plant",
-            offset: (1.2, 0.0, 33.0),
+            offset: (-1.3, 0.0, -3.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1306,7 +502,7 @@
             id: "battery_2",
             machine: "battery_bank",
             room: "room-plant",
-            offset: (2.1, 0.0, 33.0),
+            offset: (-0.4, 0.0, -3.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1314,7 +510,7 @@
             id: "gen_1",
             machine: "generator_portable",
             room: "room-plant",
-            offset: (3.4, 0.0, 33.4),
+            offset: (0.9, 0.0, -2.6),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1322,7 +518,7 @@
             id: "air_recycler_1",
             machine: "air_recycler",
             room: "room-plant",
-            offset: (4.8, 0.0, 33.5),
+            offset: (2.3, 0.0, -2.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1334,7 +530,7 @@
             id: "mushroom_fan_1",
             machine: "room_co2_fan",
             room: "room-mushroom",
-            offset: (8.5, 2.4, 60.0),
+            offset: (6.0, 2.4, 24.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1349,7 +545,7 @@
             id: "air_handler_g1",
             machine: "air_handler",
             room: "room-greenhouse",
-            offset: (32.0, 2.7, 52.4),
+            offset: (29.5, 2.7, 16.4),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1357,7 +553,7 @@
             id: "air_handler_c1",
             machine: "air_handler",
             room: "room-court",
-            offset: (44.5, 2.5, 26.0),
+            offset: (42.0, 2.5, -10.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1365,7 +561,7 @@
             id: "air_handler_h1",
             machine: "air_handler",
             room: "room-plant",
-            offset: (9.0, 2.5, 40.0),
+            offset: (6.5, 2.5, 4.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1373,7 +569,7 @@
             id: "air_handler_h2",
             machine: "air_handler",
             room: "room-plant",
-            offset: (9.0, 2.5, 43.0),
+            offset: (6.5, 2.5, 7.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1381,7 +577,7 @@
             id: "air_handler_h3",
             machine: "air_handler",
             room: "room-plant",
-            offset: (9.0, 2.5, 46.0),
+            offset: (6.5, 2.5, 10.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1390,7 +586,7 @@
             id: "water_heater_1",
             machine: "water_heater",
             room: "room-plant",
-            offset: (1.2, 0.0, 37.4),
+            offset: (-1.3, 0.0, 1.4),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1398,7 +594,7 @@
             id: "pump_1",
             machine: "water_pump",
             room: "room-plant",
-            offset: (2.6, 0.0, 37.4),
+            offset: (0.1, 0.0, 1.4),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1406,7 +602,7 @@
             id: "purifier_1",
             machine: "water_purifier",
             room: "room-plant",
-            offset: (3.6, 0.0, 37.4),
+            offset: (1.1, 0.0, 1.4),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1414,7 +610,7 @@
             id: "household_1",
             machine: "home_water_use",
             room: "room-plant",
-            offset: (4.6, 0.0, 37.4),
+            offset: (2.1, 0.0, 1.4),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1422,7 +618,7 @@
             id: "cistern_1",
             machine: "water_tank",
             room: "room-plant",
-            offset: (1.8, 0.0, 41.5),
+            offset: (-0.7, 0.0, 5.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1430,7 +626,7 @@
             id: "septic_1",
             machine: "septic_tank",
             room: "room-plant",
-            offset: (2.2, 0.0, 45.5),
+            offset: (-0.3, 0.0, 9.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1438,7 +634,7 @@
             id: "tool_rack_2",
             machine: "tool_rack",
             room: "room-plant",
-            offset: (11.763, 0.0, 43),
+            offset: (9.263, 0.0, 7.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1446,7 +642,7 @@
             id: "shelf_3",
             machine: "shelf",
             room: "room-plant",
-            offset: (11.655, 0.0, 46),
+            offset: (9.155, 0.0, 10.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1454,7 +650,7 @@
             id: "kitchen_sink_1",
             machine: "kitchen_sink",
             room: "room-kitchen",
-            offset: (34.315, 0.0, 47.4),
+            offset: (31.815, 0.0, 11.4),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1462,7 +658,7 @@
             id: "chair_6",
             machine: "chair",
             room: "room-kitchen",
-            offset: (38.4, 0.0, 49.6),
+            offset: (35.9, 0.0, 13.6),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1470,7 +666,7 @@
             id: "pantry_cabinet_1",
             machine: "pantry_cabinet",
             room: "room-pantry",
-            offset: (38.95, 0.0, 43.515),
+            offset: (36.45, 0.0, 7.515),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1478,7 +674,7 @@
             id: "pantry_cabinet_2",
             machine: "pantry_cabinet",
             room: "room-pantry",
-            offset: (40.95, 0.0, 43.515),
+            offset: (38.45, 0.0, 7.515),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1486,7 +682,7 @@
             id: "shelf_1",
             machine: "shelf",
             room: "room-pantry",
-            offset: (34.345, 0.0, 44.6),
+            offset: (31.845, 0.0, 8.6),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1494,7 +690,7 @@
             id: "freezer_1",
             machine: "freezer",
             room: "room-pantry",
-            offset: (41.515, 0.0, 45.5),
+            offset: (39.015, 0.0, 9.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1502,7 +698,7 @@
             id: "toilet_1",
             machine: "toilet",
             room: "room-bathroom",
-            offset: (45.5, 3.0, 31.0),
+            offset: (43.0, 3.0, -5.0),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1510,7 +706,7 @@
             id: "bath_sink_1",
             machine: "bath_sink",
             room: "room-bathroom",
-            offset: (45.4, 3.0, 32.4),
+            offset: (42.9, 3.0, -3.6),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1518,7 +714,7 @@
             id: "mirror_1",
             machine: "mirror",
             room: "room-bathroom",
-            offset: (45.183, 4.1, 32.4),
+            offset: (42.683, 4.1, -3.6),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1526,7 +722,7 @@
             id: "shower_1",
             machine: "shower",
             room: "room-wetroom",
-            offset: (45.7, 3.0, 34.8),
+            offset: (43.2, 3.0, -1.2),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1534,7 +730,7 @@
             id: "washer_1",
             machine: "washer",
             room: "room-wetroom",
-            offset: (49.5, 3.0, 34.6),
+            offset: (47.0, 3.0, -1.4),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1542,7 +738,7 @@
             id: "shelf_2",
             machine: "shelf",
             room: "room-wetroom",
-            offset: (45.7, 3.0, 37.67),
+            offset: (43.2, 3.0, 1.67),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1550,7 +746,7 @@
             id: "toilet_2",
             machine: "toilet",
             room: "room-shower",
-            offset: (54.5, 0.0, 31.0),
+            offset: (52.0, 0.0, -5.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1558,7 +754,7 @@
             id: "bath_sink_2",
             machine: "bath_sink",
             room: "room-shower",
-            offset: (54.6, 0.0, 32.4),
+            offset: (52.1, 0.0, -3.6),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1566,7 +762,7 @@
             id: "mirror_2",
             machine: "mirror",
             room: "room-shower",
-            offset: (54.837, 1.1, 32.4),
+            offset: (52.337, 1.1, -3.6),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1574,7 +770,7 @@
             id: "shower_2",
             machine: "shower",
             room: "room-shower",
-            offset: (50.515, 0.0, 30.515),
+            offset: (48.015, 0.0, -5.485),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1582,7 +778,7 @@
             id: "respawn_pod_1",
             machine: "respawn_pod",
             room: "room-bedroom",
-            offset: (37.5, 3.0, 30.518),
+            offset: (35.0, 3.0, -5.482),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1590,7 +786,7 @@
             id: "bed_1",
             machine: "bed",
             room: "room-bedroom",
-            offset: (35.6, 3.0, 34.0),
+            offset: (33.1, 3.0, -2.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1598,7 +794,7 @@
             id: "nightstand_1",
             machine: "nightstand",
             room: "room-bedroom",
-            offset: (34.9, 3.0, 32.9),
+            offset: (32.4, 3.0, -3.1),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1606,7 +802,7 @@
             id: "nightstand_2",
             machine: "nightstand",
             room: "room-bedroom",
-            offset: (34.9, 3.0, 35.1),
+            offset: (32.4, 3.0, -0.9),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1614,7 +810,7 @@
             id: "rug_2",
             machine: "rug",
             room: "room-bedroom",
-            offset: (38.5, 3.0, 34.0),
+            offset: (36.0, 3.0, -2.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1622,7 +818,7 @@
             id: "desk_2",
             machine: "desk",
             room: "room-bedroom",
-            offset: (40.7, 3.0, 31.0),
+            offset: (38.2, 3.0, -5.0),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1630,7 +826,7 @@
             id: "standing_mirror_1",
             machine: "standing_mirror",
             room: "room-bedroom",
-            offset: (41.892, 3.0, 32.5),
+            offset: (39.392, 3.0, -3.5),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1639,7 +835,7 @@
             id: "profile_screen_1",
             machine: "wall_screen",
             room: "room-bedroom",
-            offset: (41.925, 4.2, 31.0),
+            offset: (39.425, 4.2, -5.0),
             rotation: 90.0,
             zone: "home",
             screen_source: Some("profile"),
@@ -1648,7 +844,7 @@
             id: "wardrobe_1",
             machine: "wardrobe",
             room: "room-dressing",
-            offset: (44.637, 3.0, 32),
+            offset: (42.137, 3.0, -4.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1656,7 +852,7 @@
             id: "side_table_2",
             machine: "side_table",
             room: "room-entry",
-            offset: (54.4, 0.0, 42.0),
+            offset: (51.9, 0.0, 6.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1664,7 +860,7 @@
             id: "rug_3",
             machine: "rug",
             room: "room-entry",
-            offset: (53.4, 0.0, 40.4),
+            offset: (50.9, 0.0, 4.4),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1672,7 +868,7 @@
             id: "wall_screen_1",
             machine: "wall_screen_small",
             room: "room-entry",
-            offset: (54.37, 1.2, 42.85),
+            offset: (51.87, 1.2, 6.85),
             rotation: 0.0,
             zone: "home",
             screen_source: Some("page:inventory"),
@@ -1681,7 +877,7 @@
             id: "desk_1",
             machine: "desk",
             room: "room-study",
-            offset: (50.6, 3.0, 34.5),
+            offset: (48.1, 3.0, -1.5),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1689,7 +885,7 @@
             id: "chair_5",
             machine: "chair",
             room: "room-study",
-            offset: (51.6, 3.0, 34.5),
+            offset: (49.1, 3.0, -1.5),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1697,7 +893,7 @@
             id: "bookshelf_2",
             machine: "bookshelf",
             room: "room-study",
-            offset: (50.355, 3.0, 31.4),
+            offset: (47.855, 3.0, -4.6),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1705,7 +901,7 @@
             id: "bookshelf_3",
             machine: "bookshelf",
             room: "room-study",
-            offset: (50.355, 3.0, 32.5),
+            offset: (47.855, 3.0, -3.5),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1713,7 +909,7 @@
             id: "couch_1",
             machine: "couch",
             room: "room-common",
-            offset: (49.4, 0.0, 46.2),
+            offset: (46.9, 0.0, 10.2),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1721,7 +917,7 @@
             id: "couch_2",
             machine: "couch",
             room: "room-common",
-            offset: (47.4, 0.0, 45.2),
+            offset: (44.9, 0.0, 9.2),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1729,7 +925,7 @@
             id: "side_table_1",
             machine: "side_table",
             room: "room-common",
-            offset: (49.4, 0.0, 44.9),
+            offset: (46.9, 0.0, 8.9),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1737,7 +933,7 @@
             id: "rug_1",
             machine: "rug",
             room: "room-common",
-            offset: (48.9, 0.0, 45.6),
+            offset: (46.4, 0.0, 9.6),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1745,7 +941,7 @@
             id: "dining_table_1",
             machine: "dining_table",
             room: "room-common",
-            offset: (44.6, 0.0, 48.5),
+            offset: (42.1, 0.0, 12.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1753,7 +949,7 @@
             id: "chair_1",
             machine: "chair",
             room: "room-common",
-            offset: (43.8, 0.0, 47.6),
+            offset: (41.3, 0.0, 11.6),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1761,7 +957,7 @@
             id: "chair_2",
             machine: "chair",
             room: "room-common",
-            offset: (45.4, 0.0, 47.6),
+            offset: (42.9, 0.0, 11.6),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1769,7 +965,7 @@
             id: "chair_3",
             machine: "chair",
             room: "room-common",
-            offset: (43.8, 0.0, 49.4),
+            offset: (41.3, 0.0, 13.4),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1777,7 +973,7 @@
             id: "chair_4",
             machine: "chair",
             room: "room-common",
-            offset: (45.4, 0.0, 49.4),
+            offset: (42.9, 0.0, 13.4),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1785,7 +981,7 @@
             id: "bookshelf_1",
             machine: "bookshelf",
             room: "room-common",
-            offset: (42.353, 0.0, 44.4),
+            offset: (39.853, 0.0, 8.4),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1793,7 +989,7 @@
             id: "wall_screen_2",
             machine: "wall_screen_small",
             room: "room-common",
-            offset: (49.5, 1.2, 43.075),
+            offset: (47.0, 1.2, 7.075),
             rotation: 180.0,
             zone: "home",
             screen_source: Some("page:tasks"),
@@ -1802,7 +998,7 @@
             id: "tool_rack_1",
             machine: "tool_rack",
             room: "room-workshop",
-            offset: (33.763, 0.0, 33),
+            offset: (31.263, 0.0, -3.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1810,7 +1006,7 @@
             id: "desk_3",
             machine: "desk",
             room: "room-workshop",
-            offset: (32.4, 0.0, 48.6),
+            offset: (29.9, 0.0, 12.6),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1818,7 +1014,7 @@
             id: "shelf_4",
             machine: "shelf",
             room: "room-workshop",
-            offset: (33.655, 0.0, 44),
+            offset: (31.155, 0.0, 8.0),
             rotation: 90.0,
             zone: "home",
         ),
@@ -1826,7 +1022,7 @@
             id: "apoth_1",
             machine: "aeroponic_tower_apothecary",
             room: "room-court",
-            offset: (37.0, 0.0, 25.0),
+            offset: (34.5, 0.0, -11.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1834,7 +1030,7 @@
             id: "composter_1",
             machine: "composter_small",
             room: "room-court",
-            offset: (35.0, 0.0, 28.8),
+            offset: (32.5, 0.0, -7.2),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1842,7 +1038,7 @@
             id: "irrigation_1",
             machine: "irrigation_system",
             room: "room-greenhouse",
-            offset: (12.5, 0.0, 52.5),
+            offset: (10.0, 0.0, 16.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1850,7 +1046,7 @@
             id: "composter_2",
             machine: "composter_small",
             room: "room-greenhouse",
-            offset: (51.0, 0.0, 71.0),
+            offset: (48.5, 0.0, 35.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1858,7 +1054,7 @@
             id: "wall_screen_3",
             machine: "wall_screen_small",
             room: "room-greenhouse",
-            offset: (43.0, 1.2, 51.075),
+            offset: (40.5, 1.2, 15.075),
             rotation: 180.0,
             zone: "home",
             screen_source: Some("page:calendar"),
@@ -1867,7 +1063,7 @@
             id: "aqua_1",
             machine: "aquaponic_tank",
             room: "room-aquaponics",
-            offset: (2.6, 0.0, 63.5),
+            offset: (0.1, 0.0, 27.5),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1875,7 +1071,7 @@
             id: "grain_field_1",
             machine: "grain_field",
             room: "room-fields",
-            offset: (9.0, 0.0, 78.0),
+            offset: (6.5, 0.0, 42.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1883,7 +1079,7 @@
             id: "legume_field_1",
             machine: "legume_field",
             room: "room-fields",
-            offset: (15.0, 0.0, 78.0),
+            offset: (12.5, 0.0, 42.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1891,7 +1087,7 @@
             id: "silo_1",
             machine: "grain_silo",
             room: "room-barn",
-            offset: (45.0, 0.0, 78.0),
+            offset: (42.5, 0.0, 42.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1901,7 +1097,7 @@
             id: "smelter_1",
             machine: "smelter",
             room: "room-forge",
-            offset: (12.7, 0.0, 33.0),
+            offset: (10.2, 0.0, -3.0),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1909,7 +1105,7 @@
             id: "workbench_1",
             machine: "workbench",
             room: "room-workshop",
-            offset: (22.0, 0.0, 32.0),
+            offset: (19.5, 0.0, -4.0),
             rotation: 0.0,
             zone: "home",
         ),
@@ -1917,7 +1113,7 @@
             id: "trading_1",
             machine: "trading_post",
             room: "room-vehicle",
-            offset: (50.0, 0.0, 18.6),
+            offset: (47.5, 0.0, -17.4),
             rotation: 180.0,
             zone: "home",
         ),
@@ -1934,7 +1130,7 @@
         (
             machine: "grow_bed",
             room: "room-greenhouse",
-            origin: (13.0, 0.0, 54.0),
+            origin: (10.5, 0.0, 18.0),
             rows: 2,
             cols: 4,
             spacing: (2.7, 2.2),
@@ -1944,7 +1140,7 @@
         (
             machine: "oilseed_bed",
             room: "room-greenhouse",
-            origin: (30.0, 0.0, 54.0),
+            origin: (27.5, 0.0, 18.0),
             rows: 1,
             cols: 3,
             spacing: (2.7, 2.2),
@@ -1954,7 +1150,7 @@
         (
             machine: "staple_grain_tray",
             room: "room-greenhouse",
-            origin: (30.0, 0.0, 59.5),
+            origin: (27.5, 0.0, 23.5),
             rows: 1,
             cols: 2,
             spacing: (2.7, 2.2),
@@ -1964,7 +1160,7 @@
         (
             machine: "aeroponic_tower_nutrition",
             room: "room-greenhouse",
-            origin: (14.0, 0.0, 62.0),
+            origin: (11.5, 0.0, 26.0),
             rows: 3,
             cols: 3,
             spacing: (2.2, 2.2),
@@ -1974,7 +1170,7 @@
         (
             machine: "mushroom_rack",
             room: "room-mushroom",
-            origin: (2.0, 0.0, 53.0),
+            origin: (-0.5, 0.0, 17.0),
             rows: 2,
             cols: 1,
             spacing: (2.6, 2.2),
@@ -1987,7 +1183,7 @@
         (
             machine: "tent_humidifier",
             room: "room-mushroom",
-            origin: (2.0, 0.0, 53.0),
+            origin: (-0.5, 0.0, 17.0),
             rows: 2,
             cols: 1,
             spacing: (2.6, 2.2),
@@ -1999,7 +1195,7 @@
         (
             machine: "tent_co2_fan",
             room: "room-mushroom",
-            origin: (2.0, 1.6, 53.0),
+            origin: (-0.5, 1.6, 17.0),
             rows: 2,
             cols: 1,
             spacing: (2.6, 2.2),
@@ -2013,13 +1209,13 @@
     screen_walls: [
         (
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
-            origin: (39.3, 4.74, 37.92), along: (-1.0, 0.0, 0.0), rotation: 0.0,
+            origin: (36.8, 4.74, 1.92), along: (-1.0, 0.0, 0.0), rotation: 0.0,
             size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 2,
             pages: ["inventory", "crafting", "quests", "maps", "ship_status", "homes"],
         ),
         (
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
-            origin: (34.08, 4.3, 36.08), along: (0.0, 0.0, -1.0), rotation: 270.0,
+            origin: (31.58, 4.3, 0.08), along: (0.0, 0.0, -1.0), rotation: 270.0,
             size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 1,
             pages: ["chat", "tasks", "calendar"],
         ),

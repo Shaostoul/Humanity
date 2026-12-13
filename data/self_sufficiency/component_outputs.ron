@@ -2,10 +2,10 @@
 // docs/design/homestead-solo-design.md section 7 and implements the "editable
 // component-output table (infinite-of-X data)" that docs/design/self-sufficiency.md's
 // "What data we'd add" section calls for. One entry per generation / collection / recycling
-// machine in data/machines/home.ron's catalog: an output figure + its assumptions, so the
-// self-sufficiency score is COMPUTED from a queryable data file instead of parsed out of the
-// hand-typed stat strings baked into home.ron. Every `id` here MUST be a machine in the
-// home.ron catalog (enforced by a unit test). Loaded by crates/humanity-systems/src/self_sufficiency.rs.
+// machine type of the one catalog, data/machines/catalog.ron: an output figure + its assumptions, so
+// the self-sufficiency score is COMPUTED from a queryable data file instead of parsed out of the
+// hand-typed stat strings baked into the catalog. Every `id` here MUST be a machine type the
+// family home (data/machines/home.ron) resolves (enforced by a unit test). Loaded by crates/humanity-systems/src/self_sufficiency.rs.
 // Data-driven (infinite-of-X): tune a number or add a machine here, no code change.
 //
 // FIELDS:

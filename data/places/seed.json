@@ -130,6 +130,87 @@
             { "label": "Boiling-water canner", "kind": "item", "item": "water_bath_canner_0", "qty": 1 },
             { "label": "Pressure canner", "kind": "item", "item": "pressure_canner_0", "qty": 1 }
           ]
+        },
+        {
+          "id": "kitchen",
+          "label": "Kitchen",
+          "kind": "room",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. These stood on the kitchen counters as placed machines until then (the mug, bowl, jug, kettle, pan, toaster, board, knife and first-aid kit, data/machines/home.ron); the ladle was in the catalog and never placed. Checked by crates/humanity-ship/src/machines/catalog_tests.rs the_starting_storage_holds_the_hand_items.",
+          "children": [
+            {
+              "id": "kitchen_cupboard",
+              "label": "Kitchen cupboard",
+              "kind": "container",
+              "children": [
+                { "label": "Enamel Camp Mug", "kind": "item", "item": "enamel_camp_mug_0", "qty": 1 },
+                { "label": "Bowl", "kind": "item", "item": "bowl_0", "qty": 1 },
+                { "label": "Pitcher", "kind": "item", "item": "pitcher_0", "qty": 1 },
+                { "label": "Stovetop Kettle", "kind": "item", "item": "stovetop_kettle_0", "qty": 1 },
+                { "label": "Stainless Frying Pan", "kind": "item", "item": "frying_pan_0", "qty": 1 },
+                { "label": "Toaster", "kind": "item", "item": "toaster_0", "qty": 1 },
+                { "label": "Maple Cutting Board", "kind": "item", "item": "cutting_board_wood_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "kitchen_drawer",
+              "label": "Kitchen drawer",
+              "kind": "container",
+              "children": [
+                { "label": "Chef's Knife", "kind": "item", "item": "chef_knife_0", "qty": 1 },
+                { "label": "Ladle", "kind": "item", "item": "ladle_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "kitchen_shelf",
+              "label": "Kitchen shelf",
+              "kind": "container",
+              "children": [
+                { "label": "Medkit", "kind": "item", "item": "medkit_0", "qty": 1 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "workshop",
+          "label": "Workshop",
+          "kind": "room",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The hand tools lay on the workbench as placed machines until then (data/machines/home.ron), the ladder stood by the wall and the lamp on the bench.",
+          "children": [
+            {
+              "id": "toolbox",
+              "label": "Toolbox",
+              "kind": "container",
+              "children": [
+                { "label": "Hammer", "kind": "item", "item": "hammer_0", "qty": 1 },
+                { "label": "Adjustable Wrench", "kind": "item", "item": "wrench_adjustable_0", "qty": 1 },
+                { "label": "Flat Screwdriver", "kind": "item", "item": "screwdriver_flat_0", "qty": 1 },
+                { "label": "Phillips Screwdriver", "kind": "item", "item": "screwdriver_phillips_0", "qty": 1 },
+                { "label": "Pliers", "kind": "item", "item": "pliers_0", "qty": 1 },
+                { "label": "Utility Knife", "kind": "item", "item": "knife_utility_0", "qty": 1 },
+                { "label": "Safety Goggles", "kind": "item", "item": "goggles_safety_0", "qty": 1 },
+                { "label": "Multimeter", "kind": "item", "item": "multimeter_0", "qty": 1 }
+              ]
+            },
+            { "label": "Desk Lamp", "kind": "item", "item": "lamp_desk_0", "qty": 1 },
+            { "label": "Ladder", "kind": "item", "item": "ladder_0", "qty": 1 }
+          ]
+        },
+        {
+          "id": "bathroom",
+          "label": "Bathroom",
+          "kind": "room",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The towel hung in the bathroom as a placed machine until then; the soap was in the catalog and never placed.",
+          "children": [
+            {
+              "id": "bathroom_cabinet",
+              "label": "Bathroom cabinet",
+              "kind": "container",
+              "children": [
+                { "label": "Towel", "kind": "item", "item": "towel_0", "qty": 2 },
+                { "label": "Soap Bar", "kind": "item", "item": "soap_bar_0", "qty": 2 }
+              ]
+            }
+          ]
         }
       ]
     },

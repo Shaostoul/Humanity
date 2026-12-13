@@ -21,9 +21,10 @@
 // 6708: DN15 is 1/2 inch); `size` keeps the trade's own name for it. Where the source is imperial,
 // a bend radius's `as_read` keeps its words.
 //
-// SOURCES. Every material, size and bend radius row names where its numbers come from: R1 to R53
+// SOURCES. Every material, size and bend radius row names where its numbers come from: R1 to R55
 // (docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md; R45 to R53 and the dated
-// notes under earlier findings are the 2026-11-02 refutation pass), D1 to D19
+// notes under earlier findings are the 2026-11-02 refutation pass; R54 and R55, the trunk's pipe
+// and cable, were read on 2026-12-12), D1 to D19
 // (2026-11-01-manual-door-releases.md), or Ours("why"). A test fails on a row with none, and on
 // one naming a finding that does not exist.
 //
@@ -139,7 +140,7 @@
                     bend_radii: [(method: Bender, min_m: 0.0762, as_read: "3 in (drawn, types K, L)", source: [R(1)])],
                     flow_max_lpm: 26.0, grade: Home, cost_per_m: 2.2,
                     source: [R(48), Ours("the registry's row since v0.604 (data/utilities/conduits.ron), kept through the merge: its 26 L/min and cost are ours; drawn tubing's roughness, the Moody chart's")],
-                    note: "Rigid 3/4-inch main/trunk -- supplies a whole home branch. (Stage 2 plumbing.) Type L: 0.875, 0.785 in, 0.455 lb/ft (CDA Table 14.2b, R48). The bore was 19.0 mm, the nominal 3/4 in, until 2026-11-02; Type L's is 0.785 in, 19.94 mm. Nothing reads it yet (the water network, rung 11, will).",
+                    note: "Rigid 3/4-inch branch line: one room's or one machine's supply off the trunk, never the main (docs/design/minimum-home.md section 12: at 2.44 m/s it carries about 46 L a minute; the trunk's water and fire main is steel_sch40_6, its coolant steel_sch40_4). Type L: 0.875, 0.785 in, 0.455 lb/ft (CDA Table 14.2b, R48). The bore was 19.0 mm, the nominal 3/4 in, until 2026-11-02; Type L's is 0.785 in, 19.94 mm. Nothing reads it yet (the water network, rung 11, will).",
                 ),
                 (
                     id: "copper_l_drawn_1", size: "1", label: "Copper 1\" (hard)", dn: 25,
@@ -317,7 +318,18 @@
                 (id: "steel_sch40_3_4", size: "3/4", label: "Steel 3/4\"", dn: 20, od_m: 0.02667, stick_m: 6.4008, source: [R(50), Ours("as steel_sch40_1_2: 21 ft lengths")], note: "1.050 in (R50)."),
                 (id: "steel_sch40_1", size: "1", label: "Steel 1\"", dn: 25, od_m: 0.033401, stick_m: 6.4008, source: [R(50), Ours("as steel_sch40_1_2: 21 ft lengths")], note: "1.315 in (R50)."),
                 (id: "steel_sch40_2", size: "2", label: "Steel 2\"", dn: 50, od_m: 0.060325, stick_m: 6.4008, source: [R(50), Ours("as steel_sch40_1_2: 21 ft lengths")], note: "2.375 in (R50)."),
-                (id: "steel_sch40_4", size: "4", label: "Steel 4\"", dn: 100, od_m: 0.1143, stick_m: 6.4008, source: [R(50), Ours("as steel_sch40_1_2: 21 ft lengths")], note: "4.500 in (R50)."),
+                (
+                    id: "steel_sch40_4", size: "4", label: "Steel 4\"", dn: 100, od_m: 0.1143, bore_m: 0.1022604, stick_m: 6.4008, kg_per_m: 16.1912,
+                    flow_max_lpm: 1201.6, grade: Industrial, cost_per_m: 13.0,
+                    source: [R(50), R(54), Ours("its cost is ours: by mass, at a quarter of copper_threequarter's credits a kilogram (2.2 a metre for 0.677 kg), steel being the cheaper metal"), Ours("as steel_sch40_1_2: 21 ft lengths; the bore is ours, outside less two walls"), Ours("its flow_max_lpm is the flow at 8 ft/s (2.4384 m/s) through its bore: the velocity ceiling docs/design/minimum-home.md section 12 sizes the trunk at, copper's \"8 feet per second\" (Copper Tube Handbook) taken for steel too")],
+                    note: "The trunk's coolant line, supply and return (docs/design/minimum-home.md section 12: 500 kW at a 10 K rise is 11.9 L/s, 1.45 m/s here, under the design's quieter 1.5 m/s). 4.500 in outside (R50, R54), 0.237 in wall, so a 4.026 in bore; 10.88 lb/ft empty (R54).",
+                ),
+                (
+                    id: "steel_sch40_6", size: "6", label: "Steel 6\"", dn: 150, od_m: 0.168275, bore_m: 0.154051, stick_m: 6.4008, kg_per_m: 28.2602,
+                    flow_max_lpm: 2726.9, grade: Industrial, cost_per_m: 23.0,
+                    source: [R(54), Ours("its cost is ours: by mass, at a quarter of copper_threequarter's credits a kilogram (2.2 a metre for 0.677 kg), steel being the cheaper metal"), Ours("as steel_sch40_1_2: 21 ft lengths; the bore is ours, outside less two walls"), Ours("its flow_max_lpm is the flow at 8 ft/s (2.4384 m/s) through its bore: the velocity ceiling docs/design/minimum-home.md section 12 sizes the trunk at, copper's \"8 feet per second\" (Copper Tube Handbook) taken for steel too")],
+                    note: "The trunk's water and fire main (docs/design/minimum-home.md section 12: a barn's sprinklers and hose need at least 2,082 L/min, 1.86 m/s here). 6.625 in outside, 0.280 in wall, so a 6.065 in bore; 18.99 lb/ft empty (R54), which lists it as fire sprinkler pipe.",
+                ),
             ],
         ),
         (
@@ -519,9 +531,10 @@
                 ),
                 (
                     id: "thhn_500_kcmil", size: "500 kcmil", label: "THHN 500 kcmil", od_m: 0.0230632, voltage_max: 600.0, ohm_per_m: 0.0000689,
+                    ampacity_a: 380.0, grade: Industrial, cost_per_m: 90.0,
                     bend_radii: [(method: Free, min_m: 0.09144, as_read: "3.6 in (0.908 in)", source: [R(19)])],
-                    source: [R(19), Ours("500 kcmil (253 mm2) has no AWG: our note, not the sheet's")],
-                    note: "600 V; 0.021 ohms per 1000 ft at 25 C (R19's note).",
+                    source: [R(19), R(55), Ours("500 kcmil (253 mm2) has no AWG: our note, not the sheet's"), Ours("its cost is ours: copper by area against cu_awg10's 1.9 a metre for 5.26 mm2")],
+                    note: "600 V; 0.021 ohms per 1000 ft at 25 C (R19's note). 380 A in the 75 C column (R55), the column a service's terminals use: two in parallel per phase carry the trunk's 760 A at 400 V three-phase (docs/design/minimum-home.md section 12).",
                 ),
             ],
         ),

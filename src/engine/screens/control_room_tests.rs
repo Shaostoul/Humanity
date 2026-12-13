@@ -29,7 +29,9 @@ fn overlap(a: &([f32; 3], [f32; 3]), b: &([f32; 3], [f32; 3])) -> bool {
 /// bedroom_chat overlaps nightstand_2".
 #[test]
 fn shipped_bedroom_screen_walls_name_real_pages_and_overlap_nothing() {
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0) }];
+    let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let frame = humanity_ship::ship_structure::HomeDesign::load(&data, "homestead").expect("the homestead design").machine_frame();
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame }];
     for file in ["home.ron", "home_solo.ron"] {
         let path = Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines").join(file);
         let home = humanity_systems::grow_machines::load_home(&path).unwrap_or_else(|| panic!("{file} loads"));

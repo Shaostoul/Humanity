@@ -3318,16 +3318,26 @@ mod vehicle_factory_tests {
                 "{vehicle_item} resolves as a vehicle in kits.ron"
             );
         }
+        // The assembler's type is the one machine catalog's (minimum-home rung 1, 2026-12-12); the
+        // family home places it.
+        let catalog_ron = include_str!(concat!(
+            env!("HUMANITY_REPO_ROOT"),
+            "/data/machines/catalog.ron"
+        ));
         let home_ron = include_str!(concat!(
             env!("HUMANITY_REPO_ROOT"),
             "/data/machines/home.ron"
         ));
         assert!(
-            home_ron.contains("\"vehicle_assembler\""),
-            "home.ron catalog ships the vehicle_assembler"
+            catalog_ron.contains("\"vehicle_assembler\": ("),
+            "catalog.ron defines the vehicle_assembler"
         );
         assert!(
-            home_ron.contains("Some(\"assemble_rover\")"),
+            home_ron.contains("machine: \"vehicle_assembler\""),
+            "home.ron places the vehicle_assembler"
+        );
+        assert!(
+            catalog_ron.contains("Some(\"assemble_rover\")"),
             "the assembler auto-runs assemble_rover"
         );
     }

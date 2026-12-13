@@ -3584,8 +3584,8 @@
     {
       "id": "home-kitchen-noon",
       "desc": "The homestead's kitchen from beside the dining table at eye height, looking at the kitchen counter along the wall, at 12:00 station time.",
-      "expect": "The kitchen counter along the wall: white cabinets and drawers under a wooden top about 3 m long, a white basin set into the top and a mixer tap behind it. To the right, in the foreground, the corner of the dining table with a red mug, a red bowl and a blue flowered jug standing on it; beyond it a green first aid kit on the shelf. Every SimReady prop stands on the surface under it, at its real size; nothing floats beside its table.",
-      "_why": "NVIDIA SimReady props (2026-11-09, docs/design/simready-props.md section 9): the kitchen is where most of the small props stand, so this vantage holds their look and their frame cost (A/B against Furniture detail: Boxes).",
+      "expect": "The kitchen counter along the wall: white cabinets and drawers under a wooden top about 3 m long, a white basin set into the top and a mixer tap behind it. To the right, in the foreground, the corner of the bare dining table. Every SimReady prop stands on the surface under it, at its real size; nothing floats beside its table.",
+      "_why": "NVIDIA SimReady props (2026-11-09, docs/design/simready-props.md section 9): the kitchen holds the counter, basin and tap, so this vantage holds their look and their frame cost (A/B against Furniture detail: Boxes). The mug, bowl, jug and first aid kit that stood here are items in the kitchen's storage since 2026-12-12 (docs/design/minimum-home.md rung 1).",
       "regressions": [
         "the kitchen props stand on their surfaces at real size",
         "panics=0"

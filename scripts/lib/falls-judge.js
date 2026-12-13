@@ -604,7 +604,7 @@ function readTreeData(repo, readFile = (p) => require("fs").readFileSync(p, "utf
     /// The walk's body and the homestead's furniture (data/machines/home.ron), what the legs keep
     /// clear of (`furnitureProblems`).
     body: readBody(rd("crates", "humanity-ship", "src", "wall_collision.rs")),
-    furniture: HF.footprints(HF.readMachineHome(rd("data", "machines", "home.ron"))),
+    furniture: HF.footprints(HF.readShippedHome(repo, readFile)),
     falls: readFalls(rd("data", "medical", "falls.ron")),
     gravity_m_s2: readGravity(rd("data", "game.csv")),
     effects: readEffects(rd("data", "status_effects.csv")),

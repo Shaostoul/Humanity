@@ -17,6 +17,9 @@
 //   kind  "cabin": the plots it fits, and this file's name.
 //   door  (0.0, 1.25): the west wall's middle. Every cabin's hall runs along its west side, and
 //         every cabin plot's door record must meet this point (the loader checks).
+//   trunk (0.0, 1.25): where the hall's lines enter, beside the door (minimum-home rung 1,
+//         2026-12-12). The cabin's machine positions (data/machines/cabin.ron) are measured
+//         from it.
 //   body  one room, no interior walls: 3.15 m east to west, 2.5 m north to south, 2.6 m high.
 //         Steel shell and a steel ceiling (an inner cabin has no skylight). One ceiling panel in
 //         the middle. You arrive a metre inside the door.
@@ -40,6 +43,7 @@
 (
     kind: "cabin",
     door: (0.0, 1.25),
+    trunk: (0.0, 1.25),
     body: (
         width: 3.15,
         depth: 2.5,

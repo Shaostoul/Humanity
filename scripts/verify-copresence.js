@@ -5035,7 +5035,7 @@ async function mainHousehold() {
   {
     const rd = (...p) => fs.readFileSync(path.join(REPO, ...p), "utf8");
     const body = readBody(rd("crates", "humanity-ship", "src", "wall_collision.rs"));
-    const furniture = HF.footprints(HF.readMachineHome(rd("data", "machines", "home.ron")));
+    const furniture = HF.footprints(HF.readShippedHome(REPO));
     const floor = HOUSE_INSIDE.local[1] - (Number.isFinite(body.eye_m) ? body.eye_m : 1.7);
     const near = furnitureNearTargets([{ what: "the walk into her home's end (HOUSE_INSIDE)", at: [HOUSE_INSIDE.local[0], HOUSE_INSIDE.local[2]], floor }], furniture, body);
     if (near.length) refuse(["REFUSED: furniture stands where a walk ends (scripts/lib/copresence-judge.js furnitureNearTargets):", ...near.map((p) => `  - ${p}`), "Move the piece (data/machines/home.ron) or the target. Nothing was booted."]);

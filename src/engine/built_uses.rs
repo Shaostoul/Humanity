@@ -259,13 +259,14 @@ mod tests {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
         for file in ["home.ron", "home_solo.ron"] {
             let home = humanity_systems::grow_machines::load_home(&dir.join(file)).expect("the home parses");
-            let mut sleepers: Vec<&str> = home
-                .catalog
+            // The types placed in this home that sleep you (since minimum-home rung 1 every home
+            // resolves the one catalog, the cabin's single bed among it, so the placed types count).
+            let placed: std::collections::BTreeSet<String> = home.all_instances().into_iter().map(|i| i.machine).collect();
+            let sleepers: Vec<&str> = placed
                 .iter()
-                .filter(|(_, d)| machine_use(d) == Some(uses::StructureUse::Sleep))
-                .map(|(k, _)| k.as_str())
+                .filter(|t| home.catalog.get(*t).and_then(machine_use) == Some(uses::StructureUse::Sleep))
+                .map(String::as_str)
                 .collect();
-            sleepers.sort();
             // home.ron merges the ship's rows, and since 2026-11-21 those hold General Services'
             // barracks bunks, which sleep you too (game-setting-and-intro.md rung 2).
             let want: Vec<&str> = if home.ship_machines.is_some() { vec!["bed", "bunk"] } else { vec!["bed"] };

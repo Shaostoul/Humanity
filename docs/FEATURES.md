@@ -4851,6 +4851,24 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (`hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
 - Tests: `neighbours::sky_tests::a_neighbours_open_yard_sees_the_sky_as_your_own_does`, `home_structure::mesh_tests::a_neighbours_shell_keeps_its_glass`, `hull::tests::shipped_hull_profile_wraps_the_shipped_ship` (the yards gate over Row Street's open yards, `home-shadow-metrics.mjs --yards`, went with Row Street on 2026-12-11)
 
+### The home's data model: one machine catalog, furniture apart, rows from the trunk (minimum-home rung 1, 2026-12-12)
+Every machine and furniture type is defined once, in `data/machines/catalog.ron` (88 machines, 21
+pieces of furniture), and every home names it: the machine files (`home.ron`, `home_solo.ron`,
+`cabin.ron`, `ship.ron`) hold only what stands in that home, plus `overrides` where a home needs a
+type's own figures (the one-person home's 20: a smaller shower, sinks, water tank and the rest). Furniture has no
+port, power or running part, and the catalog refuses one that has (`MachineCatalog::problems`). The
+21 hand items that stood on counters and benches as if they were machines (a mug, a kettle, a
+hammer, a multimeter, towels...) are items now, kept in the start's storage: the kitchen's
+cupboard, drawer and shelf, the workshop's toolbox and the bathroom cabinet (a toaster joined
+`data/items.csv`). Each home design names its trunk point (`trunk`, the homestead's in the plant
+room, the cabin's at its door), and a machine in the home is placed from it, so the machines follow
+the trunk. The trunk's lines have rows in `data/piping/pipe_materials.ron`: 6 inch steel for the
+water and fire main, 4 inch steel for the coolant, 500 kcmil copper at 380 A for power, each with
+its source (findings 54 and 55); the 3/4 inch copper that was called the main is a branch line.
+- Data: `data/machines/catalog.ron`, `data/machines/*.ron` (`overrides`), `data/homes/homestead.ron`, `data/homes/cabin.ron` and their shipped copies (`trunk`), `data/places/seed.json` (the kitchen, workshop and bathroom), `data/items.csv` (`toaster_0`), `data/piping/pipe_materials.ron` (`steel_sch40_4`, `steel_sch40_6`, `thhn_500_kcmil`), `docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md` (54, 55)
+- Native: `crates/humanity-ship/src/machines/catalog.rs` (`MachineCatalog`, `written_defs`), `crates/humanity-ship/src/machines.rs` (`MachineHome::overrides`, `resolve_catalog`, `parse`, `override_problems`, `ZoneRect::frame`, `zone_world_pos`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::trunk`, `machine_frame`), `crates/humanity-core/src/embedded_data.rs` (the catalog built in), `scripts/lib/home-furniture.js` (`readCatalog`, `readTrunk`, `readShippedHome`)
+- Tests: `crates/humanity-ship/src/machines/catalog_tests.rs`, `machines::tests::a_homes_rows_are_measured_from_its_trunk`, `a_save_writes_no_catalog_and_keeps_the_overrides`, `no_household_overrides_a_type_the_ship_places`, `run_materials::tests::the_shipped_trunk_rows_carry_the_acres_design_load`, `scripts/tests/home-furniture.test.js`. Design: `docs/design/minimum-home.md` (section 15, rung 1), `docs/design/home-machines.md`
+
 ### Multiplayer Networking
 WebSocket client (tungstenite), message protocol, ECS sync, position interpolation.
 Other players are drawn by snapshot interpolation (v0.1440.0, BUG-125): a short buffer

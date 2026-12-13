@@ -1,21 +1,23 @@
 # Home machines: what stands in a home, laid out from data and run by the simulation
 
-**Status (2026-12-11):** built. The data-driven layout dates from v0.427 (First-Playable
+**Status (2026-12-12):** built. The data-driven layout dates from v0.427 (First-Playable
 groundwork); ports and sized cables from v0.605; per-island power and water from v0.607 and
 v0.608; the buildability report from v0.524; the ship's own machines split into
 `data/machines/ship.ron` on 2026-10-03 (ship homes increment 1a); grow plots drawn at real spacing
 on 2026-09-26, built off the main thread from 2026-09-27; the ship's reactor feed taps on
 2026-09-27; measured day draw on 2026-10-22; whose a machine is (household or ship) on 2026-11-21;
-screen walls on 2026-11-27; owner-set machine settings (companion play rung 2) on 2026-11-29.
-Planned: runs that replace straight connections and are checked on their routed length
+screen walls on 2026-11-27; owner-set machine settings (companion play rung 2) on 2026-11-29; one
+machine catalog with furniture apart, hand items moved into storage and home rows measured from the
+design's trunk on 2026-12-12 ([minimum-home.md](minimum-home.md) rung 1). Checked against the code
+2026-12-12 (sections 2.2, 2.3, 2.10, 3.1, 3.3, 3.5 and 5). Planned: runs that replace straight connections and are checked on their routed length
 ([spline-routing.md](spline-routing.md) rung 1), and the closed-loop test engine
 ([closed-loop-test.md](closed-loop-test.md), phase 2). Nothing here is dormant.
 **Code:** `crates/humanity-ship/src/machines.rs` and `crates/humanity-ship/src/machines/`
-(`owner.rs`, `day_energy.rs`, `screen_walls.rs`); `src/engine/home_spawn.rs`,
+(`catalog.rs`, `owner.rs`, `day_energy.rs`, `screen_walls.rs`); `src/engine/home_spawn.rs`,
 `src/engine/home_meshes.rs`, `src/engine/plant_layout.rs`, `src/engine/plant_pass.rs`;
 `crates/humanity-systems/src/grow_machines.rs`, `electrical.rs`, `plumbing.rs`, `ship_power.rs`,
 `machine_levels.rs`, `home_actions/`.
-**Data:** `data/machines/*.ron` (ten files), `data/homes/starts.ron`, `data/garden/grow_media.ron`,
+**Data:** `data/machines/catalog.ron` (every type) and the four machine files beside it, `data/homes/starts.ron`, `data/garden/grow_media.ron`,
 `data/plants_visual.ron`, plus the files listed in section 3.
 **Related:** [utility-wiring.md](utility-wiring.md) (ports and cables),
 [ship-life-support.md](ship-life-support.md) (air, water, the reactor),
@@ -70,14 +72,17 @@ every household's layout.
 
 ### 2.2 Loading
 
-1. `MachineHome::load` (`machines.rs:1641`) reads the file from disk, else the copy built into the
-   exe (`humanity_core::embedded_data`), so a fresh install with no data folder still has a home.
-   A parse error logs a warning and returns `None`.
-2. If the file names `ship_machines`, that file is loaded and merged (`merge_ship_machines`,
-   `machines.rs:1700`): its rows, arrays, screen walls, connections, loops and conduit graph are
-   appended, and any catalog type the household file does not define is added. On a clash the
-   household file's definition wins. The ship's loop names and conduit node ids are remembered in
-   `ShipPart`, because those carry no zone and the save must send exactly those back.
+1. `MachineHome::load` reads the one catalog, `data/machines/catalog.ron`
+   (`MachineCatalog::load`, `machines/catalog.rs`), then the file, each from disk, else the copy
+   built into the exe (`humanity_core::embedded_data`), so a fresh install with no data folder still
+   has a home. The home's `catalog` is the catalog's types with the file's own `overrides` over
+   them (`resolve_catalog`); it is never written to a file. A parse error logs a warning and
+   returns `None`.
+2. If the file names `ship_machines`, that file is loaded over the same catalog and merged
+   (`merge_ship_machines`): its rows, arrays, screen walls, connections, loops and conduit graph
+   are appended, and any override of the ship file's is applied where the household file overrides
+   that type nothing. The ship's loop names and conduit node ids are remembered in `ShipPart`,
+   because those carry no zone and the save must send exactly those back.
 3. Every caller above the ship crate loads through `humanity_systems::grow_machines::load_home`,
    which also fills `MachineHome::grown`: each grow machine type's food a day, computed from its
    crops (section 2.8). A bare `load` leaves it empty.
@@ -101,12 +106,15 @@ screen per page (`screen_walls::expand`).
 `MachineHome::placements` (`machines.rs:3104`) turns those into `PlacedMachine`s, the renderer-free
 record of where each machine stands and what it looks like:
 
-- An instance's `offset` x and z are **zone-local** metres from the min corner of the ship zone it
-  names (`zone`, "home" by default); y is up from that zone's floor. This has been so since
-  increment 1a, so a home's machines ride its plot wherever the plot is on the ship.
-- `zone_world_pos` (`machines.rs:1475`) keeps the machine's whole footprint inside the zone box
-  (`plan_half_extents` turns the footprint by the machine's yaw) and adds the zone's origin. A
-  stale zone id falls back to "home", then to the first zone (`resolve_zone_rect`).
+- An instance's `offset` x and z are **zone-local** metres from the `frame` of the ship zone it
+  names (`zone`, "home" by default); y is up from that zone's floor. The home zone's frame is its
+  design's trunk point (`HomeDesign::trunk`, from the home's corner; `ShipStructure::machine_frame`,
+  since minimum-home rung 1, 2026-12-12), every other zone's is its min corner. So a home's
+  machines ride its plot wherever the plot is on the ship (since increment 1a) and follow its trunk
+  wherever the trunk stands in the home.
+- `zone_world_pos` keeps the machine's whole footprint inside the zone box (`plan_half_extents`
+  turns the footprint by the machine's yaw), measuring from the frame, and adds the zone's origin.
+  A stale zone id falls back to "home", then to the first zone (`resolve_zone_rect`).
 - A sphere is lifted by its radius so it rests on the floor. A screen resized in the editor
   (`screen_size_m`) gets a body that fits its picture and a pixel size that follows its shape
   (`body_size_for_display`, `screen_px_for_shape`).
@@ -262,8 +270,9 @@ household machine to a ship machine is the household's. Decided by the operator 
 - **In Normal and Creative** the character's edits are kept in their save, never in the shared data
   files (`src/engine/own_home.rs`): `household_rows` (the household's instances, arrays, screen
   walls, connections, conduit graph and payments) goes into `WorldSave::home`.
-- A save keeps the file's leading comment block, writes the catalog in sorted order (a `BTreeMap`),
-  and never writes `paid`.
+- A save keeps the file's leading comment block, writes no catalog (the types live in
+  `catalog.ron`), writes the file's own `overrides` in sorted order (a `BTreeMap`), and never
+  writes `paid`.
 - Placing a machine in Normal mode takes one `<type>_0` item from the backpack or home storage
   (`engine::editor::pay_for_machine`, `placement_item_id`); removing it by any path gives it back
   (`own_home::refund_removed_machines`).
@@ -277,16 +286,25 @@ Also saved with the home: `machine_levels`, `machine_settings` (owner-set settin
 ### 3.1 The machine files
 
 `data/machines/<file>.ron`, RON (Rusty Object Notation, a text format Notepad can edit), one
-`MachineHome` per file. Comments in the file's leading block survive an editor save; comments
-inside the body do not. About 125 catalog types live in `home.ron`, 64 in `home_solo.ron`, 16 in
-`ship.ron`, and four or five in each of the others (which copy the types they use byte for byte).
+`MachineHome` per file, and `data/machines/catalog.ron`, the one `MachineCatalog` they all name.
+Comments in a file's leading block survive an editor save; comments inside the body do not.
+
+The catalog has two maps (minimum-home rung 1, 2026-12-12): `machines` (88 types) and
+`furniture` (21). Furniture has no port, no power and no running part (no storage, recipe,
+irrigation, light, heat, screen or camera); `MachineCatalog::problems` refuses furniture that has
+one and a machine filed under the "Furniture" palette group, and every piece of furniture is filed
+under "Furniture" without writing it. Things a person picks up (a mug, a hammer, a towel) are not
+catalog types at all: they are items (`data/items.csv`), kept in the home's storage
+(`data/places/seed.json`). A machine file's `overrides` give a catalog type that home's own
+figures (`home_solo.ron`'s 20: a smaller shower, sink, tank and the rest); an override never invents
+a type (`override_problems`).
 
 Top-level fields of `MachineHome` (`machines.rs:1020`):
 
 | Field | What it holds |
 |---|---|
 | `ship_machines` | `Some("ship.ron")`: the ship file merged in at load. None: a self-contained file. |
-| `catalog` | machine types by id (`MachineDef`) |
+| `overrides` | catalog types given this home's own figures, by id (`MachineDef`, whole); usually absent |
 | `instances` | placed machines (`MachineInstance`) |
 | `arrays` | grids of one type expanded at load (`MachineArray`) |
 | `screen_walls` | walls of page screens expanded at load (`ScreenWall`, [in-world-screens.md](in-world-screens.md) section 6) |
@@ -331,7 +349,7 @@ The fields that matter, all optional unless marked:
 ### 3.3 A placed machine (`MachineInstance`, `machines.rs:854`)
 
 `id` (unique across instances and array cells), `machine` (a catalog id), `room` (a label in a zone
-home), `offset` (zone-local x, z; y up from the zone floor), `rotation` (degrees about up; 0 faces
+home), `offset` (zone-local x, z from the zone's frame, the trunk in a home; y up from the zone floor), `rotation` (degrees about up; 0 faces
 north, -z), `zone` (default "home"), and for a screen `screen_source` and `screen_size_m`.
 `MachineArray` has `machine`, `room`, `origin`, `rows`, `cols`, `spacing` (x step, z step),
 `id_prefix` and `zone`.
@@ -352,12 +370,14 @@ north, -z), `zone` (default "home"), and for a screen `screen_source` and `scree
 
 ### 3.5 How a modder adds a machine
 
-1. **Define the type.** Add a `catalog` row to the household file (or to `ship.ron` for a machine
-   of the ship's shared zones): shape, size, colour, label, category, and whichever of `power`,
-   `ports`, `storage` and behaviour flags it needs. A type both `ship.ron` and a household file
-   define must be defined identically (test below).
+1. **Define the type.** Add a row to `data/machines/catalog.ron`: under `machines` with shape,
+   size, colour, label, category, and whichever of `power`, `ports`, `storage` and behaviour flags
+   it needs; under `furniture` if it has none of those. Something a person carries is an item in
+   `data/items.csv`, not a type. A home that needs different figures for it (a one-person shower)
+   copies the whole definition into its own file's `overrides` and changes it there; a household
+   never overrides a type the ship places (test below).
 2. **Place it.** Add an `instances` row with a new `id`, the `machine` id, the `room` it stands in,
-   a zone-local `offset` and a `rotation`. For a grid, add an `arrays` row.
+   an `offset` from the trunk (in the home's zone) and a `rotation`. For a grid, add an `arrays` row.
 3. **Wire it.** Add `connections` from a source to it ("power", "water", ...). Leave `spec` out to
    let the report pick the cable.
 4. **If it grows food**, add or extend a medium in `data/garden/grow_media.ron` whose match covers
@@ -408,7 +428,12 @@ Each with the test that holds it (in `crates/humanity-ship/src/machines.rs` unle
 - A household counts only its own machines: `a_households_meters_count_only_its_own_machines_and_the_ships_are_the_ships`,
   `a_household_wire_to_a_ship_row_stays_with_the_household`; and in the systems crate
   `a_households_food_loop_excludes_the_commons_garden`.
-- A type defined in two files is defined the same: `a_type_two_machine_files_define_is_defined_the_same`.
+- One catalog, three kinds: `crates/humanity-ship/src/machines/catalog_tests.rs` (the catalog
+  refuses furniture that runs; every shipped file places and overrides only catalog types; an
+  override wins in its own home only; the hand items are in the starting storage). No household
+  overrides a type the ship places: `no_household_overrides_a_type_the_ship_places`. A save writes
+  no catalog and keeps the overrides: `a_save_writes_no_catalog_and_keeps_the_overrides`.
+- A home's rows are measured from its trunk: `a_homes_rows_are_measured_from_its_trunk`.
 - Placement keeps a footprint inside its zone and lets thin pieces stand flush:
   `machine_clamps_into_its_zones_footprint_at_that_zones_origin`, `a_thin_piece_stands_flush_against_the_zones_edge`.
 - Every machine stands in the room it names: `every_placed_machine_stands_inside_the_room_it_names`.
@@ -436,8 +461,9 @@ Each with the test that holds it (in `crates/humanity-ship/src/machines.rs` unle
 - **Array cells cannot turn**: every cell is at rotation 0. Dragging one in the editor first turns
   the whole array into ordinary instances (`detach_array_member`), which can then be turned.
 - **Conduit nodes carry no zone.** They are ship-metre points clamped into the ship's bounds
-  (`conduit_anchor`), so unlike machines they do not ride a home to another plot. No shipped file
-  uses any yet.
+  (`conduit_anchor`), so unlike machines they do not ride a home to another plot or follow its
+  trunk. No shipped file uses any yet; the studio editor ([minimum-home.md](minimum-home.md) rung 3)
+  measures them from the trunk too.
 - **Loop text is prose** in `home.ron` and `home_solo.ron`: counts in a loop's `note` are not
   checked against the instances (the food loop's verdict is computed; the others' `closes` is
   authored).

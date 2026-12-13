@@ -6,6 +6,11 @@ both questions of section 12 on 2026-11-08 ("Yes" to the download; "Sure, let's 
 easy to access" to the home set in the app and the Medical Bay set as the first pack). The 712 pinned
 files were fetched and checked ([`scripts/simready/starter-set.json`](../../scripts/simready/starter-set.json)),
 and `just simready` converts them. Section 13 records what the build found and changed from the plan.
+Since 2026-12-12 ([minimum-home.md](minimum-home.md) rung 1) the 21 hand props (the mug, bowl, jug,
+kettle, pan, knives, ladle, cutting board, toaster, first aid kit, hand tools, safety glasses,
+multimeter, desk lamp, step ladder, towel and soap) are items kept in the home's storage, not placed
+machine rows, so no home draws them; their converted models stay in `assets/models/simready/` for
+when an item is drawn (in a hand, on a shelf).
 
 **The conditions are binding** and come from the dated legal finding,
 [`../reference/findings/2026-11-08-nvidia-simready-assets.md`](../reference/findings/2026-11-08-nvidia-simready-assets.md):

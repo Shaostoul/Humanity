@@ -475,14 +475,19 @@ function toPng(svgPath, exe, profile) {
   return r.status === 0 && fs.existsSync(png) ? png : null;
 }
 
-/** The household machines of the start whose design this is (its first household), if any. */
-function machinesFor(kind) {
+/**
+ * The household machines of the start whose design this is (its first household), if any, each
+ * offset in the design's own metres: a home row is measured from the design's trunk since
+ * minimum-home rung 1 (2026-12-12), so the trunk is added back.
+ */
+function machinesFor(kind, design) {
   try {
     const starts = parseRon(fs.readFileSync(path.join(ROOT, 'data/homes/starts.ron'), 'utf8'));
     const start = starts.starts.find((s) => s.design === kind);
     if (!start) return [];
     const file = parseRon(fs.readFileSync(path.join(ROOT, 'data/machines', start.households[0].machines), 'utf8'));
-    return file.instances || [];
+    const [tx, tz] = Array.isArray(design && design.trunk) ? design.trunk : [0, 0];
+    return (file.instances || []).map((mi) => (mi.zone === 'home' ? { ...mi, offset: [mi.offset[0] + tx, mi.offset[1], mi.offset[2] + tz] } : mi));
   } catch {
     return [];
   }
@@ -543,7 +548,7 @@ function main(argv) {
     const kinds = rest.length ? rest : fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).map((n) => n.slice(0, -4)).filter((k) => k !== 'cabin');
     for (const kind of kinds) {
       const design = parseRon(fs.readFileSync(path.join(dir, `${kind}.ron`), 'utf8'));
-      jobs.push([design, { copies, prefix, title, machines: machinesFor(kind) }]);
+      jobs.push([design, { copies, prefix, title, machines: machinesFor(kind, design) }]);
     }
   }
   const exe = browser();

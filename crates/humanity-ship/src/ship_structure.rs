@@ -310,11 +310,25 @@ pub struct HomeDesign {
     /// The door point (x, z) in home-local metres, on the shell (an east/west wall for a door
     /// an X-run corridor meets, a north/south wall for a Z run).
     pub door: (f32, f32),
+    /// The TRUNK (x, z) in home-local metres (minimum-home rung 1, 2026-12-12; the trunk's lines
+    /// are docs/design/minimum-home.md section 12): the riser where every line from the ship
+    /// enters the home. The home's machine offsets are measured from it
+    /// (`machines::ZoneRect::frame`), so the home is laid out around the one point its power,
+    /// water, coolant and data come from. (0, 0), the box's min corner, when a design gives none:
+    /// a home saved before the trunk, whose machines were measured from the corner.
+    #[serde(default)]
+    pub trunk: (f32, f32),
     /// The home itself, in home-local metres. Its `spawn` is where the player arrives.
     pub body: HomeStructure,
 }
 
 impl HomeDesign {
+    /// Where this design's machine offsets are measured from, in home-local metres: its trunk on
+    /// the floor (`machines::ZoneRect::frame` for its zone).
+    pub fn machine_frame(&self) -> (f32, f32, f32) {
+        (self.trunk.0, 0.0, self.trunk.1)
+    }
+
     /// The corridor lat (ship metres) a plot at `origin` needs to meet this design's door, or
     /// why the door point is not on the shell.
     pub fn door_lat(&self, origin: (f32, f32, f32)) -> Result<f32, String> {
@@ -415,6 +429,8 @@ pub struct HomeAssembly {
     pub plot: String,
     pub kind: String,
     pub door: (f32, f32),
+    /// The design's trunk (`HomeDesign::trunk`), home-local: the home zone's machine frame.
+    pub trunk: (f32, f32),
     /// The home is PUT AWAY (increment 2, `put_home_away`): its player is a guest on this ship,
     /// with no plot, so their home is on no plot of it. The home zone then stands at
     /// `HOME_AWAY_ORIGIN`, off the ship's plan, and nothing of it is drawn, walked into, lit or
@@ -1530,18 +1546,32 @@ impl ShipStructure {
         format!("{:016x}", fnv1a64(text.as_bytes()))
     }
 
-    /// The origin of the zone a machine row names, with the same fallback the placer uses
-    /// (`machines::resolve_zone_rect`: the named zone, else "home", else the first zone).
-    /// Machine offsets are zone-local since increment 1a, so the editor adds this to show a
-    /// machine and subtracts it when a drag writes one back.
+    /// The point a machine row's offset is measured from, in ship metres: the origin of the zone
+    /// it names, with the same fallback the placer uses (`machines::resolve_zone_rect`: the named
+    /// zone, else "home", else the first zone), plus that zone's machine frame (`machine_frame`:
+    /// the home's trunk). The editor adds this to show a machine and subtracts it when a placement
+    /// or a drag writes one back.
     pub fn machine_zone_origin(&self, zone_id: &str) -> Vec3 {
         self.zones
             .iter()
             .find(|z| z.id == zone_id)
             .or_else(|| self.zones.iter().find(|z| z.id == HOME_ZONE_ID))
             .or_else(|| self.zones.first())
-            .map(|z| z.origin_vec())
+            .map(|z| {
+                let (fx, fy, fz) = self.machine_frame(&z.id);
+                z.origin_vec() + Vec3::new(fx, fy, fz)
+            })
             .unwrap_or(Vec3::ZERO)
+    }
+
+    /// Where machine offsets in zone `zone_id` are measured from, in metres from the zone's min
+    /// corner (`machines::ZoneRect::frame`): the assembled home's trunk for the home zone, the
+    /// corner for every other zone.
+    pub fn machine_frame(&self, zone_id: &str) -> (f32, f32, f32) {
+        match &self.home {
+            Some(a) if zone_id == HOME_ZONE_ID => (a.trunk.0, 0.0, a.trunk.1),
+            _ => (0.0, 0.0, 0.0),
+        }
     }
 
     /// The plot offline play uses: `default_plot`, else the first plot.
@@ -1642,6 +1672,7 @@ impl ShipStructure {
                 id: z.id.clone(),
                 origin: z.origin,
                 size: (z.body.width, z.body.depth, z.body.height),
+                frame: self.machine_frame(&z.id),
             })
             .collect()
     }
@@ -1811,7 +1842,7 @@ impl ShipStructure {
             },
         );
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, away: false });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false });
         self.validate()?;
         Ok(self)
     }
@@ -1836,7 +1867,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, away: true });
+        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -1957,7 +1988,7 @@ impl ShipStructure {
     pub fn home_design(&self) -> Option<HomeDesign> {
         let a = self.home.as_ref()?;
         let z = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
-        Some(HomeDesign { kind: a.kind.clone(), door: a.door, body: z.body.clone() })
+        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, body: z.body.clone() })
     }
 
     /// True when corridor `c` is the assembled home's own corridor: the one its plot's door makes.
@@ -3198,7 +3229,9 @@ mod tests {
         // a towel. 307 since the bedroom's respawner (2026-11-21, game-setting-and-intro.md rung 2).
         // 308 since the bedroom's Profile screen beside the mirror (2026-11-21, docs/design/mirrors.md).
         // 317 since the bedroom's two screen walls, nine page screens (2026-11-27, in-world screens rung 3).
-        assert_eq!(before.machines.len(), 317, "every home machine is placed");
+        // 298 since the 19 hand items placed as machines (the mug, kettle, hammer, towel...) became
+        // items kept in the start's storage (minimum-home rung 1, 2026-12-12).
+        assert_eq!(before.machines.len(), 298, "every home machine is placed");
         let p2 = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("p2")).expect("the homestead assembles at p2");
         let mut failures = not_moved_by(&before, &home_parts(&p2), 0.0, 99.0);
         failures.extend(not_moved_by(&before, &home_parts(&assembled_on_p1_moved_by(-100.0, 0.0)), -100.0, 0.0));
@@ -3433,7 +3466,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("p9", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), away: false });
+            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["p9"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));
@@ -4332,11 +4365,14 @@ mod storey_fields_tests {
             // room (the increment's review, 2026-10-21, homestead-upper-floor.md section 12; it was
             // 3c5231aeb7eda208 and 747cdf9e8cf1d567). Then the shower room's high window moved
             // 0.1 m east so its casing and stool clear the shower under it (room finishes rung 2,
-            // 2026-11-15; it was 395ca90c0b7aea56 and e8477b1870a5c5ca).
-            "c919258cd1e60407",
-            "a83eb974d89707dd",
-            "da22405ff5cb9a36",
-            "a358c8f276e75c1e",
+            // 2026-11-15; it was 395ca90c0b7aea56 and e8477b1870a5c5ca). Then each design named
+            // its trunk point, `trunk` (minimum-home rung 1, 2026-12-12), which moved all four on
+            // purpose: they were c919258cd1e60407, a83eb974d89707dd, and the cabin's
+            // da22405ff5cb9a36 and a358c8f276e75c1e.
+            "b6ba6c571a944998",
+            "376a32e02900f3b2",
+            "14049d8d8f018cdd",
+            "fe5c71d1d9a58d0b",
         ];
         let moved: Vec<String> = now
             .iter()

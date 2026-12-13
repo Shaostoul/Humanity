@@ -234,6 +234,9 @@ pub const MEDICAL_TREATMENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REP
 pub const MEDICAL_WOUNDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/medical/wounds.ron"));
 /// How hard a landing hurts (2026-10-20: systems::falls, read beside wounds.ron).
 pub const MEDICAL_FALLS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/medical/falls.ron"));
+/// The one machine catalog (minimum-home rung 1, 2026-12-12): every machine and furniture type,
+/// defined once; the machine files below place them by name.
+pub const MACHINES_CATALOG_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/catalog.ron"));
 pub const MACHINES_HOME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/home.ron"));
 pub const MACHINES_HOME_SOLO_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines/home_solo.ron"));
 /// The ship's own machines (the Commons), merged into a home file that names them (increment 1a).
@@ -551,6 +554,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "medical/treatments.ron" => Some(MEDICAL_TREATMENTS_RON),
         "medical/wounds.ron" => Some(MEDICAL_WOUNDS_RON),
         "medical/falls.ron" => Some(MEDICAL_FALLS_RON),
+        "machines/catalog.ron" => Some(MACHINES_CATALOG_RON),
         "machines/home.ron" => Some(MACHINES_HOME_RON),
         "machines/home_solo.ron" => Some(MACHINES_HOME_SOLO_RON),
         "machines/ship.ron" => Some(MACHINES_SHIP_RON),
@@ -1007,6 +1011,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "medical/treatments.ron",
     "medical/wounds.ron",
     "medical/falls.ron",
+    "machines/catalog.ron",
     "machines/home.ron",
     "machines/home_solo.ron",
     "machines/ship.ron",

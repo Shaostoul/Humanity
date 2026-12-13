@@ -10,16 +10,22 @@
 // crowd_walk.rs `furniture_walls_near`), so a rig that plans a walk through a home must keep its
 // route a body's radius clear of them, or the walk stops where the rig expected it to pass.
 //
-// This reads data/machines/<home>.ron (its `catalog` of shapes and sizes, its `instances` and its
-// `arrays`, expanded as `MachineHome::all_instances` does) and gives each placement's footprint
-// in the home's own metres (the instances' offsets are zone-local to the home's zone, "home",
-// whose corner is the home's origin: `machines::zone_world_pos`, less its 0.3 m clamp, which no
-// piece inside the house reaches). A screen resized in the build editor (`screen_size_m`) is read
-// at its catalog size; the homes in data/ have none.
+// This reads data/machines/<home>.ron (its `instances` and its `arrays`, expanded as
+// `MachineHome::all_instances` does, over the shapes and sizes of the one catalog,
+// data/machines/catalog.ron, with the file's own `overrides` on top) and gives each placement's
+// footprint in the home's own metres: since minimum-home rung 1 (2026-12-12) a row in the home's
+// zone is measured from the design's trunk, so the reader adds the trunk back
+// (`machines::zone_world_pos`, less its 0.3 m clamp, which no piece inside the house reaches). A
+// screen resized in the build editor (`screen_size_m`) is read at its catalog size; the homes in
+// data/ have none.
 //
-// Pure: each reader takes a file's text. Tested in scripts/tests/home-furniture.test.js.
+// Each reader takes a file's text, except `readShippedHome`, which reads the three files from the
+// tree. Tested in scripts/tests/home-furniture.test.js.
 
 "use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
 
 /** The text with its `//` and block comments taken out, leaving strings whole (a URL in a label). */
 function stripComments(text) {
@@ -122,17 +128,10 @@ function items(inside) {
   return out;
 }
 
-/**
- * A machine home (data/machines/<home>.ron): { catalog: { name: { shape, size, label, model?, model_yaw? } },
- * placements: [{ id, machine, offset: [x, y, z], rotation, zone }] } with its arrays expanded
- * (`MachineHome::all_instances`: row r, column c at origin + (c * spacing.0, 0, r * spacing.1),
- * id `<prefix>_<index>`, unturned).
- */
-function readMachineHome(text) {
-  const t = stripComments(text);
-  const root = t.slice(t.indexOf("(") + 1, closer(t, t.indexOf("(")));
-  const catalog = {};
-  const cat = bracketed(root, "catalog") || "";
+/** The definitions of a `{ "id": (...), ... }` block: { id: { shape, size, label, model?, model_yaw? } }. */
+function readDefs(block) {
+  const out = {};
+  const cat = block || "";
   const entry = /"([^"]+)"\s*:\s*\(/g;
   let m;
   while ((m = entry.exec(cat))) {
@@ -141,18 +140,58 @@ function readMachineHome(text) {
     if (end < 0) break;
     const def = cat.slice(open + 1, end);
     // `model`: the row's 3D model, when it draws one (the model inspector, scripts/inspect-model.js).
-    catalog[m[1]] = { shape: scalar(def, "shape") || "box", size: numbers(bracketed(def, "size")), label: scalar(def, "label") || "" };
+    out[m[1]] = { shape: scalar(def, "shape") || "box", size: numbers(bracketed(def, "size")), label: scalar(def, "label") || "" };
     const model = scalar(def, "model");
-    if (model) catalog[m[1]].model = model;
+    if (model) out[m[1]].model = model;
     // `model_yaw`: the turn the model gets inside its box (model inspector rung 2), degrees.
     const yaw = scalar(def, "model_yaw");
-    if (typeof yaw === "number" && yaw !== 0) catalog[m[1]].model_yaw = yaw;
+    if (typeof yaw === "number" && yaw !== 0) out[m[1]].model_yaw = yaw;
     entry.lastIndex = end + 1;
   }
+  return out;
+}
+
+/** The text inside a RON file's outermost brackets, comments stripped. */
+function rootOf(text) {
+  const t = stripComments(text);
+  return t.slice(t.indexOf("(") + 1, closer(t, t.indexOf("(")));
+}
+
+/**
+ * The one machine catalog (data/machines/catalog.ron, minimum-home rung 1, 2026-12-12): every type,
+ * its `machines` and its `furniture`, { id: def } as `readDefs` reads them.
+ */
+function readCatalog(text) {
+  const root = rootOf(text);
+  return { ...readDefs(bracketed(root, "machines")), ...readDefs(bracketed(root, "furniture")) };
+}
+
+/** A home design's trunk (data/homes/<kind>.ron `trunk: (x, z)`), [x, z]; [0, 0] when it has none. */
+function readTrunk(designText) {
+  const m = /\btrunk:\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(stripComments(designText));
+  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+}
+
+/**
+ * A machine home (data/machines/<home>.ron): { catalog: { name: { shape, size, label, model?, model_yaw? } },
+ * placements: [{ id, machine, offset: [x, y, z], rotation, zone }] } with its arrays expanded
+ * (`MachineHome::all_instances`: row r, column c at origin + (c * spacing.0, 0, r * spacing.1),
+ * id `<prefix>_<index>`, unturned).
+ *
+ * `ctx.catalog` is the one catalog (`readCatalog`), which the file's own `overrides` go over, as
+ * `MachineHome::resolve_catalog` does; without it the catalog is the overrides alone. `ctx.trunk` is
+ * the design's trunk (`readTrunk`): a row in the "home" zone is measured from it since rung 1, and
+ * comes back measured from the home's corner, the metres a room's box is given in.
+ */
+function readMachineHome(text, ctx = {}) {
+  const root = rootOf(text);
+  const catalog = { ...(ctx.catalog || {}), ...readDefs(bracketed(root, "overrides")) };
+  const [tx, tz] = ctx.trunk || [0, 0];
+  const home = (zone, [x, y, z]) => (zone === "home" || zone === "" ? [x + tx, y, z + tz] : [x, y, z]);
   const placements = items(bracketed(root, "instances")).map((it) => ({
     id: scalar(it, "id"),
     machine: scalar(it, "machine"),
-    offset: numbers(bracketed(it, "offset")),
+    offset: home(scalar(it, "zone") || "", numbers(bracketed(it, "offset"))),
     rotation: scalar(it, "rotation") || 0,
     zone: scalar(it, "zone") || "",
   }));
@@ -167,7 +206,7 @@ function readMachineHome(text) {
         placements.push({
           id: `${scalar(arr, "id_prefix")}_${idx++}`,
           machine: scalar(arr, "machine"),
-          offset: [origin[0] + c * spacing[0], origin[1], origin[2] + r * spacing[1]],
+          offset: home(scalar(arr, "zone") || "", [origin[0] + c * spacing[0], origin[1], origin[2] + r * spacing[1]]),
           rotation: 0,
           zone: scalar(arr, "zone") || "",
         });
@@ -175,6 +214,17 @@ function readMachineHome(text) {
     }
   }
   return { catalog, placements };
+}
+
+/**
+ * A shipped household's machines as the game resolves them: data/machines/<file> over the one
+ * catalog, its rows measured from the home's corner (the trunk of data/homes/shipped/<kind>.ron
+ * added back). The homestead's family home by default, what the walking rigs keep clear of.
+ * `readFile(path)` reads one file (fs.readFileSync by default, as the judges' tree readers take it).
+ */
+function readShippedHome(repo, readFile = (p) => fs.readFileSync(p, "utf8"), file = "home.ron", kind = "homestead") {
+  const rd = (...p) => readFile(path.join(repo, ...p));
+  return readMachineHome(rd("data", "machines", file), { catalog: readCatalog(rd("data", "machines", "catalog.ron")), trunk: readTrunk(rd("data", "homes", "shipped", `${kind}.ron`)) });
 }
 
 /**
@@ -269,4 +319,4 @@ function clearance(fp, p, q = p) {
   return best;
 }
 
-module.exports = { stripComments, readMachineHome, footprints, corners, distance, stopsBody, clearance };
+module.exports = { stripComments, readCatalog, readTrunk, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };

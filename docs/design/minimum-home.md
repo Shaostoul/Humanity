@@ -1,8 +1,13 @@
 # The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees
 
 Status: **direction approved by the operator, 2026-12-11; two levels decided 2026-12-12; the details
-are a proposal.** Nothing here
-is built yet. Section 16 lists what is decided and what is still open.
+are a proposal.** Rung 1 of section 15, the data model, was built on 2026-12-12; the rest is not
+built yet. Section 16 lists what is decided and what is still open.
+
+Checked against the code 2026-12-12 (rung 1): `data/machines/catalog.ron` and
+`crates/humanity-ship/src/machines/catalog.rs`, the designs' `trunk` and
+`ShipStructure::machine_frame`, `data/places/seed.json`'s rooms, and the trunk rows of
+`data/piping/pipe_materials.ron`.
 
 The operator, 2026-12-11, in order:
 
@@ -134,12 +139,16 @@ Counted on 2026-12-11 from the files themselves:
     pliers, a multimeter.
   - There are 10 wall screens. The workshop alone has 27 objects.
 - **Each home copies the whole machine catalog.** All ten files in `data/machines/` carry their own
-  `catalog:`. home.ron's is 125 machine definitions in about 3,600 lines.
+  `catalog:`. home.ron's is 125 machine definitions in about 3,600 lines. (Fixed in rung 1,
+  2026-12-12: one catalog, `data/machines/catalog.ron`.)
 - **A home is two files that do not know about each other.** The structure is
   `data/homes/homestead.ron`, 2,410 lines. The machines are `data/machines/home.ron`, 6,104 lines,
-  at absolute positions. Move a room and its machines stay where they were.
+  at absolute positions. Move a room and its machines stay where they were. (Rung 1 measures them
+  from the design's trunk, so they follow the trunk; a room moved inside the home still leaves its
+  machines behind until the studio editor, rung 3.)
 - **The main water line is a 3/4-inch pipe.** In `data/piping/pipe_materials.ron` it is "Rigid
-  3/4-inch main/trunk -- supplies a whole home branch."
+  3/4-inch main/trunk -- supplies a whole home branch." (Rung 1 makes it a branch line and adds the
+  trunk's 6 and 4 inch mains.)
 - **The loops do not close** ([ship-life-support.md](ship-life-support.md) section 5):
   - energy falls short, by a lot
   - oxygen falls short, slightly
@@ -888,12 +897,31 @@ Each rung leaves the game working.
    homestead is deleted in rung 2, the
    moment the one-person homestead replaces it: about 150 source files, the opening quests, the
    closed-loop test and most of the game's check rigs stand on it, so it is moved off, not cut off.
-1. **The data model.**
+1. **The data model. Built 2026-12-12.**
    - Split machines, furniture and items.
    - Keep one machine catalog, `data/machines/catalog.ron`, that every home names.
    - Store positions relative to the trunk.
    - Give lines sizes from `data/piping/pipe_materials.ron`, with the trunk's lines added as rows that
      carry their sources.
+
+   What was built:
+   - **One catalog, three kinds.** `data/machines/catalog.ron` holds `machines` (88 types) and
+     `furniture` (21: anything with a port, power or a running part is a machine, and
+     `MachineCatalog::problems` refuses furniture that has one). A machine file holds only what
+     stands in that home; its `overrides` tune a catalog type for that home alone (the one-person
+     home's 20: a smaller shower, sink, tank and the rest). The 21 hand items that stood on counters
+     and benches (the mug, the kettle, the hammer...) are items now, kept in the start's storage:
+     `data/places/seed.json`'s kitchen, workshop and bathroom, each a row of `data/items.csv`.
+   - **Measured from the trunk.** Each design names its trunk point, `trunk: (x, z)` from the
+     home's corner (the homestead's in the plant room at (2.5, 36.0), the cabin's at its door). A
+     machine in the home's zone is placed from it (`ShipStructure::machine_frame`, the zone's
+     `frame`), so the machines follow the trunk wherever it stands. Not yet: conduit nodes are still
+     in absolute metres (no shipped file has one); the studio editor (rung 3) moves them too.
+   - **The trunk's lines.** `steel_sch40_6` (the water and fire main) and `steel_sch40_4` (the
+     coolant) carry their bores, masses and flows, and `thhn_500_kcmil` its 380 A, from findings 54
+     and 55 of the routing document; the 3/4-inch copper is a branch line.
+     `the_shipped_trunk_rows_carry_the_acres_design_load` holds them to section 12's loads. The
+     trunk itself is laid in these rows when it is drawn (rung 2).
 2. **The one-person homestead** (`data/homes/homestead.ron`, rewritten) as the default start, checked
    by the closed-loop test (closed-loop-test.md section 8).
    - The surface house, the cool and warm greenhouses, and the level below deck (section 5).

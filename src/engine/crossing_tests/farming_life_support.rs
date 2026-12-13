@@ -32,10 +32,16 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let data_dir = root.join("data");
     let home = humanity_systems::grow_machines::load_home(&data_dir.join("machines").join(file)).expect("home parses");
     let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data_dir, None).expect("the shipped ship assembles");
-    // The machines below stand at their zone-local offsets, which are their ship
-    // positions (and so in the rooms' frame) because the home stands on p1, at the origin.
+    // The machines below stand where the world puts them (`placements` over the ship's zones:
+    // the home zone's rows measured from the design's trunk since minimum-home rung 1), which is
+    // in the rooms' frame because the home stands on p1, at the origin.
     let hz = &ship.zones[ship.home_zone_index()];
     assert_eq!(hz.origin, (0.0, 0.0, 0.0), "the shipped home stands at the ship's origin");
+    let at: HashMap<String, glam::Vec3> = home
+        .placements(&HashMap::new(), Some(&ship.zone_rects()))
+        .into_iter()
+        .map(|p| (p.id.clone(), glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2)))
+        .collect();
     let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir);
     let rooms = room_types.room_bounds(&ship.generate_meshes().room_info);
     let model = humanity_systems::grow_machines::GrowFoodModel::load(&data_dir).expect("grow model");
@@ -52,7 +58,7 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
         plots.push(GrowPlot {
             id: inst.id.clone(),
             aliases: Vec::new(),
-            pos: [inst.offset.0, inst.offset.1, inst.offset.2],
+            pos: at[&inst.id].to_array(),
             footprint_m2: footprint,
             cups,
             outdoors: is_field_area(&inst.machine) || is_field_area(&inst.id),
@@ -75,7 +81,7 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let mut world = hecs::World::new();
     let (power, water) = (home.electrical_islands(&all), home.water_islands(&all));
     for inst in &all {
-        crate::engine::home_spawn::spawn_home_machine_entity(&mut world, inst, &home.catalog[&inst.machine], &power, &water, None, None);
+        crate::engine::home_spawn::spawn_home_machine_entity(&mut world, inst, &home.catalog[&inst.machine], &power, &water, at.get(&inst.id).copied(), None);
     }
     // As big as the shipped home (ship homes increment 4: each home its own air), the shipped
     // design and not this checkout's own home, which a Save can change.
@@ -316,15 +322,16 @@ fn the_shipped_homes_hold_their_air_and_return_their_water() {
         // near 495 ppm, on 2026-10-21; it reached about 604 on 2026-09-27).
         assert!(day.mushroom_room_ppm.1 <= room_set * 1.02, "{file}: the mushroom room at {:?} ppm, over its fan's {room_set}", day.mushroom_room_ppm);
         // The static meter's average draws are the measured ones. A type the ship's machine file
-        // defines too (the tent humidifier and CO2 fan of the Commons' rack) carries ONE
-        // definition in every household file that merges the ship's rows, measured in the family
-        // home's tents (2026-11-21, `a_type_two_machine_files_define_is_defined_the_same`): the
+        // places too (the tent humidifier and CO2 fan of the Commons' rack) carries ONE
+        // definition in every household file that merges the ship's rows, the catalog's, measured
+        // in the family home's tents (2026-11-21; since minimum-home rung 1 no household may
+        // override it, `no_household_overrides_a_type_the_ship_places`): the
         // one-person home's tents measure 17.0 W where the family's measure 20.4, so it is held
         // to the family home's measurement there, not its own, and its meter charges what its
         // tents really drew once they have run a game day. Seen red so 2026-11-21:
         // "home_solo.ron: `tent_humidifier` averages 17.0 W a unit over the day, its catalog says 20.4".
         let ship_types: std::collections::BTreeSet<String> = humanity_ship::machines::MachineHome::load_file(&root.join("ship.ron"))
-            .map(|s| s.catalog.into_keys().collect())
+            .map(|s| s.all_instances().into_iter().map(|i| i.machine).collect())
             .unwrap_or_default();
         for (id, def) in &home.catalog {
             let Some(humanity_ship::machines::MachinePower::Consumer { average_watts: Some(avg), .. }) = def.power else { continue };

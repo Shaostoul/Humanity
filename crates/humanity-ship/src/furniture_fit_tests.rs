@@ -103,7 +103,7 @@ fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
 /// home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
 fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
 }
@@ -325,10 +325,13 @@ fn every_placed_piece_is_flush_with_its_wall_and_in_none() {
 
     let (kind, design, file) = homes.iter().find(|(k, _, f)| k == "homestead" && f == "home.ron").expect("the homestead's family home is checked");
     let mut home = MachineHome::load(&repo().join("data").join("machines").join(file)).expect("home.ron parses");
+    // The x the pieces are moved to are the home's own, from its corner; a row is written from the
+    // design's trunk (minimum-home rung 1).
+    let frame = design.machine_frame();
     for inst in home.instances.iter_mut() {
         match inst.id.as_str() {
-            "mirror_2" => inst.offset.0 = 44.75,
-            "shelf_6" => inst.offset.0 = 41.75,
+            "mirror_2" => inst.offset.0 = 44.75 - frame.0,
+            "shelf_6" => inst.offset.0 = 41.75 - frame.0,
             _ => {}
         }
     }

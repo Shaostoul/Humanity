@@ -128,7 +128,7 @@ fn placed(id: &str, machine: &str) -> MachineInstance {
 /// charged both 0.48 kWh): "1.2 kWh measured and 0.48 estimated, not 0.96".
 #[test]
 fn the_meter_charges_a_recorded_day_and_says_which_figures_are_measured() {
-    let mut home: MachineHome = ron::from_str("(catalog: {}, instances: [], connections: [])").expect("an empty home");
+    let mut home: MachineHome = ron::from_str("(instances: [], connections: [])").expect("an empty home");
     let mut fan = consumer(70.0, Some(20.0));
     fan.label = "Exhaust fan".into();
     fan.ventilation_m3_h = 1000.0;

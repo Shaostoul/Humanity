@@ -94,7 +94,9 @@ not discarded); nonstick coating 200; glass and ceramic 100 to 200; plastic 150 
   name, as `wash_basin_0` became `dish_basin_0` for the Dish Basin): 2 qt stainless whistling kettles
   2 lb 8 oz to 3.1 lb,
   https://www.all-clad.com/gourmet-accessories-stainless-steel-stovetop-tea-kettle-2-quart.html . Billy can,
-  percolator, griddle, roasting pan, steamer, grill grate: est.
+  percolator, griddle, roasting pan, steamer, grill grate: est. Toaster (`toaster_0`, added 2026-12-12 when the
+  acre's placed toaster became an item in storage, docs/design/minimum-home.md rung 1; a two-slot toaster's box,
+  about 28 x 17 x 19 cm): est.
 - **Bakeware**: Nordic Ware half sheet, 1.6 lb, 17.9 x 12.9 x 1 in, https://www.nordicware.com/baker-s-half-sheet ;
   USA Pan 12 cup muffin pan, 2.1 lb, https://foodfanatic.com/products/usa-pans-12-cup-muffin-pan/ ; Pyrex
   3 qt 9 x 13 in dish, 4 lb 2.25 oz, https://www.americastestkitchen.com/equipment-reviews/1719-glass-baking-dishes ;

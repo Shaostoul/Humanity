@@ -15,7 +15,7 @@
     enabled: true,
     // Crop planted per bed / tray / field / rack machine TYPE. Towers instead
     // cycle their curated plantings from data/towers/aeroponic_configs.ron.
-    // Keys must be machine TYPE ids from the data/machines/home.ron catalog
+    // Keys must be machine TYPE ids from the one catalog, data/machines/catalog.ron
     // (a key that matches nothing is silently never planted; checked by
     // tests/recipe_sources_lint.rs). Values are plants.csv ids.
     // One crop per plot of each machine (the medium's plots in

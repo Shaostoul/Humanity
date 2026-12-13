@@ -101,7 +101,8 @@ fn simready_dirs() -> Vec<String> {
 fn the_shipped_catalog_agrees_with_what_ships_and_the_rows() {
     let catalog = ModelPackCatalog::load(&repo().join("data")).expect("data/models/packs.ron reads");
     assert_eq!(catalog.core.models as usize, simready_dirs().len(), "the in-app count is the folders that ship");
-    let rows = std::fs::read_to_string(repo().join("data").join("machines").join("home.ron")).expect("home.ron");
+    // The rows are the one machine catalog's (minimum-home rung 1, 2026-12-12).
+    let rows = std::fs::read_to_string(repo().join("data").join("machines").join("catalog.ron")).expect("catalog.ron");
     for pack in &catalog.packs {
         assert!(pack.is_built(), "pack {} has a size and a SHA-256", pack.id);
         assert!(!pack.models.is_empty(), "pack {} holds models", pack.id);

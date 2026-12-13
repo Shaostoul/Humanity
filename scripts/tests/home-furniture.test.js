@@ -18,7 +18,7 @@ const HF = require("../lib/home-furniture.js");
 const SMALL = `// A test home (a comment with (brackets) and "quotes" in it)
 (
     ship_machines: Some("ship.ron"),
-    catalog: {
+    overrides: {
         "wardrobe": (
             shape: "box",
             size: (1.20, 2.00, 0.60),
@@ -111,7 +111,7 @@ const SMALL = `// A test home (a comment with (brackets) and "quotes" in it)
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
 
-test("the reader reads the catalog, the instances and the arrays, comments and strings aside", () => {
+test("the reader reads the overrides, the instances and the arrays, comments and strings aside", () => {
   const h = HF.readMachineHome(SMALL);
   assert.deepStrictEqual(Object.keys(h.catalog), ["wardrobe", "tank", "ball", "rug", "bed_row"]);
   assert.deepStrictEqual(h.catalog.wardrobe, { shape: "box", size: [1.2, 2, 0.6], label: "Wardrobe" }, "the def's own size, not a port's or a comment's");
@@ -124,6 +124,26 @@ test("the reader reads the catalog, the instances and the arrays, comments and s
   assert.deepStrictEqual([w.machine, w.offset, w.rotation, w.zone], ["wardrobe", [10, 3, 20], 90, "home"]);
   // MachineHome::all_instances: row r, column c at origin + (c * spacing.0, 0, r * spacing.1).
   assert.deepStrictEqual(h.placements.find((p) => p.id === "bed_4").offset, [32.5, 0, 53]);
+});
+
+test("the one catalog goes under the file's overrides, and home rows come back from the trunk (minimum-home rung 1)", () => {
+  const CATALOG = `// The one catalog (a comment with (brackets))
+(
+    machines: {
+        "tank": (shape: "cylinder", size: (0.5, 2.0, 0.5), label: "Big tank"),
+    },
+    furniture: {
+        "chair": (shape: "box", size: (0.5, 0.9, 0.5), label: "Chair"),
+    },
+)
+`;
+  const h = HF.readMachineHome(SMALL, { catalog: HF.readCatalog(CATALOG), trunk: [2.5, 36] });
+  assert.deepStrictEqual(h.catalog.chair, { shape: "box", size: [0.5, 0.9, 0.5], label: "Chair" }, "a catalog type the file does not override");
+  assert.strictEqual(h.catalog.tank.label, "see https://example.org/tank", "the file's override wins over the catalog's");
+  assert.deepStrictEqual(h.placements[0].offset, [12.5, 3, 56], "a home row measured from the trunk comes back from the corner");
+  assert.deepStrictEqual(h.placements.find((p) => p.id === "bed_4").offset, [35, 0, 89], "an array cell too");
+  assert.deepStrictEqual(HF.readTrunk('(kind: "x", door: (1.0, 2.0), trunk: (2.5, 36.0), body: ())'), [2.5, 36]);
+  assert.deepStrictEqual(HF.readTrunk('(kind: "x", door: (1.0, 2.0), body: ())'), [0, 0], "a design with no trunk: the corner");
 });
 
 test("each shape's footprint is the one Footprint::of_placed makes", () => {
@@ -169,7 +189,7 @@ test("a straight walk's clearance is exact: through a piece 0, past its face the
 });
 
 test("the real homestead's furniture reads, the pieces the storeys route keeps clear of among it", () => {
-  const h = HF.readMachineHome(fs.readFileSync(path.join(__dirname, "..", "..", "data", "machines", "home.ron"), "utf8"));
+  const h = HF.readShippedHome(path.join(__dirname, "..", ".."));
   const fps = HF.footprints(h);
   assert.ok(Object.keys(h.catalog).length > 100 && fps.length > 250, `${Object.keys(h.catalog).length} catalog entries, ${fps.length} pieces`);
   assert.strictEqual(fps.length, h.placements.length, "every placement's machine is in the catalog");

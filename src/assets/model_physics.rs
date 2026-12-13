@@ -139,7 +139,8 @@ mod tests {
     fn every_simready_row_declares_its_models_real_height() {
         let repo = Path::new(env!("HUMANITY_REPO_ROOT"));
         let mut checked = 0;
-        for file in ["home.ron", "home_solo.ron", "cabin.ron", "ship.ron"] {
+        // The one catalog and the files' overrides (minimum-home rung 1, 2026-12-12).
+        for file in ["catalog.ron", "home.ron", "home_solo.ron", "cabin.ron", "ship.ron"] {
             let Ok(text) = std::fs::read_to_string(repo.join("data").join("machines").join(file)) else { continue };
             for (at, _) in text.match_indices("model: Some(\"assets/models/simready/") {
                 let start = at + "model: Some(\"".len();

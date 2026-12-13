@@ -209,15 +209,16 @@ function volumeOf(shipText, volumeId) {
 
 /**
  * The mess hall's serving counter the run walks to: the one in the room of the FIRST food store
- * of data/food/ship_stores.ron (the Commons' mess hall), from data/machines/ship.ron (its row and
- * its catalog size) and the ship file (the zone and the volume it stands in). Returns
+ * of data/food/ship_stores.ron (the Commons' mess hall), from data/machines/ship.ron (its row), the
+ * one catalog (data/machines/catalog.ron: its size) and the ship file (the zone and the volume it
+ * stands in). Returns
  *   { id, zone, room, centre [x,y,z] (ship metres, on the floor), size [x,y,z], rotation,
  *     front [x,0,z] (the way its front faces: toward the store, which stands in front of it),
  *     stand [x,EYE_M,z] (STAND_FRONT_M in front of its front face, at eye height),
  *     volume { type_id, min, max } (the room, in ship metres), store { id, place, at [x,0,z] } }
  * or { error } saying what was not found.
  */
-function readCounter(shipText, machinesText, storesText) {
+function readCounter(shipText, machinesText, storesText, catalogText) {
   const stores = uncomment(storesText);
   const store = /\(\s*id:\s*"([^"]+)",\s*label:\s*"[^"]*",\s*place:\s*"([^"]+)",\s*spot:\s*\(([^)]*)\)/.exec(stores);
   if (!store) return { error: "data/food/ship_stores.ron lists no store with a place and a spot" };
@@ -225,8 +226,8 @@ function readCounter(shipText, machinesText, storesText) {
   const rowRe = /\(\s*id:\s*"([^"]+)",\s*machine:\s*"serving_counter",\s*room:\s*"([^"]+)",\s*offset:\s*\(([^)]*)\),\s*rotation:\s*([-\d.]+),\s*zone:\s*"([^"]+)"/g;
   const row = [...machines.matchAll(rowRe)].find((r) => r[2] === store[2]);
   if (!row) return { error: `data/machines/ship.ron has no serving_counter row in the room "${store[2]}" (the first food store's)` };
-  const cat = /"serving_counter":\s*\(\s*[\s\S]*?\bsize:\s*\(([^)]*)\)/.exec(machines);
-  if (!cat) return { error: "data/machines/ship.ron's catalog gives the serving_counter no size" };
+  const cat = /"serving_counter":\s*\(\s*[\s\S]*?\bsize:\s*\(([^)]*)\)/.exec(uncomment(catalogText || ""));
+  if (!cat) return { error: "data/machines/catalog.ron gives the serving_counter no size" };
   const zo = zoneOrigin(shipText, row[5]);
   const vol = volumeOf(shipText, row[2]);
   if (!zo || !vol) return { error: `the ship file has no zone "${row[5]}" with an origin or no volume "${row[2]}"` };
@@ -306,6 +307,7 @@ const TREE_FILES = {
   starts: "data/homes/starts.ron",
   ship: "data/blueprints/ship_structure.ron",
   machines: "data/machines/ship.ron",
+  catalog: "data/machines/catalog.ron",
   stores: "data/food/ship_stores.ron",
   fluids: "data/containers/fluids.ron",
   ledger: "data/ship/fleet_ledger.ron",
@@ -337,7 +339,7 @@ function readTreeData(repo, readFile = (p) => require("fs").readFileSync(p, "utf
   if (!plots.length) errors.push(`${TREE_FILES.ship} has no plots`);
   const defaultPlot = readDefaultPlot(text.ship);
   if (!defaultPlot) errors.push(`${TREE_FILES.ship} names no default plot`);
-  const counter = readCounter(text.ship, text.machines, text.stores);
+  const counter = readCounter(text.ship, text.machines, text.stores, text.catalog);
   if (counter.error) errors.push(counter.error);
   const fillables = readWaterFillables(text.fluids);
   if (!fillables.length) errors.push(`${TREE_FILES.fluids} lists no water fillables`);

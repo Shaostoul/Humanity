@@ -70,10 +70,11 @@ test('the reader keeps enum payloads, Some, negative numbers and escaped quotes'
 test('the findings documents define their findings as numbered bold paragraphs', () => {
   const routing = findingNumbers(fs.readFileSync(path.join(ROOT, 'docs/reference/findings/2026-11-01-pipe-and-cable-routing-rules.md'), 'utf8'));
   const doors = findingNumbers(fs.readFileSync(path.join(ROOT, 'docs/reference/findings/2026-11-01-manual-door-releases.md'), 'utf8'));
-  // 44 from the 2026-11-01 research, R45 to R53 from the 2026-11-02 refutation pass.
-  assert.strictEqual(routing.size, 53);
+  // 44 from the 2026-11-01 research, R45 to R53 from the 2026-11-02 refutation pass, R54 and R55
+  // the trunk's pipe and cable (2026-12-12, minimum-home rung 1).
+  assert.strictEqual(routing.size, 55);
   assert.strictEqual(doors.size, 19);
-  assert.ok(routing.has(13) && routing.has(53) && !routing.has(54));
+  assert.ok(routing.has(13) && routing.has(55) && !routing.has(56));
 });
 
 test('the shipped catalogs pass', () => {

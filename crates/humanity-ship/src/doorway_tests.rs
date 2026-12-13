@@ -131,7 +131,7 @@ fn shipped_homes() -> Vec<Home> {
 /// `placed`: the home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
 fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
 }
@@ -381,14 +381,16 @@ fn walk_problems(h: &Home, home: &MachineHome) -> Walk {
 }
 
 /// The homestead's family home, and its machines with one piece moved to `(x, z)` (and turned to
-/// `rot` degrees, when given), on a copy.
+/// `rot` degrees, when given), on a copy. `(x, z)` is in the home's own frame, from its corner,
+/// where the messages report it; the row is written from the design's trunk (minimum-home rung 1).
 fn moved(homes: &[Home], kind: &str, file: &str, id: &str, x: f32, z: f32, rot: Option<f32>) -> (usize, MachineHome) {
     let i = homes.iter().position(|h| h.kind == kind && h.file == file).unwrap_or_else(|| panic!("{kind} / {file} is checked"));
     let mut home = homes[i].machines();
+    let frame = homes[i].design.machine_frame();
     let mut found = false;
     for inst in home.instances.iter_mut().filter(|inst| inst.id == id) {
-        inst.offset.0 = x;
-        inst.offset.2 = z;
+        inst.offset.0 = x - frame.0;
+        inst.offset.2 = z - frame.2;
         if let Some(r) = rot {
             inst.rotation = r;
         }

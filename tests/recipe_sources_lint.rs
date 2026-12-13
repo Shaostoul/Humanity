@@ -778,21 +778,18 @@ fn every_plant_has_a_seed_item() {
 
 /// data/world/showcase.ron `bed_crops` maps a machine TYPE to the plant the
 /// perpetual showcase sows on it (src/engine/ipc.rs looks the key up by the
-/// placed machine's type). A key naming no machine type in the
-/// data/machines/home.ron catalog is silently never planted: "grain_tray" and
-/// "potato_bed" sat there unplanted until 2026-09-25. A value naming no plant
-/// is skipped the same way.
+/// placed machine's type). A key naming no machine type in the one
+/// catalog, data/machines/catalog.ron (minimum-home rung 1, 2026-12-12), is
+/// silently never planted: "grain_tray" and "potato_bed" sat there unplanted
+/// until 2026-09-25. A value naming no plant is skipped the same way.
 #[test]
 fn showcase_bed_crops_name_real_machines_and_plants() {
     let d = load();
-    let home = read("data/machines/home.ron");
+    let home = read("data/machines/catalog.ron");
     let start = home
-        .find("catalog: {")
-        .expect("data/machines/home.ron has no `catalog: {`");
-    let end = home[start..]
-        .find("instances:")
-        .map(|e| start + e)
-        .unwrap_or(home.len());
+        .find("machines: {")
+        .expect("data/machines/catalog.ron has no `machines: {`");
+    let end = home.len();
     // Catalog keys sit at exactly eight spaces: `        "grow_bed": (`.
     let machine_types: BTreeSet<String> = home[start..end]
         .lines()
@@ -806,7 +803,7 @@ fn showcase_bed_crops_name_real_machines_and_plants() {
         .collect();
     assert!(
         machine_types.len() >= 10,
-        "parsed only {} machine types from the home.ron catalog",
+        "parsed only {} machine types from data/machines/catalog.ron",
         machine_types.len()
     );
 
@@ -832,7 +829,7 @@ fn showcase_bed_crops_name_real_machines_and_plants() {
         let (machine, plant) = (pair[0], pair[1]);
         if !machine_types.contains(machine) {
             problems.push(format!(
-                "  bed_crops key `{machine}` is not a machine type in the data/machines/home.ron catalog"
+                "  bed_crops key `{machine}` is not a machine type in data/machines/catalog.ron"
             ));
         }
         if !plants.contains(plant) {

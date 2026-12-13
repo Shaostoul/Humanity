@@ -634,6 +634,8 @@ fn machine_height(def: &crate::machines::MachineDef) -> f32 {
 /// Passes on the single-storey homestead; seen red 2026-10-20 with the slabs in and the air
 /// handlers still at 2.7 m: "home.ron:
 /// air_handler_c1 (air_handler) in room-court reaches 2.942 m, the ceiling over it is 2.75".
+/// Since minimum-home rung 1 (2026-12-12) a row is written from the design's trunk, so its place in
+/// the house is its offset plus the trunk.
 #[test]
 fn every_machine_stands_in_its_room_on_its_storey_under_its_ceiling() {
     let h = home();
@@ -646,7 +648,7 @@ fn every_machine_stands_in_its_room_on_its_storey_under_its_ceiling() {
             assert!(ids.insert(inst.id.clone()), "{file}: two machines are called {}", inst.id);
             let what = format!("{file}: {} ({}) in {}", inst.id, inst.machine, inst.room);
             let z = h.body.zones.iter().find(|z| z.id == inst.room).unwrap_or_else(|| panic!("{what}: no such room"));
-            let (x, y, zz) = inst.offset;
+            let (x, y, zz) = (inst.offset.0 + h.trunk.0, inst.offset.1, inst.offset.2 + h.trunk.1);
             let r = zone_rect(z);
             assert!(x >= r.0 - EPS && x <= r.2 + EPS && zz >= r.1 - EPS && zz <= r.3 + EPS, "{what} at ({x}, {zz}) is outside it, {r:?}");
             let k = storey_index(&storeys, z.origin.1);

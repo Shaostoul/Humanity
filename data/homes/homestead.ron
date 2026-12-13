@@ -60,10 +60,16 @@
 // Why these numbers: 55 and 89 are consecutive Fibonacci, so the shell is already a golden
 // rectangle, and 34/21/22/16 and 13/8/5/3 tile it with no offcuts. The full reasoning, the
 // walkthrough, and what each screen is doing where it is: docs/design/player-home.md.
+//
+// THE TRUNK, (2.5, 36.0) (minimum-home rung 1, 2026-12-12; its lines are
+// docs/design/minimum-home.md section 12): the riser where every line from the ship enters the
+// acre, in the plant room between the battery bank and the water services. The machine positions
+// in data/machines/home.ron and home_solo.ron are measured from it, not from the corner.
 
 (
     kind: "homestead",
     door: (55.0, 40.0),
+    trunk: (2.5, 36.0),
     body: (
         width: 55.0,
         depth: 89.0,

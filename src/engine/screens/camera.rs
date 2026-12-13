@@ -595,7 +595,8 @@ mod tests {
             assert_eq!(def.category, "Displays", "{file}: the post sits with the displays in the palette");
         }
         let home = humanity_systems::grow_machines::load_home(&data.join("home.ron")).expect("home.ron parses");
-        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0) }];
+        let frame = humanity_ship::ship_structure::HomeDesign::load(data.parent().expect("data"), "homestead").expect("the homestead design").machine_frame();
+        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame }];
         let placements = home.placements(&Default::default(), Some(&zones));
         let posts = camera_posts_from(&placements);
         assert!(!posts.is_empty(), "home.ron places at least one camera post");

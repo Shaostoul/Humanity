@@ -75,7 +75,9 @@ pub fn design_beds(data_dir: &std::path::Path, kind: &str, design: &humanity_shi
         return Vec::new();
     };
     let b = &design.body;
-    let zones = [humanity_ship::machines::ZoneRect { id: "home".to_string(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height) }];
+    // The design's machines are measured from its trunk (minimum-home rung 1).
+    let frame = (design.trunk.0, 0.0, design.trunk.1);
+    let zones = [humanity_ship::machines::ZoneRect { id: "home".to_string(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame }];
     let types: std::collections::HashMap<String, String> = home.all_instances().into_iter().map(|i| (i.id, i.machine)).collect();
     home.placements(&std::collections::HashMap::new(), Some(&zones[..]))
         .into_iter()

@@ -35,12 +35,17 @@ function treeData(repo) {
   const gs = ship.match(/id: "general-services-1",[\s\S]*?origin: \(([^)]*)\),\s*body: \(\s*width: ([\d.]+),\s*depth: ([\d.]+),/);
   const pod = machines.match(/id: "respawn_pod_1",\s*machine: "respawn_pod",\s*room: "[^"]*",\s*offset: \(([^)]*)\)/);
   if (!room || !gs || !pod) throw new Error(`the tree lacks what the rig judges: bedroom ${!!room}, General Services ${!!gs}, home pod ${!!pod}`);
+  // The pod's row is measured from the design's trunk (minimum-home rung 1, 2026-12-12): add it back
+  // for the home-local metres the bedroom's box is given in.
+  const trunk = home.match(/\btrunk: \(([^)]*)\)/);
+  const [tx, tz] = trunk ? num(trunk[1]) : [0, 0];
+  const podAt = num(pod[1]);
   const [ro, rs] = [num(room[1]), num(room[2])];
   const go = num(gs[1]);
   return {
     bedroom: { min: [ro[0], ro[1], ro[2]], max: [ro[0] + rs[0], ro[1] + rs[1], ro[2] + rs[2]], floor: ro[1] },
     services: { min: [go[0], go[1], go[2]], max: [go[0] + Number(gs[2]), go[1] + 3, go[2] + Number(gs[3])] },
-    pod: num(pod[1]),
+    pod: [podAt[0] + tx, podAt[1], podAt[2] + tz],
     // The words the HUD names General Services' hall with (room_types.rs `zone_words`).
     servicesName: (words.ship_zones || {}).general_services_1 || null,
   };

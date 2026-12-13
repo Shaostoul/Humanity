@@ -431,17 +431,16 @@ fn the_first_person_head_is_folded_away() {
 /// EVERY ANCHOR AN OBJECT NAMES IS A ROW: the shipped machine definitions, structure types and
 /// opening styles name only anchors interactions.ron has, so a typo never leaves a chair unusable.
 /// Seen red 2026-11-10 with "chair_seat" misspelt in home.ron: "data/machines/home.ron's chair names
-/// anchor chair_sat, which interactions.ron does not have".
+/// anchor chair_sat, which interactions.ron does not have". Since minimum-home rung 1 (2026-12-12)
+/// the definitions are written in data/machines/catalog.ron and each machine file's `overrides`.
 #[test]
 fn every_anchor_an_object_names_is_a_row() {
     let lib = read_library(&repo_data()).unwrap();
-    for file in ["data/machines/home.ron", "data/machines/home_solo.ron", "data/machines/ship.ron"] {
-        let text = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join(file)).unwrap();
-        let home: humanity_ship::machines::MachineHome = ron::from_str(&text).unwrap_or_else(|e| panic!("{file}: {e}"));
-        for (id, def) in &home.catalog {
-            for a in &def.anchors {
-                assert!(lib.anchors.index(a).is_some(), "{file}'s {id} names anchor {a}, which interactions.ron does not have");
-            }
+    let written = humanity_ship::machines::catalog::written_defs(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines"));
+    assert!(written.iter().any(|(_, _, d)| !d.anchors.is_empty()), "the catalog names anchors");
+    for (file, id, def) in &written {
+        for a in &def.anchors {
+            assert!(lib.anchors.index(a).is_some(), "data/machines/{file}'s {id} names anchor {a}, which interactions.ron does not have");
         }
     }
     for ty in humanity_ship::structure::structure_types() {

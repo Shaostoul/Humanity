@@ -53,7 +53,8 @@ fn the_starts_are_data_and_none_is_called_a_tier() {
             for i in &home.instances {
                 assert!(home.catalog.contains_key(&i.machine), "{}: {} is a {} the catalog does not define", h.machines, i.id, i.machine);
                 if i.zone == "home" {
-                    let (x, z) = (i.offset.0, i.offset.2);
+                    // A row is written from the design's trunk (minimum-home rung 1, 2026-12-12).
+                    let (x, z) = (i.offset.0 + design.trunk.0, i.offset.2 + design.trunk.1);
                     assert!(
                         (0.0..=w).contains(&x) && (0.0..=d).contains(&z),
                         "{}: {} at ({x}, {z}) stands outside the {} design's {w} x {d} m",

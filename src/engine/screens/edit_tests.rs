@@ -11,9 +11,9 @@ use humanity_ship::machines::{MachineHome, PlacedMachine, ZoneRect};
 /// A home with one wall screen, its picture 1.16 x 0.66 m on a 1.2 x 0.7 m body, turned 90 degrees
 /// (it faces -X), and one camera post.
 fn home() -> MachineHome {
-    ron::from_str(
+    MachineHome::parse(
         r#"(
-            catalog: {
+            overrides: {
                 "wall_screen": (shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1),
                     screen: Some((source: "inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
                 "camera_post": (shape: "box", size: (0.14, 1.7, 0.14), color: (0.2, 0.2, 0.2), camera: Some((0.0, -8.0, 70.0))),
@@ -24,12 +24,13 @@ fn home() -> MachineHome {
             ],
             connections: [],
         )"#,
+        &Default::default(),
     )
     .expect("the test home parses")
 }
 
 fn placed(home: &MachineHome) -> PlacedMachine {
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0) }];
     home.placements(&std::collections::HashMap::new(), Some(&zones)).into_iter().find(|p| p.id == "tv").expect("the tv is placed")
 }
 

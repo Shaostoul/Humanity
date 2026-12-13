@@ -387,22 +387,17 @@ pub fn catalog_rows(path: &Path) -> Vec<CatalogRow> {
         }
     }
     let mut out: Vec<CatalogRow> = Vec::new();
-    let Ok(dir) = std::fs::read_dir(data.join("machines")) else { return out };
-    let mut files: Vec<PathBuf> = dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ron")).collect();
-    files.sort();
-    for file in files {
-        let Some(home) = humanity_systems::grow_machines::load_home(&file) else { continue };
-        let fname = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        for (id, def) in &home.catalog {
-            let Some(model) = def.model.as_deref() else { continue };
-            if !keys.iter().any(|k| k == model) {
-                continue;
-            }
-            let row = CatalogRow { file: fname.clone(), id: id.clone(), label: def.label.clone(), shape: def.shape.clone(), size: [def.size.0, def.size.1, def.size.2], model_yaw: def.model_yaw };
-            // A ship row merged into every home file is one row.
-            if !out.iter().any(|r| r.id == row.id && r.size == row.size && r.model_yaw == row.model_yaw) {
-                out.push(row);
-            }
+    // Every definition where it is written: the one catalog's, then each file's overrides
+    // (minimum-home rung 1).
+    for (fname, id, def) in humanity_ship::machines::catalog::written_defs(&data.join("machines")) {
+        let Some(model) = def.model.as_deref() else { continue };
+        if !keys.iter().any(|k| k == model) {
+            continue;
+        }
+        let row = CatalogRow { file: fname, id, label: def.label.clone(), shape: def.shape.clone(), size: [def.size.0, def.size.1, def.size.2], model_yaw: def.model_yaw };
+        // An override the same as the catalog's own is one row.
+        if !out.iter().any(|r| r.id == row.id && r.size == row.size && r.model_yaw == row.model_yaw) {
+            out.push(row);
         }
     }
     out

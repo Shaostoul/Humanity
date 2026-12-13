@@ -492,6 +492,43 @@ mod tests {
         assert!(cat.size_of("copper_l_drawn", "1").unwrap().bend_radius(BendMethod::Bender).is_none());
     }
 
+    /// THE TRUNK'S LINES CARRY THE ACRE (docs/design/minimum-home.md section 12, rung 1 of section
+    /// 15): the rows the trunk is laid in carry the design load the section derives, from their own
+    /// numbers. The water and fire main, steel_sch40_6, carries a barn's fire demand of 2,082 L/min
+    /// (1.86 m/s); each coolant line, steel_sch40_4, carries 11.9 L/s (500 kW at a 10 K rise) at no
+    /// more than the design's 1.5 m/s; two thhn_500_kcmil in parallel carry 760 A (500 kW at 400 V
+    /// three-phase, power factor 0.95). And the 3/4 in copper is a branch, never a main: at the same
+    /// ceiling it carries less than a fortieth of the fire demand. Seen red 2026-12-12 against the catalog
+    /// before the trunk rows: "steel_sch40_6: no such size".
+    #[test]
+    fn the_shipped_trunk_rows_carry_the_acres_design_load() {
+        let cat = shipped();
+        let row = |id: &str| cat.size(id).unwrap_or_else(|| panic!("{id}: no such size")).1;
+        // Litres a minute to metres a second through a bore.
+        let speed = |lpm: f32, bore_m: f32| lpm / 60_000.0 / (std::f32::consts::FRAC_PI_4 * bore_m * bore_m);
+        let main = row("steel_sch40_6");
+        let (bore, flow) = (main.bore_m.expect("the main's bore"), main.flow_max_lpm.expect("the main's flow"));
+        assert!(flow >= 2082.0, "the water and fire main carries {flow} L/min, under the barn's 2,082");
+        assert!((speed(2082.0, bore) - 1.86).abs() < 0.01, "2,082 L/min in the main is {:.3} m/s, the section's 1.86", speed(2082.0, bore));
+        let coolant = row("steel_sch40_4");
+        let (bore, flow) = (coolant.bore_m.expect("the coolant line's bore"), coolant.flow_max_lpm.expect("its flow"));
+        let coolant_lpm: f32 = 500_000.0 / (4186.0 * 10.0) * 60.0;
+        assert!((coolant_lpm / 60.0 - 11.9).abs() < 0.05, "500 kW at 10 K is {:.2} L/s", coolant_lpm / 60.0);
+        assert!(flow >= coolant_lpm, "a coolant line carries {flow} L/min, under {coolant_lpm:.0}");
+        assert!(speed(coolant_lpm, bore) <= 1.5, "the coolant runs at {:.3} m/s, over the design's 1.5", speed(coolant_lpm, bore));
+        let amps: f32 = 500_000.0 / (3f32.sqrt() * 400.0 * 0.95);
+        assert!((amps - 760.0).abs() < 1.0, "500 kW at 400 V three-phase is {amps:.1} A");
+        let cable = row("thhn_500_kcmil").ampacity_a.expect("500 kcmil's ampacity");
+        assert!(2.0 * cable >= amps.floor(), "two 500 kcmil per phase carry {} A, under {amps:.0}", 2.0 * cable);
+        // Every flow is the 8 ft/s ceiling through its bore, so the rows agree with their sources.
+        for r in [main, coolant] {
+            let v = speed(r.flow_max_lpm.unwrap(), r.bore_m.unwrap());
+            assert!((v - 2.4384).abs() < 0.001, "{}: its flow is {v:.4} m/s through its bore, not the 8 ft/s ceiling", r.id);
+        }
+        let branch = row("copper_threequarter");
+        assert!(speed(2082.0 / 40.0, branch.bore_m.unwrap()) > 2.4384, "3/4 in copper carries a fortieth of the fire demand: it is no main");
+    }
+
     /// A misspelt field fails the load rather than vanishing (deny_unknown_fields): the way a typo
     /// in a hand-edited row is caught. Seen passing only with the attribute in place.
     #[test]

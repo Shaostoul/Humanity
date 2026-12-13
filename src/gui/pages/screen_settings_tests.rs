@@ -10,9 +10,9 @@ use humanity_ship::machines::ZoneRect;
 
 /// A home with one wall screen showing the inventory and one camera post.
 fn home() -> MachineHome {
-    ron::from_str(
+    MachineHome::parse(
         r#"(
-            catalog: {
+            overrides: {
                 "wall_screen": (shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1), label: "Wall screen",
                     screen: Some((source: "inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
                 "camera_post": (shape: "box", size: (0.14, 1.7, 0.14), color: (0.2, 0.2, 0.2), camera: Some((0.0, -8.0, 70.0))),
@@ -23,6 +23,7 @@ fn home() -> MachineHome {
             ],
             connections: [],
         )"#,
+        &Default::default(),
     )
     .expect("the test home parses")
 }
@@ -31,8 +32,8 @@ fn home() -> MachineHome {
 /// back: the source its placement carries, parsed the way its surface parses it.
 fn shows_after_save_and_load(home: &MachineHome, id: &str) -> ScreenSource {
     let text = ron::ser::to_string_pretty(home, ron::ser::PrettyConfig::default().struct_names(false)).expect("the home saves");
-    let back: MachineHome = ron::from_str(&text).expect("the saved home loads");
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0) }];
+    let back = MachineHome::parse(&text, &Default::default()).expect("the saved home loads");
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0) }];
     let p = back.placements(&std::collections::HashMap::new(), Some(&zones)).into_iter().find(|p| p.id == id).expect("placed");
     ScreenSource::parse(&p.screen.expect("a screen").source)
 }

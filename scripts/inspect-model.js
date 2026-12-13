@@ -22,7 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const MI = require('../web/shared/model-inspect.js');
-const { readMachineHome } = require('./lib/home-furniture.js');
+const { readMachineHome, readCatalog } = require('./lib/home-furniture.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -56,13 +56,19 @@ function outsideReader(dir) {
   };
 }
 
-/** Every catalog row in data/machines/*.ron that names a model: [{file, id, label, shape, size, model, model_yaw}]. */
+/**
+ * Every type that names a model: the one catalog's (data/machines/catalog.ron) and each machine
+ * file's own `overrides` (minimum-home rung 1, 2026-12-12): [{file, id, label, shape, size, model, model_yaw}].
+ */
 function catalogRows() {
   const out = [];
   const dir = path.join(DATA, 'machines');
-  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).sort()) {
-    const home = readMachineHome(fs.readFileSync(path.join(dir, f), 'utf8'));
-    for (const [id, def] of Object.entries(home.catalog)) {
+  const sets = [['catalog.ron', readCatalog(fs.readFileSync(path.join(dir, 'catalog.ron'), 'utf8'))]];
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.ron') && n !== 'catalog.ron').sort()) {
+    sets.push([f, readMachineHome(fs.readFileSync(path.join(dir, f), 'utf8')).catalog]);
+  }
+  for (const [f, defs] of sets) {
+    for (const [id, def] of Object.entries(defs)) {
       if (!def.model) continue;
       // A row repeated in several files with the same size and model is one row.
       const yaw = def.model_yaw || 0;

@@ -1,0 +1,3365 @@
+// THE ONE MACHINE CATALOG (docs/design/minimum-home.md section 15, rung 1, 2026-12-12). Every
+// machine type and every piece of furniture the game can place is defined here, once. The machine
+// files beside it (home.ron, home_solo.ron, cabin.ron, ship.ron) only place types by name, and a
+// home may give a few types its own figures in its `overrides` block (home_solo.ron's are a
+// one-person household's water and power), never invent a type: a test refuses an override this
+// file does not define. Until rung 1 every machine file carried its own full copy of the catalog,
+// and 21 of the shared types had drifted apart.
+//
+// THREE KINDS OF THING (minimum-home.md section 7):
+//   machines   have ports or a running part (power, water, a recipe, a screen) and run in the
+//              simulation. Each sits under its build-palette `category`.
+//   furniture  has no ports and no power: a bed, a table, a wardrobe, a shelf. A container (its
+//              drawers or shelves), a bed's rest and a mirror are furniture's own; stored water or
+//              power (`storage`) makes a machine. The game files every piece under the
+//              "Furniture" palette group itself, so an entry here never writes a category, and a
+//              test (crates/humanity-ship/src/machines/catalog.rs `problems`) refuses a piece with
+//              a port, power or a running part, and a machine filed under "Furniture".
+//   items      are NOT here. A mug, a kettle or a hammer lives in storage, in the places tree a
+//              start seeds (data/places/seed.json, the Inventory page), as a row of data/items.csv.
+//              Placing a type takes the item `<type>_0` from the player's bag
+//              (crates/humanity-ship/src/machines.rs), so a machine or a piece of furniture is
+//              still built from an item; a hand item is simply never set down as a machine.
+//
+// Read by crates/humanity-ship/src/machines/catalog.rs, disk first, else the copy built into the
+// exe. The figures and their sources are the same as they were in home.ron, where most of these
+// entries were written; the comments beside them came along. The field reference is MachineDef in
+// crates/humanity-ship/src/machines.rs. Data-driven (infinite-of-X): add a type here, place it in
+// a machine file, and it appears in the world, no code.
+(
+    machines: {
+        "aeroponic_tower_apothecary": (
+            shape: "cylinder",
+            size: (0.16, 1.9, 0.16),
+            color: (0.45, 0.55, 0.3),
+            label: "Apothecary tower",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "herbs + teas",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "sun-lit; a 35 W pump on 5 minutes in every 50: 3.5 W averaged",
+                    status: "ok",
+                ),
+            ],
+            // Its pump (2026-09-27; it had none, so the meter charged it nothing while its stat
+            // said -12 W). Tower Garden's standard submersible pump, the maker's own figures (read
+            // 2026-09-27): "This pump is rated at 357 US GPH, 0.65 amps, 35 watts @120 VAC/60 Hz"
+            // (https://us.towergarden.com/products/pump), switched by the maker's timer, "Select I
+            // for Indoor use (5 min on, 45 min off)" (https://us.towergarden.com/products/tower-garden-timer).
+            // The towers stand indoors, so it runs a tenth of the time: 3.5 W averaged over a day.
+            // A tower has no power role (the electrical sim does not run its pump, home_spawn.rs),
+            // so its port is what the static meter charges; the port therefore carries that
+            // continuous-equivalent 3.5 W, the convention home_solo.ron's washer and water heater
+            // already use, and the 35 W nameplate lives in the label and the stat.
+            power: None,
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "pump (35 W, on 5 min in 50: 3.5 W averaged)",
+                    watts: 3.5,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "aeroponic_tower_nutrition": (
+            shape: "cylinder",
+            size: (0.3, 2.4, 0.3),
+            color: (0.3, 0.65, 0.38),
+            label: "Variety tower",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "vitamins + protein",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "sun-lit; a 48 W pump on 5 minutes in every 50: 4.8 W averaged",
+                    status: "ok",
+                ),
+            ],
+            // Its pump (2026-09-27). The port was 15 W of "pump + light" for 24 hours, 0.36 kWh a
+            // day a tower and 11.9 kWh for the 33 placed; the tower is sun-lit and has no light.
+            // Tower Garden's high capacity submersible pump, the maker's own figures (read
+            // 2026-09-27): "This pump is rated at 714 GPH, 0.43 amps, 48 watts @ 120 VAC/60 Hz"
+            // (https://us.towergarden.com/products/pump-model-3-0). Which pump is a GAME CHOICE:
+            // this tower is 2.4 m and 50 cups, taller than a standard Tower Garden, and its parts
+            // list (data/towers/aeroponic_configs.ron) asks for a pump that lifts over 2.5 m, so it
+            // gets the maker's larger pump (twice the standard 357 GPH, 35 W). The maker's timer:
+            // "Select I for Indoor use (5 min on, 45 min off)"
+            // (https://us.towergarden.com/products/tower-garden-timer), so it runs a tenth of the
+            // time, 4.8 W averaged. A tower has no power role (the electrical sim does not run its
+            // pump, home_spawn.rs), so its port is what the static meter charges; the port carries
+            // that continuous-equivalent 4.8 W and the 48 W nameplate lives in the label and stat.
+            power: None,
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "pump (48 W, on 5 min in 50: 4.8 W averaged)",
+                    watts: 4.8,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "air_handler": (
+            shape: "box",
+            size: (1.831, 0.242, 0.56),
+            color: (0.78, 0.8, 0.82),
+            label: "Air handler (condensing coil)",
+            category: "Life support",
+            // A ducted chilled-water fan coil (Carrier 42CT size 14: at 50 Pa of
+            // static pressure its "High" speed moves "1084" CFM, 1,842 m3/h, on
+            // "325" W of "Power Input"; its cabinet is 1,831 x 560 x 242 mm), hung
+            // under the ceiling with its coil on the station's cooling loop. While
+            // powered it holds the air it stands in, a grow room's at 75% humidity
+            // or the home's own at 50%, by condensing the water out of it on the
+            // cold coil, and sends every litre back to the tanks through its water
+            // line: the loop a closed habitat closes (data/life_support.ron has the
+            // numbers and sources, docs/design/ship-life-support.md the balance).
+            // The heat its coil takes goes to the station's radiators, which the
+            // game does not model yet.
+            dehumidifies_m3_h: 1842.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "325 W flat out, about 0.19 W per m3/h on its Low speed",
+                    status: "ok",
+                ),
+                (
+                    kind: "water",
+                    value: "condensate back to the tanks",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds a grow room at 75% humidity, the home's air at 50%",
+                    status: "ok",
+                ),
+            ],
+            // average_watts: the power meter's estimate for a day until it has run one (then what
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 219 W a unit over a day at full planting (the seven: greenhouse, court, home), measured by
+            // crates/humanity-systems/src/farming/life_support_tests.rs (which holds this figure to the measured
+            // draw) on the rooms the game publishes (2026-10-21; 224.8 W on 2026-09-27).
+            power: Some(Consumer(
+                watts: 325.0,
+                priority: 2,
+                average_watts: Some(219.4),
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "fan",
+                    watts: 325.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Water,
+                    dir: Out,
+                    label: "condensate",
+                    watts: 0.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            // Water leaving the coil is condensate, not drinking water: its line to the cistern carries ISO 14726's condensate marker (2026-10-04).
+            outlet_media: {"water": "condensate"},
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "air_recycler": (
+            shape: "box",
+            size: (0.8, 1.2, 0.4),
+            color: (0.55, 0.78, 0.82),
+            label: "CO2 scrubber (molecular sieve)",
+            category: "Life support",
+            // The ISS's Carbon Dioxide Removal Assembly: a four-bed molecular sieve
+            // that takes carbon dioxide out of the air and vents it overboard
+            // (Hanford 2004, Table 7.3.2: peak "1,487" W, operational average "860"
+            // W; Peters 2017: it removed "4.74 kg/day" of CO2 at a "267 Pa (2.0
+            // torr)" inlet, more than 4 crew breathe out). It runs only above 2,636
+            // ppm, BVAD 2022's coming 24-hour limit for a crew, cycling to hold it,
+            // and takes a fixed share of the carbon dioxide in the air it draws
+            // (data/life_support.ron). Below that the crops take the carbon dioxide
+            // up. Until 2026-09-26 this was a 25 W "air recycler" that also made
+            // oxygen; aboard, only the crops make oxygen (the Air loop below). Its
+            // id is kept so its wiring stands.
+            scrubs_co2_kg_day: 4.74,
+            stats: [
+                (
+                    kind: "power",
+                    value: "860 W while it runs, idle below 2,636 ppm of CO2",
+                    status: "warn",
+                ),
+                (
+                    kind: "air",
+                    value: "takes CO2 overboard, up to 4.74 kg a day",
+                    status: "ok",
+                ),
+            ],
+            // average_watts (2026-09-27): the power meter's estimate for a day
+            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
+            // idle: the crops hold the carbon dioxide far under its 2,636 ppm, measured by crates/humanity-systems/src/farming/life_support_tests.rs
+            // (which holds this figure to the measured draw).
+            power: Some(Consumer(
+                watts: 860.0,
+                priority: 1,
+                average_watts: Some(0.0),
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "bed heaters + blower",
+                    watts: 860.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "anvil_station": (
+            shape: "box",
+            size: (0.9, 0.8, 0.5),
+            color: (0.3, 0.3, 0.32),
+            label: "Anvil",
+            category: "Fabrication",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "smithing",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "aquaponic_tank": (
+            shape: "box",
+            size: (1.6, 1.0, 1.6),
+            color: (0.2, 0.45, 0.7),
+            label: "Aquaponic tank",
+            category: "Food",
+            stats: [
+                (
+                    kind: "food",
+                    value: "+75 kcal/d (estimate, fish not modelled)",
+                    status: "ok",
+                ),
+                (
+                    kind: "nutrient",
+                    value: "B12 + omega-3",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "-17 W air pump, all day: 0.41 kWh/d",
+                    status: "ok",
+                ),
+            ],
+            // Its air pump (2026-09-27; the stat said 50 W, which no source backed, and it had no
+            // power, so the meter charged nothing). How much air: FAO's Small-scale aquaponic food
+            // production (Somerville et al. 2014, FAO Fisheries and Aquaculture Technical Paper
+            // 589, https://www.fao.org/4/i4021e/i4021e.pdf, read 2026-09-27), section 7.3: "The
+            // suggested rate is 5–8 litres of air per minute for each cubic metre of water,
+            // coming from at least 2 air stones in different locations in the fish tank", so this
+            // 1.6 x 1.0 x 1.6 m tank, 2.56 m3, wants 12.8 to 20.5 L a minute at the bottom of about
+            // a metre of water. The pump: a HIBLOW HP-20 linear air pump, whose spec sheet
+            // (https://www.hiblow-usa.com/wp-content/uploads/2017/02/HP-20-40_170119.pdf, read
+            // 2026-09-27) gives "Rated Loading Pressure kPa 9.8" (a metre of water), "Airflow
+            // Volume" 20 L/min at 60 Hz and "Power Consumption W 17": the top of FAO's range, for
+            // 17 W. FAO wants the aeration on around the clock ("simple battery backups for air
+            // pumps have saved countless fish"), so it is a steady load, priority 1, shed last.
+            power: Some(Consumer(
+                watts: 17.0,
+                priority: 1,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "bath_sink": (
+            shape: "box",
+            size: (0.576, 0.461, 0.350),
+            color: (0.80, 0.80, 0.82),
+            label: "Bathroom sink",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-15 L/d for the household, shared by its basins; 57% of it hot",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "cold feed",
+                    watts: 0.0,
+                    flow_lpm: 0.00448,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: HotWater,
+                    dir: In,
+                    label: "hot feed",
+                    watts: 0.0,
+                    flow_lpm: 0.00594,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/washbasin_a01/washbasin_a01.glb"),
+        ),
+        "battery_bank": (
+            shape: "box",
+            size: (0.6, 0.9, 0.5),
+            color: (0.2, 0.6, 0.32),
+            label: "Battery bank",
+            category: "Power",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "~4 kWh",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "charging",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Battery(
+                capacity_wh: 4000.0,
+                max_charge_w: 2000.0,
+                max_discharge_w: 2000.0,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "bench_vise": (
+            shape: "box",
+            size: (0.324, 0.181, 0.233),
+            color: (0.6, 0.6, 0.6),
+            label: "Bench vise",
+            category: "Tools",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/equipment_bench_vise_a01/equipment_bench_vise_a01.glb"),
+        ),
+        "bumblebee_hive": (
+            shape: "box",
+            size: (0.35, 0.28, 0.28),
+            color: (0.85, 0.62, 0.2),
+            label: "Bumblebee hive",
+            category: "Food",
+            // A commercial greenhouse colony. Its bees pollinate the flowers of
+            // the indoor grow areas within about 18 m (one colony per 1,000 m2 of
+            // glasshouse, data/garden/pollination.ron), so tomatoes, peppers,
+            // cucumbers, squash and strawberries set fruit without hand
+            // pollination; corn is wind-pollinated and still needs a hand. Not
+            // placed in the seed design: the home is hand-pollinated until the
+            // player chooses bees. The hive holds no colony until the player
+            // introduces a bought one (Garden panel, Introduce colony); it works
+            // 70 garden days, Koppert's "Remove bumblebee hives the latest 10
+            // weeks after introduction", and is then spent (2026-09-27, cited
+            // in pollination.ron). In a small garden too few flowers can leave
+            // the bees over-working them (LSU, cited there); not modelled.
+            pollinates_crops: true,
+            stats: [
+                (
+                    kind: "food",
+                    value: "pollinates flowers within ~18 m",
+                    status: "ok",
+                ),
+                (
+                    kind: "progress",
+                    value: "needs a bought colony; it works 10 weeks",
+                    status: "warn",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        // In-world screens (rung 3): a camera post. A thin 1.7 m post
+        // whose head (the top of the post) carries the lens; a screen with
+        // screen_source "camera:<this instance's id>" shows what it sees.
+        // `camera` is (yaw, pitch, fov) in degrees: yaw 0 = the post's
+        // front (-Z at rotation 0) and the placed instance's rotation adds
+        // to it; pitch -8 looks a little down like a mounted camera; a 70
+        // degree lens. `camera_px` is the size the camera RENDERS at, not
+        // the wall's px: the cost of a camera view is per pixel (measured
+        // 2026-09-18: a 1280 x 720 re-render was 17 ms, a full extra scene
+        // pass in a 10 fps room), so 640 x 360 is a quarter of the wall's
+        // pixels for about a quarter of the cost; the wall stretches it.
+        "camera_post": (
+            shape: "box",
+            size: (0.14, 1.7, 0.14),
+            color: (0.2, 0.2, 0.22),
+            label: "Camera post",
+            category: "Displays",
+            stats: [
+                (
+                    kind: "display",
+                    value: "camera, 70 degree lens, 10 pictures a second",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+            camera: Some((0.0, -8.0, 70.0)),
+            camera_px: (640, 360),
+        ),
+        "chemistry_set": (
+            shape: "box",
+            size: (1.0, 0.9, 0.6),
+            color: (0.35, 0.45, 0.4),
+            label: "Chemistry set",
+            category: "Fabrication",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "compounds + medicine",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "circulation_fan": (
+            shape: "box",
+            size: (0.247, 0.3, 0.2),
+            color: (0.2, 0.22, 0.24),
+            label: "Circulating fan (clip-on)",
+            category: "Food",
+            // A 6 inch clip-on grow fan (AC Infinity CLOUDRAY S6, read
+            // 2026-09-27: "Maximum Airflow 325 CFM", "Power 11 W", "Total
+            // Dimensions 9.73 x 11.82 in. (24.7 x 30.0 cm)"; the 0.2 m depth
+            // is a game estimate). Clipped over a grow machine and powered, its
+            // wind pollinates the strawberries there to about 79% of a full
+            // crop (Allen and Gaede via McGregor: 77% of flowers set under a
+            // fan, 97% brushed daily; data/garden/pollination.ron `devices`).
+            // No source has a fan pollinate tomatoes, peppers or eggplants
+            // indoors. Serves the grow machine nearest it. Not placed in the
+            // seed design.
+            stats: [
+                (
+                    kind: "air",
+                    value: "wind over one grow machine",
+                    status: "ok",
+                ),
+                (
+                    kind: "food",
+                    value: "strawberries set ~79%; not tomatoes",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 11.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "composter": (
+            shape: "box",
+            size: (0.7, 0.55, 0.7),
+            color: (0.35, 0.25, 0.14),
+            label: "Composter",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "+1.2 kg/d",
+                    status: "ok",
+                ),
+                (
+                    kind: "water",
+                    value: "+155 L/d greywater",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "composter_small": (
+            shape: "box", size: (0.7, 0.55, 0.7), color: (0.35, 0.25, 0.14),
+            label: "Composter (one person)",
+            category: "Food",
+            stats: [(kind: "nutrient", value: "+0.6 kg/d", status: "ok"), (kind: "water", value: "+52 L/d greywater", status: "ok")],
+        ),
+        "defense_turret": (
+            shape: "cylinder",
+            size: (0.5, 1.6, 0.5),
+            color: (0.45, 0.2, 0.18),
+            label: "Defense turret",
+            category: "Defense",
+            stats: [
+                (
+                    kind: "power",
+                    value: "-0.5 kWh/d standby",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 20.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "desk_monitor": (
+            shape: "box",
+            size: (0.9, 0.54, 0.05),
+            color: (0.08, 0.08, 0.1),
+            label: "Desk monitor",
+            category: "Displays",
+            stats: [
+                (
+                    kind: "display",
+                    value: "1024 x 600 touchscreen",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+            screen: Some((
+                source: "inventory",
+                px: (1024, 600),
+                face: "front",
+                bezel_m: 0.015,
+                brightness: 1.2,
+            )),
+        ),
+        "drone_hangar": (
+            shape: "box",
+            size: (3.0, 0.2, 3.0),
+            color: (0.3, 0.32, 0.36),
+            label: "Drone hangar",
+            category: "Logistics",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "1 mining drone",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "electronics_bench": (
+            shape: "box",
+            size: (1.800, 0.850, 0.699),
+            color: (0.25, 0.35, 0.3),
+            label: "Electronics bench",
+            category: "Fabrication",
+            // Where a person sits, lies or works at it (character animation rung 2b,
+            // data/characters/interactions.ron).
+            anchors: ["workbench_front"],
+            stats: [
+                (
+                    kind: "progress",
+                    value: "circuits + boards",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 150.0,
+                priority: 3,
+                idle_watts: Some(5.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/table_metal_stainless_a03/table_metal_stainless_a03.glb"),
+        ),
+        "exhaust_fan": (
+            shape: "box",
+            size: (0.45, 0.36, 0.31),
+            color: (0.62, 0.64, 0.66),
+            label: "Exhaust fan (humidity)",
+            category: "Food",
+            // A 12 inch EC inline exhaust fan with a humidity controller (AC
+            // Infinity CLOUDLINE T12: "Total Airflow: 1604 CFM" = 2,725 m3/h,
+            // "Max Power Draw: 250 W", 31.2 x 45.0 x 35.7 cm). While powered it
+            // exchanges the air of the grow room it stands in with the home's,
+            // as fast as it takes to hold the room at 80% humidity, drawing its
+            // watts at the cube of its speed (data/garden/humidity.ron, which
+            // also shows why the 3-person greenhouse needs one: its crops
+            // breathe out more water than its leakage can carry away).
+            ventilation_m3_h: 2725.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "~30 W holding a full greenhouse, 250 W flat out",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds the grow room at 80% humidity",
+                    status: "ok",
+                ),
+            ],
+            // average_watts (2026-09-27): the power meter's estimate for a day
+            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
+            // idle: the air handlers hold the greenhouse under its 80%, measured by crates/humanity-systems/src/farming/life_support_tests.rs
+            // (which holds this figure to the measured draw).
+            power: Some(Consumer(
+                watts: 250.0,
+                priority: 4,
+                average_watts: Some(0.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "extinguisher_stand": (
+            shape: "box",
+            size: (0.448, 1.206, 0.454),
+            color: (0.8, 0.15, 0.1),
+            label: "Fire extinguisher on its stand",
+            category: "Safety",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/fireextinguisher_stand_a01/fireextinguisher_stand_a01.glb"),
+        ),
+        "fire_extinguisher": (
+            shape: "box",
+            size: (0.144, 0.545, 0.192),
+            color: (0.8, 0.15, 0.1),
+            label: "Fire extinguisher (ABC)",
+            category: "Safety",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/fireextinguisher_abc_a03/fireextinguisher_abc_a03.glb"),
+        ),
+        "forge": (
+            shape: "box",
+            size: (0.65, 0.75, 0.65),
+            color: (0.5, 0.25, 0.16),
+            label: "Forge",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "900 C",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "idle",
+                    status: "off",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "freezer": (
+            shape: "box",
+            // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
+            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets. kitchenfridge.gltf at 1.8 m tall
+            // is 0.84 x 0.57 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.70 m.
+            size: (0.84, 1.80, 0.57),
+            color: (0.88, 0.90, 0.92),
+            label: "Freezer",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "frozen food",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "1.5 kWh a day for three people (US survey average)",
+                    status: "ok",
+                ),
+            ],
+            // Its power (2026-09-27; it had none, so the meter charged a running freezer nothing).
+            // EIA, 2020 Residential Energy Consumption Survey, Table CE5.3b "Detailed household
+            // site electricity end-use consumption, part 2 - averages" (released June 2023, revised
+            // March 2024, https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3b.xlsx,
+            // read 2026-09-27): separate freezers, "3 members", 559 kWh a year per household using
+            // one, 63.8 W averaged. It has no power role (the electrical sim does not run it), so,
+            // like the towers' pumps, its port carries that continuous-equivalent for the meter.
+            power: None,
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "compressor (63.8 W averaged)",
+                    watts: 63.8,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("freezer_chest"),
+            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+        ),
+        "fuel_refinery": (
+            shape: "cylinder",
+            size: (0.45, 1.1, 0.45),
+            color: (0.5, 0.46, 0.2),
+            label: "Fuel refinery",
+            category: "Production",
+            stats: [
+                (
+                    kind: "fuel",
+                    value: "200 L drum of crude oil",
+                    status: "ok",
+                ),
+                (
+                    kind: "progress",
+                    value: "idle",
+                    status: "off",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("refine_crude"),
+            // Its drum is its FEED (2026-10-20): it draws the recipe's crude oil from the drum
+            // first, then from home storage, and its gasoline and diesel go to home storage. So
+            // the drum takes and offers only what the recipe runs on, read from the recipe
+            // (crates/humanity-systems/src/inventory/containers.rs, `vessel_takes`); it used to take any liquid.
+            container_type: Some("steel_fuel_drum"),
+            level_gauge: true,
+            model: None,
+        ),
+        "generator_diesel": (
+            shape: "box",
+            size: (1.07, 0.70, 0.62),
+            color: (0.85, 0.45, 0.12),
+            label: "Generator (diesel)",
+            category: "Power",
+            stats: [
+                (
+                    kind: "fuel",
+                    value: "200 L drum of diesel",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "backstop 6.5 kW while it runs, 2.6 L of diesel an hour",
+                    status: "off",
+                ),
+            ],
+            // What burns the refinery's diesel (2026-10-20; until then nothing did). Not placed in
+            // the home: built at a workbench (build_generator_diesel, data/recipes.csv) and placed
+            // from the Construction page's Power tab with one generator_diesel_0, the way any
+            // machine is. A backstop like the gasoline set above, and the meter shows it apart in
+            // the same way. THE MACHINE: a Kubota GL-7000 class diesel generator. Kubota's
+            // specification page (https://generator.kubota.com/products/60hz/gl_7000.html, read
+            // 2026-10-20, "(c) 1996-2018 KUBOTA Corporation"): "Prime output" "6.5 kVA (6.5 kW)",
+            // "Standby output" "7.0 kVA (7.0 kW)", fuel consumption at full load "2.6 (0.69)" L/h
+            // (gal./h), at 3/4 load 2.1, at 1/2 load 1.7, at 1/4 load 1.4; a "28.0 (7.4)" L tank,
+            // "10.0" h at full load; a "Vertical, water-cooled, 4-cycle diesel engine", the Z482;
+            // "Approx. Net Weight" "235 (518)" kg (lbs.); "1066 x 618 x 698" mm (the box above:
+            // length, height, width); "66" dB(A) at 7 m. So 6,500 W while it runs on 2.6 L an
+            // hour, 0.40 L a kWh, where the gasoline inverter set above burns 0.63: a litre of
+            // diesel carries 36.1 MJ against gasoline's 32.4 (data/items.csv), and a diesel engine,
+            // compression-ignited, turns more of it into work. At a quarter load it is 0.86 L a kWh, so
+            // like the gasoline set it is cheapest run near full, charging the batteries. Its fuel
+            // is Diesel (diesel_0), which the fuel refinery makes 4 L of from each 10 crude oil
+            // (refine_crude), and nothing else: its drum takes, offers and burns only that (BUG-154,
+            // `fuels`; crates/humanity-systems/src/inventory/containers.rs, `vessel_takes`). Its own 28 L tank is
+            // not modelled apart: the game gives it the same 200 L drum as the gasoline set.
+            power: Some(Generator(
+                watts: 6500.0,
+                fuel_lph: 2.6,
+                fuels: ["diesel_0"],
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("steel_fuel_drum"),
+            level_gauge: true,
+            model: None,
+        ),
+        "generator_portable": (
+            shape: "box",
+            size: (0.55, 0.45, 0.45),
+            color: (0.45, 0.45, 0.2),
+            label: "Generator (backup)",
+            category: "Power",
+            stats: [
+                (
+                    kind: "fuel",
+                    value: "200 L drum",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "backstop 1.8 kW while it runs, 1.1 L of fuel an hour",
+                    status: "off",
+                ),
+            ],
+            // A backstop, not a supply (2026-09-27): the meter counted its 2 kW for 24 hours, 48
+            // kWh a day, as though the home made it. Now the meter shows it apart, as what it CAN
+            // add while fuel is burned for it. The machine: a Honda EU2200i class inverter
+            // generator. Its owner's manual (https://cdn.powerequipment.honda.com/pe/pdf/manuals/
+            // 00X31Z446010.pdf, read 2026-09-27): "Rated output" "1.8 kVA", "Maximum output"
+            // "2.2 kVA", "Fuel tank capacity 0.95 US gal (3.6 L)"; a Honda dealer's listing
+            // (https://hondapowertools.com/product/eu2200i-generator/, read 2026-09-27): "3.2hr @
+            // rated load", "8.1 hrs @ 1/4 load". So 1,800 W while it runs, on 3.6 L / 3.2 h =
+            // 1.125 L an hour at that load, 0.63 L a kWh (at a quarter load it is 0.44 L an hour,
+            // about 1.0 L a kWh, which is why a backstop charges the batteries flat out). It was
+            // 2,000 W on 1.5 L an hour from no source. THE FUEL (BUG-154, 2026-10-05): its engine
+            // runs on gasoline (its own item, generator_portable_0 in data/items.csv, is a
+            // "Gasoline electric generator 2kW"), and on nothing else. It used to burn any item of
+            // the "flammable" class, so Paint, Glue and Crude Oil ran the house. `fuels` names
+            // Gasoline (gasoline_0, since 2026-10-20; Refined Fuel stood in for it until the game
+            // had a gasoline item), which the fuel refinery makes with diesel. Only a fuel named
+            // here runs it, goes into its 200 L drum, or is offered by the drum's Store button.
+            power: Some(Generator(
+                watts: 1800.0,
+                fuel_lph: 1.125,
+                fuels: ["gasoline_0"],
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("steel_fuel_drum"),
+            level_gauge: true,
+            model: None,
+        ),
+        "grain_bucket": (
+            shape: "box",
+            size: (0.271, 0.248, 0.262),
+            color: (0.6, 0.6, 0.6),
+            label: "Lidded bucket",
+            category: "Storage",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "grain and beans",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/pail_screwtop_white_glossy_a01/pail_screwtop_white_glossy_a01.glb"),
+        ),
+        "grain_field": (
+            shape: "box",
+            size: (2.4, 0.18, 2.4),
+            color: (0.78, 0.66, 0.3),
+            label: "Grain field",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "-N -P -K",
+                    status: "warn",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "grain_mill": (
+            shape: "cylinder",
+            size: (0.45, 1.1, 0.45),
+            color: (0.6, 0.55, 0.48),
+            label: "Grain mill",
+            category: "Production",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "grain to flour",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("grind_flour"),
+            auto_keep: Some(20),
+            container_type: None,
+            model: None,
+        ),
+        "grain_silo": (
+            shape: "cylinder",
+            size: (0.6, 1.9, 0.6),
+            color: (0.7, 0.6, 0.35),
+            label: "Grain silo",
+            category: "Food",
+            stats: [
+                (
+                    kind: "food",
+                    value: "winter buffer",
+                    status: "ok",
+                ),
+                (
+                    kind: "storage",
+                    value: "4000 L bin",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("grain_silo_bin"),
+            level_gauge: true,
+            model: None,
+        ),
+        "grow_bed": (
+            shape: "box",
+            size: (2.0, 0.4, 1.0),
+            color: (0.55, 0.42, 0.25),
+            label: "Grow bed",
+            category: "Food",
+            stats: [
+                (
+                    kind: "power",
+                    value: "sun-lit, 0 W",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "grow_light": (
+            shape: "box",
+            size: (1.2, 0.1, 0.6),
+            color: (0.72, 0.3, 0.78),
+            label: "LED grow light",
+            category: "Food",
+            // While powered it lights the grow machines nearest it, about
+            // 0.58 m2 of canopy for its 100 W (data/garden/lighting.ron), so
+            // crops there keep growing after sunset; fields have only the sun.
+            lights_crops: true,
+            stats: [
+                (
+                    kind: "power",
+                    value: "-1.4 kWh/d (100 W x 14 h)",
+                    status: "warn",
+                ),
+                (
+                    kind: "food",
+                    value: "light past the sun, at a cost",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 100.0,
+                priority: 5,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "heat_pump": (
+            shape: "box",
+            size: (0.925, 0.305, 0.234),
+            color: (0.93, 0.93, 0.91),
+            label: "Heat pump",
+            category: "Life support",
+            // A ductless air-source heat pump on a thermostat (2026-10-20; data/hvac.ron's
+            // heat_pump row had no machine, BUG-155): the Mitsubishi Electric MSZ-FS09NA indoor
+            // unit with its MUZ-FS09NA outdoor unit. Its submittal sheet ("FORM# MSZ-FS09NA &
+            // MUZ-FS09NA - 202303", "(c) 2023 Mitsubishi Electric Trane HVAC US LLC", read
+            // 2026-10-20 in the copy at https://gotductless.com/cdn/shop/files/MSZ-FS09NA_MUZ-FS09NA.pdf):
+            // "Heating at 47°F" "Rated Capacity" "9,600" BTU/H on "Rated Power Input" "620" (watts:
+            // 9,600 BTU/h is 2,813 W, and 2,813 / 620 is the sheet's own "COP at 47°F" "4.54"),
+            // rated at "70 DB, 60 WB // 47 DB, 43 WB" (indoor // outdoor, F), "(Rated data is
+            // determined at a fixed compressor speed)". Its other COPs: "COP at 17°F at Maximum
+            // Capacity" "2.63", "COP at 5°F at Maximum Capacity" "2.2", "COP at -5°F at Maximum
+            // Capacity" "2.2", "COP at -13°F at Maximum Capacity" "1.89"; it heats with outdoor air
+            // from "-13 DB" to "75 DB" F. Indoor unit "925 x 234 x 305 (+17)" mm (W x D x H: the
+            // box above), "29 [13.5]" lbs [kg]; outdoor unit "800 x 285 x 550" mm, "82 [37]" lbs
+            // [kg].
+            // THE MODEL (crates/humanity-systems/src/farming/heat.rs): it runs at its rated point, drawing its
+            // 620 W for the share of the time its thermostat runs it, and puts that draw times its
+            // coefficient of performance into the air it stands in, a grow room's or a tent's, else
+            // the home's own. The COP is read off `heat_cop`, the sheet's five points in C (-13 F
+            // is -25.0, -5 F -20.6, 5 F -15.0, 17 F -8.3, 47 F 8.3), at the temperature of the air
+            // it draws its heat from: the station's air around the home, which the station holds
+            // at the home's own temperature, about 20 C. The sheet gives no COP warmer than 47 F,
+            // so above 8.3 C the game uses 4.54, which understates it (a heat pump drawing from
+            // warmer air does better). Below 47 F the sheet's COPs are at its maximum capacity,
+            // where it draws up to 1,580 W; the game keeps the 620 W draw and applies them to it,
+            // so a colder source shows as less heat rather than a bigger bill. heats_w is its heat
+            // at the rated point, 620 x 4.54 = 2,814.8 W. The outdoor unit is not placed: it
+            // stands in the ship's air outside the home, which gives up the heat it moves. Its
+            // refrigerant (the sheet's "2.0, 9.0" lbs, oz of R410A) is not modelled, and nothing
+            // aboard makes it (data/self_sufficiency/cannot_close.ron, raw chemistry). An inverter
+            // unit slows down rather than switching on and off; at one COP the heat for the power
+            // is the same, so the game's thermostat runs it for a share of the time like the
+            // heater. heat_setpoint_c 24: the heater's game choice (75 F, UGA Bulletin 792's 70 to
+            // 80 F days).
+            // Not placed in either home: built at a workbench (build_heat_pump, data/recipes.csv)
+            // and placed from the Construction page's Life support tab with one heat_pump_0.
+            // Charged as electricity, like the heater: its data's estimate is its full 620 W (no
+            // average_watts), and once it has run a game day the meters and the time away charge
+            // what its thermostat ran it at (crates/humanity-systems/src/day_energy.rs), never its heat. Like the heater it is
+            // on the home's power in either Ship life support mode; the mode decides only whether
+            // the ship's reactor backs that power.
+            heats_w: 2814.8,
+            heat_setpoint_c: 24.0,
+            // heat_setpoint_range_c 16 to 31 (companion play rung 2, 2026-11-29): Mitsubishi's
+            // manual for the MSZ-GE09NA, a sister wall unit, gives "61 ~ 88°F (16 ~ 31°C)" (quoted in
+            // a web search result read 2026-11-29). The FS09NA's own remote guide could not be read
+            // that day (mitsubishicomfort.com answered 404), so the range stands as A GAME CHOICE
+            // taken from its sister until that guide is read.
+            heat_setpoint_range_c: Some((16.0, 31.0)),
+            heat_cop: [(-25.0, 1.89), (-20.6, 2.2), (-15.0, 2.2), (-8.3, 2.63), (8.3, 4.54)],
+            stats: [
+                (
+                    kind: "power",
+                    value: "620 W while it heats, none once its air is at 24 C",
+                    status: "warn",
+                ),
+                (
+                    kind: "air",
+                    value: "moves heat in from the ship's air: 2,815 W of heat for its 620 W, up to 24 C",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 620.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "heater": (
+            shape: "box",
+            size: (0.178, 0.234, 0.152),
+            color: (0.78, 0.79, 0.8),
+            label: "Space heater",
+            category: "Life support",
+            // An electric ceramic space heater with a thermostat (2026-10-05,
+            // BUG-155), what the Build Heater recipe makes (data/recipes.csv,
+            // "Assemble an electric space heater"): the Lasko 754200 (lasko.com,
+            // read 2026-10-05, no page date: "A powerful 1500-watt ceramic heating
+            // element", "Choose 1500-watt high heat, 900-watt low heat, or switch
+            // to fan-only mode", "The adjustable thermostat offers 11 temperature
+            // settings", 9.2 x 7.00 x 6.00 in). An electric resistance heater
+            // turns all it draws into heat (Wikipedia, "Electric heating", last
+            // edited 29 September 2025: "For an electrical energy customer the
+            // efficiency of electric space heating is 100% because all purchased
+            // energy is converted to heat"), so `heats_w` is its 1,500 W. While
+            // powered it warms the air it stands in, a grow room's or a fruiting
+            // tent's own, else the home's own air, on its high setting, cycled by
+            // its thermostat (data/garden/humidity.ron, THE HEAT, has the
+            // balance; crates/humanity-systems/src/farming/heat.rs the model).
+            // heat_setpoint_c 24: A GAME CHOICE for a dial whose 11 settings carry
+            // no degrees: 75 F, the middle of the University of Georgia's "Most
+            // plants require day temperatures of 70 to 80 °F" (Bulletin 792,
+            // cited in humidity.ron). The grow rooms sit at 21 C, so it runs in
+            // any of them. One heater cannot warm a big room much: in a greenhouse-sized room
+            // (44.5 x 21 m and 6 m tall, crates/humanity-systems/src/farming/heat_tests.rs) it adds
+            // 0.13 C and never reaches 24 C, so it runs flat out, 36 kWh a day.
+            heats_w: 1500.0,
+            heat_setpoint_c: 24.0,
+            // heat_setpoint_range_c 10 to 30 (companion play rung 2, 2026-11-29: the walk-up card and
+            // Your home set its thermostat): A GAME CHOICE, because the dial's 11 settings carry no
+            // degrees (lasko.com, above): a span around its data's 24 C, wide enough to hold a room
+            // cool or a fruiting tent warm.
+            heat_setpoint_range_c: Some((10.0, 30.0)),
+            stats: [
+                (
+                    kind: "power",
+                    value: "1,500 W while it heats, none once its air is at 24 C",
+                    status: "warn",
+                ),
+                (
+                    kind: "air",
+                    value: "warms the air it stands in, a grow room's or a tent's, else the whole home's, up to 24 C",
+                    status: "ok",
+                ),
+            ],
+            // No average_watts: how much of the day it runs depends on the air
+            // it stands in, so its data's estimate is its full draw. Once it has
+            // run a game day the power meters and the time away charge what its
+            // thermostat really ran it at (2026-10-22, crates/humanity-systems/src/day_energy.rs;
+            // from 2026-10-05 the time away charged its draw at the moment of the
+            // save): about 182 W in a mushroom rack's fruiting tent, which it
+            // holds at 24 C an eighth of the time (humidity.ron, THE HEAT), and its
+            // full 1,500 W in a grow room or the home's own air, which it never
+            // warms to 24 C. crates/humanity-systems/src/farming/heat_tests.rs
+            // (the_time_away_charges_each_machine_the_day_it_drew) measures both.
+            // Priority 4, shed before the air handlers, with the garden's fans.
+            power: Some(Consumer(
+                watts: 1500.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "home_server": (
+            shape: "box",
+            size: (0.4, 0.6, 0.5),
+            color: (0.22, 0.26, 0.3),
+            label: "Home server",
+            category: "Data",
+            stats: [
+                (
+                    kind: "power",
+                    value: "-0.7 kWh/d",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "needs 100 Mbps",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 30.0,
+                priority: 2,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "power",
+                    watts: 30.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Data,
+                    dir: In,
+                    label: "internet",
+                    watts: 0.0,
+                    flow_lpm: 0.0,
+                    mbps: 100.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        // THE HOUSEHOLD'S WATER (2026-09-27). Three people at data/home_outline.json's one-person
+        // fixture list (drinking and cooking 5, kitchen sink 15, bathroom sink 5, shower 35,
+        // toilet 14, laundry 11 L a day; home_solo.ron carries the same list for one), 255 L a
+        // day. Until this the household tap drew 245 L a day on top of fixtures whose ports drew
+        // about 1,270 more, and the hot ports added to 403 L a day. Each fixture's hot share is
+        // the measured share of that fixture's water that is hot, from the Water Research
+        // Foundation's Residential End Uses of Water, Version 2 (DeOreo et al. 2016, 94 homes in
+        // Arizona, Colorado, Florida, Georgia, Texas, Washington and Ontario), as tabled by Lawrence Berkeley
+        // National Laboratory for the EPA's WaterSense programme (Chen et al., "Calculating
+        // Average Hot Water Mixes of Residential Plumbing Fittings", June 2020, Table 2,
+        // https://www.osti.gov/servlets/purl/1619186, read 2026-09-27): "Showers ... 66.2",
+        // "Faucets ... 57.0", "Clothes washers ... 20.0" percent. So the kitchen sink 45 L (25.7
+        // hot), the bathroom sink 15 (8.6 hot), the shower 105 (69.5 hot) and the washer 33
+        // (6.6 hot): 110.3 L of hot water a day, 43% of the household's water. Two checks: the
+        // same table's ten Seattle homes (DeOreo and Mayer 2000) found "an overall hot water
+        // usage of 39.6 percent of total indoor water use", and the Energy Saving Trust's
+        // measured UK homes ("Measurement of Domestic Hot Water Consumption in Dwellings", 2008,
+        // https://assets.publishing.service.gov.uk/media/5a75a29ced915d6faf2b4829/3147-measure-domestic-hot-water-consump.pdf,
+        // read 2026-09-27) fit "40 + 28 N" litres a day for N people, 124 for three. The water
+        // heater makes exactly the 110.3 L the fixtures draw.
+        "home_water_use": (
+            shape: "box",
+            size: (0.3, 0.3, 0.3),
+            color: (0.4, 0.6, 0.78),
+            label: "Drinking water",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-15 L/d (drinking and cooking)",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "taps",
+                    watts: 0.0,
+                    flow_lpm: 0.01042,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "hospital_bed": (
+            shape: "box",
+            size: (2.283, 0.885, 1.007),
+            color: (0.6, 0.6, 0.6),
+            label: "Hospital bed",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/bed_hospital_standard_a01/bed_hospital_standard_a01.glb"),
+        ),
+        "humidifier": (
+            shape: "box",
+            size: (0.315, 0.960, 0.319),
+            color: (0.9, 0.9, 0.88),
+            label: "Humidifier (mushroom room)",
+            category: "Food",
+            // An ultrasonic grow-room humidifier with a humidity controller (AC
+            // Infinity CLOUDFORGE T7: "Output Rate: 43.95 fl oz/h (1300 ml/h)",
+            // "Power Consumption: 100 W", 26.0 x 26.0 x 52.1 cm, an "Automatic
+            // water valve with tubing refills from an external water source").
+            // While powered, and while the garden has water, it puts vapour
+            // into the grow room it stands in, as much as holds the room at 90%
+            // humidity (oyster mushrooms fruit at 85 to 95%), drawing its watts
+            // in proportion to its output and its litres from the home's tanks
+            // with the irrigation (data/garden/humidity.ron has the balance).
+            // For a whole grow room; the shipped homes place none, because
+            // their mushroom racks fruit in tents (the tent humidifier below).
+            humidifies_l_h: 1.3,
+            stats: [
+                (
+                    kind: "power",
+                    value: "~88 W holding a 300 m3 room at 90%, 100 W flat out",
+                    status: "warn",
+                ),
+                (
+                    kind: "water",
+                    value: "~27 L a day from the tanks for a 300 m3 room",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds a grow room at 90% humidity",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 100.0,
+                priority: 4,
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/humidifier_a01/humidifier_a01.glb"),
+        ),
+        "irrigation_system": (
+            shape: "box",
+            size: (0.45, 0.3, 0.45),
+            color: (0.3, 0.55, 0.65),
+            label: "Irrigation",
+            category: "Water",
+            // Waters every grow area while powered, drawing each plant's real
+            // litres per day (plants.csv) from this island (2026-09-25).
+            irrigates: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "60 L/d to plants",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "-0.16 kWh/d",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 7.0,
+                priority: 3,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "pump",
+                    watts: 7.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "to garden",
+                    watts: 0.0,
+                    flow_lpm: 0.5,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "iv_pole": (
+            shape: "box",
+            size: (0.722, 1.800, 0.571),
+            color: (0.6, 0.6, 0.6),
+            label: "IV pole",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/iv_pole_a01/iv_pole_a01.glb"),
+        ),
+        "kiln": (
+            shape: "box",
+            size: (0.9, 1.2, 0.9),
+            color: (0.5, 0.35, 0.28),
+            label: "Kiln",
+            category: "Fabrication",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "ceramics + glass",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "kitchen_counter": (
+            shape: "box",
+            size: (3.022, 0.927, 0.680),
+            color: (0.6, 0.6, 0.6),
+            label: "Kitchen counter",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "cupboards",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/fixture_counter_a01/fixture_counter_a01.glb"),
+        ),
+        "kitchen_sink": (
+            shape: "box",
+            size: (0.720, 0.224, 0.491),
+            color: (0.75, 0.78, 0.80),
+            label: "Kitchen sink",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-45 L/d (dishes and washing up), 57% of it hot",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "cold feed",
+                    watts: 0.0,
+                    flow_lpm: 0.01344,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: HotWater,
+                    dir: In,
+                    label: "hot feed",
+                    watts: 0.0,
+                    flow_lpm: 0.01781,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/fixture_sink_basin_a01/fixture_sink_basin_a01.glb"),
+        ),
+        "legume_field": (
+            shape: "box",
+            size: (2.4, 0.18, 2.4),
+            color: (0.45, 0.62, 0.3),
+            label: "Legume field",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "+N (fixing)",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "loom": (
+            shape: "box",
+            size: (1.2, 1.0, 0.8),
+            color: (0.5, 0.42, 0.32),
+            label: "Loom",
+            category: "Fabrication",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "weaving",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "medicine_cabinet": (
+            shape: "box",
+            size: (0.719, 1.001, 0.749),
+            color: (0.6, 0.6, 0.6),
+            label: "Medicine cabinet",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
+        ),
+        "mixer_tap": (
+            shape: "box",
+            size: (0.171, 0.136, 0.147),
+            color: (0.6, 0.6, 0.6),
+            label: "Mixer tap",
+            category: "Kitchen",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/fixture_faucet_singlelever_a01/fixture_faucet_singlelever_a01.glb"),
+        ),
+        "model_test": (
+            shape: "box",
+            size: (1.0, 1.2, 1.0),
+            color: (0.75, 0.55, 0.25),
+            label: "Model test crate",
+            category: "Machines",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "GLB pipeline demo",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/test_crate.glb"),
+        ),
+        "mushroom_rack": (
+            shape: "box",
+            size: (1.2, 1.8, 0.6),
+            color: (0.62, 0.55, 0.45),
+            label: "Mushroom rack",
+            category: "Food",
+            stats: [
+                (
+                    kind: "power",
+                    value: "no light needed",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "network_uplink": (
+            shape: "box",
+            size: (0.3, 0.2, 0.25),
+            color: (0.3, 0.4, 0.5),
+            label: "Network uplink (ISP drop)",
+            category: "Data",
+            stats: [
+                (
+                    kind: "power",
+                    value: "-0.1 kWh/d",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "the internet feed",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 6.0,
+                priority: 3,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "power",
+                    watts: 6.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Data,
+                    dir: Out,
+                    label: "uplink",
+                    watts: 0.0,
+                    flow_lpm: 0.0,
+                    mbps: 1000.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "oilseed_bed": (
+            shape: "box",
+            size: (2.0, 0.4, 1.0),
+            color: (0.8, 0.74, 0.35),
+            label: "Oilseed bed",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "fats (oil)",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "sun-lit, 0 W",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "oilseed_field": (
+            shape: "box",
+            size: (2.4, 0.18, 2.4),
+            color: (0.8, 0.74, 0.35),
+            label: "Oilseed field",
+            category: "Food",
+            stats: [
+                (
+                    kind: "nutrient",
+                    value: "fats (oil)",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "oven": (
+            shape: "box",
+            size: (0.8, 0.9, 0.75),
+            color: (0.28, 0.28, 0.31),
+            label: "Oven",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "baking",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 2200.0,
+                priority: 2,
+                idle_watts: Some(2.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "plywood_crate": (
+            shape: "box",
+            size: (1.001, 1.016, 1.008),
+            color: (0.6, 0.6, 0.6),
+            label: "Plywood crate",
+            category: "Storage",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "crate",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/crate_plywood_b01/crate_plywood_b01.glb"),
+        ),
+        "privacy_screen": (
+            shape: "box",
+            size: (0.630, 1.881, 2.824),
+            color: (0.6, 0.6, 0.6),
+            label: "Privacy screen",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/screen_hospital_a01/screen_hospital_a01.glb"),
+        ),
+        "rain_tote": (
+            shape: "box",
+            size: (1.048, 1.202, 1.256),
+            color: (0.6, 0.6, 0.6),
+            label: "Rain tote (1,000 L)",
+            category: "Storage",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/ibctank_a02/ibctank_a02.glb"),
+        ),
+        "respawn_pod": (
+            shape: "box",
+            // THE RESPAWNER (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21): the pod
+            // that grows a new body for a mind that never stopped. Its door is its +Z face, and a
+            // person wakes standing just in front of it (crates/humanity-ship/src/respawners.rs
+            // `wake_floor`). Sized to stand in: 0.9 m square, 2.2 m tall. `provides: "respawn"` is
+            // what makes a machine a respawner, and E at one makes it the place you wake.
+            size: (0.9, 2.2, 0.9),
+            color: (0.62, 0.7, 0.78),
+            label: "Respawner",
+            category: "Medical",
+            stats: [],
+            provides: Some("respawn"),
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "rolling_stool": (
+            shape: "box",
+            size: (0.521, 0.560, 0.542),
+            color: (0.6, 0.6, 0.6),
+            label: "Rolling stool",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/stool_mobile_padded_vinyl_a01/stool_mobile_padded_vinyl_a01.glb"),
+        ),
+        "room_co2_fan": (
+            shape: "box",
+            size: (0.32, 0.212, 0.2),
+            color: (0.62, 0.64, 0.66),
+            label: "Mushroom room CO2 fan",
+            category: "Food",
+            // A 6 inch inline fan (AC Infinity CLOUDLINE S6: "Airflow" "425 CFM"
+            // = 722 m3/h, "Max Power Draw" "70 W", 21.2 x 32.0 x 20.0 cm, the same
+            // speed memory as the S4) on an AC Infinity CO2 controller (AC-CTC7).
+            // High on the mushroom room's wall, it exchanges the room's air with
+            // the home's while the room holds more than 600 ppm of carbon dioxide,
+            // so the racks' tents draw air their own fans can hold at 900 without
+            // outrunning their humidifiers: on for the share of the time that
+            // holds it, off below, drawing its 70 W for that share
+            // (data/garden/humidity.ron, THE CO2 FANS). 600 ppm is a GAME CHOICE
+            // from the model's balance (docs/design/ship-life-support.md): six
+            // racks lift the room about 630 ppm over the home on its own leakage
+            // (half the air inside its walls an hour, as the game measures the room); held at 550
+            // instead, this fan runs all but 0.3% of the time and the room still
+            // reaches 593 ppm, for no saving at the tents. At the family home's
+            // evening peak (the home near 495 ppm) it holds 600 (measured
+            // 2026-10-21).
+            ventilation_m3_h: 722.1,
+            co2_setpoint_ppm: 600.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "70 W while on, on part of the time",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds the mushroom room under 600 ppm of CO2",
+                    status: "ok",
+                ),
+            ],
+            // average_watts: the power meter's estimate for a day until it has run one (then what
+            // it drew, crates/humanity-systems/src/day_energy.rs), measured by
+            // crates/humanity-systems/src/farming/life_support_tests.rs (which holds this figure to the measured
+            // draw): about 50 W, on about 72% of the time (2026-10-21), on the rooms the game
+            // publishes. 44.1 W (63%) was measured on 2026-10-20 against the home's zones, whose
+            // storey-tall greenhouse left the house more air than the game gives it (its
+            // greenhouse rises to the 6 m roof); 50.7 W, 72%, on 2026-09-27.
+            power: Some(Consumer(
+                watts: 70.0,
+                priority: 4,
+                average_watts: Some(50.4),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "sawmill": (
+            shape: "box",
+            size: (1.4, 1.0, 0.8),
+            color: (0.5, 0.38, 0.24),
+            label: "Sawmill",
+            category: "Production",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "logs to planks",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("saw_planks"),
+            // Stops at 40 planks on hand (2026-10-12, first-hour audit F7): without a limit it sawed
+            // every stored log, leaving none for the kiln's charcoal, a bed's fiber or a raft.
+            auto_keep: Some(40),
+            container_type: None,
+            model: None,
+        ),
+        "septic_tank": (
+            shape: "box",
+            size: (1.60, 1.00, 1.00),
+            color: (0.45, 0.42, 0.38),
+            label: "Septic tank",
+            category: "Water",
+            stats: [
+                (
+                    kind: "water",
+                    value: "black-water settling",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Waste,
+                    dir: In,
+                    label: "from the toilet",
+                    watts: 0.0,
+                    flow_lpm: 0.02917,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "sewing_machine": (
+            shape: "box",
+            size: (0.9, 0.8, 0.5),
+            color: (0.45, 0.35, 0.4),
+            label: "Sewing machine",
+            category: "Fabrication",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "textiles + clothing",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 100.0,
+                priority: 3,
+                idle_watts: Some(0.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "shower": (
+            shape: "box",
+            size: (0.90, 2.10, 0.90),
+            color: (0.70, 0.78, 0.80),
+            label: "Shower",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-105 L/d for the household, shared by its showers; 66% of it hot (the big hot draw)",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "cold feed",
+                    watts: 0.0,
+                    flow_lpm: 0.02465,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: HotWater,
+                    dir: In,
+                    label: "hot feed",
+                    watts: 0.0,
+                    flow_lpm: 0.04827,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "smelter": (
+            shape: "box",
+            size: (0.7, 0.9, 0.7),
+            color: (0.55, 0.22, 0.12),
+            label: "Smelter",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "1200 C",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "-1.0 kWh/d",
+                    status: "warn",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("smelt_iron"),
+            container_type: None,
+            model: None,
+        ),
+        "solar_panel": (
+            shape: "box",
+            size: (1.1, 0.12, 0.7),
+            color: (0.12, 0.16, 0.45),
+            label: "Solar panel",
+            category: "Power",
+            stats: [
+                (
+                    kind: "power",
+                    value: "+1.1 kWh/d a year's average here, 0.5 in January",
+                    status: "ok",
+                ),
+            ],
+            // What a panel makes at the home's site (2026-09-27; the meter counted 400 W x 4.5
+            // sun-hours with no losses, 1.8 kWh a day, and the Energy loop 1.44 at a generic 4.5
+            // sun-hours x 0.80). The site is data/self_sufficiency/location.ron's Silverdale, WA.
+            // NREL's PVWatts calculator (version 8.5.0, now served by the National Laboratory of
+            // the Rockies, https://developer.nlr.gov/api/pvwatts/v8.json, queried 2026-09-27) for
+            // lat 47.645, lon -122.695, one 0.4 kW panel, fixed open rack, tilt 40 degrees facing
+            // south (a game choice, near the latitude, which favours winter), PVWatts' default
+            // 14.08% system losses, weather "NSRDB PSM V3 GOES tmy-2020": "ac_annual" 440.6776
+            // kWh a year at the inverter, "solrad_annual" 3.9062 kWh/m2/day on the panel,
+            // "capacity_factor" 12.576 (per cent); the worst month is January, whose "ac_monthly"
+            // is 17.600 kWh (0.568 a day; December 18.983). An
+            // off-grid home time-shifts most of it through its batteries: Tesla's Powerwall 2
+            // datasheet gives "Round Trip Efficiency 90%" ("AC to battery to AC, at beginning of
+            // life", read 2026-09-27), taken on all of it as data/home_outline.json does (the share
+            // used while the sun is up skips the battery, so this is the cautious end). So
+            // 440.68 kWh x 0.90 / 8,760 h = 45.3 W averaged, 1.09 kWh a day, 0.51 in January. The
+            // live sim still follows the game's own sun with the 400 W peak.
+            power: Some(Solar(
+                peak_watts: 400.0,
+                average_watts: Some(45.3),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "staple_grain_tray": (
+            shape: "box",
+            size: (2.0, 0.3, 1.0),
+            color: (0.78, 0.66, 0.3),
+            label: "Grain tray",
+            category: "Food",
+            stats: [
+                (
+                    kind: "power",
+                    value: "sun-lit, 0 W",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "storage_crate": (
+            shape: "box",
+            size: (0.606, 0.170, 0.406),
+            color: (0.6, 0.6, 0.6),
+            label: "Stacking crate",
+            category: "Storage",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "crate",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/crate_gray_a08/crate_gray_a08.glb"),
+        ),
+        "stove": (
+            shape: "box",
+            size: (0.8, 0.9, 0.7),
+            color: (0.3, 0.3, 0.33),
+            label: "Stove",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "cooktop",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 1200.0,
+                priority: 2,
+                idle_watts: Some(0.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "tent_co2_fan": (
+            shape: "box",
+            size: (0.303, 0.188, 0.176),
+            color: (0.62, 0.64, 0.66),
+            label: "Tent CO2 fan (mushroom rack)",
+            category: "Food",
+            // A 4 inch inline fan (AC Infinity CLOUDLINE S4: "Airflow" "226 CFM"
+            // = 384 m3/h, "Max Power Draw" "28 W", 30.3 x 18.8 x 17.6 cm, with
+            // "backup memory that retains the last speed setting whenever power is
+            // cut off", so it runs at its set speed whenever its outlet is on),
+            // switched by an AC Infinity CO2 controller (AC-CTC7: "2" outlets,
+            // "0 - 10,000 PPM"). It sits on top of a mushroom rack inside its
+            // fruiting tent and draws the room's air through the tent while the
+            // tent holds more than 900 ppm of carbon dioxide: on for the share of
+            // the time that holds it there, off below, drawing its 28 W for that
+            // share (data/garden/humidity.ron, THE CO2 FANS).
+            // 900 ppm is a GAME CHOICE, 100 under the 1,000 the oysters fruit
+            // under (Lin 2022; Won 2010's best yield), and not the 800 Cornell's
+            // growers keep oysters below: measured in the family home (the model,
+            // docs/design/ship-life-support.md), holding 800 draws more air than
+            // the tent's small humidifier can wet, and the tents fall to 81 to 89%
+            // humidity with it flat out; at 900 they hold 90.0%. (The one-person
+            // home's two racks could hold 800.)
+            ventilation_m3_h: 384.0,
+            co2_setpoint_ppm: 900.0,
+            stats: [
+                (
+                    kind: "power",
+                    value: "28 W while on, on part of the time",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds a mushroom rack's tent under 900 ppm of CO2",
+                    status: "ok",
+                ),
+            ],
+            // average_watts (2026-09-27): the power meter's estimate for a day
+            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
+            // about 1.7 W a tent, on about 6% of the time, measured by crates/humanity-systems/src/farming/life_support_tests.rs
+            // (which holds this figure to the measured draw).
+            power: Some(Consumer(
+                watts: 28.0,
+                priority: 4,
+                average_watts: Some(1.7),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "tent_humidifier": (
+            shape: "box",
+            size: (0.172, 0.357, 0.172),
+            color: (0.9, 0.9, 0.88),
+            label: "Tent humidifier (mushroom rack)",
+            category: "Food",
+            // A small ultrasonic grow-tent humidifier with a humidity
+            // controller (AC Infinity CLOUDFORGE T3: "Output Rate: 8.11 fl
+            // oz/h" = 240 ml/h, "Power Consumption: 24 W", a 4.5 L reservoir,
+            // 17.2 x 17.2 x 35.7 cm). It stands on a mushroom rack's bottom
+            // shelf inside the rack's fruiting tent and holds the tent at 90%,
+            // drawing its watts in proportion to its output and its litres from
+            // the home's tanks with the irrigation (data/garden/humidity.ron,
+            // THE FRUITING TENT, has the balance).
+            humidifies_l_h: 0.24,
+            stats: [
+                (
+                    kind: "power",
+                    value: "~20 W holding one rack's tent at 90% with its CO2 fan, 24 W flat out",
+                    status: "ok",
+                ),
+                (
+                    kind: "water",
+                    value: "~5 L a day from the tanks",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "holds a mushroom rack's tent at 90% humidity",
+                    status: "ok",
+                ),
+            ],
+            // average_watts (2026-09-27): the power meter's estimate for a day
+            // until it has run one (then what it drew, crates/humanity-systems/src/day_energy.rs),
+            // about 20 W a tent with the tents' CO2 fans running, measured by crates/humanity-systems/src/farming/life_support_tests.rs
+            // (which holds this figure to the measured draw).
+            power: Some(Consumer(
+                watts: 24.0,
+                priority: 4,
+                average_watts: Some(20.4),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "thermometer": (
+            shape: "box",
+            size: (0.149, 0.052, 0.037),
+            color: (0.6, 0.6, 0.6),
+            label: "Thermometer",
+            category: "Medical",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("models/packs/simready-medical/thermometer_fever_a01/thermometer_fever_a01.glb"),
+        ),
+        "toilet": (
+            shape: "box",
+            size: (0.405, 1.038, 0.706),
+            color: (0.85, 0.85, 0.87),
+            label: "Toilet",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-42 L/d of flushing for the household, shared by its toilets",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "tank fill",
+                    watts: 0.0,
+                    flow_lpm: 0.02917,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Waste,
+                    dir: Out,
+                    label: "black water",
+                    watts: 0.0,
+                    flow_lpm: 0.02917,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/toilet_a01/toilet_a01.glb"),
+        ),
+        "trading_post": (
+            shape: "box",
+            size: (1.6, 1.1, 0.8),
+            color: (0.55, 0.42, 0.25),
+            label: "Trading post",
+            category: "Logistics",
+            stats: [
+                (
+                    kind: "trade",
+                    value: "buys + sells goods",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "tuber_field": (
+            shape: "box",
+            size: (2.4, 0.18, 2.4),
+            color: (0.55, 0.42, 0.25),
+            label: "Tuber field",
+            category: "Food",
+            stats: [
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "vehicle_assembler": (
+            shape: "box",
+            size: (2.0, 1.4, 1.2),
+            color: (0.35, 0.42, 0.5),
+            label: "Vehicle assembler",
+            category: "Production",
+            stats: [
+                (
+                    kind: "progress",
+                    value: "auto-assembly line",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("assemble_rover"),
+            // One rover on hand, then it stops (2026-10-12): unlimited, it turned every steel and
+            // iron ingot and rubber sheet in the home into rovers, 6 + 4 + 4 at a time.
+            auto_keep: Some(1),
+            container_type: None,
+            model: None,
+        ),
+        "wall_screen": (
+            shape: "box",
+            size: (1.8, 1.05, 0.06),
+            color: (0.08, 0.08, 0.1),
+            label: "Wall screen",
+            category: "Displays",
+            stats: [
+                (
+                    kind: "display",
+                    value: "1280 x 720 touchscreen",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+            screen: Some((
+                source: "inventory",
+                px: (1280, 720),
+                face: "front",
+                bezel_m: 0.03,
+                brightness: 1.2,
+            )),
+        ),
+        "wall_screen_small": (
+            shape: "box", size: (1.2, 0.7, 0.05), color: (0.08, 0.08, 0.1),
+            label: "Wall screen",
+            category: "Displays",
+            stats: [(kind: "display", value: "1280 x 720 touchscreen", status: "ok")],
+            screen: Some((source: "page:inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.2)),
+        ),
+        "washer": (
+            shape: "box",
+            size: (0.60, 0.85, 0.60),
+            color: (0.82, 0.82, 0.84),
+            label: "Washing machine",
+            category: "Water",
+            household_use: true,
+            stats: [
+                (
+                    kind: "water",
+                    value: "-33 L/d averaged, 20% of it hot",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "500 W motor; 0.21 kWh a day for three people (US survey average)",
+                    status: "ok",
+                ),
+            ],
+            // Energy (2026-09-27; it charged its 500 W for 24 hours, 12.0 kWh a day). EIA, 2020
+            // Residential Energy Consumption Survey, Table CE5.3a "Detailed household site
+            // electricity end-use consumption, part 1 - averages" (released June 2023, revised
+            // March 2024, https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3a.xlsx,
+            // read 2026-09-27): clothes washers, "3 members", 77 kWh a year per household using
+            // one, 8.8 W averaged over the year. That is the machine's own draw: RECS defines a
+            // clothes washer as "powered by an electric motor" and counts the water it heats under
+            // water heating, "The use of energy to heat water for domestic hot water"
+            // (https://www.eia.gov/consumption/residential/terminology.php, read 2026-09-27), which
+            // the water heater below carries. How often: RECS 2020 Table HC3.4 (final release March
+            // 2023, https://www.eia.gov/consumption/residential/data/2020/hc/xls/HC%203.4.xlsx, read
+            // 2026-09-27) finds 9.56 million three-person homes washing "1 to 4 loads per week",
+            // 5.25 million "5 to 9" and 1.30 million 10 or more; at the bins' midpoints (a game
+            // estimate) that is about 4.8 loads a week, so about 0.3 kWh a load for the motor.
+            // `watts` is what the electrical sim draws around the clock (it has no model of a
+            // wash cycle), so it carries the same 8.8 W average; the port keeps the 500 W motor,
+            // which sizes the cable. The home_solo.ron washer is the same machine for one person.
+            // Its water (2026-09-27; it had only a cold feed): a machine sold in North America
+            // takes a hot and a cold hose and mixes them for a warm wash, and the measured homes
+            // above draw "Clothes washers ... 20.0" percent of its water hot. 33 L a day (11 a
+            // person), 6.6 of it hot from the water heater.
+            power: Some(Consumer(
+                watts: 8.8,
+                priority: 4,
+                average_watts: Some(8.8),
+            )),
+            ports: [
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "cold feed",
+                    watts: 0.0,
+                    flow_lpm: 0.01833,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: HotWater,
+                    dir: In,
+                    label: "hot feed",
+                    watts: 0.0,
+                    flow_lpm: 0.00458,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "motor",
+                    watts: 500.0,
+                    flow_lpm: 0.00,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "water_drum": (
+            shape: "box",
+            size: (0.283, 0.386, 0.284),
+            color: (0.2, 0.35, 0.7),
+            label: "Water drum (20 L)",
+            category: "Storage",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/drum_plastic_blue_a01/drum_plastic_blue_a01.glb"),
+        ),
+        "water_heater": (
+            shape: "cylinder",
+            size: (0.55, 1.50, 0.55),
+            color: (0.88, 0.86, 0.80),
+            label: "Water heater",
+            category: "Water",
+            stats: [
+                (
+                    kind: "water",
+                    value: "110 L/d hot to the household's fixtures",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "2.0 kW while heating; 9.5 kWh a day for three people (US survey average)",
+                    status: "warn",
+                ),
+            ],
+            // Energy (2026-09-27; it charged its 2 kW element for 24 hours, 48.0 kWh a day). EIA,
+            // 2020 Residential Energy Consumption Survey, Table CE5.3a "Detailed household site
+            // electricity end-use consumption, part 1 - averages" (released June 2023, revised
+            // March 2024, https://www.eia.gov/consumption/residential/data/2020/c&e/xls/ce5.3a.xlsx,
+            // read 2026-09-27): water heating, "3 members", 3,482 kWh a year per household that
+            // heats its water with electricity, 9.54 kWh a day, 397.5 W averaged. It is every
+            // household's hot water, the washer's included, standby losses and all, over a US mix
+            // of electric heaters. `watts` is what the electrical sim draws around the clock (it
+            // has no thermostat), so it carries the same 397.5 W; before this it drew the 2 kW
+            // element all day and night in play. The element's 2 kW stays on the port, which sizes
+            // the cable (its 30 A circuit, cu_awg10). Its water (2026-09-27): it heats the 110.3 L a
+            // day the fixtures above draw hot (it passed 432). Warming that from the national
+            // 60.5 F inlet to the 125 F setpoint of the LBNL report above (a 35.8 C rise) is 4.6
+            // kWh of heat a day, about half the RECS figure: the rest is the tank's standby loss
+            // and a US household's larger draw, and this file charges RECS's measured average.
+            power: Some(Consumer(
+                watts: 397.5,
+                priority: 4,
+                average_watts: Some(397.5),
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "element (30 A circuit)",
+                    watts: 2000.0,
+                    flow_lpm: 0.00,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Water,
+                    dir: In,
+                    label: "cold in",
+                    watts: 0.0,
+                    flow_lpm: 0.0766,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: HotWater,
+                    dir: Out,
+                    label: "hot out",
+                    watts: 0.0,
+                    flow_lpm: 0.0766,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "water_pump": (
+            shape: "box",
+            size: (0.35, 0.35, 0.35),
+            color: (0.3, 0.5, 0.6),
+            label: "Water pump",
+            category: "Water",
+            stats: [
+                (
+                    kind: "power",
+                    value: "-0.24 kWh/d",
+                    status: "ok",
+                ),
+                (
+                    kind: "water",
+                    value: "2 L/min",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 10.0,
+                priority: 2,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "motor",
+                    watts: 10.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Water,
+                    dir: Out,
+                    label: "well lift",
+                    watts: 0.0,
+                    flow_lpm: 2.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "water_purifier": (
+            shape: "cylinder",
+            size: (0.28, 0.7, 0.28),
+            color: (0.35, 0.65, 0.78),
+            label: "Water purifier",
+            category: "Water",
+            stats: [
+                (
+                    kind: "water",
+                    value: "+240 L/d potable",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "-0.30 kWh/d",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 13.0,
+                priority: 2,
+            )),
+            ports: [],
+            storage: [],
+            // Water leaving the purifier is drinking water: its lines carry ISO 14726's potable-water marker (2026-10-04, data/piping/marking_schemes.ron).
+            outlet_media: {"water": "potable_water"},
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "water_tank": (
+            shape: "cylinder",
+            size: (0.9, 2.2, 0.9),
+            color: (0.2, 0.45, 0.75),
+            label: "Cistern (8000 L)",
+            category: "Water",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "23 days (dry season, net draw ~346 L/d)",
+                    status: "ok",
+                ),
+                (
+                    kind: "water",
+                    value: "rain + well fed",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [
+                (
+                    utility: Water,
+                    dir: Out,
+                    label: "rain catchment",
+                    watts: 0.0,
+                    flow_lpm: 0.1,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [
+                (
+                    utility: Water,
+                    capacity: 8000.0,
+                ),
+            ],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "wifi_router": (
+            shape: "box",
+            size: (0.25, 0.08, 0.18),
+            color: (0.2, 0.22, 0.26),
+            label: "WiFi router (wireless)",
+            category: "Data",
+            stats: [
+                (
+                    kind: "power",
+                    value: "-0.1 kWh/d",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "the home's wireless network",
+                    status: "ok",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 8.0,
+                priority: 4,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: In,
+                    label: "power",
+                    watts: 8.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+                (
+                    utility: Data,
+                    dir: Out,
+                    label: "wireless",
+                    watts: 0.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "wind_turbine_small": (
+            shape: "cylinder",
+            size: (0.1, 2.4, 0.1),
+            color: (0.85, 0.86, 0.9),
+            label: "Wind turbine",
+            category: "Power",
+            stats: [
+                (
+                    kind: "power",
+                    value: "+0.11 kWh/d here: the wind averages 2.4 m/s, under the 3.1 it starts at",
+                    status: "warn",
+                ),
+            ],
+            // What the turbine makes at the home's site (2026-09-27; the meter counted its 150 W
+            // for 24 hours, 3.6 kWh a day, and the Energy loop +0.7 at an unsourced 19% capacity
+            // factor). The machine: Primus Wind Power's AIR 40, whose owner's manual (page 5,
+            // https://www.manualslib.com/manual/2040471/Primus-Wind-Power-Air-40.html, read
+            // 2026-09-27) gives "Rated Power: 160 watts @ 28 mph (12.5 m/s)", "Start Up Wind
+            // Speed: 7 mph (3.13 m/s)", "Rotor Diameter: 46 in / 1.17 m" and "Kilowatt
+            // Hours/month: 40 kWh/month @ 12 mph (5.5 m/s)". The site's wind: the Western
+            // Regional Climate Center's "Average Wind Speeds - MPH", "based on the hourly data
+            // from 1996-2006 from automated stations at reporting airports"
+            // (https://wrcc-archive.dri.edu/Climate/comp_table_show.php?stype=wind_speed_avg,
+            // read 2026-09-27), "BREMERTON AIRPORT AWOS |KPWT|1996-2006|" annual "5.3" mph, 2.37
+            // m/s (August 4.6, March 6.3), the nearest station, about 18 km from Silverdale; the
+            // turbine is taken at the station's wind-sensor height (10 m, the standard). The
+            // method is the one small turbines are rated by: the AWEA Small Wind Turbine
+            // Performance and Safety Standard 9.1-2009's Rated Annual Energy is computed
+            // "assuming a Rayleigh wind speed distribution"
+            // (https://cleanpower.org/wp-content/uploads/2021/12/AWEA_2009_Small_Turbine_Standard.pdf,
+            // read 2026-09-27). The turbine's power taken as a cube law from its 3.13 m/s start,
+            // capped at 160 W, and fitted to the manual's own 40 kWh a month at 5.5 m/s (that
+            // implies a power coefficient of 0.36, generous for a 1.17 m rotor), a Rayleigh wind
+            // averaging 2.37 m/s gives 4.4 W: 0.11 kWh a day, a 2.8% capacity factor. The same
+            // curve on the twelve monthly means gives 4.7 W, and a power coefficient of 0.30 gives
+            // 3.7: range 3.7 to 4.7, point 4.4 (crates/humanity-ship/src/machines.rs recomputes it). For scale, PNNL's
+            // Distributed Wind Market Report 2024 edition: "The average net capacity factor in 2023
+            // for a sample of 100 small wind projects was 13%" (read 2026-09-27), turbines sited
+            // where the wind is. `watts` is what the electrical sim makes around the clock (it has
+            // no wind model) and what the meter counts, so it is the day's average; the port keeps
+            // the 160 W nameplate, which sizes the cable.
+            power: Some(Generator(
+                watts: 4.4,
+                fuel_lph: 0.0,
+            )),
+            ports: [
+                (
+                    utility: Electricity,
+                    dir: Out,
+                    label: "160 W at 12.5 m/s",
+                    watts: 160.0,
+                    flow_lpm: 0.0,
+                    mbps: 0.0,
+                    anchor: (0.0, 0.0, 0.0),
+                ),
+            ],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "wood_stove": (
+            shape: "box",
+            size: (0.664, 0.765, 0.657),
+            color: (0.13, 0.13, 0.14),
+            label: "Wood stove",
+            category: "Life support",
+            // A wood stove with a flue (2026-10-20; data/hvac.ron's wood_stove row had no machine,
+            // BUG-155): an EPA-certified non-catalytic steel stove, the Drolet Escape 1800. Drolet's
+            // page for it (https://www.drolet.ca/us/en/wood-stoves/db03105, read 2026-10-20, where
+            // it is marked "Discontinued"): "EPA 2020 approved", "Maximum overall heat output rate"
+            // "44,500 BTU/h (13.04 kW)" and "Minimum overall heat output rate" "14,200 BTU/h (4.16
+            // kW)", "As measured per CSA B415.1-10 stack loss method", "Average overall
+            // efficiency-dry cordwood (HHV)" "72 %", "Average CO" "69 g/h", "Average particulate
+            // emissions rate" "2.3 g/h", "Overall firebox volume" "2.4 ft³", "Maximum burn time"
+            // "8 h", "26 1/8" W X 25 7/8" D X 30 1/8" H" (the box above), "Shipping Weight" "368 lb
+            // (167 kg)", and "Approved for a mobile home installation: Yes, with fresh air intake".
+            // heats_w 13,040: its maximum overall heat output rate, the heat it gives while it
+            // burns at full.
+            // kg_per_h 4.07: ITS BURN RATE, WORKED OUT, because the page gives heat and efficiency
+            // but no kilograms. 13.04 kW is 46.9 MJ an hour of heat, which at 72% is 65.2 MJ an hour
+            // of the wood's gross heat; air-dried firewood (20% moisture) carries 13.76 million Btu
+            // per ton gross, 16.0 MJ/kg (the US Forest Service's Fuel Value Calculator, quoted in
+            // the Library's Firewood guide), so 4.07 kg of it an hour, 3.26 kg dry (at the
+            // calculator's 17.2 million Btu per ton ovendry, 20.0 MJ/kg). That is EPA Method 28's
+            // top burn rate category, "Maximum", above Category 3's "1.25 to 1.90" kg/hr dry
+            // (https://www.epa.gov/sites/default/files/2016-06/documents/m-28.pdf, read
+            // 2026-10-20). Taking its average efficiency at its top rate is our simplification. The
+            // game does not track how dry a log is: every Wood Log burns as air-dried firewood.
+            // o2_kg_per_kg 1.094: the oxygen a kilogram of that wood burns. "Overall, dry wood has
+            // an elemental composition of about 50% carbon, 6% hydrogen, 44% oxygen, and trace
+            // amounts of inorganics" (Rowell and others, "Cell wall chemistry", 2005, USDA Forest
+            // Service, Forest Products Laboratory, https://research.fs.usda.gov/treesearch/22043,
+            // read 2026-10-20). Burned through to carbon dioxide and water, a dry kilogram takes
+            // 0.50 x 32.00 / 12.01 = 1.332 kg of oxygen for its carbon and 0.06 x 32.00 / 4.032 =
+            // 0.476 kg for its hydrogen, less the 0.44 kg it carries: 1.368 kg. 80% of a kilogram
+            // at 20% moisture is dry, so 1.094 kg; 4.45 kg of oxygen an hour at full.
+            // THE FUEL: Wood Log (wood_log_0, data/items.csv, 8 kg), the campfire's fuel, and only
+            // it: its box takes and offers nothing else (BurnsFuels, containers::vessel_takes).
+            // Wood Slab is sawmill offcut firewood too, but a box holds one item at a time and
+            // keeps its last content until it is cleaned, so a box that took both would refuse
+            // slabs after logs. THE BOX: stove_firebox (data/containers/types.csv), its 2.4 ft³,
+            // 68 L: two Wood Logs, 16 kg, about four hours at full.
+            // combustion_air Outside: ITS FIRE TAKES ITS AIR FROM OUTSIDE THE HOME, THROUGH ITS
+            // OUTSIDE AIR KIT (2026-10-20; the dated finding with every quotation is
+            // docs/reference/findings/2026-10-20-stove-combustion-air.md). A ship home is sealed,
+            // with no leakage bringing air in to replace what a fire burns, and the US federal
+            // standard for manufactured homes says what to do: it lets a solid-fuel stove in only
+            // with "a combustion air inlet" that "shall conduct the air directly into the fire
+            // chamber" (24 CFR 3280.709(g)(1) and (g)(1)(iii), eCFR up to date as of 2026-10-16).
+            // Drolet's own manual says of this stove: "THIS MOBILE HOME APPROVED STOVE REQUIRES THE
+            // INSTALLATION OF A FRESH AIR KIT, SOLD SEPARATELY" and "Wood stoves installed in mobile
+            // homes must have a ducted supply of combustion air from outdoors" (Installation and
+            // Operation Manual 45930A, 2019-03-20, sections 6.1 and 8.5.1); its current manual
+            // (46240_IA, 2024-02-29, section 6.3) still "requires the installation of a fresh air
+            // intake kit (A) and an insulated fresh air intake pipe (HVAC type, must meet ULC S110
+            // or UL 181 class 0 or class 1) (B)", and lists the kit for this model on legs as
+            // AC01211, "5"Ø FRESH AIR INTAKE KIT FOR WOOD STOVE ON LEGS" (AC01316 in the 2019
+            // manual). So the stove built here has that kit and its duct fitted: its fire takes
+            // none of the home's oxygen. Aboard, outside is the ship's air beyond the home, which
+            // the ship's life support keeps at the standard a home starts at and the game does not
+            // model (crates/humanity-ship/src/ship_space.rs), so nothing aboard runs short of it; the oxygen the
+            // fire burns, 1.094 kg for each kilogram of wood, about 107 kg a day at full, is
+            // metered against the home in the ship's supply ledger ("oxygen", kg,
+            // crates/humanity-systems/src/ship_power.rs), and the Garden panel says the stove's air comes from
+            // outside through its kit. Neither Ship life support mode changes this: the modes
+            // decide who powers the home, and the ship's air is the ship's in both, so Realistic
+            // meters it the same. The recipe's steel stands for the kit's collar; the insulated
+            // duct is not a separate material. A stove with combustion_air Room (no kit, as most
+            // stoves in ordinary houses are fitted) takes the oxygen it burns out of the home's
+            // air instead, with nothing to replace it: that is still possible as data, and in a
+            // sealed home it is the danger the Library's heating guide teaches.
+            // THE MODEL (crates/humanity-systems/src/farming/heat.rs): it runs while its box holds wood, on the
+            // heater's thermostat at 24 C (standing in for the air control a person turns down on
+            // a real stove), burning 4.07 kg an hour at its full heat and in proportion to the
+            // share of the time its thermostat runs it, into the air it stands in like the space
+            // heater. A log leaves the box once it has burned through. Its fire takes the oxygen
+            // it burns from outside through its kit (above); its carbon dioxide, water, smoke and
+            // its 69 g of carbon monoxide an hour go up its flue, out of the home. NOT MODELLED:
+            // the flue itself (assumed sound and drawing: no blocked flue, no smoke or carbon
+            // monoxide spilling into the room, no chimney fire); the excess air a real stove pulls
+            // through its fire and up the flue (the nitrogen with the oxygen, and the excess air
+            // beyond what the fire burns), and where the
+            // flue's exhaust goes aboard and what the ship's air system does with it; a fire
+            // dimming as the air thins (it burns on as if the air were fresh); wind pressure on
+            // the duct's hood, which Drolet's manual warns can draw exhaust backwards through it
+            // (aboard, no wind); its hot metal warming a body beside it; its ash. The air system's
+            // carbon monoxide line (crates/humanity-systems/src/atmosphere.rs) reads nothing a stove makes.
+            // Not placed in either home: built at a workbench (build_wood_stove, data/recipes.csv)
+            // and placed from the Construction page's Life support tab with one wood_stove_0. It
+            // draws no power, so no power meter; while the player is away it burns nothing, as a
+            // generator's drum is not burned then (crates/humanity-systems/src/machine_levels.rs).
+            heats_w: 13040.0,
+            heat_setpoint_c: 24.0,
+            burns_fuel: Some((
+                kg_per_h: 4.07,
+                o2_kg_per_kg: 1.094,
+                fuels: ["wood_log_0"],
+                combustion_air: Outside,
+            )),
+            stats: [
+                (
+                    kind: "fuel",
+                    value: "Wood Logs from its box, two to a load: 4.07 kg an hour at full",
+                    status: "ok",
+                ),
+                (
+                    kind: "air",
+                    value: "13,040 W of heat into the air it stands in, up to 24 C; its fire's air comes from outside through its kit",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("stove_firebox"),
+            model: None,
+        ),
+        "workbench": (
+            shape: "box",
+            size: (1.800, 0.850, 0.699),
+            color: (0.45, 0.35, 0.22),
+            label: "Workbench",
+            category: "Production",
+            // Where a person sits, lies or works at it (character animation rung 2b,
+            // data/characters/interactions.ron).
+            anchors: ["workbench_front"],
+            stats: [
+                (
+                    kind: "progress",
+                    value: "auto-crafting",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("craft_hammer"),
+            auto_keep: Some(2),
+            container_type: None,
+            model: Some("assets/models/simready/table_metal_stainless_a03/table_metal_stainless_a03.glb"),
+        ),
+    },
+    furniture: {
+        "bed": (
+            shape: "box",
+            // SIZE: a queen bed's length: a queen mattress is 80 in (2.03 m) long, US standard mattress sizes,
+            // and beddouble.gltf fitted to 0.68 m tall (its headboard; the covers at 0.45 m) is 2.04 m long
+            // and 1.73 m wide. Wider than a queen frame (about 1.6 m): the model is wider for its length than
+            // a real bed, and a uniform fit keeps its proportions; a person lying in it needs the length.
+            // The model lies along its file's +Z with its head there; model_yaw 270 turns it so its head is
+            // at the box's -X end; each home turns the box so the head stands where its room wants it
+            // (between the nightstands in the family homestead, against an end wall in the row houses).
+            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.60 x 1.00: a single bed's box under a double model turned across it.
+            size: (2.04, 0.68, 1.73),
+            model_yaw: 270.0,
+            color: (0.42, 0.44, 0.50),
+            label: "Bed",
+            // Where a person sits, lies or works at it (character animation rung 2b,
+            // data/characters/interactions.ron).
+            anchors: ["bed_lie", "bed_edge"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "sleep here",
+                    status: "ok",
+                ),
+            ],
+            // E sleeps the night here, as at a bed you build (first-hour audit F5, 2026-10-04).
+            provides: Some("rest"),
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/beddouble/beddouble.gltf"),
+        ),
+        // A single bed (2026-10-12): a 90 x 200 cm mattress, the cabin's one bed. E sleeps the
+        // night here, as at the family home's bed (`provides: Some("rest")`). Drawn as its box:
+        // the furniture models on disk hold only a double bed, which is never squeezed to fit.
+        // assets/models/furniture.blend holds a twin bed (Frame, Mattress and Covers .Box.Twin)
+        // to export through docs/dev/adding-3d-models.md.
+        "bed_single": (
+            shape: "box",
+            size: (2.00, 0.50, 0.90),
+            color: (0.42, 0.44, 0.50),
+            label: "Single bed",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "sleep here",
+                    status: "ok",
+                ),
+            ],
+            provides: Some("rest"),
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "bench_locker": (
+            shape: "box",
+            size: (0.644, 2.090, 0.830),
+            color: (0.6, 0.6, 0.6),
+            label: "Bench locker",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "coats and boots",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("wardrobe_cabinet"),
+            model: Some("assets/models/simready/storage_locker_double_bench_b01/storage_locker_double_bench_b01.glb"),
+        ),
+        "bookshelf": (
+            shape: "box",
+            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall; bookcaseopen.gltf at 2.0 m tall
+            // is 0.91 m wide and 0.57 m deep, deeper than a real bookcase (0.30 to 0.35 m), because the
+            // model is, and a uniform fit keeps its proportions. A better-proportioned model is the fix.
+            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.35 m, so the back 0.22 m of the drawn shelf stood in the wall behind it.
+            size: (0.91, 2.00, 0.57),
+            color: (0.52, 0.38, 0.24),
+            label: "Bookshelf",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "books + boxes",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("bookshelf_bin"),
+            model: Some("assets/models/furniture/bookcaseopen/bookcaseopen.gltf"),
+        ),
+        "bunk": (
+            shape: "box",
+            // A BARRACKS BUNK (General Services, rung 2 of docs/design/game-setting-and-intro.md,
+            // 2026-11-21): two single beds one over the other, each a single mattress's 1.9 by 0.9 m,
+            // the frame 1.8 m tall (data/items.csv `bunk_bed_0` is the item). E sleeps the night
+            // here as at any bed (`provides: Some("rest")`, engine/built_uses.rs `machine_use`).
+            size: (1.95, 1.8, 0.95),
+            color: (0.45, 0.4, 0.35),
+            label: "Bunk",
+            stats: [],
+            provides: Some("rest"),
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "chair": (
+            shape: "box",
+            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); chaircushion.gltf at 0.9 m
+            // tall puts it at 0.47 m and stands 0.39 x 0.39 m, a little narrower than most chairs (0.43
+            // to 0.5 m). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.50 m.
+            size: (0.39, 0.90, 0.39),
+            color: (0.52, 0.38, 0.24),
+            label: "Chair",
+            // Where a person sits, lies or works at it (character animation rung 2b,
+            // data/characters/interactions.ron).
+            anchors: ["chair_seat"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats one",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/chaircushion/chaircushion.gltf"),
+        ),
+        "couch": (
+            shape: "box",
+            // SIZE: an apartment-size three-seat sofa is 1.7 to 1.9 m wide; this one's seat stands at 0.40 m
+            // (a lounge sofa's 0.38 to 0.43 m; the seats in data/characters/interactions.ron were measured
+            // there). loungesofa.gltf at 0.8 m tall is 1.70 x 0.71 m, shallower than most sofas (0.85 m and
+            // more). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.90 m.
+            size: (1.70, 0.80, 0.71),
+            color: (0.42, 0.44, 0.50),
+            label: "Couch",
+            // Where a person sits, lies or works at it (character animation rung 2b,
+            // data/characters/interactions.ron).
+            anchors: ["couch_seat_left", "couch_seat_middle", "couch_seat_right"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats three",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/loungesofa/loungesofa.gltf"),
+        ),
+        "desk": (
+            shape: "box",
+            size: (1.40, 0.75, 0.70),
+            // clears_skirting: desk.gltf stands on four legs set 20 to 24 mm in from every edge of its top
+            // (measured on the model fitted to this height, below 0.17 m, the tallest skirting), so its top
+            // meets the wall over the skirting, as a desk on legs does (furniture_fit_tests).
+            clears_skirting: true,
+            color: (0.52, 0.38, 0.24),
+            label: "Desk",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "work surface + drawer",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("furniture_drawer"),
+            model: Some("assets/models/furniture/desk/desk.gltf"),
+        ),
+        "dining_table": (
+            shape: "box",
+            size: (2.00, 0.75, 1.00),
+            color: (0.52, 0.38, 0.24),
+            label: "Dining table",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats six",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/table/table.gltf"),
+        ),
+        "mirror": (
+            shape: "box",
+            // The model's own proportions at 0.8 m tall (bathroommirror.gltf, 0.301 x 0.435 x 0.144 m as
+            // authored): a 0.03 m deep box put its frame 0.12 m inside the wall once it stood flush.
+            size: (0.555, 0.80, 0.266),
+            color: (0.85, 0.88, 0.90),
+            label: "Mirror",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "appearance",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/bathroommirror/bathroommirror.gltf"),
+        ),
+        "nightstand": (
+            shape: "box",
+            // SIZE: a nightstand is about 0.45 to 0.6 m wide and 0.4 to 0.45 m deep, its top a few cm over the
+            // mattress (the bed's covers stand at 0.45 m). cabinetbeddrawertable.gltf at 0.55 m tall is
+            // 0.56 x 0.45 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.40 m.
+            size: (0.56, 0.55, 0.45),
+            color: (0.52, 0.38, 0.24),
+            label: "Nightstand",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "small drawer",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("furniture_drawer"),
+            model: Some("assets/models/furniture/cabinetbeddrawertable/cabinetbeddrawertable.gltf"),
+        ),
+        "pantry_cabinet": (
+            shape: "box",
+            size: (0.86, 0.90, 0.90),
+            color: (0.52, 0.38, 0.24),
+            label: "Pantry cabinet",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "dry + jarred food",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("pantry_cabinet_bin"),
+            model: Some("assets/models/furniture/kitchencabinet/kitchencabinet.gltf"),
+        ),
+        "rug": (
+            shape: "box",
+            size: (3.00, 0.02, 2.00),
+            color: (0.50, 0.30, 0.25),
+            label: "Rug",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "soft floor",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/rugrectangle/rugrectangle.gltf"),
+        ),
+        // A serving counter (increment 6): where a crew meal is taken in a mess hall. 2.4 m long,
+        // 0.6 m deep and 0.9 m high, a kitchen counter's working height. Drawn as its box: the
+        // furniture models on disk hold no counter, and the kitchen cabinet's model is never
+        // stretched to fit (docs/dev/adding-3d-models.md; the plan's question 5).
+        "serving_counter": (
+            shape: "box",
+            size: (3.022, 0.927, 0.680),
+            color: (0.62, 0.64, 0.66),
+            label: "Serving counter",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "free crew meals",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/simready/fixture_counter_a01/fixture_counter_a01.glb"),
+        ),
+        "shelf": (
+            shape: "box",
+            size: (0.90, 0.90, 0.56),
+            color: (0.52, 0.38, 0.24),
+            label: "Shelf unit",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/furniture/bookcaseopenlow/bookcaseopenlow.gltf"),
+        ),
+        "side_table": (
+            shape: "box",
+            size: (1.32, 0.46, 0.80),
+            color: (0.52, 0.38, 0.24),
+            label: "Side table",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "surface",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/tablecoffee/tablecoffee.gltf"),
+        ),
+        // The bedroom's standing mirror: a REAL mirror since 2026-11-21 (the
+        // operator: "If a player runs in front of the mirror will it show the
+        // player's model?"). Its front face is silvered glass that reflects the
+        // room and everyone in it, your own body included in first person, by
+        // the renderer's planar reflection (docs/design/mirrors.md). Until then
+        // it was a portrait display showing your profile; the Profile page now
+        // has its own wall screen beside it (`profile_screen_1`, the east wall
+        // south of the mirror). Walking up to it and pressing E still opens the
+        // look editor, because the bedroom's room type (data/rooms.ron) lists
+        // `customize_appearance`. There is no standing-mirror model yet, so the
+        // body is a primitive box in a walnut frame colour round the glass.
+        "standing_mirror": (
+            shape: "box",
+            size: (1.0, 2.0, 0.08),
+            color: (0.30, 0.20, 0.13),
+            label: "Standing mirror",
+            stats: [
+                (
+                    kind: "mirror",
+                    value: "silvered glass, 0.92 x 1.92 m",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+            mirror: Some((
+                face: "front",
+                frame_m: 0.04,
+                tint: (0.86, 0.88, 0.86),
+            )),
+        ),
+        // NVIDIA SimReady models (2026-11-09, docs/design/simready-props.md): CC BY 4.0, credited in
+        // data/credits.ron, CREDITS.md, LICENSES.md and each model folder. Sizes are each model's
+        // measured size, so the fit-to-height scale is 1. The Medical Bay rows draw their pack's
+        // models once it is installed (Settings > Graphics > Furniture models), and plain boxes until.
+        "steel_shelf": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Steel shelving",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/shelve_steel_heavyduty_a06/shelve_steel_heavyduty_a06.glb"),
+        ),
+        "tool_rack": (
+            shape: "box",
+            size: (0.760, 1.088, 0.345),
+            color: (0.40, 0.40, 0.42),
+            label: "Tool rack",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "hand tools",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("tool_cabinet"),
+            model: Some("assets/models/simready/equipment_rolling_tool_chest_cabinet_combo_d01/equipment_rolling_tool_chest_cabinet_combo_d01.glb"),
+        ),
+        "wardrobe": (
+            shape: "box",
+            // SIZE: a two-door wardrobe: 2.0 m tall, about 0.6 m deep so a coat hanger (about 0.45 m) hangs across
+            // it, 0.9 to 1.0 m wide. bookcasecloseddoors.gltf at 2.0 m tall is 0.94 x 0.59 m.
+            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.20 m wide: 0.26 m of box beside the doors nobody could see.
+            size: (0.94, 2.00, 0.59),
+            color: (0.52, 0.38, 0.24),
+            label: "Wardrobe",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "clothing",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("wardrobe_cabinet"),
+            model: Some("assets/models/furniture/bookcasecloseddoors/bookcasecloseddoors.gltf"),
+        ),
+        "workshop_cabinet": (
+            shape: "box",
+            size: (1.446, 2.050, 0.714),
+            color: (0.6, 0.6, 0.6),
+            label: "Workshop cabinet",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "tools and parts",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/simready/furniture_workbench_modular_a01/furniture_workbench_modular_a01.glb"),
+        ),
+    },
+)

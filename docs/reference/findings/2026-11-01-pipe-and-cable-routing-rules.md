@@ -862,3 +862,35 @@ So the steel trade's and the federal cargo tank rule's No. 16 is 0.0598 in, and 
   a wire helix) 5 in.
 - **Not re-read:** Corning's eCatalog pages (finding 21), the IEC 60092-352 tables (finding 22;
   clauses 3.19 and 3.20 were re-read and stand), 46 CFR 143.575 (finding 14).
+
+## Findings added on 12 December 2026 (the trunk's lines, docs/design/minimum-home.md section 12)
+
+Read on 12 December 2026, to give the minimum home's utility trunk its pipe and cable sizes. Two
+sources asked for that day could not be read: copper.org (the Copper Tube Handbook's Table 14.2b
+for 2 to 4 inch Type L tube) refused scripted requests with HTTP 403, and the 2014 NEC's Table
+310.15(B)(16) on archive.org (finding 45's copy) lost the 350 to 600 kcmil cells in its OCR text.
+So the trunk's pipes are steel (finding 54) and its cable ampacity is the maker's (finding 55).
+
+**54. Schedule 40 steel pipe, 1 to 8 inch (Wheatland Tube, A53 Schedule 40 submittal sheet).**
+Source: https://www.wheatland.com/wp-content/uploads/2017/12/ASTM-A53-Schedule-40-Submittal-Sheet.pdf
+(linked from https://www.wheatland.com/resource-library/astm-a53-schedule-40-submittal-sheet/).
+Date: none printed; the sheet carries the code WST-121824 and the upload path says December 2017.
+The sheet says the pipe meets ASTM A53 (Type F, Grade B, 1 to 4 in; Type E, Grade B, 2 to 8 in) and
+ASME B36.10M, and is "UL Listed and FM Approved" as fire sprinkler pipe. Copyrighted: numbers only.
+Its weights and dimensions chart, NPS, nominal outside diameter (in), nominal wall (in), then weight
+per foot empty (lb): 1 in 1.315, 0.133, 1.68; 2 in 2.375, 0.154, 3.66; 3 in 3.500, 0.216, 7.58; 4 in
+4.500, 0.237, 10.88; 6 in 6.625, 0.280, 18.99; 8 in 8.625, 0.322, 28.58 (and water filled, lb per
+foot: 4 in 16.311, 6 in 31.498). The inside diameter is ours, outside less two walls: 4 in 4.026 in
+(0.10226 m), 6 in 6.065 in (0.15405 m). The 4 in outside diameter agrees with finding 50's A53 Type
+F sheet (4.500).
+
+**55. The allowable ampacity of THHN/THWN-2 copper building wire, 350 to 600 kcmil (Southwire,
+SIMpull THHN/THWN-2 Copper, SPEC 10000).** Source:
+https://cabletechsupport.southwire.com/tile/30/spec/10000/?country=US, "Revision: 1.000.113",
+"Updated On: Nov. 6, 2026" (the same sheet as finding 19, a later revision). Copyrighted: numbers
+only. Its Table 2, Electrical and Engineering Data, "Allowable Ampacity At 75°C" and "At 90°C", in
+amperes: 350 kcmil 310 and 350; 500 kcmil 380 and 430; 600 kcmil 420 and 475. The sheet's footnote:
+"Ampacities based upon 2023 NEC Table 310.16", and it points to NEC sections 310.15 and 110.14(C)
+for the other requirements (110.14(C) is the terminals' temperature rating, which is why the 75°C
+column is the one a service uses). This is the 2023 NEC as the maker reads it, not the 2014 edition
+of finding 45; the 2014 table's cells for these sizes could not be read.

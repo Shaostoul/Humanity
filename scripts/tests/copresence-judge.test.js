@@ -1957,7 +1957,7 @@ test("RED: furniture where a walk ends refuses before the boot; the homestead's 
   const path = require("node:path");
   const repo = path.join(__dirname, "..", "..");
   const body = readBody(fs.readFileSync(path.join(repo, "crates", "humanity-ship", "src", "wall_collision.rs"), "utf8"));
-  const furniture = HF.footprints(HF.readMachineHome(fs.readFileSync(path.join(repo, "data", "machines", "home.ron"), "utf8")));
+  const furniture = HF.footprints(HF.readShippedHome(repo));
   const spot = { what: "the walk into her home's end", at: [49, 44], floor: 0 };
   assert.deepStrictEqual(furnitureNearTargets([spot], furniture, body), [], "the great room's spot is clear of the homestead's furniture");
   const crate = { id: "crate_test", machine: "crate", label: "Crate", centre: [49.2, 44], half: [0.3, 0.3], yaw: 0, y0: 0, y1: 0.6 };

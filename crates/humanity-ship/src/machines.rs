@@ -4,9 +4,9 @@
 //! that turns these into primitives + connection pipes lives in `lib.rs::load_world`
 //! (native only). Source file: `data/machines/home.ron`.
 //!
-//! Infinite-of-X: machines and the connections between them are DATA, not code. Add a
-//! `catalog` type, an `instance`, or a `connection` to the RON and it appears in the
-//! world, no Rust change.
+//! Infinite-of-X: machines and the connections between them are DATA, not code. Add a type to
+//! the one catalog (`data/machines/catalog.ron`, `catalog`), an `instance` or a `connection` to a
+//! machine file, and it appears in the world, no Rust change.
 
 use humanity_core::utilities::{
     check_cable, check_data_link, cheapest_cable_for, cheapest_data_link_for, conduit_type, data_medium,
@@ -30,6 +30,11 @@ pub use owner::{Owner, ShipShare};
 /// into one placed screen per page, the way `arrays` expands into machines.
 pub mod screen_walls;
 pub use screen_walls::ScreenWall;
+
+/// The one machine catalog, `data/machines/catalog.ron` (minimum-home rung 1, 2026-12-12): every
+/// machine and furniture type, defined once; machine files place them by name.
+pub mod catalog;
+pub use catalog::MachineCatalog;
 
 /// Default placement-palette category for an untagged machine type. (v0.527)
 fn default_category() -> String {
@@ -1028,12 +1033,20 @@ pub struct MachineHome {
     /// its own. None (the default) = a self-contained file, every row its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ship_machines: Option<String>,
-    /// Machine types, keyed by id. BTreeMap (not HashMap) so `save()` emits the catalog in
-    /// stable, sorted key order -- otherwise every save reshuffles all entries (HashMap
-    /// iteration is randomized per process), producing a meaningless whole-file git diff and
-    /// breaking the home-design parity guarantee that an edit round-trips cleanly. RON loads
-    /// maps order-independently, so this is a drop-in change. (v0.522)
+    /// Every machine and furniture type this layout can place, keyed by id: the one catalog
+    /// (`data/machines/catalog.ron`, `catalog::MachineCatalog`), then the linked ship file's
+    /// `overrides`, then this file's own (this file wins). Built at load and never written: a
+    /// machine file holds no catalog since minimum-home rung 1 (2026-12-12), only the types it
+    /// gives its own figures (`overrides`).
+    #[serde(skip)]
     pub catalog: BTreeMap<String, MachineDef>,
+    /// The few catalog types this file gives its OWN figures, keyed by the catalog's id: the
+    /// one-person household's water and power, sized for one person where the catalog's are a
+    /// family's. Each must name a type the catalog defines (a test holds it), so a home can tune
+    /// a type but never invent one. BTreeMap so a save writes them in a stable order (v0.522's
+    /// reason for the catalog). Written only when there is one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub overrides: BTreeMap<String, MachineDef>,
     pub instances: Vec<MachineInstance>,
     /// Dense grids expanded into instances at load time. Optional so an older RON parses.
     #[serde(default)]
@@ -1438,14 +1451,19 @@ pub struct RoomGeom {
 }
 
 /// One ship zone's footprint, as the machine placer sees it (v0.754, ship-superstructure
-/// increment A): the zone id, its world origin (box min corner; y = deck height), and its box
-/// size (width, depth, height). Built from `ShipStructure::zone_rects`; plain tuples so this
-/// module stays renderer-free + testable.
+/// increment A): the zone id, its world origin (box min corner; y = deck height), its box size
+/// (width, depth, height), and the point its machines are measured from. Built from
+/// `ShipStructure::zone_rects`; plain tuples so this module stays renderer-free + testable.
 #[derive(Debug, Clone)]
 pub struct ZoneRect {
     pub id: String,
     pub origin: (f32, f32, f32),
     pub size: (f32, f32, f32),
+    /// Where this zone's machine offsets are measured from, in metres from its min corner: a
+    /// home's TRUNK (minimum-home rung 1, 2026-12-12, `HomeDesign::trunk`), the riser where the
+    /// ship's lines enter, so a home's machines are laid out around the one point every line
+    /// comes from; (0, 0, 0), the corner, for every other zone and for a home with no trunk.
+    pub frame: (f32, f32, f32),
 }
 
 /// The zone a machine clamps into: its named zone, else "home", else the first zone -- a
@@ -1459,9 +1477,9 @@ pub fn resolve_zone_rect<'a>(zones: &'a [ZoneRect], id: &str) -> Option<&'a Zone
         .or_else(|| zones.first())
 }
 
-/// Where a machine stands in SHIP metres: its ZONE-LOCAL offset (metres from the zone box's
-/// min corner; y up from the zone's deck) kept so its footprint stays inside the zone's box,
-/// plus the zone's origin. `half` is how far the footprint reaches from its centre along the
+/// Where a machine stands in SHIP metres: its offset from the zone's `frame` (a home's trunk,
+/// else the box's min corner; y up from the zone's deck) kept so its footprint stays inside the
+/// zone's box, plus the zone's origin. `half` is how far the footprint reaches from its centre along the
 /// zone's x and z (`plan_half_extents`); (0, 0) keeps only the centre inside. Zone-local since
 /// increment 1a of docs/design/ship-homes-and-logistics.md, so a home's machines ride its plot
 /// wherever the plot is (they used to be absolute positions clamped into the zone, which piled
@@ -1474,10 +1492,11 @@ pub fn resolve_zone_rect<'a>(zones: &'a [ZoneRect], id: &str) -> Option<&'a Zone
 /// and the Commons' recreation screen, written flush on its west wall at 0.06, hung at 0.3.
 pub fn zone_world_pos(zr: &ZoneRect, offset: (f32, f32, f32), half: (f32, f32)) -> (f32, f32, f32) {
     let (ox, oy, oz) = zr.origin;
+    let (fx, fy, fz) = zr.frame;
     let (w, d, _h) = zr.size;
-    let x = offset.0.clamp(half.0, (w - half.0).max(half.0));
-    let z = offset.2.clamp(half.1, (d - half.1).max(half.1));
-    (ox + x, oy + offset.1, oz + z)
+    let x = (fx + offset.0).clamp(half.0, (w - half.0).max(half.0));
+    let z = (fz + offset.2).clamp(half.1, (d - half.1).max(half.1));
+    (ox + x, oy + fy + offset.1, oz + z)
 }
 
 /// How far a machine's footprint reaches from its centre along the zone's x and z: the box
@@ -1639,10 +1658,12 @@ impl MachineHome {
     /// `systems::grow_machines::load_home`, which fills them (the crate split's rung 0; this
     /// filled them itself before). Only the ship's own code and tests call this directly.
     pub fn load(path: &Path) -> Option<Self> {
-        let mut h = Self::load_file(path)?;
+        // One read of the catalog for both files (the household's and the ship's it merges).
+        let catalog = MachineCatalog::load(path.parent());
+        let mut h = Self::load_file_with(path, &catalog)?;
         if let Some(file) = h.ship_machines.clone() {
             let ship_path = path.parent().map(|d| d.join(&file)).unwrap_or_else(|| file.clone().into());
-            match Self::load_file(&ship_path) {
+            match Self::load_file_with(&ship_path, &catalog) {
                 Some(ship) => h.merge_ship_machines(ship),
                 None => log::warn!(
                     "machines: {} names ship machines {}, which did not load; the ship's machines are missing",
@@ -1665,9 +1686,15 @@ impl MachineHome {
         screen_walls::expand(&self.screen_walls, &self.instances, &self.catalog).1
     }
 
-    /// One machine file exactly as written: disk first, else the embedded copy by file name,
-    /// no merge and no computed food.
+    /// One machine file as written, its catalog resolved: disk first, else the embedded copy by
+    /// file name, no merge and no computed food. The catalog is the one beside it
+    /// (`MachineCatalog::load`) with this file's `overrides` over it.
     pub fn load_file(path: &Path) -> Option<Self> {
+        Self::load_file_with(path, &MachineCatalog::load(path.parent()))
+    }
+
+    /// `load_file` with the catalog already read (`load` reads it once for both files).
+    fn load_file_with(path: &Path, catalog: &MachineCatalog) -> Option<Self> {
         let text = match std::fs::read_to_string(path) {
             Ok(t) => t,
             Err(_) => {
@@ -1684,7 +1711,7 @@ impl MachineHome {
                 }
             }
         };
-        match ron::from_str::<MachineHome>(&text) {
+        match Self::parse(&text, catalog) {
             Ok(h) => Some(h),
             Err(e) => {
                 log::warn!("machines: failed to parse {}: {e}", path.display());
@@ -1693,13 +1720,50 @@ impl MachineHome {
         }
     }
 
-    /// Append a ship machine file's rows, arrays, connections, loops and conduit graph, and any
-    /// catalog type it defines that this file does not (this file's definition wins on a clash).
-    /// The loops' names and the conduit nodes' ids are recorded in `ship_part`, because they
-    /// carry no zone and `split_for_save` must send exactly these back to the ship file.
+    /// A machine file's text read over `catalog` (`resolve_catalog`): what every loader does after
+    /// reading the file, and how a test builds a home from RON (`&MachineCatalog::default()` gives
+    /// it only the types its own `overrides` define).
+    pub fn parse(text: &str, catalog: &MachineCatalog) -> Result<Self, String> {
+        let mut h = ron::from_str::<MachineHome>(text).map_err(|e| e.to_string())?;
+        h.resolve_catalog(catalog);
+        Ok(h)
+    }
+
+    /// Build `catalog` from the one catalog with this file's `overrides` over it. An override
+    /// naming a type the catalog lacks is still applied (the game keeps working) and said in the
+    /// log; `override_problems` is the check that refuses it.
+    pub fn resolve_catalog(&mut self, catalog: &MachineCatalog) {
+        let mut defs = catalog.defs();
+        for (id, def) in &self.overrides {
+            if !defs.contains_key(id) {
+                log::warn!("machines: an override names '{id}', which {} does not define", catalog::CATALOG_FILE);
+            }
+            defs.insert(id.clone(), def.clone());
+        }
+        self.catalog = defs;
+    }
+
+    /// Every override that names a type the one catalog does not define, one sentence each: a
+    /// home may give a catalog type its own figures, never invent a type (minimum-home rung 1).
+    pub fn override_problems(&self, catalog: &MachineCatalog) -> Vec<String> {
+        let defs = catalog.defs();
+        self.overrides
+            .keys()
+            .filter(|id| !defs.contains_key(*id))
+            .map(|id| format!("override '{id}' names a type {} does not define: add it there first", catalog::CATALOG_FILE))
+            .collect()
+    }
+
+    /// Append a ship machine file's rows, arrays, connections, loops and conduit graph, and the
+    /// figures it gives any type itself (its `overrides`) where this file gives that type none
+    /// (this file's wins on a clash; `overrides` stays this file's own, so a save never copies the
+    /// ship's into a home). The loops' names and the conduit nodes' ids are recorded in
+    /// `ship_part`, because they carry no zone and `split_for_save` must send exactly these back.
     fn merge_ship_machines(&mut self, ship: MachineHome) {
-        for (k, def) in ship.catalog {
-            self.catalog.entry(k).or_insert(def);
+        for (k, def) in ship.overrides {
+            if !self.overrides.contains_key(&k) {
+                self.catalog.insert(k, def);
+            }
         }
         self.instances.extend(ship.instances);
         self.arrays.extend(ship.arrays);
@@ -1751,7 +1815,8 @@ impl MachineHome {
 
     /// Split a merged layout: (the household file's part, the ship file's part). Without a
     /// `ship_machines` link nothing is split off (the whole layout is the household's).
-    /// `ship_catalog` is the ship file's own catalog keys, which stay in the ship file.
+    /// `ship_overrides` is the ship file's own `overrides` as it stands on disk, written back to it
+    /// unchanged (nothing edits a type in the game); the household keeps its own.
     ///
     /// A CONNECTION goes with the ship only when it touches a ship row and neither end is one of
     /// the household's (ship homes increment 6, lane 1A): a wire from the household's battery to
@@ -1759,7 +1824,7 @@ impl MachineHome {
     /// that merges the ship file gets the ship's connections too, and a cabin has no battery_7 for
     /// the family home's wires to name. Until lane 1A any wire touching a ship row went to the
     /// ship file, so a Dev save moved the family home's three Commons power wires back there.
-    fn split_for_save(&self, ship_catalog: &std::collections::BTreeSet<String>) -> (MachineHome, Option<MachineHome>) {
+    fn split_for_save(&self, ship_overrides: &BTreeMap<String, MachineDef>) -> (MachineHome, Option<MachineHome>) {
         if self.ship_machines.is_none() {
             return (self.clone(), None);
         }
@@ -1784,14 +1849,14 @@ impl MachineHome {
         home.arrays.retain(|a| !Self::is_ship_zone(&a.zone));
         home.screen_walls.retain(|w| !Self::is_ship_zone(&w.zone));
         home.connections.retain(|c| !touches_ship(c));
-        home.catalog.retain(|k, _| !ship_catalog.contains(k));
         home.loops.retain(|l| !ship_loop(l));
         home.conduit_nodes.retain(|n| !ship_node(n));
         home.conduit_edges.retain(|e| !ship_edge(e));
         let ship = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
-            catalog: self.catalog.iter().filter(|(k, _)| ship_catalog.contains(*k)).map(|(k, v)| (k.clone(), v.clone())).collect(),
+            catalog: BTreeMap::new(),
+            overrides: ship_overrides.clone(),
             instances: self.instances.iter().filter(|i| Self::is_ship_zone(&i.zone)).cloned().collect(),
             arrays: self.arrays.iter().filter(|a| Self::is_ship_zone(&a.zone)).cloned().collect(),
             screen_walls: self.screen_walls.iter().filter(|w| Self::is_ship_zone(&w.zone)).cloned().collect(),
@@ -1805,14 +1870,15 @@ impl MachineHome {
         (home, Some(ship))
     }
 
-    /// The catalog keys the linked ship file defines itself (empty when there is none).
-    fn ship_catalog_keys(&self, home_path: &Path) -> std::collections::BTreeSet<String> {
+    /// The figures the linked ship file gives types itself (its `overrides`, as on disk; empty
+    /// when there is no ship file or it gives none).
+    fn ship_overrides(&self, home_path: &Path) -> BTreeMap<String, MachineDef> {
         let Some(file) = &self.ship_machines else { return Default::default() };
         home_path
             .parent()
             .map(|d| d.join(file))
             .and_then(|p| Self::load_file(&p))
-            .map(|s| s.catalog.into_keys().collect())
+            .map(|s| s.overrides)
             .unwrap_or_default()
     }
 
@@ -1821,7 +1887,7 @@ impl MachineHome {
     /// layout links no ship file.
     pub fn save_ship_part(&self, home_path: &Path) -> Result<Option<std::path::PathBuf>, String> {
         let Some(file) = &self.ship_machines else { return Ok(None) };
-        let (_, ship) = self.split_for_save(&self.ship_catalog_keys(home_path));
+        let (_, ship) = self.split_for_save(&self.ship_overrides(home_path));
         let Some(ship) = ship else { return Ok(None) };
         let path = home_path.parent().map(|d| d.join(file)).unwrap_or_else(|| file.clone().into());
         ship.write_ron(&path)?;
@@ -1837,7 +1903,7 @@ impl MachineHome {
     /// part here; the ship's rows stay in the ship file (`save_ship_part` writes them, from the
     /// Dev mode only), so a save from any mode can never copy the Commons into a home.
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let (mut home, _) = self.split_for_save(&self.ship_catalog_keys(path));
+        let (mut home, _) = self.split_for_save(&self.ship_overrides(path));
         // A data file is the default home: what a character paid for the machines they placed is
         // theirs, kept in their save (`HouseholdMachines`), never in the shared file.
         home.paid.clear();
@@ -1876,8 +1942,8 @@ impl MachineHome {
     /// zone, a connection between two of the ship's rows, or a conduit edge reaching the ship's,
     /// is not the household's and is left out, as is a payment for a machine that is not among
     /// the rows. A wire from one of the household's machines to a ship row IS the household's
-    /// (`split_for_save`, increment 6 lane 1A) and is kept. The catalog and the loops stay the
-    /// data file's.
+    /// (`split_for_save`, increment 6 lane 1A) and is kept. The catalog, the overrides and the
+    /// loops stay the data file's.
     pub fn set_household_rows(&mut self, rows: HouseholdMachines) {
         let ship_ids: std::collections::HashSet<String> =
             if self.ship_machines.is_some() { self.ship_row_ids() } else { Default::default() };
@@ -1887,6 +1953,7 @@ impl MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
             catalog: BTreeMap::new(),
+            overrides: BTreeMap::new(),
             instances: Vec::new(),
             arrays: Vec::new(),
             connections: Vec::new(),
@@ -3424,8 +3491,10 @@ mod tests {
             .expect("the shipped ship assembles");
         let home_zone = &ship.zones[ship.home_zone_index()];
         // Only the sub-zones INSIDE the acre are rooms (the mothership's macro districts moved
-        // to ship level in increment 1a; the filter stays as the guard). Machine offsets and room
-        // rects are both home-local, so they compare directly wherever the plot is.
+        // to ship level in increment 1a; the filter stays as the guard). Room rects are home-local
+        // and machine offsets are measured from the design's trunk (minimum-home rung 1): the
+        // trunk added back, they compare directly wherever the plot is.
+        let (tx, tz) = crate::ship_structure::HomeDesign::load(&root.join("data"), "homestead").expect("the homestead design").trunk;
         let rooms: std::collections::HashMap<&str, &crate::home_structure::Zone> = home_zone
             .body
             .zones
@@ -3454,7 +3523,7 @@ mod tests {
                         inst.id, inst.room
                     );
                 };
-                let (x, zz) = (inst.offset.0, inst.offset.2);
+                let (x, zz) = (inst.offset.0 + tx, inst.offset.2 + tz);
                 assert!(
                     x >= z.origin.0
                         && x <= z.origin.0 + z.size.0
@@ -3624,6 +3693,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: Vec::new(),
             arrays: vec![MachineArray {
@@ -3677,6 +3747,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("a"), inst("b"), inst("c")],
             arrays: Vec::new(),
@@ -3714,6 +3785,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("g1", "garden"), inst("g2", "garden"), inst("k1", "kitchen")],
             arrays: vec![MachineArray {
@@ -3769,6 +3841,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("a"), inst("b")],
             arrays: Vec::new(),
@@ -3801,6 +3874,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![MachineInstance { id: "solo".into(), machine: "box".into(), room: "garden".into(), offset: (1.0, 0.0, 2.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: vec![MachineArray {
@@ -3849,6 +3923,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("a"), inst("b"), inst("c")],
             arrays: Vec::new(),
@@ -3881,6 +3956,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: Vec::new(),
             arrays: Vec::new(),
@@ -3919,6 +3995,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![MachineInstance { id: "m1".into(), machine: "box".into(), room: "g".into(), offset: (1.0, 0.0, 2.0), rotation: 90.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
@@ -3957,6 +4034,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![MachineInstance { id: "l1".into(), machine: "load".into(), room: "garage".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
@@ -3984,6 +4062,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4029,6 +4108,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("a1", "air_handler"), inst("s1", "stove"), inst("g1", "grow_light"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4331,6 +4411,7 @@ mod tests {
             MachineHome {
                 ship_machines: None,
                 ship_part: Default::default(),
+                overrides: Default::default(),
                 catalog: catalog.clone(),
                 instances,
                 arrays: Vec::new(),
@@ -4439,6 +4520,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4473,6 +4555,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4781,6 +4864,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4813,6 +4897,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -4840,6 +4925,7 @@ mod tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![MachineInstance { id: "a".into(), machine: "box".into(), room: "garage".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
@@ -4883,6 +4969,7 @@ mod tests {
         MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![
                 MachineInstance { id: "b1".into(), machine: "box".into(), room: "garage".into(), offset: (1.0, 0.0, 2.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
@@ -4903,7 +4990,7 @@ mod tests {
     /// A single "home" zone at the world origin -- the pre-v0.754 single-box world, expressed in
     /// the new per-zone form, so the legacy box-mode tests keep asserting the same behavior.
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
     }
 
     /// v0.754 (ship-superstructure increment A): a machine whose `zone` names a second zone stays
@@ -4922,8 +5009,8 @@ mod tests {
             MachineInstance { id: "lost".into(), machine: "box".into(), room: "g".into(), offset: (75.0, 0.0, 10.0), rotation: 0.0, zone: "deleted_zone".into(), screen_source: None, screen_size_m: None },
         ];
         let zones = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0) },
-            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0) },
         ];
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let shop = placed.iter().find(|p| p.id == "shop").unwrap();
@@ -4936,6 +5023,81 @@ mod tests {
         let lost = placed.iter().find(|p| p.id == "lost").unwrap();
         assert!(lost.pos.0 <= 55.0 - 0.5 + 1e-5 && lost.pos.2 <= 89.0 - 0.5 + 1e-5, "a stale zone id falls back to the home footprint");
         assert_eq!(lost.floor_y, 0.0);
+    }
+
+    /// A HOME'S ROWS ARE MEASURED FROM ITS TRUNK (minimum-home rung 1, 2026-12-12). A zone's
+    /// `frame` is the point its rows are measured from (the home zone's is the design's trunk):
+    /// a row stands at the zone's corner + frame + offset, still kept inside the zone, so moving
+    /// the trunk moves every machine with it. And on the shipped acre every home row stands where
+    /// the trunk and its offset put it. Seen red 2026-12-12 with `zone_world_pos` leaving the frame
+    /// out: "a row 1 m east of the trunk stands at 101 x" (for 104).
+    #[test]
+    fn a_homes_rows_are_measured_from_its_trunk() {
+        let mut home = pos_test_home();
+        home.instances = vec![
+            MachineInstance { id: "near".into(), machine: "box".into(), room: "g".into(), offset: (1.0, 0.0, -2.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
+            // West of the trunk past the zone's edge: still kept inside, its 1 m box at the edge.
+            MachineInstance { id: "past".into(), machine: "box".into(), room: "g".into(), offset: (-10.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
+        ];
+        let at = |frame: (f32, f32, f32)| {
+            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame }];
+            home.placements(&std::collections::HashMap::new(), Some(&zones))
+        };
+        let placed = at((3.0, 0.0, 6.0));
+        let near = placed.iter().find(|p| p.id == "near").unwrap();
+        assert!((near.pos.0 - 104.0).abs() < 1e-5, "a row 1 m east of the trunk stands at {} x", near.pos.0);
+        assert!((near.pos.2 - 204.0).abs() < 1e-5, "and 2 m north of it at {} z", near.pos.2);
+        let past = placed.iter().find(|p| p.id == "past").unwrap();
+        assert!((past.pos.0 - 100.5).abs() < 1e-5, "kept inside the zone, at {} x", past.pos.0);
+        // Move the trunk 5 m east: the row moves 5 m with it.
+        let moved = at((8.0, 0.0, 6.0));
+        let near_moved = moved.iter().find(|p| p.id == "near").unwrap();
+        assert!((near_moved.pos.0 - near.pos.0 - 5.0).abs() < 1e-5, "the row follows the trunk: {} then {}", near.pos.0, near_moved.pos.0);
+
+        // The shipped acre: every home row is its zone's corner + the design's trunk + its offset.
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles");
+        let zones = ship.zone_rects();
+        let homez = zones.iter().find(|z| z.id == "home").expect("the home zone");
+        let (tx, tz) = crate::ship_structure::HomeDesign::load(&data, "homestead").expect("the homestead design").trunk;
+        assert_eq!(homez.frame, (tx, 0.0, tz), "the home zone is measured from the design's trunk");
+        let layout = MachineHome::load(&data.join("machines").join("home.ron")).expect("home.ron loads");
+        let placed = layout.placements(&std::collections::HashMap::new(), Some(&zones));
+        let mut checked = 0;
+        for inst in layout.all_instances().into_iter().filter(|i| i.zone == "home") {
+            let Some(p) = placed.iter().find(|p| p.id == inst.id) else { continue };
+            let def = &layout.catalog[&inst.machine];
+            if def.shape == "sphere" {
+                continue; // lifted by its radius
+            }
+            let want = (homez.origin.0 + tx + inst.offset.0, homez.origin.2 + tz + inst.offset.2);
+            assert!((p.pos.0 - want.0).abs() < 1e-3 && (p.pos.2 - want.1).abs() < 1e-3, "{} stands at ({}, {}), not ({}, {})", inst.id, p.pos.0, p.pos.2, want.0, want.1);
+            checked += 1;
+        }
+        assert!(checked > 200, "the acre's rows: {checked}");
+    }
+
+    /// A SAVE WRITES NO CATALOG AND KEEPS THE OVERRIDES (minimum-home rung 1). The types live in
+    /// data/machines/catalog.ron, so a Dev save of a home writes its rows and its own `overrides`
+    /// and never the resolved catalog (which would copy every type back into every file).
+    #[test]
+    fn a_save_writes_no_catalog_and_keeps_the_overrides() {
+        let src = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
+        let dir = humanity_core::test_temp::dir("save_no_catalog");
+        for f in ["catalog.ron", "home_solo.ron", "ship.ron"] {
+            std::fs::copy(src.join(f), dir.join(f)).unwrap();
+        }
+        let home = MachineHome::load(&dir.join("home_solo.ron")).expect("home_solo.ron loads");
+        assert!(home.catalog.len() > 100 && home.overrides.len() >= 20, "{} types resolved, {} overrides", home.catalog.len(), home.overrides.len());
+        home.save(&dir.join("home_solo.ron")).expect("saves");
+        let text = std::fs::read_to_string(dir.join("home_solo.ron")).unwrap();
+        assert!(!text.contains("catalog:"), "the save wrote a catalog");
+        assert!(text.contains("overrides:"), "the save dropped the overrides");
+        let back = MachineHome::load(&dir.join("home_solo.ron")).expect("reloads");
+        assert_eq!(back.overrides.keys().collect::<Vec<_>>(), home.overrides.keys().collect::<Vec<_>>());
+        let flow = |h: &MachineHome| -> f32 { h.catalog["shower"].ports.iter().map(|p| p.flow_lpm).sum() };
+        assert_eq!(flow(&back), flow(&home), "the one-person shower survives the save");
+        assert_eq!(back.all_instances().len(), home.all_instances().len());
     }
 
     /// Increment 1a (docs/design/ship-homes-and-logistics.md): the Commons' 11 rows live in
@@ -5095,7 +5257,9 @@ mod tests {
         let expect = (73.5f32 * 73.5 + 14.8 * 14.8).sqrt(); // (3, 34.2) to (65 + 11.5, 20 + 29)
         assert!((real - expect).abs() < 0.01, "the run is {real} m, it is {expect} m on the ship");
         let frames_mixed = layout.run_length("battery_7", "mushhum_c1", None).unwrap();
-        assert!(frames_mixed < 10.0, "without the zones the offsets alone say {frames_mixed} m");
+        // Without the zones the offsets alone mix three frames (the trunk's, the Commons zone's
+        // corner and none): far from the run on the ship.
+        assert!((frames_mixed - expect).abs() > 10.0, "without the zones the offsets alone say {frames_mixed} m, near the {expect} m on the ship");
 
         let mut home = wired_pair(
             def_with_power(Some(MachinePower::Generator { watts: 5000.0, fuel_lph: 0.0, fuels: Vec::new() })),
@@ -5105,8 +5269,8 @@ mod tests {
         );
         let conduits = |r: BuildabilityReport| r.checks.into_iter().find(|c| c.name == "Conduits").expect("a Conduits check");
         let near = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0) },
-            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
         ];
         assert_eq!(conduits(home.buildability_report_in(4.5, MeterBasis::default(), Some(&near))).status, CheckStatus::Pass, "2 m apart in one zone");
         home.instances[1].zone = "far".into();
@@ -5153,53 +5317,38 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A TYPE TWO MACHINE FILES DEFINE IS DEFINED THE SAME (ship homes increment 6, lane 1A): the
-    /// ship's file defines every type its rows use, so any household file can merge it, and a
-    /// household file's own definition wins on a merge (`merge_ship_machines`). So every type
-    /// ship.ron or cabin.ron defines is the same machine, field for field (compared parsed, so
-    /// comments and number formatting do not count), wherever it meets itself in a merge (ship.ron
-    /// and the files that merge it, home.ron and cabin.ron), and, for Furniture, in every shipped
-    /// file that defines it (home_solo.ron too): a chair is the same chair in the Commons, the
-    /// family home, the one-person home and a cabin. (home_solo.ron merges ship.ron too since
-    /// 2026-11-21, so its tent humidifier and tent CO2 fan carry the ship's one definition, whose
-    /// average draw is measured in the family home's tents: its meter charges what its own tents
-    /// drew once they have run a game day, `machines::day_energy`. Its machines that differ from
-    /// the ship's on purpose are types of their own: `composter_small`, a one-person household's,
-    /// and `wall_screen_small`. Its air handler's load is its own rooms', and the ship defines no
-    /// air handler.) And ship.ron defines every type its rows use.
+    /// NO HOUSEHOLD OVERRIDES A TYPE THE SHIP PLACES (minimum-home rung 1, 2026-12-12; before it,
+    /// ship homes increment 6 held every type two files defined to be the same, field for field).
+    /// Every type is defined once, in data/machines/catalog.ron, so a chair is the same chair in the
+    /// Commons, the family home, the one-person home and a cabin by construction. What can still
+    /// split is an override: a household file's `overrides` win over the ship's rows too once the
+    /// ship file is merged in (`merge_ship_machines`), so a household that overrode the tent
+    /// humidifier would change the Commons' humidifier in its own game only. So no file that merges
+    /// ship.ron overrides a type ship.ron places, and ship.ron's every row resolves.
     ///
-    /// Seen red 2026-10-12 with ship.ron's chair 0.6 m wide for 0.5: "the chair is defined
-    /// differently in ship.ron and home.ron".
+    /// Seen red 2026-12-12 with home_solo.ron's override of `humidifier` renamed to
+    /// `tent_humidifier`: "home_solo.ron overrides tent_humidifier, which the ship places".
     #[test]
-    fn a_type_two_machine_files_define_is_defined_the_same() {
+    fn no_household_overrides_a_type_the_ship_places() {
         let machines = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
-        let files = ["home.ron", "home_solo.ron", "cabin.ron", "ship.ron"];
-        let parsed: Vec<(&str, MachineHome)> =
-            files.iter().map(|f| (*f, MachineHome::load_file(&machines.join(f)).unwrap_or_else(|| panic!("{f} parses")))).collect();
-        let text = |d: &MachineDef| ron::ser::to_string(d).expect("a definition serialises");
-        let checked: std::collections::BTreeSet<&String> =
-            parsed.iter().filter(|(f, _)| *f == "ship.ron" || *f == "cabin.ron").flat_map(|(_, h)| h.catalog.keys()).collect();
-        let merges = |f: &str, h: &MachineHome| f == "ship.ron" || h.ship_machines.as_deref() == Some("ship.ron");
-        let mut shared = 0usize;
-        for (i, (fa, a)) in parsed.iter().enumerate() {
-            for (fb, b) in parsed.iter().skip(i + 1) {
-                for (k, da) in a.catalog.iter().filter(|(k, _)| checked.contains(k)) {
-                    let furniture = da.category == "Furniture";
-                    if !(furniture || (merges(fa, a) && merges(fb, b))) {
-                        continue;
-                    }
-                    if let Some(db) = b.catalog.get(k) {
-                        shared += 1;
-                        assert_eq!(text(da), text(db), "the {k} is defined differently in {fb} and {fa}");
-                    }
-                }
+        let ship = MachineHome::load_file(&machines.join("ship.ron")).expect("ship.ron parses");
+        let placed: std::collections::BTreeSet<String> = ship.all_instances().into_iter().map(|i| i.machine).collect();
+        assert!(placed.len() >= 10, "the Commons' types: {placed:?}");
+        for i in ship.all_instances() {
+            assert!(ship.catalog.contains_key(&i.machine), "ship.ron's {} is a {} the catalog does not define", i.id, i.machine);
+        }
+        let mut merging = 0;
+        for f in ["home.ron", "home_solo.ron", "cabin.ron"] {
+            let home = MachineHome::load_file(&machines.join(f)).unwrap_or_else(|| panic!("{f} parses"));
+            if home.ship_machines.as_deref() != Some("ship.ron") {
+                continue;
+            }
+            merging += 1;
+            for t in home.overrides.keys() {
+                assert!(!placed.contains(t), "{f} overrides {t}, which the ship places");
             }
         }
-        assert!(shared >= 13, "the files share their furniture and the Commons' machines: {shared} shared definitions");
-        let (_, ship) = parsed.iter().find(|(f, _)| *f == "ship.ron").unwrap();
-        for i in ship.all_instances() {
-            assert!(ship.catalog.contains_key(&i.machine), "ship.ron's {} is a {} it does not define", i.id, i.machine);
-        }
+        assert_eq!(merging, 3, "every household file merges the ship's");
     }
 
     /// A HOUSEHOLD'S METERS COUNT ONLY ITS OWN MACHINES, AND THE SHIP'S ARE COUNTED AS THE SHIP'S
@@ -5582,6 +5731,7 @@ mod tests {
         MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![
                 MachineInstance { id: "s1".into(), machine: "src".into(), room: "g".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
@@ -5681,6 +5831,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("u", "uplink"), inst("s", "server")],
             arrays: Vec::new(),
@@ -5732,6 +5883,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -5765,6 +5917,7 @@ mod tests {
         let mut home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            overrides: Default::default(),
             catalog,
             instances: vec![inst("p1", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
@@ -5984,7 +6137,7 @@ mod screen_size_tests {
     use super::*;
 
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
     }
 
     /// A screen resized in the build editor saves its picture size in the home file and loads it
@@ -6012,6 +6165,8 @@ mod screen_size_tests {
         let home = MachineHome {
             ship_machines: None,
             ship_part: Default::default(),
+            // The type rides in the file's overrides, so the saved text carries it back.
+            overrides: catalog.clone(),
             catalog,
             instances: vec![inst("tv_100", Some(hundred)), inst("tv_200", Some(by_diag(200.0, 32.0, 9.0))), inst("plain", None)],
             arrays: Vec::new(),
@@ -6026,7 +6181,7 @@ mod screen_size_tests {
         // The editor's save writes pretty RON (`MachineHome::save`); read it back.
         let text = ron::ser::to_string_pretty(&home, ron::ser::PrettyConfig::default().struct_names(false)).expect("serialise");
         assert_eq!(text.matches("screen_size_m").count(), 2, "only the resized screens write a size:\n{text}");
-        let back: MachineHome = ron::from_str(&text).expect("the saved home loads");
+        let back = MachineHome::parse(&text, &MachineCatalog::default()).expect("the saved home loads");
         assert_eq!(back.instances[0].screen_size_m, Some(hundred), "the size survives the save and load");
         assert_eq!(back.instances[2].screen_size_m, None);
         let placed = back.placements(&std::collections::HashMap::new(), Some(&one_zone(20.0, 20.0, 4.0)));

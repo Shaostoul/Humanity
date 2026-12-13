@@ -344,7 +344,7 @@ function readTreeData(repo, readFile = (p) => require("fs").readFileSync(p, "utf
     eye_m: readConst(walls, "EYE_HEIGHT_M"),
     knee_m: readConst(walls, "KNEE_M"),
     // The furniture and machines the walk stops at (the homestead's own: data/machines/home.ron).
-    furniture: HF.footprints(HF.readMachineHome(rd("data", "machines", "home.ron"))),
+    furniture: HF.footprints(HF.readShippedHome(repo, readFile)),
   };
 }
 

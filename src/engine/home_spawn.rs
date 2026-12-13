@@ -146,10 +146,12 @@ pub(crate) fn spawn_home_machine_entity(
     // The machine's RESOLVED world position where the caller has one
     // (load_world's placement pass); None falls back to the instance's raw
     // offset. That offset is ZONE-LOCAL since increment 1a
-    // (docs/design/ship-homes-and-logistics.md), so it is the machine's ship
-    // position only for a home on plot p1, at the ship's origin. Menu mode has
-    // no resolve pass; Enter World despawns + respawns every machine with its
-    // resolved position, which corrects it.
+    // (docs/design/ship-homes-and-logistics.md), and in the home's zone it is
+    // measured from the design's trunk since minimum-home rung 1 (2026-12-12),
+    // so it is never quite the machine's ship position. Menu mode has no
+    // resolve pass and nothing there reads the position (no room bounds are
+    // published before world load); Enter World despawns + respawns every
+    // machine with its resolved position.
     world_pos: Option<Vec3>,
     // Typed-container archetypes (v0.728). None in MENU mode (the DataStore
     // isn't threaded there and those entities are despawned + respawned by

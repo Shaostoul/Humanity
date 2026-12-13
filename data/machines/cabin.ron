@@ -9,127 +9,30 @@
 // and no loops: the cabin is on the ship's supply, its meals come from the mess hall and its
 // water from the ship, so nothing at home can break or die.
 //
-// Positions are home-local metres from the cabin's own corner (x east, z south; the door is in
-// the west wall's middle, x 0, z 1.25), each machine's centre. The steel shell is 0.06 m thick,
-// centred on the box edge, so the inside runs from 0.03 to 3.12 (x) and 0.03 to 2.47 (z).
+// Positions are metres from the cabin's TRUNK, each machine's centre (x east, z south; minimum-home
+// rung 1, 2026-12-12). The trunk is the cabin design's `trunk` (data/homes/cabin.ron), at the door
+// in the west wall's middle (x 0, z 1.25 from the cabin's corner), where the hall's lines come in;
+// so x runs 0 to 3.15 into the room and z -1.25 (north wall) to 1.25 (south wall). The steel shell is
+// 0.06 m thick, centred on the box edge, so the inside runs from 0.03 to 3.12 (x) and -1.22 to
+// 1.22 (z).
 //
 // `ship_machines` merges the ship's rows (data/machines/ship.ron) in when this file loads, so a
 // cabin player sees the Commons' garden, its trading posts, the mess halls' tables and serving
-// counters and the recreation room. The catalog holds the types this file uses that ship.ron
-// does not define (ship.ron defines the chair and the wall screen, and every type its own rows
-// use, and the merge brings them in; an editor save of this file leaves them out the same way),
-// each copied byte for byte from data/machines/home.ron, except `bed_single`, which is new.
+// counters and the recreation room. Every type it places is defined once, in
+// data/machines/catalog.ron (until 2026-12-12 this file carried copies of the four it used).
 //
 // Rotation: 0 puts a machine's front toward north (-z), 90 toward west, 180 toward south,
 // 270 toward east, the convention home.ron's desks and chairs follow.
 
 (
     ship_machines: Some("ship.ron"),
-    catalog: {
-        // A single bed (2026-10-12): a 90 x 200 cm mattress, the cabin's one bed. E sleeps the
-        // night here, as at the family home's bed (`provides: Some("rest")`). Drawn as its box:
-        // the furniture models on disk hold only a double bed, which is never squeezed to fit.
-        // assets/models/furniture.blend holds a twin bed (Frame, Mattress and Covers .Box.Twin)
-        // to export through docs/dev/adding-3d-models.md.
-        "bed_single": (
-            shape: "box",
-            size: (2.00, 0.50, 0.90),
-            color: (0.42, 0.44, 0.50),
-            label: "Single bed",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "sleep here",
-                    status: "ok",
-                ),
-            ],
-            provides: Some("rest"),
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
-        "nightstand": (
-            shape: "box",
-            // SIZE: a nightstand is about 0.45 to 0.6 m wide and 0.4 to 0.45 m deep, its top a few cm over the
-            // mattress (the bed's covers stand at 0.45 m). cabinetbeddrawertable.gltf at 0.55 m tall is
-            // 0.56 x 0.45 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.40 m.
-            size: (0.56, 0.55, 0.45),
-            color: (0.52, 0.38, 0.24),
-            label: "Nightstand",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "small drawer",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/cabinetbeddrawertable/cabinetbeddrawertable.gltf"),
-        ),
-        "wardrobe": (
-            shape: "box",
-            // SIZE: a two-door wardrobe: 2.0 m tall, about 0.6 m deep so a coat hanger (about 0.45 m) hangs across
-            // it, 0.9 to 1.0 m wide. bookcasecloseddoors.gltf at 2.0 m tall is 0.94 x 0.59 m.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.20 m wide: 0.26 m of box beside the doors nobody could see.
-            size: (0.94, 2.00, 0.59),
-            color: (0.52, 0.38, 0.24),
-            label: "Wardrobe",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "clothing",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("wardrobe_cabinet"),
-            model: Some("assets/models/furniture/bookcasecloseddoors/bookcasecloseddoors.gltf"),
-        ),
-        "desk": (
-            shape: "box",
-            size: (1.40, 0.75, 0.70),
-            // clears_skirting: desk.gltf stands on four legs set 20 to 24 mm in from every edge of its top
-            // (measured on the model fitted to this height, below 0.17 m, the tallest skirting), so its top
-            // meets the wall over the skirting, as a desk on legs does (furniture_fit_tests).
-            clears_skirting: true,
-            color: (0.52, 0.38, 0.24),
-            label: "Desk",
-            category: "Furniture",
-            stats: [
-                (
-                    kind: "storage",
-                    value: "work surface + drawer",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/desk/desk.gltf"),
-        ),
-    },
     instances: [
         // Along the north wall, its foot at the east wall, its head to the west by the nightstand.
         (
             id: "bed_single_1",
             machine: "bed_single",
             room: "room-cabin",
-            offset: (2.65, 0.0, 1.05),
+            offset: (2.65, 0.0, -0.2),
             rotation: 270.0,
             zone: "home",
         ),
@@ -137,7 +40,7 @@
             id: "nightstand_1",
             machine: "nightstand",
             room: "room-cabin",
-            offset: (1.88, 0.0, 0.273),
+            offset: (1.88, 0.0, -0.977),
             rotation: 180.0,
             zone: "home",
         ),
@@ -146,7 +49,7 @@
             id: "wardrobe_1",
             machine: "wardrobe",
             room: "room-cabin",
-            offset: (0.52, 0.0, 0.345),
+            offset: (0.52, 0.0, -0.905),
             rotation: 180.0,
             zone: "home",
         ),
@@ -155,7 +58,7 @@
             id: "desk_1",
             machine: "desk",
             room: "room-cabin",
-            offset: (1.45, 0.0, 2.12),
+            offset: (1.45, 0.0, 0.87),
             rotation: 0.0,
             zone: "home",
         ),
@@ -163,7 +66,7 @@
             id: "chair_1",
             machine: "chair",
             room: "room-cabin",
-            offset: (1.75, 0.0, 1.55),
+            offset: (1.75, 0.0, 0.3),
             rotation: 180.0,
             zone: "home",
         ),
@@ -172,7 +75,7 @@
             id: "wall_screen_1",
             machine: "wall_screen",
             room: "room-cabin",
-            offset: (1.45, 1.2, 2.44),
+            offset: (1.45, 1.2, 1.19),
             rotation: 0.0,
             zone: "home",
         ),

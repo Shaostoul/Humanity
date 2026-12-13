@@ -476,8 +476,9 @@ pub(crate) fn active_zone_origin(state: &EngineState) -> Vec3 {
     zone_origin(&state.gui_state.ship_structure, state.gui_state.construction_zone)
 }
 
-/// The world origin of the zone a machine row names (machine offsets are zone-local since
-/// increment 1a). ZERO without a ship, where machines are room-relative instead.
+/// Where a machine row's offset is measured from, in world metres: the origin of the zone it
+/// names plus that zone's machine frame (the home's trunk; `ShipStructure::machine_zone_origin`).
+/// ZERO without a ship, where machines are room-relative instead.
 pub(crate) fn machine_zone_origin(state: &EngineState, zone_id: &str) -> Vec3 {
     state
         .gui_state
@@ -631,9 +632,10 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
     // v0.754: the machine is tagged with the ACTIVE zone (the zone selector's choice) and
     // placement clamps it into that zone's footprint -- so tools operate on the selected zone.
     let offset = if box_mode {
-        // Zone-local (increment 1a): metres from the active zone's corner, so the machine
-        // rides its home's plot; its height is the floor of the storey being edited (increment 7).
-        let zo = active_zone_origin(state);
+        // Measured from the active zone's machine frame (its corner since increment 1a, the
+        // home's trunk since minimum-home rung 1), so the machine rides its home's plot; its
+        // height is the floor of the storey being edited (increment 7).
+        let zo = machine_zone_origin(state, &zone);
         let floor = edit_storey(state).map_or(0.0, |es| es.storey.floor);
         (hx - zo.x, floor, hz - zo.z)
     } else {
