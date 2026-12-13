@@ -266,3 +266,22 @@ land on different lines and merge cleanly (`scripts/tests/i18n-add-merge.test.js
 proves it with real git); words written into en.json by hand should follow the
 same rule. Test lists need no merging at all: `just rig-tests` and `just lints`
 discover their files (`scripts/test-discovery.json` holds the few left out).
+
+## 9. Standing permissions (operator, 2026-11-07)
+
+(Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
+
+**Standing permissions: act, don't ask (operator, 2026-11-07, approving the list: "I like your
+suggestions. Let's work through these").** For the top-level session, the orchestrator:
+- **Releases need no go-ahead.** Cut one with the `release` skill when the batch has passed its checks (`just verify-runtime` only
+  when it touches startup, graphics, config or identity loading, the updater or the main loop: the
+  release skill says when, operator 2026-12-02) (and `just verify-browser-webrtc` when WebRTC or a crate under it changed), at
+  most twice a day.
+- **Release assets are yours to upload** (`gh release`; an asset release always `--latest=false`,
+  so `releases/latest` stays the newest game release).
+- **Restart the relay any time until launch** (nobody uses it yet), after the deploy's checks pass.
+- **Safe, reversible server work on both servers is yours, not his**: back up the file, validate
+  (`nginx -t`), reload rather than restart, verify from outside, report what you did. Write it as
+  ONE line, `ssh humanity-vps "..."` (the permission rule matches only that form; a heredoc script
+  is refused). Secrets and policy flips stay his. A dispatched agent only READS the servers unless
+  its brief says otherwise.

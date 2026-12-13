@@ -156,6 +156,21 @@ the click that locks the win in):
   sample): `// i18n-exempt: <reason>` on a Rust or script line; `translate="no"` on an HTML
   element (the HTML standard's own "do not translate").
 
+### Account words: one concept, one word (operator, 2026-09-29)
+
+For people new to tech, the words about their account never mean two things. **"Recovery phrase",
+never "seed phrase"**: "seed" is reserved for plant seeds and world seeds (and no seedling emoji
+beside the recovery phrase; a key). **"No sign-up", never "no account"**: people do have an
+account, theirs, a key on their own device; what they skip is signing up (no email, phone number
+or password held by a company), and "no account" hides that only the recovery phrase gets them
+back in. Where "no passwords" sat beside it, say "no passwords stored on any server": the desktop
+app does ask for a passphrase to unlock the key. Verb: "Restore from recovery phrase".
+`tests/terminology_lint.rs` (in `just lints`) fails on the retired words in anything people read;
+records (history, posted posts, sent applications, CHANGELOG, the announcements archive) stay as
+written, and code names and saved-file fields (`seed_phrase_visible`) were not renamed.
+
+(Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
+
 ## The glossary on every page (2026-10-23)
 
 A marked word is underlined in the accent colour on both apps, and resting the pointer on it

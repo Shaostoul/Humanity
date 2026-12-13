@@ -34,6 +34,31 @@ about a codec, a format or a protection scheme, the reply can say exactly what
 we looked at, exactly when, and what we concluded. That is a much better
 position than remembering.
 
+## The rule as CLAUDE.md stated it (operator, 2026-09-19)
+
+(Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
+
+**RESEARCH A LEGAL QUESTION, THEN WRITE IT DOWN AND DATE IT (operator,
+2026-09-19).** Verbatim: "If there's something legal or similar then we should
+research it and create a document of what we find, whether it's ok or not. That
+way when we inevitably have to discuss the subject again we can see where we
+found the information and what we found. We should also date our findings as to
+clearly identify the last time we looked. That way if something changes and
+we're approached we can see the date we researched and compare it to the date
+that the change occurred."
+
+So never answer a licensing, patent, terms-of-service or similar question from memory or from a
+design doc's summary of it: go to the primary sources and write a dated
+`docs/reference/findings/<YYYY-MM-DD>-<topic>.md` with the required parts in
+`docs/reference/findings/README.md` (each finding carries its source link, that source's own
+date, and a QUOTATION of the words that carry the meaning). **A NEGATIVE finding is worth as much
+as a positive one:** write down what is NOT allowed, so the next session stops arguing with a
+settled answer. **A design document's conclusion is not a source** (2026-09-19: the codec policy
+in `docs/design/media-player.md` was quoted back at the operator as though it settled whether the
+project could ever play Twitch, when it was one agent's reasoning he had never been asked to
+weigh): cite the pool, the licence or the statute, and never attribute a decision to the operator
+that he did not make.
+
 ## File naming
 
 ```

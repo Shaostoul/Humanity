@@ -16,6 +16,28 @@ given ray tracing tier 1.1 and shader model 6.5: wgpu-hal 30.0.2 `dx12/adapter.r
 on Vulkan only), and the scene pass clearing depth (so motion vectors must come from every pass,
 not from one depth buffer).
 
+## Realistic-first: build the 2030 version, not the placeholder (operator, 2026-08-02)
+
+Verbatim: "Every time we go for a basic representation instead of going for
+realistic we end up spending a lot of time doing things you always seem to
+already need doing but don't do for some reason... go for the boldest most
+real approach possible to making the in-game world look like the real world.
+We're not adequately thinking like a game that's likely going to be released
+closer to 2030 than today."
+
+Each "basic version first" (the far-tree card sheet, real-scale triangle leaves, billboard grass)
+cost a full build-measure-reject cycle before the technique we already knew was standard. RULE:
+when fencing a visual/simulation increment, pick the technique a 2030 release would use (the
+industry-standard approach documented in real-time rendering literature: SpeedTree-class
+spline-lofted welded tree geometry, EmberGen-class volumetric effects, virtualized geometry, etc.)
+and implement THAT, scoped to one increment. A cheaper intermediate is only acceptable when it is
+genuinely a rung of the real architecture (the cluster-card bake IS the real technique), never a
+throwaway look-alike. Draw on public algorithms and papers freely; never copy assets or code from
+proprietary tools. When unsure which approach is the 2030 one, ask the fidelity-expert for the
+reference technique BEFORE fencing the increment.
+
+(Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
+
 ## The PBR shader files
 
 The PBR shader is a set of numbered files under `assets/shaders/pbr/`, not one megashader file;

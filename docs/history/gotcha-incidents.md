@@ -118,3 +118,15 @@ and only `--force-unmerged` destroys one (see the script's header). The
 (CLAUDE.md line 848 on 2026-10-19; also `docs/admin/forgejo-setup.md`.)
 
 - **The forge mirror PULLS; nothing pushes to it (since 2026-09-29).** git.united-humanity.us is a Forgejo pull mirror of GitHub that fetches every 8 hours by itself, so `just ship` pushes only to `origin`. The local `forge` remote is `https://git.united-humanity.us/shaostoul/Humanity.git`, fetch-only and credential-free (the old SSH push setup, and its GCM warnings, no longer apply: a pull mirror refuses pushes). Health: `just brief`'s MIRROR row reads the mirror's last sync from its API. It was once gone for eight weeks unseen while pushes to it failed with errors ignored; see `docs/admin/forgejo-setup.md`.
+
+## Sweeping the shared checkout (2026-07-30)
+
+(Moved here from CLAUDE.md on 2026-12-12, word for word, when the operator had it trimmed: "Yes, trim it". CLAUDE.md keeps the rule's name and a short form.)
+
+`just ship` refuses when nothing is staged; `just ship-all` sweeps, for when you are genuinely
+alone. **`git add -A` and `git commit -a` are banned** while another session may be active (the
+tool-guard hook refuses them). Why: on 2026-07-30 a blanket add swept another session's work into
+an unrelated commit three times, losing the author's commit message (the only record of WHY) each
+time, and one sweep came within a minute of putting a renderer mid-refactor that did not compile
+on main. `just mine` and `just ship` warn when the staged set spans three or more lanes, the
+signature of an accidental sweep.
