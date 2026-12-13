@@ -269,6 +269,7 @@ terminal is not guarded; the same rules apply by hand.
 | `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); the in-app Library matches its sources; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
 | `verify.yml`, job "native build + headless sim runs (Linux)" | same | `cargo build --features native` on Linux, then one game day of `--sim soak` and the storeys route through `--sim walk`, with no window and no GPU |
 | `verify.yml`, job "dev tooling (Linux)" | same | every node test, exactly as `just rig-tests` finds them |
+| `verify.yml`, job "native lib tests (Linux)" | same (a newer push cancels an older run's) | every workspace member's lib tests with the `native` features, exactly as `just test-lib` runs them (since 2026-12-12); about 13 minutes of tests after the build |
 | `advisories.yml` | every push to main, every pull request, daily | `cargo audit` over `Cargo.lock` and `npm audit` over the node packages; fails on any known vulnerability |
 | `deploy.yml` | every push to main | builds the relay on GitHub and swaps it in on the server, restarting only when needed |
 | `deploy-pages.yml` | every push to main | the public documentation site on GitHub Pages |
@@ -277,8 +278,8 @@ terminal is not guarded; the same rules apply by hand.
 | `build-dxc.yml` | by hand | the shader compiler DLLs the Windows download carries, built from source |
 | `uptime.yml` | every 15 minutes | an off-server health check of the live site |
 
-What CI does **not** run: the native library tests (the engine's test build needs more memory than a
-runner has), 35 of the 46 lints, and anything that needs a GPU or boots the game. Those are `just
+What CI does **not** run: 35 of the 46 lints, the lib tests that need a GPU (they stand down
+without one), and anything that boots the game. Those are `just
 verify` and the runtime checks on a developer's machine, which is why a green CI is not the whole bar.
 
 ## Related

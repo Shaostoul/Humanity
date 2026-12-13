@@ -133,7 +133,7 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
     click_in_row(&ctx, &theme, &mut state, "Old Forge", g::PLAY);
     assert_eq!(
         recorder::recorded(),
-        vec![Launch::Program { exe: fx.gog.forge.join("bin\\forge.exe"), args: "-windowed -lang en".into(), dir: fx.gog.forge.join("bin") }],
+        vec![Launch::Program { exe: fx.gog.forge.join("bin").join("forge.exe"), args: "-windowed -lang en".into(), dir: fx.gog.forge.join("bin") }],
         "GOG: its own primary program, its arguments, its working directory"
     );
 

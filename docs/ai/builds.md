@@ -99,7 +99,16 @@ and is allowed (a false refusal of the same day, fixed with its test cases).
 
 ## Tests: never rerun a pass, and a flake costs one test, not the suite
 
-`just test-lib` (scripts/lib-tests.js) and `just verify` apply the policy CLAUDE.md asks for:
+`just test-lib` (scripts/lib-tests.js) and `just verify` apply the policy CLAUDE.md asks for.
+Since 2026-12-12 CI runs the same script on every push, on Linux (`.github/workflows/verify.yml`,
+job `native-tests-linux`, with `--force`): the build peaks at 11.8 GB of the runner's 16 GB, the
+tests take about 13 minutes, and a test that draws Chinese, Japanese or Korean needs a font that
+has it installed (`fonts-noto-cjk`; the app ships none). Its first run found 16 tests that failed
+only on Linux: a path joined as one piece where Windows writes `\`, a program named with `.exe`,
+an error Linux names differently (NotADirectory where Windows says NotFound). Write a test so it
+passes on both.
+
+The policy:
 
 - A FULL run that passes is recorded against the identity of the whole checkout (the commit's
   tree, every changed or untracked file's content, `rustc -V`, the features). A full run asked

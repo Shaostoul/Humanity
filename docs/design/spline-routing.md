@@ -245,7 +245,7 @@ checks and curve will read, are the ship's (`ship::run_rules`, `run_fittings`, `
 `run_benders`). Every row's `source` is `humanity_core::row_source::Source` (`R(n)`, `D(n)`,
 `Ours("why")`), and the tests read the findings documents' own numbered paragraphs, so a row naming a
 finding that does not exist fails `just validate-data`; `scripts/check-run-sources.js` holds the same
-rules in `just lints` and in CI, which runs no lib tests. Each rule also carries a `standing` (Law,
+rules in `just lints` and in CI (which has run the lib tests too since 2026-12-12). Each rule also carries a `standing` (Law,
 Standard, Specification, Guidance, Maker, Ours) saying how binding its source is where its profile
 applies, so the editor (7.3) calls only `Law` "code". Two shapes the table above did not foresee: a
 radio link (WiFi) is a `links` row, not a material, since nothing is laid; and a size is offered to the

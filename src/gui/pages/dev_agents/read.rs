@@ -542,9 +542,12 @@ pub struct SlotEntry {
 }
 
 impl SlotEntry {
-    /// The folder it compiles in, by name.
+    /// The folder it compiles in, by name: the last part of its path on either separator, since a
+    /// record keeps the path as the compiling machine wrote it (`C:\Humanity\...` from Windows, which
+    /// Linux's `Path::file_name` took whole, seen 2026-12-12 when CI first ran these tests on Linux).
     pub fn place(&self) -> String {
-        Path::new(&self.cwd).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| self.cwd.clone())
+        let cwd = self.cwd.trim_end_matches(['\\', '/']);
+        cwd.rsplit(['\\', '/']).next().filter(|name| !name.is_empty()).unwrap_or(cwd).to_string()
     }
 }
 

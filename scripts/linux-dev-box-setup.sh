@@ -92,8 +92,10 @@ say "2. System packages (build tools, the libraries the app links, SSH, tmux)"
 # libasound2-dev, libudev-dev: the two the desktop build itself needs (as in CI's build-desktop.yml).
 # libfontconfig1-dev: the font lookup crate links it. vulkan-tools: vulkaninfo, to see the GPU.
 # openssh-server: so the Claude app on the Windows PC can work here. tmux: keeps a session alive.
+# fonts-noto-cjk: the app draws Chinese, Japanese and Korean from the system's fonts, and the lib
+# tests that draw them fail without one (as in CI's native-tests-linux job).
 PACKAGES=(build-essential pkg-config cmake clang git curl ca-certificates unzip tmux openssh-server
-          libasound2-dev libudev-dev libfontconfig1-dev vulkan-tools)
+          libasound2-dev libudev-dev libfontconfig1-dev vulkan-tools fonts-noto-cjk)
 MISSING=()
 for p in "${PACKAGES[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
 if [ ${#MISSING[@]} -gt 0 ]; then

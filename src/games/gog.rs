@@ -46,10 +46,22 @@ pub fn primary_task(info: &serde_json::Value, folder: &Path) -> Option<PlayTask>
     let primary = tasks.iter().filter(is_file).find(|t| t.get("isPrimary").and_then(|v| v.as_bool()) == Some(true));
     let task = primary.or_else(|| tasks.iter().filter(is_file).find(|t| t.get("category").and_then(|v| v.as_str()) == Some("game")))?;
     let text = |key: &str| task.get(key).and_then(|v| v.as_str()).map(str::trim).unwrap_or("").to_string();
-    let exe = folder.join(text("path"));
+    let exe = join_info_path(folder, &text("path"));
     let working = text("workingDir");
-    let dir = if working.is_empty() { folder.to_path_buf() } else { folder.join(working) };
+    let dir = if working.is_empty() { folder.to_path_buf() } else { join_info_path(folder, &working) };
     Some(PlayTask { exe, args: text("arguments"), dir })
+}
+
+/// A path from a .info file joined onto the game's `folder`. GOG writes them the Windows way
+/// (`bin\forge.exe`), so they are joined part by part on either separator: as one piece, Linux and
+/// macOS read `\` as part of a file name and never found the program (seen 2026-12-12, when CI first
+/// ran these tests on Linux: Old Forge "left: ProgramGone, right: Ready"). An absolute path stays
+/// as written.
+fn join_info_path(folder: &Path, written: &str) -> PathBuf {
+    if Path::new(written).is_absolute() {
+        return PathBuf::from(written);
+    }
+    written.split(['\\', '/']).filter(|part| !part.is_empty()).fold(folder.to_path_buf(), |at, part| at.join(part))
 }
 
 /// Every game GOG's key names, sorted by name.
@@ -130,7 +142,7 @@ mod tests {
         assert_eq!(forge.state, State::Ready);
         assert_eq!(
             forge.play,
-            Some(Launch::Program { exe: fx.forge.join("bin\\forge.exe"), args: "-windowed -lang en".into(), dir: fx.forge.join("bin") }),
+            Some(Launch::Program { exe: fx.forge.join("bin").join("forge.exe"), args: "-windowed -lang en".into(), dir: fx.forge.join("bin") }),
             "Play is the primary task's program"
         );
         assert!(forge.store_button().is_none(), "GOG documents no link to open GOG GALAXY, so there is no button");

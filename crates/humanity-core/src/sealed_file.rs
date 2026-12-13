@@ -116,7 +116,10 @@ pub fn set_aside(path: &Path, log_tag: &str) -> Problem {
 pub fn read_json<T: DeserializeOwned>(path: &Path, key: &[u8; 32], valid: impl Fn(&T) -> bool, log_tag: &str) -> Result<Option<T>, Problem> {
     let raw = match std::fs::read(path) {
         Ok(raw) => raw,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        // Not there. A file standing where the folder would be is not there either: Windows says
+        // NotFound for it, Linux NotADirectory, and taking that for unreadable stopped every save
+        // on Linux (seen 2026-12-12 when CI first ran the stores' tests there).
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) => return Ok(None),
         Err(e) => {
             log::warn!("[{log_tag}] the file could not be read ({e}); not saving over it");
             return Err(Problem::Unreadable(e.to_string()));

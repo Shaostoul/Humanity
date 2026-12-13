@@ -16,7 +16,8 @@ name: Verify
 #      un-added x.rs simply fails to compile here. Do NOT add working-tree caching that
 #      would defeat this; only the Cargo build cache is restored (Swatinem/rust-cache).
 #
-# Scope note: the native lib tests are NOT run here (they run on the dev host, `just verify`).
+# Scope note: the native lib tests run here since 2026-12-12, in their own job, `native-tests-linux`
+# (see its notes; until then they ran only on the dev host, `just verify`).
 # The native BUILD is checked on Linux by the second job, `native-linux` (2026-11-10): the dev
 # host only ever compiles the native app for Windows, so code that names a Windows-only module
 # without a cfg compiled there and failed only at release time, when the macOS and Linux builds
@@ -91,8 +92,8 @@ jobs:
         run: node scripts/check-library-fresh.js
 
       # Spline routing rung 0 (2026-11-02): every row of the run catalogs (data/piping) cites a
-      # finding the 2026-11-01 findings documents define, or Ours with a reason. This workflow runs
-      # no lib tests, so the typed loaders' own source tests do not run here; this node check does.
+      # finding the 2026-11-01 findings documents define, or Ours with a reason. The typed loaders' own
+      # source tests run in native-tests-linux; this node check is the quick one.
       - name: Run catalogs cite real findings
         run: node scripts/check-run-sources.js && node --test scripts/tests/run-sources.test.js
 
@@ -106,10 +107,9 @@ jobs:
       # and the key-generation known-answer test. Since 2026-11-29 also today's DM envelope pinned
       # byte for byte from fixed randomness (dm-v2-kat, rung 0 of docs/design/dm-forward-secrecy.md).
       # The desktop's own envelope tests (src/net/dm_pq_cross_tests.rs, dm_pq_kat_tests.rs) run with
-      # the native lib tests on the dev host (`just verify`, which every release runs), not here: they
-      # live in the engine crate, whose test build peaks near 16.7 GB of memory on the dev machine
-      # (the build slot's ledger), more than this runner has; the website's half checks the very
-      # same fixture here.
+      # the native lib tests, in native-tests-linux below (since 2026-12-12: the engine's test build
+      # was thought too big for a runner, from the Windows PC's 16.7 GB, and peaks at 11.8 GB on
+      # Linux); the website's half checks the very same fixture here.
       - name: Post-quantum conformance, the website's side (KAT, NIST vectors, cross-implementation)
         run: node scripts/pq-kat.mjs && node --test scripts/tests/pq-acvp.test.js scripts/tests/pq-cross.test.js scripts/tests/dm-v2-kat.test.js scripts/tests/dm3-key-schedule.test.js
 
@@ -176,6 +176,65 @@ jobs:
         run: |
           node scripts/sim-walk-route.js --out target/sim-walk-route.json
           ./target/debug/HumanityOS --sim walk --route target/sim-walk-route.json
+
+  # The desktop app's own lib tests on Linux (2026-12-12): every workspace member's, with the
+  # `native` features, exactly as `just test-lib` runs them (scripts/lib-tests.js: one build of
+  # every member's test program, one to five failures rerun alone and logged FLAKY when they pass).
+  # Until now CI ran lib tests only in the relay build (build-desktop.yml, on a tag), which leaves
+  # out the app's config, gui and most of its engine, so three tests sat red on main for a day
+  # unseen (fixed in 7ec4ff831); and this job's first run found 16 more that failed only on Linux,
+  # the operator's next development machine (docs/ai/linux-dev-box.md).
+  # Measured on its first runs (ubuntu-latest: 4 cores, 16 GB, 85 GB of disk free): the build peaked
+  # at 11.8 GB of memory (the Windows PC's 16.7 GB was MSVC's), cold 8 min 14 s; the tests ran in
+  # about 13 min (the engine's 7.8 min); the disk grew by 5 GB. Every push, not nightly: a red test
+  # is found on its own commit. A newer push to the same branch cancels this job's older run, whose
+  # commit the newer one contains. No GPU here: the tests that open one ask
+  # crates/humanity-core/src/test_gpu.rs first and stand down (gpu_test_gate_lint holds that).
+  # fonts-noto-cjk: the app draws Chinese, Japanese and Korean from the system's own fonts (it ships
+  # none, src/gui/fonts/system.rs), and a test that draws one fails without a font that has it.
+  native-tests-linux:
+    name: native lib tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: native-tests-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (the version rust-toolchain.toml pins)
+        run: |
+          rustup toolchain install
+          rustc -V
+
+      - name: Install Linux deps (the desktop build's own two, and a CJK font)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev fonts-noto-cjk
+
+      # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
+      # join the feature unification). As there, only third-party builds are kept between runs.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-linux-tests
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # --force: a pass is recorded in target/lib-tests/, which the cache may bring back, and a
+      # rerun of the same commit must run, not be refused. The peak memory line watches the headroom
+      # (the build is the peak; an out-of-memory compile ends in SIGKILL).
+      - name: Every workspace member's lib tests, native features (just test-lib)
+        run: |
+          ( while true; do free -m | awk 'NR==2{print $3}' >> /tmp/mem.log; sleep 5; done ) &
+          sampler=$!
+          set +e
+          node scripts/lib-tests.js --force
+          status=$?
+          kill $sampler
+          echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
+          exit $status
 
   # The dev tooling on Linux (2026-11-20, docs/design/cross-platform-dev.md step 5): every node rig
   # test, exactly as `just rig-tests` finds them (scripts/test-discovery.json's excludes included),

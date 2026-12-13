@@ -268,7 +268,9 @@ fn a_model_and_the_engine_install_from_a_loopback_server() {
     let have = install::installed(&cat, &root);
     assert!(have.engine.is_some(), "the engine came with the first model");
     assert!(have.models.contains_key("test-model"));
-    assert_eq!(tree(&root), ["engine", "engine/1.1.0", "engine/1.1.0/humanity-ai.exe", "engine/1.1.0/licenses", "engine/1.1.0/licenses/llama.cpp-LICENSE.txt", "models", "models/test-model", "models/test-model/LICENSE.txt", "models/test-model/README.md", "models/test-model/model.gguf"].map(String::from).to_vec(), "nothing else, no downloads folder left");
+    // The engine's program by the name this system gives it (humanity-ai.exe on Windows only).
+    let exe = format!("engine/1.1.0/{}", super::paths::ENGINE_EXE);
+    assert_eq!(tree(&root), ["engine", "engine/1.1.0", exe.as_str(), "engine/1.1.0/licenses", "engine/1.1.0/licenses/llama.cpp-LICENSE.txt", "models", "models/test-model", "models/test-model/LICENSE.txt", "models/test-model/README.md", "models/test-model/model.gguf"].map(String::from).to_vec(), "nothing else, no downloads folder left");
     assert_eq!(install::download_total(&cat, &cat.models[0], &root), cat.models[0].download_bytes(), "the engine is not counted again");
 }
 
@@ -292,9 +294,10 @@ fn an_engine_update_keeps_the_models_and_drops_the_old_engine() {
     let job = install::new_job(cat.engine.bytes);
     install::update_engine(&server.base, &cat, &root, &job).expect("the engine updates");
     assert_eq!(job.snapshot().stage, Stage::Done);
+    let exe = format!("engine/1.1.0/{}", super::paths::ENGINE_EXE);
     assert_eq!(
         tree(&root),
-        ["engine", "engine/1.1.0", "engine/1.1.0/humanity-ai.exe", "engine/1.1.0/licenses", "engine/1.1.0/licenses/llama.cpp-LICENSE.txt", "models", "models/test-model", "models/test-model/LICENSE.txt", "models/test-model/README.md", "models/test-model/model.gguf"].map(String::from).to_vec(),
+        ["engine", "engine/1.1.0", exe.as_str(), "engine/1.1.0/licenses", "engine/1.1.0/licenses/llama.cpp-LICENSE.txt", "models", "models/test-model", "models/test-model/LICENSE.txt", "models/test-model/README.md", "models/test-model/model.gguf"].map(String::from).to_vec(),
         "after the update"
     );
 }
