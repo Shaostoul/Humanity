@@ -945,3 +945,14 @@ what we will say about it.
   no open licence lets files be relabelled CC0, so device files are written from facts. Encryption is
   a hard stop (1201, Chamberlain against MDY). The EU product liability directive leaves out
   non-commercial free software (open whether that covers HumanityOS). Not legal advice.
+- [`2026-12-14-project-universe-game-title.md`](2026-12-14-project-universe-game-title.md),
+  whether the game inside HumanityOS may be titled "Project Universe" without colliding with
+  someone else's rights. Probably yes: no live registration or application for PROJECT UNIVERSE in
+  the USPTO's register or in TMview's 81 offices (a Norwegian "Project Universe" for project
+  management expired in 2022; a US PROJECTUNIVERSE for business software was abandoned in 2001), and
+  no such title on Steam or GOG. Limits: "universe" is crowded in US game marks (172 live) and the
+  USPTO twice required "PROJECT" disclaimed; four free fan-made VR downloads on itch.io use the exact
+  title; the project's own use from 2019 (free builds in 2023) may count as use in commerce
+  (Planetary Motion, free GPL software) but may be abandoned after the rename. Abroad, registration
+  decides (EU Article 6). Being free does not exempt the game. Apple, Google, Epic and Meta stores
+  were not searched directly. Not legal advice.
