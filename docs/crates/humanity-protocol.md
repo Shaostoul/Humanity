@@ -19,12 +19,12 @@ side (net) and the server (relay) compile side by side.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-protocol/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-protocol/src/describe_metadata.rs`, `crates/humanity-protocol/src/calendar.rs`, `crates/humanity-protocol/src/chat_access.rs`, `crates/humanity-protocol/src/did.rs`, `crates/humanity-protocol/src/encoding.rs`, `crates/humanity-protocol/src/error.rs`, `crates/humanity-protocol/src/hash.rs`, `crates/humanity-protocol/src/http_client.rs`, `crates/humanity-protocol/src/kdf.rs`, `crates/humanity-protocol/src/key_card.rs`, `crates/humanity-protocol/src/held_seal.rs`, `crates/humanity-protocol/src/market_payloads.rs`, `crates/humanity-protocol/src/moderation.rs`, `crates/humanity-protocol/src/merkle_disclosure.rs`, `crates/humanity-protocol/src/object.rs`, `crates/humanity-protocol/src/org.rs`, `crates/humanity-protocol/src/org_answers.rs`, `crates/humanity-protocol/src/pq_crypto.rs`, `crates/humanity-protocol/src/profile_copy.rs`, `crates/humanity-protocol/src/profile_links.rs`, `crates/humanity-protocol/src/puzzle.rs`, `crates/humanity-protocol/src/recovery.rs`, `crates/humanity-protocol/src/release_signature.rs`, `crates/humanity-protocol/src/release_hold.rs`, `crates/humanity-protocol/src/signed_request.rs`, `crates/humanity-protocol/src/solana_rpc.rs`, `crates/humanity-protocol/src/strict_json.rs`, `crates/humanity-protocol/src/strip_heif_metadata.rs`, `crates/humanity-protocol/src/strip_metadata.rs`, `crates/humanity-protocol/src/picture_decode.rs`, `crates/humanity-protocol/src/strip_tiff_metadata.rs`, `crates/humanity-protocol/src/strip_video_metadata.rs`
-- **Size:** 25,188 lines in 50 files, 4,214 of them in 16 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 5, `native` 1.
+- **Size:** 25,357 lines in 50 files, 4,215 of them in 16 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 6, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine. **Used today by:** gui 199, relay 185, net 70, engine 12.
+- **May be used by** (the plan): relay, net, gui, engine. **Used today by:** gui 205, relay 186, net 72, engine 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 301 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 303 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-protocol
@@ -35,10 +35,10 @@ just test-lib --crate humanity-protocol
 | Item | References | From |
 |---|---:|---|
 | `chat_access::MAIN_CHANNEL` | 60 | relay 34, gui 19, engine 7 |
-| `object::Object` | 27 | relay 14, gui 8, net 5 |
 | `did::did_for_pubkey` | 25 | relay 13, gui 12 |
+| `object::Object` | 24 | relay 13, gui 8, net 3 |
 | `pq_crypto` | 22 | relay 10, gui 8, net 4 |
-| `encoding::from_canonical_bytes` | 14 | relay 12, gui 1, net 1 |
+| `encoding::from_canonical_bytes` | 16 | relay 12, gui 3, net 1 |
 | `pq_crypto::DilithiumKeypair` | 12 | gui 6, net 6 |
 | `key_card` | 10 | relay 4, gui 3, net 3 |
 | `chat_access::PostLevel` | 9 | relay 5, engine 2, gui 2 |
@@ -50,7 +50,7 @@ just test-lib --crate humanity-protocol
 | `encoding` | 6 | gui 2, net 2, relay 2 |
 | `signed_request::audience_of` | 6 | gui 2, net 2, relay 2 |
 
-And 120 more items, 238 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
+And 124 more items, 248 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
 <!-- end generated -->
 
 ## Rules
