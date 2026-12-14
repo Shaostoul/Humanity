@@ -115,7 +115,9 @@ async function calendarPage(idb, { identity = true, confirm = true, me = 'ab12cd
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  for (const f of ['shared/calendar-event.js', 'shared/calendar-mine.js', 'shared/calendar-orgs.js', 'pages/calendar-app.js']) {
+  // As calendar.html loads them (calendar-remind.js, rung 3f, before calendar-mine.js; strict-json.js
+  // its strict reader).
+  for (const f of ['shared/strict-json.js', 'shared/calendar-event.js', 'shared/calendar-remind.js', 'shared/calendar-mine.js', 'shared/calendar-orgs.js', 'pages/calendar-app.js']) {
     vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
   }
   const run = (code) => vm.runInContext(code, ctx);

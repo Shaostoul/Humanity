@@ -70,6 +70,9 @@ pub struct Runtime {
     /// A call ringing with its notice up (rung 3): its sound repeats while it rings, and its notice
     /// is withdrawn when the ring ends however it ends (`engine/notify.rs` `pump_ringing`).
     pub ringing: Option<Ringing>,
+    /// When the Calendar's reminders are looked at next: once a minute (organisations rung 3f,
+    /// engine/reminders.rs); None before the first look.
+    pub reminders_next: Option<std::time::Instant>,
 }
 
 /// A call whose notice is up (rung 3).

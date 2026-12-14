@@ -2,7 +2,7 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, and 3e (answers: Going, Maybe, Can't go) built 2026-12-13.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, 3e (answers: Going, Maybe, Can't go) built 2026-12-13, and 3f (reminders for Calendar events, both apps) built 2026-12-14.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
 device), `web/shared/org-log.js`, `web/shared/org-engine.js` and `web/pages/orgs-app.js` (the same rules, the shared engine and the page
@@ -329,7 +329,7 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
-**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; the other rungs planned.
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; 3f (reminders: kind `event_reminder` and scope `device` in the data file and both rule twins, one set of due and rang-once rules in `crates/humanity-protocol/src/calendar_remind.rs` and `web/shared/calendar-remind.js` held to one fixture, the desktop's once-a-minute look in `src/engine/reminders.rs` (tray included), the website's in an open Chat tab, `web/chat/chat-reminders.js`, an organisation event's Remind me on its card, kept sealed with my own events) built 2026-12-14; the other rungs planned.
 
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
@@ -517,10 +517,33 @@ Before any text, a sealed note's inner part carries two keys and a signature (ab
 
 Worked out on the device only, from what it holds: never a web push, never a time sent to a server (the rule in
 `docs/design/tasks.md` section 8). What rings: my own events that have a `remind`, and an organisation's events I
-answered Going or Maybe to, at the time I chose on the card (default 1 hour, in `data/calendar/calendar.json`).
+answered Going or Maybe to, at the time I chose on the card (default 1 hour, `org_remind_default` in
+`data/calendar/event_form.json`, the file the form's other choices are in).
 Where: the desktop's notice pump checks once a minute, including the tick that runs while the app is in the tray; the
 website rings only from an open Chat tab, like every website notice. Each occurrence rings once; the device remembers
 which have fired.
+
+**As built (rung 3f, 2026-12-14).** Checked against the code 2026-12-14: the default lives in
+`data/calendar/event_form.json` (there is no `data/calendar/calendar.json`; this section named one until today).
+
+- **The rules, one set in both apps:** `crates/humanity-protocol/src/calendar_remind.rs` and
+  `web/shared/calendar-remind.js`, held to `scripts/tests/fixtures/calendar-remind-v1.json`. An occurrence is due
+  from its reminder's time (its start, timed or local midnight for an all-day one, less the minutes) until its start,
+  or five minutes after the reminder's time when that is later (so one at the start rings, and a minute the device
+  missed while asleep is caught); a cancelled event never rings.
+- **What rang** is a list of `{cal, event, n, start}` (`cal` `mine` or the organisation's id) kept in my events'
+  sealed record (desktop `calendar/<hash>.mine`, website the `humanity_dms` record), beside the reminder picked for
+  each organisation event (`{cal, event, remind}`). Both are state, not a cache: what this device did and what I chose.
+  An entry is forgotten a day after its occurrence started. Only a reminder that rang is remembered: one quiet hours
+  hold back is looked at again each minute and rings when they end, while it is still due. Two website tabs saving
+  take in each other's.
+- **The kind:** `event_reminder`, scope `device`. The rule skips `not_loaded` for this scope (a server out of reach
+  never silences a reminder); quiet hours apply once the switches are known, so each app's first look of a run waits
+  a minute for them unless they are already here.
+- **The website** rings from one Chat tab at a time (the Web Locks lock `calendar-reminders:<identity>`). It reads
+  the organisations' store without keeping it (`HosOrgEngine.peek`), so an organisation's events and answers are
+  as fresh as the Organisations or Calendar page last left them in this browser.
+- **Rung 3g** adds `org_line` and `org_news` (below) with the organisation's chat.
 
 New kinds in `data/notifications/notifications.json`, words by key, one sound each, set in Settings > Notifications >
 Sounds: `event_reminder` (a new scope, `device`, a notice the device raises for the person; only Mute everything and
@@ -626,7 +649,7 @@ section's status line in its own commit.
 | **3w** | The website's organisation engine shared (8c.8); the Organisations page runs on it unchanged | the door finished | Every existing `org-*-web` test unchanged; with two tabs open only the lock holder sends and writes the state record, and a change signed in the other tab is sent exactly once |
 | **3d** | Organisation events in the one Calendar, both apps: the ticks, the Calendar choice, Edit and Cancel for `calendar.edit`, the read-only card, Coming up on the organisation page | 3a, 3c, 3w | Shows for a member, not a non-member; no Edit or organisation choice without `calendar.edit`; adding one signs an entry queued to every member and my own mailbox; two desktop apps end to end (`engine/org_mail_tests.rs`): made in A, shown in B's Calendar; Coming up opens the right day; the website link uses the fragment; phone budget held; snapshots |
 | **3e** | Answers: the `rsvp` item, its outbox and acceptance rule, counts and names, answers riding on the pass note to a newcomer | 3d | `org-note-v1.json` gains a note with answers, taken the same way by both apps; answers from a removed member or a stranger dropped, from my own key taken, the larger `at` wins; an organisers-only member counted but not named; a newcomer gets answers for coming events with no extra note; answers counted in the note's bytes; two apps end to end |
-| **3f** | Reminders (8c.4): the three kinds and scope `device` in the data file and both rule twins; the desktop's once-a-minute check; the website's while open | 3a, 3e | A 10-minute reminder rings once at its time and not again after a restart; an organisation event rings only after Going or Maybe; quiet hours hold it back; no frame to any server carries its time; both twins load the new kinds |
+| **3f** | Reminders (8c.4): the `event_reminder` kind and scope `device` in the data file and both rule twins (`org_line` and `org_news` come with 3g, the chat they ring for); the desktop's once-a-minute check; the website's while open. Built 2026-12-14 | 3a, 3e | A 10-minute reminder rings once at its time and not again after a restart; an organisation event rings only after Going or Maybe; quiet hours hold it back; no frame to any server carries its time; both twins load the new kind |
 | **3g** | The organisation's chat and announcements in the one Chat, both apps: `say`, a store with one record per line, the Groups row, the conversation, the announcement tick and strip, unread marks, `org_line` and `org_news`, the accept card's words, Latest announcement on the organisation page | 3c, 3e, 3w | A member's line shows under `org:<id>`, never as a direct message; a non-member's or switched-off sender's line dropped on both the door and the ordinary path; a newcomer sees no earlier lines; five lines to one member share one note; a `door_budget` refusal keeps the line and says so; the tick appears only with `announce.post` and signs an `announce` entry; `is_private_channel("org:x")` is true; a blocked person's lines hidden; two apps end to end; the phone chat tests held |
 
 **Budgets (section 7, row 3).** Each frame with the page open: the Calendar month under 1 ms with 1,000 events in view

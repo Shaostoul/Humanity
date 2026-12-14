@@ -140,7 +140,7 @@ by default.
 | Duty | Today | Needs the identity |
 |---|---|---|
 | Messages, mentions and incoming calls | Only while the app is open, or kept alive hidden by the tray option. The phone has "Stay connected while HumanityOS is closed" (rung A4). | Yes |
-| Calendar reminders | The event form offers a reminder; nothing rings yet (calendar rung 3f). | Yes |
+| Calendar reminders | Ring while the app is open or kept alive hidden in the tray (organisations rung 3f, 2026-12-14: `src/engine/reminders.rs`, once a minute); the website's ring from an open Chat tab. One missed for over five minutes while the computer slept does not ring. | Yes |
 | Synced folders | Read every few seconds, only while the app runs (`docs/design/synced-folders.md`). | Yes |
 | A copy of my server's backups | The operator's PC pulls the relay's backups every 6 hours with a scheduled task and a PowerShell script: command-line debt under the GUI-first rule. | No (it needs the server's own access) |
 | Remapped keys and buttons | Planned in [hardware-customization.md](hardware-customization.md). | No |
@@ -231,8 +231,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
 2. **Tool windows, Chat first:** a tool window drawing the Chat page alone, with its memory and graphics
    cost measured against the game. Then the `light` flag across `navigation.json` and the tray's
    Open list, one page at a time.
-3. **Calendar reminders,** built with calendar rung 3f, ringing from the base service, missed ones listed
-   after sleep.
+3. **Calendar reminders,** ringing from the base service (organisations rung 3f, 2026-12-14, built the look
+   in the app: `src/engine/reminders.rs` moves into the base service as it is), missed ones listed after sleep.
 4. **Synced folders as a duty,** paced as today, slower on battery.
 5. **A copy of my server's backups,** an in-app switch replacing `backup-relay-from-vps.ps1` and its
    scheduled task, for any server's admin, the last copy's age shown in Settings and on the Backups panel.

@@ -7,6 +7,10 @@
 // quiet hours reports the mute" failed (quiet_hours); with isMention's boundary check removed,
 // "@Benjamin hi" mentioned Ben; with words() given the text for 'name', the default notice carried
 // the message.
+// Seen red 2026-12-14 (organisations rung 3f, kind event_reminder, scope device): with the row
+// left out of notifications.json, "an event reminder (scope device) notifies..." answered
+// unknown_kind; with the row in but not_loaded checked for every scope, "an event reminder before
+// the synced switches arrive rings" answered not_loaded.
 
 const test = require('node:test');
 const assert = require('node:assert');

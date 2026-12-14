@@ -26,6 +26,11 @@ pub enum Scope {
     Server,
     /// The simulation.
     Game,
+    /// A notice the device raises itself from what it holds (2026-12-14, organisations rung 3f: a
+    /// Calendar reminder, engine/reminders.rs). Only Mute everything and quiet hours stop it: no
+    /// server, room or conversation mute applies, and it never waits for the synced switches (it
+    /// comes from no server, so a server out of reach must not hold it).
+    Device,
 }
 
 /// How much a room may notify (rung 2, docs/design/notifications.md section 5), the person's

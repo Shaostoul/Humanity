@@ -52,7 +52,10 @@ row there plus the place that raises it). Each kind names:
   body used when a notice shows nothing about the sender.
 
 Scope `server` (rung 3) is a server's own record, a task on its board: the server's mute applies,
-no room level and no conversation mute. Beside the kinds, `game_events` (rung 3) lists what the
+no room level and no conversation mute. Scope `device` (organisations rung 3f, 2026-12-14) is a
+notice the device raises for the person from what it holds, a Calendar reminder: no server and no
+conversation mute; only Mute everything and quiet hours stop it, and it never waits on the synced
+switches (section 4, check 3). Beside the kinds, `game_events` (rung 3) lists what the
 simulation raises, one row per event (section 11).
 
 | Kind | Flag | Scope | Level | Quiet exception | Rung |
@@ -65,6 +68,7 @@ simulation raises, one row per event (section 11).
 | `task`: a task given to you or changed | tasks | server | | | 3 (built) |
 | `call`: a call ringing | dm | person | | none: only the always-allow list (the operator: section 11) | 3 (built) |
 | `game_event`: something in your home worth knowing (a crop ready, short of air) | none | game | | | 3 (built) |
+| `event_reminder`: a Calendar event coming up (mine, or an organisation's I answered Going or Maybe to; `docs/design/organisations.md` 8c.4) | none | device | | | organisations 3f (built 2026-12-14) |
 
 Every person kind (a DM, a contact request, a call) also comes through quiet hours from someone on
 the always-allow list (rung 3, section 11): that list names a person, not a kind.
@@ -215,6 +219,11 @@ The checks, in order, each with the reason it reports:
    `relay/features.rs`). Under Push, a server whose owner turned Push off never answered, and
    neither app ever notified there (the seams pass found it). Push still decides whether that
    server SENDS a Web Push.
+   Except scope `device` (organisations rung 3f, 2026-12-14): a Calendar reminder comes from no
+   server, so a server out of reach must not silence it; it goes past this check, and quiet hours
+   apply once the switches are known. Each app's reminder look waits a minute at the start of a
+   run for the switches, unless they are already here (`src/engine/reminders.rs`,
+   `web/chat/chat-reminders.js`).
 4. `kind_off`: the kind's synced switch is off. Then (rung 3) for a game event, `event_off`: the
    person turned that event off on this device, or it is off by default and not turned on; an
    event the file lacks is `unknown_kind`.

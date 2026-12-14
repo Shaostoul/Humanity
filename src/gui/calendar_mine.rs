@@ -28,6 +28,16 @@
 //! than in config.json, because the organisations' ids would tell anyone holding the file which
 //! organisations I belong to. They stay on this device: rung 3b carries records, not this list.
 //!
+//! REMINDERS (rung 3f, 2026-12-14, docs/design/organisations.md section 8c.4). Two more lists ride
+//! in the same sealed text, each left out while empty: `"org_remind"`, the reminder chosen on this
+//! device for each organisation's event (its signed entry carries none: it is the same for every
+//! member), and `"rang"`, the occurrences whose reminder rang here, so each rings once, also after
+//! a restart. Their rules and their strict reading, alike in both apps, are
+//! `humanity_protocol::calendar_remind`; the ringing is src/engine/reminders.rs. Sealed here for the
+//! same reason as the ticks (the organisations' ids, and when I meant to be where), and on this
+//! device only. Not a cache (CLAUDE.md's no-caches rule): they are what this device did and what
+//! the person chose; forgetting them changes what rings, not how fast.
+//!
 //! WHEN. Read the first frame the Calendar draws with the identity unlocked (and again if the
 //! identity changes); written on the frame the list changed, once per change. Locked, nothing is
 //! read or written and the page says my events open with the identity. Test builds never touch the
@@ -37,6 +47,7 @@
 use std::path::{Path, PathBuf};
 
 use humanity_protocol::calendar::{self, Event, Invalid};
+use humanity_protocol::calendar_remind::{self as remind, Choice, Rang};
 use serde::{Deserialize, Serialize};
 
 use humanity_core::sealed_file::{self, Problem};
@@ -66,6 +77,12 @@ struct BodyIn {
     /// The calendars ticked off (the module's words).
     #[serde(default)]
     hidden: Vec<String>,
+    /// The organisations' events' reminder choices and what rang (the module's REMINDERS), read
+    /// strictly by `calendar_remind`: one item read otherwise refuses its whole list.
+    #[serde(default)]
+    org_remind: Option<serde_json::Value>,
+    #[serde(default)]
+    rang: Option<serde_json::Value>,
 }
 
 /// What is written.
@@ -75,12 +92,17 @@ struct BodyOut<'a> {
     events: &'a [Event],
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     hidden: &'a [String],
+    #[serde(skip_serializing_if = "<[Choice]>::is_empty")]
+    org_remind: &'a [Choice],
+    #[serde(skip_serializing_if = "<[Rang]>::is_empty")]
+    rang: &'a [Rang],
 }
 
-/// The text sealed into the file for `records` and the calendars ticked off (with none, the
-/// fixture's `body` for its records).
-pub(crate) fn body_text(records: &[Event], hidden: &[String]) -> String {
-    serde_json::to_string(&BodyOut { v: BODY_VERSION, events: records, hidden }).unwrap_or_default()
+/// The text sealed into the file for `records`, the calendars ticked off and the two reminder lists
+/// (with none of those, the calendar-event fixture's `body` for its records; with all four, the
+/// calendar-remind fixture's).
+pub(crate) fn body_text(records: &[Event], hidden: &[String], org_remind: &[Choice], rang: &[Rang]) -> String {
+    serde_json::to_string(&BodyOut { v: BODY_VERSION, events: records, hidden, org_remind, rang }).unwrap_or_default()
 }
 
 /// My own events as GuiState keeps them: every record (live and deleted), whose file they came
@@ -91,6 +113,10 @@ pub struct Keep {
     records: Vec<Event>,
     /// The calendars ticked off on this device (the module's words), sorted.
     hidden: Vec<String>,
+    /// The reminder chosen on this device for each organisation's event (the module's REMINDERS).
+    org_remind: Vec<Choice>,
+    /// The occurrences whose reminder rang on this device (the module's REMINDERS).
+    rang: Vec<Rang>,
     /// The identity whose file was read; None before the first read (or while locked).
     loaded_for: Option<String>,
     /// The file's text as last read or written, so an unchanged frame writes nothing.
@@ -106,8 +132,43 @@ impl Keep {
     /// tests). Records that break a rule are dropped.
     pub fn in_memory_for(identity_hex: &str, records: Vec<Event>) -> Keep {
         let records: Vec<Event> = records.into_iter().filter_map(|r| r.normalized().ok()).collect();
-        let last = Some(body_text(&records, &[]));
-        Keep { records, hidden: Vec::new(), loaded_for: Some(identity_hex.to_lowercase()), last, problem: None, failed: None }
+        let last = Some(body_text(&records, &[], &[], &[]));
+        Keep { records, loaded_for: Some(identity_hex.to_lowercase()), last, ..Keep::default() }
+    }
+
+    /// The text this list seals into its file.
+    fn text(&self) -> String {
+        body_text(&self.records, &self.hidden, &self.org_remind, &self.rang)
+    }
+
+    /// The reminder chosen on this device for the event `event` of the organisation `org_id`:
+    /// Some(minutes, or None for no reminder) when one is kept; None when none is, and the default
+    /// applies (`data/calendar/event_form.json`'s `org_remind_default`).
+    pub fn org_remind(&self, org_id: &str, event: &str) -> Option<Option<u32>> {
+        remind::choice_of(&self.org_remind, org_id, event)
+    }
+
+    /// Keep `minutes` (or no reminder) as this device's choice for the organisation's event; saved
+    /// with the file like any change. False when nothing changed or the choice is not one to keep.
+    pub fn set_org_remind(&mut self, org_id: &str, event: &str, minutes: Option<u32>) -> bool {
+        remind::set_choice(&mut self.org_remind, org_id, event, minutes)
+    }
+
+    /// Has this occurrence's reminder rung on this device?
+    pub fn has_rung(&self, r: &Rang) -> bool {
+        self.rang.contains(r)
+    }
+
+    /// This occurrence's reminder rang: remembered (saved with the file), so it never rings again.
+    pub fn note_rang(&mut self, r: Rang) {
+        if !self.has_rung(&r) {
+            self.rang.push(r);
+        }
+    }
+
+    /// Forget what rang more than a day before `now_ms` (`calendar_remind::prune`).
+    pub fn forget_old_rang(&mut self, now_ms: i64) -> bool {
+        remind::prune(&mut self.rang, now_ms)
     }
 
     /// Whether the calendar `id` (`MINE` or an organisation's) is ticked to show.
@@ -228,7 +289,7 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
         return;
     }
     let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
-    let (records, mut hidden, problem) = match sealed_file::read_json::<BodyIn>(&path_in(dir, &me), &key, |b| b.v == BODY_VERSION, "calendar") {
+    let (records, mut hidden, org_remind, rang, problem) = match sealed_file::read_json::<BodyIn>(&path_in(dir, &me), &key, |b| b.v == BODY_VERSION, "calendar") {
         Ok(Some(body)) => (
             body.events
                 .into_iter()
@@ -236,17 +297,19 @@ pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
                 .filter_map(|e| e.normalized().ok())
                 .collect(),
             body.hidden,
+            remind::read_choices(body.org_remind.as_ref()),
+            remind::read_rang(body.rang.as_ref()),
             None,
         ),
-        Ok(None) => (Vec::new(), Vec::new(), None),
-        Err(p) => (Vec::new(), Vec::new(), Some(p)),
+        Ok(None) => (Vec::new(), Vec::new(), Vec::new(), Vec::new(), None),
+        Err(p) => (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Some(p)),
     };
     hidden.retain(|h| is_calendar_id(h));
     hidden.sort();
     hidden.dedup();
     hidden.truncate(HIDDEN_MAX);
-    let last = Some(body_text(&records, &hidden));
-    state.calendar = Keep { records, hidden, loaded_for: Some(me), last, problem, failed: None };
+    let last = Some(body_text(&records, &hidden, &org_remind, &rang));
+    state.calendar = Keep { records, hidden, org_remind, rang, loaded_for: Some(me), last, problem, failed: None };
 }
 
 /// What a save did.
@@ -264,7 +327,7 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
         return Save::Nothing;
     }
     let Some((seed, me)) = identity(state) else { return Save::Nothing };
-    let text = body_text(&state.calendar.records, &state.calendar.hidden);
+    let text = state.calendar.text();
     if state.calendar.last.as_deref() == Some(text.as_str()) || state.calendar.failed.as_ref().is_some_and(|(t, _)| *t == text) {
         return Save::Nothing;
     }
@@ -290,7 +353,9 @@ pub fn sync(state: &mut GuiState) {
         if let Some((_, me)) = identity(state) {
             if state.calendar.loaded_for.as_deref() != Some(me.as_str()) {
                 let records = std::mem::take(&mut state.calendar.records);
-                state.calendar = Keep::in_memory_for(&me, records);
+                let (org_remind, rang) = (std::mem::take(&mut state.calendar.org_remind), std::mem::take(&mut state.calendar.rang));
+                state.calendar = Keep { org_remind, rang, ..Keep::in_memory_for(&me, records) };
+                state.calendar.last = Some(state.calendar.text());
             }
         }
         return;

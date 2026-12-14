@@ -9,7 +9,9 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const REPO = path.join(__dirname, '..', '..');
-const ENGINE = fs.readFileSync(path.join(REPO, 'web', 'shared', 'org-engine.js'), 'utf8');
+// The engine from HOS_WEB_DIR's copy of web/ when it is set (used to see a test red), its modules
+// from this checkout.
+const ENGINE = fs.readFileSync(path.join(process.env.HOS_WEB_DIR || path.join(REPO, 'web'), 'shared', 'org-engine.js'), 'utf8');
 const enc = new TextEncoder();
 const hex = (u8) => Buffer.from(u8).toString('hex');
 

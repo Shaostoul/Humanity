@@ -29,6 +29,15 @@
 //   would tell anyone reading the browser's storage which ones I belong to. A
 //   page takes in another page's ticks unless it changed its own since it last
 //   saved.
+// - REMINDERS (rung 3f, 2026-12-14): two more lists in the same sealed text,
+//   each left out while empty, written after the ticks: `"org_remind"`, the
+//   reminder chosen in this browser for each organisation's event, and
+//   `"rang"`, the occurrences whose reminder rang here (the chat tab,
+//   web/chat/chat-reminders.js), so each rings once. Read strictly by
+//   calendar-remind.js, the twin of humanity_protocol::calendar_remind. A page
+//   takes in another page's choices unless it changed its own since it last
+//   saved (as the ticks); what rang is the union of both. Not a cache: what
+//   this browser did and what the person chose.
 //
 // A classic script in the browser (its names land on window.HosCalendarMine),
 // a CommonJS module under Node (scripts/tests/calendar-mine-web.test.js).
@@ -36,9 +45,9 @@
 (function (root) {
   'use strict';
 
-  const C = (typeof module === 'object' && module && module.exports)
-    ? require('./calendar-event.js')
-    : root.HosCalendarEvent;
+  const node = typeof module === 'object' && module && module.exports;
+  const C = node ? require('./calendar-event.js') : root.HosCalendarEvent;
+  const R = node ? require('./calendar-remind.js') : root.HosCalendarRemind;
   const VERSION = 1;
   const KEY_INFO = 'hum/calendar-mine-web/v1';
   // My own calendar among the ticks (an organisation's is its id: 64 lowercase hex).
@@ -50,10 +59,13 @@
     return Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  /** The body as sealed: the desktop's text for these records and the calendars ticked off. */
-  function bodyText(records, hidden) {
+  /** The body as sealed: the desktop's text for these records, the calendars ticked off, the
+   * organisations' events' reminder choices and what rang (the last two from calendar-remind.js). */
+  function bodyText(records, hidden, orgRemind, rang) {
     const body = { v: VERSION, events: records.map((r) => C.normalize(r) || r) };
     if (hidden && hidden.length) body.hidden = hidden;
+    if (orgRemind && orgRemind.length) body.org_remind = orgRemind.map((c) => ({ cal: c.cal, event: c.event, remind: c.remind }));
+    if (rang && rang.length) body.rang = rang.map((r) => ({ cal: r.cal, event: r.event, n: r.n, start: r.start }));
     return JSON.stringify(body);
   }
 
@@ -92,6 +104,32 @@
       hidden: [],
       // Ticks changed here since the last save (a read then keeps them rather than the record's).
       hiddenChanged: false,
+      // Rung 3f: the reminder chosen here for each organisation's event, and what rang here.
+      orgRemind: [],
+      orgRemindChanged: false,
+      rang: [],
+      /** The reminder kept for an organisation's event: minutes, null (none), or undefined (none
+       * kept: the default applies). */
+      orgRemindOf(cal, event) { return R.choiceOf(l.orgRemind, cal, event); },
+      /** Keep `minutes` (or null: no reminder) for an organisation's event. False when nothing changed. */
+      setOrgRemind(cal, event, minutes) {
+        const next = R.setChoice(l.orgRemind, cal, event, minutes);
+        if (!next) return false;
+        l.orgRemind = next;
+        l.orgRemindChanged = true;
+        return true;
+      },
+      /** Has this occurrence (calendar-remind.js rangOf) rung in this browser? */
+      hasRung(r) { return R.hasRung(l.rang, r); },
+      /** This occurrence's reminder rang: remembered, so it never rings again. */
+      noteRang(r) { if (!R.hasRung(l.rang, r)) l.rang = [...l.rang, r]; },
+      /** Forget what rang more than a day before `now`. True when anything went. */
+      forgetOldRang(now) {
+        const next = R.prune(l.rang, now);
+        const changed = next.length !== l.rang.length;
+        l.rang = next;
+        return changed;
+      },
       events() { return l.records.filter((r) => !r.deleted); },
       /** Whether the calendar `id` (MINE or an organisation's) is ticked to show. */
       shows(id) { return !l.hidden.includes(id); },
@@ -199,7 +237,7 @@
         const plain = await root.crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(row.iv) }, key, new Uint8Array(row.ct));
         const body = JSON.parse(new TextDecoder().decode(plain));
         const records = recordsOf(body);
-        if (records) return { state: 'ok', records, hidden: hiddenOf(body) };
+        if (records) return { state: 'ok', records, hidden: hiddenOf(body), orgRemind: R.readChoices(body.org_remind), rang: R.readRang(body.rang) };
       } catch { /* damaged, below */ }
       return { state: 'damaged', row };
     };
@@ -228,6 +266,8 @@
       if (r.state === 'ok') {
         store.apply(r.records);
         if (!store.hiddenChanged) store.hidden = r.hidden;
+        if (!store.orgRemindChanged) store.orgRemind = r.orgRemind;
+        store.rang = R.union(r.rang, store.rang);
       }
       return true;
     };
@@ -251,7 +291,7 @@
           try {
             if (!await take(await read())) throw new Error('the browser would not read your events back first');
             const iv = root.crypto.getRandomValues(new Uint8Array(12));
-            const plain = new TextEncoder().encode(bodyText(store.records, store.hidden));
+            const plain = new TextEncoder().encode(bodyText(store.records, store.hidden, store.orgRemind, store.rang));
             const ct = new Uint8Array(await root.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
             const tx = db.transaction('meta', 'readwrite');
             const done = txDone(tx);
@@ -259,6 +299,7 @@
             await done;
             failed = null;
             store.hiddenChanged = false;
+            store.orgRemindChanged = false;
             return true;
           } catch (e) {
             failed = String((e && e.message) || e);

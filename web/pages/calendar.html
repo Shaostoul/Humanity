@@ -537,7 +537,8 @@
 <script src="/chat/pq.js?v=2026121301"></script>
 <script src="/shared/pq-relay-auth.js?v=20261210"></script>
 <script src="/shared/calendar-event.js?v=2026121001"></script>
-<script src="/shared/calendar-mine.js?v=2026121001"></script>
+<script src="/shared/calendar-remind.js?v=2026121401"></script>
+<script src="/shared/calendar-mine.js?v=2026121401"></script>
 <script src="/shared/calendar-orgs.js?v=2026121002"></script>
 <!-- The organisation engine (rung 3d: organisations' events in this Calendar), as the Organisations
      page loads it: the relay session it signs in on, the key cards it seals to, the engine. -->
@@ -548,7 +549,7 @@
 <script src="/shared/key-card.js?v=2026121301"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
-<script src="/shared/org-engine.js?v=2026121401"></script>
+<script src="/shared/org-engine.js?v=2026121402"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="calendar.eli5_simple">Your calendar, see what's happening today, this week, or this month.</div>
   <div class="eli5-expert" data-i18n="calendar.eli5_expert">Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on this device (the desktop's calendar folder, this browser's IndexedDB), never sent; an organisation's are signed changes its organisers send to every member. Syncing between your devices comes next.</div>
@@ -602,6 +603,10 @@
       <p class="ev-answer-counts" id="ef-answer-counts" aria-live="polite"></p>
       <button class="ev-btn" id="ef-answer-who-btn" hidden data-on-click="toggleWhoAnswered()" data-i18n="calendar.answer_who" data-i18n-tip="calendar.answer_who_hint" data-tip-desc="Shows each member's answer. A member who keeps their name to organisers shows as &quot;a member&quot;.">Who answered</button>
       <ul class="ev-answer-list" id="ef-answer-list" hidden></ul>
+      <div class="ev-field" id="ef-org-remind-field">
+        <label for="ef-org-remind" data-i18n="calendar.remind">Remind me</label>
+        <select id="ef-org-remind" data-on-change="setOrgRemind()" data-i18n-tip="calendar.org_remind_hint" data-tip-desc="Picks when this device reminds you before this event starts, once you answer Going or Maybe. The choice stays on this device; no server is told when."></select>
+      </div>
       <p class="ev-answer-note" data-i18n="calendar.answer_private">Your answer goes only to this organisation's members, sealed so no server can read it.</p>
     </div>
     <div class="ev-field" id="ef-cal-field" style="display:none">
@@ -662,7 +667,7 @@
     <div class="ev-row">
       <div class="ev-field" id="ef-remind-field">
         <label for="ef-remind" data-i18n="calendar.remind">Remind me</label>
-        <select id="ef-remind" data-i18n-tip="calendar.remind_hint" data-tip-desc="Picks when to be reminded before the event starts. The choice is kept with the event; reminders do not ring yet."></select>
+        <select id="ef-remind" data-i18n-tip="calendar.remind_hint" data-tip-desc="Picks when to be reminded before the event starts. This device reminds you itself (the website, while a Chat tab is open); no server is told when."></select>
       </div>
       <div class="ev-field">
         <label data-i18n="calendar.notes">Notes</label>
@@ -680,6 +685,6 @@
   </div>
 </div>
 
-<script src="/pages/calendar-app.js?v=2026121301"></script>
+<script src="/pages/calendar-app.js?v=2026121401"></script>
 </body>
 </html>

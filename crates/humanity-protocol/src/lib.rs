@@ -24,6 +24,11 @@ pub mod describe_metadata;
 /// limits, its repeats in the reader's own calendar and the merge, for my own events on the
 /// Calendar and an organisation's events. web/shared/calendar-event.js is its twin.
 pub mod calendar;
+/// Reminders for the Calendar's events (2026-12-14, docs/design/organisations.md section 8c.4, rung
+/// 3f): when an occurrence's reminder is due, worked out on the device only, and the lists a device
+/// keeps of what rang and of the reminder chosen for each organisation's event, read strictly.
+/// web/shared/calendar-remind.js is its twin.
+pub mod calendar_remind;
 /// Chat access levels (2026-11-02, docs/design/chat-access.md): who can read and who can post in
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.

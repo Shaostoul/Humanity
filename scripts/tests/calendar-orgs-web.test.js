@@ -23,6 +23,10 @@
 //     own mailbox, and Cancel event signs it called off; the ticks are kept with my own events.
 //  8. Two tabs: a Calendar tab that does not keep the organisations reads what the keeping tab
 //     wrote, hands its change over (it sends nothing), and keeps them once that tab is closed.
+//  9. Reminders (rung 3f, 2026-12-14): an organisation's event's Remind me shows the file's default
+//     and keeps what is picked with my own events; the Chat tab's reading of the store
+//     (web/chat/chat-reminders.js orgsOf, through the engine's read-only peek) rings the
+//     occurrence only once I answer Maybe, at the reminder picked.
 // HOS_WEB_DIR points the page and calendar-orgs.js at another copy of web/ (used to see it red).
 //
 // Red first, 2026-12-10, each by a deliberate break of a scratch copy (through HOS_WEB_DIR), the
@@ -430,4 +434,45 @@ test('the Calendar page on the engine: Going, Maybe or Can\'t go on an organisat
   // My own event offers no answers.
   page.run("openAddEvent('2026-06-21')");
   assert.equal(page.el('ef-answers').hidden, true, 'a new event of my own offers none');
+});
+
+/** REMINDERS FOR AN ORGANISATION'S EVENT (rung 3f, docs/design/organisations.md section 8c.4), on the
+ * real engine: the form's Remind me shows event_form.json's org_remind_default until one is picked
+ * and keeps what is picked with my own events; chat-reminders.js's orgsOf reads the store through
+ * the engine's peek (never its lock) and the occurrence is due only once I answer Maybe.
+ * Seen red 2026-12-14 with peek() answering no answers (books {}): "due once I answer Maybe",
+ * actual [], expected [ 'cal:<org>/2026-06-21/<event>/2' ]; and with setOrgRemind() not keeping
+ * the pick: "the pick is kept with my own events", actual undefined, expected 10.
+ */
+test('reminders: an organisation event\'s Remind me is kept here, and the Chat tab rings it only after Maybe', async (t) => {
+  const CR = require(path.join(WEB, 'chat', 'chat-reminders.js'));
+  const x = await H.deps();
+  const [me, bo] = [H.who(x, 1), H.who(x, 2)];
+  const T0 = Date.now() - 3_600_000;
+  const bos = await H.orgLog(x, bo, 'Bo\'s choir', T0);
+  const inv = await bos.signAs(bo, { act: 'invite', who: me.pub, role: x.org.MEMBER, until: Date.now() + 86_400_000 }, T0 + 1000);
+  await bos.signAs(me, { act: 'accept', invite: inv }, T0 + 2000);
+  await bos.signAs(bo, { act: 'event', event: { id: hexId('c'), title: 'Rehearsal', day: '2026-06-07', repeat: 'weekly', cancelled: false } }, T0 + 3000);
+  const tabs = await browser(t);
+  const A = engineTab(x, tabs, 'A', me, [bo.hex]);
+  await A.engine.start({ session: A.session, importer: H.importer });
+  await A.engine.open(bos.orgId, bos.subs);
+  const page = await calendarPage(fakeIdb(), { me: me.hex, engine: A.engine });
+  await orgsRead(page, 1);
+  // The third rehearsal (n 2) starts at midnight on 21 June, in UTC here.
+  const utc = () => 0;
+  const start = Date.UTC(2026, 5, 21);
+  const due = async (now) => CR.dueNow(page.run('store'), await CR.orgsOf(A.engine, now), now, utc, 60, (k) => k).map((d) => d.c.conversation);
+  const want = ['cal:' + bos.orgId + '/2026-06-21/' + hexId('c') + '/2'];
+  page.run(`openEditEvent(${JSON.stringify(hexId('c'))}, 2)`);
+  assert.equal(page.el('ef-org-remind').value, '60', 'the file\'s default, an hour, until one is picked');
+  assert.deepEqual(await due(start - 60 * 60000), [], 'not before I answer');
+  await page.run("answerEvent('maybe')");
+  assert.ok(await H.until(async () => (await A.engine.peek()) !== null));
+  assert.deepEqual(await due(start - 60 * 60000), want, 'due once I answer Maybe');
+  page.el('ef-org-remind').value = '10';
+  page.run('setOrgRemind()');
+  assert.equal(page.run(`store.orgRemindOf(${JSON.stringify(bos.orgId)}, ${JSON.stringify(hexId('c'))})`), 10, 'the pick is kept with my own events');
+  assert.deepEqual(await due(start - 60 * 60000), [], 'no longer an hour before');
+  assert.deepEqual(await due(start - 10 * 60000), want, 'ten minutes before');
 });

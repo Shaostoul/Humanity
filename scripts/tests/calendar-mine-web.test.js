@@ -20,6 +20,9 @@
 //     Repeat until and Remind me included), comes back when the page opens again, is edited from
 //     its chip and deleted after the hold-to-confirm; the new controls carry hints; the old
 //     localStorage store is read nowhere on the page or in Settings.
+//  7. The reminders' lists (rung 3f, 2026-12-14): an organisation's event's reminder picked here and
+//     what rang ride in the sealed text as the desktop writes them (scripts/tests/fixtures/
+//     calendar-remind-v1.json `body`), and two open tabs lose nothing of what either rang.
 // HOS_WEB_DIR points it at another copy of web/ (used to see it red).
 //
 // Red first, 2026-12-10, each by a deliberate break of a scratch copy of calendar-mine.js or
@@ -36,6 +39,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const M = require(path.join(WEB, 'shared', 'calendar-mine.js'));
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'calendar-event-v1.json'), 'utf8'));
+const FR = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'calendar-remind-v1.json'), 'utf8'));
 
 // The stand-in IndexedDB and the Calendar page run in a context of its own: scripts/tests/calendar-page-harness.js
 // (shared with calendar-orgs-web.test.js, rung 3d).
@@ -271,14 +275,39 @@ test('the hold not finished, nothing is deleted', async () => {
 /** Seen red with the Place field's hint removed, and with the store's script tag removed. */
 test('the page\'s markup: the new controls carry hints, the scripts load in order, the old store is read nowhere', () => {
   const html = fs.readFileSync(path.join(WEB, 'pages', 'calendar.html'), 'utf8');
-  for (const [id, hint] of [['ef-place', 'calendar.place_hint'], ['ef-recur-until', 'calendar.repeat_until_hint'], ['ef-remind', 'calendar.remind_hint']]) {
+  for (const [id, hint] of [['ef-place', 'calendar.place_hint'], ['ef-recur-until', 'calendar.repeat_until_hint'], ['ef-remind', 'calendar.remind_hint'], ['ef-org-remind', 'calendar.org_remind_hint']]) {
     assert.match(html, new RegExp(`id="${id}"[^>]*data-i18n-tip="${hint}"`), `${id} carries its hint`);
   }
   assert.match(html, /id="cal-locked"[^>]*hidden[^>]*data-i18n="calendar\.locked_web"/, 'the locked notice, hidden until needed');
-  const order = ['/chat/pq.js?v=', '/shared/pq-relay-auth.js?v=', '/shared/calendar-event.js?v=', '/shared/calendar-mine.js?v=', '/shared/calendar-orgs.js?v=', '/shared/org-engine.js?v=', '/pages/calendar-app.js?v='].map((s) => html.indexOf(s));
+  const order = ['/chat/pq.js?v=', '/shared/pq-relay-auth.js?v=', '/shared/calendar-event.js?v=', '/shared/calendar-remind.js?v=', '/shared/calendar-mine.js?v=', '/shared/calendar-orgs.js?v=', '/shared/org-engine.js?v=', '/pages/calendar-app.js?v='].map((s) => html.indexOf(s));
   assert.ok(order.every((i) => i > 0), 'every script is loaded, versioned');
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in that order');
   for (const f of ['pages/calendar-app.js', 'pages/calendar.html', 'pages/settings-app.js', 'pages/settings.html']) {
     assert.ok(!fs.readFileSync(path.join(WEB, f), 'utf8').includes('hos_calendar_v1'), `${f} no longer reads or lists hos_calendar_v1`);
   }
+});
+
+/** Seen red with the body written rang before org_remind: the body differed; and with save() taking
+ *  only this tab's rang (no union): "both tabs' reminders are remembered" lost A's. */
+test('the reminders\' lists ride in the sealed text as the desktop writes them, and two tabs lose none', async () => {
+  const p = FR.body_parts;
+  assert.equal(M.bodyText(p.events, p.hidden, p.org_remind, p.rang), FR.body, 'the desktop\'s bytes');
+  const idb = fakeIdb();
+  const a = await opened(idb, 5);
+  const b = await opened(idb, 5);
+  const org = '1'.repeat(64);
+  const ev = 'c'.repeat(32);
+  assert.equal(a.orgRemindOf(org, ev), undefined, 'none picked: the default applies');
+  assert.equal(a.setOrgRemind(org, ev, 10), true);
+  assert.equal(a.setOrgRemind(org, ev, 10), false, 'the same again changes nothing');
+  a.noteRang({ cal: 'mine', event: 'a'.repeat(32), n: 0, start: 1797703200000 });
+  assert.equal(await a.save(), true);
+  b.noteRang({ cal: org, event: ev, n: 0, start: 1797703200000 });
+  assert.equal(await b.save(), true);
+  const c = await opened(idb, 5);
+  assert.equal(c.orgRemindOf(org, ev), 10, 'the reminder picked comes back');
+  assert.ok(c.hasRung({ cal: 'mine', event: 'a'.repeat(32), n: 0, start: 1797703200000 }), 'both tabs\' reminders are remembered');
+  assert.ok(c.hasRung({ cal: org, event: ev, n: 0, start: 1797703200000 }));
+  assert.equal(c.forgetOldRang(1797703200000 + 86400000 + 1), true, 'a day after it started it is forgotten');
+  assert.ok(!c.hasRung({ cal: 'mine', event: 'a'.repeat(32), n: 0, start: 1797703200000 }));
 });

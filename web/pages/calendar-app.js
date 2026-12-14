@@ -26,6 +26,7 @@
 const CAL = window.HosCalendarEvent;
 const MINE = window.HosCalendarMine;
 const CORG = window.HosCalendarOrgs;
+const REM = window.HosCalendarRemind;
 // My events' store once open (calendar-mine.js openStore), and how opening went.
 let store = null;
 let mineState = 'opening'; // 'opening', 'open' or 'locked'
@@ -34,7 +35,7 @@ let orgCals = [];
 // The calendar the open form's event is in: null for mine, else the organisation's id.
 let editingCal = null;
 // The form's choices, from /data/calendar/event_form.json (the desktop reads the same file).
-let formFile = { remind_minutes: [], remind_default: null, colors: [], default_color: '#3498db' };
+let formFile = { remind_minutes: [], remind_default: null, org_remind_default: null, colors: [], default_color: '#3498db' };
 let editingId = null;
 let selectedColor = '#3498db';
 
@@ -486,19 +487,22 @@ function pickColor(c) {
   document.querySelectorAll('.color-swatch').forEach(el => el.classList.toggle('selected', el.getAttribute('data-color') === c));
 }
 
-/** The reminder choices, from the form file: No reminder, then each choice in minutes. */
+/** The reminder choices, from the form file: No reminder, then each choice in minutes; the same
+ *  for my own event's form and an organisation's event's Remind me (rung 3f). */
 function buildRemindChoices() {
-  const sel = document.getElementById('ef-remind');
-  sel.textContent = '';
-  const none = document.createElement('option');
-  none.value = '';
-  none.textContent = i18n.t('calendar.remind_none');
-  sel.appendChild(none);
-  for (const m of formFile.remind_minutes) {
-    const o = document.createElement('option');
-    o.value = String(m);
-    o.textContent = remindLabel(m);
-    sel.appendChild(o);
+  for (const id of ['ef-remind', 'ef-org-remind']) {
+    const sel = document.getElementById(id);
+    sel.textContent = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = i18n.t('calendar.remind_none');
+    sel.appendChild(none);
+    for (const m of formFile.remind_minutes) {
+      const o = document.createElement('option');
+      o.value = String(m);
+      o.textContent = remindLabel(m);
+      sel.appendChild(o);
+    }
   }
 }
 
@@ -536,7 +540,8 @@ function fillCalendarChoice(fixed) {
   toggleCalendar();
 }
 
-/** The form for the calendar chosen: Remind me is my own events' (an organisation's come in 3f). */
+/** The form for the calendar chosen: the form's Remind me is my own event's, kept with it; an
+ *  organisation's is picked beside the answers and kept in this browser only (rung 3f). */
 function toggleCalendar() {
   const org = document.getElementById('ef-cal').value;
   document.getElementById('ef-remind-field').style.display = org && org !== CORG.MINE ? 'none' : '';
@@ -653,8 +658,33 @@ function showAnswers(found, id, n) {
   answersOpen = false;
   answerView = null;
   document.getElementById('ef-answers').hidden = !answering;
+  if (answering) showOrgRemind();
   if (answering) return refreshAnswers();
   return Promise.resolve();
+}
+
+// ── An organisation's event's reminder (rung 3f, docs/design/organisations.md section 8c.4): picked
+// here, kept in this browser only, sealed with my own events (calendar-mine.js); until one is
+// picked, event_form.json's org_remind_default applies. It rings from an open Chat tab
+// (web/chat/chat-reminders.js) for an occurrence I answered Going or Maybe to. The desktop's twin is
+// the card's Remind me row (src/gui/pages/calendar.rs draw_org_remind). ──
+
+/** Show the reminder in force for the organisation's event open in the form. */
+function showOrgRemind() {
+  const a = answering;
+  const sel = document.getElementById('ef-org-remind');
+  if (!a || !store) return;
+  const kept = store.orgRemindOf(a.org, a.id);
+  const m = kept === undefined ? formFile.org_remind_default : kept;
+  sel.value = m === null || m === undefined ? '' : String(m);
+}
+
+/** Keep the reminder picked for the organisation's event open in the form. */
+function setOrgRemind() {
+  const a = answering;
+  if (!a || !store) return;
+  const v = document.getElementById('ef-org-remind').value;
+  if (store.setOrgRemind(a.org, a.id, v === '' ? null : Number(v))) store.save().then(showProblem);
 }
 
 /** How a member is named to me: their name, the start of their id, or "a member". */
@@ -873,6 +903,9 @@ async function loadFormFile() {
       remind_default: Number.isInteger(f.remind_default) && f.remind_default <= CAL.REMIND_MAX ? f.remind_default : null,
       colors: (Array.isArray(f.colors) ? f.colors : []).filter(CAL.isColor),
       default_color: CAL.isColor(f.default_color) ? f.default_color : '#3498db',
+      // An organisation's event's reminder until one is picked (rung 3f), read strictly as the
+      // desktop reads it (calendar-remind.js readDefault).
+      org_remind_default: REM ? REM.readDefault(f.org_remind_default) : null,
     };
   } catch (e) {
     console.info('[calendar] the form offers no reminder or colour choices:', e && e.message);

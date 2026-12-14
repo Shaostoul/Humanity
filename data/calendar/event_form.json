@@ -1,7 +1,8 @@
 {
-  "about": "The Calendar's event form (organisations rung 3a, 2026-12-10; docs/design/organisations.md section 8c): the reminder choices, in minutes before an event starts (0 is at the start, at most 40320, four weeks), the one a new event starts with (null: no reminder), the colours the website offers as swatches, and the colour a new event starts with (#rrggbb, lowercase). The desktop app (src/gui/pages/calendar.rs) and the website (web/pages/calendar-app.js) both read this file; edit it in any text editor. Reminders are kept with each event but do not ring yet (rung 3f).",
+  "about": "The Calendar's event form (organisations rung 3a, 2026-12-10; docs/design/organisations.md section 8c): the reminder choices, in minutes before an event starts (0 is at the start, at most 40320, four weeks), the one a new event starts with (null: no reminder), the reminder an organisation's event rings at once I answer Going or Maybe, until I pick another on its card (org_remind_default, rung 3f; null: none), the colours the website offers as swatches, and the colour a new event starts with (#rrggbb, lowercase). The desktop app (src/gui/pages/calendar.rs) and the website (web/pages/calendar-app.js) both read this file; edit it in any text editor. Reminders ring on this device at the time chosen (rung 3f): the desktop app while it runs, in the tray too; the website from an open Chat tab.",
   "remind_minutes": [0, 10, 30, 60, 1440, 10080],
   "remind_default": null,
+  "org_remind_default": 60,
   "colors": ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e91e8c", "#ff8811", "#aaaaaa"],
   "default_color": "#3498db"
 }

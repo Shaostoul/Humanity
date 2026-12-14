@@ -129,7 +129,7 @@ fn another_identity_reads_its_own_file() {
 fn the_file_holds_the_websites_bytes() {
     let f: serde_json::Value = serde_json::from_str(FIXTURE).expect("the fixture reads");
     let records: Vec<Event> = serde_json::from_value(f["records"].clone()).expect("records");
-    assert_eq!(body_text(&records, &[]), f["body"].as_str().expect("the body"));
+    assert_eq!(body_text(&records, &[], &[], &[]), f["body"].as_str().expect("the body"));
 
     let dir = temp_dir("mixed");
     let s = unlocked(8, "fff");
@@ -201,6 +201,51 @@ fn the_ticks_are_kept_with_my_events() {
     let mut c = unlocked(7, "abc123");
     sync_at(&mut c, &dir);
     assert!(c.calendar.shows(&org), "ticked on again");
-    assert_eq!(body_text(c.calendar.records(), &[]), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
+    assert_eq!(body_text(c.calendar.records(), &[], &[], &[]), c.calendar.last.clone().unwrap_or_default(), "with nothing ticked off, the body is the fixture's shape");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+const REMIND_FIXTURE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/calendar-remind-v1.json"));
+
+/// THE REMINDER LISTS RIDE IN THE SEALED TEXT AS THE WEBSITE WRITES THEM (rung 3f): with events,
+/// ticks, a choice and what rang, the body is the calendar-remind fixture's, byte for byte; a
+/// choice survives a restart; and a list that does not read strictly is refused whole while the
+/// events and the ticks are kept. Seen red 2026-12-14 with `BodyOut` writing `rang` before
+/// `org_remind`: "the website's bytes", left ...\"rang\":[...],\"org_remind\":[...] against right
+/// ...\"org_remind\":[...],\"rang\":[...].
+#[test]
+fn the_reminder_lists_ride_in_the_sealed_text_as_the_website_writes_them() {
+    let f: serde_json::Value = serde_json::from_str(REMIND_FIXTURE).expect("the fixture reads");
+    let parts = &f["body_parts"];
+    let records: Vec<Event> = serde_json::from_value(parts["events"].clone()).expect("records");
+    let hidden: Vec<String> = serde_json::from_value(parts["hidden"].clone()).expect("hidden");
+    let choices = remind::read_choices(parts.get("org_remind"));
+    let rang = remind::read_rang(parts.get("rang"));
+    assert_eq!((choices.len(), rang.len()), (1, 1), "the fixture's lists read");
+    assert_eq!(body_text(&records, &hidden, &choices, &rang), f["body"].as_str().expect("the body"), "the website's bytes");
+
+    let dir = temp_dir("remind");
+    let org = "1".repeat(64);
+    let mut a = unlocked(9, "abc123");
+    sync_at(&mut a, &dir);
+    assert_eq!(a.calendar.org_remind(&org, &"c".repeat(32)), None, "no choice kept: the default applies");
+    assert!(a.calendar.set_org_remind(&org, &"c".repeat(32), Some(10)));
+    assert_eq!(save_if_changed_at(&mut a, &dir), Save::Written, "a choice is a change");
+    let mut b = unlocked(9, "abc123");
+    sync_at(&mut b, &dir);
+    assert_eq!(b.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(10)), "kept after a restart");
+
+    // A file whose `rang` holds one item read otherwise: that list refused, the rest kept.
+    let key = sealed_file::key(FILE_KEY_DOMAIN, &[9u8; 32]);
+    let text = format!(
+        r#"{{"v":1,"events":[{{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Kept","day":"2026-01-01","updated_at":3}}],"hidden":["{org}"],"org_remind":[{{"cal":"{org}","event":"cccccccccccccccccccccccccccccccc","remind":30}}],"rang":[{{"cal":"mine","event":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","n":0,"start":5}},{{"cal":"mine","event":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","n":0.5,"start":5}}]}}"#
+    );
+    sealed_file::write(&path_in(&dir, "abc123"), &key, text.as_bytes()).expect("written");
+    let mut c = unlocked(9, "abc123");
+    sync_at(&mut c, &dir);
+    assert_eq!(c.calendar.events().count(), 1, "the events kept");
+    assert!(!c.calendar.shows(&org), "the ticks kept");
+    assert_eq!(c.calendar.org_remind(&org, &"c".repeat(32)), Some(Some(30)), "the choices kept");
+    assert!(!c.calendar.has_rung(&Rang { cal: MINE.into(), event: "a".repeat(32), n: 0, start: 5 }), "the rang list refused whole");
     let _ = std::fs::remove_dir_all(&dir);
 }

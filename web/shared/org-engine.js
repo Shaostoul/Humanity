@@ -46,6 +46,8 @@
 //       ('no') (rung 3e): kept, and sent to every other member and my own mailbox
 //   answerBook(orgId)         the answers to the organisation's events this browser keeps
 //       (/shared/org-answers.js book): this tab's copy, else read from the store now
+//   peek()                    what the store holds, read only, never keeping the organisations
+//       (rung 3f: the Chat tab's Calendar reminders): {did, me, logs, ids, books}
 (function () {
   'use strict';
   const DAY = 86400000;
@@ -229,6 +231,24 @@
     await deps();
     const prefix = orgId ? mods.ostore.recordName(orgTag(orgId), '') : 'o:';
     return (await logsOf(await mods.ostore.getRange(await storeDb(), did, prefix), await storeKey())).logs;
+  }
+  /** What the store holds, read now WITHOUT keeping the organisations (the lock is never asked
+   *  for, nothing is written): for a tab that only reads, the Chat tab's Calendar reminders (rung
+   *  3f, web/chat/chat-reminders.js). {did, me, logs, ids, books} for my identity (`me` my public
+   *  key's bytes, `ids[org]` its log's object ids in order, so a reader refolds only a log that
+   *  changed, `books` the answers), or null without an identity or a store that opens. */
+  async function peek() {
+    try {
+      const m = await me();
+      if (!m) return null;
+      await deps();
+      const base = await storeDb();
+      const key = await storeKey();
+      const { logs: held, ids } = await logsOf(await mods.ostore.getRange(base, m.did, 'o:'), key);
+      return { did: m.did, me: m.pub, logs: held, ids, books: await answersStored(base, m.did, key) };
+    } catch (_e) {
+      return null;
+    }
   }
   /** The logs: this tab's kept copy where it keeps them, else read from the store now. */
   async function logs(did) { return (await ensureWriter(did)) ? load(did) : readStored(did); }
@@ -1241,6 +1261,7 @@
   window.HosOrgEngine = {
     start, subscribe, me, deps, keepsHere: ensureWriter, moveHere, logs, stateOf, viewFor, sign, found, open, forget,
     sendPassAgain, setSwitch, pump, door, writer, hexToBytes, answer, answerBook,
+    peek,
     /** How many deliveries of `orgId` wait to go (this tab's outbox; 0 in another tab). */
     waiting: (orgId) => (kept ? kept.outbox.filter((x) => x.org === orgId).length : 0),
     /** The members of `orgId` whose notes were refused (their key hex). */

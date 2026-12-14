@@ -40,6 +40,10 @@ pub mod mailbox;
 /// Notifications (2026-10-30, docs/design/notifications.md): a live DM or mention handed to the
 /// rule with what only the engine knows (focus, what is on screen), and the sound and notice done.
 pub mod notify;
+/// The Calendar's reminders (organisations rung 3f, 2026-12-14, docs/design/organisations.md
+/// section 8c.4): once a minute, my own events' and the organisations' events I answered Going or
+/// Maybe to, rung through THE notification rule on this device only.
+pub mod reminders;
 /// The always-allow list: the people whose calls and messages come through quiet hours, and the
 /// notes to myself that carry it between my devices (notifications rung 3).
 pub mod quiet_allow;

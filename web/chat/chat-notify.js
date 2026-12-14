@@ -22,6 +22,8 @@
  * - Mute room and the room's level (rung 2): the bell on a room's row, or a
  *   right-click on it; Mute conversation: the bell on a DM's row, or a
  *   right-click on it. The same lengths, the same rule.
+ * - Organisations rung 3f (2026-12-14): a Calendar reminder (onReminder, from
+ *   chat-reminders.js), kind event_reminder; a click opens the Calendar on its day.
  * - Rung 3: a task notice (onTaskNotice, the relay's task_notice), a call's
  *   notice and its repeating ring (ring / ringEnded, from chat-voice-calls.js),
  *   each kind's own sound (playSound, hos_notify_sounds), and the always-allow
@@ -469,6 +471,21 @@
     return d;
   }
 
+  // ── A Calendar reminder (organisations rung 3f, chat-reminders.js): this tab's own notice, kind
+  // event_reminder, scope device (only Mute everything and quiet hours stop it) ──
+  /** Hand a reminder's candidate to THE rule and ring it: its sound and the browser's notice (a click
+   *  opens the Calendar on its day). The rule's answer; only 'notify' means it rang. */
+  function onReminder(c, focused, canShow) {
+    var d = decide(c, { focused: focused, on_screen: false, desktop: canShow, sound: typeof soundEnabled === 'undefined' ? true : !!soundEnabled });
+    if (d.why !== 'notify') return d;
+    if (d.sound_id) playSound(d.sound_id);
+    if (d.toast && canShow && typeof Notification === 'function') {
+      var n = new Notification(d.title, { body: d.body, icon: '/favicon.png', tag: d.tag });
+      n.onclick = function () { window.focus(); n.close(); openEntry(c); };
+    }
+    return d;
+  }
+
   /** A short tag per conversation (a later notice replaces the earlier one): a hash, never a name. */
   function tagFor(s) {
     var h = 0x811c9dc5;
@@ -607,6 +624,14 @@
 
   /** Open the conversation an entry came from: the DM, or the room (this tab is one server). */
   function openEntry(e) {
+    // A Calendar reminder (organisations rung 3f): the Calendar on its day, in the address's
+    // fragment (never sent to the server), its organisation ticked to show.
+    if (e.conversation.indexOf('cal:') === 0) {
+      var parts = e.conversation.slice(4).split('/');
+      var org = /^[0-9a-f]{64}$/.test(parts[0]) ? parts[0] : null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(parts[1] || '')) location.href = '/calendar#' + (org ? 'org=' + org + '&' : '') + 'day=' + parts[1];
+      return;
+    }
     // A task (rung 3): the Tasks page, with that task open.
     if (e.conversation.indexOf('task:') === 0) {
       var id = parseInt(e.conversation.slice(5), 10);
@@ -1024,6 +1049,9 @@
     ring: ring,
     ringEnded: ringEnded,
     onTaskNotice: onTaskNotice,
+    // Rung 3f: a Calendar reminder (chat-reminders.js), and whether the server's switches are here.
+    onReminder: onReminder,
+    prefsLoaded: function () { return !!held; },
     // iPhone: the Add to Home Screen card's rule, for tests.
     iosHomeCardWanted: iosHomeCardWanted,
     // What a notice may show of a message (an invitation's words, never its ticket), for tests.

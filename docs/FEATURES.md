@@ -2060,7 +2060,7 @@ Basic, scientific, unit converter modes with keyboard support and history.
 ### Calendar/Planner
 Month, week and day views of MY OWN EVENTS (since 2026-12-10, organisations rung 3a, docs/design/organisations.md
 section 8c): add, edit and delete an event with its title, day or start and end time, place, repeat (daily,
-weekly, monthly, yearly, until a day), reminder choice (kept for rung 3f, nothing rings yet), colour and details.
+weekly, monthly, yearly, until a day), reminder choice (it rings since rung 3f, below), colour and details.
 The events are the record the desktop keeps (`web/shared/calendar-event.js`, the twin of
 `humanity_protocol::calendar`), sealed in this browser per identity (`web/shared/calendar-mine.js`: the Tasks
 store, IndexedDB `humanity_dms` / `meta`, AES-256-GCM under `hum/calendar-mine-web/v1`); without the identity
@@ -2072,8 +2072,7 @@ organisation A to Z; the choice kept, sealed, with my own events, `hidden`); eac
 in; an organisation's event opens read-only ("Only the organisation's organisers change this event.") unless my
 role holds `calendar.edit`, which gives Save and Cancel event (after a hold) or Put it back on, each signed as an
 `event` entry through the shared engine and sent to every member and my own mailbox; the form's Calendar choice
-puts a new event in mine or such an organisation's (absent when there is none; no Remind me for an
-organisation's yet, rung 3f). The page starts the organisation engine (`web/shared/org-engine.js`) like the
+puts a new event in mine or such an organisation's (absent when there is none). The page starts the organisation engine (`web/shared/org-engine.js`) like the
 Organisations page; in a tab that does not keep the organisations it reads what the keeping tab wrote, hands
 its change over, and waits in the background to keep them once that tab closes. `/calendar#org=<id>&day=
 YYYY-MM-DD` (the Organisations page's Coming up link, in the fragment, never sent to a server) opens that day
@@ -2084,9 +2083,22 @@ over a month's 42 days in about 0.5 ms in Node.
 and Can't go for the occurrence clicked (mine marked), the members' counts ("2 going, 1 maybe, 0 can't go") and
 Who answered, unfolding into each member's line ("a member" for one listed for organisers only); none for my own
 events or one called off. Answering goes through the engine's `answer`, kept and sent to every member.
-- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`, `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`)
-- Data: `data/calendar/event_form.json` (the reminder and colour choices, both apps)
-- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
+**Reminders (organisations rung 3f, 2026-12-14, docs/design/organisations.md 8c.4):** my own events with a
+reminder, and an organisation's events whose occurrence I answered Going or Maybe to, ring at the time chosen:
+an organisation's event's Remind me sits beside the answers (kept in this browser only, sealed with my own events
+as `org_remind`; until one is picked, `org_remind_default` in `data/calendar/event_form.json`, an hour). They
+ring only from an open Chat tab, one tab at a time (`web/chat/chat-reminders.js`, the Web Locks lock
+`calendar-reminders:<identity>`), once a minute, through the chat's notices (kind `event_reminder`, scope
+`device`: only Mute everything and quiet hours stop it; its sound set in Settings > Notifications > Sounds); a click
+opens the Calendar on that day. Each occurrence rings once: what rang is kept sealed with my own events (`rang`,
+forgotten a day after it started), so reopening the tab does not ring it again; one quiet hours held back rings when
+they end. Nothing is sent to any server. An organisation's events and answers are read from the organisations'
+store without keeping it (`HosOrgEngine.peek`), as fresh as the Organisations or Calendar page last left them.
+The rules: `web/shared/calendar-remind.js`, the twin of `humanity_protocol::calendar_remind`, both held to
+`scripts/tests/fixtures/calendar-remind-v1.json`.
+- Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`, `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`), `web/shared/calendar-remind.js` and `web/chat/chat-reminders.js` (rung 3f)
+- Data: `data/calendar/event_form.json` (the reminder and colour choices, and an organisation event's default reminder, both apps)
+- Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), `scripts/tests/calendar-remind-web.test.js` and `scripts/tests/chat-reminders-web.test.js` (rung 3f: once at its time and not after reopening, Going or Maybe only, quiet hours, no frame sent, the click), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
 
 ### Notes/Journal
 Local-first note editor with auto-save, search, markdown preview, export.
@@ -3801,7 +3813,17 @@ asks, nothing kept between frames.
 Maybe and Can't go for that occurrence, mine as the chosen button, the members' counts and Who answered,
 unfolding into each member's line (`calendar_orgs::card_answers`, `answer`, `who_lines`; read fresh each
 frame, nothing kept); answering keeps it in the sealed `.answers` file and queues it for every member.
-- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card)
+**Reminders (organisations rung 3f, 2026-12-14):** my own events with a reminder, and an organisation's events
+whose occurrence I answered Going or Maybe to, ring at the time chosen; an organisation's card has a Remind me row
+under its answers (No reminder and each choice; kept on this device only, in the sealed `.mine` file as
+`org_remind`; until one is picked, `org_remind_default` in `data/calendar/event_form.json`, an hour). The look
+runs once a minute from the notice pump (`src/engine/reminders.rs`, every frame's `engine::notify::pump`, so the
+tray's hidden tick too), whichever page is open; a reminder is a notice of kind `event_reminder`, scope `device`
+(only Mute everything and quiet hours stop it; its sound in Settings > Notifications > Sounds; a click opens the
+Calendar on that day). Each occurrence rings once: what rang is kept in the `.mine` file (`rang`, forgotten a day
+after it started), so a restart does not ring it again; one quiet hours held back rings when they end, while still
+due. No frame goes to any server. The rules: `crates/humanity-protocol/src/calendar_remind.rs`.
+- Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card), `src/engine/reminders.rs` (+ `reminders_tests.rs`: rung 3f's look)
 - Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; since
   rung 3d also the ONE set of event rules both records use: `Fields`, `Rules` `MINE`/`ORG`, `shape_problem`,
   `limit_problem`; an organisation's three differences kept as rules: a timed event needs an end, its colour may

@@ -179,7 +179,8 @@ fn server_label(state: &GuiState, url: &str) -> String {
 }
 
 /// Open the conversation `e` came from: switch to its server when it is another one this device
-/// keeps, then the DM, the room, or the shared room's Commons view, on the Chat page.
+/// keeps, then the DM, the room, or the shared room's Commons view, on the Chat page. A game event
+/// opens its page, a Calendar reminder the Calendar on its day.
 pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     // A game event (rung 3) is this device's: its page, or the world.
     if let Some(event) = e.conversation.strip_prefix("game:") {
@@ -187,6 +188,13 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
         if state.active_page != page {
             state.go(page, crate::gui::How::From);
         }
+        return;
+    }
+    // A Calendar reminder (organisations rung 3f) is this device's too: the Calendar on its day,
+    // its calendar ticked to show.
+    if let Some((cal, day)) = crate::gui::calendar_orgs::reminder_day(&e.conversation) {
+        let cal = cal.to_string();
+        crate::gui::calendar_orgs::open_day(state, &cal, day);
         return;
     }
     let norm = crate::gui::pages::chat::norm_server_url;

@@ -2246,6 +2246,7 @@ window.HOS_I18N_EN = {
     "org_cancel_yes": "Call it off",
     "org_cancel_yes_hint": "Signs the event as called off and sends it to every member.",
     "org_read_only": "Only the organisation's organisers change this event.",
+    "org_remind_hint": "Picks when this device reminds you before this event starts, once you answer Going or Maybe. The choice stays on this device; no server is told when.",
     "org_uncancel": "Put it back on",
     "org_uncancel_hint": "Signs the event as going ahead after all and sends it to every member.",
     "page_hint": "Your calendar. Add events, set reminders, and see what's coming up. Share events with friends so everyone knows when to show up.",
@@ -2357,7 +2358,7 @@ window.HOS_I18N_EN = {
       "one": "{{n}} day before",
       "other": "{{n}} days before"
     },
-    "remind_hint": "Picks when to be reminded before the event starts. The choice is kept with the event; reminders do not ring yet.",
+    "remind_hint": "Picks when to be reminded before the event starts. This device reminds you itself (the website, while a Chat tab is open); no server is told when.",
     "remind_hours": {
       "one": "{{n}} hour before",
       "other": "{{n}} hours before"
@@ -2371,6 +2372,9 @@ window.HOS_I18N_EN = {
       "one": "{{n}} week before",
       "other": "{{n}} weeks before"
     },
+    "reminder_body_at": "{{title}}, {{date}} at {{time}}",
+    "reminder_body_day": "{{title}}, {{date}}, all day",
+    "reminder_mine": "your calendar",
     "repeat": "Repeat",
     "repeat_daily_hint": "The event comes back every day at the same time.",
     "repeat_hint": "Choose whether the event comes back every day, week, month or year.",
@@ -5159,6 +5163,8 @@ window.HOS_I18N_EN = {
     "ios_home_why": "An iPhone shows a website's notifications only after it is added to the Home Screen. That is Apple's rule, not ours.",
     "kind_call": "Calls",
     "kind_call_hint": "Notifies you when someone calls you.",
+    "kind_event_reminder": "Event reminders",
+    "kind_event_reminder_hint": "Reminds you before your own events, and before an organisation's events you answered Going or Maybe, at the time picked on the event. Only Mute everything and quiet hours hold a reminder back.",
     "kind_game_event": "Your home",
     "kind_game_event_hint": "Notifies you when something in your home needs you, like a crop ready to pick.",
     "quiet": "Quiet hours",
@@ -5302,6 +5308,8 @@ window.HOS_I18N_EN = {
       "one": "Your home's water tanks are under a tenth full.",
       "other": "Your home's water tanks are under a tenth full."
     },
+    "event_reminder_title": "Coming up in {{name}}",
+    "event_reminder_title_hidden": "An event is coming up",
     "event_short_of_air": "Short of air",
     "event_short_of_air_hint": "A notice when the air where you stand cannot be breathed and your oxygen is falling.",
     "event_short_of_air_title": "You are short of air",

@@ -917,11 +917,21 @@
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
        chat's use of it and the server row's Mute bell. Both before chat-ui.js, whose
        notifyNewMessage and renderServerList ask them. -->
-  <script src="/shared/notify-rules.js?v=3"></script>
+  <script src="/shared/notify-rules.js?v=4"></script>
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <script src="/shared/sound-levels.js?v=1"></script>
-  <script src="/chat/chat-notify.js?v=9"></script>
+  <script src="/chat/chat-notify.js?v=10"></script>
+  <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
+       at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
+       calendar-mine.js), the identity's keys as the Calendar page reads them (pq-relay-auth.js, after
+       pq.js), and the organisations' store read only (org-engine.js peek, never its lock). -->
+  <script src="/shared/calendar-event.js?v=2026121001"></script>
+  <script src="/shared/calendar-remind.js?v=2026121401"></script>
+  <script src="/shared/calendar-mine.js?v=2026121401"></script>
+  <script src="/shared/pq-relay-auth.js?v=20261210"></script>
+  <script src="/shared/org-engine.js?v=2026121402"></script>
+  <script src="/chat/chat-reminders.js?v=2026121401"></script>
   <!-- Finding words in every writing system (/shared/text-find.js, the app's text_find.rs twin)
        and the search on this device (chat-local-search.js): before chat-ui.js, whose search bar
        calls them. -->
@@ -940,7 +950,7 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026120890"></script>
+  <script src="/chat/chat-privacy.js?v=2026121401"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=5"></script>

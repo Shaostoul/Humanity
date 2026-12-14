@@ -4,9 +4,9 @@
 //! events will use too) kept encrypted per identity on this device (gui/calendar_mine.rs). An event
 //! is all day (on a date, or several) or timed (a start and an end in this computer's own time),
 //! repeats daily, weekly, monthly or yearly until a date or for good, and has a place, details, a
-//! colour and a reminder choice (kept with it; reminders do not ring yet, rung 3f). Each event on
-//! the day's list can be edited in the form or deleted (Delete, then Delete it or Keep it). Locked,
-//! the month still shows and the page says my events open with the identity.
+//! colour and a reminder choice (kept with it; it rings on this device, engine/reminders.rs). Each
+//! event on the day's list can be edited in the form or deleted (Delete, then Delete it or Keep it).
+//! Locked, the month still shows and the page says my events open with the identity.
 //!
 //! The operator's rule behind it, 2026-12-10: "I want to avoid as many duplicate pages as
 //! possible": an organisation's events come to this same page (rung 3d), not a page of their own.
@@ -18,6 +18,12 @@
 //! reads that only the organisation's organisers change it. The form's Calendar choice puts a new
 //! event in my own calendar or in an organisation's where I hold `calendar.edit`. The month is
 //! worked out once a frame by gui/calendar_month.rs, the calendars by gui/calendar_orgs.rs.
+//!
+//! REMINDERS (rung 3f, 2026-12-14, docs/design/organisations.md section 8c.4). My own event's
+//! reminder is picked in the form and kept with it. An organisation's event's card has a Remind me
+//! row (No reminder and each choice of `data/calendar/event_form.json`), kept on this device only
+//! (gui/calendar_mine.rs); until one is picked, the file's `org_remind_default` applies, and it
+//! rings only for an occurrence I answered Going or Maybe to. The ringing is engine/reminders.rs.
 //!
 //! Wide, the month and the day's column sit side by side; narrower than both (a phone held
 //! upright), they stack: the month first, then the day's events and the form, each the whole width,
@@ -50,6 +56,10 @@ struct FormFile {
     remind_default: Option<u32>,
     #[serde(default)]
     default_color: Option<String>,
+    /// An organisation's event's reminder until one is picked on its card (rung 3f), read strictly
+    /// by `calendar_remind::read_default`, as the website reads it.
+    #[serde(default)]
+    org_remind_default: Option<serde_json::Value>,
 }
 
 /// The form's choices, read once for the run: the data folder's file, else the copy built in.
@@ -66,6 +76,12 @@ fn form_file() -> &'static FormFile {
         f.default_color = f.default_color.filter(|c| rules::is_color(c));
         f
     })
+}
+
+/// An organisation's event's reminder, in minutes before it starts, until one is picked on its card
+/// (`data/calendar/event_form.json`'s `org_remind_default`); None: no reminder until one is picked.
+pub(crate) fn org_remind_default() -> Option<u32> {
+    humanity_protocol::calendar_remind::read_default(form_file().org_remind_default.as_ref())
 }
 
 /// The form: a new event's or a changed one's fields as typed, and what the page remembers between
@@ -530,6 +546,9 @@ enum CardAct {
     Cancel(String, String, bool),
     /// Answer occurrence n of an organisation's event (organisation, event, n, the answer).
     Answer(String, String, u64, humanity_protocol::org_answers::Say),
+    /// Keep this device's reminder for an organisation's event (organisation, event, minutes or
+    /// none; rung 3f).
+    Remind(String, String, Option<u32>),
 }
 
 /// The picked day: its events, each naming its calendar and with what I may do to it, then the form.
@@ -553,12 +572,14 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
         let Some(cal) = cals.get(item.cal) else { continue };
         // An organisation's event: the answers to this occurrence (rung 3e), read fresh each frame.
         let answers = (!cal.is_mine()).then(|| calendar_orgs::card_answers(state, &cal.id, &item.event.id, u64::from(item.when.n))).flatten();
+        // And this device's reminder for it (rung 3f): the one picked on the card, else the default.
+        let remind = state.calendar.org_remind(&cal.id, &item.event.id).unwrap_or_else(org_remind_default);
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 let (dot_rect, _) = ui.allocate_exact_size(Vec2::new(10.0, 10.0), egui::Sense::hover());
                 ui.painter().circle_filled(dot_rect.center(), 5.0, event_color(theme, &item.event));
-                ui.vertical(|ui| draw_card(ui, theme, item, cal, answers.as_ref(), &mut act));
+                ui.vertical(|ui| draw_card(ui, theme, item, cal, answers.as_ref(), remind, &mut act));
             });
         });
         ui.add_space(2.0);
@@ -588,6 +609,10 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
             let done = calendar_orgs::answer(state, &org, &id, n, say);
             with_local(|f| f.error = done.err());
         }
+        Some(CardAct::Remind(org, id, minutes)) => {
+            // Kept with my own events' sealed file (written after the page draws), never sent.
+            state.calendar.set_org_remind(&org, &id, minutes);
+        }
         None => {}
     }
 
@@ -598,9 +623,10 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
 }
 
 /// One card's words and buttons: mine have Edit and Delete; an organisation's have every member's
-/// answers (rung 3e), then Edit and Cancel event for a member whose role holds `calendar.edit`, and
-/// for everyone else the line saying only the organisers change it.
-fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, answers: Option<&calendar_orgs::CardAnswers>, act: &mut Option<CardAct>) {
+/// answers (rung 3e) and this device's reminder for it (`remind`, rung 3f), then Edit and Cancel
+/// event for a member whose role holds `calendar.edit`, and for everyone else the line saying only
+/// the organisers change it.
+fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, answers: Option<&calendar_orgs::CardAnswers>, remind: Option<u32>, act: &mut Option<CardAct>) {
     let e = &item.event;
     let mut title = RichText::new(&e.title).size(theme.font_size_body).color(theme.text_primary());
     if e.cancelled {
@@ -622,6 +648,7 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, answer
     widgets::emoji::label(ui, RichText::new(tf("calendar.in_calendar", &[("name", &cal.name)])).size(theme.font_size_small).color(theme.text_muted()));
     if let Some(a) = answers {
         draw_answers(ui, theme, item, cal, a, act);
+        draw_org_remind(ui, theme, item, cal, remind, act);
     }
     if !cal.edit {
         ui.label(RichText::new(t("calendar.org_read_only")).size(theme.font_size_small).color(theme.text_muted()));
@@ -719,6 +746,28 @@ fn draw_answers(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, a: 
     }
 }
 
+/// An organisation's event card's Remind me row (rung 3f): No reminder and each of the form file's
+/// choices, the one in force shown chosen. Kept on this device only; it rings for an occurrence I
+/// answered Going or Maybe to (engine/reminders.rs). The row is as tall as its buttons, so its
+/// small label is centred on them, as the answers' row above it.
+fn draw_org_remind(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, remind: Option<u32>, act: &mut Option<CardAct>) {
+    let body = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body)));
+    let row_h = (body + 2.0 * ui.spacing().button_padding.y).max(widgets::touch::min(ui).y);
+    let choices: Vec<Option<u32>> = std::iter::once(None).chain(form_file().remind_minutes.iter().copied().map(Some)).collect();
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(row_h);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t("calendar.remind")).size(theme.font_size_small).color(theme.text_secondary()));
+            for m in choices {
+                let words = m.map_or_else(|| t("calendar.remind_none").to_string(), remind_label);
+                if Button::secondary(&words).active(remind == m).hint("calendar.org_remind_hint").show(ui, theme) {
+                    *act = Some(CardAct::Remind(cal.id.clone(), item.event.id.clone(), m));
+                }
+            }
+        });
+    });
+}
+
 /// The form that adds an event to the picked day, or changes the one being edited.
 fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal]) {
     let picked = rules::date_string(rules::days_from_civil(state.cal_year as i64, state.cal_month, state.cal_selected_day));
@@ -813,7 +862,8 @@ fn draw_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Cal
                 ui.add(egui::TextEdit::singleline(&mut f.repeat_until).desired_width(110.0).char_limit(10).hint_text(t("calendar.date_example"))).hint("calendar.repeat_until_hint");
             });
         }
-        // Reminders are my own events' (an organisation's come in rung 3f).
+        // The form's reminder is my own event's, kept with it; an organisation's is picked on its
+        // card and kept on this device only (rung 3f, draw_org_remind).
         if f.cal.is_none() {
             widgets::form_row(ui, theme, t("calendar.remind"), |ui| {
                 ui.horizontal_wrapped(|ui| {

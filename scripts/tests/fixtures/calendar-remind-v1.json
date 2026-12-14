@@ -1,0 +1,59 @@
+{
+  "about": "Reminders for the Calendar's events (docs/design/organisations.md section 8c.4, rung 3f, 2026-12-14): crates/humanity-protocol/src/calendar_remind_tests.rs and scripts/tests/calendar-remind-web.test.js both hold their app to it. Each `due` case lists the occurrences of `event` whose reminder `remind` minutes before is due at `now` (Unix ms) for a reader in `zone` (offsets in seconds east of UTC, `before` until the first change, each change [from Unix ms, offset]: the calendar-event-v1.json zone), each as [n, start]; each `rang` and `choices` text is read as `read` (an empty list when refused whole), and each `defaults` text's org_remind_default (data/calendar/event_form.json) as `read` (null: no default); `body` is the sealed text both apps write for `body_parts`. Every expected value was written by hand (the times with Date.UTC), never computed by either app.",
+  "zone": { "about": "A zone like California in 2026: UTC-8, UTC-7 from 2026-03-08 10:00 UTC to 2026-11-01 09:00 UTC", "before": -28800, "changes": [[1772964000000, -25200], [1793523600000, -28800]] },
+  "due": [
+    { "name": "10 minutes before a one-off at 10:00 (18:00 UTC): due at 09:50", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000 }, "remind": 10, "now": 1797702600000, "due": [[0, 1797703200000]] },
+    { "name": "a millisecond before 09:50: not yet", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000 }, "remind": 10, "now": 1797702599999, "due": [] },
+    { "name": "a millisecond before it starts: still due", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000 }, "remind": 10, "now": 1797703199999, "due": [[0, 1797703200000]] },
+    { "name": "once it has started: no longer due", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000 }, "remind": 10, "now": 1797703200000, "due": [] },
+    { "name": "at the start: due from the start for five minutes", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000 }, "remind": 0, "now": 1797703200000, "due": [[0, 1797703200000]] },
+    { "name": "at the start: still due a millisecond short of five minutes", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000 }, "remind": 0, "now": 1797703499999, "due": [[0, 1797703200000]] },
+    { "name": "at the start: five minutes on, no longer", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000 }, "remind": 0, "now": 1797703500000, "due": [] },
+    { "name": "at the start: a millisecond before it, not yet", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000 }, "remind": 0, "now": 1797703199999, "due": [] },
+    { "name": "an all-day event starts at local midnight (08:00 UTC): an hour before is 07:00 UTC", "event": { "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "title": "Market", "day": "2026-12-19" }, "remind": 60, "now": 1797663600000, "due": [[0, 1797667200000]] },
+    { "name": "an all-day event at its midnight: started, no longer due", "event": { "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "title": "Market", "day": "2026-12-19" }, "remind": 60, "now": 1797667200000, "due": [] },
+    { "name": "a weekly event a day before its third time: occurrence 2", "event": { "id": "cccccccccccccccccccccccccccccccc", "title": "Choir", "at": 1796493600000, "until": 1796500800000, "repeat": "weekly" }, "remind": 1440, "now": 1797616800000, "due": [[2, 1797703200000]] },
+    { "name": "weekly at 09:00 stays at 09:00 across the change to summer time: due at 08:50 local, 15:50 UTC", "event": { "id": "0123456789abcdef0123456789abcdef", "title": "Choir practice", "at": 1772470800000, "until": 1772476200000, "repeat": "weekly", "repeat_until": "2026-03-16" }, "remind": 10, "now": 1773071400000, "due": [[1, 1773072000000]] },
+    { "name": "and not at 16:50 UTC, where winter time would have put it", "event": { "id": "0123456789abcdef0123456789abcdef", "title": "Choir practice", "at": 1772470800000, "until": 1772476200000, "repeat": "weekly", "repeat_until": "2026-03-16" }, "remind": 10, "now": 1773075000000, "due": [] },
+    { "name": "a daily event begun years ago: today's, occurrence 2544", "event": { "id": "dddddddddddddddddddddddddddddddd", "title": "Feed the hens", "at": 1577901600000, "repeat": "daily" }, "remind": 30, "now": 1797702000000, "due": [[2544, 1797703200000]] },
+    { "name": "an event called off never rings", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000, "cancelled": true }, "remind": 10, "now": 1797702600000, "due": [] },
+    { "name": "a reminder past four weeks ahead is none", "event": { "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000 }, "remind": 40321, "now": 1797702600000, "due": [] }
+  ],
+  "rang": [
+    { "name": "two kept, mine and an organisation's", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":1797703200000},{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"n\":2,\"start\":1797703200000}]", "read": [{ "cal": "mine", "event": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "n": 0, "start": 1797703200000 }, { "cal": "1111111111111111111111111111111111111111111111111111111111111111", "event": "cccccccccccccccccccccccccccccccc", "n": 2, "start": 1797703200000 }] },
+    { "name": "a whole number written 2.0 reads as 2", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":2.0,\"start\":1797703200000}]", "read": [{ "cal": "mine", "event": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "n": 2, "start": 1797703200000 }] },
+    { "name": "one with a key missing refuses the list", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":1797703200000},{\"cal\":\"mine\",\"event\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"n\":0}]", "read": [] },
+    { "name": "one with a key too many refuses the list", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":1797703200000,\"title\":\"x\"}]", "read": [] },
+    { "name": "a calendar in capitals is none", "json": "[{\"cal\":\"MINE\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":1797703200000}]", "read": [] },
+    { "name": "an event id in capitals is none", "json": "[{\"cal\":\"mine\",\"event\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"n\":0,\"start\":1797703200000}]", "read": [] },
+    { "name": "a fraction is not a number of an occurrence", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":1.5,\"start\":1797703200000}]", "read": [] },
+    { "name": "below zero is refused", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":-1,\"start\":1797703200000}]", "read": [] },
+    { "name": "2^53 is past what the website holds exactly", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":9007199254740992}]", "read": [] },
+    { "name": "a start written as words is refused", "json": "[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":\"1797703200000\"}]", "read": [] },
+    { "name": "not a list is none", "json": "{\"cal\":\"mine\"}", "read": [] }
+  ],
+  "choices": [
+    { "name": "a choice of minutes and a choice of none", "json": "[{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"remind\":60},{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"remind\":null}]", "read": [{ "cal": "1111111111111111111111111111111111111111111111111111111111111111", "event": "cccccccccccccccccccccccccccccccc", "remind": 60 }, { "cal": "1111111111111111111111111111111111111111111111111111111111111111", "event": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "remind": null }] },
+    { "name": "my own calendar keeps its reminders in its records, not here", "json": "[{\"cal\":\"mine\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"remind\":60}]", "read": [] },
+    { "name": "past four weeks is refused", "json": "[{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"remind\":40321}]", "read": [] },
+    { "name": "minutes written as words are refused", "json": "[{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"remind\":\"60\"}]", "read": [] },
+    { "name": "a choice with no remind at all is refused (null says none)", "json": "[{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\"}]", "read": [] }
+  ],
+  "defaults": [
+    { "name": "an hour", "json": "{\"org_remind_default\":60}", "read": 60 },
+    { "name": "an hour written 60.0", "json": "{\"org_remind_default\":60.0}", "read": 60 },
+    { "name": "at the start", "json": "{\"org_remind_default\":0}", "read": 0 },
+    { "name": "null: no default", "json": "{\"org_remind_default\":null}", "read": null },
+    { "name": "absent: no default", "json": "{}", "read": null },
+    { "name": "words: no default", "json": "{\"org_remind_default\":\"60\"}", "read": null },
+    { "name": "past four weeks: no default", "json": "{\"org_remind_default\":40321}", "read": null },
+    { "name": "below zero: no default", "json": "{\"org_remind_default\":-1}", "read": null }
+  ],
+  "body_parts": {
+    "events": [{ "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Cart day", "at": 1797703200000, "until": 1797710400000, "remind": 10, "updated_at": 1797000000000 }],
+    "hidden": ["1111111111111111111111111111111111111111111111111111111111111111"],
+    "org_remind": [{ "cal": "1111111111111111111111111111111111111111111111111111111111111111", "event": "cccccccccccccccccccccccccccccccc", "remind": null }],
+    "rang": [{ "cal": "mine", "event": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "n": 0, "start": 1797703200000 }]
+  },
+  "body": "{\"v\":1,\"events\":[{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"title\":\"Cart day\",\"at\":1797703200000,\"until\":1797710400000,\"remind\":10,\"updated_at\":1797000000000}],\"hidden\":[\"1111111111111111111111111111111111111111111111111111111111111111\"],\"org_remind\":[{\"cal\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"event\":\"cccccccccccccccccccccccccccccccc\",\"remind\":null}],\"rang\":[{\"cal\":\"mine\",\"event\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"n\":0,\"start\":1797703200000}]}"
+}

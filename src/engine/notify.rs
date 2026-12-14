@@ -264,8 +264,14 @@ pub(crate) fn deliver(state: &mut EngineState, c: Candidate) {
 /// What THE rule says for `c` at `now`, with what only the engine knows (the window's focus, what
 /// is on screen, the burst guard's time).
 pub(crate) fn outcome(state: &EngineState, c: &Candidate, now: i64) -> n::Outcome {
+    outcome_at(&state.gui_state, c, now, n::quiet::local_minute(now), state.window_focused)
+}
+
+/// [`outcome`] on the GUI state alone, at `now` (Unix seconds) and the device's local `minute` of
+/// the day, the window `focused` or not: what a test can drive without a window (the Calendar's
+/// reminders, engine/reminders.rs).
+pub(crate) fn outcome_at(gs: &GuiState, c: &Candidate, now: i64, minute: u16, focused: bool) -> n::Outcome {
     let file = n::data::get();
-    let gs = &state.gui_state;
     let synced = n::Synced {
         dm: gs.notif_dm_enabled,
         mentions: gs.notif_mentions_enabled,
@@ -278,8 +284,8 @@ pub(crate) fn outcome(state: &EngineState, c: &Candidate, now: i64) -> n::Outcom
     };
     let at = n::Moment {
         now,
-        minute: n::quiet::local_minute(now),
-        focused: state.window_focused,
+        minute,
+        focused,
         on_screen: on_screen(gs, c),
         last_notice: last_notice(&gs.notify, c),
     };
@@ -394,7 +400,8 @@ pub(crate) const RING_FOR: std::time::Duration = std::time::Duration::from_secs(
 /// Per frame: what Settings > Notifications asked for. A test notice goes straight to the
 /// operating system with made-up words (whatever the rule would say, so a person can see one),
 /// with a direct message's sound if sound is on; Play plays the chosen sound once. And (rung 3)
-/// a ringing call's sound and its withdrawal, and the game events the simulation raised.
+/// a ringing call's sound and its withdrawal, and the game events the simulation raised; and the
+/// Calendar's reminders due (organisations rung 3f, engine/reminders.rs).
 pub(crate) fn pump(state: &mut EngineState) {
     // The panel shuts on a page without the header (rung 2 part 1's leftover).
     crate::gui::notice_panel::keep_to_header(&mut state.gui_state);
@@ -425,6 +432,9 @@ pub(crate) fn pump(state: &mut EngineState) {
     }
     pump_ringing(state);
     pump_game_events(state);
+    // The Calendar's reminders (organisations rung 3f): looked at once a minute, also on the
+    // tray's hidden tick, which runs this pump too.
+    crate::engine::reminders::pump(state);
 }
 
 /// A ringing call (rung 3): its sound again every [`RING_EVERY`] while the same caller still

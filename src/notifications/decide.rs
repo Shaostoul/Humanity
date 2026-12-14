@@ -218,7 +218,9 @@ pub fn decide(file: &File, c: &Candidate, synced: &Synced, local: &LocalSettings
     let Some(kind) = file.kind(&c.kind) else {
         return Outcome::quiet(Why::UnknownKind);
     };
-    if !synced.loaded {
+    // A device's own notice (scope device, organisations rung 3f: a Calendar reminder) comes from
+    // no server, so it never waits for a server's switches: quiet hours apply once they are known.
+    if !synced.loaded && kind.scope != Scope::Device {
         return Outcome::quiet(Why::NotLoaded);
     }
     if !synced.flag(kind.server_flag.as_deref()) {

@@ -75,7 +75,9 @@ fn levels_of(v: &Value) -> std::collections::BTreeMap<String, super::Level> {
 /// out of `decide` ("a call from someone always allowed rings through quiet hours" answered
 /// quiet_hours). Per-person controls (2026-11-03): seen red here and on the website with the
 /// sender's level left out of `decide` ("a DM from someone set to nothing makes no notice"
-/// answered notify).
+/// answered notify). Organisations rung 3f (2026-12-14): seen red with `not_loaded` checked for
+/// scope `device` too ("an event reminder before the synced switches arrive rings: ... why",
+/// left "not_loaded", right "notify").
 #[test]
 fn every_shared_case_gets_the_same_answer() {
     let fx = fixture();
@@ -356,9 +358,13 @@ fn mutes_end_and_are_pruned() {
 fn the_data_file_parses_and_every_word_it_names_is_in_english() {
     let file = shipped();
     assert!(file.kinds.iter().filter(|k| k.built).count() >= 5, "rung 2: DMs, mentions, replies, contact requests, every line");
-    for id in ["dm", "mention", "reply", "contact_request", "room_line"] {
+    for id in ["dm", "mention", "reply", "contact_request", "room_line", "event_reminder"] {
         assert!(file.kind(id).is_some_and(|k| k.built), "{id} is built");
     }
+    // Organisations rung 3f: a Calendar reminder is the device's own notice (scope device). Seen red
+    // 2026-12-14 with Scope::Device left out of data.rs: every test reading the shipped file panicked
+    // "it parses: unknown variant `device`, expected one of `person`, `room`, `server`, `game`".
+    assert!(file.kind("event_reminder").is_some_and(|k| k.scope == super::data::Scope::Device), "a reminder is the device's own");
     // A room set to nothing never notifies: every room kind needs at least mentions.
     for k in file.kinds.iter().filter(|k| k.scope == super::data::Scope::Room) {
         assert!(k.level.unwrap_or_default() > super::Level::Nothing, "{} would notify in a room set to nothing", k.id);
