@@ -119,7 +119,7 @@ try {
     fail('noble sign/verify round-trip over the vote signable bytes failed');
   }
 
-  // Submission wire-shape sanity (the relay's SignedObjectSubmission fields).
+  // Submission wire-shape sanity (the fields object.rs `object_from_json` reads at the relay's door).
   const s = built.submission;
   for (const k of ['protocol_version', 'object_type', 'author_public_key_b64',
     'references', 'payload_schema_version', 'payload_encoding', 'payload_b64',

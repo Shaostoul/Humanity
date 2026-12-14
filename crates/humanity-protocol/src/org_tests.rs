@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::pq_crypto::DilithiumKeypair;
+use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
 /// A test organisation: its objects in the order they were made, and a clock that ticks a second
 /// per change.

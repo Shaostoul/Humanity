@@ -281,7 +281,9 @@ impl Storage {
 
         // 3. The question is the predecessor's, byte for byte.
         let parent_payload = match self.get_signed_object(parent_id) {
-            Ok(Some(record)) => record.payload,
+            // A stored decision not in its one form (BUG-517) is not read: refused, and named in
+            // the log.
+            Ok(Some(record)) if super::stored_payload(parent_id, &record.payload).is_some() => record.payload,
             _ => return false,
         };
         match (question_bytes(&parent_payload), question_bytes(&object.payload)) {

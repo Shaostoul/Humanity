@@ -299,9 +299,9 @@ impl Storage {
     /// No shipped client sends a creator admit, so nothing depends on that yet.
     fn subject_wants_in(&self, group_id: &str, subject: &[u8]) -> Result<bool, rusqlite::Error> {
         let subject_fp = author_fingerprint(subject);
-        let statements: Vec<(String, Vec<u8>)> = self.with_conn(|conn| {
+        let statements: Vec<(String, String, Vec<u8>)> = self.with_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT object_type, payload FROM signed_objects
+                "SELECT object_id, object_type, payload FROM signed_objects
                  WHERE author_fp = ?1
                    AND author_pubkey = ?2
                    AND object_type IN ('group_join_v1', 'group_member_v1')
@@ -309,11 +309,16 @@ impl Storage {
                  ORDER BY received_at DESC, rowid DESC",
             )?;
             let rows = stmt.query_map(params![subject_fp, subject, group_id], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, Vec<u8>>(2)?))
             })?;
             rows.collect::<Result<Vec<_>, rusqlite::Error>>()
         })?;
-        for (object_type, payload) in statements {
+        for (object_id, object_type, payload) in statements {
+            // A statement stored before the door's one-form check (BUG-517) that is not in its one
+            // form says nothing: skipped, and named in the log.
+            if super::stored_payload(&object_id, &payload).is_none() {
+                continue;
+            }
             if object_type == "group_join_v1" {
                 return Ok(true);
             }
@@ -489,26 +494,28 @@ impl Storage {
         let creator_fp = author_fingerprint(&creator);
         // The creator's signed membership entries on this group, read back from the authority
         // (`signed_objects`), with their signed stamp and arrival time.
-        let entries: Vec<(Vec<u8>, Option<i64>, i64)> = self.with_conn(|conn| {
+        let entries: Vec<(String, Vec<u8>, Option<i64>, i64)> = self.with_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT payload, created_at, received_at FROM signed_objects
+                "SELECT object_id, payload, created_at, received_at FROM signed_objects
                  WHERE author_fp = ?1
                    AND author_pubkey = ?2
                    AND object_type = 'group_member_v1'
                    AND json_extract(references_json, '$[0]') = ?3",
             )?;
             let rows = stmt.query_map(params![creator_fp, creator, group_id], |row| {
-                Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, Option<i64>>(1)?, row.get::<_, i64>(2)?))
+                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?, row.get::<_, Option<i64>>(2)?, row.get::<_, i64>(3)?))
             })?;
             rows.collect::<Result<Vec<_>, rusqlite::Error>>()
         })?;
         let removals: Vec<(Option<i64>, i64)> = entries
             .into_iter()
-            .filter(|(payload, _, _)| {
-                payload_text(payload, "action").as_deref() == Some("remove")
+            .filter(|(object_id, payload, _, _)| {
+                // A stored entry not in its one form (BUG-517) is skipped, and named in the log.
+                super::stored_payload(object_id, payload).is_some()
+                    && payload_text(payload, "action").as_deref() == Some("remove")
                     && payload_bytes(payload, "subject").as_deref() == Some(joiner)
             })
-            .map(|(_, signed, arrived)| (signed, arrived))
+            .map(|(_, _, signed, arrived)| (signed, arrived))
             .collect();
         if removals.is_empty() {
             return Ok(true);
@@ -767,6 +774,11 @@ impl Storage {
         let Some(stored_payload) = self.get_signed_object(&stored)?.map(|r| r.payload) else {
             return Ok(None); // the stored key object is gone, so there is nothing a new one could take away
         };
+        if super::stored_payload(&stored, &stored_payload).is_none() {
+            // Stored before the door's one-form check (BUG-517) and not in its one form: skipped
+            // and named in the log, so it holds nobody's key a new one could take away.
+            return Ok(None);
+        }
         // Only an active member whose key card is still on file can be left out (2026-10-10, key
         // cards 2026-10-22). Both apps can seal a key only to members whose key card this server
         // hands out, and a card can go (their erase here) while their group membership stays

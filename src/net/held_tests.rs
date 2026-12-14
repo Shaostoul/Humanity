@@ -162,7 +162,7 @@ fn the_list_the_signed_actions_and_the_hold_follow_the_protocol() {
     assert!(o.verify_signature().is_ok(), "the signed action verifies");
     assert_eq!(o.object_id().unwrap().to_hex(), s.object_id, "its id is the grant");
     assert_eq!(o.space_id.as_deref(), Some("did:hum:test"));
-    let payload: ciborium::Value = ciborium::from_reader(&o.payload[..]).unwrap();
+    let payload: ciborium::Value = humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap();
     let text = format!("{payload:?}");
     assert!(text.contains("held_legal_hold") && text.contains("\"3\"") && text.contains("a preservation request") && text.contains("held"), "{text}");
     assert_eq!(B64.decode(s.submission["author_public_key_b64"].as_str().unwrap()).unwrap(), o.author_public_key);
@@ -188,5 +188,5 @@ fn the_list_the_signed_actions_and_the_hold_follow_the_protocol() {
 /// The object a submission JSON carries (the protocol's reading of the shape
 /// `POST /api/v2/objects` takes; the client may not reach the relay's own type).
 pub(crate) fn submission_object(sub: &serde_json::Value) -> humanity_protocol::object::Object {
-    humanity_protocol::org::object_from_json(sub).unwrap()
+    humanity_protocol::object::object_from_json(sub).unwrap()
 }

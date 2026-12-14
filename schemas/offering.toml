@@ -61,6 +61,16 @@ cannot carry to launch."""
 object_type = "offering_v1"
 payload_schema_version = 1
 payload_encoding = "cbor_canonical_v1"
+decimal_text = """
+An amount, a coordinate or a distance is DECIMAL TEXT, never a CBOR float
+(BUG-517, 2026-12-13): canonical CBOR has no floats (docs/reference/
+canonical_cbor_rules.md), and every server refuses a payload that is not
+exactly the canonical encoding of what it holds. The grammar, the same in
+every app: an optional "-" (lat and lon only), then 0 or 1 to 12 digits not
+starting with 0, then optionally "." and 1 to 8 digits. "24.99", "45",
+"0.5", "-122.68". Not "024", "1e3", ".5", "24." or a number. At most 20
+digits, so every app turns it into the same double for comparing and
+showing (market_payloads.rs decimal_text, market-app.js dirDecimal)."""
 author = """
 `author_public_key` (1952-byte Dilithium3 key) is the publisher. It must be
 the same key that published the referenced provider's root object, or the
@@ -448,20 +458,20 @@ valid_values = [
 examples = ["free", "fixed", "inquire"]
 
 [fields.price.fields.amount]
-type = "float"
+type = "decimal text"
 required = false
 description = """
 The number, in `currency` units, per `unit`. NULL for free, donation, trade,
 and inquire. Required for fixed and range (as the low end)."""
-constraints = ">= 0.0; must be absent when mode is free, trade, donation, or inquire"
-examples = [0.0, 24.99, 45.0]
+constraints = ">= 0, no \"-\" (see [envelope] decimal_text); must be absent when mode is free, trade, donation, or inquire"
+examples = ["0", "24.99", "45"]
 
 [fields.price.fields.amount_max]
-type = "float"
+type = "decimal text"
 required = false
 description = "High end for range and sliding_scale modes."
 constraints = "> amount; required when mode is range; optional for sliding_scale"
-examples = [39.99, 120.0]
+examples = ["39.99", "120"]
 
 [fields.price.fields.currency]
 type = "string"
@@ -661,28 +671,28 @@ constraints = "1 to 120 characters"
 examples = ["Rivertown Community Hall", "Anywhere, by post"]
 
 [fields.location.fields.lat]
-type = "float"
+type = "decimal text"
 required = false
 description = """
 Latitude in decimal degrees. PRIVACY: public, federated, and permanent. A
 public storefront may give an exact point; a person working from home should
 round to 2 decimals (about 1.1 km) or use region mode."""
-constraints = "-90.0 to 90.0; required when mode is radius"
-examples = [45.52]
+constraints = "-90 to 90; required when mode is radius"
+examples = ["45.52"]
 
 [fields.location.fields.lon]
-type = "float"
+type = "decimal text"
 required = false
 description = "Longitude in decimal degrees. Same privacy rule as `lat`."
-constraints = "-180.0 to 180.0; required when mode is radius"
-examples = [-122.68]
+constraints = "-180 to 180; required when mode is radius"
+examples = ["-122.68"]
 
 [fields.location.fields.radius_km]
-type = "float"
+type = "decimal text"
 required = false
 description = "How far from lat/lon this offering reaches."
-constraints = "> 0.0 and <= 20000.0; required when mode is radius"
-examples = [25.0]
+constraints = "> 0 and <= 20000; required when mode is radius"
+examples = ["25"]
 
 [fields.location.fields.region_code]
 type = "string"
@@ -832,11 +842,11 @@ constraints = "1 to 60 characters"
 examples = ["Black, Large", "5 kg sack"]
 
 [fields.good.fields.variants.fields.price_amount]
-type = "float"
+type = "decimal text"
 required = false
 description = "Overrides `price.amount` for this variant. Absent means the offering price applies. Currency and mode never vary by variant."
-constraints = ">= 0.0; only meaningful when price.mode is fixed or range"
-examples = [27.99]
+constraints = ">= 0; only meaningful when price.mode is fixed or range"
+examples = ["27.99"]
 
 [fields.good.fields.variants.fields.quantity_available]
 type = "integer"
@@ -862,11 +872,11 @@ constraints = "1 to 32 entries; uppercase ISO 3166-1 alpha-2 or alpha-2 with sub
 examples = [["US"], ["US", "CA"], ["worldwide"]]
 
 [fields.good.fields.shipping.fields.cost_amount]
-type = "float"
+type = "decimal text"
 required = false
 description = "Shipping cost in the offering's `price.currency`. NULL means free shipping when `cost_free` is true, otherwise means ask."
-constraints = ">= 0.0"
-examples = [0.0, 8.5]
+constraints = ">= 0"
+examples = ["0", "8.50"]
 
 [fields.good.fields.shipping.fields.cost_free]
 type = "boolean"

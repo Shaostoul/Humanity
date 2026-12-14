@@ -14,16 +14,16 @@
 // over its limit refused as `over_limit`. The same rules, in the same order, as org.rs.
 //
 // BUG-516 (2026-12-10): both apps read the same signed bytes the same way, or neither reads them. A
-// payload must be exactly the canonical encoding of what it holds (decodeCanonicalCborStrict); an
-// object's fields are read by submissionFields as org.rs object_from_json reads them; a carried text
-// is refused for what serde_json refuses. scripts/tests/fixtures/org-canonical-v1.json holds the cases.
+// payload must be exactly the canonical encoding of what it holds (decodeCanonicalCbor, since BUG-517
+// the website's only decoder); an object's fields are read by pq-object.js submissionFields as
+// object.rs object_from_json reads them; a carried text is refused for what serde_json refuses. scripts/tests/fixtures/org-canonical-v1.json holds the cases.
 //
 // Rung 3d (2026-12-10): an event's rules, its limits and its date reader are the Calendar's one set,
 // web/shared/calendar-event.js (the twin of calendar.rs, which org.rs uses the same way), imported
 // for its effect: a classic script, it puts its interface on globalThis.HosCalendarEvent.
 
-import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCborStrict, encodeObjectCanonical } from './canonical-cbor.js';
-import { buildSignedObject } from './pq-object.js';
+import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCbor, encodeObjectCanonical } from './canonical-cbor.js';
+import { buildSignedObject, submissionFields, signatureChecks, wellFormed } from './pq-object.js';
 import './calendar-event.js';
 
 const CAL = globalThis.HosCalendarEvent;
@@ -258,7 +258,7 @@ function eventFrom(v) {
 // float64 as a whole number where Rust refused it, and stripped a leading byte-order mark.
 function payloadOf(sub) {
   try {
-    const v = decodeCanonicalCborStrict(b64d(sub.payload_b64));
+    const v = decodeCanonicalCbor(b64d(sub.payload_b64));
     return v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Uint8Array) ? v : null;
   } catch (_e) { return null; }
 }
@@ -336,64 +336,14 @@ function base58(bytes) {
 /** `did:hum:<base58(BLAKE3(key)[..16])>`, as crates/humanity-protocol/src/did.rs. */
 export function didFor(key, blake3) { return 'did:hum:' + base58(blake3(key).slice(0, 16)); }
 
-function b64e(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
-// Text a Rust string can hold: no unpaired surrogate (serde_json refuses one; TextEncoder would write
-// it as U+FFFD, so a text naming U+D800 would sign the same as one naming U+FFFD).
-const wellFormed = (x) => typeof x === 'string' && !/\p{Cs}/u.test(x);
-// A whole number 0 to 2^53 - 1, however the JSON wrote it (org.rs json_uint: `1.0` is `1` there too).
-const isWhole = (x) => Number.isSafeInteger(x) && x >= 0;
-// Standard base64 in its one form (padded, no spaces or line breaks, nothing in the unused bits),
-// what Rust's decoder takes; atob alone takes more. The bytes, or null.
-function b64Strict(x) {
-  if (!wellFormed(x)) return null;
-  try { const u8 = b64d(x); return b64e(u8) === x ? u8 : null; } catch (_e) { return null; }
-}
-
-/**
- * The signed-object fields of a submission, read the one way both apps read them (org.rs
- * object_from_json), or null. The id and the signature are worked out over the canonical encoding of
- * these fields, so a field the two apps read differently gave one object two ids, or a signature that
- * checked in one app only (BUG-516: no defaults, a number written `1.0` is `1`, nothing past 2^53 - 1,
- * base64 in its one form, `space_id`, `channel_id` and `created_at` absent, null or of their kind).
- */
-export function submissionFields(sub) {
-  if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return null;
-  const absent = (k) => sub[k] === undefined || sub[k] === null;
-  const optText = (k) => (absent(k) ? null : wellFormed(sub[k]) ? sub[k] : BAD);
-  const f = {
-    protocol_version: isWhole(sub.protocol_version) ? sub.protocol_version : BAD,
-    object_type: wellFormed(sub.object_type) ? sub.object_type : BAD,
-    space_id: optText('space_id'),
-    channel_id: optText('channel_id'),
-    author_public_key: b64Strict(sub.author_public_key_b64) || BAD,
-    created_at: absent('created_at') ? null : isWhole(sub.created_at) ? sub.created_at : BAD,
-    references: Array.isArray(sub.references) && sub.references.every(wellFormed) ? sub.references.slice() : BAD,
-    payload_schema_version: isWhole(sub.payload_schema_version) ? sub.payload_schema_version : BAD,
-    payload_encoding: wellFormed(sub.payload_encoding) ? sub.payload_encoding : BAD,
-    payload: b64Strict(sub.payload_b64) || BAD,
-    signature: b64Strict(sub.signature_b64) || BAD,
-  };
-  return Object.values(f).includes(BAD) ? null : f;
-}
+// An object's fields are read by pq-object.js submissionFields (BUG-516; moved there for every signed
+// object in BUG-517), its signature checked by pq-object.js signatureChecks over the fields read once.
 
 /** The object id of a submission (BLAKE3 of its canonical bytes); throws when it cannot be read. */
 export function objectIdOf(sub, blake3) {
   const f = submissionFields(sub);
   if (!f) throw new Error('org-log: an object that cannot be read');
   return hex(blake3(encodeObjectCanonical(f)));
-}
-
-const DILITHIUM_PK_LEN = 1952;
-const DILITHIUM_SIG_LEN = 3309;
-// Whether the fields' signature checks, as org.rs Object::verify_signature: over the canonical
-// encoding with the signature zero-filled. Worked out here from the fields read once (pq-object.js
-// verifyObjectSubmission reads the submission again with defaults, and refused an empty payload
-// that Rust's check takes, so one change was malformed on the desktop and dropped here).
-async function signatureChecks(f, pqVerify) {
-  if (f.author_public_key.length !== DILITHIUM_PK_LEN || f.signature.length !== DILITHIUM_SIG_LEN) return false;
-  try {
-    return !!(await pqVerify(f.author_public_key, encodeObjectCanonical({ ...f, signature: new Uint8Array(DILITHIUM_SIG_LEN) }), f.signature));
-  } catch (_e) { return false; }
 }
 
 // ── The carried text ──

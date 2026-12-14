@@ -258,28 +258,9 @@ pub fn sign(seed: &[u8], server_did: &str, action: &str, target: i64, reason: &s
 /// A signed object as the relay takes it: its object id and the submission JSON (the shape
 /// `POST /api/v2/objects` takes). The owner's actions (net/owner.rs) are carried the same way.
 pub fn signed_of(o: &humanity_protocol::object::Object) -> Result<Signed, String> {
-    use base64::{engine::general_purpose::STANDARD as B64, Engine};
     let object_id = o.object_id().map_err(|e| format!("{e:?}"))?.to_hex();
-    let mut submission = serde_json::json!({
-        "protocol_version": o.protocol_version,
-        "object_type": o.object_type,
-        "author_public_key_b64": B64.encode(&o.author_public_key),
-        "references": o.references,
-        "payload_schema_version": o.payload_schema_version,
-        "payload_encoding": o.payload_encoding,
-        "payload_b64": B64.encode(&o.payload),
-        "signature_b64": B64.encode(&o.signature),
-    });
-    if let Some(s) = &o.space_id {
-        submission["space_id"] = Value::String(s.clone());
-    }
-    if let Some(c) = &o.channel_id {
-        submission["channel_id"] = Value::String(c.clone());
-    }
-    if let Some(t) = o.created_at {
-        submission["created_at"] = Value::from(t);
-    }
-    Ok(Signed { object_id, submission })
+    // The one JSON form (object.rs, BUG-517), the shape the relay's one reader takes.
+    Ok(Signed { object_id, submission: humanity_protocol::object::object_to_json(o) })
 }
 
 /// The `report_decide` frame of a hide and keep, carrying its signed action.

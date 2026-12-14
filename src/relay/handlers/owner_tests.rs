@@ -921,8 +921,7 @@ fn a_successor_is_sealed_to_shown_to_admins_and_has_no_powers() {
     let export = signed(&st, &own, "held_export", "held", row.id, 0);
     act(&st, &d, &own, export.clone());
     let grant = {
-        let sub: crate::relay::api_v2_objects::SignedObjectSubmission = serde_json::from_value(export).unwrap();
-        sub.to_object().unwrap().object_id().unwrap().to_hex()
+        humanity_protocol::object::object_from_json(&export).unwrap().object_id().unwrap().to_hex()
     };
     assert!(export_part_path(&st, row.id, 0, &grant, &bo.key, d.folders(), now_ms()).is_none(), "the successor with the owner's grant gets nothing");
     assert!(export_part_path(&st, row.id, 0, &grant, &own.key, d.folders(), now_ms()).is_some(), "the owner does");

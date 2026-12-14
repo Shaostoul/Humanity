@@ -19,6 +19,11 @@
 //! - item_ref existence in data/items.csv is NOT checked here: relays do
 //!   not ship the game data tree. Clients and curators enforce taxonomy;
 //!   the relay enforces shape.
+//! - A payload is read by the one decoder (`encoding::from_canonical_bytes`)
+//!   and its numbers with a fraction (a price, a coordinate, a distance) are
+//!   decimal TEXT ([`decimal_text`]), never floats (BUG-517, 2026-12-13): the
+//!   desktop publisher and the importer wrote floats and unsorted keys, and
+//!   each app read them its own way.
 
 use ciborium::Value;
 use std::collections::HashSet;
@@ -59,13 +64,44 @@ fn integer(m: &[(Value, Value)], key: &str) -> Result<Option<i128>, String> {
     }
 }
 
-fn float(m: &[(Value, Value)], key: &str) -> Result<Option<f64>, String> {
+/// The value of decimal text (BUG-517, 2026-12-13), or `None` when `t` is not one: an optional "-"
+/// (only where `negative` allows it), then `0` or 1 to 12 digits not starting with 0, then
+/// optionally "." and 1 to 8 digits; `"24.99"`, `"0.5"`, `"-33.8688"`. Canonical CBOR has no floats,
+/// so a price, a coordinate and a distance are written as text (schemas/offering.toml and
+/// provider.toml, `[envelope] decimal_text`). At most 20 digits, so the desktop (`str::parse`) and
+/// the website (`Number`), both rounding to the nearest double, read the same number. The
+/// website's twin is market-app.js `dirDecimal` (the same grammar, with the "-").
+pub fn decimal_text(t: &str, negative: bool) -> Option<f64> {
+    let body = match t.strip_prefix('-') {
+        Some(rest) if negative => rest,
+        Some(_) => return None,
+        None => t,
+    };
+    let (whole, fraction) = match body.split_once('.') {
+        Some((w, f)) => (w, Some(f)),
+        None => (body, None),
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let whole_ok = whole == "0" || (digits(whole) && whole.len() <= 12 && !whole.starts_with('0'));
+    let fraction_ok = fraction.is_none_or(|f| digits(f) && f.len() <= 8);
+    if !(whole_ok && fraction_ok) {
+        return None;
+    }
+    t.parse::<f64>().ok()
+}
+
+/// A decimal field (see [`decimal_text`]), refused by `name` when it is anything else: a float, an
+/// integer, or text not in the grammar.
+fn decimal(m: &[(Value, Value)], key: &str, name: &str, negative: bool) -> Result<Option<f64>, String> {
     match get(m, key) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::Float(f)) => Ok(Some(*f)),
-        Some(Value::Integer(i)) => Ok(Some(i128::from(*i) as f64)),
-        Some(_) => Err(format!("{key} must be a number")),
+        Some(Value::Text(t)) => decimal_text(t, negative).map(Some).ok_or_else(|| bad_decimal(name)),
+        Some(_) => Err(bad_decimal(name)),
     }
+}
+
+fn bad_decimal(name: &str) -> String {
+    format!("{name} must be a plain decimal written as text, like \"24.99\": digits, at most one dot, at most 8 digits after it")
 }
 
 fn array<'a>(m: &'a [(Value, Value)], key: &str) -> Result<Option<&'a Vec<Value>>, String> {
@@ -195,8 +231,8 @@ fn check_location(loc: &[(Value, Value)], ctx: &str) -> Result<(), String> {
     if n < 1 || n > 120 {
         return Err(format!("{ctx}.label must be 1 to 120 characters"));
     }
-    let lat = float(loc, "lat")?;
-    let lon = float(loc, "lon")?;
+    let lat = decimal(loc, "lat", &format!("{ctx}.lat"), true)?;
+    let lon = decimal(loc, "lon", &format!("{ctx}.lon"), true)?;
     if let Some(la) = lat {
         if !(-90.0..=90.0).contains(&la) {
             return Err(format!("{ctx}.lat out of range"));
@@ -209,7 +245,7 @@ fn check_location(loc: &[(Value, Value)], ctx: &str) -> Result<(), String> {
     }
     match mode {
         "radius" => {
-            let r = float(loc, "radius_km")?.ok_or(format!("{ctx}.radius_km required for radius mode"))?;
+            let r = decimal(loc, "radius_km", &format!("{ctx}.radius_km"), false)?.ok_or(format!("{ctx}.radius_km required for radius mode"))?;
             if !(r > 0.0 && r <= 20000.0) {
                 return Err(format!("{ctx}.radius_km must be > 0 and <= 20000"));
             }
@@ -293,8 +329,11 @@ pub const WEEKDAYS: &[&str] =
 // ── provider_v1 ─────────────────────────────────────────────────────────────
 
 pub fn validate_provider_v1(payload: &[u8]) -> Result<(), String> {
-    let value: Value =
-        ciborium::from_reader(payload).map_err(|e| format!("payload is not valid CBOR: {e}"))?;
+    // The one decoder (BUG-517): a payload not exactly the canonical encoding of what it holds (a
+    // repeated key, unsorted keys, a float, bytes left over) is refused here as at the door, so
+    // every app reads the same offering.
+    let value: Value = crate::encoding::from_canonical_bytes(payload)
+        .map_err(|e| format!("payload is not in its one form (canonical CBOR): {e}"))?;
     let m = as_map(&value)?;
 
     if let Some(pr) = text(m, "provider_ref")? {
@@ -390,8 +429,11 @@ pub fn validate_offering_v1(
     references: &[String],
     categories: Option<&HashSet<String>>,
 ) -> Result<(), String> {
-    let value: Value =
-        ciborium::from_reader(payload).map_err(|e| format!("payload is not valid CBOR: {e}"))?;
+    // The one decoder (BUG-517): a payload not exactly the canonical encoding of what it holds (a
+    // repeated key, unsorted keys, a float, bytes left over) is refused here as at the door, so
+    // every app reads the same offering.
+    let value: Value = crate::encoding::from_canonical_bytes(payload)
+        .map_err(|e| format!("payload is not in its one form (canonical CBOR): {e}"))?;
     let m = as_map(&value)?;
 
     let provider_ref = req_text(m, "provider_ref")?;
@@ -538,8 +580,8 @@ fn check_price(m: &[(Value, Value)], reality: &str) -> Result<(), String> {
     let price = table(m, "price")?.ok_or("price is required")?;
     let mode = req_text(price, "mode")?;
     enum_check(mode, "price.mode", PRICE_MODES)?;
-    let amount = float(price, "amount")?;
-    let amount_max = float(price, "amount_max")?;
+    let amount = decimal(price, "amount", "price.amount", false)?;
+    let amount_max = decimal(price, "amount_max", "price.amount_max", false)?;
     match mode {
         "free" | "trade" | "donation" | "inquire" => {
             if amount.is_some() {
@@ -547,10 +589,8 @@ fn check_price(m: &[(Value, Value)], reality: &str) -> Result<(), String> {
             }
         }
         "fixed" | "range" => {
+            // Never below 0: the grammar has no "-" for an amount.
             let a = amount.ok_or(format!("price.amount required for mode {mode}"))?;
-            if a < 0.0 {
-                return Err("price.amount must be >= 0".to_string());
-            }
             if mode == "range" {
                 let mx = amount_max.ok_or("price.amount_max required for mode range")?;
                 if mx <= a {
@@ -760,10 +800,9 @@ fn check_service(s: &[(Value, Value)]) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// A payload as every app writes it: the canonical encoding (BUG-517).
     fn cbor(v: ciborium::Value) -> Vec<u8> {
-        let mut out = Vec::new();
-        ciborium::into_writer(&v, &mut out).unwrap();
-        out
+        crate::encoding::to_canonical_bytes(&v).unwrap()
     }
 
     fn t(s: &str) -> Value {
@@ -815,7 +854,7 @@ mod tests {
                 "price",
                 Value::Map(vec![
                     kv("mode", t("fixed")),
-                    kv("amount", Value::Float(24.99)),
+                    kv("amount", t("24.99")),
                     kv("currency", t("USD")),
                 ]),
             ),
@@ -845,6 +884,59 @@ mod tests {
             validate_offering_v1(&cbor(Value::Map(offering_payload())), &refs(), None),
             Ok(())
         );
+    }
+
+    /// AN AMOUNT, A COORDINATE AND A DISTANCE ARE DECIMAL TEXT, AND THE PAYLOAD IS IN ITS ONE FORM
+    /// (BUG-517): canonical CBOR has no floats, and the relay refuses a payload that is not exactly the
+    /// canonical encoding of what it holds, so the validator reads through the one decoder and the
+    /// numbers ride as text in the one grammar the website's market-app.js `dirDecimal` reads too.
+    /// The Market wrote floats and unsorted keys before, read with a plain decoder on every side.
+    ///
+    /// Red first, 2026-12-13, with market_payloads.rs as it was at feb0a73f5: "24.99 is a decimal"
+    /// failed with "amount must be a number"; so did the six other validator tests, whose shared
+    /// offering now writes its amount as text.
+    #[test]
+    fn amounts_are_decimal_text_and_the_payload_is_in_its_one_form() {
+        let with_price = |amount: Value| {
+            let mut p = offering_payload();
+            p.retain(|(k, _)| !matches!(k, Value::Text(t) if t == "price"));
+            p.push(kv("price", Value::Map(vec![kv("mode", t("fixed")), kv("amount", amount), kv("currency", t("USD"))])));
+            p
+        };
+        for good in ["24.99", "24", "0", "0.5", "999999999999.12345678"] {
+            assert_eq!(validate_offering_v1(&cbor(Value::Map(with_price(t(good)))), &refs(), None), Ok(()), "{good} is a decimal");
+        }
+        for bad in ["024", "1e3", ".5", "24.", "-1", "1.123456789", " 24", "24,99", "", "1000000000000", "NaN", "Infinity"] {
+            let err = validate_offering_v1(&cbor(Value::Map(with_price(t(bad)))), &refs(), None).unwrap_err();
+            assert!(err.contains("price.amount"), "{bad:?} is refused by name: {err}");
+        }
+        // A whole number written as an integer is not the text the grammar asks for either.
+        assert!(validate_offering_v1(&cbor(Value::Map(with_price(Value::Integer(5.into())))), &refs(), None).is_err(), "an integer amount");
+        // A float, written the only way one can be (the canonical encoder refuses it), is refused.
+        let mut float = Vec::new();
+        ciborium::into_writer(&Value::Map(with_price(Value::Float(24.99))), &mut float).unwrap();
+        assert!(validate_offering_v1(&float, &refs(), None).is_err(), "a float amount");
+        // The same offering with its keys out of order is not in its one form.
+        let mut unsorted = Vec::new();
+        ciborium::into_writer(&Value::Map(offering_payload()), &mut unsorted).unwrap();
+        assert_ne!(unsorted, cbor(Value::Map(offering_payload())), "the fixture's keys are out of order as written");
+        assert!(validate_offering_v1(&unsorted, &refs(), None).is_err(), "unsorted keys");
+        // Coordinates: text, negative allowed, in range.
+        let area = |lat: &str, lon: &str| {
+            let mut p = provider_payload();
+            p.retain(|(k, _)| !matches!(k, Value::Text(t) if t == "service_areas"));
+            p.push(kv("service_areas", Value::Array(vec![Value::Map(vec![
+                kv("mode", t("radius")),
+                kv("label", t("Around the square")),
+                kv("lat", t(lat)),
+                kv("lon", t(lon)),
+                kv("radius_km", t("2.5")),
+            ])])));
+            validate_provider_v1(&cbor(Value::Map(p)))
+        };
+        assert_eq!(area("-33.8688", "151.2093"), Ok(()));
+        assert!(area("-91", "0").is_err(), "a latitude out of range");
+        assert!(area("--1", "0").is_err(), "not a decimal");
     }
 
     #[test]
@@ -891,7 +983,7 @@ mod tests {
         p.retain(|(k, _)| !matches!(k, Value::Text(t) if t == "price"));
         p.push(kv(
             "price",
-            Value::Map(vec![kv("mode", t("free")), kv("amount", Value::Float(1.0))]),
+            Value::Map(vec![kv("mode", t("free")), kv("amount", t("1"))]),
         ));
         assert!(validate_offering_v1(&cbor(Value::Map(p)), &refs(), None).is_err());
 

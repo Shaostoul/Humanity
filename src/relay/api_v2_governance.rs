@@ -136,7 +136,10 @@ pub async fn proposal_chain(
             for p in &chain {
                 let mut link = serde_json::to_value(p).unwrap_or_default();
                 let mut digest = None;
-                if let Ok(Some(obj)) = state.db.get_signed_object(&p.proposal_object_id) {
+                // A stored link not in its one form (BUG-517) shows no digest, and the log names it.
+                if let Ok(Some(obj)) = state.db.get_signed_object(&p.proposal_object_id)
+                    .map(|o| o.filter(|o| crate::relay::storage::stored_payload(&o.object_id, &o.payload).is_some()))
+                {
                     digest = revotes::question_digest(&obj.payload);
                     link["question_digest"] = serde_json::json!(digest);
                     if revotes::is_auto_opened(&obj.payload) {

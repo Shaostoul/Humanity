@@ -117,10 +117,12 @@ fn malformed_unsigned_foreign_or_mistimed_pieces_are_refused() {
     let e = db.put_signed_object(&unsigned, None).unwrap_err().to_string();
     assert!(e.contains("signature verification failed"), "an altered signature: {e}");
 
+    // A byte left over after the payload: since BUG-517 the door refuses it as not in its one form,
+    // before it looks at the signature or the piece.
     let mut bent = objects[0].clone();
     bent.payload.push(0);
     let e = db.put_signed_object(&bent, None).unwrap_err().to_string();
-    assert!(e.contains("signature verification failed") || e.contains("invalid recovery_share_v1"), "{e}");
+    assert!(e.contains(crate::relay::storage::NOT_IN_ITS_ONE_FORM), "a byte left over: {e}");
 
     // A well-signed object with a malformed payload: the piece cut short.
     let mut p = proto::SharePayload::parse(&objects[0].payload).unwrap();

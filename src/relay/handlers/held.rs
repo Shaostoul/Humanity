@@ -38,7 +38,6 @@ use crate::relay::relay::{PinData, RelayMessage, RelayState};
 use crate::relay::storage::files::{Folders, OwnedFolders};
 use crate::relay::storage::held::legal_hold_refusal;
 use crate::relay::storage::moderation::held::HeldAction;
-use crate::relay::api_v2_objects::SignedObjectSubmission;
 use humanity_protocol::object::Object;
 use serde_json::Value;
 use crate::relay::storage::reports::ReportRow;
@@ -297,11 +296,12 @@ fn now_ms() -> i64 {
 }
 
 /// The signed action a frame carries under `action` (the JSON `POST /api/v2/objects` takes),
-/// parsed, with its JSON text to record.
+/// read the one way every app reads a signed object and in its one form (BUG-517:
+/// `object_from_json`, `check_canonical`), with its JSON text to record.
 pub(crate) fn action_of(raw: &Value) -> Result<(Object, String), String> {
     let Some(v) = raw.get("action").filter(|v| v.is_object()) else { return Err(UNSIGNED.to_string()) };
-    let sub: SignedObjectSubmission = serde_json::from_value(v.clone()).map_err(|_| UNSIGNED.to_string())?;
-    let object = sub.to_object().map_err(|_| UNSIGNED.to_string())?;
+    let object = humanity_protocol::object::object_from_json(v).map_err(|_| UNSIGNED.to_string())?;
+    object.check_canonical().map_err(|_| UNSIGNED.to_string())?;
     Ok((object, v.to_string()))
 }
 

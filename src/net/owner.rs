@@ -310,26 +310,6 @@ pub fn parse_check(frame: &Value) -> Option<Check> {
     })
 }
 
-/// A signed object as a client submits it (base64 fields), read back. None when it is not one.
-fn object_of(v: &Value) -> Option<humanity_protocol::object::Object> {
-    use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    let s = |k: &str| v.get(k).and_then(Value::as_str);
-    let n = |k: &str| v.get(k).and_then(Value::as_u64);
-    Some(humanity_protocol::object::Object {
-        protocol_version: n("protocol_version")?,
-        object_type: s("object_type")?.to_string(),
-        space_id: s("space_id").map(str::to_string),
-        channel_id: s("channel_id").map(str::to_string),
-        author_public_key: B64.decode(s("author_public_key_b64")?).ok()?,
-        created_at: n("created_at"),
-        references: v.get("references").and_then(Value::as_array).map(|a| a.iter().filter_map(|r| r.as_str().map(str::to_string)).collect()).unwrap_or_default(),
-        payload_schema_version: n("payload_schema_version")?,
-        payload_encoding: s("payload_encoding")?.to_string(),
-        payload: B64.decode(s("payload_b64")?).ok()?,
-        signature: B64.decode(s("signature_b64")?).ok()?,
-    })
-}
-
 /// The text field `key` of a signed action's payload.
 fn payload_text(o: &humanity_protocol::object::Object, key: &str) -> Option<String> {
     let ciborium::Value::Map(entries) = humanity_protocol::encoding::from_canonical_bytes(&o.payload).ok()? else { return None };
@@ -344,8 +324,10 @@ fn payload_text(o: &humanity_protocol::object::Object, key: &str) -> Option<Stri
 /// and the person the frame says. The words why not.
 pub fn check_action(check: &Check) -> Result<Change, String> {
     let bad = || t("owner.check_action_bad").to_string();
-    let o = object_of(&check.object).ok_or_else(bad)?;
-    o.verify_signature().map_err(|_| bad())?;
+    // Read, in its one form and correctly signed, the way every app checks a signed object
+    // (BUG-517: a reader of its own here filled in missing references and read the payload with
+    // whichever of two repeated keys came first).
+    let o = humanity_protocol::object::verified_object_from_json(&check.object).map_err(|_| bad())?;
     let author = hex::encode(&o.author_public_key);
     let id = o.object_id().map_err(|_| bad())?.to_hex();
     let action = payload_text(&o, "action").unwrap_or_default();

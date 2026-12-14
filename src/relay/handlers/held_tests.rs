@@ -510,8 +510,7 @@ fn every_held_action_is_signed_recorded_and_checkable() {
     let log = st.db.held_actions(10).unwrap();
     assert_eq!(log.len(), 1);
     assert_eq!((log[0].action.as_str(), log[0].target, log[0].signer_key.as_str()), ("hide_and_keep", id, ada.key.as_str()));
-    let sub: SignedObjectSubmission = serde_json::from_str(&log[0].object).unwrap();
-    let o = sub.to_object().unwrap();
+    let o = humanity_protocol::object::object_from_json(&serde_json::from_str(&log[0].object).unwrap()).unwrap();
     assert!(o.verify_signature().is_ok() && hex::encode(&o.author_public_key) == ada.key, "the record verifies and names its signer");
     let replay = st.db.check_held_action(&o, &ada.key, crate::relay::storage::now_millis() as i64);
     assert!(replay.is_err_and(|e| e.contains("already carried out")), "the same action is refused a second time");
@@ -527,8 +526,7 @@ fn every_held_action_is_signed_recorded_and_checkable() {
     let all = act(&st, &d, &own, export.clone());
     assert!(told(&all, &own.key).contains("Export of held item"), "{}", told(&all, &own.key));
     let grant = {
-        let sub: SignedObjectSubmission = serde_json::from_value(export).unwrap();
-        sub.to_object().unwrap().object_id().unwrap().to_hex()
+        humanity_protocol::object::object_from_json(&export).unwrap().object_id().unwrap().to_hex()
     };
     let now = crate::relay::storage::now_millis() as i64;
     let path = export_part_path(&st, item.id, 0, &grant, &own.key, d.folders(), now).expect("the owner's grant reaches part 0");
@@ -629,8 +627,8 @@ fn held_actions_stay_out_of_the_public_store_and_the_list_shows_no_contents() {
     let (st, id, rae, _tom, ada) = reported_post("public", &d);
     let own = person(9);
     make_owner(&st, &own, true);
-    let sub: SignedObjectSubmission = serde_json::from_value(signed(&st, &ada, "hide_and_keep", "report", id, 0)).unwrap();
-    assert!(st.db.put_signed_object(&sub.to_object().unwrap(), None).is_err(), "the public store refuses a held action");
+    let held_action = humanity_protocol::object::object_from_json(&signed(&st, &ada, "hide_and_keep", "report", id, 0)).unwrap();
+    assert!(st.db.put_signed_object(&held_action, None).is_err(), "the public store refuses a held action");
     let mut v = json!({ "type": "report_decide", "id": id, "decision": "hide_and_keep", "note": "" });
     v["action"] = signed(&st, &ada, "hide_and_keep", "report", id, 0);
     block(handle_decide_in(&st, &ada.key, &v, d.folders()));

@@ -10,8 +10,7 @@ use humanity_protocol::held_seal::{open_bytes, part_context, Manifest};
 use humanity_protocol::pq_crypto::{derive_kyber_seed, KyberKeypair};
 
 fn grant_of(action: &serde_json::Value) -> String {
-    let sub: crate::relay::api_v2_objects::SignedObjectSubmission = serde_json::from_value(action.clone()).unwrap();
-    sub.to_object().unwrap().object_id().unwrap().to_hex()
+    humanity_protocol::object::object_from_json(action).unwrap().object_id().unwrap().to_hex()
 }
 
 /// What `who`'s device opens of part `part` (the bytes on disk read under the grant).

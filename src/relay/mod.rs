@@ -119,6 +119,9 @@ pub mod audience;
 pub mod replay_memory;
 #[cfg(test)]
 mod audience_tests;
+/// The relay's log lines, heard by a test (features.rs's socket tests, BUG-517's stored-row test).
+#[cfg(test)]
+pub(crate) mod test_log;
 #[cfg(test)]
 mod signed_request_tests;
 /// The database, its log, the keys and the private copies readable by the relay's account

@@ -95,7 +95,8 @@ pub use signed_profiles::SignedProfileRecord;
 
 /// A generic signed object record from the Phase 0 PQ substrate.
 pub use signed_objects::{
-    MAX_SIGNED_OBJECT_PAYLOAD, SignedObjectRecord, author_fingerprint, compute_object_id,
+    MAX_SIGNED_OBJECT_PAYLOAD, NOT_IN_ITS_ONE_FORM, SignedObjectRecord, author_fingerprint, compute_object_id,
+    stored_payload,
 };
 
 /// DID resolution: DID → current Dilithium3 pubkey + first/last-seen metadata.

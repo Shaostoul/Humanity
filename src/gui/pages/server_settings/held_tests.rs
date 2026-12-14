@@ -145,7 +145,7 @@ fn hide_and_keep_shows_why_not_or_sends_a_signed_decision() {
     assert!(o.verify_signature().is_ok(), "the action verifies");
     assert_eq!(hex::encode(&o.author_public_key), gs.profile_public_key, "signed by me");
     assert_eq!(o.space_id.as_deref(), Some(DID), "for this server");
-    let payload = format!("{:?}", ciborium::from_reader::<ciborium::Value, _>(&o.payload[..]).unwrap());
+    let payload = format!("{:?}", humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap());
     assert!(payload.contains("hide_and_keep") && payload.contains("\"5\"") && payload.contains("report"), "naming report 5: {payload}");
 }
 
@@ -213,7 +213,7 @@ fn held_copies_show_no_contents_and_owner_actions_only_for_the_owner() {
     let frames = sent_frames(&sent);
     let act = frames.iter().find(|f| f["type"] == "held_act").expect("held_act sent");
     let o = crate::net::held::tests::submission_object(&act["action"]);
-    let payload = format!("{:?}", ciborium::from_reader::<ciborium::Value, _>(&o.payload[..]).unwrap());
+    let payload = format!("{:?}", humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap());
     assert!(o.verify_signature().is_ok() && payload.contains("held_destroy") && payload.contains("law enforcement"), "{payload}");
     assert!(gs.reports.held.confirm.is_none());
 

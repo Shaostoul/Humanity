@@ -196,8 +196,8 @@ its page. A log never holds a private key.
 {"hum_org": 1, "org": "<org id, hex>", "objects": [<signed object>, ...]}
 ```
 
-Each signed object is the JSON shape `POST /api/v2/objects` takes (`SignedObjectSubmission`: base64
-key, payload and signature). Opening one merges its objects into the log by `object_id`, the
+Each signed object is the JSON shape `POST /api/v2/objects` takes (`object_to_json` and
+`object_from_json` in `crates/humanity-protocol/src/object.rs`: base64 key, payload and signature). Opening one merges its objects into the log by `object_id`, the
 `applySyncBundle` pattern, so opening the same text twice changes nothing and texts can arrive in
 any order.
 

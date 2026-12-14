@@ -9,7 +9,7 @@
 //! - read:  GET /api/v2/proposals -> per proposal GET /api/v2/objects/{id}
 //!          (title/body live in the object's CBOR payload, not the index row)
 //!          + GET /api/v2/proposals/{id}/tally
-//! - write: POST /api/v2/objects with a signed SignedObjectSubmission
+//! - write: POST /api/v2/objects with a signed object in its JSON form (object.rs `object_to_json`)
 //!
 //! Votes are FINAL: the relay's vote index is INSERT OR IGNORE keyed on
 //! (proposal, voter DID), so a second vote by the same voter is dropped
@@ -304,28 +304,14 @@ fn build_proposal(
         .map_err(|e| format!("sign proposal: {e:?}"))
 }
 
-/// The SignedObjectSubmission JSON the relay's POST /api/v2/objects expects.
-/// Field names are locked by the `submission_json_matches_the_relay_wire_struct`
-/// test, which deserializes this into the relay's own struct.
+/// The signed object's JSON form the relay's POST /api/v2/objects reads: object.rs
+/// `object_to_json`, the one writer, read back by `object_from_json` at the door
+/// (locked by the `submission_json_matches_the_relay_wire_struct` test).
 fn submission_json(obj: &humanity_protocol::object::Object) -> serde_json::Value {
-    use base64::Engine as _;
-    let b64 = &base64::engine::general_purpose::STANDARD;
-    serde_json::json!({
-        "protocol_version": obj.protocol_version,
-        "object_type": obj.object_type,
-        "space_id": obj.space_id,
-        "channel_id": obj.channel_id,
-        "author_public_key_b64": b64.encode(&obj.author_public_key),
-        "created_at": obj.created_at,
-        "references": obj.references,
-        "payload_schema_version": obj.payload_schema_version,
-        "payload_encoding": obj.payload_encoding,
-        "payload_b64": b64.encode(&obj.payload),
-        "signature_b64": b64.encode(&obj.signature),
-    })
+    humanity_protocol::object::object_to_json(obj)
 }
 
-/// Blocking: POST a signed object to the relay as a SignedObjectSubmission.
+/// Blocking: POST a signed object to the relay in its JSON form.
 fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Result<(), String> {
     let submission = submission_json(obj);
     match crate::net::http::refusal(
@@ -892,23 +878,17 @@ mod tests {
         assert_eq!(body, "Test body");
     }
 
-    /// The hand-written wire JSON must deserialize into the relay's OWN
-    /// `SignedObjectSubmission` struct -- locks the field names/types so the
-    /// client and the POST /api/v2/objects handler can't silently drift.
+    /// The wire JSON must read back, through the relay's own reader and checks
+    /// (`verified_object_from_json`: what POST /api/v2/objects reads and keeps), as
+    /// exactly the object signed -- so the client and the handler can't silently drift.
     #[test]
     fn submission_json_matches_the_relay_wire_struct() {
-        use base64::Engine as _;
         let seed = [3u8; 32];
         let obj = build_vote(&seed, "deadbeef", "no").expect("vote builds");
-        let json = submission_json(&obj);
-        let parsed: crate::relay::api_v2_objects::SignedObjectSubmission =
-            serde_json::from_value(json).expect("relay wire struct accepts the client JSON");
-        assert_eq!(parsed.object_type, "vote_v1");
+        let parsed = humanity_protocol::object::verified_object_from_json(&submission_json(&obj))
+            .expect("the relay's reader keeps the client JSON");
+        assert_eq!(parsed.object_id().unwrap().to_hex(), obj.object_id().unwrap().to_hex(), "the same object");
         assert_eq!(parsed.references, vec!["deadbeef".to_string()]);
-        let b64 = &base64::engine::general_purpose::STANDARD;
-        assert_eq!(b64.decode(&parsed.payload_b64).unwrap(), obj.payload);
-        assert_eq!(b64.decode(&parsed.signature_b64).unwrap(), obj.signature);
-        assert_eq!(b64.decode(&parsed.author_public_key_b64).unwrap(), obj.author_public_key);
     }
 
     /// FULL LOOP against the real relay storage: a natively-built proposal

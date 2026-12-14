@@ -70,7 +70,7 @@ its weighted tally; proposals render as expandable rows (OPEN/CLOSED chip, scope
 window, tally bars for yes/no/abstain weights); voting and proposal creation build
 `vote_v1`/`proposal_v1` signed objects with the SAME in-crate `ObjectBuilder` +
 `DilithiumKeypair` the relay verifies with (zero cross-language canonicalization risk) and
-POST them as `SignedObjectSubmission` JSON. Hardened by adversarial review pre-commit:
+POST them as the signed object's JSON form (`object_to_json`, object.rs). Hardened by adversarial review pre-commit:
 proposals from a previously-connected server are cleared before rendering (a vote must
 never reference server A's proposal while POSTing to server B); the feed and vote buttons
 gate on `server_connected`; an in-flight fetch aimed at an old server is replaced, not
@@ -3684,9 +3684,10 @@ its steps in a window (real-life guides: every step shows, the ones after the ne
 The web market page opens on a Directory section mirroring the native tab:
 offerings browse (search + category filter), providers with storefront
 filtering, detail modal with copyable provider key, same latest-revision +
-TTL rules. CBOR decode via `decodeCanonicalCbor` (decoder extended with
-floats/negatives/bools; encoder untouched, byte-lock proven by
-`scripts/group-object-kat.mjs`).
+TTL rules. CBOR decode via `decodeCanonicalCbor`, since BUG-517 (2026-12-13) the website's one
+strict decoder (a payload not exactly the canonical encoding of what it holds is not read), and the
+amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock proven by
+`scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
 ### Crafting Page

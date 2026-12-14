@@ -10,7 +10,9 @@
 //!
 //! Each row is fully self-validating: the canonical bytes can be recomputed from
 //! the fields, the BLAKE3 of those bytes equals `object_id`, and the Dilithium3
-//! signature verifies against `author_pubkey`.
+//! signature verifies against `author_pubkey`. Since 2026-12-13 (BUG-517) a row's
+//! payload is also in its one form (`Object::check_canonical` at the door); a row
+//! stored before then that is not is skipped by every read-back ([`stored_payload`]).
 
 use rusqlite::{OptionalExtension, params};
 
@@ -70,6 +72,27 @@ pub fn is_organisation_object(object_type: &str) -> bool {
     object_type.starts_with("org_")
 }
 
+/// What a refusal of an object not in its one form says, the marker `post_object` answers 400 on
+/// (BUG-517).
+pub const NOT_IN_ITS_ONE_FORM: &str = "not in its one form";
+
+/// The payload of a row read back out of `signed_objects`, by the one decoder, or `None` with a log
+/// line naming the row (BUG-517, 2026-12-13). The door has refused a payload not in its one form
+/// since that date ([`Storage::put_signed_object`]), but a row stored before it may hold one: every
+/// read-back of a stored payload skips such a row (never read the old way, and never fatal: an old
+/// row must not take the relay down), and the log names it by its object id so the server's admin
+/// can see what was passed over. An object id names an object, not a person (the relay log privacy
+/// lint).
+pub fn stored_payload(object_id: &str, payload: &[u8]) -> Option<ciborium::Value> {
+    match humanity_protocol::encoding::from_canonical_bytes(payload) {
+        Ok(v) => Some(v),
+        Err(e) => {
+            tracing::warn!("signed_objects: stored row {object_id} skipped, its payload is {NOT_IN_ITS_ONE_FORM} ({e})");
+            None
+        }
+    }
+}
+
 /// Compute the hex-encoded `object_id` (64-char BLAKE3 hex) for an `Object`.
 pub fn compute_object_id(object: &Object) -> CoreResult<String> {
     Ok(object.object_id()?.to_hex())
@@ -90,6 +113,17 @@ impl Storage {
             return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(SignedObjectError(
                 "an organisation's log is kept on its members' devices, never on a server".into(),
             ))));
+        }
+        // In its one form (BUG-517, 2026-12-13), from a submission and from a linked server alike:
+        // every number at most 2^53 - 1, a payload encoding the format defines, a cbor_canonical_v1
+        // payload exactly the canonical encoding of what it holds. Each app read other bytes its own
+        // way (a repeated key, unsorted keys, a float, bytes left over), so one signed object meant
+        // different things to different readers; now no server keeps one. Checked before the
+        // signature, which costs far more, and before any reader below decodes the payload.
+        if let Err(why) = object.check_canonical() {
+            return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(SignedObjectError(format!(
+                "the object is {NOT_IN_ITS_ONE_FORM}: {why}"
+            )))));
         }
         // Hide and keep's signed actions name reports and held items and carry the actor's reason,
         // and the owner's handover moves the role every held copy is sealed to: each is checked and
@@ -532,6 +566,41 @@ impl SignedObjectRecord {
 }
 
 #[cfg(test)]
+impl Storage {
+    /// A row written straight into the table, past every check the door makes: how a row kept before
+    /// a check existed looks to the code that reads it back (BUG-517's stored-row tests).
+    pub(crate) fn put_signed_object_as_stored(&self, object: &Object) {
+        let id = object.object_id().unwrap().to_hex();
+        self.with_conn(|conn| {
+            conn.execute(
+                "INSERT INTO signed_objects (
+                    object_id, protocol_version, object_type, space_id, channel_id,
+                    author_fp, author_pubkey, created_at,
+                    payload_schema_version, payload_encoding, payload, signature,
+                    references_json, source_server, received_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL, 0)",
+                params![
+                    id,
+                    object.protocol_version as i64,
+                    object.object_type,
+                    object.space_id,
+                    object.channel_id,
+                    author_fingerprint(&object.author_public_key),
+                    object.author_public_key,
+                    object.created_at.map(|t| t as i64),
+                    object.payload_schema_version as i64,
+                    object.payload_encoding,
+                    object.payload,
+                    object.signature,
+                    serde_json::to_string(&object.references).unwrap(),
+                ],
+            )
+        })
+        .unwrap();
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use humanity_protocol::object::ObjectBuilder;
@@ -554,6 +623,51 @@ mod tests {
             .unwrap()
             .sign(kp)
             .unwrap()
+    }
+
+    /// THE DOOR KEEPS ONLY AN OBJECT IN ITS ONE FORM (BUG-517), from a submission and from a linked
+    /// server alike (federation's gossip calls this same function): a correctly signed object whose
+    /// `cbor_canonical_v1` payload is not exactly the canonical encoding of what it holds, whose
+    /// encoding the protocol does not define, or whose numbers pass 2^53 - 1 is refused and nothing
+    /// is stored; an encrypted payload is opaque and kept. The relay used to keep them all, so the
+    /// desktop, the website and this relay could read one signed object three ways.
+    ///
+    /// Red first, 2026-12-13, with put_signed_object as it was at feb0a73f5: all 8 were kept, from a
+    /// submission and from a peer alike (16 lines).
+    #[test]
+    fn the_door_keeps_only_an_object_in_its_one_form() {
+        use humanity_protocol::object::PAYLOAD_ENCODING_ENCRYPTED;
+        let db = make_test_storage();
+        let kp = DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[0x51; 32]));
+        let signed = |payload: Vec<u8>, encoding: &str, created_at: u64| {
+            ObjectBuilder::new("note_v1").created_at(created_at).payload_encoding(encoding).payload_raw(payload).sign(&kp).unwrap()
+        };
+        const PLAIN: &str = "cbor_canonical_v1";
+        let past = 9_007_199_254_740_992u64; // 2^53
+        let refused: Vec<(&str, Object)> = vec![
+            ("a repeated key", signed(vec![0xa2, 0x61, b'a', 0x01, 0x61, b'a', 0x02], PLAIN, 1)),
+            ("unsorted keys", signed(vec![0xa2, 0x62, b'b', b'b', 0x01, 0x61, b'a', 0x02], PLAIN, 2)),
+            ("a float", signed(vec![0xa1, 0x61, b'a', 0xfb, 0x40, 0x38, 0xfd, 0x70, 0xa3, 0xd7, 0x0a, 0x3d], PLAIN, 3)),
+            ("bytes left over", signed(vec![0xa1, 0x61, b'a', 0x01, 0x00], PLAIN, 4)),
+            ("no payload at all", signed(Vec::new(), PLAIN, 5)),
+            ("an encoding the protocol does not define", signed(vec![0xa0], "cbor_v2", 6)),
+            ("a time past 2^53 - 1", signed(vec![0xa0], PLAIN, past)),
+            ("a version past 2^53 - 1", ObjectBuilder::new("note_v1").created_at(7).payload_raw(vec![0xa0]).payload_schema_version(past).sign(&kp).unwrap()),
+        ];
+        let mut wrong = Vec::new();
+        for (what, object) in &refused {
+            object.verify_signature().expect("each is correctly signed");
+            for source in [None, Some("peer.example")] {
+                if db.put_signed_object(object, source).is_ok() {
+                    wrong.push(format!("{what} (from {source:?}) was kept"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert_eq!(db.count_signed_objects(None).unwrap(), 0, "nothing refused was stored");
+        let sealed = signed((0u8..40).collect(), PAYLOAD_ENCODING_ENCRYPTED, 8);
+        assert!(db.put_signed_object(&sealed, None).unwrap(), "an encrypted payload is opaque bytes, kept");
+        assert!(db.put_signed_object(&signed(vec![0xa1, 0x61, b'a', 0x01], PLAIN, 9), Some("peer.example")).unwrap(), "a canonical payload is kept");
     }
 
     #[test]

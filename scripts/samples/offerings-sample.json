@@ -10,7 +10,7 @@
     "tags": ["rechargeable", "usb_c"],
     "status": "active",
     "fulfillment": ["pickup_at_provider", "shipping"],
-    "price": { "mode": "fixed", "amount": 24.99, "currency": "USD", "unit": "each" },
+    "price": { "mode": "fixed", "amount": "24.99", "currency": "USD", "unit": "each" },
     "settlement": { "mode": "directory", "contact_via": "in_person", "instructions": "Cash or card at the counter." },
     "good": {
       "condition": "new",
@@ -29,7 +29,7 @@
     "category": "services",
     "status": "active",
     "fulfillment": ["pickup_at_provider"],
-    "price": { "mode": "fixed", "amount": 45.0, "currency": "USD", "unit": "job", "notes": "No charge if it cannot be fixed." },
+    "price": { "mode": "fixed", "amount": "45.00", "currency": "USD", "unit": "job", "notes": "No charge if it cannot be fixed." },
     "settlement": { "mode": "directory", "contact_via": "in_person", "instructions": "Bring the bike; no appointment needed before noon." },
     "service": {
       "action": "repair",

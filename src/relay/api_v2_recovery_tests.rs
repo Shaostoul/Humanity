@@ -2,7 +2,7 @@
 // failing once; what it saw red is at the test.
 
 use super::*;
-use crate::relay::api_v2_objects::{SignedObjectSubmission, post_object};
+use crate::relay::api_v2_objects::post_object;
 use humanity_protocol::pq_crypto::{DilithiumKeypair, KyberKeypair, derive_dilithium_seed, derive_kyber_seed};
 use humanity_protocol::recovery::{
     self as proto, OneTimeAsk, TrustedPerson, build_setup, object_json, open_answer, open_piece, seal_answer, served_piece,
@@ -35,8 +35,7 @@ async fn body(res: Response) -> (u16, serde_json::Value) {
 }
 
 async fn post(st: &Arc<RelayState>, o: &humanity_protocol::object::Object) -> (u16, serde_json::Value) {
-    let sub: SignedObjectSubmission = serde_json::from_value(object_json(o)).unwrap();
-    body(post_object(State(st.clone()), Json(sub)).await.into_response()).await
+    body(post_object(State(st.clone()), Json(object_json(o))).await.into_response()).await
 }
 
 /// A signed request over `purpose`, the way both apps sign it (`pq_sign_request`, `getPqSignedAuth`).

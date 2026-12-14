@@ -136,7 +136,9 @@ fn cooldown_key(parent_id: &str) -> String {
 /// unchanged. Order does not matter: `to_canonical_bytes` sorts map keys, so
 /// two payloads carrying the same question always encode to the same bytes.
 pub fn question_entries(payload: &[u8]) -> Result<Vec<(Value, Value)>, String> {
-    let value = from_canonical_bytes(payload).map_err(|e| format!("payload is not CBOR: {e:?}"))?;
+    // The one decoder (BUG-517): a stored proposal not in its one form is not copied, and the
+    // sweep's log line names it ("could not review {parent_id}").
+    let value = from_canonical_bytes(payload).map_err(|e| format!("payload is not in its one form: {e}"))?;
     let entries = match value {
         Value::Map(entries) => entries,
         _ => return Err("proposal payload is not a CBOR map".to_string()),

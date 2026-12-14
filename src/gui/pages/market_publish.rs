@@ -257,12 +257,16 @@ fn offering_payload(
     let mode = vocab::PRICE_MODES[ps.o_price_mode_idx];
     let mut price: CborMap = vec![kv("mode", txt(mode))];
     let wants_amount = matches!(mode, "fixed" | "range" | "sliding_scale" | "pay_what_you_can");
-    let amount: Option<f64> = ps.o_amount.trim().parse().ok().filter(|_| wants_amount);
+    // Amounts are decimal TEXT, as typed (BUG-517: canonical CBOR has no floats): "12.50" stays
+    // "12.50". Text the grammar refuses still rides along, so the validator below says why by
+    // name rather than the amount silently going missing.
+    let typed = |s: &str| Some(s.trim().to_string()).filter(|s| !s.is_empty());
+    let amount = typed(&ps.o_amount).filter(|_| wants_amount);
     if let Some(a) = amount {
-        price.push(kv("amount", ciborium::Value::Float(a)));
+        price.push(kv("amount", txt(&a)));
         if matches!(mode, "range" | "sliding_scale") {
-            if let Ok(mx) = ps.o_amount_max.trim().parse::<f64>() {
-                price.push(kv("amount_max", ciborium::Value::Float(mx)));
+            if let Some(mx) = typed(&ps.o_amount_max) {
+                price.push(kv("amount_max", txt(&mx)));
             }
         }
         price.push(kv("currency", txt(ps.o_currency.trim())));
@@ -384,13 +388,11 @@ fn sign_and_submit(
     references: &[String],
     was_provider: bool,
 ) -> Result<PublishOk, String> {
-    // The payload is serialized DIRECTLY, not through the envelope's
-    // canonical encoder (which prohibits floats): the envelope signs
-    // and hashes the payload as OPAQUE BYTES, so these bytes only
-    // need to be valid CBOR for the validators and readers. Prices
-    // are floats, exactly as the importer publishes them.
-    let mut canon = Vec::new();
-    ciborium::into_writer(payload, &mut canon)
+    // The payload in its one form, the canonical encoding (BUG-517): the
+    // relay keeps nothing else, and every app reads only that. This wrote
+    // the form's keys in the order built and prices as floats, which the
+    // canonical encoder refuses; amounts are decimal text now.
+    let canon = humanity_protocol::encoding::to_canonical_bytes(payload)
         .map_err(|e| format!("encode: {e}"))?;
     // The EXACT relay-side validators, run before anything leaves
     // this machine: same rules, same plain-language messages.
@@ -413,19 +415,8 @@ fn sign_and_submit(
     let object = builder.sign(&keypair).map_err(|e| format!("sign: {e}"))?;
     let object_id = object.object_id().map_err(|e| format!("id: {e}"))?.to_hex();
 
-    use base64::Engine as _;
-    let b64 = base64::engine::general_purpose::STANDARD;
-    let submission = serde_json::json!({
-        "protocol_version": object.protocol_version,
-        "object_type": object.object_type,
-        "author_public_key_b64": b64.encode(&object.author_public_key),
-        "created_at": object.created_at,
-        "references": object.references,
-        "payload_schema_version": object.payload_schema_version,
-        "payload_encoding": object.payload_encoding,
-        "payload_b64": b64.encode(&object.payload),
-        "signature_b64": b64.encode(&object.signature),
-    });
+    // The signed object's one JSON form (object.rs, what the relay's door reads).
+    let submission = humanity_protocol::object::object_to_json(&object);
     let resp = crate::net::http::refusal(
         crate::net::http::post(&format!("{base}/api/v2/objects"))
             .keep_refusals()
@@ -967,12 +958,10 @@ pub fn draw(
 mod tests {
     use super::*;
 
+    /// The payload's bytes as sign_and_submit writes them: the canonical encoding, which refuses a
+    /// float (BUG-517: an amount is decimal text, and the relay keeps only a payload in its one form).
     fn canon(v: &ciborium::Value) -> Vec<u8> {
-        // Direct serialization, same as spawn_publish: payload bytes are
-        // opaque to the envelope, and prices are floats.
-        let mut out = Vec::new();
-        ciborium::into_writer(v, &mut out).unwrap();
-        out
+        humanity_protocol::encoding::to_canonical_bytes(v).expect("the form's payload has a canonical encoding")
     }
 
     fn filled_state() -> PublishState {
@@ -990,7 +979,10 @@ mod tests {
 
     /// The form's payloads must pass the EXACT relay validators: if this
     /// test compiles and passes, an in-app publish cannot be rejected for
-    /// shape by the server it was built against.
+    /// shape by the server it was built against. Red first, 2026-12-13 (BUG-517),
+    /// with the form as it was at feb0a73f5: its payload had no canonical encoding
+    /// ("floating point numbers are prohibited in canonical objects"), here and in
+    /// update_and_sim_rules_hold.
     #[test]
     fn form_payloads_pass_the_relay_validators() {
         let ps = filled_state();

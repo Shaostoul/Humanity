@@ -34,6 +34,16 @@
 object_type = "provider_v1"
 payload_schema_version = 1
 payload_encoding = "cbor_canonical_v1"
+decimal_text = """
+An amount, a coordinate or a distance is DECIMAL TEXT, never a CBOR float
+(BUG-517, 2026-12-13): canonical CBOR has no floats (docs/reference/
+canonical_cbor_rules.md), and every server refuses a payload that is not
+exactly the canonical encoding of what it holds. The grammar, the same in
+every app: an optional "-" (lat and lon only), then 0 or 1 to 12 digits not
+starting with 0, then optionally "." and 1 to 8 digits. "24.99", "45",
+"0.5", "-122.68". Not "024", "1e3", ".5", "24." or a number. At most 20
+digits, so every app turns it into the same double for comparing and
+showing (market_payloads.rs decimal_text, market-app.js dirDecimal)."""
 author = """
 `author_public_key` (1952-byte Dilithium3 key) IS the publisher. Whoever holds
 that key controls this provider entry. There is no separate owner field, no
@@ -355,29 +365,29 @@ constraints = "1 to 120 characters"
 examples = ["Rivertown, Oregon", "Within 25 km of Rivertown", "Anywhere, by mail"]
 
 [fields.service_areas.fields.lat]
-type = "float"
+type = "decimal text"
 required = false
 description = """
 Latitude in decimal degrees. PRIVACY: this is a public, federated, permanent
 record. A public storefront may give an exact point. An individual working from
 home should round to 2 decimal places (about 1.1 km) or use `region` instead.
 Clients should offer the rounded value by default, not the GPS reading."""
-constraints = "-90.0 to 90.0; required when mode is radius"
-examples = [45.52, 45.5231]
+constraints = "-90 to 90; required when mode is radius"
+examples = ["45.52", "45.5231"]
 
 [fields.service_areas.fields.lon]
-type = "float"
+type = "decimal text"
 required = false
 description = "Longitude in decimal degrees. Same privacy rule as `lat`."
-constraints = "-180.0 to 180.0; required when mode is radius"
-examples = [-122.68, -122.6765]
+constraints = "-180 to 180; required when mode is radius"
+examples = ["-122.68", "-122.6765"]
 
 [fields.service_areas.fields.radius_km]
-type = "float"
+type = "decimal text"
 required = false
 description = "How far from lat/lon the provider will travel or deliver."
-constraints = "> 0.0 and <= 20000.0; required when mode is radius, absent otherwise"
-examples = [5.0, 25.0, 400.0]
+constraints = "> 0 and <= 20000; required when mode is radius, absent otherwise"
+examples = ["5", "25", "400"]
 
 [fields.service_areas.fields.region_code]
 type = "string"

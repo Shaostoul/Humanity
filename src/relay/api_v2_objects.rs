@@ -32,13 +32,21 @@
 //!   exactly what `web/shared/canonical-cbor.js` and `pq-object.js` exist for,
 //!   and why they are locked to the Rust side by KAT tests. A client that signs
 //!   a differently-ordered envelope gets a 401 that looks like a key problem.
-//! - The `payload` is carried through as OPAQUE BYTES inside that envelope. The
-//!   server never re-encodes it, so payload bytes are whatever the client sent.
-//!   Canonical form is still wanted there (it is what makes the same logical
-//!   content hash to the same object_id in every client), but a non-canonical
-//!   payload will still verify, because the signature covers the bytes as sent.
-//!   `market_publish.rs` relies on that deliberately: prices are floats, and the
-//!   canonical encoder prohibits floats.
+//! - The `payload` is carried through as the bytes the client sent inside that
+//!   envelope; the server never re-encodes it, and the signature covers it as sent.
+//!   Since BUG-517 (2026-12-13) a `cbor_canonical_v1` payload must ALSO be exactly
+//!   the canonical encoding of what it holds (no repeated key, sorted keys, shortest
+//!   integers, no float, nothing left over), or the server refuses it with 400:
+//!   each app used to read such bytes its own way (the first of two repeated keys
+//!   on the desktop, the last on the website), so the same signed object meant
+//!   different things to different readers. `Object::check_canonical`, run by
+//!   `put_signed_object` for a submission and a linked server's gossip alike. A
+//!   price or a coordinate is decimal text, never a float (market_payloads.rs).
+//! - The JSON is read field by field by `humanity_protocol::object::object_from_json`,
+//!   the one reader every app shares (the website's twin is pq-object.js
+//!   `submissionFields`): nothing is filled in, a number is a whole number up to
+//!   2^53 - 1 however it is written, base64 is in its one form. A JSON that does
+//!   not read is a 400 "malformed submission". docs/network/object_format.md.
 
 use axum::{
     Json,
@@ -50,7 +58,6 @@ use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use humanity_protocol::object::Object;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{MAX_SIGNED_OBJECT_PAYLOAD, SignedObjectRecord};
 
@@ -131,51 +138,10 @@ fn group_of(rec: &SignedObjectRecord) -> Option<String> {
     serde_json::from_str::<Vec<String>>(&rec.references_json).ok()?.into_iter().next()
 }
 
-/// JSON shape submitted by clients to `POST /api/v2/objects`. Binary fields are base64.
-#[derive(Debug, Deserialize)]
-pub struct SignedObjectSubmission {
-    pub protocol_version: u64,
-    pub object_type: String,
-    pub space_id: Option<String>,
-    pub channel_id: Option<String>,
-    /// Base64-encoded 1952-byte Dilithium3 public key.
-    pub author_public_key_b64: String,
-    pub created_at: Option<u64>,
-    pub references: Vec<String>,
-    pub payload_schema_version: u64,
-    pub payload_encoding: String,
-    /// Base64-encoded payload bytes.
-    pub payload_b64: String,
-    /// Base64-encoded 3309-byte Dilithium3 signature.
-    pub signature_b64: String,
-}
-
-impl SignedObjectSubmission {
-    pub(crate) fn to_object(&self) -> Result<Object, String> {
-        let author_public_key = B64
-            .decode(&self.author_public_key_b64)
-            .map_err(|e| format!("author_public_key_b64 not base64: {e}"))?;
-        let payload = B64
-            .decode(&self.payload_b64)
-            .map_err(|e| format!("payload_b64 not base64: {e}"))?;
-        let signature = B64
-            .decode(&self.signature_b64)
-            .map_err(|e| format!("signature_b64 not base64: {e}"))?;
-        Ok(Object {
-            protocol_version: self.protocol_version,
-            object_type: self.object_type.clone(),
-            space_id: self.space_id.clone(),
-            channel_id: self.channel_id.clone(),
-            author_public_key,
-            created_at: self.created_at,
-            references: self.references.clone(),
-            payload_schema_version: self.payload_schema_version,
-            payload_encoding: self.payload_encoding.clone(),
-            payload,
-            signature,
-        })
-    }
-}
+// What clients submit to `POST /api/v2/objects` is read by
+// `humanity_protocol::object::object_from_json`, the one reader of a signed object's JSON every
+// app shares (BUG-517: a serde struct of its own here filled nothing in but read `1.0` as no
+// number at all, where the website reads it as 1).
 
 /// JSON wire form of a `SignedObjectRecord` returned by GET endpoints.
 #[derive(Debug, Serialize)]
@@ -268,8 +234,21 @@ enum IngestError {
 /// weaken the guarantee that an unverifiable object is never stored.
 pub async fn post_object(
     State(state): State<Arc<RelayState>>,
-    Json(payload): Json<SignedObjectSubmission>,
+    Json(submission): Json<serde_json::Value>,
 ) -> impl IntoResponse {
+    // Read the one way every app reads a signed object (BUG-517): nothing filled in, whole
+    // numbers however written, base64 in its one form. Its one form beyond that (the payload, the
+    // encoding, the numbers' range) is checked by put_signed_object below, for gossip too.
+    let object = match humanity_protocol::object::object_from_json(&submission) {
+        Ok(o) => o,
+        Err(e) => {
+            return (StatusCode::BAD_REQUEST, Json(serde_json::json!({
+                "error": format!("malformed submission: {e}")
+            })))
+                .into_response();
+        }
+    };
+
     // Per-author submission quota (audit 2026-06-12). The signature is verified
     // below (so the author key can't be spoofed), but a holder of one valid key
     // could otherwise flood the DB with unlimited DISTINCT objects. Cap the rate
@@ -284,7 +263,7 @@ pub async fn post_object(
         let fp = {
             use sha2::{Digest, Sha256};
             let mut h = Sha256::new();
-            h.update(payload.author_public_key_b64.as_bytes());
+            h.update(&object.author_public_key);
             hex::encode(&h.finalize()[..8])
         };
         let over_limit = {
@@ -319,16 +298,6 @@ pub async fn post_object(
                 .into_response();
         }
     }
-
-    let object = match payload.to_object() {
-        Ok(o) => o,
-        Err(e) => {
-            return (StatusCode::BAD_REQUEST, Json(serde_json::json!({
-                "error": format!("malformed submission: {e}")
-            })))
-                .into_response();
-        }
-    };
 
     // Reject an oversized payload BEFORE the expensive signature verify (audit hunt
     // 2026-06-12: the per-author count quota does not bound bytes). The storage
@@ -377,7 +346,8 @@ pub async fn post_object(
                     Err(IngestError::BadPublicKey(msg))
                 } else if msg.contains("payload too large") {
                     Err(IngestError::TooLarge(msg))
-                } else if msg.contains("invalid provider_v1 payload")
+                } else if msg.contains(crate::relay::storage::NOT_IN_ITS_ONE_FORM)
+                    || msg.contains("invalid provider_v1 payload")
                     || msg.contains("invalid offering_v1 payload")
                     || msg.contains("offering author does not match")
                     || msg.contains("provider root is not stored")
@@ -480,24 +450,23 @@ mod tests {
     /// signing is hedged so the signature differs from the Rust fixture, but
     /// VERIFY is deterministic, so a frozen valid submission stays valid.
     ///
-    /// This test drives the frozen JSON through the SAME parse+verify path
-    /// `POST /api/v2/objects` uses (SignedObjectSubmission → to_object →
-    /// verify_signature), proving the full wire layer end-to-end: field
+    /// This test drives the frozen JSON through the SAME read and checks
+    /// `POST /api/v2/objects` uses (`object_from_json`, `check_canonical`,
+    /// `verify_signature`), proving the full wire layer end-to-end: field
     /// names, base64 encoding, canonical signable bytes, and RustCrypto
     /// accepting a noble-produced signature. If this fails, every web-cast
     /// governance vote 401s — DO NOT SHIP.
     #[test]
     fn js_built_vote_submission_verifies_through_the_wire_path() {
         let json = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/crates/humanity-protocol/src/pq_kat_vote_submission.json"));
-        let sub: SignedObjectSubmission =
-            serde_json::from_str(json).expect("fixture parses as SignedObjectSubmission");
-        assert_eq!(sub.object_type, "vote_v1");
+        let obj = humanity_protocol::object::object_from_json(&serde_json::from_str(json).unwrap())
+            .expect("the fixture reads as a signed object");
+        assert_eq!(obj.object_type, "vote_v1");
         assert_eq!(
-            sub.references,
+            obj.references,
             vec!["0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string()]
         );
-
-        let obj = sub.to_object().expect("base64 fields decode");
+        obj.check_canonical().expect("the website's vote is in its one form");
         obj.verify_signature()
             .expect("JS-built vote submission must verify under the relay's Dilithium check");
 
@@ -520,6 +489,59 @@ mod tests {
         let mut bad = obj.clone();
         bad.payload[0] ^= 0x01;
         assert!(bad.verify_signature().is_err(), "tampered payload must not verify");
+    }
+
+    /// THE SHARED FIXTURE AT THE RELAY'S DOOR (BUG-517): every signed object in
+    /// scripts/tests/fixtures/signed-object-canonical-v1.json, posted to `POST /api/v2/objects`
+    /// through the relay's own routes, is kept (200, the same id, stored with the same payload) or
+    /// refused (a 4xx, nothing stored) exactly as the website's verifyObjectSubmission and the
+    /// desktop's verify_submission_json keep or refuse it.
+    ///
+    /// Red first, 2026-12-13, with post_object and put_signed_object as they were at feb0a73f5: 9 of
+    /// the 21 answered otherwise. The payloads with a repeated key, unsorted keys, a float amount and
+    /// bytes left over, no payload at all, the encoding the protocol does not define and the time past
+    /// 2^53 - 1 were stored (200); the versions written 1.0 and 1e0 and the field written twice, which
+    /// the website and the desktop keep, were refused 422 by the serde struct it read with.
+    #[tokio::test]
+    async fn the_relay_door_reads_the_shared_fixture_alike() {
+        use humanity_protocol::encoding::{fixture, from_canonical_bytes};
+        use tower::ServiceExt;
+        let state = Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("door_fixture")));
+        let app = crate::relay::build_router(state.clone());
+        let mut wrong = Vec::new();
+        for c in fixture::signed_object_canonical()["objects"].as_array().unwrap() {
+            let name = c["name"].as_str().unwrap();
+            let req = axum::http::Request::post("/api/v2/objects")
+                .header("content-type", "application/json")
+                .body(axum::body::Body::from(c["text"].as_str().unwrap().to_string()))
+                .unwrap();
+            let res = app.clone().oneshot(req).await.unwrap();
+            let code = res.status();
+            let body: serde_json::Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap_or_default();
+            let kept = code == StatusCode::OK;
+            if kept != c["keep"].as_bool().unwrap() {
+                wrong.push(format!("{name}: {code} {body}"));
+                continue;
+            }
+            if !kept {
+                if !code.is_client_error() {
+                    wrong.push(format!("{name}: refused with {code}, not as the sender's mistake"));
+                }
+                continue;
+            }
+            if body["object_id"] != c["object_id"] {
+                wrong.push(format!("{name}: object id {}", body["object_id"]));
+                continue;
+            }
+            let stored = state.db.get_signed_object(c["object_id"].as_str().unwrap()).unwrap().expect("a kept object is stored");
+            let payload = if c["payload"].is_null() { serde_json::Value::Null } else { from_canonical_bytes(&stored.payload).map(|p| fixture::tagged(&p)).unwrap_or_default() };
+            if payload != c["payload"] {
+                wrong.push(format!("{name}: stored payload {payload}"));
+            }
+        }
+        assert!(wrong.is_empty(), "kept or refused otherwise than the record says: {wrong:#?}");
+        let kept = fixture::signed_object_canonical()["objects"].as_array().unwrap().iter().filter(|c| c["keep"].as_bool().unwrap()).count();
+        assert_eq!(state.db.count_signed_objects(None).unwrap() as usize, kept, "nothing refused was stored");
     }
 }
 

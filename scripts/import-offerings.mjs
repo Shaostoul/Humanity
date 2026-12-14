@@ -98,16 +98,10 @@ const blake3 = (b) => noble.blake3(b, { dkLen: 32 });
 console.log(`identity: ${Buffer.from(blake3(kp.publicKey)).toString('hex').slice(0, 16)}... (Dilithium3)`);
 
 // ── JSON -> canonical CBOR payload ──────────────────────────────────────────
-// Floats: CBOR major 7 / 64-bit. The payload is opaque bytes to the envelope
-// (the signature covers the bytes as-is), so float canonicalization is a
-// non-issue for identity; the relay's validator accepts float or integer.
-function cborFloat64(n) {
-  const buf = new ArrayBuffer(9);
-  const dv = new DataView(buf);
-  dv.setUint8(0, 0xfb);
-  dv.setFloat64(1, n);
-  return new Uint8Array(buf);
-}
+// No floats (BUG-517, 2026-12-13): canonical CBOR has none, and the relay refuses a payload that is
+// not exactly the canonical encoding of what it holds. An amount, a coordinate or a distance is
+// decimal TEXT in the JSON ("amount": "24.99"), written as the text it is; a JSON number must be a
+// whole number from 0 up.
 const CBOR_TRUE = new Uint8Array([0xf5]);
 const CBOR_FALSE = new Uint8Array([0xf4]);
 
@@ -115,7 +109,8 @@ function encodeValue(v) {
   if (typeof v === 'string') return cbor.cborText(v);
   if (typeof v === 'boolean') return v ? CBOR_TRUE : CBOR_FALSE;
   if (typeof v === 'number') {
-    return Number.isInteger(v) && v >= 0 ? cbor.cborUint(v) : cborFloat64(v);
+    if (Number.isSafeInteger(v) && v >= 0) return cbor.cborUint(v);
+    throw new Error(`${v} is not a whole number from 0 up: write an amount, a coordinate or a distance as text, like "24.99"`);
   }
   if (Array.isArray(v)) return cbor.cborArray(v.map(encodeValue));
   if (v && typeof v === 'object') return encodeMap(v);

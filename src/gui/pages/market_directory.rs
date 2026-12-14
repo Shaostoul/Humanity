@@ -131,10 +131,11 @@ fn int(m: &CborMap, key: &str) -> Option<i64> {
     }
 }
 
-fn float(m: &CborMap, key: &str) -> Option<f64> {
+/// A decimal written as text ("24.99"), the grammar the relay's validator holds (BUG-517: canonical
+/// CBOR has no floats, so an amount is text), read as the website's `dirDecimal` reads it.
+fn decimal(m: &CborMap, key: &str) -> Option<f64> {
     match get(m, key) {
-        Some(ciborium::Value::Float(f)) => Some(*f),
-        Some(ciborium::Value::Integer(i)) => i64::try_from(*i).ok().map(|v| v as f64),
+        Some(ciborium::Value::Text(t)) => humanity_protocol::market_payloads::decimal_text(t, true),
         _ => None,
     }
 }
@@ -157,7 +158,8 @@ fn tbl<'a>(m: &'a CborMap, key: &str) -> Option<&'a CborMap> {
 }
 
 fn decode_provider(object_id: &str, author_key_hex: &str, payload: &[u8]) -> Option<DirProvider> {
-    let value: ciborium::Value = ciborium::from_reader(payload).ok()?;
+    // The one decoder (BUG-517): a payload not in its one form is not read, as on the website.
+    let value = humanity_protocol::encoding::from_canonical_bytes(payload).ok()?;
     let m = as_map(&value)?;
     let root_id = field_text(m, "provider_ref").unwrap_or_else(|| object_id.to_string());
     let contact = tbl(m, "contact");
@@ -181,7 +183,8 @@ fn decode_provider(object_id: &str, author_key_hex: &str, payload: &[u8]) -> Opt
 }
 
 fn decode_offering(payload: &[u8]) -> Option<DirOffering> {
-    let value: ciborium::Value = ciborium::from_reader(payload).ok()?;
+    // The one decoder (BUG-517): a payload not in its one form is not read, as on the website.
+    let value = humanity_protocol::encoding::from_canonical_bytes(payload).ok()?;
     let m = as_map(&value)?;
     let price = tbl(m, "price");
     let settlement = tbl(m, "settlement");
@@ -203,8 +206,8 @@ fn decode_offering(payload: &[u8]) -> Option<DirOffering> {
         ttl_days: int(m, "ttl_days").unwrap_or(30),
         fulfillment: strs(m, "fulfillment"),
         price_mode: price.and_then(|p| field_text(p, "mode")).unwrap_or_default(),
-        price_amount: price.and_then(|p| float(p, "amount")),
-        price_amount_max: price.and_then(|p| float(p, "amount_max")),
+        price_amount: price.and_then(|p| decimal(p, "amount")),
+        price_amount_max: price.and_then(|p| decimal(p, "amount_max")),
         price_currency: price.and_then(|p| field_text(p, "currency")).unwrap_or_default(),
         price_unit: price.and_then(|p| field_text(p, "unit")).unwrap_or_default(),
         price_accepts: price.map(|p| strs(p, "accepts")).unwrap_or_default(),
@@ -1102,10 +1105,9 @@ fn draw_detail(
 mod tests {
     use super::*;
 
+    /// A payload as every app writes it: the canonical encoding (BUG-517).
     fn cbor_bytes(v: ciborium::Value) -> Vec<u8> {
-        let mut out = Vec::new();
-        ciborium::into_writer(&v, &mut out).unwrap();
-        out
+        humanity_protocol::encoding::to_canonical_bytes(&v).unwrap()
     }
 
     fn t(s: &str) -> ciborium::Value {
@@ -1115,6 +1117,9 @@ mod tests {
         (t(k), v)
     }
 
+    /// A canonical offering decodes, its amount decimal text (BUG-517). Red first, 2026-12-13, with the
+    /// directory as it was at feb0a73f5: the price showed "Priced", not "4.50 USD per dozen" (a text
+    /// amount was not read), so the run stopped before the repeated-key line below it.
     #[test]
     fn decodes_a_minimal_offering_payload() {
         let payload = cbor_bytes(ciborium::Value::Map(vec![
@@ -1131,7 +1136,7 @@ mod tests {
                 "price",
                 ciborium::Value::Map(vec![
                     kv("mode", t("fixed")),
-                    kv("amount", ciborium::Value::Float(4.5)),
+                    kv("amount", t("4.50")),
                     kv("currency", t("USD")),
                     kv("unit", t("dozen")),
                 ]),
@@ -1161,6 +1166,14 @@ mod tests {
         assert!(!o.expired(1_700_000_000_001));
         // TTL default 30 days: expired 31 days later.
         assert!(o.expired(1_700_000_000_000 + 31 * 86_400_000));
+        // BUG-517: read through the one decoder, so the same offering with a repeated key is not read
+        // at all (the plain read took the first of two titles; the website, the last).
+        assert!(payload[0] > 0xa0 && payload[0] < 0xb7, "a map of fewer than 23 pairs");
+        let mut whole = vec![payload[0] + 1];
+        whole.extend_from_slice(&payload[1..]);
+        whole.extend(cbor_bytes(t("title")));
+        whole.extend(cbor_bytes(t("Rotten eggs")));
+        assert!(decode_offering(&whole).is_none(), "a repeated key: not read");
     }
 
     #[test]

@@ -31,9 +31,9 @@ use ciborium::Value;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use humanity_protocol::encoding::from_canonical_bytes;
 use humanity_protocol::merkle_disclosure::{HASH_LEN, PathStep, verify_path};
 use crate::relay::relay::RelayState;
+use crate::relay::storage::stored_payload;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct StarkPresentationPayload {
@@ -139,9 +139,12 @@ fn cbor_get<'a>(map: &'a [(Value, Value)], field: &str) -> Option<&'a Value> {
 /// Returns Ok with a status string, or Err with reason.
 fn verify_merkle_disclosure(
     state: &Arc<RelayState>,
+    object_id: &str,
     payload: &[u8],
 ) -> std::result::Result<String, String> {
-    let value = from_canonical_bytes(payload).map_err(|e| format!("payload not canonical CBOR: {e}"))?;
+    // Both payloads are stored rows: one stored before the door's one-form check (BUG-517) that
+    // is not in its one form is not read, and the log names it.
+    let value = stored_payload(object_id, payload).ok_or("the presentation's payload is not in its one form")?;
     let map = match value {
         Value::Map(m) => m,
         _ => return Err("payload must be CBOR map".into()),
@@ -183,8 +186,7 @@ fn verify_merkle_disclosure(
         .flatten()
         .ok_or_else(|| format!("source VC {vc_object_id} not found"))?;
     // Decode VC payload to read its declared vc_root
-    let vc_payload_value = from_canonical_bytes(&vc.payload)
-        .map_err(|e| format!("VC payload not canonical CBOR: {e}"))?;
+    let vc_payload_value = stored_payload(&vc.object_id, &vc.payload).ok_or("the source VC's payload is not in its one form")?;
     let vc_map = match vc_payload_value {
         Value::Map(m) => m,
         _ => return Err("VC payload must be CBOR map".into()),
@@ -231,8 +233,7 @@ pub async fn verify_presentation(
     let body = if let Some(rec) = exists {
         match rec.object_type.as_str() {
             "merkle_disclosure_v1" => {
-                let object = rec.to_object();
-                match verify_merkle_disclosure(&state, &object.payload) {
+                match verify_merkle_disclosure(&state, &rec.object_id, &rec.payload) {
                     Ok(msg) => VerifyResponse {
                         presentation_object_id: req.presentation_object_id,
                         status: "verified".to_string(),

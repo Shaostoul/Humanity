@@ -20,11 +20,13 @@
 //! - payload: bytes
 //! - signature: bytes (3309 bytes, Dilithium3)
 
+use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ciborium::Value;
 
-use crate::encoding::{cbor_bytes, cbor_int, cbor_text, to_canonical_bytes};
+use crate::encoding::{cbor_bytes, cbor_int, cbor_text, from_canonical_bytes, to_canonical_bytes};
 use crate::error::Result;
 use crate::hash::Hash;
+use crate::strict_json::{canonical_b64, whole_number, MAX_SAFE_INTEGER};
 use crate::pq_crypto::{
     self, DILITHIUM_PK_LEN, DILITHIUM_SIG_LEN, DilithiumKeypair,
 };
@@ -132,6 +134,119 @@ impl Object {
         let message = self.signable_bytes()?;
         pq_crypto::verify_dilithium(&self.author_public_key, &message, &self.signature)
     }
+
+    /// Why no app keeps this object, or `Ok` (BUG-517, 2026-12-13): the rule the relay applies at
+    /// its door (`put_signed_object`, a submission and a linked server's gossip alike) and the
+    /// desktop and the website apply to what they are handed (the website's twin is pq-object.js
+    /// `objectProblem`), so the three keep the same objects:
+    /// - every number at most 2^53 - 1 ([`MAX_SAFE_INTEGER`]), the largest the website reads exactly (the
+    ///   relay used to keep any u64, and store one past i64 as a negative number);
+    /// - a payload encoding the protocol defines: [`PAYLOAD_ENCODING_PLAINTEXT`], or
+    ///   [`PAYLOAD_ENCODING_ENCRYPTED`], whose bytes are opaque;
+    /// - a `cbor_canonical_v1` payload exactly the canonical encoding of what it holds
+    ///   ([`from_canonical_bytes`]): a repeated key, unsorted keys, a float or bytes left over,
+    ///   which each app used to read its own way, are refused at the door.
+    ///
+    /// The signature is not checked here ([`Object::verify_signature`]): the envelope it covers is
+    /// rebuilt from the fields read the one way, the payload inside it the bytes as sent, never
+    /// re-encoded.
+    pub fn check_canonical(&self) -> std::result::Result<(), String> {
+        if self.protocol_version > MAX_SAFE_INTEGER || self.payload_schema_version > MAX_SAFE_INTEGER || self.created_at.is_some_and(|t| t > MAX_SAFE_INTEGER) {
+            return Err("a number past 2^53 - 1".into());
+        }
+        match self.payload_encoding.as_str() {
+            PAYLOAD_ENCODING_PLAINTEXT => from_canonical_bytes(&self.payload).map(|_| ()).map_err(|e| format!("the payload is not canonical CBOR ({e})")),
+            PAYLOAD_ENCODING_ENCRYPTED => Ok(()),
+            other => Err(format!("the payload encoding {other:?} is not one the protocol defines")),
+        }
+    }
+}
+
+// ── The JSON form (POST /api/v2/objects, a peer's push, a served object, a carried text) ──
+
+/// One signed object as the JSON every app sends (`POST /api/v2/objects`, a peer's push, an
+/// organisation's carried text): binary fields in standard base64, the optional ones only when
+/// present. Moved here from org.rs in BUG-517.
+pub fn object_to_json(o: &Object) -> serde_json::Value {
+    let mut v = serde_json::json!({
+        "protocol_version": o.protocol_version,
+        "object_type": o.object_type,
+        "author_public_key_b64": B64.encode(&o.author_public_key),
+        "references": o.references,
+        "payload_schema_version": o.payload_schema_version,
+        "payload_encoding": o.payload_encoding,
+        "payload_b64": B64.encode(&o.payload),
+        "signature_b64": B64.encode(&o.signature),
+    });
+    if let Some(t) = o.created_at {
+        v["created_at"] = serde_json::json!(t);
+    }
+    if let Some(s) = &o.space_id {
+        v["space_id"] = serde_json::json!(s);
+    }
+    if let Some(c) = &o.channel_id {
+        v["channel_id"] = serde_json::json!(c);
+    }
+    v
+}
+
+/// The object a submission-shaped JSON value holds, read field by field the one way every app reads
+/// it, or why not: the relay's door (`post_object`), the desktop's reader of what it is handed
+/// ([`verified_object_from_json`]) and an organisation's carried text (org.rs `parse_bundle`); the
+/// website's twin is pq-object.js `submissionFields` (BUG-516 for organisations, BUG-517 for every
+/// signed object). Its id and signature are worked out over the canonical encoding of these fields,
+/// so a field two apps read differently would give one object two ids, or a signature that checks
+/// in one app only. Each field is exactly its kind or the object is refused, none filled in: the
+/// three numbers whole numbers from 0 to 2^53 - 1 however the carrier wrote them ([`whole_number`]:
+/// the website reads the carrier with JSON.parse, where `1.0` IS `1`); `space_id`, `channel_id`
+/// absent, null or text, `created_at` absent, null or a number; the bytes in standard base64 in its
+/// one spelling ([`canonical_b64`]: padded, no spaces or line breaks, nothing in the unused bits). The
+/// two helpers are strict_json.rs's, the website's strict-json.js twins. A field written twice counts as its last, as
+/// serde_json and the website's JSON.parse both read it; other fields (a served object's
+/// `object_id`, `received_at`) are not read.
+pub fn object_from_json(v: &serde_json::Value) -> std::result::Result<Object, String> {
+    let s = |k: &str| v[k].as_str().map(str::to_string).ok_or_else(|| format!("object: no {k}"));
+    let n = |k: &str| whole_number(&v[k]).ok_or_else(|| format!("object: {k} is not a whole number up to 2^53 - 1"));
+    let b = |k: &str| -> std::result::Result<Vec<u8>, String> { canonical_b64(&s(k)?).ok_or_else(|| format!("object: {k} is not base64 in its one spelling")) };
+    let optional_text = |k: &str| match &v[k] {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::String(t) => Ok(Some(t.clone())),
+        _ => Err(format!("object: {k} is not text")),
+    };
+    Ok(Object {
+        protocol_version: n("protocol_version")?,
+        object_type: s("object_type")?,
+        space_id: optional_text("space_id")?,
+        channel_id: optional_text("channel_id")?,
+        author_public_key: b("author_public_key_b64")?,
+        created_at: match &v["created_at"] {
+            serde_json::Value::Null => None,
+            t => Some(whole_number(t).ok_or("object: created_at is not a whole number up to 2^53 - 1")?),
+        },
+        references: v["references"]
+            .as_array()
+            .ok_or("object: no references")?
+            .iter()
+            .map(|r| r.as_str().map(str::to_string).ok_or_else(|| "object: a reference is not text".to_string()))
+            .collect::<std::result::Result<_, _>>()?,
+        payload_schema_version: n("payload_schema_version")?,
+        payload_encoding: s("payload_encoding")?,
+        payload: b("payload_b64")?,
+        signature: b("signature_b64")?,
+    })
+}
+
+/// A signed object handed over as JSON, read and checked the way every app checks one: read by
+/// [`object_from_json`], in its one form ([`Object::check_canonical`]) and correctly signed. The
+/// desktop's one reader of a signed object it is handed (a peer's push, `api_v2::verify_submission_json`;
+/// the owner's signed check, `owner::check_action`); the relay reads with [`object_from_json`] and
+/// checks the rest in `put_signed_object`; the website's twin is pq-object.js `verifyObjectSubmission`.
+/// All three are held to one answer by scripts/tests/fixtures/signed-object-canonical-v1.json.
+pub fn verified_object_from_json(v: &serde_json::Value) -> std::result::Result<Object, String> {
+    let o = object_from_json(v)?;
+    o.check_canonical()?;
+    o.verify_signature().map_err(|e| format!("object: the signature does not check ({e})"))?;
+    Ok(o)
 }
 
 /// Builder for creating and signing new objects.

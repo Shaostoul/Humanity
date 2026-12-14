@@ -19,7 +19,7 @@ pub(crate) fn card_of(seed: u8, at: u64) -> Value {
 
 /// The text fields of a signed action's payload.
 pub(crate) fn payload_text(o: &humanity_protocol::object::Object) -> std::collections::HashMap<String, String> {
-    let v: ciborium::Value = ciborium::from_reader(&o.payload[..]).unwrap();
+    let v: ciborium::Value = humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap();
     v.as_map()
         .unwrap()
         .iter()
@@ -303,6 +303,46 @@ fn a_check_is_believed_only_when_the_owner_signed_it() {
     let kp = owner_keys(8);
     assert_eq!(check_all(&kp, &cy, &good, |_, _| Ok(Vec::new()), |_| {}), Err(t("owner.check_not_yours").to_string()), "a device the change does not seal to");
     assert!(check_all(&owner_keys(7), &bea, &good, |_, _| Ok(Vec::new()), |_| {}).is_ok(), "the successor's device, nothing held");
+}
+
+/// THE OWNER'S SIGNED ACTION IS READ BY THE ONE READER OF A SIGNED OBJECT (BUG-517): an action the
+/// owner really signed is still refused when its payload is not in its one form (here naming the
+/// person twice, the successor first) or when the check's copy leaves out a field the signature
+/// covers (the references, which the old reader filled in as none). Read loosely, either named the
+/// successor; the website and the relay would not have read it at all.
+///
+/// Red first, 2026-12-13, with owner.rs's own object_of as it was at feb0a73f5: "a payload naming the
+/// person twice" failed (the check passed, naming the successor).
+#[test]
+fn a_check_is_read_by_the_one_reader_of_a_signed_object() {
+    use humanity_protocol::encoding::{cbor_text, to_canonical_bytes};
+    let (owner, bea, cy) = (key_of(9), key_of(7), key_of(8));
+    let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(&[9; 32]));
+    let enc = |t: &str| to_canonical_bytes(&cbor_text(t)).unwrap();
+    let mut twice = vec![0xa3];
+    for part in [enc("action"), enc("owner_successor"), enc("target"), enc(&bea), enc("target"), enc(&cy)] {
+        twice.extend(part);
+    }
+    let o = humanity_protocol::object::ObjectBuilder::new("mod_action_v1").space_id("did:hum:owner-test").created_at(1_763_600_000_000).payload_raw(twice).sign(&kp).unwrap();
+    let s = crate::net::held::signed_of(&o).unwrap();
+    let check_of = |object: Value, grant: &str| Check {
+        grant: grant.to_string(),
+        round: "r1".into(),
+        action: "owner_successor".into(),
+        object,
+        owner: owner.clone(),
+        owner_name: "Ola".into(),
+        target: bea.clone(),
+        target_name: "Bea".into(),
+        items: Vec::new(),
+        until: 0,
+    };
+    assert!(check_action(&check_of(s.submission.clone(), &s.object_id)).is_err(), "a payload naming the person twice");
+    let good = sign(&[9; 32], "did:hum:owner-test", Change::Successor, &bea, "a successor", 1_763_600_000_000).unwrap();
+    assert_eq!(check_action(&check_of(good.submission.clone(), &good.object_id)), Ok(Change::Successor), "the same action in its one form");
+    let mut short = good.submission.clone();
+    short.as_object_mut().unwrap().remove("references");
+    assert!(check_action(&check_of(short, &good.object_id)).is_err(), "a copy without its references");
 }
 
 /// EVERY KEY IS CHOSEN ONLY WITH THE FOUR GROUPS ASKED (the second review, W1; random positions, the

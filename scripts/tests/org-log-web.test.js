@@ -344,19 +344,23 @@ test('BUG-516: a carried text reads the same in both apps', async () => {
   assert.deepEqual(wrong, [], 'read otherwise than the record says');
 });
 
-// The strict read itself refuses each prohibited encoding the rules name and keeps the plain one as it
-// was for the schemas that read floats (the twin of encoding::tests::
-// the_strict_read_refuses_every_prohibited_encoding). Red first, 2026-12-10: with canonical-cbor.js as
-// it was, "decodeCanonicalCborStrict is not a function"; with the round-trip comparison taken out of
+// The decoder itself refuses each prohibited encoding the rules name (the twin of encoding::tests::
+// the_decoder_refuses_every_prohibited_encoding). Red first, 2026-12-10: with canonical-cbor.js as it
+// was, "decodeCanonicalCborStrict is not a function"; with the round-trip comparison taken out of
 // decodeCanonicalCborStrict, "Missing expected exception: unsorted keys". (A repeated key is refused
 // twice over here: the object keeps one value, so the round trip is shorter than the bytes too.)
-test('BUG-516: the strict read refuses every prohibited encoding; the plain read is unchanged', async () => {
+// BUG-517 (2026-12-13) removed the plain decoder the strict read stood beside and gave the strict one
+// its name, decodeCanonicalCbor: a float and a repeated key, which the plain one read, are refused by
+// the one decoder, and the shared fixture signed-object-canonical-v1.json holds the rest
+// (signed-object-canonical-web.test.js). Red first for that, 2026-12-13, with canonical-cbor.js as
+// it was at feb0a73f5: "Missing expected exception: a repeated key already in order".
+test('BUG-516, BUG-517: the one decoder refuses every prohibited encoding', async () => {
   const cbor = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'canonical-cbor.js')).href);
   const good = cbor.cborMap([[cbor.cborText('a'), cbor.cborUint(1)], [cbor.cborText('bb'), cbor.cborText('x')]]);
-  assert.deepEqual({ ...cbor.decodeCanonicalCborStrict(good) }, { a: 1, bb: 'x' });
+  assert.deepEqual({ ...cbor.decodeCanonicalCbor(good) }, { a: 1, bb: 'x' });
   let deep = cbor.cborUint(1);
   for (let i = 0; i < cbor.STRICT_MAX_NESTING; i++) deep = cbor.cborArray([deep]);
-  assert.doesNotThrow(() => cbor.decodeCanonicalCborStrict(deep), `${cbor.STRICT_MAX_NESTING} arrays deep is read`);
+  assert.doesNotThrow(() => cbor.decodeCanonicalCbor(deep), `${cbor.STRICT_MAX_NESTING} arrays deep is read`);
   const cases = [
     ['a repeated key already in order', [0xa2, 0x61, 0x61, 0x01, 0x61, 0x61, 0x02]],
     ['unsorted keys', [0xa2, 0x62, 0x62, 0x62, 0x01, 0x61, 0x61, 0x02]],
@@ -371,10 +375,10 @@ test('BUG-516: the strict read refuses every prohibited encoding; the plain read
     ['text that is not UTF-8', [0x61, 0xff]],
     ['bytes that end early', [0x62, 0x61]],
   ];
-  for (const [what, bytes] of cases) assert.throws(() => cbor.decodeCanonicalCborStrict(new Uint8Array(bytes)), undefined, what);
-  // The plain read still takes a float (an offering's amount) and keeps the last of two repeated keys.
-  assert.equal(cbor.decodeCanonicalCbor(new Uint8Array([0xa1, 0x61, 0x61, 0xfb, 0x3f, 0xf8, 0, 0, 0, 0, 0, 0])).a, 1.5);
-  assert.equal(cbor.decodeCanonicalCbor(new Uint8Array([0xa2, 0x61, 0x61, 0x01, 0x61, 0x61, 0x02])).a, 2);
-  // A byte-order mark is kept by the strict read, as Rust keeps it.
-  assert.equal(cbor.decodeCanonicalCborStrict(cbor.cborText('﻿x')), '﻿x');
+  for (const [what, bytes] of cases) assert.throws(() => cbor.decodeCanonicalCbor(new Uint8Array(bytes)), undefined, what);
+  // No plain read is left: the float an offering's amount was and two repeated keys are refused.
+  assert.throws(() => cbor.decodeCanonicalCbor(new Uint8Array([0xa1, 0x61, 0x61, 0xfb, 0x3f, 0xf8, 0, 0, 0, 0, 0, 0])), undefined, 'a float amount');
+  assert.equal(cbor.decodeCanonicalCborStrict, undefined, 'no second decoder');
+  // A byte-order mark is kept, as Rust keeps it.
+  assert.equal(cbor.decodeCanonicalCbor(cbor.cborText('﻿x')), '﻿x');
 });

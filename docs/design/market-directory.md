@@ -14,6 +14,18 @@ mirror (`src/gui/pages/market_publish.rs`, v0.1143.0, both 2026-08-15). Step 4, 
 verification, is not built: `schemas/provider.toml` carries a self-declared `verification` block and
 says the mechanism is "a later increment". Step 5 (wallet pay, escrow) is not built.
 
+**Numbers are decimal text (BUG-517, 2026-12-13).** A price's `amount` and `amount_max`, a
+location's `lat`, `lon` and `radius_km` (and the schemas' variant `price_amount` and shipping
+`cost_amount`) are written as text, `"24.99"`, never a CBOR float: canonical CBOR has no floats,
+and since that date every server refuses a payload that is not exactly the canonical encoding of
+what it holds, and every app reads payloads through its one strict decoder. The Market had written
+floats and unsorted keys (the desktop publisher and the importer) and read them with plain
+decoders, so the apps could read one offering differently. The grammar is in the schemas'
+`[envelope] decimal_text`; `market_payloads.rs` `decimal_text` checks it and the desktop's
+directory and the website's `dirDecimal` read it. Offerings published with floats before then are
+refused by every app's reader; re-publish them (`scripts/samples/offerings-sample.json` is text now).
+Checked against the code 2026-12-13.
+
 ## The phone-book model (operator's framing)
 
 Old phone books had two books, and people understood them instantly:
@@ -114,7 +126,8 @@ generic typed envelope that already carries dozens of types
 - `provider_v1` - the yellow-pages entry: display name, description,
   verification status, back-reference to the signing identity or a `group_v1`.
 - `offering_v1` - provider ref, `item_ref` (taxonomy spine), title,
-  description, category, `price {amount, currency}` (nullable = free/inquire),
+  description, category, `price {amount, currency}` (nullable = free/inquire; the amount
+  decimal text),
   availability (stock count for goods / schedule for services), condition,
   fulfillment (pickup/ship/remote/in-person), location, `settlement` block,
   and a TTL / `updated_at` so stale inventory ages out of the Market.

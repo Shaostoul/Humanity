@@ -45,20 +45,8 @@ pub fn submit_signed_object(
     let obj = builder.sign(&kp).map_err(|e| format!("sign: {e}"))?;
     let object_id = obj.object_id().map_err(|e| format!("object_id: {e}"))?.to_hex();
 
-    // Match the SignedObjectSubmission JSON shape (api_v2_objects.rs).
-    let mut submission = serde_json::json!({
-        "protocol_version": obj.protocol_version,
-        "object_type": obj.object_type,
-        "author_public_key_b64": B64.encode(&obj.author_public_key),
-        "references": obj.references,
-        "payload_schema_version": obj.payload_schema_version,
-        "payload_encoding": obj.payload_encoding,
-        "payload_b64": B64.encode(&obj.payload),
-        "signature_b64": B64.encode(&obj.signature),
-    });
-    if let Some(s) = &obj.space_id { submission["space_id"] = serde_json::Value::String(s.clone()); }
-    if let Some(c) = &obj.channel_id { submission["channel_id"] = serde_json::Value::String(c.clone()); }
-    if let Some(t) = obj.created_at { submission["created_at"] = serde_json::Value::from(t); }
+    // The signed object's one JSON form (object.rs, what the relay's door reads).
+    let submission = humanity_protocol::object::object_to_json(&obj);
 
     let url = format!("{}/api/v2/objects", server_url.trim_end_matches('/'));
     let resp = crate::net::http::post(&url)
@@ -293,26 +281,13 @@ pub fn submit_group_msg_v1(
 }
 
 /// Serialize a SIGNED `Object` to the exact JSON body the relay's
-/// `/api/v2/objects` POST handler expects (the `SignedObjectSubmission` shape).
+/// `/api/v2/objects` POST handler reads (object.rs `object_to_json`, the one JSON form).
 /// This is the canonical-on-the-wire encoding, shared by the relay POST and the
 /// WebRTC mesh push so a peer receives byte-identical bytes to what the relay
 /// stores. Kept separate from `submit_signed_object` so callers that want the
 /// JSON without POSTing (the mesh broadcast) can reuse it.
 fn object_to_submission_json(obj: &humanity_protocol::object::Object) -> String {
-    let mut submission = serde_json::json!({
-        "protocol_version": obj.protocol_version,
-        "object_type": obj.object_type,
-        "author_public_key_b64": B64.encode(&obj.author_public_key),
-        "references": obj.references,
-        "payload_schema_version": obj.payload_schema_version,
-        "payload_encoding": obj.payload_encoding,
-        "payload_b64": B64.encode(&obj.payload),
-        "signature_b64": B64.encode(&obj.signature),
-    });
-    if let Some(s) = &obj.space_id { submission["space_id"] = serde_json::Value::String(s.clone()); }
-    if let Some(c) = &obj.channel_id { submission["channel_id"] = serde_json::Value::String(c.clone()); }
-    if let Some(t) = obj.created_at { submission["created_at"] = serde_json::Value::from(t); }
-    submission.to_string()
+    humanity_protocol::object::object_to_json(obj).to_string()
 }
 
 /// Build + sign a `group_msg_v1` and return BOTH its object_id (hex) and the
@@ -388,89 +363,36 @@ pub struct VerifiedSubmission {
 }
 
 /// Verify a peer-pushed submission JSON string. Returns `Some(VerifiedSubmission)`
-/// ONLY if the JSON parses into a well-formed `Object` whose ML-DSA signature
-/// verifies against its own `author_public_key`. Returns `None` on ANY failure
-/// (bad JSON, bad base64, wrong key/sig length, signature mismatch) — the caller
-/// MUST drop on `None`.
+/// ONLY if the JSON reads as a signed object the one way every app reads one, the
+/// object is in its one form and its ML-DSA signature verifies against its own
+/// `author_public_key`. Returns `None` on ANY failure (bad JSON, a missing field,
+/// loose base64, a payload not in its one form, wrong key/sig length, signature
+/// mismatch) — the caller MUST drop on `None`.
 ///
 /// Security note: this is the trust boundary for P2P-pushed group objects.
-/// `Object::verify_signature()` recomputes the canonical signable bytes (the
-/// object with an all-zero signature field) and checks the Dilithium3 signature
-/// over them — identical to what the relay does on ingest — so a forged or
-/// tampered object cannot pass. The object_id is recomputed here, not trusted
-/// from the sender.
+/// `verified_object_from_json` (object.rs) reads the fields with nothing filled in
+/// (BUG-517: this filled in a missing version, encoding and references, and read
+/// `1.0` as absent, so the desktop kept objects the website and the relay refused
+/// and refused ones they kept), refuses a payload not exactly the canonical
+/// encoding of what it holds, and recomputes the canonical signable bytes (the
+/// object with an all-zero signature field) to check the Dilithium3 signature over
+/// them — the same read and checks as the relay's door and the website's
+/// `verifyObjectSubmission` — so a forged or tampered object cannot pass. The
+/// object_id is recomputed here, not trusted from the sender.
 pub fn verify_submission_json(submission_json: &str) -> Option<VerifiedSubmission> {
-    use humanity_protocol::object::{Object, PAYLOAD_ENCODING_PLAINTEXT, PROTOCOL_VERSION};
-
     let v: serde_json::Value = serde_json::from_str(submission_json).ok()?;
-
-    // Decode the wire fields. Anything missing/misformatted → reject.
-    let object_type = v.get("object_type")?.as_str()?.to_string();
-    let author_public_key = B64
-        .decode(v.get("author_public_key_b64")?.as_str()?)
-        .ok()?;
-    let payload = B64.decode(v.get("payload_b64")?.as_str()?).ok()?;
-    let signature = B64.decode(v.get("signature_b64")?.as_str()?).ok()?;
-
-    // Optional fields with sane defaults (must match how the object was built so
-    // the canonical bytes — and therefore the signature check — line up).
-    let protocol_version = v
-        .get("protocol_version")
-        .and_then(|x| x.as_u64())
-        .unwrap_or(PROTOCOL_VERSION);
-    let payload_schema_version = v
-        .get("payload_schema_version")
-        .and_then(|x| x.as_u64())
-        .unwrap_or(1);
-    let payload_encoding = v
-        .get("payload_encoding")
-        .and_then(|x| x.as_str())
-        .unwrap_or(PAYLOAD_ENCODING_PLAINTEXT)
-        .to_string();
-    let space_id = v.get("space_id").and_then(|x| x.as_str()).map(|s| s.to_string());
-    let channel_id = v.get("channel_id").and_then(|x| x.as_str()).map(|s| s.to_string());
-    let created_at_u64 = v.get("created_at").and_then(|x| x.as_u64());
-    let references: Vec<String> = v
-        .get("references")
-        .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|r| r.as_str().map(|s| s.to_string())).collect())
-        .unwrap_or_default();
-
-    // Reconstruct the Object faithfully so verify_signature() recomputes the
-    // exact canonical bytes the author signed.
-    let obj = Object {
-        protocol_version,
-        object_type: object_type.clone(),
-        space_id,
-        channel_id,
-        author_public_key: author_public_key.clone(),
-        created_at: created_at_u64,
-        references: references.clone(),
-        payload_schema_version,
-        payload_encoding,
-        payload: payload.clone(),
-        signature,
-    };
-
-    // THE gate: reject unless the Dilithium3 signature verifies. (Err on a
-    // wrong-length key/sig too — verify_dilithium length-checks before verifying.)
-    if obj.verify_signature().is_err() {
-        return None;
-    }
+    let obj = humanity_protocol::object::verified_object_from_json(&v).ok()?;
 
     // Recompute the id locally — NEVER trust a sender-supplied object_id.
     let object_id = obj.object_id().ok()?.to_hex();
-    let author_pubkey_hex = hex::encode(&author_public_key);
-    let author_fp = author_fingerprint_hex(&author_public_key);
-
     Some(VerifiedSubmission {
         object_id,
-        object_type,
-        author_pubkey_hex,
-        author_fp,
-        references,
-        payload,
-        created_at: created_at_u64.map(|t| t as i64).unwrap_or(0),
+        author_pubkey_hex: hex::encode(&obj.author_public_key),
+        author_fp: author_fingerprint_hex(&obj.author_public_key),
+        created_at: obj.created_at.map(|t| t as i64).unwrap_or(0),
+        object_type: obj.object_type,
+        references: obj.references,
+        payload: obj.payload,
     })
 }
 
@@ -1181,5 +1103,39 @@ mod tests {
         // Garbage in → None, never a panic.
         assert!(verify_submission_json("not json").is_none());
         assert!(verify_submission_json("{}").is_none());
+    }
+
+    /// THE SHARED FIXTURE (BUG-517): every signed object in scripts/tests/fixtures/signed-object-
+    /// canonical-v1.json is kept or refused by the desktop's reader of a signed object exactly as by
+    /// the website's verifyObjectSubmission (scripts/tests/signed-object-canonical-web.test.js) and
+    /// the relay's door (api_v2_objects::tests::the_relay_door_reads_the_shared_fixture_alike), a
+    /// kept one with the same id and the same payload.
+    ///
+    /// Red first, 2026-12-13, with verify_submission_json as it was at feb0a73f5: 11 of the 21 kept
+    /// otherwise: the payloads with a repeated key, unsorted keys, a float amount and bytes left over,
+    /// no payload at all, the encoding the protocol does not define and the time past 2^53 - 1 kept
+    /// (it never looked at either); no payload_encoding, no protocol_version and no references kept
+    /// (it filled them in); a space_id that is a number kept (read as none).
+    #[test]
+    fn a_signed_object_reads_alike_on_the_desktop() {
+        use humanity_protocol::encoding::{fixture, from_canonical_bytes};
+        let mut wrong = Vec::new();
+        for c in fixture::signed_object_canonical()["objects"].as_array().unwrap() {
+            let name = c["name"].as_str().unwrap();
+            let got = verify_submission_json(c["text"].as_str().unwrap());
+            if got.is_some() != c["keep"].as_bool().unwrap() {
+                wrong.push(format!("{name}: {}", if got.is_some() { "kept" } else { "refused" }));
+                continue;
+            }
+            let Some(v) = got else { continue };
+            if v.object_id != c["object_id"].as_str().unwrap() {
+                wrong.push(format!("{name}: object id {}", v.object_id));
+            }
+            let payload = if c["payload"].is_null() { serde_json::Value::Null } else { from_canonical_bytes(&v.payload).map(|p| fixture::tagged(&p)).unwrap_or_default() };
+            if payload != c["payload"] {
+                wrong.push(format!("{name}: payload {payload}"));
+            }
+        }
+        assert!(wrong.is_empty(), "kept or refused otherwise than the record says: {wrong:#?}");
     }
 }

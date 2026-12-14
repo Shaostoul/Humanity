@@ -17,9 +17,15 @@
 // real Dilithium sign (window.pqSignMessage) + blake3.
 
 import { encodeObjectCanonical, cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCbor } from './canonical-cbor.js';
+// For its effect: the website's strict readers of signed JSON (BUG-517), globalThis.HosStrictJson,
+// whose canonicalB64 and wholeNumber read a submission's base64 and numbers here.
+import './strict-json.js';
 
+const DILITHIUM_PK_LEN = 1952;
 const DILITHIUM_SIG_LEN = 3309;
 const PAYLOAD_ENCODING_PLAINTEXT = 'cbor_canonical_v1';
+/** The payload encodings an object may declare (object.rs PAYLOAD_ENCODING_PLAINTEXT, PAYLOAD_ENCODING_ENCRYPTED). */
+export const PAYLOAD_ENCODINGS = [PAYLOAD_ENCODING_PLAINTEXT, 'xchacha20poly1305_v1'];
 
 function _b64(u8) {
   let s = '';
@@ -96,56 +102,100 @@ export async function buildSignedObject(opts) {
   return { objectId, submission };
 }
 
+/* ── Reading a signed object (BUG-516, BUG-517) ──────────────────────────────
+ * One reader of a submission's fields and one rule for what any app keeps, the twins of
+ * crates/humanity-protocol/src/object.rs `object_from_json` and `Object::check_canonical`, so the
+ * desktop, the relay and the website give the same answer for the same signed bytes. Held by the
+ * shared fixture scripts/tests/fixtures/signed-object-canonical-v1.json.
+ */
+
+const BAD = Symbol('unreadable');
+/** Text a Rust string can hold: no unpaired surrogate (serde_json refuses one; TextEncoder would write
+ *  it as U+FFFD, so a text naming U+D800 would sign the same as one naming U+FFFD). */
+export const wellFormed = (x) => typeof x === 'string' && !/\p{Cs}/u.test(x);
+// A whole number 0 to 2^53 - 1, however the carrier wrote it (strict-json.js wholeNumber, the twin of
+// strict_json.rs whole_number, which object.rs reads with: `1.0` is `1` there too).
+const isWhole = (x) => globalThis.HosStrictJson.wholeNumber(x) !== null;
+// Standard base64 in its one form, the bytes or null (strict-json.js canonicalB64, strict_json.rs canonical_b64).
+const b64Strict = (x) => globalThis.HosStrictJson.canonicalB64(x);
+
 /**
- * Verify a signed-object SUBMISSION (the POST /api/v2/objects shape) LOCALLY —
- * the exact ML-DSA-65 check the relay runs in `put_signed_object`, so a peer
- * can trust an object received over a P2P DataChannel with ZERO relay
- * involvement (P2P-groups Phase 3). Recomputes `signable_bytes` (canonical CBOR
- * with a zero-filled signature, exactly as `buildSignedObject` does) and the
- * `object_id` (BLAKE3 of the canonical bytes with the real signature).
+ * The signed-object fields of a submission (the POST /api/v2/objects shape, or a served object),
+ * read the one way every app reads them (object.rs object_from_json), or null. The id and the
+ * signature are worked out over the canonical encoding of these fields, so a field two apps read
+ * differently gave one object two ids, or a signature that checked in one app only: no field is
+ * defaulted, a number written `1.0` is `1`, nothing past 2^53 - 1, base64 in its one form,
+ * `space_id`, `channel_id` and `created_at` absent, null or of their kind. Other fields (a served
+ * object's `object_id`, `received_at`) are not read.
+ */
+export function submissionFields(sub) {
+  if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return null;
+  const absent = (k) => sub[k] === undefined || sub[k] === null;
+  const optText = (k) => (absent(k) ? null : wellFormed(sub[k]) ? sub[k] : BAD);
+  const f = {
+    protocol_version: isWhole(sub.protocol_version) ? sub.protocol_version : BAD,
+    object_type: wellFormed(sub.object_type) ? sub.object_type : BAD,
+    space_id: optText('space_id'),
+    channel_id: optText('channel_id'),
+    author_public_key: b64Strict(sub.author_public_key_b64) || BAD,
+    created_at: absent('created_at') ? null : isWhole(sub.created_at) ? sub.created_at : BAD,
+    references: Array.isArray(sub.references) && sub.references.every(wellFormed) ? sub.references.slice() : BAD,
+    payload_schema_version: isWhole(sub.payload_schema_version) ? sub.payload_schema_version : BAD,
+    payload_encoding: wellFormed(sub.payload_encoding) ? sub.payload_encoding : BAD,
+    payload: b64Strict(sub.payload_b64) || BAD,
+    signature: b64Strict(sub.signature_b64) || BAD,
+  };
+  return Object.values(f).includes(BAD) ? null : f;
+}
+
+/**
+ * Why no app keeps the object these fields hold, or null (object.rs Object::check_canonical, which the
+ * relay applies at its door): an encoding the protocol does not define, or a `cbor_canonical_v1`
+ * payload that is not exactly the canonical encoding of what it holds (decodeCanonicalCbor).
+ */
+export function objectProblem(f) {
+  if (!PAYLOAD_ENCODINGS.includes(f.payload_encoding)) return 'an unknown payload_encoding';
+  if (f.payload_encoding === PAYLOAD_ENCODING_PLAINTEXT) {
+    try { decodeCanonicalCbor(f.payload); } catch (_e) { return 'the payload is not canonical CBOR'; }
+  }
+  return null;
+}
+
+/** Whether the fields' signature checks, as object.rs Object::verify_signature: the key and signature
+ *  their lengths, over the canonical encoding with the signature zero-filled. Never throws. */
+export async function signatureChecks(f, pqVerify) {
+  if (f.author_public_key.length !== DILITHIUM_PK_LEN || f.signature.length !== DILITHIUM_SIG_LEN) return false;
+  try {
+    return !!(await pqVerify(f.author_public_key, encodeObjectCanonical({ ...f, signature: new Uint8Array(DILITHIUM_SIG_LEN) }), f.signature));
+  } catch (_e) { return false; }
+}
+
+/**
+ * Verify a signed-object SUBMISSION (the POST /api/v2/objects shape, or an object the relay served)
+ * LOCALLY: the check the relay runs at its door (`put_signed_object`), so a peer can trust an object
+ * received over a P2P DataChannel with no relay involved (P2P-groups Phase 3). Its fields are read
+ * by submissionFields, it must pass objectProblem, and its ML-DSA-65 signature must check over the
+ * canonical bytes with a zero-filled signature; the `object_id` is BLAKE3 of the canonical bytes with
+ * the real signature. The desktop's twin is src/net/api_v2.rs `verify_submission_json`.
  *
- * Returns `{ ok, objectId, payload, authorPubHex, createdAt, references }` on a
- * valid signature, or `{ ok: false }` on anything malformed/forged. Never throws.
+ * Returns `{ ok, objectId, payload, authorPubHex, createdAt, references }` on a valid object, or
+ * `{ ok: false }` on anything malformed, non-canonical or forged. Never throws.
  *
  * @param submission the JSON object as produced by buildSignedObject / returned by the relay
  * @param deps `{ blake3: (Uint8Array)=>Uint8Array, pqVerify: async (pubBytes, msgBytes, sigBytes)=>bool }`
  */
 export async function verifyObjectSubmission(submission, { blake3, pqVerify }) {
   try {
-    if (!submission || !submission.author_public_key_b64 || !submission.payload_b64 || !submission.signature_b64) {
-      return { ok: false };
-    }
-    const authorPub = _b64d(submission.author_public_key_b64);
-    const payload = _b64d(submission.payload_b64);
-    const signature = _b64d(submission.signature_b64);
-    if (signature.length !== DILITHIUM_SIG_LEN) return { ok: false };
-
-    const base = {
-      protocol_version: submission.protocol_version ?? 1,
-      object_type: submission.object_type,
-      space_id: submission.space_id ?? null,
-      channel_id: submission.channel_id ?? null,
-      author_public_key: authorPub,
-      created_at: submission.created_at ?? null,
-      references: submission.references || [],
-      payload_schema_version: submission.payload_schema_version ?? 1,
-      payload_encoding: submission.payload_encoding || PAYLOAD_ENCODING_PLAINTEXT,
-      payload,
-      // Zero-filled signature for the signable preimage — must match Rust.
-      signature: new Uint8Array(DILITHIUM_SIG_LEN),
-    };
-    const signableBytes = encodeObjectCanonical(base);
-    const ok = await pqVerify(authorPub, signableBytes, signature);
-    if (!ok) return { ok: false };
-
-    const objectId = _hex(blake3(encodeObjectCanonical({ ...base, signature })));
+    const f = submissionFields(submission);
+    if (!f || objectProblem(f)) return { ok: false };
+    if (!(await signatureChecks(f, pqVerify))) return { ok: false };
     return {
       ok: true,
-      objectId,
-      payload,
-      authorPubHex: _hex(authorPub),
-      createdAt: submission.created_at ?? null,
-      references: base.references,
+      objectId: _hex(blake3(encodeObjectCanonical(f))),
+      payload: f.payload,
+      authorPubHex: _hex(f.author_public_key),
+      createdAt: f.created_at,
+      references: f.references,
     };
   } catch (_e) {
     return { ok: false };
@@ -473,11 +523,15 @@ export async function buildGroupV1({ name, shareHistory, authorPublicKey, sign, 
 
 /** Read `share_history` from a fetched group_v1 object (via GET /api/v2/objects/{id},
  *  whose `payload_b64` is the canonical CBOR payload). Returns true only if the
- *  group explicitly opted into sharing history; absent/0 → false (private). */
+ *  group explicitly opted into sharing history: a whole number other than 0, as the
+ *  desktop reads it (group_e2ee.rs payload_shares_history; BUG-517: any truthy value,
+ *  `true` or text among them, counted here, so a creator re-sealed history on one app
+ *  and not the other). Absent, 0 or anything else → false (private). */
 export function groupSharesHistory(payloadBytes) {
   try {
     const p = decodeCanonicalCbor(payloadBytes);
-    return !!(p && p.share_history);
+    const v = p && p.share_history;
+    return (typeof v === 'number' && v !== 0) || (typeof v === 'bigint' && v !== 0n);
   } catch (_e) { return false; }
 }
 

@@ -98,7 +98,9 @@ async function modules() {
   const asUrl = (src) => "data:text/javascript;base64," + Buffer.from(src).toString("base64");
   const cborUrl = asUrl(fs.readFileSync(path.join(WEB, "shared", "canonical-cbor.js"), "utf8"));
   const objSrc = fs.readFileSync(path.join(WEB, "shared", "pq-object.js"), "utf8")
-    .replace(/(['"])\.\/canonical-cbor\.js\1/, JSON.stringify(cborUrl));
+    .replace(/(['"])\.\/canonical-cbor\.js\1/, JSON.stringify(cborUrl))
+    // pq-object.js imports strict-json.js for its effect (canonicalB64 and wholeNumber, BUG-517): pointed at its own data URL too.
+    .replace(/(['"])\.\/strict-json\.js\1/, JSON.stringify(asUrl(fs.readFileSync(path.join(WEB, "shared", "strict-json.js"), "utf8"))));
   const obj = await import(asUrl(objSrc));
   const cbor = await import(cborUrl);
   const noble = await import(asUrl(fs.readFileSync(path.join(WEB, "shared", "vendor", "noble-pq.bundle.js"))));

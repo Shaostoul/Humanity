@@ -36,7 +36,6 @@ use aes_gcm::{
     aead::{Aead, KeyInit, Nonce, Payload},
     Aes256Gcm,
 };
-use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ciborium::Value;
 
 use super::did::did_for_pubkey;
@@ -539,19 +538,7 @@ pub fn build_setup(
 /// The JSON a setup object is posted and served as: the `POST /api/v2/objects` submission
 /// shape (binary fields in base64).
 pub fn object_json(o: &Object) -> serde_json::Value {
-    serde_json::json!({
-        "protocol_version": o.protocol_version,
-        "object_type": o.object_type,
-        "space_id": o.space_id,
-        "channel_id": o.channel_id,
-        "author_public_key_b64": B64.encode(&o.author_public_key),
-        "created_at": o.created_at,
-        "references": o.references,
-        "payload_schema_version": o.payload_schema_version,
-        "payload_encoding": o.payload_encoding,
-        "payload_b64": B64.encode(&o.payload),
-        "signature_b64": B64.encode(&o.signature),
-    })
+    crate::object::object_to_json(o)
 }
 
 /// One piece of a setup as an app reads it from the relay: checked (the signature verifies and
@@ -566,32 +553,16 @@ pub struct ServedPiece {
 /// Read a setup object the relay served: the signature must verify, the type must be
 /// [`SHARE_OBJECT_TYPE`], the payload must parse. The account is the signer's.
 pub fn served_piece(v: &serde_json::Value) -> Result<ServedPiece, String> {
-    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).ok_or(format!("{k} is missing"));
-    let b = |k: &str| -> Result<Vec<u8>, String> { B64.decode(s(k)?).map_err(|e| format!("{k}: {e}")) };
-    let object = Object {
-        protocol_version: v.get("protocol_version").and_then(|x| x.as_u64()).unwrap_or(1),
-        object_type: s("object_type")?.to_string(),
-        space_id: v.get("space_id").and_then(|x| x.as_str()).map(String::from),
-        channel_id: v.get("channel_id").and_then(|x| x.as_str()).map(String::from),
-        author_public_key: b("author_public_key_b64")?,
-        created_at: v.get("created_at").and_then(|x| x.as_u64()),
-        references: v
-            .get("references")
-            .and_then(|x| x.as_array())
-            .map(|a| a.iter().filter_map(|r| r.as_str().map(String::from)).collect())
-            .unwrap_or_default(),
-        payload_schema_version: v.get("payload_schema_version").and_then(|x| x.as_u64()).unwrap_or(1),
-        payload_encoding: s("payload_encoding")?.to_string(),
-        payload: b("payload_b64")?,
-        signature: b("signature_b64")?,
-    };
+    // Read, in its one form and correctly signed, the way every app checks a signed object
+    // (BUG-517: a reader of its own here filled in a missing version and references, where the
+    // website's verifyObjectSubmission, which reads the same piece, refuses them).
+    let object = crate::object::verified_object_from_json(v)?;
     if object.object_type != SHARE_OBJECT_TYPE {
         return Err(format!("not a {SHARE_OBJECT_TYPE}"));
     }
     if object.author_public_key.len() != DILITHIUM_PK_LEN {
         return Err("the signer's key is not a Dilithium3 key".into());
     }
-    object.verify_signature().map_err(|e| format!("the signature does not verify ({e})"))?;
     let payload = SharePayload::parse(&object.payload)?;
     Ok(ServedPiece {
         holder_did: did_for_pubkey(&object.author_public_key),

@@ -21,7 +21,8 @@
 //! A text read from a carrier the app has already parsed (a key card inside a relay frame) cannot
 //! be read here: the website's carrier went through `JSON.parse`, which cannot tell `1.0` from `1`.
 //! Such a reader takes [`whole_number`] for its numbers, the rule BUG-516 took for an organisation
-//! object's carried fields (`org.rs` `json_uint`).
+//! object's carried fields, and every signed object's JSON form since BUG-517's CBOR half (object.rs
+//! `object_from_json`, which replaced org.rs `json_uint` with it).
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
@@ -143,7 +144,8 @@ pub fn uint(v: &Value) -> Option<u64> {
 /// A JSON number from a carrier the app parsed before it reached this reader, read as a whole
 /// number from 0 to 2^53 - 1 however it is written (`1760000000000`, `1760000000000.0`, `1.76e12`),
 /// or None. The website reads such a carrier with `JSON.parse`, where `1.0` IS `1`, so the desktop
-/// takes it so too and the two agree (the rule of BUG-516's `org.rs` `json_uint`). Only for a value
+/// takes it so too and the two agree (the rule of BUG-516, which org.rs `json_uint` held before
+/// object.rs `object_from_json` read with this). Only for a value
 /// whose text the reader never held: a text held whole goes through [`parse`], which refuses `1.0`.
 pub fn whole_number(v: &Value) -> Option<u64> {
     if let Some(n) = v.as_u64() {

@@ -76,21 +76,17 @@ pub enum ModOutcome {
     NotApplicable,
 }
 
-fn payload_text_bytes(payload: &[u8], key: &str) -> Option<String> {
-    let value = from_canonical_bytes(payload).ok()?;
+/// The text field `key` of a decoded payload.
+fn map_text(value: &ciborium::Value, key: &str) -> Option<String> {
     let ciborium::Value::Map(entries) = value else { return None };
-    for (k, v) in entries {
-        if let (ciborium::Value::Text(k), ciborium::Value::Text(v)) = (k, v) {
-            if k == key {
-                return Some(v);
-            }
-        }
-    }
-    None
+    entries.iter().find_map(|(k, v)| match (k, v) {
+        (ciborium::Value::Text(k), ciborium::Value::Text(v)) if k == key => Some(v.clone()),
+        _ => None,
+    })
 }
 
 pub(crate) fn payload_text(object: &Object, key: &str) -> Option<String> {
-    payload_text_bytes(&object.payload, key)
+    map_text(&from_canonical_bytes(&object.payload).ok()?, key)
 }
 
 /// A numeric payload field, distinguishing ABSENT from PRESENT-BUT-UNREADABLE.
@@ -136,7 +132,7 @@ impl Storage {
         &self,
         space_id: Option<&str>,
     ) -> Result<Option<(String, Vec<String>)>, rusqlite::Error> {
-        let rows: Vec<(Vec<u8>, Vec<u8>)> = self.with_read_conn(|conn| {
+        let rows: Vec<(String, Vec<u8>, Vec<u8>)> = self.with_read_conn(|conn| {
             // Filtered to ADMIN-SIGNED policies in SQL, and bounded.
             //
             // Without the join this loaded and CBOR-decoded every space_policy_v1
@@ -152,7 +148,7 @@ impl Storage {
             // already restricted to this server's admins: a stranger cannot get
             // a row into this result set to backdate or postdate at all.
             let mut stmt = conn.prepare(
-                "SELECT payload, author_pubkey FROM signed_objects
+                "SELECT object_id, payload, author_pubkey FROM signed_objects
                  WHERE object_type = 'space_policy_v1'
                    AND (space_id = ?1 OR (?1 IS NULL AND space_id IS NULL))
                    AND lower(hex(author_pubkey)) IN (
@@ -162,15 +158,18 @@ impl Storage {
                  ORDER BY created_at DESC, object_id ASC
                  LIMIT 32",
             )?;
-            let v: Vec<(Vec<u8>, Vec<u8>)> = stmt
-                .query_map(params![space_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            let v: Vec<(String, Vec<u8>, Vec<u8>)> = stmt
+                .query_map(params![space_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
                 .filter_map(|r| r.ok())
                 .collect();
-            Ok::<Vec<(Vec<u8>, Vec<u8>)>, rusqlite::Error>(v)
+            Ok::<Vec<(String, Vec<u8>, Vec<u8>)>, rusqlite::Error>(v)
         })?;
 
-        for (payload, author) in rows {
-            let Some(owner) = payload_text_bytes(&payload, "owner") else { continue };
+        for (object_id, payload, author) in rows {
+            // A row stored before the door's one-form check (BUG-517) that is not in its one form
+            // is skipped, named in the log, and the policy before it holds.
+            let Some(value) = super::stored_payload(&object_id, &payload) else { continue };
+            let Some(owner) = map_text(&value, "owner") else { continue };
             // The policy must be signed by the owner it names. A policy naming
             // someone else as owner is somebody trying to hand themselves a
             // space, and is ignored.
@@ -203,9 +202,8 @@ impl Storage {
                 continue;
             }
             let mods = {
-                let value = from_canonical_bytes(&payload).ok();
                 let mut out = Vec::new();
-                if let Some(ciborium::Value::Map(entries)) = value {
+                if let ciborium::Value::Map(entries) = value {
                     for (k, v) in entries {
                         if let (ciborium::Value::Text(k), ciborium::Value::Array(items)) = (k, v) {
                             if k == "moderators" {
@@ -539,6 +537,63 @@ mod tests {
             ModOutcome::NotAuthorized,
             "a published policy must override the role table"
         );
+    }
+
+    /// A STORED ROW NOT IN ITS ONE FORM IS SKIPPED AND NAMED, NEVER READ AND NEVER FATAL (BUG-517).
+    /// The door now refuses a payload that is not exactly the canonical encoding of what it holds,
+    /// but a row kept before it did is still in the table (written here straight into it, as such a
+    /// row would be): the owner's newer policy naming its moderators twice. The relay reads past it
+    /// to the policy before it, says in its log which row it skipped, and keeps running.
+    ///
+    /// Red first, 2026-12-13, with current_space_policy as it was at feb0a73f5: the row was read
+    /// plainly and its moderators taken, so "the row not in its one form is skipped; the policy
+    /// before it holds" failed (moderators other than [m1]).
+    #[test]
+    fn a_stored_policy_not_in_its_one_form_is_skipped_and_named() {
+        use humanity_protocol::encoding::{cbor_text, to_canonical_bytes};
+        use humanity_protocol::object::ObjectBuilder;
+        let db = db();
+        let space = db.server_did().unwrap();
+        let owner_seed = [3u8; 32];
+        let owner = key_of(&owner_seed);
+        db.register_name("Owner", &owner).unwrap();
+        db.set_role(&owner, "admin").unwrap();
+        let (m1, m2, m3) = (key_of(&[4u8; 32]), key_of(&[5u8; 32]), key_of(&[6u8; 32]));
+        let allowed: Vec<String> = vec![];
+        let mods = vec![m1.clone()];
+        let policy = build_space_policy_v1(
+            &owner_seed,
+            &space,
+            &SpacePolicy { owner: &owner, moderators: &mods, rules_url: "", rules_hash: "", appeals: "", unsigned_allowed: &allowed },
+            1,
+        )
+        .unwrap();
+        db.put_signed_object(&policy, None).unwrap();
+        // {"owner": owner, "moderators": [m2], "moderators": [m3]}, in canonical order but for the
+        // repeat: read plainly, both lists counted.
+        let enc = |v: ciborium::Value| to_canonical_bytes(&v).unwrap();
+        let mut bad = vec![0xa3];
+        for part in [
+            enc(cbor_text("owner")),
+            enc(cbor_text(&owner)),
+            enc(cbor_text("moderators")),
+            enc(ciborium::Value::Array(vec![cbor_text(&m2)])),
+            enc(cbor_text("moderators")),
+            enc(ciborium::Value::Array(vec![cbor_text(&m3)])),
+        ] {
+            bad.extend(part);
+        }
+        let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(&owner_seed));
+        let old = ObjectBuilder::new("space_policy_v1").space_id(&space).created_at(2).payload_raw(bad).sign(&kp).unwrap();
+        let old_id = old.object_id().unwrap().to_hex();
+        db.put_signed_object_as_stored(&old);
+        let log = crate::relay::test_log::LogLines::default();
+        let read = {
+            let _listening = log.listen();
+            db.current_space_policy(Some(&space))
+        };
+        assert_eq!(read.unwrap(), Some((owner.clone(), vec![m1.clone()])), "the row not in its one form is skipped; the policy before it holds");
+        assert!(log.text().contains(&old_id), "the relay names the stored row it skipped: {:?}", log.text());
     }
 
     /// A policy naming someone ELSE as owner is somebody trying to hand
