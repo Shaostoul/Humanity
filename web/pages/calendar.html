@@ -508,6 +508,12 @@
     .cal-tick { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 2.75rem; cursor: pointer; }
     .cal-tick input { width: 1.1rem; height: 1.1rem; }
     .ev-readonly { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 var(--space-md); }
+    /* An organisation's event's answers (rung 3e): Going, Maybe, Can't go, the counts, who answered. */
+    .ev-answers { margin: 0 0 var(--space-md); }
+    .ev-answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+    .ev-answer-title { color: var(--text-secondary); font-size: 0.85rem; margin-right: var(--space-xs); }
+    .ev-answer-counts, .ev-answer-note { color: var(--text-muted); font-size: 0.8rem; margin: var(--space-xs) 0; }
+    .ev-answer-list { color: var(--text-secondary); font-size: 0.85rem; margin: var(--space-xs) 0; padding-left: var(--space-lg); }
 
     @media (max-width: 600px) {
       .week-header { grid-template-columns: 36px repeat(7, 1fr); }
@@ -542,7 +548,7 @@
 <script src="/shared/key-card.js?v=2026121301"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
-<script src="/shared/org-engine.js?v=2026121301"></script>
+<script src="/shared/org-engine.js?v=2026121401"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="calendar.eli5_simple">Your calendar, see what's happening today, this week, or this month.</div>
   <div class="eli5-expert" data-i18n="calendar.eli5_expert">Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on this device (the desktop's calendar folder, this browser's IndexedDB), never sent; an organisation's are signed changes its organisers send to every member. Syncing between your devices comes next.</div>
@@ -586,6 +592,18 @@
   <div id="ev-modal">
     <h2 id="ev-modal-title" data-i18n="calendar.new_event">New Event</h2>
     <p class="ev-readonly" id="ef-readonly" hidden data-i18n="calendar.org_read_only">Only the organisation's organisers change this event.</p>
+    <div class="ev-answers" id="ef-answers" hidden>
+      <div class="ev-answer-row" role="group" aria-labelledby="ef-answers-title">
+        <span class="ev-answer-title" id="ef-answers-title" data-i18n="calendar.answer_title">Your answer</span>
+        <button class="ev-btn" id="ef-ans-yes" aria-pressed="false" data-on-click="answerEvent('yes')" data-i18n="calendar.answer_yes" data-i18n-tip="calendar.answer_yes_hint" data-tip-desc="Tells this organisation's members you are going. You can change your answer any time.">Going</button>
+        <button class="ev-btn" id="ef-ans-maybe" aria-pressed="false" data-on-click="answerEvent('maybe')" data-i18n="calendar.answer_maybe" data-i18n-tip="calendar.answer_maybe_hint" data-tip-desc="Tells this organisation's members you might go. You can change your answer any time.">Maybe</button>
+        <button class="ev-btn" id="ef-ans-no" aria-pressed="false" data-on-click="answerEvent('no')" data-i18n="calendar.answer_no" data-i18n-tip="calendar.answer_no_hint" data-tip-desc="Tells this organisation's members you can't go. You can change your answer any time.">Can't go</button>
+      </div>
+      <p class="ev-answer-counts" id="ef-answer-counts" aria-live="polite"></p>
+      <button class="ev-btn" id="ef-answer-who-btn" hidden data-on-click="toggleWhoAnswered()" data-i18n="calendar.answer_who" data-i18n-tip="calendar.answer_who_hint" data-tip-desc="Shows each member's answer. A member who keeps their name to organisers shows as &quot;a member&quot;.">Who answered</button>
+      <ul class="ev-answer-list" id="ef-answer-list" hidden></ul>
+      <p class="ev-answer-note" data-i18n="calendar.answer_private">Your answer goes only to this organisation's members, sealed so no server can read it.</p>
+    </div>
     <div class="ev-field" id="ef-cal-field" style="display:none">
       <label for="ef-cal" data-i18n="calendar.field_calendar">Calendar</label>
       <select id="ef-cal" data-on-change="toggleCalendar()" data-i18n-tip="calendar.calendar_choice_hint" data-tip-desc="Puts the event in your own calendar, which only you see, or in an organisation's, where it is signed and sent to every member."></select>
@@ -662,6 +680,6 @@
   </div>
 </div>
 
-<script src="/pages/calendar-app.js?v=2026121001"></script>
+<script src="/pages/calendar-app.js?v=2026121301"></script>
 </body>
 </html>

@@ -259,7 +259,7 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
         frames
     };
     let bare = passes_of_members(&org, &kb, 62);
-    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: Vec::new(), passes: bare.clone(), from: None });
+    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: Vec::new(), passes: bare.clone(), ..OutItem::default() });
     let mut got = Vec::new();
     for (len, put, text) in &frames {
         assert!(*len <= crate::gui::org_mail::FRAME_MAX, "a frame of {len} bytes stays under the relay's limit");
@@ -270,7 +270,7 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
     assert!(bare.iter().all(|p| got.contains(p)));
     println!("62 passes: {} frames of {:?} bytes", frames.len(), frames.iter().map(|(l, _, _)| *l).collect::<Vec<_>>());
     let passes = passes_of_members(&org, &kb, 10);
-    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: ids.clone(), passes: passes.clone(), from: None });
+    let frames = send_all(&mut a, OutItem { org: org.clone(), to: kb.clone(), ids: ids.clone(), passes: passes.clone(), ..OutItem::default() });
     assert!(!frames.is_empty(), "the delivery went");
     let (mut got_passes, mut got_objects) = (Vec::new(), Vec::new());
     for (len, put, text) in &frames {
@@ -297,7 +297,7 @@ fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb);
     let good = a.peer_kyber_keys.insert(kb.clone(), "not a key".into()).unwrap();
-    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, from: None }]);
+    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, ..OutItem::default() }]);
     pump(&mut a, std::time::Instant::now());
     assert_eq!(opened(&sent_a, &kb, &sb).len(), 0, "nothing could go");
     let waiting: usize = (0..a.orgs_page.outbox_len()).filter_map(|i| a.orgs_page.outbox_item(i)).filter(|it| it.to == kb).map(|it| it.passes.len()).sum();
@@ -323,7 +323,7 @@ fn a_dropped_connection_sends_the_unanswered_notes_again() {
     let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb)[..3].to_vec();
-    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, from: None }]);
+    a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, ..OutItem::default() }]);
     for _ in 0..4 {
         a.pass_pacer = Default::default();
         pump(&mut a, std::time::Instant::now());
@@ -360,7 +360,7 @@ fn a_refused_door_note_does_not_go_round_by_the_ordinary_way() {
     let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 1);
     let send = |a: &mut GuiState, ids: &[String], passes: Vec<crate::gui::org_door::NotePass>| -> String {
-        a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids: ids.to_vec(), passes, from: None }]);
+        a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids: ids.to_vec(), passes, ..OutItem::default() }]);
         a.pass_pacer = Default::default();
         pump(a, std::time::Instant::now());
         let frames = opened(&sent_a, &kb, &sb);
@@ -417,6 +417,12 @@ struct Node {
     puts: Option<u32>,
 }
 
+thread_local! {
+    /// When Some, every note `relay_round` hands over, opened: (from node, to node, its text). A test
+    /// reads what went (rung 3e: which notes to a newcomer carried answers).
+    static HANDED: std::cell::RefCell<Option<Vec<(usize, usize, String)>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// The relay, as far as the door goes, for `nodes` (D2), on relay day `day`: each online app pumps
 /// (within its `puts`); a `dm_put` carrying `org_pass` is checked as the relay checks it
 /// (`verify_org_pass` with the recipient as issuer and the signed-in sender as grantee, on `day`)
@@ -458,6 +464,13 @@ fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(u
                     };
                     let answer = match item {
                         Some(item) => {
+                            HANDED.with(|h| {
+                                if let Some(seen) = h.borrow_mut().as_mut() {
+                                    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&nodes[j].seed).unwrap();
+                                    let inner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, &content).unwrap()).unwrap();
+                                    seen.push((i, j, inner.text));
+                                }
+                            });
                             held.push((j, item));
                             Answer::Taken(reference)
                         }
@@ -698,7 +711,8 @@ fn a_note_refused_for_another_reason_puts_its_passes_back() {
 /// this device reckons its reserve from: with 200 MiB spent by the key today (another device of
 /// mine streamed a join), a history waits here though this device sent nothing.
 /// Seen red 2026-12-10 with neither read (the build): "200 MiB spent by the key today: histories
-/// wait".
+/// wait". Rung 3e's line seen red 2026-12-13 with `waits_for_reserve`'s answers arm taken out (an
+/// empty `ids` counted as all mine): "in the reserve, answers alone wait".
 #[test]
 fn the_reserve_is_reckoned_from_the_relays_count_for_the_key() {
     const MIB: u64 = 1024 * 1024;
@@ -715,6 +729,10 @@ fn the_reserve_is_reckoned_from_the_relays_count_for_the_key() {
     assert!(!crate::engine::org_door::waits_for_reserve(&a, &history), "set up: 10 MiB spent, histories go");
     crate::engine::org_door::note_today(&mut a, &serde_json::json!({ "type": "dm_batch", "today": DAY, "door_day_mib": 256, "door_spent": 200 * MIB }));
     assert!(crate::engine::org_door::waits_for_reserve(&a, &history), "200 MiB spent by the key today: histories wait");
+    // Rung 3e: a delivery of answers alone waits in the reserve too (organisations.md section 8c.3).
+    let r = humanity_protocol::org_answers::Rsvp { event: "e1".repeat(16), n: 0, say: humanity_protocol::org_answers::Say::Yes, at: 1 };
+    let answers = OutItem { org: org.clone(), to: kb.clone(), rsvp: vec![r], ..OutItem::default() };
+    assert!(crate::engine::org_door::waits_for_reserve(&a, &answers), "in the reserve, answers alone wait");
     // A door note's answer states it too.
     crate::engine::put_answer::on_frame(&mut a, &serde_json::json!({ "type": "dm_put_ok", "ref": "orgs-none", "door_spent": 20 * MIB }));
     assert!(!crate::engine::org_door::waits_for_reserve(&a, &history), "the answer's 20 MiB is the count now");
@@ -828,4 +846,146 @@ fn an_event_made_in_one_apps_calendar_shows_in_the_other_members_calendar() {
     calendar_orgs::set_cancelled(&mut a, &org, &dig.id, true).expect("called off");
     assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1);
     assert_eq!(on_21st(&mut b), vec![("Dig day".to_string(), "Allotment".to_string(), false, true)], "called off in B's Calendar too");
+}
+
+/// ANSWERS BETWEEN TWO DESKTOP APPS, ON THE EVENT CARD (rung 3e, docs/design/organisations.md
+/// section 8c.2): Ana founds the Choir with Bo a member and adds a weekly rehearsal through the
+/// Calendar's own rule; Bo answers the third rehearsal Going on its card, and the sealed note reaches
+/// Ana's app, whose card for that occurrence counts and names Bo (and another occurrence shows none);
+/// Bo changes to Can't go and Ana's card follows; Ana answers Maybe and Bo's card counts both.
+/// Seen red 2026-12-13 with `card_answers` counting the next occurrence instead of the one shown:
+/// "Ana's card counts Bo's answer" failed (left (0, 0, 0), right (1, 0, 0)).
+#[test]
+fn answers_go_between_two_apps_and_show_on_the_event_card() {
+    use crate::gui::calendar_orgs;
+    use humanity_protocol::org_answers::Say;
+    let ((sa, ka), (sb, kb)) = (identity(75), identity(76));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let org = a.orgs_page.found(&sa, "Choir", "", Directory::Members).expect("founds");
+    let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    b.orgs_page.sign(&sb, &org, Act::Listing { name: "Bo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
+    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    let rehearsal = humanity_protocol::org::OrgEvent {
+        id: "c4".repeat(16),
+        title: "Rehearsal".into(),
+        day: Some("2030-01-05".into()),
+        last_day: None,
+        at: None,
+        until: None,
+        repeat: Some(humanity_protocol::calendar::Repeat::Weekly),
+        repeat_until: None,
+        place: None,
+        details: None,
+        color: None,
+        cancelled: false,
+    };
+    calendar_orgs::sign_event(&mut a, &org, rehearsal.clone()).expect("signed in Ana's Calendar");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "set up: the rehearsal reaches Bo");
+    let card = |gs: &mut GuiState, n: u64| {
+        calendar_orgs::calendars(gs); // folds what changed, as the Calendar does each frame
+        calendar_orgs::card_answers(gs, &org, &rehearsal.id, n).expect("a member's card shows the answers")
+    };
+    calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::Yes).expect("Bo answers on the card");
+    assert_eq!(card(&mut b, 2).mine, Some(Say::Yes), "Bo's own card shows his answer at once");
+    assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "the answer goes to Ana");
+    let at_ana = card(&mut a, 2);
+    assert_eq!((at_ana.tally.yes, at_ana.tally.maybe, at_ana.tally.no), (1, 0, 0), "Ana's card counts Bo's answer");
+    assert_eq!(calendar_orgs::who_lines(&at_ana.tally), vec!["Bo: Going".to_string()], "and names him");
+    assert_eq!(card(&mut a, 3).tally, Default::default(), "another rehearsal has no answer");
+    calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::No).unwrap();
+    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    let at_ana = card(&mut a, 2);
+    assert_eq!((at_ana.tally.yes, at_ana.tally.no), (0, 1), "Bo's later answer takes the place of the first");
+    calendar_orgs::answer(&mut a, &org, &rehearsal.id, 2, Say::Maybe).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    let at_bo = card(&mut b, 2);
+    assert_eq!((at_bo.tally.yes, at_bo.tally.maybe, at_bo.tally.no, at_bo.mine), (0, 1, 1, Some(Say::No)), "Bo's card counts both");
+    // Called off: the card shows no answers, and none can be given.
+    calendar_orgs::set_cancelled(&mut a, &org, &rehearsal.id, true).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    calendar_orgs::calendars(&mut b);
+    assert!(calendar_orgs::card_answers(&b, &org, &rehearsal.id, 2).is_none(), "a called-off event shows no answers");
+    assert!(calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::Yes).is_err(), "and takes none");
+}
+
+/// A NEWCOMER GETS THE ANSWERS FOR COMING EVENTS WITH NO EXTRA NOTE (rung 3e, the 3e row of section
+/// 8c.10): Ana and Mo are members; Ana adds a weekly event that began two weeks ago and another she
+/// calls off; Mo answers an occurrence that is over, a coming one, and the called-off event. Then
+/// Nel joins through the door. Nel's app holds Mo's answer to the coming occurrence and neither of
+/// the others, and every note to Nel that carried answers also carried its sender's own pass: the
+/// answers rode on the pass notes.
+/// Seen red 2026-12-13: with `rsvp_for` returning only the answers queued with a delivery (none
+/// riding on a pass note), "Nel holds Mo's answer to the coming occurrence" failed (left None, right
+/// Some(Maybe)).
+#[test]
+fn a_newcomer_gets_answers_for_coming_events_with_no_extra_note() {
+    use crate::gui::calendar_orgs;
+    use humanity_protocol::calendar as rules;
+    use humanity_protocol::org_answers::{of_note, Say};
+    let ids: Vec<(Vec<u8>, String)> = (171..174).map(identity).collect();
+    let mut nodes = nodes_for(&ids);
+    let (ana, mo, nel) = (0, 1, 2);
+    let friends = [(ana, mo), (ana, nel)];
+    let mut held = Vec::new();
+    let key_of = |n: &[Node], i: usize| hex::decode(&n[i].key).unwrap();
+    let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Choir", "", Directory::Members).expect("founds");
+    let join = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
+        let k = key_of(nodes, who);
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        settle(nodes, &friends, held, 20, DAY);
+        let (_, refused) = nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        assert_eq!(refused, None);
+        settle(nodes, &friends, held, 40, DAY);
+    };
+    join(&mut nodes, &mut held, mo);
+    let today = rules::local_day(now_ms() as i64, &|_| 0);
+    let event = |id: &str, day: i64, cancelled: bool| humanity_protocol::org::OrgEvent {
+        id: id.repeat(16),
+        title: "Rehearsal".into(),
+        day: Some(rules::date_string(day)),
+        last_day: None,
+        at: None,
+        until: None,
+        repeat: Some(rules::Repeat::Weekly),
+        repeat_until: None,
+        place: None,
+        details: None,
+        color: None,
+        cancelled,
+    };
+    // Occurrence 0 two weeks ago, 1 a week ago, 2 today, 3 next week.
+    calendar_orgs::sign_event(&mut nodes[ana].gs, &org, event("a5", today - 14, false)).unwrap();
+    calendar_orgs::sign_event(&mut nodes[ana].gs, &org, event("b6", today + 3, false)).unwrap();
+    settle(&mut nodes, &friends, &mut held, 20, DAY);
+    calendar_orgs::calendars(&mut nodes[mo].gs);
+    for (id, n, say) in [("a5", 0, Say::Yes), ("a5", 3, Say::Maybe), ("b6", 0, Say::No)] {
+        calendar_orgs::answer(&mut nodes[mo].gs, &org, &id.repeat(16), n, say).expect("Mo answers");
+    }
+    calendar_orgs::set_cancelled(&mut nodes[ana].gs, &org, &"b6".repeat(16), true).unwrap();
+    settle(&mut nodes, &friends, &mut held, 20, DAY);
+    let mo_did = humanity_protocol::did::did_for_pubkey(&key_of(&nodes, mo));
+    assert!(nodes[ana].gs.orgs_page.answers(&org).is_some_and(|b| b.of(&mo_did, &"a5".repeat(16), 3).is_some()), "set up: Ana holds Mo's answers");
+
+    HANDED.with(|h| *h.borrow_mut() = Some(Vec::new()));
+    join(&mut nodes, &mut held, nel);
+    for n in nodes.iter_mut() {
+        n.gs.orgs_page.door_live.ask = true;
+    }
+    settle(&mut nodes, &friends, &mut held, 40, DAY);
+    let handed = HANDED.with(|h| h.borrow_mut().take()).unwrap_or_default();
+    assert!(nodes[mo].gs.orgs_page.door().is_some_and(|r| r.held_for(&org, &nodes[nel].key, DAY).is_some()), "set up: Mo holds Nel's pass, so Mo's pass went to Nel");
+    let book = nodes[nel].gs.orgs_page.answers(&org).cloned().unwrap_or_default();
+    assert_eq!(book.of(&mo_did, &"a5".repeat(16), 3).map(|(say, _)| say), Some(Say::Maybe), "Nel holds Mo's answer to the coming occurrence");
+    assert_eq!(book.of(&mo_did, &"a5".repeat(16), 0), None, "an answer to an occurrence that is over stays behind");
+    assert_eq!(book.of(&mo_did, &"b6".repeat(16), 0), None, "an answer to an event called off stays behind");
+    let to_nel: Vec<&(usize, usize, String)> = handed.iter().filter(|(_, to, text)| *to == nel && !of_note(text).is_empty()).collect();
+    assert!(!to_nel.is_empty(), "set up: answers went to Nel");
+    for (from, _, text) in &to_nel {
+        let own_pass = crate::gui::org_door::passes_of(text).iter().any(|p| p.from.is_none() && p.to.is_none());
+        assert!(own_pass, "every note to Nel carrying answers carries its sender's pass (from node {from})");
+    }
 }

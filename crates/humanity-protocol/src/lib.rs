@@ -56,6 +56,11 @@ pub mod object;
 /// Organisations (2026-11-14, docs/design/organisations.md): the founding, the signed log of
 /// changes and its fold, the directory and the audit log. web/shared/org-log.js is its twin.
 pub mod org;
+/// Answers to an organisation's events, Going, Maybe and Can't go (2026-12-13, docs/design/
+/// organisations.md section 8c.2, rung 3e): the `rsvp` light item of an organisation's note, its
+/// strict reader, who it is taken from, and the counts and names. web/shared/org-answers.js is its
+/// twin.
+pub mod org_answers;
 pub mod pq_crypto;
 /// The copy of a person's profile that other servers keep (BUG-191, 2026-10-12): the public copy
 /// rule, the words its owner's app signs, the limits, when to ask, and the time on it. Shared by

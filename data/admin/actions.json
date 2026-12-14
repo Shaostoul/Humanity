@@ -1293,6 +1293,51 @@
       "org_permission": "calendar.edit"
     },
     {
+      "id": "orgs.answer",
+      "label": "Answer an event: Going, Maybe or Can't go",
+      "description": "Tells the organisation's other members your answer to one occurrence of an event. Not a signed change in the record: it rides in the organisation's sealed notes, and your latest answer replaces your earlier one. Any member may answer.",
+      "category": "orgs",
+      "role": "member",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "org",
+          "label": "Organisation",
+          "kind": "text",
+          "required": true,
+          "hint": "The organisation's id (64 hex characters), shown on its page.",
+          "max_len": 64
+        },
+        {
+          "name": "event",
+          "label": "Event",
+          "kind": "text",
+          "required": true,
+          "hint": "The event's id (32 hex characters).",
+          "max_len": 32
+        },
+        {
+          "name": "n",
+          "label": "Occurrence",
+          "kind": "number",
+          "hint": "Which time of a repeating event: 0 the first, then one per repeat. 0 for an event that happens once.",
+          "min": 0
+        },
+        {
+          "name": "say",
+          "label": "Answer",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "yes",
+            "maybe",
+            "no"
+          ]
+        }
+      ],
+      "run": "device"
+    },
+    {
       "id": "orgs.announce",
       "label": "Post, change or withdraw an announcement",
       "description": "Signs an announcement into the organisation's record. A later one with the same id changes its text or withdraws it; a withdrawn announcement stays in the record, marked.",

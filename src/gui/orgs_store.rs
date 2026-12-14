@@ -19,6 +19,9 @@
 //!   crash at the end is cut off at the next open; the objects before it stand.
 //! - `<hash>.door`, THE DOOR'S RECORD (rung 0, gui/org_door.rs): passes given and held, switches,
 //!   marks and named tags, its own file so it is saved even when the others cannot be (D5).
+//! - `<hash>.answers`, THE ANSWERS to the organisations' events (rung 3e,
+//!   `humanity_protocol::org_answers`): JSON `{"<org id>": [{"at", "event", "n", "say", "who"}]}`,
+//!   written whole with the batch, only when an answer was kept since the last write.
 //!
 //! SAVED ONCE PER BATCH (BUG-494). [`OrgStore::flush`] appends the objects stored since the last
 //! write (each once) and writes the small changing state (the main file and the door's record). The
@@ -42,6 +45,7 @@ use std::time::{Duration, Instant};
 use humanity_core::sealed_file::{self, Problem};
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
+use humanity_protocol::org_answers::Book;
 
 use crate::gui::org_door::DoorRecord;
 use crate::gui::org_mail::OutItem;
@@ -70,6 +74,8 @@ pub struct OrgStore {
     problem: Option<Problem>,
     /// The organisation door's record (gui/org_door.rs), saved to `<hash>.door`.
     door: DoorRecord,
+    /// The answers to each organisation's events (rung 3e), saved to `<hash>.answers`.
+    answers: BTreeMap<String, Book>,
     /// What changed since the last write (BUG-494): organisations with objects not yet on disk, the
     /// main file (the outbox), the door's record; and when the batch began and last grew.
     /// reuse: writes still owed, not a kept result: nothing is read back from them, and turning
@@ -82,6 +88,8 @@ pub struct OrgStore {
     dirty_main: bool,
     /// reuse: a write still owed (the door's record changed), not a kept result.
     dirty_door: bool,
+    /// reuse: a write still owed (an answer was kept), not a kept result.
+    dirty_answers: bool,
     first_change: Option<Instant>,
     last_change: Option<Instant>,
     /// How many files the store has written, and how many bytes (a test reads them to prove a batch
@@ -162,10 +170,12 @@ impl OrgStore {
             version: 0,
             problem: None,
             door: DoorRecord::default(),
+            answers: BTreeMap::new(),
             dirty_orgs: BTreeSet::new(),
             saved: BTreeMap::new(),
             dirty_main: false,
             dirty_door: false,
+            dirty_answers: false,
             first_change: None,
             last_change: None,
             writes: 0,
@@ -206,6 +216,18 @@ impl OrgStore {
             Ok(None) => {}
             Err(problem) => s.problem = Some(problem),
         }
+        // The answers: a file that does not open is set aside like the main file, never written over.
+        match sealed_file::read_json::<serde_json::Value>(&path.with_extension("answers"), &s.key, serde_json::Value::is_object, "orgs") {
+            Ok(Some(v)) => {
+                for (id, book) in v.as_object().into_iter().flatten() {
+                    s.answers.insert(id.clone(), Book::from_json(book));
+                }
+            }
+            Ok(None) => {}
+            Err(problem) => {
+                s.problem.get_or_insert(problem);
+            }
+        }
         s
     }
 
@@ -242,7 +264,7 @@ impl OrgStore {
 
     /// Whether anything waits to be written.
     pub fn dirty(&self) -> bool {
-        self.dirty_main || self.dirty_door || !self.dirty_orgs.is_empty()
+        self.dirty_main || self.dirty_door || self.dirty_answers || !self.dirty_orgs.is_empty()
     }
 
     /// How many files this store has written.
@@ -301,6 +323,9 @@ impl OrgStore {
     pub fn forget(&mut self, org_id: &str) {
         if self.logs.remove(org_id).is_some() {
             self.outbox.retain(|i| i.org != org_id);
+            if self.answers.remove(org_id).is_some() {
+                self.dirty_answers = true;
+            }
             self.dirty_orgs.remove(org_id);
             self.saved.remove(org_id);
             if let Some(part) = self.part_path(org_id) {
@@ -313,8 +338,9 @@ impl OrgStore {
     }
 
     /// Keep deliveries to send (written with the batch). One that waits already for the same
-    /// recipient, organisation and entries takes the new one's passes instead of being repeated:
-    /// passes routed to a forwarder ride on its waiting delivery, never dropped (BUG-493).
+    /// recipient, organisation and entries takes the new one's passes and answers instead of being
+    /// repeated: passes routed to a forwarder ride on its waiting delivery, never dropped (BUG-493); a
+    /// later answer takes an earlier one's place (`org_answers::merged`, rung 3e).
     pub fn queue(&mut self, items: Vec<OutItem>) {
         if items.is_empty() {
             return;
@@ -330,6 +356,9 @@ impl OrgStore {
                     if !have.passes.contains(&p) {
                         have.passes.push(p);
                     }
+                }
+                if !it.rsvp.is_empty() {
+                    have.rsvp = humanity_protocol::org_answers::merged(&have.rsvp, &it.rsvp);
                 }
             } else {
                 self.outbox.push(it);
@@ -373,12 +402,17 @@ impl OrgStore {
         let orgs = std::mem::take(&mut self.dirty_orgs);
         let main = std::mem::take(&mut self.dirty_main);
         let door = std::mem::take(&mut self.dirty_door);
+        let answers = std::mem::take(&mut self.dirty_answers);
         let Some(path) = self.path.clone() else { return };
         if door {
             self.write(&path.with_extension("door"), self.door.to_json().to_string().as_bytes(), "the door record");
         }
         if self.problem.as_ref().is_some_and(Problem::blocks_saving) {
             return;
+        }
+        if answers {
+            let books: serde_json::Map<String, serde_json::Value> = self.answers.iter().map(|(id, b)| (id.clone(), b.to_json())).collect();
+            self.write(&path.with_extension("answers"), serde_json::Value::Object(books).to_string().as_bytes(), "the answers");
         }
         for id in orgs {
             let (Some(part), Some(log)) = (self.part_path(&id), self.logs.get(&id)) else { continue };
@@ -418,6 +452,22 @@ impl OrgStore {
         self.dirty_door = true;
         self.touched();
         out
+    }
+
+    /// The answers to organisation `org_id`'s events kept here (rung 3e), if any.
+    pub fn answers(&self, org_id: &str) -> Option<&Book> {
+        self.answers.get(org_id)
+    }
+
+    /// Change the answers to `org_id`'s events (written with the batch when `f` says it changed
+    /// something). The version does not move: an answer changes no fold.
+    pub fn answers_edit(&mut self, org_id: &str, f: impl FnOnce(&mut Book) -> bool) -> bool {
+        let changed = f(self.answers.entry(org_id.to_string()).or_default());
+        if changed {
+            self.dirty_answers = true;
+            self.touched();
+        }
+        changed
     }
 
     /// The objects of `org_id` whose ids are `ids`, in the log's order.
@@ -637,7 +687,7 @@ mod tests {
         let note = |s: &mut OrgStore, n: usize| {
             let o = &objs[n];
             s.add(&id, vec![o.clone()]);
-            s.queue(vec![OutItem { org: id.clone(), to: format!("{n:02x}"), ids: vec![o.object_id().unwrap().to_hex()], passes: Vec::new(), from: None }]);
+            s.queue(vec![OutItem { org: id.clone(), to: format!("{n:02x}"), ids: vec![o.object_id().unwrap().to_hex()], passes: Vec::new(), ..OutItem::default() }]);
         };
         let (w0, b0) = (s.writes(), s.bytes_written());
         for n in 1..24 {
@@ -688,6 +738,48 @@ mod tests {
         remove_all(&path);
     }
 
+    /// THE ANSWERS (rung 3e) are kept in their own file, written only when an answer was kept, and
+    /// read back; a later answer queued to the same member takes an earlier one's place in the waiting
+    /// delivery; forgetting the organisation forgets its answers.
+    ///
+    /// Red first, 2026-12-13: with `dirty_answers` not set by `answers_edit`, "one write: the
+    /// answers file" failed (left 1, right 2: nothing written).
+    #[test]
+    fn answers_are_kept_in_their_own_file() {
+        use humanity_protocol::org_answers::{Rsvp, Say};
+        let (id, objs, _) = frozen();
+        let path = temp_path("answers");
+        let seed = [5u8; 32];
+        let ev = "e1".repeat(16);
+        let r = |say, at| Rsvp { event: ev.clone(), n: 0, say, at };
+        {
+            let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+            s.add(&id, objs.clone());
+            s.flush();
+            let before = s.writes();
+            s.flush();
+            assert_eq!(s.writes(), before, "nothing changed, nothing written");
+            assert!(s.answers_edit(&id, |b| b.keep("did:hum:a", &r(Say::Yes, 10))));
+            assert!(!s.answers_edit(&id, |b| b.keep("did:hum:a", &r(Say::No, 9))), "an older answer changes nothing");
+            s.flush();
+            assert_eq!(s.writes(), before + 1, "one write: the answers file");
+            s.queue(vec![OutItem { org: id.clone(), to: "bb".into(), rsvp: vec![r(Say::Yes, 10)], ..OutItem::default() }]);
+            s.queue(vec![OutItem { org: id.clone(), to: "bb".into(), rsvp: vec![r(Say::Maybe, 11)], ..OutItem::default() }]);
+            assert_eq!(s.outbox().len(), 1);
+            assert_eq!(s.outbox()[0].rsvp, vec![r(Say::Maybe, 11)], "the later answer takes the earlier one's place");
+        }
+        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        assert_eq!(s.answers(&id).and_then(|b| b.of("did:hum:a", &ev, 0)), Some((Say::Yes, 10)), "the answers are kept across a reopen");
+        assert_eq!(s.outbox()[0].rsvp, vec![r(Say::Maybe, 11)], "and the waiting answer");
+        s.forget(&id);
+        assert!(s.answers(&id).is_none());
+        drop(s);
+        let s = OrgStore::load_at(&seed, Some(path.clone()));
+        assert!(s.answers(&id).is_none(), "forgetting the organisation forgets its answers");
+        drop(s);
+        remove_all(&path);
+    }
+
     /// Passes routed to a recipient whose delivery of the same entries already waits ride on that
     /// delivery instead of being dropped as a repeat (BUG-493).
     ///
@@ -699,9 +791,9 @@ mod tests {
         use crate::gui::org_door::NotePass;
         let mut s = OrgStore::load_at(&[3u8; 32], None);
         let p = |x: &str| NotePass { from: Some("aa".into()), to: Some(x.into()), pass: format!("pass-{x}") };
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n1")], from: None }]);
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], from: None }]);
-        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], from: None }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n1")], ..OutItem::default() }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], ..OutItem::default() }]);
+        s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], ..OutItem::default() }]);
         assert_eq!(s.outbox().len(), 1, "one delivery to the forwarder");
         assert_eq!(s.outbox()[0].passes.len(), 2, "the second pass joins the waiting delivery");
     }

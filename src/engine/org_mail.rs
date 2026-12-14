@@ -21,11 +21,17 @@
 //! - The organisation door (rung 0, engine/org_door.rs): each note to a member whose pass I hold
 //!   carries it (`org_pass`), so it comes in whatever their message setting; the passes I owe ride
 //!   in the notes; door mail arrives through `org_door::door_item`, never through chat.
+//! - Answers to the organisation's events (rung 3e, `humanity_protocol::org_answers`): mine ride in
+//!   the notes as `rsvp` (queued by `OrgsPage::answer`, counted in the note's bytes by `pack_step`),
+//!   and a note carrying my own pass to someone carries my answers to what is not over yet
+//!   ([`rsvp_for`]), so a newcomer learns them with no extra note. A taken note's answers are kept
+//!   once its entries are merged, from a member of my copy or my own key only ([`take`]).
 
 use std::time::Instant;
 
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
+use humanity_protocol::org_answers::{self, Rsvp};
 
 use crate::gui::org_mail::{self as mail, OutItem, Take};
 use crate::gui::GuiState;
@@ -125,6 +131,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         // record). If it cannot be built it waits in the queue WITH them, so a failed build never
         // loses a pass (BUG-491).
         let passes = crate::engine::org_door::passes_for(gs, &item);
+        let rsvp = rsvp_for(gs, &item, &passes);
         // A join's stream: the log from its position on, as this device stores it (org::merge only
         // appends); else the entries it names.
         let objects: Vec<Object> = match item.from {
@@ -134,23 +141,23 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
             }
             None => gs.orgs_page.pick(&item.org, &item.ids),
         };
-        if objects.is_empty() && passes.is_empty() {
+        if objects.is_empty() && passes.is_empty() && rsvp.is_empty() {
             gs.orgs_page.take_out(i); // sent, or forgotten here since it was queued
             continue;
         }
         // One step packs only the notes the server's budget lets go now, at most a burst (the
         // relay refuses past its own burst), its passes first (BUG-513: the build packed every
         // waiting pass to send six notes).
-        let step = mail::pack_step(&item.org, &objects, &passes, room);
+        let step = mail::pack_step(&item.org, &objects, &passes, &rsvp, room);
         let Some(puts) = puts_for(gs, &item, &step.notes, now_ms()) else {
-            gs.orgs_page.put_back(i, OutItem { passes, ..item });
+            gs.orgs_page.put_back(i, OutItem { passes, rsvp, ..item });
             i += 1;
             continue;
         };
         // What the step did not carry waits in this delivery, where it was: a stream moves on to the
         // first object not sent (BUG-510), the entries and passes not sent stay with it.
         let id_of = |o: &Object| o.object_id().ok().map(|h| h.to_hex());
-        let more = step.objects < objects.len() || step.passes < passes.len();
+        let more = step.objects < objects.len() || step.passes < passes.len() || step.rsvp < rsvp.len();
         if more {
             let rest = OutItem {
                 org: item.org.clone(),
@@ -158,6 +165,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 ids: if item.from.is_some() { Vec::new() } else { objects[step.objects..].iter().filter_map(id_of).collect() },
                 passes: passes[step.passes..].to_vec(),
                 from: item.from.map(|f| f + step.objects),
+                rsvp: rsvp[step.rsvp..].to_vec(),
             };
             gs.orgs_page.put_back(i, rest);
         } else {
@@ -186,6 +194,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                         ids: objects[note.objects.clone()].iter().filter_map(id_of).collect(),
                         passes: note.passes.clone(),
                         from: None,
+                        rsvp: note.rsvp.clone(),
                     };
                     gs.orgs_page.mail.sent.push((r, sent, now));
                 }
@@ -199,6 +208,22 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
     // Nothing is written here: the store saves what changed with its batch (`flush_due`, a 2-second
     // quiet spell or 10 s after the first change, and on close), never after every send (BUG-510:
     // a flush after each delivery rewrote the outbox with every note of a join).
+}
+
+/// The answers one delivery carries: those queued with it, and when it carries my own pass to
+/// someone else (a newcomer's first, a renewal, my answer to their pass), my answers to the
+/// organisation's events that are not over yet (`org_answers::coming`), so a newcomer learns them
+/// from the note that brings my pass, with no extra note (the 3e row of section 8c.10).
+fn rsvp_for(gs: &mut GuiState, item: &OutItem, passes: &[crate::gui::org_door::NotePass]) -> Vec<Rsvp> {
+    if item.to == gs.profile_public_key || !passes.iter().any(|p| p.from.is_none() && p.to.is_none()) {
+        return item.rsvp.clone();
+    }
+    let did = humanity_protocol::did::did_for_pubkey(&hex::decode(&gs.profile_public_key).unwrap_or_default());
+    let zone = crate::gui::calendar_month::FrameZone::new(&crate::gui::pages::calendar::zone_offset);
+    let Some(st) = gs.orgs_page.state_of(&item.org).cloned() else { return item.rsvp.clone() };
+    let Some(book) = gs.orgs_page.answers(&item.org) else { return item.rsvp.clone() };
+    let coming = org_answers::coming(&st, book, &did, now_ms() as i64, &|ms| zone.offset(ms));
+    org_answers::merged(&coming, &item.rsvp)
 }
 
 /// The relay's answer to a `dm_put` (engine/put_answer.rs `on_frame`, first). True when it answered
@@ -315,17 +340,19 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         }
     }
     let passes = crate::gui::org_door::passes_of(&inner.text);
-    take(gs, &org_id, &inner.from, objects, passes);
+    take(gs, &org_id, &inner.from, objects, passes, org_answers::of_note(&inner.text));
     true
 }
 
 /// Take a door note the gate let in (engine/org_door.rs `door_item`): judged and merged as any note.
-pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>) {
-    take(gs, org_id, from_hex, objects, passes);
+pub(crate) fn take_note(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>) {
+    take(gs, org_id, from_hex, objects, passes, rsvp);
 }
 
-/// Judge and take one note's objects (and any parked note it lets in).
-fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>) {
+/// Judge and take one note's objects (and any parked note it lets in). Its answers (`rsvp`) are
+/// kept once its entries are merged, from a member of my copy or my own key only
+/// (`org_answers::take`); a note parked or not taken keeps none (an answer is never set aside).
+fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, passes: Vec<crate::gui::org_door::NotePass>, rsvp: Vec<Rsvp>) {
     let me = hex::decode(&gs.profile_public_key).unwrap_or_default();
     let from = hex::decode(from_hex).unwrap_or_default();
     let now = now_ms();
@@ -336,6 +363,10 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
             let was_known = !mine.is_empty();
             let added = gs.orgs_page.add(org_id, objects);
             crate::engine::org_door::take_passes(gs, org_id, from_hex, &passes);
+            if !rsvp.is_empty() {
+                let st = org::fold(org_id, gs.orgs_page.objects(org_id), now).ok();
+                gs.orgs_page.answers_edit(org_id, |book| org_answers::take(book, st.as_ref(), &me, &from, &rsvp) > 0);
+            }
             if added == 0 {
                 return;
             }
@@ -357,7 +388,7 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
                 these
             };
             for (o, f, objs) in parked {
-                take(gs, &o, &f, objs, Vec::new());
+                take(gs, &o, &f, objs, Vec::new(), Vec::new());
             }
         }
         Take::Park => {

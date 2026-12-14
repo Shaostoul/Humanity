@@ -1749,6 +1749,15 @@ organisation's page has a Coming up card (next three events) opening the Calenda
 `/calendar#org=<id>&day=YYYY-MM-DD`, a fragment). The event rules are one set in
 `humanity_protocol::calendar` and `calendar-event.js`, which `org.rs` and `org-log.js` now use (no format
 changed). See the Calendar entries.
+**Rung 3e, answers (2026-12-13):** every member answers each occurrence of an organisation's event Going, Maybe
+or Can't go on its card in the Calendar of both apps (changeable; the larger `at` wins). An answer is a light
+item, `rsvp`, in the organisation's sealed note (no signed entry, no change of the 10,000), sent to every other
+member and my own mailbox, taken only from a current member or my own key, read strictly and alike in both apps
+(one bad answer refuses the note's list). The card counts the answers and, on asking, names who answered as the
+directory lets me see them (a member listed for organisers only is counted, shown as "a member"). A member's
+answers to coming occurrences ride on the note that carries their pass to a newcomer, with no extra note; a
+delivery of answers alone waits in the door's reserve. Registry: `orgs.answer`.
+- Answers (rung 3e): `crates/humanity-protocol/src/org_answers.rs` (+ `org_answers_tests.rs`: `Rsvp`, `read_list`, `Book`, `take`, `first_open`, `coming`, `tally`), web twin `web/shared/org-answers.js` (test `scripts/tests/org-answers-web.test.js`); kept in `<hash>.answers` (desktop, sealed, `src/gui/orgs_store.rs`) and the `answers` part (website, `web/shared/org-engine.js` `answer`, `answerBook`); the note fixture `scripts/tests/fixtures/org-note-v1.json` `answers` (eight notes, sixteen strict reads)
 - Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`, with `web_pass_text`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`: `DoorBudget`, `spent_today`, `evict_smallest_tenth`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`: `gate`, `ordinary_gate`, `keeping_entries`, `turned_lost`, `in_reserve`, `forwarder`, `streams_join`, `set_switch`, `unreached_until`), engine `src/engine/org_door.rs` (`send_pass_again`, `spent_at_relay`), delivery `src/engine/org_mail.rs` (+ `org_mail_tests.rs`: the frame test, the join end to end with the inviter going offline after the first member's answer, the store writes during a join), packing `src/gui/org_mail.rs` (`pack_step`, `pack_notes`, `on_refused`, `join_stream`, `NOTE_BYTES_MAX`, `FRAME_MAX`), pacing `src/net/put_pacer.rs` (`room`), controls `src/gui/pages/orgs_door.rs` (`send_again`, `draw_unreached`), store `src/gui/orgs_store.rs` (one record per object, `.door`); web `web/shared/org-door.js`, `web/shared/org-mail.js` (`packStep`, `onRefused`, `joinStream`), `web/shared/org-store.js` (`recordsToSave`, `recordName` by object id, `holdWriter`, `getRange`), the Door and Delivery sections of `web/shared/org-engine.js`; tests `scripts/tests/org-door-web.test.js`, `scripts/tests/org-mail-web.test.js`
 - Rules: `crates/humanity-protocol/src/org.rs` (+ `org_tests.rs`; rung 3c: `OrgEvent`, `event_problem`, `announce_problem`, `is_date`, `OrgState::changes_used`), web twin `web/shared/org-log.js` (`eventProblem`, `announceProblem`, `isDate`, `changesUsed`); frozen cross-language log `scripts/tests/fixtures/org-log-v1.json` (`scripts/gen-org-fixture.mjs`), tests `scripts/tests/org-log-web.test.js`
 - Native: `src/gui/pages/orgs.rs` (+ `orgs_tests.rs`), `src/gui/orgs_store.rs`; Chat > Organisations
@@ -2071,6 +2080,10 @@ YYYY-MM-DD` (the Organisations page's Coming up link, in the fragment, never sen
 with that organisation shown. Every view's days are worked out once a render (`web/shared/calendar-orgs.js`
 `buckets`, the zone read per year by `frameZone`, its last span remembered for the render): 1,000 weekly events
 over a month's 42 days in about 0.5 ms in Node.
+**Answers (organisations rung 3e, 2026-12-13):** an organisation's event opened in the form offers Going, Maybe
+and Can't go for the occurrence clicked (mine marked), the members' counts ("2 going, 1 maybe, 0 can't go") and
+Who answered, unfolding into each member's line ("a member" for one listed for organisers only); none for my own
+events or one called off. Answering goes through the engine's `answer`, kept and sent to every member.
 - Web: `web/pages/calendar.html`, `web/pages/calendar-app.js`, `web/shared/calendar-event.js`, `web/shared/calendar-mine.js`, `web/shared/calendar-orgs.js` (rung 3d: `calendars`, `buckets`, `frameZone`, `comingUp`, `link`, `parseFragment`, `orgEventFrom`)
 - Data: `data/calendar/event_form.json` (the reminder and colour choices, both apps)
 - Tests: `scripts/tests/calendar-event-web.test.js`, `scripts/tests/calendar-mine-web.test.js`, `scripts/tests/calendar-orgs-web.test.js` (rung 3d, on the real engine: member and non-member, read-only without calendar.edit, adding sends to every member, ticks kept, the fragment link, two tabs, the budget), harnesses `scripts/tests/calendar-page-harness.js` and `scripts/tests/org-tabs-harness.js`, fixture `scripts/tests/fixtures/calendar-event-v1.json` (both apps read and write it to the same bytes)
@@ -3783,6 +3796,10 @@ each day counted in one pass, the zone read per year by `FrameZone` (Windows' of
 its last span remembered for the frame; 1,000 weekly events in 0.40 ms in a release build (median of 200 frames,
 2026-12-11; 1.11 ms before the span was remembered), the test holding a debug build to 10 ms and the zone to 60
 asks, nothing kept between frames.
+**Answers (organisations rung 3e, 2026-12-13):** an organisation's event card (not called off) shows Going,
+Maybe and Can't go for that occurrence, mine as the chosen button, the members' counts and Who answered,
+unfolding into each member's line (`calendar_orgs::card_answers`, `answer`, `who_lines`; read fresh each
+frame, nothing kept); answering keeps it in the sealed `.answers` file and queues it for every member.
 - Native: `src/gui/pages/calendar.rs` (+ `calendar_tests.rs`), `src/gui/calendar_mine.rs` (+ `calendar_mine_tests.rs`), `src/gui/calendar_month.rs` (+ `calendar_month_tests.rs`: `FrameZone`, `build`, the budget), `src/gui/calendar_orgs.rs` (+ `calendar_orgs_tests.rs`: `calendars`, `sources`, `sign_event`, `set_cancelled`, `coming_up`, `open_day`), `src/gui/pages/orgs_coming_up.rs` (the Coming up card)
 - Rules: `crates/humanity-protocol/src/calendar.rs` (the one event record, its limits, repeats and merge; since
   rung 3d also the ONE set of event rules both records use: `Fields`, `Rules` `MINE`/`ORG`, `shape_problem`,

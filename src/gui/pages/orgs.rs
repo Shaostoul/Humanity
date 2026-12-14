@@ -184,7 +184,9 @@ fn perm_word(p: &str) -> &'static str {
     t_dyn(&format!("orgs.perm.{}", p.replace('.', "_")))
 }
 
-fn shown_word(s: &Shown) -> String {
+/// How a person is named to the reader: their name, the start of their id, or "a member" for one
+/// who keeps their listing to organisers (also the Calendar's answers, gui/calendar_orgs.rs).
+pub(crate) fn shown_word(s: &Shown) -> String {
     match s {
         Shown::Private => t("orgs.private_person").to_string(),
         Shown::Named { did, name, .. } => match name {
@@ -323,6 +325,14 @@ impl OrgsPage {
     pub(crate) fn door_edit<T>(&mut self, f: impl FnOnce(&mut crate::gui::org_door::DoorRecord) -> T) -> Option<T> {
         self.store.as_mut().map(|s| s.door_edit(f))
     }
+    /// The answers to `org_id`'s events kept here (rung 3e), if any.
+    pub(crate) fn answers(&self, org_id: &str) -> Option<&humanity_protocol::org_answers::Book> {
+        self.store.as_ref().and_then(|s| s.answers(org_id))
+    }
+    /// Change the answers to `org_id`'s events (written with the batch when `f` changed something).
+    pub(crate) fn answers_edit(&mut self, org_id: &str, f: impl FnOnce(&mut humanity_protocol::org_answers::Book) -> bool) -> bool {
+        self.store.as_mut().is_some_and(|s| s.answers_edit(org_id, f))
+    }
     /// The ids of the organisations this device holds.
     pub(crate) fn org_ids(&self) -> Vec<String> {
         self.store.as_ref().map(|s| s.ids()).unwrap_or_default()
@@ -436,6 +446,39 @@ impl OrgsPage {
         }
         self.flush_store(); // the person's own act is written at once
         Ok((o, refused))
+    }
+
+    /// Answer occurrence `n` of the event `event` of `org_id` with `seed`'s key (rung 3e,
+    /// docs/design/organisations.md section 8c.2): kept as mine, dated now or one past my last answer
+    /// to it (so it always wins on my other devices), and queued to every other member of my copy and
+    /// my own mailbox, written at once (the person's own act). Only a member answers, and only an event
+    /// of my copy that is not called off.
+    pub fn answer(&mut self, seed: &[u8], org_id: &str, event: &str, n: u64, say: humanity_protocol::org_answers::Say) -> Result<humanity_protocol::org_answers::Rsvp, String> {
+        use humanity_protocol::org_answers::Rsvp;
+        let me = keypair(seed).public_key();
+        let st = self.state_of(org_id).cloned().ok_or(t("calendar.answer_not_member"))?;
+        if st.member(&me).is_none() {
+            return Err(t("calendar.answer_not_member").into());
+        }
+        if !st.events.get(event).is_some_and(|r| !r.event.cancelled) {
+            return Err(t("calendar.answer_gone").into());
+        }
+        let did = humanity_protocol::did::did_for_pubkey(&me);
+        let last = self.answers(org_id).and_then(|b| b.of(&did, event, n)).map_or(0, |(_, at)| at + 1);
+        let r = Rsvp { event: event.to_string(), n, say, at: now_ms().max(last) };
+        self.answers_edit(org_id, |b| b.keep(&did, &r));
+        let mine = hex::encode(&me);
+        let items = st
+            .members
+            .values()
+            .map(|m| hex::encode(&m.key))
+            .filter(|k| *k != mine)
+            .chain(std::iter::once(mine.clone()))
+            .map(|to| OutItem { org: org_id.to_string(), to, rsvp: vec![r.clone()], ..OutItem::default() })
+            .collect();
+        self.queue(items);
+        self.flush_store(); // the person's own act is written at once
+        Ok(r)
     }
 
     /// The passes a change of mine owes (D4): an invitation owes the invitee a 30-day pass (it rides

@@ -2,7 +2,7 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c), its rungs 3w (the website's organisation engine shared), 3c (the fold learns `event` and `announce`) 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, and my own events kept per identity, sealed, in the one Calendar of both apps) and 3d (organisations' events in the one Calendar, the Coming up card, one set of event rules) built 2026-12-10, and 3e (answers: Going, Maybe, Can't go) built 2026-12-13.** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
 device), `web/shared/org-log.js`, `web/shared/org-engine.js` and `web/pages/orgs-app.js` (the same rules, the shared engine and the page
@@ -329,7 +329,7 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
 
 ## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
 
-**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; the other rungs planned.
+**Status:** 3w (the website's organisation engine shared) built 2026-12-10; 3a (one event record, `crates/humanity-protocol/src/calendar.rs` and `web/shared/calendar-event.js`, my own events kept per identity, sealed) built 2026-12-10; 3c (the fold learns `event` and `announce`, both permissions enforced, the limits, the two registry actions, the Changes used line, both apps) built 2026-12-10; 3d (organisations' events in the one Calendar of both apps: ticks per calendar kept with my own events, read-only without `calendar.edit`, Edit and Cancel event signed and sent to every member, the Calendar choice, the Coming up card and its fragment link, the month worked out once a frame inside 1 ms for 1,000 events (a median 0.40 ms in a release build, 2026-12-11, once the frame's zone remembered its span), the website Calendar on the shared engine and keeping the organisations once their keeping tab closes; one set of event rules, `calendar::Rules` `MINE` and `ORG`, used by `org.rs` and `org-log.js` with no format changed) built 2026-12-10; 3e (answers: the `rsvp` light item read strictly and alike in both apps, its outbox, the acceptance rule, counts and names on the event card of both apps, answers riding on the pass note to a newcomer for coming events, counted in the note's bytes, `orgs.answer` in the registry) built 2026-12-13; the other rungs planned.
 
 **The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
 them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
@@ -453,6 +453,33 @@ before reading. It is accepted only from a current member of my copy of the orga
 entries are merged) or from my own key (my other devices), and otherwise dropped unread; unlike entries from a key
 not seen yet, light items are never set aside to wait. Lines are kept once by `id`; nobody edits or removes a line in
 rung 3.
+
+**As built in rung 3e (2026-12-13).** Checked against the code: `crates/humanity-protocol/src/org_answers.rs` and
+its twin `web/shared/org-answers.js`.
+
+- **Read strictly, as JSON.** `rsvp` is JSON in the note, not CBOR, so it has one strict field reader per app, held
+  to each other by the shared fixture (`scripts/tests/fixtures/org-note-v1.json`, `answers.reads`): an answer has
+  exactly the four keys; `event` is 32 lowercase hex; `say` exactly `yes`, `maybe` or `no`; `n` and `at` whole
+  numbers from 0 to 2^53 - 1 (`2.0` and `1.8e12` read as whole, `1.5`, -1 and 2^53 refused). One bad answer, or
+  more than 512, refuses the note's whole list; the note's entries and passes are taken as before. A repeated key
+  reads as its last, in both.
+- **Kept.** Per member, event and occurrence the larger `at` wins; on the same `at`, the larger word in byte order
+  (`yes`, then `no`, then `maybe`), so every device keeps the same answer whatever order the notes came in. At most
+  512 answers a member are kept, the oldest `at` dropped first. My own answer is dated now, or one past my last
+  answer to that occurrence, so it always wins on my devices. The desktop keeps the answers in a sealed
+  `<hash>.answers` file beside the organisations' records; the website in the store's `answers` part.
+- **Taken.** From my own key always; otherwise only from a member of the fold after the note's entries are merged.
+  A note set aside to wait keeps no answers; an answer from someone later removed is not counted once the removal
+  is in (the count reads the members of my copy each time).
+- **Counted and named.** The card counts current members' answers; a member's name shows when the directory lets me
+  read it and `names` allows it, else "a member". Nothing of it is kept between frames.
+- **Riding on the pass note.** When a delivery carries my own pass to a member (`from` and `to` both absent on the
+  pass), my answers to occurrences that are not over, of events in my copy that are not called off, ride with it
+  (`org_answers::coming`, the first occurrence that has not ended looked for over today to a year ahead, as Coming
+  up does). Answers are packed after passes and before entries, each counted in the note's bytes with the list's
+  own `,"rsvp":[]` and commas, at most 512 a note.
+- **The reserve.** A delivery of answers alone waits in the door's reserve (section 8c.3); my own mailbox's copy
+  never does. Answers riding with my own change or my pass go with it.
 
 ### 8c.3 Delivery and its cost
 

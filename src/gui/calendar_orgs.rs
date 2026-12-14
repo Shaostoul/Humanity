@@ -17,11 +17,18 @@
 //! decides in the end: an entry from someone without the permission is refused on every member's
 //! device, so the page's choice is only what it offers.
 //!
+//! ANSWERS (rung 3e, 2026-12-13, docs/design/organisations.md section 8c.2): every member answers
+//! each occurrence of an organisation's event Going, Maybe or Can't go on its card ([`answer`],
+//! through `OrgsPage::answer`, which keeps it and queues it to every other member and my own
+//! mailbox); the card counts the members' answers and names them as the directory lets me see them
+//! ([`card_answers`]; `humanity_protocol::org_answers` holds the rules).
+//!
 //! Web twin: web/shared/calendar-orgs.js and web/pages/calendar-app.js.
 
 use humanity_core::i18n::{t, t_dyn, tf};
 use humanity_protocol::calendar::{self as rules, Fields, Occurrence};
 use humanity_protocol::org::{self, perm, Act, OrgEvent, OrgState};
+use humanity_protocol::org_answers::{self, Book, Say, Tally};
 
 use crate::gui::calendar_mine::{self, MINE};
 use crate::gui::calendar_month::Source;
@@ -117,6 +124,50 @@ pub fn sign_event(state: &mut GuiState, org_id: &str, event: OrgEvent) -> Result
         Ok((_, Some(r))) => Err(tf("orgs.not_applied", &[("why", &t_dyn(&format!("orgs.refused.{}", r.word())))])),
         Err(e) => Err(tf("orgs.sign_failed", &[("why", &e)])),
     }
+}
+
+/// What an organisation's event card shows of the answers to one occurrence (rung 3e): mine, and
+/// every member's counted and named as the directory lets me see them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardAnswers {
+    pub mine: Option<Say>,
+    pub tally: Tally,
+}
+
+/// The answers to occurrence `n` of `event` of `org_id` for its card, from the fold
+/// [`calendars`] left this frame; None when I am no member or the event is called off.
+pub fn card_answers(state: &GuiState, org_id: &str, event: &str, n: u64) -> Option<CardAnswers> {
+    let me = my_key(state);
+    let st = state.orgs_page.folded(org_id)?;
+    let did = st.member(&me)?.did.clone();
+    if st.events.get(event).is_none_or(|r| r.event.cancelled) {
+        return None;
+    }
+    let empty = Book::default();
+    let book = state.orgs_page.answers(org_id).unwrap_or(&empty);
+    Some(CardAnswers { mine: book.of(&did, event, n).map(|(say, _)| say), tally: org_answers::tally(st, book, event, n, &me) })
+}
+
+/// The words of an answer: Going, Maybe, Can't go.
+pub fn say_word(say: Say) -> &'static str {
+    t(match say {
+        Say::Yes => "calendar.answer_yes",
+        Say::Maybe => "calendar.answer_maybe",
+        Say::No => "calendar.answer_no",
+    })
+}
+
+/// Each answering member's line, "Bo: Going", in the directory's order ("a member" for one who
+/// keeps their name to organisers).
+pub fn who_lines(tally: &Tally) -> Vec<String> {
+    tally.who.iter().map(|(say, shown)| tf("calendar.answer_line", &[("name", &crate::gui::pages::orgs::shown_word(shown)), ("answer", &say_word(*say))])).collect()
+}
+
+/// Answer occurrence `n` of the organisation's event: kept, and sent to every other member and my
+/// own other devices. Err holds the words saying why not.
+pub fn answer(state: &mut GuiState, org_id: &str, event: &str, n: u64, say: Say) -> Result<(), String> {
+    let Some(seed) = state.private_key_bytes.clone() else { return Err(t("calendar.locked").to_string()) };
+    state.orgs_page.answer(&seed, org_id, event, n, say).map(|_| ()).map_err(|e| tf("calendar.answer_failed", &[("why", &e)]))
 }
 
 /// Call the organisation's event off, or put it back on (`cancelled`), every other field as it is.

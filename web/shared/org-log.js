@@ -820,7 +820,9 @@ function apply(st, leftAt, roleSupport, checkpoints, id, at, actor, a) {
 
 // ── What a reader may see ──
 
-function names(st, viewer, m) { return m.listing === 'members' || sameBytes(m.key, viewer) || can(st, viewer, PERM.SEE_ALL); }
+/** Whether `viewer` sees member `m` named (the directory, the audit log, the answers to an event:
+ *  /shared/org-answers.js tally). */
+export function names(st, viewer, m) { return m.listing === 'members' || sameBytes(m.key, viewer) || can(st, viewer, PERM.SEE_ALL); }
 
 function shown(st, viewer, key) {
   const m = memberOf(st, key);

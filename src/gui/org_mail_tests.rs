@@ -127,9 +127,57 @@ fn notes_are_packed_by_bytes_with_their_passes() {
     assert!(alone.len() >= 2, "twelve passes do not fit one note");
     assert!(alone.iter().all(|n| carried_bytes(&n.text) <= NOTE_BYTES_MAX && n.carries));
     // At most one note for this step: the passes that would need a second wait.
-    let step = pack_step(&log.org, &[], &passes, 1);
+    let step = pack_step(&log.org, &[], &passes, &[], 1);
     assert!(step.notes.len() == 1 && step.passes < passes.len(), "the passes past the burst wait");
     assert_eq!(step.notes[0].passes, passes[..step.passes].to_vec(), "and what goes is the first passes, in the one note");
+}
+
+/// ANSWERS COUNTED IN THE NOTE'S BYTES (rung 3e, docs/design/organisations.md section 8c.2): real
+/// signed entries, real-sized passes and 1,500 answers (`humanity_protocol::org_answers`) packed
+/// together: every note stays within [`NOTE_BYTES_MAX`] as the sealed payload carries it and holds
+/// at most `org_answers::NOTE_MAX` answers (what the reader takes), every answer goes once and in
+/// order, the objects and passes read back as before, and a step that stops at its burst says how
+/// many answers it took. The website's packer is held to the same in
+/// scripts/tests/org-mail-web.test.js.
+///
+/// Red first, 2026-12-13: with each answer's size left out of `pack_step`'s count (`add` of the
+/// answers' loop 0), "a note carrying answers stays within the limit: 94900 bytes" failed.
+#[test]
+fn answers_are_counted_in_the_notes_bytes() {
+    use humanity_protocol::org_answers::{of_note, Rsvp, Say, NOTE_MAX};
+    let (owner, a) = (key(1), key(2));
+    let mut log = Log::found(&owner);
+    log.join(&owner, &a, ADMIN);
+    for n in 0..16 {
+        log.sign(&a, Act::Listing { name: format!("Al {n}"), level: Listing::Members });
+    }
+    let passes: Vec<NotePass> = (0..3)
+        .map(|i| NotePass { from: None, to: None, pass: format!("{{\"v\":1,\"serial\":\"{i:032x}\",\"sig\":\"{}\"}}", "S".repeat(4412)) })
+        .collect();
+    let answers: Vec<Rsvp> = (0..1_500u64).map(|n| Rsvp { event: format!("{:032x}", n / 3), n: n % 3, say: Say::ALL[(n % 3) as usize], at: T0 + n }).collect();
+    let step = pack_step(&log.org, &log.objects, &passes, &answers, usize::MAX);
+    let (mut objs, mut ps, mut rs) = (Vec::new(), Vec::new(), Vec::new());
+    for n in &step.notes {
+        let bytes = carried_bytes(&n.note.text);
+        let got = of_note(&n.note.text);
+        assert!(bytes <= NOTE_BYTES_MAX, "a note carrying answers stays within the limit: {bytes} bytes");
+        assert!(got.len() <= NOTE_MAX, "a note carries at most {NOTE_MAX} answers, as the reader takes them");
+        assert_eq!(got, n.rsvp, "the note carries the answers the step says");
+        objs.extend(parse_note(&n.note.text).unwrap().1);
+        ps.extend(passes_of(&n.note.text));
+        rs.extend(got);
+    }
+    let ids = |v: &[Object]| v.iter().map(|o| o.object_id().unwrap().to_hex()).collect::<Vec<_>>();
+    assert_eq!(ids(&objs), ids(&log.objects), "the objects read back in order");
+    assert_eq!(ps, passes, "every pass goes once");
+    assert_eq!(rs, answers, "every answer goes once, in order");
+    assert_eq!((step.objects, step.passes, step.rsvp), (log.objects.len(), passes.len(), answers.len()));
+    // A burst of one note: the answers it took are the first ones; the rest wait.
+    let one = pack_step(&log.org, &[], &[], &answers, 1);
+    assert_eq!(one.notes.len(), 1);
+    assert!(one.rsvp > 0 && one.rsvp < answers.len(), "the answers past the burst wait");
+    assert_eq!(one.notes[0].rsvp, answers[..one.rsvp].to_vec());
+    assert!(!one.notes[0].note.carries, "answers alone do not mark a note as carrying passes");
 }
 
 /// PACKING IS LINEAR IN THE PASSES WAITING; A STEP PACKS ONLY THE NOTES IT CAN SEND (the delivery
@@ -148,7 +196,7 @@ fn a_thousand_waiting_passes_pack_in_linear_time() {
     };
     let passes: Vec<NotePass> = (0..1_000).map(one).collect();
     let t = std::time::Instant::now();
-    let step = pack_step(&org, &[], &passes, 6);
+    let step = pack_step(&org, &[], &passes, &[], 6);
     let all = pack_notes(&org, &[], &passes);
     let ms = t.elapsed().as_millis();
     // Under a second in a release build. The test run is a debug build (unoptimised serde_json),
@@ -280,6 +328,64 @@ fn the_notes_of_one_delivery_apply_as_recorded() {
     assert_eq!(st.held as u64, e["held"].as_u64().unwrap());
     let applied: Vec<serde_json::Value> = st.log.iter().skip(1).filter(|l| l.refused.is_none()).map(|l| serde_json::json!(l.entry_id)).collect();
     assert_eq!(serde_json::Value::from(applied), e["entries"]);
+}
+
+/// Rung 3e (docs/design/organisations.md section 8c.2): the notes carrying answers, written and
+/// signed by the WEBSITE (the `answers` part of scripts/tests/fixtures/org-note-v1.json), taken after
+/// the delivery above through this app's arrival rule, then the answers' rule
+/// (humanity_protocol::org_answers): the answers written by hand there, as
+/// scripts/tests/org-answers-web.test.js keeps them with the website's rules. The event rides in the
+/// same note as its organiser's answer; an invitee who has not joined has their note taken and their
+/// answer dropped; a stranger's note is set aside; a refused list is dropped; my other device's answer
+/// is taken; the larger `at` wins.
+///
+/// Red first, 2026-12-13: with `org_answers::take` keeping answers from any key that signed the note,
+/// "b keeps what is recorded" failed (the stranger's answer, from the note set aside, kept).
+#[test]
+fn the_notes_with_answers_are_taken_as_recorded() {
+    use base64::Engine;
+    use humanity_protocol::org_answers::{self, Book};
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/org-note-v1.json");
+    let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).expect("the note fixture")).unwrap();
+    let org_id = fx["org"].as_str().unwrap();
+    let now = fx["now"].as_u64().unwrap();
+    let key = |who: &str| {
+        let b64 = fx["keys"][who].as_str().or_else(|| fx["answers"]["keys"][who].as_str()).unwrap();
+        base64::engine::general_purpose::STANDARD.decode(b64).unwrap()
+    };
+    let notes = fx["notes"].as_array().unwrap();
+    let mut logs: std::collections::BTreeMap<&str, Vec<Object>> = [("a", parse_note(notes[0]["text"].as_str().unwrap()).unwrap().1), ("b", Vec::new())].into_iter().collect();
+    for n in notes {
+        let (to, from) = (n["to"].as_str().unwrap(), n["from"].as_str().unwrap());
+        let (_, objects) = parse_note(n["text"].as_str().unwrap()).unwrap();
+        let mine = logs[to].clone();
+        if judge(org_id, &mine, &objects, &key(to), &key(from), now) == Take::Merge {
+            org::merge(org_id, logs.get_mut(to).unwrap(), objects);
+        }
+    }
+    let mut books: std::collections::BTreeMap<&str, Book> = [("a", Book::default()), ("b", Book::default())].into_iter().collect();
+    for n in fx["answers"]["notes"].as_array().unwrap() {
+        let (to, from, text) = (n["to"].as_str().unwrap(), n["from"].as_str().unwrap(), n["text"].as_str().unwrap());
+        let (org, objects) = parse_note(text).expect("a note reads");
+        assert_eq!(org, org_id);
+        let mine = logs[to].clone();
+        let verdict = match judge(org_id, &mine, &objects, &key(to), &key(from), now) {
+            Take::Merge => "merge",
+            Take::Park => "park",
+            Take::Drop(_) => "drop",
+        };
+        assert_eq!(verdict, n["verdict"].as_str().unwrap(), "the arrival rule: {}", n["why"]);
+        if verdict != "merge" {
+            continue;
+        }
+        org::merge(org_id, logs.get_mut(to).unwrap(), objects);
+        let st = fold(org_id, &logs[to], now).ok();
+        org_answers::take(books.get_mut(to).unwrap(), st.as_ref(), &key(to), &key(from), &org_answers::of_note(text));
+    }
+    assert_eq!(books["a"].to_json(), fx["answers"]["expect"]["a"], "a keeps what is recorded");
+    assert_eq!(books["b"].to_json(), fx["answers"]["expect"]["b"], "b keeps what is recorded");
+    let st = fold(org_id, &logs["b"], now).unwrap();
+    assert!(st.events.contains_key(fx["answers"]["event"].as_str().unwrap()), "the event rode in the note with the answer");
 }
 
 /// Rung 3c (docs/design/organisations.md section 8c.2): an event at every field limit, and an

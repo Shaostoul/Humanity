@@ -77,6 +77,84 @@ for (const who of ['a', 'b']) {
   const got = { name: state.name, members: Object.fromEntries([...state.members.values()].map((m) => [m.did, m.role]).sort()), held: state.held, entries: state.log.slice(1).filter((l) => !l.refused).map((l) => l.entryId) };
   if (JSON.stringify(got) !== JSON.stringify(expect)) throw new Error(`${who}'s fold disagrees: ${JSON.stringify(got)}`);
 }
+// ── Rung 3e (2026-12-13, docs/design/organisations.md section 8c.2): answers to an event, the
+// `rsvp` light item riding in the note. The owner adds an event and answers it in the same note; the
+// member answers three times (the last older than the one before, arriving after it: it changes
+// nothing); someone invited who has not joined answers (the arrival rule takes their note, as it
+// takes an invitee's, and the answers' rule drops the answer: answers count only from members); a
+// stranger's answer is dropped (the note is set aside, its answer never kept); the member's own other
+// device answers (taken); and a note whose list holds an item with a key too many is refused whole. Both apps take these notes through
+// their arrival rule (judge, merge, then org-answers take) and must keep `answers.expect`.
+const answersModule = await import(pathToFileURL(join(REPO, 'web', 'shared', 'org-answers.js')).href);
+const c = person(63);
+keys.c = c;
+const EVENT = 'e1'.repeat(16);
+const cartDay = await org.buildEntry(orgId, { act: 'event', event: { id: EVENT, title: 'Cart day', day: '2027-01-23', place: 'The corner of Fifth and Main', cancelled: false } }, { authorPublicKey: a.pub, sign: a.sign, blake3, createdAt: clock, prev: await heads('a') });
+logs.a.push(cartDay.submission);
+const inviteC = await org.buildEntry(orgId, { act: 'invite', who: c.pub, role: 'member', until: clock + 86_400_000 }, { authorPublicKey: a.pub, sign: a.sign, blake3, createdAt: clock, prev: await heads('a') });
+logs.a.push(inviteC.submission);
+const d = person(64);
+keys.d = d;
+const answerNotes = [];
+const books = { a: answersModule.newBook(), b: answersModule.newBook() };
+// `from` sends `subs` and `answers` (or a hand-made text) to `to`; the receiver's app takes them.
+async function answer(from, to, subs, answers, why, text) {
+  const note = text || answersModule.withAnswers(mail.noteTexts(orgId, subs)[0] || mail.bareNote(orgId), answers);
+  const n = mail.parseNote(note);
+  const verdict = await mail.judge(orgId, logs[to], n.objects, keys[to].pub, keys[from].pub, clock, deps);
+  if (verdict === 'merge') {
+    org.merge(orgId, logs[to], n.objects, blake3);
+    const { state } = await org.fold(orgId, logs[to], clock, deps);
+    answersModule.take(books[to], state, keys[to].pub, keys[from].pub, answersModule.ofNote(note), blake3);
+  }
+  answerNotes.push({ from, to, why, verdict: verdict.split(':')[0], text: note });
+}
+const A0 = clock + 500;
+await answer('a', 'b', [cartDay.submission, inviteC.submission], [{ event: EVENT, n: 0, say: 'yes', at: A0 }], 'the event and an invitation, and the organiser\'s answer with them');
+await answer('b', 'a', [], [{ event: EVENT, n: 0, say: 'maybe', at: A0 + 1000 }], 'a member\'s answer');
+await answer('b', 'a', [], [{ event: EVENT, n: 0, say: 'no', at: A0 + 3000 }], 'a later answer wins');
+await answer('b', 'a', [], [{ event: EVENT, n: 0, say: 'yes', at: A0 + 2000 }], 'an older answer arriving after it changes nothing');
+await answer('c', 'b', [], [{ event: EVENT, n: 0, say: 'yes', at: A0 + 4000 }], 'someone invited who has not joined: the note is taken, the answer dropped');
+await answer('d', 'b', [], [{ event: EVENT, n: 0, say: 'yes', at: A0 + 4500 }], 'a stranger\'s answer is dropped');
+await answer('b', 'b', [], [{ event: EVENT, n: 0, say: 'no', at: A0 + 5000 }], 'my own other device\'s answer is taken');
+const refusedList = answersModule.withAnswers(mail.bareNote(orgId), [{ event: EVENT, n: 0, say: 'no', at: A0 + 6000 }]).replace('"say":"no"}', '"say":"no","why":"busy"}');
+await answer('a', 'b', [], [], 'a list with a key too many is refused whole', refusedList);
+const answersExpect = {
+  a: answersModule.bookToJson(books.a),
+  b: answersModule.bookToJson(books.b),
+};
+const wantA = [{ at: A0 + 3000, event: EVENT, n: 0, say: 'no', who: org.didFor(b.pub, blake3) }];
+const wantB = [{ at: A0, event: EVENT, n: 0, say: 'yes', who: org.didFor(a.pub, blake3) }, { at: A0 + 5000, event: EVENT, n: 0, say: 'no', who: org.didFor(b.pub, blake3) }].sort((x, y) => (x.who < y.who ? -1 : 1));
+const verdicts = answerNotes.map((n) => n.verdict).join(',');
+if (verdicts !== 'merge,merge,merge,merge,merge,park,merge,merge') throw new Error('the arrival rule took other notes than written by hand: ' + verdicts);
+if (JSON.stringify(answersExpect) !== JSON.stringify({ a: wantA, b: wantB })) throw new Error('the website keeps other answers than written by hand: ' + JSON.stringify(answersExpect));
+// The strict reader's cases, as JSON texts (so `1.0` and a repeated key stay as written), each read
+// by both apps' own JSON reader and then the answers' reader; `read` null: refused whole.
+const ONE = '{"at":1800000000000,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":2,"say":"maybe"}';
+const ONE_READ = [{ at: 1800000000000, event: EVENT, n: 2, say: 'maybe' }];
+const reads = [
+  { why: 'in its one form', text: '[' + ONE + ']', read: ONE_READ },
+  { why: 'an empty list', text: '[]', read: [] },
+  { why: 'n and at written with a point', text: '[{"at":1800000000000.0,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":2.0,"say":"maybe"}]', read: ONE_READ },
+  { why: 'at written with an exponent', text: '[{"at":1.8e12,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":2,"say":"maybe"}]', read: ONE_READ },
+  { why: 'a repeated key: the last, in both', text: '[{"at":5,"at":1800000000000,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":2,"say":"maybe"}]', read: ONE_READ },
+  { why: 'a key too many', text: '[{"at":1,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"no","why":"busy"}]', read: null },
+  { why: 'a key named __proto__', text: '[{"__proto__":{"x":1},"at":1,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"no"}]', read: null },
+  { why: 'a key missing', text: '[{"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"no"}]', read: null },
+  { why: 'an event id in capitals', text: '[{"at":1,"event":"E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1","n":0,"say":"no"}]', read: null },
+  { why: 'an answer word in capitals', text: '[{"at":1,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"Yes"}]', read: null },
+  { why: 'an occurrence that is not whole', text: '[{"at":1,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":1.5,"say":"no"}]', read: null },
+  { why: 'a time before 1970', text: '[{"at":-1,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"no"}]', read: null },
+  { why: 'a time past 2^53 - 1', text: '[{"at":9007199254740992,"event":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","n":0,"say":"no"}]', read: null },
+  { why: 'one good answer beside a bad one', text: '[' + ONE + ',{"at":1,"event":"e1","n":0,"say":"no"}]', read: null },
+  { why: 'not a list', text: '{"at":1}', read: null },
+  { why: 'null', text: 'null', read: null },
+];
+for (const r of reads) {
+  const got = answersModule.readList(JSON.parse(r.text));
+  if (JSON.stringify(got && got.map(answersModule.rsvpJson)) !== JSON.stringify(r.read)) throw new Error(`the website reads "${r.why}" otherwise: ${JSON.stringify(got)}`);
+}
+
 const out = {
   _purpose: 'The organisation notes of one delivery (docs/design/organisations.md, rung 2), built and signed by the website (scripts/gen-org-note-fixture.mjs). Both apps take these texts through their arrival rules and must reach `expect`. Never regenerate it to make a test pass.',
   org: orgId,
@@ -84,7 +162,15 @@ const out = {
   keys: { a: Buffer.from(a.pub).toString('base64'), b: Buffer.from(b.pub).toString('base64') },
   expect,
   notes,
+  answers: {
+    _purpose: 'Rung 3e: notes carrying answers (the rsvp light item) after the notes above, each taken by the receiving app through its arrival rule and the answers\' rule (crates/humanity-protocol/src/org_answers.rs, web/shared/org-answers.js); `expect` is what each keeps, written by hand in the generator. `reads`: the strict reader\'s cases, each a JSON text both apps read.',
+    event: EVENT,
+    keys: { c: Buffer.from(c.pub).toString('base64'), d: Buffer.from(d.pub).toString('base64') },
+    notes: answerNotes,
+    expect: answersExpect,
+    reads,
+  },
 };
 const path = join(REPO, 'scripts', 'tests', 'fixtures', 'org-note-v1.json');
 writeFileSync(path, JSON.stringify(out, null, 1) + '\n');
-console.log(`wrote ${path}: ${notes.length} notes`);
+console.log(`wrote ${path}: ${notes.length} notes, ${answerNotes.length} with answers`);

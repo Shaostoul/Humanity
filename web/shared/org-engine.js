@@ -42,6 +42,10 @@
 //   sendPassAgain(orgId, who), setSwitch(orgId, who, off), pump()   the door's actions; send what waits
 //   door, writer              the door's state and the lock's state, read by a page (never replaced)
 //   waiting(orgId), unreachable(orgId), unreadable(), persist(), hexToBytes
+//   answer(orgId, event, n, say)  answer occurrence n of an event Going ('yes'), Maybe or Can't go
+//       ('no') (rung 3e): kept, and sent to every other member and my own mailbox
+//   answerBook(orgId)         the answers to the organisation's events this browser keeps
+//       (/shared/org-answers.js book): this tab's copy, else read from the store now
 (function () {
   'use strict';
   const DAY = 86400000;
@@ -53,10 +57,10 @@
   let mods = null;
   async function deps() {
     if (mods) return mods;
-    const [org, om, noble, door, ostore] = await Promise.all([importer('/shared/org-log.js'), importer('/shared/org-mail.js'), importer('/shared/vendor/noble-pq.bundle.js'), importer('/shared/org-door.js'), importer('/shared/org-store.js')]);
+    const [org, om, noble, door, ostore, ans] = await Promise.all([importer('/shared/org-log.js'), importer('/shared/org-mail.js'), importer('/shared/vendor/noble-pq.bundle.js'), importer('/shared/org-door.js'), importer('/shared/org-store.js'), importer('/shared/org-answers.js')]);
     const blake3 = (d) => noble.blake3.create({ dkLen: 32 }).update(d).digest();
     const pqVerify = async (pub, msg, sig) => { try { return !!noble.ml_dsa65.verify(sig, msg, pub); } catch (_e) { return false; } };
-    mods = { org, om, blake3, pqVerify, noble, door, ostore };
+    mods = { org, om, blake3, pqVerify, noble, door, ostore, ans };
     return mods;
   }
 
@@ -97,7 +101,8 @@
   // ── The logs kept in this browser, encrypted: AES-256-GCM under window.getPqOrgsKey (HKDF of
   // the seed, info hum/orgs-web/v1), in IndexedDB (/shared/org-store.js: database humanity_orgs,
   // store parts, each {v: 1, iv, ct} with the bytes as Uint8Array). `<did>:body` holds the small
-  // changing state (the outbox, the pinned key cards, the read positions); `<did>:o:<org tag>:<id>` ONE
+  // changing state (the outbox, the pinned key cards, the read positions); `<did>:answers` the answers
+  // to the organisations' events (rung 3e), written only when they changed; `<did>:o:<org tag>:<id>` ONE
   // RECORD PER OBJECT, sealed and put once (2026-12-09, BUG-494: X5 and section 6 of the round-8
   // design, v16, "nothing ever rewrites the whole copy"); `<did>:door` the door's record;
   // `<did>:h:<when>:<id>` a handoff from a tab that does not keep the organisations (8c.8).
@@ -113,7 +118,8 @@
   let saving = Promise.resolve();
   function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
   async function storeKey() { return typeof window.getPqOrgsKey === 'function' ? window.getPqOrgsKey() : null; }
-  // What this tab keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw}.
+  // What this tab keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw, answers:
+  // {orgId: book}}.
   let kept = null;
   let keptFor = null;
   let loading = null;
@@ -121,6 +127,7 @@
   // The object ids of each organisation's log the store holds, in order (the rest are put with the batch).
   let savedLen = new Map();
   let doorDirty = false;
+  let answersDirty = false;
   let saveTimer = null;
   let firstChange = 0;
   // Handoff records this tab took (never taken twice), and those to delete with the next write.
@@ -163,7 +170,7 @@
   }
   /** Read the kept copy (the keeping tab only, through `load`). */
   async function readKept(did) {
-    kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {} };
+    kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {}, answers: {} };
     keptFor = did;
     savedLen = new Map();
     await deps();
@@ -183,11 +190,20 @@
       const { logs, ids } = await logsOf(parts.recs, key);
       for (const id of Object.keys(ids)) savedLen.set(id, ids[id]);
       const v = parts.body ? (await mods.ostore.unseal(key, parts.body)) || {} : {};
-      kept = { logs, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {} };
+      kept = { logs, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {}, answers: await answersStored(base, did, key) };
     } catch (e) {
       unreadable = String((e && e.message) || e);
     }
     return kept.logs;
+  }
+  /** The answers part as books ({orgId: book}); none when there is none. A part that does not open
+   *  throws, as the body's does, so it is never written over. */
+  async function answersStored(base, did, key) {
+    const box = await mods.ostore.getPart(base, did, 'answers');
+    const v = box ? (await mods.ostore.unseal(key, box)) || {} : {};
+    const out = {};
+    for (const id of Object.keys(v)) out[id] = mods.ans.bookFromJson(v[id]);
+    return out;
   }
   /** Object records ([part, sealed {org, sub}]) as logs: records come in id order; each log is put
    *  back in the order signed (then by id), the nearest to the order stored. {logs, ids}. */
@@ -255,6 +271,12 @@
           for (const [part, value] of plan.puts) puts.push([part, await mods.ostore.seal(key, value)]);
           gone.push(...plan.gone);
           puts.push(['body', await mods.ostore.seal(key, { outbox: kept.outbox, pins: kept.pins, hw: kept.hw })]);
+          if (answersDirty) {
+            const books = {};
+            for (const id of Object.keys(kept.answers)) books[id] = mods.ans.bookToJson(kept.answers[id]);
+            puts.push(['answers', await mods.ostore.seal(key, books)]);
+            answersDirty = false;
+          }
           saved = plan.saved;
           handedNow = handedGone;
           handedGone = [];
@@ -303,12 +325,12 @@
    *  object's record and the handoff in one transaction (an entry is saved before it is sent, X5).
    *  `signed`: the entries were signed here, so the keeping tab queues their deliveries and passes as
    *  for its own (`box`: the accept card's box); otherwise they are only kept (a pasted text). */
-  async function handOver(did, orgId, subs, items, signed, box) {
+  async function handOver(did, orgId, subs, items, signed, box, answers) {
     const { ostore, org, blake3 } = await deps();
     const key = await storeKey();
     const puts = [];
     for (const s of subs) puts.push([ostore.recordName(orgTag(orgId), org.objectIdOf(s, blake3)), await ostore.seal(key, { org: orgId, sub: s })]);
-    puts.push([handoffName(), await ostore.seal(key, { org: orgId, subs, items, signed: !!signed, box: box !== false })]);
+    puts.push([handoffName(), await ostore.seal(key, { org: orgId, subs, items, signed: !!signed, box: box !== false, answers: answers || [] })]);
     await ostore.putParts(await storeDb(), did, puts);
     tell('handoff');
   }
@@ -338,6 +360,11 @@
       org.merge(h.org, logs[h.org], h.subs, blake3);
     }
     for (const [part, h] of fresh) {
+      // My own answers given in that tab: kept here as mine (their deliveries are the handoff's items).
+      for (const r of Array.isArray(h.answers) ? h.answers : []) {
+        const a = mods.ans.fromJson(r);
+        if (a && mods.ans.keep(bookOf(h.org), m.did, a)) answersDirty = true;
+      }
       if (h.signed) {
         for (const s of h.subs) {
           const act = org.parseAct(s);
@@ -475,6 +502,7 @@
     const logs = await load(m.did);
     delete logs[orgId];
     kept.outbox = kept.outbox.filter((x) => x.org !== orgId);
+    if (kept.answers[orgId]) { delete kept.answers[orgId]; answersDirty = true; }
     save(m.did, logs);
     await saveNow();
     return true;
@@ -498,8 +526,9 @@
   function newRef() { return 'orgs-' + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 
   /** Keep deliveries to send. One that waits already for the same recipient, organisation and
-   *  entries takes the new one's passes instead of being repeated: passes routed to a forwarder ride
-   *  on its waiting delivery, never dropped (BUG-493; the desktop's OrgStore::queue). */
+   *  entries takes the new one's passes and answers instead of being repeated: passes routed to a
+   *  forwarder ride on its waiting delivery, never dropped (BUG-493; the desktop's OrgStore::queue); a
+   *  later answer takes an earlier one's place (/shared/org-answers.js merged). */
   function queue(items) {
     const same = (a, b) => a.pass === b.pass && (a.from || null) === (b.from || null) && (a.to || null) === (b.to || null);
     for (const it of items) {
@@ -511,6 +540,7 @@
         have.passes = have.passes || [];
         if (!have.passes.some((q) => same(q, p))) have.passes.push(p);
       }
+      if (it.rsvp && it.rsvp.length) have.rsvp = mods.ans.merged(have.rsvp, it.rsvp);
     }
   }
   /** Every note on its way goes back in the queue, passes and all (the connection ended, or the
@@ -663,7 +693,7 @@
       }
       if (v !== 'take') return false;
     }
-    await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text));
+    await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text), mods.ans.ofNote(o.inner.text));
     return true;
   }
   /** Door mail (D3): taken only when the gate lets it in; otherwise dropped, never shown. */
@@ -682,7 +712,7 @@
     const v = dr.gate(door.rec, keys, o.m.hex, o.note.org, st, o.inner.from, pass, now, noble.blake3);
     if (v === 'take') {
       if (pass && Number.isInteger(item.until)) dr.used(door.rec, o.note.org, o.inner.from, pass, item.until);
-      await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, dr.passesOf(o.inner.text));
+      await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, dr.passesOf(o.inner.text), mods.ans.ofNote(o.inner.text));
       await saveDoor();
       return true;
     }
@@ -695,8 +725,10 @@
     return false;
   }
 
-  /** Judge and take one note's objects; the inviter forwards an acceptance of its own invitation. */
-  async function take(m, orgId, from, objects, passes) {
+  /** Judge and take one note's objects; the inviter forwards an acceptance of its own invitation. The
+   *  answers it carries (`rsvp`, rung 3e) are taken once its entries are merged, from a member of my
+   *  copy or my own key only; a note set aside (parked) or not taken keeps none of them. */
+  async function take(m, orgId, from, objects, passes, rsvp) {
     const { org, om, blake3, pqVerify } = await deps();
     const d = { blake3, pqVerify };
     const now = Date.now();
@@ -714,6 +746,10 @@
     logs[orgId] = mine;
     const added = org.merge(orgId, logs[orgId], objects, blake3);
     await takePasses(m, orgId, org.hex(from), passes || []);
+    if (rsvp && rsvp.length) {
+      const st = (await org.fold(orgId, logs[orgId], now, d)).state;
+      if (mods.ans.take(bookOf(orgId), st, m.pub, from, rsvp, blake3)) { answersDirty = true; await saveBody(); render(); }
+    }
     if (!added) return;
     const after = (await org.fold(orgId, logs[orgId], now, d)).state;
     if (before && after) {
@@ -847,10 +883,11 @@
         // A join's stream: the log from its position on, as this browser stores it (org.merge only
         // appends); else the entries it names.
         const subs = stream ? log.slice(it.from) : log.filter((s) => it.ids.includes(org.objectIdOf(s, blake3)));
-        if (it.to !== m.hex && waitsForReserve(m, subs)) { i++; continue; }
+        if (it.to !== m.hex && waitsForReserve(m, subs, it)) { i++; continue; }
         const passes = await passesFor(m, it);
-        if (!subs.length && !passes.length) { kept.outbox.splice(i, 1); continue; } // sent, or forgotten here since it was queued (its passes still go)
-        const step = om.packStep(it.org, subs, passes, BURST);
+        const rsvp = await rsvpFor(m, it, passes);
+        if (!subs.length && !passes.length && !rsvp.length) { kept.outbox.splice(i, 1); continue; } // sent, or forgotten here since it was queued (its passes still go)
+        const step = om.packStep(it.org, subs, passes, rsvp, BURST);
         // Built whole before anything goes: a note that does not seal leaves the delivery waiting,
         // passes and all.
         const puts = [];
@@ -861,12 +898,12 @@
           if (it.to !== m.hex) put.ref = newRef();
           puts.push([put, n]);
         }
-        if (puts.length < step.notes.length) { kept.outbox[i] = { ...it, passes }; i++; continue; }
+        if (puts.length < step.notes.length) { kept.outbox[i] = { ...it, passes, rsvp }; i++; continue; }
         // What the step did not carry waits in this delivery, where it was.
         const restIds = stream ? [] : subs.slice(step.objects).map((s) => org.objectIdOf(s, blake3));
-        const rest = { ...it, ids: restIds, passes: passes.slice(step.passes) };
+        const rest = { ...it, ids: restIds, passes: passes.slice(step.passes), rsvp: rsvp.slice(step.rsvp) };
         if (stream) rest.from = it.from + step.objects;
-        const more = step.objects < subs.length || step.passes < passes.length;
+        const more = step.objects < subs.length || step.passes < passes.length || step.rsvp < rsvp.length;
         // A join's stream that goes on takes its next turn after the deliveries waiting behind it,
         // so a long join never holds my own changes back (X3: the queues take turns).
         if (more && stream) { kept.outbox.splice(i, 1); kept.outbox.push(rest); } else if (more) kept.outbox[i] = rest; else kept.outbox.splice(i, 1);
@@ -874,7 +911,7 @@
           const text = JSON.stringify(put);
           // The note as sent: exactly its own entries and passes, so a refusal or a resend touches
           // only them.
-          const sentIt = { org: it.org, to: it.to, ids: n.objects[1] > n.objects[0] ? subs.slice(n.objects[0], n.objects[1]).map((s) => org.objectIdOf(s, blake3)) : [], passes: n.passes };
+          const sentIt = { org: it.org, to: it.to, ids: n.objects[1] > n.objects[0] ? subs.slice(n.objects[0], n.objects[1]).map((s) => org.objectIdOf(s, blake3)) : [], passes: n.passes, rsvp: n.rsvp };
           // The packer keeps every note far below this; a frame above it would make the relay end
           // the connection, so it is never sent.
           if (text.length > om.FRAME_MAX) { console.error('[orgs] a note of ' + text.length + ' bytes was not sent: over the ' + om.FRAME_MAX + '-byte frame limit'); continue; }
@@ -1026,6 +1063,18 @@
     return out;
   }
 
+  /** The answers one delivery carries: those queued with it, and when it carries my own pass to
+   *  another person (a newcomer's first, a renewal, an answer to their pass), my answers to the
+   *  organisation's events not over yet, so a newcomer learns them with no extra note (rung 3e,
+   *  /shared/org-answers.js coming). */
+  async function rsvpFor(m, it, passes) {
+    const queued = Array.isArray(it.rsvp) ? it.rsvp : [];
+    if (it.to === m.hex || !passes.some((p) => !p.from && !p.to)) return queued;
+    const book = kept.answers[it.org];
+    const st = book ? await stateOf(kept.logs, it.org) : null;
+    return st ? mods.ans.merged(mods.ans.coming(st, book, m.did, Date.now()), queued) : queued;
+  }
+
   /** A put's door fields: the recipient's pass for me, whether the note carries passes, and the
    *  self-copy's mark. */
   function doorFields(m, it, put, carries) {
@@ -1034,10 +1083,12 @@
     if (h) { put.org_pass = h.pass; if (carries) put.carries_pass = true; }
   }
 
-  /** With under 64 MiB of the day's door budget left, only my own changes go (D4, *A reserve*). */
-  function waitsForReserve(m, subs) {
+  /** With under 64 MiB of the day's door budget left, only my own changes go (D4, *A reserve*); a
+   *  delivery of light items alone waits too (rung 3e; organisations.md section 8c.3). */
+  function waitsForReserve(m, subs, it) {
     if (door.today == null || !mods.door.inReserve(door, door.today)) return false;
     if (door.budgetOut === door.today) return true;
+    if (!Number.isInteger(it.from) && !it.ids.length && (it.rsvp || []).length) return true;
     return !subs.every((s) => s.author_public_key_b64 === b64(m.pub));
   }
 
@@ -1116,6 +1167,51 @@
     await saveNow(); // the person's own act is written at once
   }
 
+  // ── Answers (rung 3e, docs/design/organisations.md section 8c.2; the rules are
+  // /shared/org-answers.js, the twin of crates/humanity-protocol/src/org_answers.rs) ──
+  /** This tab's book of `orgId`'s answers, made when there is none. */
+  function bookOf(orgId) { return (kept.answers[orgId] = kept.answers[orgId] || mods.ans.newBook()); }
+
+  /** Answer occurrence `n` of `event` of `orgId` (`say` 'yes', 'maybe' or 'no'): kept as mine, dated
+   *  now (or one past my last answer to it, so it always wins), and sent to every other member of my
+   *  copy and my own mailbox, written at once. In a tab that does not keep the organisations, handed
+   *  to the one that does. Returns the answer, or null. */
+  async function answer(orgId, event, n, say) {
+    const m = await me();
+    if (!m) throw new Error('no identity in this browser');
+    const { ans, org } = await deps();
+    const keeping = await ensureWriter(m.did);
+    const logs = keeping ? await load(m.did) : await readStored(m.did, orgId);
+    const st = await stateOf(logs, orgId);
+    if (!st || !org.memberOf(st, m.pub)) return null;
+    const ev = st.events.get(event);
+    if (!ev || ev.event.cancelled) return null; // an event called off takes no answers (as the desktop)
+    const book = keeping ? bookOf(orgId) : await answerBook(orgId);
+    const prev = ans.of(book, m.did, event, n);
+    const r = ans.fromJson({ at: Math.max(Date.now(), prev ? prev.at + 1 : 0), event, n, say });
+    if (!r) return null;
+    const items = [...st.members.values()].map((x) => org.hex(x.key)).filter((k) => k !== m.hex).concat([m.hex]).map((to) => ({ org: orgId, to, ids: [], rsvp: [r] }));
+    if (!keeping) { await handOver(m.did, orgId, [], items, false, true, [r]); return r; }
+    ans.keep(book, m.did, r);
+    answersDirty = true;
+    queue(items);
+    await saveNow(); // the person's own act is written at once
+    pump();
+    render();
+    return r;
+  }
+
+  /** The answers to `orgId`'s events this browser keeps: this tab's book, else read from the store
+   *  now (the keeping tab's last write). */
+  async function answerBook(orgId) {
+    const m = await me();
+    if (!m) return null;
+    const { ans } = await deps();
+    if (await ensureWriter(m.did)) { await load(m.did); return kept.answers[orgId] || ans.newBook(); }
+    const books = await answersStored(await storeDb(), m.did, await storeKey());
+    return books[orgId] || ans.newBook();
+  }
+
   // ── Start ──
   let started = null;
   function start(opts) {
@@ -1144,7 +1240,7 @@
 
   window.HosOrgEngine = {
     start, subscribe, me, deps, keepsHere: ensureWriter, moveHere, logs, stateOf, viewFor, sign, found, open, forget,
-    sendPassAgain, setSwitch, pump, door, writer, hexToBytes,
+    sendPassAgain, setSwitch, pump, door, writer, hexToBytes, answer, answerBook,
     /** How many deliveries of `orgId` wait to go (this tab's outbox; 0 in another tab). */
     waiting: (orgId) => (kept ? kept.outbox.filter((x) => x.org === orgId).length : 0),
     /** The members of `orgId` whose notes were refused (their key hex). */

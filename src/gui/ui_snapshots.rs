@@ -7028,6 +7028,12 @@ fn calendar_sample(state: &mut GuiState) {
     me.orgs_page.sign(&seed(&me), &crew, Act::Event { event: route }).unwrap();
     them.orgs_page.sign(&seed(&them), &garden, Act::Event { event: all_day('f', "Work party", "2026-06-21") }).unwrap();
     share(&them, &mut me, &garden);
+    // Answers (rung 3e): mine on both cards, and the other member's Going to the route.
+    use humanity_protocol::org_answers::{Rsvp, Say};
+    me.orgs_page.answer(&seed(&me), &crew, &"e".repeat(32), 0, Say::Yes).unwrap();
+    me.orgs_page.answer(&seed(&me), &garden, &"f".repeat(32), 0, Say::Maybe).unwrap();
+    let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile_public_key).unwrap());
+    me.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
     state.orgs_page = std::mem::take(&mut me.orgs_page);
     state.private_key_bytes = me.private_key_bytes.clone();
     state.profile_public_key = me.profile_public_key.clone();

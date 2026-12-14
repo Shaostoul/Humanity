@@ -119,7 +119,8 @@ fn the_registry_holds_together() {
 /// Red first, 2026-11-14: before the `orgs.*` entries, "the change `invite` has no orgs.invite
 /// action" failed. Rung 3c, 2026-12-10 (`event` and `announce`, each naming the permission the fold
 /// enforces for it): with `orgs.event` renamed in the file, "the change `event` has no orgs.event
-/// action" failed.
+/// action" failed. Rung 3e, 2026-12-13 (an answer to an event: no signed change, any member): with
+/// `orgs.answer` renamed in the file, "rung 3e: the orgs.answer action" failed.
 #[test]
 fn every_organisation_change_is_a_registry_action_that_runs_on_the_device() {
     use humanity_protocol::org::{perm, Act, Directory, Listing, OrgEvent, Role};
@@ -154,6 +155,9 @@ fn every_organisation_change_is_a_registry_action_that_runs_on_the_device() {
         let a = r.actions.iter().find(|a| a.id == id).expect("the action");
         assert_eq!(a.org_permission.as_deref(), Some(p), "{id} needs {p}");
     }
+    // Rung 3e: an answer to an event is no signed change and needs no permission: any member answers.
+    let answer = r.actions.iter().find(|a| a.id == "orgs.answer").expect("rung 3e: the orgs.answer action");
+    assert!(answer.org_permission.is_none(), "any member answers an event");
     let orgs: Vec<&ActionDef> = r.actions.iter().filter(|a| a.category == "orgs").collect();
     assert!(orgs.iter().any(|a| a.id == "orgs.found") && orgs.iter().any(|a| a.id == "orgs.log") && orgs.iter().any(|a| a.id == "orgs.directory"));
     for a in orgs {

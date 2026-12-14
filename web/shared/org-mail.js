@@ -21,6 +21,7 @@
 
 import { bundleText, parseBundle, foldInvitation, memberOf, openInvites, openTransfer, hex } from './org-log.js';
 import { withPasses, passesOf } from './org-door.js';
+import { withAnswers, rsvpJson, NOTE_MAX as RSVP_NOTE_MAX } from './org-answers.js';
 
 export const CTL_ORG = '[[hum:org:v1]]';
 // D6 of docs/reference/research/2026-12-08-org-round8/design.md, packing by bytes (BUG-491), the
@@ -51,41 +52,50 @@ const escapedBytes = (s) => carriedBytes(s) - 2;
 /** A pass as a note's `passes` list writes it (/shared/org-door.js withPasses). */
 function passJson(p) { const o = { pass: p.pass }; if (p.from) o.from = p.from; if (p.to) o.to = p.to; return o; }
 const PASSES_OPEN = escapedBytes(',"passes":[]');
+const RSVP_OPEN = escapedBytes(',"rsvp":[]');
 
 /**
  * One packing step (D6, packing by bytes; the desktop's pack_step): at most `maxNotes` notes carrying
- * the first of `subs` of `orgId` and the first of the organisation `passes`, each note within
- * NOTE_BYTES_MAX carried bytes. A note takes the waiting passes first, then as many whole objects as
- * fit (one object always goes, alone if it must). Each object's and each pass's carried size is
+ * the first of `subs` of `orgId`, the first of the organisation `passes` and the first of the
+ * answers `rsvp` (rung 3e, /shared/org-answers.js), each note within NOTE_BYTES_MAX carried bytes. A
+ * note takes the waiting passes first, then the answers (at most org-answers NOTE_MAX a note, as the
+ * reader takes them), then as many whole objects as fit (one object always goes, alone if it must).
+ * Answers count in the note's bytes like every other piece. Each object's and each pass's carried size is
  * reckoned once and the notes are packed with a running total, so a step is linear in what waits and
  * packs only the notes it can send (BUG-513: re-serialising a whole note for every pass tried froze a
  * page 14 s with 1,000 passes waiting). The carried size of a note is the empty note's plus each
  * piece's escaped bytes plus a comma between two (JSON escapes character by character).
- * {notes: [{text, carries, objects: [start, end], passes}], objects, passes}: how many of the objects
- * and of the passes the notes carry; the rest wait for the next step.
+ * {notes: [{text, carries, objects: [start, end], passes, rsvp}], objects, passes, rsvp}: how many of
+ * the objects, the passes and the answers the notes carry; the rest wait for the next step.
  */
-export function packStep(orgId, subs, passes = [], maxNotes = Infinity) {
+export function packStep(orgId, subs, passes = [], rsvp = [], maxNotes = Infinity) {
   const empty = carriedBytes(bareNote(orgId));
   const objSize = subs.map((s) => escapedBytes(JSON.stringify(s)));
   const passSize = passes.map((p) => escapedBytes(JSON.stringify(passJson(p))));
+  const rsvpSize = rsvp.map((r) => escapedBytes(JSON.stringify(rsvpJson(r))));
   const notes = [];
-  let o = 0; let p = 0;
-  while ((o < subs.length || p < passes.length) && notes.length < maxNotes) {
+  let o = 0; let p = 0; let r = 0;
+  while ((o < subs.length || p < passes.length || r < rsvp.length) && notes.length < maxNotes) {
     let size = empty;
-    const start = o; const ps = [];
+    const start = o; const ps = []; const rs = [];
     while (p < passes.length) {
       const add = passSize[p] + (ps.length ? 1 : PASSES_OPEN);
       if (ps.length && size + add > NOTE_BYTES_MAX) break;
       size += add; ps.push(passes[p]); p++;
     }
+    while (r < rsvp.length && rs.length < RSVP_NOTE_MAX) {
+      const add = rsvpSize[r] + (rs.length ? 1 : RSVP_OPEN);
+      if ((rs.length || ps.length) && size + add > NOTE_BYTES_MAX) break;
+      size += add; rs.push(rsvp[r]); r++;
+    }
     while (o < subs.length) {
       const add = objSize[o] + (o > start ? 1 : 0);
-      if ((o > start || ps.length) && size + add > NOTE_BYTES_MAX) break;
+      if ((o > start || ps.length || rs.length) && size + add > NOTE_BYTES_MAX) break;
       size += add; o++;
     }
-    notes.push({ text: withPasses(noteOf(orgId, subs.slice(start, o)), ps), carries: ps.length > 0, objects: [start, o], passes: ps });
+    notes.push({ text: withAnswers(withPasses(noteOf(orgId, subs.slice(start, o)), ps), rs), carries: ps.length > 0, objects: [start, o], passes: ps, rsvp: rs });
   }
-  return { notes, objects: o, passes: p };
+  return { notes, objects: o, passes: p, rsvp: r };
 }
 
 /**

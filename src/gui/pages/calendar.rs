@@ -97,6 +97,8 @@ struct Form {
     confirm_delete: Option<String>,
     /// The organisation's event whose Cancel event was pressed, waiting for Call it off or Keep it.
     confirm_cancel: Option<String>,
+    /// The organisation's event and occurrence whose Who answered list is unfolded (rung 3e).
+    answers_open: Option<(String, u64)>,
 }
 
 thread_local! {
@@ -526,6 +528,8 @@ enum CardAct {
     Edit(Event, Option<String>),
     Delete(String),
     Cancel(String, String, bool),
+    /// Answer occurrence n of an organisation's event (organisation, event, n, the answer).
+    Answer(String, String, u64, humanity_protocol::org_answers::Say),
 }
 
 /// The picked day: its events, each naming its calendar and with what I may do to it, then the form.
@@ -547,12 +551,14 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
     }
     for item in &month.picked {
         let Some(cal) = cals.get(item.cal) else { continue };
+        // An organisation's event: the answers to this occurrence (rung 3e), read fresh each frame.
+        let answers = (!cal.is_mine()).then(|| calendar_orgs::card_answers(state, &cal.id, &item.event.id, u64::from(item.when.n))).flatten();
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 let (dot_rect, _) = ui.allocate_exact_size(Vec2::new(10.0, 10.0), egui::Sense::hover());
                 ui.painter().circle_filled(dot_rect.center(), 5.0, event_color(theme, &item.event));
-                ui.vertical(|ui| draw_card(ui, theme, item, cal, &mut act));
+                ui.vertical(|ui| draw_card(ui, theme, item, cal, answers.as_ref(), &mut act));
             });
         });
         ui.add_space(2.0);
@@ -578,6 +584,10 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
                 f.error = done.err();
             });
         }
+        Some(CardAct::Answer(org, id, n, say)) => {
+            let done = calendar_orgs::answer(state, &org, &id, n, say);
+            with_local(|f| f.error = done.err());
+        }
         None => {}
     }
 
@@ -587,10 +597,10 @@ fn draw_day(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, month: &Mont
     draw_form(ui, theme, state, cals);
 }
 
-/// One card's words and buttons: mine have Edit and Delete; an organisation's have Edit and Cancel
-/// event for a member whose role holds `calendar.edit`, and for everyone else the line saying only
-/// the organisers change it.
-fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, act: &mut Option<CardAct>) {
+/// One card's words and buttons: mine have Edit and Delete; an organisation's have every member's
+/// answers (rung 3e), then Edit and Cancel event for a member whose role holds `calendar.edit`, and
+/// for everyone else the line saying only the organisers change it.
+fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, answers: Option<&calendar_orgs::CardAnswers>, act: &mut Option<CardAct>) {
     let e = &item.event;
     let mut title = RichText::new(&e.title).size(theme.font_size_body).color(theme.text_primary());
     if e.cancelled {
@@ -610,6 +620,9 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, act: &
         }
     }
     widgets::emoji::label(ui, RichText::new(tf("calendar.in_calendar", &[("name", &cal.name)])).size(theme.font_size_small).color(theme.text_muted()));
+    if let Some(a) = answers {
+        draw_answers(ui, theme, item, cal, a, act);
+    }
     if !cal.edit {
         ui.label(RichText::new(t("calendar.org_read_only")).size(theme.font_size_small).color(theme.text_muted()));
         return;
@@ -658,6 +671,52 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, act: &
             }
         }
     });
+}
+
+/// An organisation's event card's answers to this occurrence (rung 3e): Going, Maybe and Can't go
+/// (mine shown as the chosen one), the members' counts, and who answered, unfolded on asking (a
+/// member who keeps their name to organisers counted and shown as "a member").
+fn draw_answers(ui: &mut egui::Ui, theme: &Theme, item: &DayItem, cal: &Cal, a: &calendar_orgs::CardAnswers, act: &mut Option<CardAct>) {
+    use humanity_protocol::org_answers::Say;
+    let n = u64::from(item.when.n);
+    // The row is as tall as the buttons from the start, so the small "Your answer" is centred on
+    // them (as the website's `align-items: center` does): egui centres an item in the row's height
+    // when it is placed, and a wrapping row starts `interact_size.y` tall.
+    let body = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body)));
+    let row_h = (body + 2.0 * ui.spacing().button_padding.y).max(widgets::touch::min(ui).y);
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(row_h);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t("calendar.answer_title")).size(theme.font_size_small).color(theme.text_secondary()));
+            for (say, hint) in [(Say::Yes, "calendar.answer_yes_hint"), (Say::Maybe, "calendar.answer_maybe_hint"), (Say::No, "calendar.answer_no_hint")] {
+                // My own answer shows as the chosen one (filled), the other two plain.
+                if Button::secondary(calendar_orgs::say_word(say)).active(a.mine == Some(say)).hint(hint).show(ui, theme) {
+                    *act = Some(CardAct::Answer(cal.id.clone(), item.event.id.clone(), n, say));
+                }
+            }
+        });
+    });
+    let counts = if a.tally.who.is_empty() {
+        t("calendar.answer_none").to_string()
+    } else {
+        tf("calendar.answer_counts", &[("yes", &a.tally.yes.to_string()), ("maybe", &a.tally.maybe.to_string()), ("no", &a.tally.no.to_string())])
+    };
+    ui.label(RichText::new(counts).size(theme.font_size_small).color(theme.text_muted()));
+    if a.tally.who.is_empty() {
+        return;
+    }
+    let key = (item.event.id.clone(), n);
+    let open = with_local(|f| f.answers_open.as_ref() == Some(&key));
+    if open {
+        for line in calendar_orgs::who_lines(&a.tally) {
+            widgets::emoji::label(ui, RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        if Button::secondary(t("calendar.answer_who_hide")).hint("calendar.answer_who_hide_hint").show(ui, theme) {
+            with_local(|f| f.answers_open = None);
+        }
+    } else if Button::secondary(t("calendar.answer_who")).hint("calendar.answer_who_hint").show(ui, theme) {
+        with_local(|f| f.answers_open = Some(key));
+    }
 }
 
 /// The form that adds an event to the picked day, or changes the one being edited.

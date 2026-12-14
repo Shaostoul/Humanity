@@ -270,7 +270,9 @@ pub(crate) fn door_of(gs: &GuiState, item: &OutItem, put: &mut Value, carries: b
 }
 
 /// Whether a delivery waits for the reserve (D4, *A reserve*): with under 64 MiB of the day's door
-/// budget left, only this person's own changes (and their passes) go; histories and answers wait.
+/// budget left, only this person's own changes (and their passes) go; histories and answers wait,
+/// and so does a delivery of light items alone (rung 3e: Going, Maybe, Can't go; organisations.md
+/// section 8c.3, "Light items stop where answers and histories already stop").
 pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
     let Some(today) = gs.orgs_page.door_live.today else { return false };
     // The allowance is the relay's own when it stated one (`in_reserve` reads it), else the default.
@@ -287,6 +289,8 @@ pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
             let log = gs.orgs_page.objects(&item.org);
             !log[from.min(log.len())..].iter().all(|o| o.author_public_key == me)
         }
+        // My own mailbox's copy goes free (no door), as the website's pump never asks for it.
+        None if item.ids.is_empty() && !item.rsvp.is_empty() => item.to != gs.profile_public_key,
         None => !gs.orgs_page.pick(&item.org, &item.ids).iter().all(|o| o.author_public_key == me),
     }
 }
@@ -417,7 +421,8 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
                 gs.orgs_page.door_edit(|r| r.used(&org_id, &inner.from, p, u));
             }
             let passes = door::passes_of(&inner.text);
-            crate::engine::org_mail::take_note(gs, &org_id, &inner.from, objects, passes);
+            let rsvp = humanity_protocol::org_answers::of_note(&inner.text);
+            crate::engine::org_mail::take_note(gs, &org_id, &inner.from, objects, passes, rsvp);
         }
         Gate::DropAndMark => {
             let serial = pass.unwrap_or_default().to_string();

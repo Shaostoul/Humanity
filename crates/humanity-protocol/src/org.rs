@@ -1730,8 +1730,9 @@ pub struct DirectoryView {
 }
 
 impl OrgState {
-    /// Whether `viewer` sees `m` named.
-    fn names(&self, viewer: &[u8], m: &Member) -> bool {
+    /// Whether `viewer` sees `m` named (the directory, the audit log and the answers to an event,
+    /// `org_answers::tally`).
+    pub(crate) fn names(&self, viewer: &[u8], m: &Member) -> bool {
         m.listing == Listing::Members || m.key == viewer || self.can(viewer, perm::SEE_ALL)
     }
 

@@ -565,6 +565,10 @@ fn scenes() -> Vec<Scene> {
             let shift = OrgEvent { day: None, at: Some(1_790_506_800_000), until: Some(1_790_517_600_000), ..all_day('b', "Saturday sorting shift", &today) };
             them.orgs_page.sign(&seed(&them), &bank, Act::Event { event: shift }).unwrap();
             share(&them, &mut me, &bank);
+            // Rung 3e: my answer on each card, so Going, Maybe, Can't go, the counts and Who answered show.
+            use humanity_protocol::org_answers::Say;
+            me.orgs_page.answer(&seed(&me), &garden, &"a".repeat(32), 0, Say::Yes).unwrap();
+            me.orgs_page.answer(&seed(&me), &bank, &"b".repeat(32), 0, Say::Maybe).unwrap();
             s.orgs_page = std::mem::take(&mut me.orgs_page);
             s.private_key_bytes = me.private_key_bytes.clone();
             s.profile_public_key = me.profile_public_key.clone();

@@ -372,3 +372,62 @@ test('two tabs: the Calendar tab without the lock reads, hands its change over, 
   await H.settle(300);
   assert.deepEqual(H.notesOf(x, B.session, entry), [], 'nothing sent twice');
 });
+
+/** The answers each sent note carried: [{to, rsvp: [{event, n, say}]}], the notes with none left out. */
+function answersSent(x, session) {
+  return session.sent.filter((fr) => fr.type === 'dm_put').map((fr) => {
+    const inner = JSON.parse(Buffer.from(JSON.parse(fr.content).ct_b64, 'base64').toString('utf8'));
+    const note = JSON.parse(inner.text.slice(inner.text.indexOf('{')));
+    return { to: fr.to, rsvp: (note.rsvp || []).map((r) => ({ event: r.event, n: r.n, say: r.say })) };
+  }).filter((s) => s.rsvp.length);
+}
+
+/** ANSWERS ON THE WEBSITE'S CALENDAR (rung 3e, docs/design/organisations.md section 8c.2): an
+ * organisation's event opened in the form offers Going, Maybe and Can't go for the occurrence
+ * clicked; answering keeps it, marks it, counts it, sends it to every other member and my own
+ * mailbox, and Who answered names me; my own event offers none.
+ * Seen red 2026-12-13 with answerEvent() not calling the engine: "my answer is marked"; and with
+ * showAnswers() not taking the occurrence clicked (always the first): "kept as my answer to the
+ * third rehearsal".
+ */
+test('the Calendar page on the engine: Going, Maybe or Can\'t go on an organisation\'s event, counted and sent to every member', async (t) => {
+  const x = await H.deps();
+  const [me, bo] = [H.who(x, 1), H.who(x, 2)];
+  const T0 = Date.now() - 3_600_000;
+  const bos = await H.orgLog(x, bo, 'Bo\'s choir', T0);
+  const inv = await bos.signAs(bo, { act: 'invite', who: me.pub, role: x.org.MEMBER, until: Date.now() + 86_400_000 }, T0 + 1000);
+  await bos.signAs(me, { act: 'accept', invite: inv }, T0 + 2000);
+  await bos.signAs(bo, { act: 'event', event: { id: hexId('c'), title: 'Rehearsal', day: '2026-06-07', repeat: 'weekly', cancelled: false } }, T0 + 3000);
+  const tabs = await browser(t);
+  const A = engineTab(x, tabs, 'A', me, [bo.hex]);
+  await A.engine.start({ session: A.session, importer: H.importer });
+  await A.engine.open(bos.orgId, bos.subs);
+  const page = await calendarPage(fakeIdb(), { me: me.hex, engine: A.engine });
+  await orgsRead(page, 1);
+  // The rehearsal on the 21st is its third (n 2), as the page's day lists it.
+  const [onThe21st] = JSON.parse(page.run('JSON.stringify(eventsOn("2026-06-21").filter((v) => !v._quest).map((v) => [v.id, v.n]))'));
+  assert.deepEqual(onThe21st, [hexId('c'), 2], 'the third rehearsal');
+  page.run(`openEditEvent(${JSON.stringify(hexId('c'))}, 2)`);
+  assert.equal(page.el('ef-answers').hidden, false, 'a member is offered Going, Maybe and Can\'t go');
+  assert.ok(await H.until(() => page.el('ef-answer-counts').textContent === 'calendar.answer_none'), 'no answers yet');
+  assert.equal(page.el('ef-answer-who-btn').hidden, true, 'nobody to list');
+  await page.run("answerEvent('maybe')");
+  assert.equal(page.el('ef-error').hidden !== false, true, 'no error: ' + page.el('ef-error').textContent);
+  assert.equal(page.el('ef-ans-maybe').classList.contains('primary'), true, 'my answer is marked');
+  assert.equal(page.el('ef-ans-yes').classList.contains('primary'), false);
+  assert.equal(page.el('ef-answer-counts').textContent, 'calendar.answer_counts', 'counted');
+  page.run('toggleWhoAnswered()');
+  assert.deepEqual(page.el('ef-answer-list').children.map((li) => li.textContent), ['calendar.answer_line'], 'Who answered lists one line');
+  const { ans } = await A.engine.deps();
+  const book = await A.engine.answerBook(bos.orgId);
+  assert.equal((ans.of(book, (await A.engine.me()).did, hexId('c'), 2) || {}).say, 'maybe', 'kept as my answer to the third rehearsal');
+  assert.ok(await H.until(() => answersSent(x, A.session).length >= 2));
+  await H.settle();
+  const sent = answersSent(x, A.session);
+  assert.deepEqual(sent.map((s) => s.to).sort(), [bo.hex, me.hex].sort(), 'sent to Bo and my own mailbox, once each');
+  for (const s of sent) assert.deepEqual(s.rsvp, [{ event: hexId('c'), n: 2, say: 'maybe' }]);
+  page.run('closeModal()');
+  // My own event offers no answers.
+  page.run("openAddEvent('2026-06-21')");
+  assert.equal(page.el('ef-answers').hidden, true, 'a new event of my own offers none');
+});

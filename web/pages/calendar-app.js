@@ -68,6 +68,7 @@ function occurrenceView(e, o, day, cal) {
     allday: !timed, startTime, endTime, cancelled: !!e.cancelled, _recurring: !!e.repeat,
     cls: e.cancelled ? ' cancelled' : '', // i18n-exempt: a CSS class name (struck through), not words
     calName: cal ? cal.name : '', org: cal && cal.id !== CORG.MINE ? cal.id : null,
+    n: o.n, // which occurrence (0 the first): an organisation's event is answered per occurrence (rung 3e)
   };
 }
 
@@ -239,7 +240,7 @@ function renderTodaySidebar() {
     const timeStr = e.allday || !e.startTime ? esc(i18n.t('calendar.all_day')) :
       esc(e.endTime ? i18n.t('calendar.when_times', { start: e.startTime, end: e.endTime }) : e.startTime);
     const extra = (e.cancelled ? ' ' + esc(i18n.t('calendar.cancelled')) : '') + (e._recurring ? ' ' + esc(i18n.t('calendar.recurring_note')) : '');
-    return `<div role="button" tabindex="0" class="today-ev-item${e.cls || ''}" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} title="${esc([e.place, e.notes].filter(Boolean).join('\n'))}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">
+    return `<div role="button" tabindex="0" class="today-ev-item${e.cls || ''}" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)}, ${hosNum(e.n)})`)} title="${esc([e.place, e.notes].filter(Boolean).join('\n'))}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">
       <div class="today-ev-dot" style="background:${esc(e.color || '#3498db')}"></div>
       <div class="today-ev-info">
         <div class="today-ev-title">${esc(e.title)}</div>
@@ -317,7 +318,7 @@ function dayCell(d, otherMonth, todayStr, views) {
   const openHint = hintWords('calendar.event_open_hint');
   const recurringTitle = '↻ ' + esc(i18n.t('calendar.recurring'));
   let chips = evs.slice(0, maxShow).map(e =>
-    `<div role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} title="${e._recurring ? recurringTitle : ''}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${e._recurring ? '↻ ' : ''}${esc(e.title)}</div>`
+    `<div role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)}, ${hosNum(e.n)})`)} title="${e._recurring ? recurringTitle : ''}" data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${e._recurring ? '↻ ' : ''}${esc(e.title)}</div>`
   ).join('');
   if (evs.length > maxShow) chips += `<div class="more-chip">${esc(i18n.t('calendar.more', { n: evs.length - maxShow }))}</div>`;
 
@@ -374,7 +375,7 @@ function renderWeek() {
       const [eh,em] = (e.endTime||e.startTime).split(':').map(Number);
       const top = (sh*60+sm) * 48/60;
       const height = Math.max(20, ((eh*60+em)-(sh*60+sm)) * 48/60);
-      return `<div role="button" tabindex="0" class="week-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</div>`;
+      return `<div role="button" tabindex="0" class="week-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)}, ${hosNum(e.n)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</div>`;
     }).join('');
     return `<div class="week-day-col" style="position:relative">${cells}${eventMarkup}</div>`;
   }).join('');
@@ -409,12 +410,12 @@ function renderDay() {
     const [eh,em] = (e.endTime||e.startTime).split(':').map(Number);
     const top = (sh*60+sm) * 56/60;
     const height = Math.max(24, ((eh*60+em)-(sh*60+sm)) * 56/60);
-    return `<div role="button" tabindex="0" class="day-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}<br><span style="opacity:.7;font-size:.65rem">${esc(e.startTime)}-${esc(e.endTime||'')}</span></div>`;
+    return `<div role="button" tabindex="0" class="day-event${e.cls || ''}" style="top:${top}px;height:${height}px;background:${esc(e.color||'#3498db')}" ${hosOn.attr('click', `event.stopPropagation();openEditEvent(${hosArg(e.id)}, ${hosNum(e.n)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}<br><span style="opacity:.7;font-size:.65rem">${esc(e.startTime)}-${esc(e.endTime||'')}</span></div>`;
   }).join('');
 
   const allDay = dayViews.filter(e => e.allday);
   const allDayBar = allDay.length ? `<div style="padding:.4rem .8rem;border-bottom:1px solid var(--bg-secondary);display:flex;gap:.4rem;flex-wrap:wrap">
-    ${allDay.map(e=>`<span role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')};cursor:pointer" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</span>`).join('')}
+    ${allDay.map(e=>`<span role="button" tabindex="0" class="event-chip${e.cls || ''}" style="background:${esc(e.color||'#3498db')};cursor:pointer" ${hosOn.attr('click', `openEditEvent(${hosArg(e.id)}, ${hosNum(e.n)})`)} data-i18n-tip="calendar.event_open_hint" data-tip-desc="${openHint}">${esc(e.title)}</span>`).join('')}
   </div>` : '';
 
   const dayHeader = i18n.t('calendar.day_header', {
@@ -592,6 +593,7 @@ function openAddEvent(dateStr, startTime, endTime) {
   document.getElementById('ef-remind').value = formFile.remind_default == null ? '' : String(formFile.remind_default);
   showEventButtons(null);
   setReadOnly(false);
+  showAnswers(null);
   fillCalendarChoice(null);
   selectedColor = formFile.default_color;
   buildColorPicker();
@@ -599,7 +601,9 @@ function openAddEvent(dateStr, startTime, endTime) {
   setTimeout(() => document.getElementById('ef-title').focus(), 50);
 }
 
-function openEditEvent(id) {
+/** Open an event in the form: `n`, which occurrence was clicked (an organisation's event is
+ *  answered per occurrence, rung 3e). */
+function openEditEvent(id, n) {
   const found = findEvent(id);
   if (!found) return;
   const ev = found.ev;
@@ -619,6 +623,7 @@ function openEditEvent(id) {
   document.getElementById('ef-remind').value = ev.remind == null ? '' : String(ev.remind);
   showEventButtons(found);
   setReadOnly(!found.edit);
+  showAnswers(found, id, n);
   fillCalendarChoice(found.cal);
   selectedColor = (ev.color || formFile.default_color).toLowerCase();
   buildColorPicker();
@@ -629,6 +634,104 @@ function closeModal() {
   document.getElementById('ev-backdrop').classList.remove('open');
   editingId = null;
   editingCal = null;
+  answering = null;
+}
+
+// ── Answers (organisations rung 3e, 2026-12-13, docs/design/organisations.md section 8c.2): every
+// member answers each occurrence of an organisation's event Going, Maybe or Can't go in its form; the
+// form counts the members' answers and, on asking, names them as the directory lets me see them (a
+// member who keeps their name to organisers counted, shown as "a member"). The rules are
+// /shared/org-answers.js; the organisation engine keeps my answer and sends it to every other member.
+// The desktop's twin is the event card (src/gui/pages/calendar.rs draw_answers). ──
+let answering = null; // {org, id, n} while an organisation's event is open in the form
+let answersOpen = false; // Who answered unfolded
+let answerView = null; // what the form shows: {mine, yes, maybe, no, lines}
+
+/** Show the answers to occurrence `n` of the event opened (none for my own events or one called off). */
+function showAnswers(found, id, n) {
+  answering = found && found.cal && !found.ev.cancelled ? { org: found.cal, id, n: Number.isInteger(n) ? n : 0 } : null;
+  answersOpen = false;
+  answerView = null;
+  document.getElementById('ef-answers').hidden = !answering;
+  if (answering) return refreshAnswers();
+  return Promise.resolve();
+}
+
+/** How a member is named to me: their name, the start of their id, or "a member". */
+function shownName(s) {
+  if (!s || s.private) return i18n.t('orgs.private_person');
+  return s.name || String(s.did || '').replace(/^did:hum:/, '').slice(0, 10);
+}
+
+/** Read the answers again and draw them. */
+async function refreshAnswers() {
+  const E = window.HosOrgEngine;
+  const a = answering;
+  if (!a || !E) return;
+  try {
+    const m = await E.me();
+    const { ans } = await E.deps();
+    const st = await E.stateOf(await E.logs(m.did), a.org);
+    const book = await E.answerBook(a.org);
+    if (!st || !book || answering !== a) return;
+    const mine = ans.of(book, m.did, a.id, a.n);
+    const t = ans.tally(st, book, a.id, a.n, m.pub);
+    answerView = {
+      mine: mine ? mine.say : null, yes: t.yes, maybe: t.maybe, no: t.no,
+      lines: t.who.map((w) => i18n.t('calendar.answer_line', { name: shownName(w.shown), answer: i18n.t(SAY_KEYS[w.say]) })),
+    };
+    drawAnswers();
+  } catch (e) {
+    console.info('[calendar] the answers did not read:', e && e.message);
+  }
+}
+
+const SAY_KEYS = { yes: 'calendar.answer_yes', maybe: 'calendar.answer_maybe', no: 'calendar.answer_no' };
+
+/** Draw the answers: mine marked among the three, the counts, and who answered when unfolded. */
+function drawAnswers() {
+  const v = answerView;
+  if (!v) return;
+  for (const say of Object.keys(SAY_KEYS)) {
+    const b = document.getElementById('ef-ans-' + say);
+    b.classList.toggle('primary', v.mine === say);
+    b.setAttribute('aria-pressed', v.mine === say ? 'true' : 'false');
+  }
+  document.getElementById('ef-answer-counts').textContent = v.lines.length ? i18n.t('calendar.answer_counts', { yes: v.yes, maybe: v.maybe, no: v.no }) : i18n.t('calendar.answer_none');
+  const btn = document.getElementById('ef-answer-who-btn');
+  btn.hidden = !v.lines.length;
+  btn.textContent = i18n.t(answersOpen ? 'calendar.answer_who_hide' : 'calendar.answer_who');
+  i18n.hint(btn, answersOpen ? 'calendar.answer_who_hide_hint' : 'calendar.answer_who_hint');
+  const list = document.getElementById('ef-answer-list');
+  list.hidden = !answersOpen || !v.lines.length;
+  list.textContent = '';
+  if (!list.hidden) {
+    for (const line of v.lines) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.appendChild(li);
+    }
+  }
+}
+
+/** Unfold or fold Who answered. */
+function toggleWhoAnswered() {
+  answersOpen = !answersOpen;
+  drawAnswers();
+}
+
+/** Answer the occurrence open in the form: 'yes' (Going), 'maybe' or 'no' (Can't go). */
+async function answerEvent(say) {
+  const E = window.HosOrgEngine;
+  const a = answering;
+  if (!a || !E) return;
+  showFormError(null);
+  try {
+    if (!(await E.answer(a.org, a.id, a.n, say))) showFormError('calendar.answer_failed', { why: i18n.t('calendar.answer_gone') });
+  } catch (e) {
+    showFormError('calendar.answer_failed', { why: String((e && e.message) || e) });
+  }
+  await refreshAnswers();
 }
 
 function closeBdrop(e) {
@@ -844,7 +947,7 @@ async function startOrgs() {
   const E = window.HosOrgEngine;
   if (!E || orgsStarted) return;
   orgsStarted = true;
-  E.subscribe((ev) => { if (ev.type === 'changed' || ev.type === 'stored') loadOrgs(); });
+  E.subscribe((ev) => { if (ev.type === 'changed' || ev.type === 'stored') { loadOrgs(); if (answering) refreshAnswers(); } });
   try {
     await E.start();
     await loadOrgs();
