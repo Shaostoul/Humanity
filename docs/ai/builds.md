@@ -77,6 +77,16 @@ so every checkout would rebuild the crate whole. If cargo ever says it "could no
 process ...hos-build-slot.exe", the wrapper is missing: `just build-slot` in `C:\Humanity`.
 `scripts/lib-tests.js` and `just verify` rebuild a missing or stale wrapper on their own.
 
+**A compile "running" for hours at 0 MB is a dead entry (seen 2026-12-14).** The slot takes a
+process it may not open for alive, so when Windows hands a dead compile's process number to a
+service (pid 17792 became `RzChromaStreamServer.exe`), its `held-<pid>.txt` holds the line: for
+30 hours the engine's lib-test never saw "none of ours running" and every compile behind it
+waited the 60-minute ceiling, about an hour per cargo step for three agents. Check with
+`tasklist //FI "PID eq <pid>"`: if that number now names another program, delete that one file
+in `%LOCALAPPDATA%\HumanityOS\build-slot\`, which is what the slot does itself for a process it
+can see is gone. The lasting fix (a process we may not open is not one of our compiles) is open
+work.
+
 **Off Windows (2026-11-20).** On Linux the same rule runs from /proc: free physical memory is
 `MemAvailable`; free commit is `CommitLimit - Committed_AS` only when the kernel enforces commit
 (`vm.overcommit_memory` = 2), otherwise `MemAvailable` plus free swap, because under the default
