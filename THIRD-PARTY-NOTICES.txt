@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 19fe575d83bd52ae8e231bc2b2145e6ac9397a65180f98d8a1d15a4af12c7b87
-Body checksum: 7db54ea0650704989aa607ad95df6310bb131b8b424d6a6d364df30773587efc
+Fingerprint: 797f329033fb2d5bed2ffc560754ee10ab983351d108f0b48f8d1329caf77571
+Body checksum: 270b0ddac4de26076fb40210e1abbedb665311e386b90281f08c9f0488a8abb3
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (720)
 ================================================================================
@@ -939,7 +939,7 @@ easyfft 0.4.2
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
     Texts: 26 LICENSE-APACHE; 118 LICENSE-MIT
 
-ecdsa 0.17.0
+ecdsa 0.17.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/signatures
     Built into: every program (7)
@@ -12330,7 +12330,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------- 119
-Text 119: LICENSE-APACHE, from ecdsa 0.17.0 (and 2 more packages; Parts 1 and 2 name them)
+Text 119: LICENSE-APACHE, from ecdsa 0.17.1 (and 2 more packages; Parts 1 and 2 name them)
 
                               Apache License
                         Version 2.0, January 2004
@@ -12535,7 +12535,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 -------------------------------------------------------------------------------- 120
-Text 120: LICENSE-MIT, from ecdsa 0.17.0 (and 3 more packages; Parts 1 and 2 name them)
+Text 120: LICENSE-MIT, from ecdsa 0.17.1 (and 3 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2018-2026 RustCrypto Developers
 
