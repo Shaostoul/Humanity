@@ -171,6 +171,36 @@ fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, scene: &S
     ctx.run_pass(input, |ctx| (scene.draw)(ctx, theme, state))
 }
 
+/// The Files page as a tester finds it on a server with a few things shared: its list answered, so
+/// the page asks nothing of the server. Kinds with a mark of their own, not pictures, which would be
+/// fetched from the server too (files/list.rs `row`).
+fn seed_files(s: &mut GuiState) {
+    use crate::gui::pages::files::{self, api::Item};
+    files::sync_server(s);
+    let item = |id: i64, title: &str, kind: &str, stored: &str, size_bytes: i64| Item {
+        id,
+        title: title.into(),
+        kind: kind.into(),
+        stored: stored.into(),
+        original_name: stored.into(),
+        url: format!("/uploads/{stored}"),
+        visibility: "public".into(),
+        size_bytes,
+        uploader_key: "k2".into(),
+        uploader_name: "Ann".into(),
+        ..Default::default()
+    };
+    s.files.list.items = vec![
+        item(1, "Seed saving guide for the community garden", "file", "seed-saving.pdf", 2_400_000),
+        item(2, "Rain barrel build, start to finish", "video", "rain-barrel.mp4", 48_000_000),
+        item(3, "Planter box, printable parts", "model", "planter-box.glb", 900_000),
+    ];
+    s.files.list.media_visibility = "public".into();
+    s.files.requested = true;
+    s.files.answered = true;
+    s.files.list_place = files::list_owner(s);
+}
+
 /// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
 fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(move |ctx, theme, state| {
@@ -463,6 +493,21 @@ fn scenes() -> Vec<Scene> {
                     s.server_connected = true;
                     s.chat_active_channel = "general".into();
                     s.go(page, crate::gui::How::Replace);
+                    // The How-to page reads its library on a worker: read it here, so the sweep
+                    // measures the page a person uses and not its "loading" line. (Raced until
+                    // 2026-12-13: on a CI runner 1.7 times slower than usual the worker finished
+                    // inside the frames, and the rail counted 10 faults against a budget of 2 set
+                    // while it was still loading.)
+                    if page == GuiPage::HowTo {
+                        crate::gui::pages::how_to::load_now(s);
+                    }
+                    // The Files page asks the server for its list: give it one here, so the sweep
+                    // never reaches the live server and measures the same rows on every computer.
+                    // (Until 2026-12-13 it asked united-humanity.us itself, and the count was 2 or 0
+                    // by whether the live answer came back inside the frames.)
+                    if page == GuiPage::Files {
+                        seed_files(s);
+                    }
                 }),
                 draw: page_draw(page),
             });

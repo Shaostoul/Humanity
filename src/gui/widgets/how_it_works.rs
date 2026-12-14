@@ -30,7 +30,8 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, open: bool) -> bool {
     let galley = ui.painter().layout_no_wrap(LABEL.to_string(), font, text_colour);
     let mark = theme.font_size_small;
     let pad = Vec2::new(theme.spacing_sm, theme.button_pad_y.max(2.0));
-    let size = Vec2::new(pad.x * 2.0 + mark + theme.spacing_xs + galley.size().x, pad.y * 2.0 + galley.size().y.max(mark));
+    // At least a finger's size on a phone (widgets/touch.rs); its own size elsewhere.
+    let size = Vec2::new(pad.x * 2.0 + mark + theme.spacing_xs + galley.size().x, pad.y * 2.0 + galley.size().y.max(mark)).max(super::touch::min(ui));
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     if ui.is_rect_visible(rect) {
         let corners = egui::CornerRadius::same(theme.pill_radius.round().clamp(0.0, 255.0) as u8);

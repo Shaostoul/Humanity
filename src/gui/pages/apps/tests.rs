@@ -42,6 +42,24 @@ pub(crate) fn settled(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
     frame(ctx, theme, state, 0.0, Vec::new())
 }
 
+/// Draw until every picture the page asked for is in, then settle; the last frame's output. The
+/// pictures are read on workers (widgets/thumbnails.rs) and one arriving moves what is laid out
+/// around it, so a test that reads where something is and then clicks there waits here first: the
+/// same layout on a slow computer as on a fast one. (2026-12-13: on a CI runner 1.7 times slower than
+/// usual, the screenshot window's picture came in between `settled` and the click, the window took
+/// the picture's shape, and the click on its Show in folder landed beside the button.)
+pub(crate) fn pictures_in(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
+    for _ in 0..1000 {
+        settled(ctx, theme, state);
+        if !crate::gui::widgets::thumbnails::busy() {
+            // One more settle: a window sized by its picture takes a frame or two to fit it.
+            return settled(ctx, theme, state);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the pictures never came in");
+}
+
 /// Draw until both workers' reads are in (they read scratch folders, so they are quick).
 pub(crate) fn read_in(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     for _ in 0..1000 {

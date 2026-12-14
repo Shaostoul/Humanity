@@ -193,6 +193,17 @@ pub fn failed(path: &Path, px: f32) -> bool {
     THUMBS.with(|t| matches!(t.borrow().slots.get(&(path.to_path_buf(), size_for(px))), Some(Slot::Failed)))
 }
 
+/// Whether a picture asked for on this thread is still waiting or being read. A test that measures
+/// where things land draws until this is false, because a picture arriving moves what is laid out
+/// around it (apps/game_detail_tests.rs: the screenshot window takes the picture's shape).
+#[cfg(test)]
+pub(crate) fn busy() -> bool {
+    THUMBS.with(|t| {
+        let t = t.borrow();
+        t.reading > 0 || !t.queue.is_empty()
+    })
+}
+
 /// Mark a new frame, so what was drawn this frame counts as the most recently used.
 pub fn next_frame() {
     THUMBS.with(|t| t.borrow_mut().frame += 1);

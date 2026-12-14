@@ -180,6 +180,17 @@ pub fn go(state: &mut GuiState, page: &str, section: Option<&str>) {
     state.go(target, crate::gui::How::From);
 }
 
+/// Read the library and this person's runs now, on this thread, as `poll_loading`'s worker reads
+/// them: for a test that measures the page as a person uses it, not its "loading" line while the
+/// worker reads (gui/phone_path_tests.rs, which raced the worker until 2026-12-13).
+#[cfg(test)]
+pub(crate) fn load_now(state: &mut GuiState) {
+    let h = &mut state.how_to;
+    h.lib = Some(Arc::new(Library::load(&humanity_core::storage::data_dir(), Some(app_pages()))));
+    h.runs = h.store.list();
+    h.loading = None;
+}
+
 fn poll_loading(state: &mut GuiState) {
     let h = &mut state.how_to;
     if h.lib.is_some() {

@@ -7,7 +7,7 @@ use egui::{RichText, Sense, Ui};
 
 use super::{w, wf, words, HowToState};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::icons;
+use crate::gui::widgets::{self, icons, TouchField as _};
 use crate::gui::GuiState;
 use crate::how_to::library::Library;
 use crate::how_to::model::Category;
@@ -31,7 +31,7 @@ pub fn icon_painter(name: &str) -> Option<fn(&egui::Painter, egui::Rect, egui::C
 }
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let resp = ui.add(egui::TextEdit::singleline(&mut state.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY));
+    let resp = ui.add(egui::TextEdit::singleline(&mut state.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui));
     if resp.changed() && !state.how_to.search.trim().is_empty() {
         state.how_to.branch = None;
     }
@@ -118,7 +118,8 @@ struct RowResp {
 /// One row of the tree: its fold mark (painted, never a glyph), its icon, its title and count.
 #[allow(clippy::too_many_arguments)]
 fn row(ui: &mut Ui, theme: &Theme, depth: usize, open: Option<bool>, title: &str, count: &str, selected: bool, icon: Option<&str>) -> RowResp {
-    let h = theme.row_height.max(theme.font_size_body + theme.spacing_sm * 2.0);
+    // A finger's height on a phone (widgets/touch.rs), the theme's row height elsewhere.
+    let h = theme.row_height.max(theme.font_size_body + theme.spacing_sm * 2.0).max(widgets::touch::min(ui).y);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), h), Sense::click());
     let p = ui.painter();
     if selected {

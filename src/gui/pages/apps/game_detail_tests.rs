@@ -8,7 +8,7 @@
 
 use super::game_detail as detail;
 use super::games::{self as g, order_of};
-use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, open_details, page_with, read_in, settled, texts};
+use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, open_details, page_with, pictures_in, read_in, settled, texts};
 use super::*;
 use crate::games::fixtures;
 use crate::games::launch::recorder;
@@ -236,7 +236,7 @@ fn a_screenshot_shown_large() {
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
     open_details(&ctx, &theme, &mut state, "Orbital Farmstead");
-    let out = settled(&ctx, &theme, &mut state);
+    let out = pictures_in(&ctx, &theme, &mut state);
     // The pictures sit between their heading and their Show in folder.
     let heading = at(&out, SCREENSHOTS_HEADING).unwrap();
     let mut folders: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).collect();
@@ -244,7 +244,7 @@ fn a_screenshot_shown_large() {
     let first = egui::pos2(heading.left() + 30.0, (heading.bottom() + folders[1].top()) / 2.0);
     click_at(&ctx, &theme, &mut state, first);
     assert_eq!(state.apps.games.viewer, Some(0), "a click opens the newest large");
-    assert!(exact(&settled(&ctx, &theme, &mut state), "Orbital Farmstead: screenshot 1 of 3"));
+    assert!(exact(&pictures_in(&ctx, &theme, &mut state), "Orbital Farmstead: screenshot 1 of 3"));
 
     click(&ctx, &theme, &mut state, "Next");
     assert_eq!(state.apps.games.viewer, Some(1), "Next steps on");
@@ -256,8 +256,9 @@ fn a_screenshot_shown_large() {
     frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     assert_eq!(state.apps.games.viewer, Some(2), "and stops at the last");
 
-    // The window's own Show in folder is the last one drawn (over the page).
-    let out = settled(&ctx, &theme, &mut state);
+    // The window's own Show in folder is the last one drawn (over the page), where it stands once
+    // the window holds its picture.
+    let out = pictures_in(&ctx, &theme, &mut state);
     let in_window = texts(&out).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).last().unwrap();
     let _ = recorder::recorded();
     click_at(&ctx, &theme, &mut state, in_window.center());
