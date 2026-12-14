@@ -1147,8 +1147,8 @@ pub fn build_report_sig(seed: &[u8], reporter: &str, target: &str, reason: &str,
 /// relay's own fact (the signed-in socket's key) and `evidence_hash` the hash the relay computed
 /// itself from the text it received.
 pub fn verify_report_sig(reporter_hex: &str, target: &str, reason: &str, evidence_hash: &str, ts: u64, sig_b64: &str) -> bool {
-    use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    let (Ok(pk), Ok(sig)) = (hex_decode_str(reporter_hex), B64.decode(sig_b64.trim())) else { return false };
+    // The signature only in its one spelling, as both apps read one (BUG-517, 2026-12-14).
+    let (Ok(pk), Some(sig)) = (hex_decode_str(reporter_hex), crate::strict_json::canonical_b64(sig_b64)) else { return false };
     verify_dilithium(&pk, report_preimage(reporter_hex, target, reason, evidence_hash, ts).as_bytes(), &sig).is_ok()
 }
 
@@ -1160,8 +1160,8 @@ pub fn dm_inner_preimage(from: &str, to: &str, ts: u64, text: &str) -> String {
 /// Did `from_hex` sign this DM to `to` at `ts` saying `text`? The relay passes the reported
 /// person as `from_hex` and the reporter as `to`, its own facts, never the evidence's claims.
 pub fn verify_dm_inner(from_hex: &str, to: &str, ts: u64, text: &str, sig_b64: &str) -> bool {
-    use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    let (Ok(pk), Ok(sig)) = (hex_decode_str(from_hex), B64.decode(sig_b64.trim())) else { return false };
+    // The signature only in its one spelling, as both apps read a DM's (BUG-517, 2026-12-14).
+    let (Ok(pk), Some(sig)) = (hex_decode_str(from_hex), crate::strict_json::canonical_b64(sig_b64)) else { return false };
     verify_dilithium(&pk, dm_inner_preimage(from_hex, to, ts, text).as_bytes(), &sig).is_ok()
 }
 
@@ -2118,6 +2118,12 @@ pub(crate) mod tests {
         assert!(!verify_dm_inner(&sender_hex, &reporter, ts, "you will regret this!", &sig), "an edited text");
         assert!(!verify_dm_inner(&sender_hex, &reporter, ts + 1, "you will regret this", &sig), "an edited time");
         assert!(!verify_dm_inner("\u{e9}\u{e9}", &reporter, ts, "you will regret this", &sig), "not ASCII, and no panic");
+        // Its signature only in its one spelling, as both apps read a DM's (BUG-517): a space after it,
+        // or a line break inside it, is refused here too. Red first, 2026-12-14, with the trimmed
+        // decode: "a space after the signature" checked.
+        assert!(!verify_dm_inner(&sender_hex, &reporter, ts, "you will regret this", &format!("{sig} ")), "a space after the signature");
+        let (head, tail) = sig.split_at(64); // text-cut-ok: base64 is ASCII
+        assert!(!verify_dm_inner(&sender_hex, &reporter, ts, "you will regret this", &format!("{head}\n{tail}")), "a line break inside the signature");
     }
 
 }

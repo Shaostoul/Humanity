@@ -114,6 +114,20 @@ impl Storage {
                 "an organisation's log is kept on its members' devices, never on a server".into(),
             ))));
         }
+        // Bound the stored payload size (audit hunt 2026-06-12). The per-author
+        // count quota does not bound bytes, so cap size here, the single chokepoint
+        // for both REST submission and inbound gossip. First of all, before anything below decodes
+        // the payload (the 2026-12-14 review of BUG-517's CBOR half): a linked server's message may
+        // be up to 64 MiB, and decoding many one-byte items builds a tree about 40 times its size.
+        if object.payload.len() > MAX_SIGNED_OBJECT_PAYLOAD {
+            return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(
+                SignedObjectError(format!(
+                    "payload too large: {} bytes (max {MAX_SIGNED_OBJECT_PAYLOAD})",
+                    object.payload.len()
+                )),
+            )));
+        }
+
         // In its one form (BUG-517, 2026-12-13), from a submission and from a linked server alike:
         // every number at most 2^53 - 1, a payload encoding the format defines, a cbor_canonical_v1
         // payload exactly the canonical encoding of what it holds. Each app read other bytes its own
@@ -146,18 +160,6 @@ impl Storage {
             return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(
                 SignedObjectError(format!(
                     "author_pubkey must be {DILITHIUM_PK_LEN} bytes"
-                )),
-            )));
-        }
-
-        // Bound the stored payload size (audit hunt 2026-06-12). The per-author
-        // count quota does not bound bytes, so cap size here, the single chokepoint
-        // for both REST submission and inbound gossip.
-        if object.payload.len() > MAX_SIGNED_OBJECT_PAYLOAD {
-            return Err(rusqlite::Error::ToSqlConversionFailure(Box::new(
-                SignedObjectError(format!(
-                    "payload too large: {} bytes (max {MAX_SIGNED_OBJECT_PAYLOAD})",
-                    object.payload.len()
                 )),
             )));
         }
@@ -668,6 +670,28 @@ mod tests {
         let sealed = signed((0u8..40).collect(), PAYLOAD_ENCODING_ENCRYPTED, 8);
         assert!(db.put_signed_object(&sealed, None).unwrap(), "an encrypted payload is opaque bytes, kept");
         assert!(db.put_signed_object(&signed(vec![0xa1, 0x61, b'a', 0x01], PLAIN, 9), Some("peer.example")).unwrap(), "a canonical payload is kept");
+    }
+
+    /// The size cap comes before anything decodes the payload (the 2026-12-14 migration review of
+    /// BUG-517's CBOR half): connections this relay opens to a linked server take messages of up to
+    /// 64 MiB, and decoding a payload of many one-byte items builds a tree about 40 times its size,
+    /// so a linked server could make the door decode megabytes it was always going to refuse. An
+    /// array of zeros one past the cap, with a byte left over, from a linked server.
+    ///
+    /// Red first, 2026-12-14, with check_canonical above the cap: "the object is not in its one form:
+    /// the payload is not canonical CBOR" (the whole payload decoded before the refusal).
+    #[test]
+    fn an_oversized_payload_is_refused_for_size_before_it_is_decoded() {
+        let db = make_test_storage();
+        let kp = DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[0x52; 32]));
+        let n = (MAX_SIGNED_OBJECT_PAYLOAD + 16) as u32;
+        let mut payload = vec![0x9a];
+        payload.extend_from_slice(&n.to_be_bytes());
+        payload.resize(5 + n as usize + 1, 0);
+        let object = ObjectBuilder::new("note_v1").created_at(1).payload_raw(payload).sign(&kp).unwrap();
+        let e = db.put_signed_object(&object, Some("peer.example")).unwrap_err().to_string();
+        assert!(e.contains("payload too large"), "refused for its size, before it is decoded: {e}");
+        assert_eq!(db.count_signed_objects(None).unwrap(), 0, "nothing stored");
     }
 
     #[test]
