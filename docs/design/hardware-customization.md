@@ -61,6 +61,11 @@ The name is the operator's to confirm (section 9).
   anyone can run, with a report to send a maker or attach to a return.
 - **For everyone.** One-handed layouts, sticky modifier keys, smoothing for a shaking hand and slower
   double-clicks serve the mission (all humans), not only gamers.
+- **Stress-free, wherever you are.** The operator, 2026-12-14: "Like I want to make using
+  computers/gaming consoles to be as enjoyable as possible and stress free as possible." He sees
+  HumanityOS as the software people would carry with them between the stars, and the game as a way to
+  live any point in that future or the past. Your layouts follow you: across your own computers, and in
+  a pocket, since HumanityOS already runs from a USB drive with its settings beside it (section 9).
 
 ## 2. How it works: what is standard and what is not
 
@@ -111,6 +116,20 @@ was typed or where the pointer went:
 - **Scroll wheel:** skipped or reversed steps.
 - **A health report:** a plain text file of the results with the device's identity and the date, to send
   to a maker's support or attach to a return.
+- **Every key and button, whatever the device.** The tester draws the device from a layout picture kept
+  as data, one file per shape (full-size keyboards, tenkeyless ones without a number pad, 75% and 60%
+  ones, keypads, mice with twelve thumb buttons, button decks), so a new shape is a new file, not code
+  (infinite-of-X). Anything the device sends that its picture lacks (F13 to F24, media keys, a language
+  key, a code nobody has named) appears in an **Inputs not on the picture** list, with "Add to the
+  picture", which starts a device file for it. Nothing a device sends is invisible.
+- **The limits are the computer's, and the tester says so.** Windows passes ordinary programs five mouse
+  buttons (left, right, middle, back, forward) and both wheels. Mice with more buttons, such as
+  twelve-button MMO mice, often send the extra ones as keyboard keys (the tester shows them, naming the
+  mouse as the sender) or on the maker's own channel, which the tester reads from the device where a
+  device file describes it. Keyboards send from a table of a few hundred standard key codes, media keys
+  from another; the tester shows whichever arrive.
+- **The same tester from the Testing page.** The Testing page (the development checklist in the Dev
+  menu) opens this tester: one tester, two ways in.
 
 ### 3.3 Layouts (PC-side)
 
@@ -133,6 +152,26 @@ was typed or where the pointer went:
   computer). Linux can do it per device (section 5). This is a platform holder's limit, said as one
   (CLAUDE.md, "Saying what we will not build, and why"). Reading which device sent each event is fine
   everywhere, so the checks and the inventory stay per device.
+- **Layouts kept for each device, sent to it on Apply.** The operator, 2026-12-14: "Can we save layouts
+  for specific devices to be loaded onto those devices in HOS and then push the update when we push the
+  apply button or whatever?" Yes, for every device that has memory of its own and a device file:
+  - HumanityOS keeps one layout per device, matched by its identity and, where the device reports one,
+    its serial number, so two identical mice can hold different layouts.
+  - Editing changes nothing in the device until **Apply**. Apply runs the safe-write pipeline (3.4): it
+    shows what will change, backs up what the device holds now, writes, reads it back, and says it
+    matched.
+  - The editor shows the device's own limits as you go (how many profiles it holds, how long a macro may
+    be, which controls can be reassigned), so a layout never promises what the device cannot store.
+  - Once applied, the layout lives in the device, so it works per device on Windows, with HumanityOS
+    closed, on another computer, and in games that ignore inserted input.
+  - When a known device is plugged in, HumanityOS checks that it still holds the saved layout and offers
+    to send it again. It never writes without a click, unless the person switched on "Keep this device
+    matching my layout" for that device.
+  - A device with no memory of its own, or with no device file yet, gets the PC-side layout for all
+    keyboards or all mice, and the screen says why.
+  - Considered and not used: pairing each hooked key press with the Raw Input report that names its
+    device. It depends on matching two separate Windows reports of the same press, which is fragile, and
+    adds work inside a hook that Windows removes if it is slow (section 5).
 - **Profiles per app**, switched when that app comes to the front; **layers** (hold a control to
   change what the others do); **macros** with delays, recorded or typed. **Games' rules on macros:**
   some games ban automation wherever it runs, in a program or in the device (Counter-Strike 2: "We are
@@ -313,13 +352,24 @@ WebHID where the browser has it, saying plainly where it does not.
 
 Last, if ever: firmware (3.7).
 
-## 9. Decisions for the operator before rung 1
+## 9. The operator's answers (2026-12-14)
 
-1. **The name:** "Hardware" (recommended; "Devices" is taken, "gear" means equipment in the game).
-2. **Whether the checks also appear on the Testing page** for development, beside Settings > Hardware.
-   (Recommended: yes, the same code; dev tooling is permanent.)
-3. **Whether layouts follow the person across their computers** through synced folders or the sealed
-   notes, so a new PC gets the same buttons. (Recommended: yes, opt-in.)
+1. **The name is Hardware:** "Agreed." The line between the two words, for the glossary: **devices** are
+   what HumanityOS runs on and what hold your key (your computers and phones, on the Devices page);
+   **hardware** is what you plug into them. He asked whether that means "devices are smart, hardware is
+   dumb", and whether there is an official "smartware". There is no standard term "smartware" (it turns
+   up as product names); the trade's word for this gear is "peripherals", and "hardware" is the plainer
+   one. A keyboard with its own chip is still hardware here: what makes something a device is that
+   HumanityOS runs on it.
+2. **The checks on the Testing page too:** agreed, and widened to any device with any number of extra or
+   macro keys (3.2).
+3. **Layouts follow the person across their computers,** opt-in, through synced folders or the sealed
+   notes: "Agreed, that'd be lovely." HumanityOS can already run from a USB drive: portable storage keeps
+   its settings beside the exe ([config-and-data-folders.md](config-and-data-folders.md)), so layouts
+   travel in a pocket too. On a computer that is not yours, unlock with the passphrase each time, never
+   "Remember on this device"; the unlock screen says so when it runs from a removable drive.
+4. **Warnings on macros that games forbid:** "Good to warn as to prevent bans." (3.3)
+5. **Layouts kept per device and sent on Apply:** the bullet in 3.3.
 
 ## 10. Where to look
 

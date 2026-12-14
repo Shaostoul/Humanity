@@ -2,7 +2,8 @@
 
 **Status: planned 2026-12-13, nothing built.** The operator, the same day: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
-that full idea; the rungs at the end are the order to build it in, once he gives the go-ahead.
+that full idea; the rungs at the end are the order to build it in, once he gives the go-ahead. His
+answers of 2026-12-14 are recorded in section 9.
 
 **How it grew.** It started as a light mode that keeps a few jobs running with the app closed, for
 [hardware-customization.md](hardware-customization.md)'s remapped keys ("Could we make it like a plugin
@@ -41,7 +42,7 @@ layers:
 |---|---|---|
 | **The base service** | HumanityOS with no window: the person's identity, the connections to their servers, notices, the tray icon, and the duties they switched on (section 3). Started at sign-in if they chose. | No |
 | **Tool windows** | Chat, Calendar, Tasks, Files, Settings, Hardware and every other tool page, each opened on its own from the tray, loading only that page. | Only to draw a flat page, a few megabytes |
-| **The full app** | The 3D world and the full interface (the new GUI being designed in another session), opened with Play or Open HumanityOS. | Yes |
+| **The game** | The 3D world and the full interface (the new GUI being designed in another session), opened with Play. A program of its own beside the base service (section 2), so a crash in it never takes the tray, chat or remaps with it. | Yes |
 
 Like Steam or Discord sitting in the tray, but lighter, and the person chooses what starts.
 
@@ -53,45 +54,62 @@ a smaller host. No duplicate pages (CLAUDE.md), and when the new GUI lands, tool
 
 ## 2. How it works
 
-**One process, windows on demand.** The base service is the same exe, started as
-`HumanityOS --background`: it boots the identity, the network pump and the duties, and no window, no
-graphics device, no world. From then on it opens and closes windows inside itself:
+**Two programs from one exe: the base service, and the game beside it.** The operator asked, on
+2026-12-14: "Would a crash in the 3D world take down the version in the task bar bottom right?" In a
+single program it would, so the game runs as a program of its own, the way a game crashing never takes
+Steam down with it.
 
-- **A tool window** creates a small window, a graphics device just big enough to draw a flat egui page
-  (or a software renderer on a computer with no usable graphics card), and draws that one page from the
-  shared `GuiState`. Closing it frees the window, the device and the page's loaded data.
-- **The full app** opens the main window, creates the full renderer and loads the world, exactly as
-  today. Leaving it (closing the window) drops the world and the renderer and returns the process to
-  light, if the base service is switched on; with it off, closing quits, as today.
+- **The base service** is the exe started as `HumanityOS --background`: the identity, every connection
+  to the person's servers, the duties, the tray icon and the tool windows. It never loads the renderer
+  or the world.
+- **A tool window** is a small window inside the base service: a graphics device just big enough to draw
+  a flat egui page (or a software renderer on a computer with no usable graphics card), drawing that one
+  page from the base's `GuiState`. Closing it frees the window, the device and the page's loaded data.
+  Tool windows can stay open beside the game (chat on a second screen while playing).
+- **The game** is the same exe, started by the base service as `HumanityOS --play`: the full renderer,
+  the world and the full interface. Quitting it ends that program, so all of its memory and video memory
+  goes back to the computer while the base service carries on light. If it crashes, the tray stays,
+  chat windows stay, remaps keep working, and the tray offers to start the game again, with the crash
+  log one click away.
 
-Because it is one process, there is one owner of the identity and of every server connection, and no
-second copy of chat or the calendar to keep in step: a chat window and the full app's chat read the
-same state. Tool windows can stay open beside the full app (chat on a second screen while playing).
+**The game connects to the base service, not to the servers.** The base service is the only holder of
+the person's key and of their server connections. The game talks to it over the local pipe the way it
+talks to a server today: the base passes on the same messages a server sends (already checked and
+opened, because the base holds the key), and signs what the game needs signed. So:
 
-**Launching HumanityOS always goes through it.** Starting the exe normally checks for a running base
-service over the local pipe (below): if one runs, it asks it to open the full app and exits; if none
-runs, it becomes the process, as the app does today. So there is one code path, not a standalone app and
-an attached app. Start-menu shortcuts per tool (`HumanityOS --open chat`) work the same way.
+- chat, the calendar and every tool page inside the game show the same state as the tool windows, with
+  one owner;
+- **the key never enters the game,** the biggest program, with the most outside content in it (worlds,
+  mods, the web reader), so nothing running inside the game can copy it;
+- the game's own world updates, which only the game needs, travel on a connection of its own, signed
+  through the base.
 
-**The local pipe** is only for that: one instance per person, and "open this window" or "stop" from a
-second launch, a shortcut or Settings. A named pipe on Windows, a socket file in the person's own
+**Launching HumanityOS always goes through the base service.** Starting the exe normally checks for a
+running base service over the local pipe (below): if one runs, it asks it to open the game (or the
+person's chosen default) and exits; if none runs, it starts the base service first. With the base
+service switched off in Settings, that base service lives only as long as the game and quits with it, so
+there is one code path either way. Start-menu shortcuts per tool (`HumanityOS --open chat`) work the
+same way.
+
+**The local pipe** carries three things: one base service per person, "open this window" or "stop" from a
+second launch, a shortcut or Settings, and the game's connection to the base service. A named pipe on Windows, a socket file in the person's own
 runtime folder on Linux and macOS, openable only by this person's account. No network socket, so no
 firewall prompt (CLAUDE.md's no-firewall-prompts rule).
 
 **The tray icon** belongs to the base service. Left click opens the person's chosen default (a tool
-window or the full app). The right-click menu:
+window or the game). The right-click menu:
 
 - **Open** each tool the person pinned (Chat, Calendar, Tasks, Files, Settings, Hardware ...), from the
   pages marked light in `data/gui/navigation.json`;
-- **Play** (the full app);
+- **Play** (the game);
 - each **duty** with its state and a switch;
-- **Mute everything** (as today), **Quit HumanityOS** (everything: windows, duties, the service).
+- **Mute everything** (as today), **Quit HumanityOS** (everything: the game, windows, duties, the service).
 
 **What starts at sign-in is the person's choice,** in one Settings section (section 4): nothing, the base
 service alone (for example only for the mouse and keyboard remaps), the base service plus a tool window,
-or the full app. This absorbs today's "Open HumanityOS when I sign in" switch and Boot page choice, and
+or the game. This absorbs today's "Open HumanityOS when I sign in" switch and Boot page choice, and
 replaces "Closing the window keeps HumanityOS running in the tray": with the base service on, closing the
-full app already leaves it running light.
+game already leaves it running light.
 
 **Keys.** Messages, synced folders and the calendar are sealed with the person's identity, so most of the
 base service needs it unlocked. The identity already unlocks one of three ways (`auto_unlock.rs`): always
@@ -105,9 +123,10 @@ service follows that choice and never weakens it:
 | Always ask | Starts locked; the tray's "Unlock" opens the passphrase window. |
 
 Locked, only the duties that need no identity run (remaps, downloads), and the tray says which duties
-are waiting for an unlock. Once unlocked, it stays unlocked until the person locks it from the tray,
-signs out, restarts, or reaches the lock-after time they chose. Because it is one process, nothing is
-handed between programs: the unlocked identity never leaves the process's memory, and is wiped at lock.
+are waiting for an unlock. Once unlocked, it stays unlocked until the person signs out of the computer
+or restarts it (the default: the operator, 2026-12-14, "Default until sign-out. Like how Steam is always
+on for me."), locks it from the tray, or reaches a shorter time they chose from the offered choices. The
+unlocked identity lives only in the base service's memory, never in the game's, and is wiped at lock.
 
 **Costs, said plainly.** Settings shows what the base service, each duty and each open tool window costs
 on this computer right now (memory, processor, network), the way the graphics settings state their cost
@@ -146,7 +165,7 @@ closed; push notifications cover it), the phone (its own service).
 **The Settings section,** "When I sign in" (working title), in place of today's separate switches:
 
 - Start HumanityOS when I sign in: Off / In the background only / In the background and open
-  [a tool, or the full app]
+  [a tool, or the game]
 - Duties: one switch each, with what it costs
 - Tray: which tools the right-click menu offers; what a left click opens
 - Keep my identity unlocked until: sign-out or restart / a time I choose
@@ -163,22 +182,23 @@ closed; push notifications cover it), the phone (its own service).
 - **Phone:** the Android app is already one process with an optional foreground service (rung A4); the same
   duties and words where a duty exists on both.
 - **Website:** none; a page cannot run while closed.
-- **Updates:** Windows will not replace a running exe, so the updater stops the base service, replaces the
-  file, and starts it again with the same windows open.
+- **Updates:** Windows will not replace a running exe, so the updater waits until the game is closed (or
+  asks), stops the base service, replaces the file, and starts it again with the same windows open.
 
 ## 6. Rules that must stay true
 
 1. **Off by default; every duty off by default.** Nothing starts at sign-in unless the person chose it, and
    the tray and Settings always say what is running, with a way to stop it.
-2. **It never weakens the unlock choice,** and the unlocked identity never leaves the process's memory.
+2. **It never weakens the unlock choice,** and the unlocked identity never leaves the base service's
+   memory; the game never holds it.
 3. **No duty stores or sends a key press.**
-4. **Local pipe only** for talking to a second launch; never a network socket.
+4. **Local pipe only** for talking to a second launch and to the game; never a network socket.
 5. **Event-driven, never a busy loop:** with no window open it sleeps until a socket, a timer or the pipe
    wakes it (memory `feedback_no_background_wait_loops`). Today's hidden-tray tick reads the sockets four
    times a second; the base service must not. Its memory and processor budget is stated and checked by a
    rig before each rung lands.
-6. **One page, one piece of code:** a tool window draws the same page function the full app draws; a page
-   that needs something only the full app has says so (its `light` flag), never a second copy of it.
+6. **One page, one piece of code:** a tool window draws the same page function the game draws; a page
+   that needs something only the game has says so (its `light` flag), never a second copy of it.
 7. **No caches across runs** (CLAUDE.md's no-caches rule).
 8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
 9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
@@ -186,11 +206,11 @@ closed; push notifications cover it), the phone (its own service).
 
 ## 7. Limits, trade-offs and known gaps
 
-- **A crash in the 3D world takes the base service down with it,** because it is one process: chat closes
-  and remaps pause until the automatic restart. The single process is chosen anyway for one owner of the
-  identity and the connections and no second copy of any state. If world crashes prove common, the full
-  app's world can move into a child process later without changing the layers above (rung 8).
-- **`GuiState` is one large struct** built for the full app; a tool window must be able to draw its page
+- **Two programs cost a link between them:** the game's connection to the base service (server messages
+  passed on, requests to sign) is new code, and what the game shows is held twice, once in each program.
+  Chosen anyway (operator's question, 2026-12-14): a crash in the game never takes the tray, chat or
+  remaps down, the key never enters the game, and quitting the game gives back all of its memory.
+- **`GuiState` is one large struct** built for the game; a tool window must be able to draw its page
   with the world never loaded. Pages that quietly read world data have to say so (`light: false`) or stop
   needing it. Finding out how many is part of rung 2.
 - **Anti-cheat** in some games ignores or flags pressed-for-you keys whichever program sends them
@@ -204,11 +224,12 @@ closed; push notifications cover it), the phone (its own service).
 One working before many (CLAUDE.md): each rung makes one thing work completely before the next.
 
 1. **The base service with one duty.** `--background` with no window, the tray icon, the pipe (one
-   instance, "open the full app"), the unlock rules, the Settings section replacing today's sign-in switch
-   and tray option, and the messages, mentions and calls duty. Opening HumanityOS from the tray opens the
-   full app in the same process. The desktop twin of the phone's rung A4.
+   base service per person, "open the game"), the unlock rules, the Settings section replacing today's
+   sign-in switch and tray option, the messages, mentions and calls duty, and the game started as
+   `--play`, connected through the base service, never holding the key. The desktop twin of the phone's
+   rung A4.
 2. **Tool windows, Chat first:** a tool window drawing the Chat page alone, with its memory and graphics
-   cost measured against the full app. Then the `light` flag across `navigation.json` and the tray's
+   cost measured against the game. Then the `light` flag across `navigation.json` and the tray's
    Open list, one page at a time.
 3. **Calendar reminders,** built with calendar rung 3f, ringing from the base service, missed ones listed
    after sleep.
@@ -216,8 +237,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
 5. **A copy of my server's backups,** an in-app switch replacing `backup-relay-from-vps.ps1` and its
    scheduled task, for any server's admin, the last copy's age shown in Settings and on the Backups panel.
 6. **Remapped keys and buttons** as a duty (hardware-customization.md), with the opt-in administrator start.
-7. **Finishing downloads and updates** after the full app closes.
-8. **Only if needed:** the 3D world in a child process for crash isolation.
+7. **Finishing downloads and updates** after the game closes.
 
 ## 9. Ideas beyond the rungs, and decisions that are the operator's
 
@@ -232,16 +252,23 @@ Ideas, not yet chosen:
   said once, never nagged.
 - **Start-menu entries per tool,** so "HumanityOS Chat" can be pinned to the taskbar like its own app.
 
-Decisions for the operator before rung 1:
+The operator's answers (2026-12-14):
 
-1. **The name.** "Base service" in the code and the docs; the words a person reads (proposed: "Keep
-   HumanityOS running in the background") come from `en.json` as usual.
-2. **One process** (recommended, section 2) or the full app as a separate process talking to the base
-   service. One process means one owner of everything and no second copy of any state; the cost is the
-   crash trade-off in section 7.
-3. **Retire "Closing the window keeps HumanityOS running in the tray"** in rung 1, since the base service
-   switch replaces it. (Recommended: yes, KISS.)
-4. **The default lock-after time.** (Recommended: sign-out or restart, shorter choices offered.)
+1. **The name a person reads is HumanityOS.** "Base service" stays in the code and the docs; the words
+   on screen say "Keep HumanityOS running in the background" (from `en.json` as usual). His words:
+   "Yeah, I think HumanityOS is the right call. Calling it Humanity might be confusing for many people."
+2. **Two programs, not one.** He asked whether a crash in the 3D world would take down the tray; in one
+   program it would, so the game became its own program (section 2). His to overrule.
+3. **Retire "Closing the window keeps HumanityOS running in the tray"** in rung 1: "Yes".
+4. **Unlocked until sign-out by default, with shorter choices offered:** "Variety. Default until
+   sign-out. Like how Steam is always on for me."
+
+Still open: **the game's title.** He proposed "We could keep HumanityOS as the core and Project Universe
+as the game title?" Project Universe was the project's name from 2019 to 2025 and is already the
+in-story name of the game's volunteer programme ([game-setting-and-intro.md](game-setting-and-intro.md),
+section 10.3), so the title would match the story. A dated name check (existing games and trademarks)
+comes before it is adopted; if it is, every place a person sees the game's name changes with it, in the
+same piece of work (CLAUDE.md, names).
 
 ## 10. Where to look
 
