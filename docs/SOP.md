@@ -102,6 +102,10 @@ two; never let it fall far behind (it was 11 versions behind on 2026-10-23).
 
 **Crates:** apply compatible updates (`cargo update`) in the same quiet window, with the same
 checks; a major-version bump of a dependency is its own piece of work, planned like a feature.
+Any change to `Cargo.lock`, one advisory fix included, also runs `node scripts/gen-third-party-notices.js` and commits
+THIRD-PARTY-NOTICES.txt with it: without it the freshness test turns CI's Verify (its rig tests) red
+on main (2026-12-14: the ecdsa 0.17.1 fix left it red for three pushes). Advisories going green
+after an advisory fix says nothing about Verify; read both.
 For the UI or rendering libraries (egui, wgpu), render the page snapshots (`just snapshots`) at
 EVERY step of a multi-release climb and compare them with the step before, not only at the end:
 the tests check layout, not colour, and egui 0.32's change to see-through colours faded the nav
