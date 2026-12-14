@@ -263,16 +263,22 @@ The operator's answers (2026-12-14):
 4. **Unlocked until sign-out by default, with shorter choices offered:** "Variety. Default until
    sign-out. Like how Steam is always on for me."
 
-Still open: **the game's title.** He proposed "We could keep HumanityOS as the core and Project Universe
-as the game title?" Project Universe was the project's name from 2019 to 2025 and is already the
-in-story name of the game's volunteer programme ([game-setting-and-intro.md](game-setting-and-intro.md),
-section 10.3), so the title would match the story. The dated name check is done,
-[2026-12-14-project-universe-game-title.md](../reference/findings/2026-12-14-project-universe-game-title.md):
-"Probably yes, on everything searched" (no live registration or pending application in any office
-searched, no game of that name on the stores searched). Its limits: the name is weak (both words are
-common in game marks), four free fan-made VR games on itch.io already use it, and anyone could still
-register it first. If he adopts it, every place a person sees the game's name changes with it, in the
-same piece of work (CLAUDE.md, names).
+5. **The game is titled Project Universe, HumanityOS is the app,** for now: "Let's keep Project Universe
+   for now." He proposed it ("We could keep HumanityOS as the core and Project Universe as the game
+   title?"). Project Universe was the project's name from 2019 to 2025 and is already the in-story name
+   of the game's volunteer programme ([game-setting-and-intro.md](game-setting-and-intro.md), section
+   10.3). The dated name check,
+   [2026-12-14-project-universe-game-title.md](../reference/findings/2026-12-14-project-universe-game-title.md),
+   says "Probably yes, on everything searched", with limits: a weak name (both words are common in game
+   marks), four free fan-made VR games on itch.io with the exact title, and anyone could still register
+   it first. He also weighed "Astral Projection" and set it aside (an Israeli trance act has used that
+   name since 1993, and it names a practice with no scientific support).
+
+   **Where the title appears:** nothing on screen gives the game a name of its own yet; it is "the game"
+   inside HumanityOS. The title arrives with rung 1, when the game becomes its own program: its window
+   title, the tray's "Play Project Universe", the Title screen, and the few lines that now say "the
+   HumanityOS game" (the Crafting page's description in `en.json` and `web/pages/crafting.html`),
+   all in that one piece of work (CLAUDE.md, names).
 
 ## 10. Where to look
 

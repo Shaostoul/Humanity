@@ -2342,9 +2342,9 @@ button with a health report, layouts that carry over to new hardware and are kep
 to it on Apply, accessibility, device settings through a read-and-back-up-first pipeline, one
 Notepad-editable file per device family; 8 rungs). His answers of 2026-12-14 are recorded in both
 (names HumanityOS and Hardware, close-to-tray retired, unlocked until sign-out by default, layouts
-follow you). Open: "Project Universe" as the game's title, his proposal; the name check
-(`docs/reference/findings/2026-12-14-project-universe-game-title.md`) says "Probably yes, on everything
-searched", with limits (a weak name; four free fan-made itch.io games use it). Research: `docs/reference/research/2026-12-13-hardware-customization/`;
+follow you). The game is titled Project Universe, HumanityOS is the app ("Let's keep Project Universe
+for now"; name check `docs/reference/findings/2026-12-14-project-universe-game-title.md`, "Probably yes,
+on everything searched"); the title reaches the screen with base-service rung 1. Research: `docs/reference/research/2026-12-13-hardware-customization/`;
 legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Nothing built; no code until
 he says the idea is complete.**
 
