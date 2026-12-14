@@ -208,6 +208,11 @@ sizes and hashes match the uploaded files; the generated files say "Do not edit 
 
 Written plans:
 
+- **Project Universe's own data as a pack** ([base-service.md](base-service.md), rung 3; the operator,
+  2026-12-14: "Yes, tools first"): the first download holds HumanityOS without the game, and the game's
+  world, models, textures, shaders, sounds and game-only data files arrive as a pack the first time the
+  person presses Play. The largest pack of all, so it is the strongest reason to fold every pack into
+  the one installer below first.
 - **humanity-packs** ([crate-split.md](crate-split.md), "More crates beyond the ten", proposed
   2026-11-14): "the three near-identical downloadable asset-pack systems (src/instrument_packs 2,590
   lines, src/model_packs 391, src/gui/garment_textures 440) merged into one crate for download,

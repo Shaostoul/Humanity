@@ -573,7 +573,8 @@ Every operator gets the same sovereignty tools, not just the original.
   backups, remapped keys). From the tray you open just Chat, just the Calendar or any other tool page
   in a small window of its own; Play opens the full app and the 3D world. You choose what starts when
   you sign in, each job is off until you turn it on, and it never weakens how your key unlocks. Fully
-  designed before any code, at the operator's request.
+  designed before any code, at the operator's request. The first download will hold the tools only;
+  the game, Project Universe, downloads the first time you press Play ("Yes, tools first").
 - `[planned]` Hardware: your mice, keyboards and other gear set up inside HumanityOS
   (`docs/design/hardware-customization.md`, 2026-12-13; the operator: "since I often change hardware
   ... and constantly have to learn new software, what if we build device handling/customization via

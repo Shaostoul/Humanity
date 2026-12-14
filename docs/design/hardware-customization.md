@@ -375,7 +375,7 @@ WebHID where the browser has it, saying plainly where it does not.
    health kept over time, and "Add to my Stuff".
 2. **Layouts on the PC side, in the app:** actions, roles, profiles per app, layers, macros,
    accessibility, the same feel on a new mouse, and the chatter filter. Then the base service's remap
-   duty (base-service.md, rung 6).
+   duty (base-service.md, rung 7).
 3. **Device settings:** the safe-write pipeline, the device file format, the E9 Pro's file first (most
    of its format is already known), import from vendor profiles.
 4. **More families:** VIA and Vial keyboards (an open protocol hundreds of keyboards speak), then the

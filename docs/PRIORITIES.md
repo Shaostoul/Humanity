@@ -2337,14 +2337,16 @@ base service started at sign-in if chosen, holding the key and the server connec
 opened from the tray drawing one page each with no 3D; the game as a SECOND program on Play, connected
 through the base and never holding the key, so a game crash leaves the tray, chat and remaps running;
 duties each off by default: messages and calls, reminders, synced folders, the server backup pull,
-remaps; 7 rungs) and `docs/design/hardware-customization.md` (inventory, a tester for any key or
+remaps; 8 rungs) and `docs/design/hardware-customization.md` (inventory, a tester for any key or
 button with a health report, layouts that carry over to new hardware and are kept per device and sent
 to it on Apply, accessibility, device settings through a read-and-back-up-first pipeline, one
 Notepad-editable file per device family; 8 rungs). His answers of 2026-12-14 are recorded in both
 (names HumanityOS and Hardware, close-to-tray retired, unlocked until sign-out by default, layouts
 follow you). The game is titled Project Universe, HumanityOS is the app ("Let's keep Project Universe
 for now"; name check `docs/reference/findings/2026-12-14-project-universe-game-title.md`, "Probably yes,
-on everything searched"); the title reaches the screen with base-service rung 1. Research: `docs/reference/research/2026-12-13-hardware-customization/`;
+on everything searched"); the title reaches the screen with base-service rung 1. Tools first ("Yes,
+tools first"): the first download holds HumanityOS without the game, and Project Universe's data
+comes as a pack on first Play (base-service rung 3). Research: `docs/reference/research/2026-12-13-hardware-customization/`;
 legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Nothing built; no code until
 he says the idea is complete.**
 

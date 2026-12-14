@@ -252,13 +252,24 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
 2. **Tool windows, Chat first:** a tool window drawing the Chat page alone, with its memory and graphics
    cost measured against the game. Then the `light` flag across `navigation.json` and the tray's
    Open list, one page at a time.
-3. **Calendar reminders,** ringing from the base service (organisations rung 3f, 2026-12-14, built the look
+3. **Tools first: the first download holds HumanityOS without the game** (the operator, 2026-12-14:
+   "Yes, tools first"). The program and the data the tool pages read; Project Universe's own data
+   (the world, models, textures, shaders, sounds and the data files only the game reads) becomes a
+   downloadable pack ([downloadable-packs.md](downloadable-packs.md)), fetched the first time the person
+   presses Play, with its size and what it is said before it starts and the tools usable meanwhile.
+   The work: mark every entry of the one release list (`scripts/lib/release-files.js`) as tools, game or
+   both (a file both read stays in the first download); split the bundle in two; let Play find the pack
+   missing and offer it; and keep each later update to the changed files, which the per-file data
+   manifest already lists. The Download page and the website say plainly what the first download holds
+   and that the game comes on first Play. It serves old or low-powered computers, slow or costly
+   connections (the Philippines pilot) and people who only want the tools.
+4. **Calendar reminders,** ringing from the base service (organisations rung 3f, 2026-12-14, built the look
    in the app: `src/engine/reminders.rs` moves into the base service as it is), missed ones listed after sleep.
-4. **Synced folders as a duty,** paced as today, slower on battery.
-5. **A copy of my server's backups,** an in-app switch replacing `backup-relay-from-vps.ps1` and its
+5. **Synced folders as a duty,** paced as today, slower on battery.
+6. **A copy of my server's backups,** an in-app switch replacing `backup-relay-from-vps.ps1` and its
    scheduled task, for any server's admin, the last copy's age shown in Settings and on the Backups panel.
-6. **Remapped keys and buttons** as a duty (hardware-customization.md), with the opt-in administrator start.
-7. **Finishing downloads and updates** after the game closes.
+7. **Remapped keys and buttons** as a duty (hardware-customization.md), with the opt-in administrator start.
+8. **Finishing downloads and updates** after the game closes.
 
 ## 9. Ideas beyond the rungs, and decisions that are the operator's
 
@@ -272,12 +283,6 @@ Ideas, not yet chosen:
 - **A calm health line in the tray:** low disk space, a backup that stopped, a mouse battery running low,
   said once, never nagged.
 - **Start-menu entries per tool,** so "HumanityOS Chat" can be pinned to the taskbar like its own app.
-- **HumanityOS without the game,** for old or low-powered computers and slow connections (the
-  Philippines pilot, people who only want the tools): the first download holds the base service and the
-  tool pages, and Project Universe's own data comes as a downloadable pack
-  ([downloadable-packs.md](downloadable-packs.md)) the first time the person presses Play, with its
-  size stated. The tool windows already draw without a graphics card (section 2). This changes what
-  the first download contains, so it is the operator's decision.
 - **Quiet on the phone while I am at the computer:** when the base service sees the person using this
   computer, it tells their own other devices (sealed so only those devices can read it),
   and the phone holds its notices until they step away. Presence goes only to their own devices, never
@@ -321,6 +326,8 @@ The operator's answers (2026-12-14):
    title, the tray's "Play Project Universe", the Title screen, and the few lines that now say "the
    HumanityOS game" (the Crafting page's description in `en.json` and `web/pages/crafting.html`),
    all in that one piece of work (CLAUDE.md, names).
+6. **Tools first:** "Yes, tools first". The first download holds HumanityOS without the game, and
+   Project Universe's data comes as a pack the first time the person presses Play (rung 3).
 
 ## 10. Where to look
 
