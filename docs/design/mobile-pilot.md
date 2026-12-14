@@ -652,8 +652,8 @@ Nothing started by 2026-12-08.
 - **Not built (2026-12-08).** No translator's view (no such page in `src/gui/pages/` or
   `web/pages/`) and no volunteer (question 10); `es`, `fr`, `ja` and `zh` are still 37-string starts.
   Ready for one: since 2026-12-08 the native app draws 159 scripts from bundled Noto fonts, with
-  right-to-left text and Chinese, Japanese and Korean from the computer's own fonts (commit
-  cde461e26), so a translation's letters draw in the app.
+  right-to-left text (commit cde461e26), and since 2026-12-13 Chinese, Japanese and Korean from
+  its own Noto Sans CJK, so a translation's letters draw in the app on any phone.
 
 ### F2. A server for the village (small, mostly operations)
 

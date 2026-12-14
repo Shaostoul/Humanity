@@ -190,8 +190,9 @@ jobs:
   # is found on its own commit. A newer push to the same branch cancels this job's older run, whose
   # commit the newer one contains. No GPU here: the tests that open one ask
   # crates/humanity-core/src/test_gpu.rs first and stand down (gpu_test_gate_lint holds that).
-  # fonts-noto-cjk: the app draws Chinese, Japanese and Korean from the system's own fonts (it ships
-  # none, src/gui/fonts/system.rs), and a test that draws one fails without a font that has it.
+  # No CJK font is installed, on purpose: the app ships its own (data/fonts/noto-cjk/, since
+  # 2026-12-13), so the tests that draw Chinese, Japanese and Korean pass here only if the bundled
+  # one works. (Before it, five of them failed on this runner for want of a system font.)
   native-tests-linux:
     name: native lib tests (Linux)
     runs-on: ubuntu-latest
@@ -207,10 +208,10 @@ jobs:
           rustup toolchain install
           rustc -V
 
-      - name: Install Linux deps (the desktop build's own two, and a CJK font)
+      - name: Install Linux deps (the desktop build's own two)
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libudev-dev fonts-noto-cjk
+          sudo apt-get install -y libasound2-dev libudev-dev
 
       # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
       # join the feature unification). As there, only third-party builds are kept between runs.

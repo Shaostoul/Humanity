@@ -1,8 +1,9 @@
 //! The computer's own fonts, found through the operating system's font fallback (2026-12-07).
 //!
-//! Chinese, Japanese and Korean are drawn from the fonts already installed (the bundle carries no
-//! CJK files: docs/reference/research/2026-12-06-all-scripts/README.md, section 4.5), and so is any
-//! character neither the configured faces nor the bundled Noto files have. fontique asks the
+//! The last layer: any character neither the configured faces nor the bundled Noto files have
+//! (since 2026-12-13 the bundle draws Chinese, Japanese and Korean too, so what is left here is
+//! the rarest Han characters, past the 65,535 glyphs one font can hold, and the writing systems no
+//! Noto font draws yet, on a computer that has a font for them). fontique asks the
 //! system's own fallback (DirectWrite on Windows, CoreText on macOS and iOS, fontconfig on Linux,
 //! `fonts.xml` on Android) for an installed font by script AND language, so a Han character gets
 //! a Japanese design for a Japanese reader and a Chinese one for a Chinese reader. This replaced
@@ -10,11 +11,11 @@
 //! UI Emoji ...), which read about 48 MB of font files at every start on Windows whether or not a
 //! CJK character ever appeared, and missed every machine whose fonts sat elsewhere.
 //!
-//! WHICH LANGUAGE. For the Proportional and Monospace families, the interface language
-//! (`humanity_core::i18n::language()`, read when the character is first asked for; a change in
-//! Settings installs fresh providers, `super::language_changed`). For the named families
-//! [`CJK_FAMILIES`] (`cjk-ja`, `cjk-zh-Hans`, `cjk-zh-Hant`, `cjk-ko`), that language: text known to
-//! be in one language is laid out in its family (a chat message with kana in it is Japanese,
+//! WHICH LANGUAGE. `super::family_language`: for the Proportional and Monospace families, the
+//! interface language (read when the character is first asked for; a change in Settings installs
+//! fresh providers, `super::language_changed`); for the named families `super::CJK_FAMILIES`
+//! (`cjk-ja`, `cjk-zh-Hans`, `cjk-zh-Hant`, `cjk-ko`), that language: text known to be in one
+//! language is laid out in its family (a chat message with kana in it is Japanese,
 //! pages/chat/rows.rs), so it is drawn in that language's style whatever the interface's is.
 //!
 //! The lookup code follows egui_system_font_provider 0.38.0 (MIT OR Apache-2.0, by the egui
@@ -31,11 +32,6 @@ use fontique::{Collection, CollectionOptions, FallbackKey, GenericFamily, Langua
 
 /// The prefix of every face this provider installs (`system:Yu Gothic:0:0`).
 pub(crate) const NAME_PREFIX: &str = "system:";
-
-/// The named families that draw Chinese, Japanese and Korean in one language's style, and the
-/// language each asks the system for. Each is a copy of the Proportional chain
-/// (`super::build_font_definitions`), so everything but the CJK characters looks the same.
-pub(crate) const CJK_FAMILIES: [(&str, &str); 4] = [("cjk-ja", "ja"), ("cjk-zh-Hans", "zh-Hans"), ("cjk-zh-Hant", "zh-Hant"), ("cjk-ko", "ko")];
 
 /// The enumerated system fonts.
 struct Enumerated {
@@ -111,15 +107,9 @@ fn start() -> State {
     }
 }
 
-/// The language a family asks the system for: its own for a [`CJK_FAMILIES`] name, else the
-/// interface language.
+/// The language a family asks the system for (`super::family_language`), as fontique takes it.
 fn language_for(family: &FontFamily) -> Option<Language> {
-    let code = match family {
-        FontFamily::Name(name) => CJK_FAMILIES.iter().find(|(n, _)| *n == &**name).map(|(_, lang)| *lang),
-        _ => None,
-    }
-    .unwrap_or_else(humanity_core::i18n::language);
-    Language::parse(code).ok()
+    Language::parse(super::family_language(family)).ok()
 }
 
 impl FontProvider for SystemFonts {
@@ -287,7 +277,8 @@ mod tests {
     /// THIS PC'S FONTS DRAW CHINESE, JAPANESE AND KOREAN, EACH IN ITS OWN DESIGN (Windows only:
     /// the fonts are the machine's own). A shared ideograph asked for in the Japanese family comes
     /// from a different font than in the simplified Chinese one, which is the point of asking by
-    /// language.
+    /// language. (The bundle answers these first since 2026-12-13; this layer still has to find
+    /// the right design for the rare Han characters the bundle lacks.)
     #[cfg(target_os = "windows")]
     #[test]
     fn system_fonts_draw_cjk_by_language_on_this_windows_pc() {

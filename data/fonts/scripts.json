@@ -1,7 +1,19 @@
 {
-  "about": "Which bundled font draws each writing system. Rows are asked in order: for a character no configured face has, the first fallback row listing its Unicode script (ISO 15924 code; Zyyy = shared symbols) whose file has the character draws it. A style row is shipped and listed but not used for fallback. Scripts in system_scripts come from the computer's own fonts unless a row with ranges covers the character. Written by scripts/fonts-script-table.js from the files in data/fonts/noto/; checked by the bundled_scripts tests in src/gui/fonts/bundled.rs. docs/design/typography.md.",
+  "about": "Which bundled font draws each writing system. Rows are asked in order: for a character no configured face has, the first fallback row listing its Unicode script (ISO 15924 code; Zyyy = shared symbols) whose file has the character draws it. A style row is shipped and listed but not used for fallback. The cjk part: Chinese, Japanese and Korean (its scripts, the characters those scripts share, and the characters of no one script in its ranges, when no row has them) come from one collection file, in the face of the font family's language (mono_face for the monospace family), the first face for a family whose language is none of these; a row with ranges still answers for the characters it names. Written by scripts/fonts-script-table.js from the files in data/fonts/noto/ and data/fonts/noto-cjk/; checked by the bundled_scripts tests in src/gui/fonts/bundled.rs. docs/design/typography.md.",
   "folder": "noto",
-  "system_scripts": ["Hani","Hira","Kana","Hang","Bopo"],
+  "cjk": {
+    "folder": "noto-cjk",
+    "file": "NotoSansCJK-Regular.ttc",
+    "scripts": ["Hani","Hira","Kana","Hang","Bopo"],
+    "ranges": ["2E80-33FF","FE10-FE1F","FE30-FE4F","FF00-FFEF","1F200-1F2FF"],
+    "faces": [
+      {"language":"zh-Hans","name":"Noto Sans CJK SC","face":2,"mono_name":"Noto Sans Mono CJK SC","mono_face":7},
+      {"language":"zh-Hant","name":"Noto Sans CJK TC","face":3,"mono_name":"Noto Sans Mono CJK TC","mono_face":8},
+      {"language":"zh-HK","name":"Noto Sans CJK HK","face":4,"mono_name":"Noto Sans Mono CJK HK","mono_face":9},
+      {"language":"ja","name":"Noto Sans CJK JP","face":0,"mono_name":"Noto Sans Mono CJK JP","mono_face":5},
+      {"language":"ko","name":"Noto Sans CJK KR","face":1,"mono_name":"Noto Sans Mono CJK KR","mono_face":6}
+    ]
+  },
   "fonts": [
     {"file":"NotoNaskhArabicUI-Regular.ttf","scripts":["Arab"],"use":"fallback"},
     {"file":"NotoSansAdlam-Regular.ttf","scripts":["Adlm"],"use":"fallback"},

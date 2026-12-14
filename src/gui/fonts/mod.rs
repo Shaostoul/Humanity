@@ -13,14 +13,15 @@
 //! 2. **The bundled Noto fonts** (`bundled.rs`): one file per writing system in `data/fonts/noto/`
 //!    (203 files, read only when a character of their script first appears), named by
 //!    `data/fonts/scripts.json`. Arabic, Hebrew, the scripts of India and South-East Asia,
-//!    Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred more, the
-//!    same on every computer and phone.
+//!    Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred more; and
+//!    Chinese, Japanese and Korean from one collection, `data/fonts/noto-cjk/` (Noto Sans CJK,
+//!    since 2026-12-13), in the face of the family's language (`family_language`): a chat message
+//!    holding kana or Hangul is drawn in the Japanese or Korean family (`cjk_family_for`). The same
+//!    on every computer and phone.
 //!
 //! 3. **The computer's own fonts** (`system.rs`), found through the operating system's own font
-//!    fallback by script and language: Chinese, Japanese and Korean (the bundle carries no CJK
-//!    file), and anything the two layers above lack. The Han design follows the interface
-//!    language, or the language of a named family (`CJK_FAMILIES`): a chat message holding kana
-//!    or Hangul is drawn in the Japanese or Korean family (`cjk_family_for`).
+//!    fallback by script and language: anything the two layers above lack (the rarest Han
+//!    characters, and the writing systems no Noto font draws yet).
 //!
 //! A character none of the three can draw is a box, and where people read other people's words
 //! the app says so in words (`unshown_scripts`, pages/chat/rows.rs): never a silent box.
@@ -34,7 +35,23 @@ mod system;
 use egui::FontFamily;
 
 pub(crate) use bundled::BundledFonts;
-pub(crate) use system::{SystemFonts, CJK_FAMILIES};
+pub(crate) use system::SystemFonts;
+
+/// The named families that draw Chinese, Japanese and Korean in one language's style, and that
+/// language (BCP 47). Each is a copy of the Proportional chain (`build_font_definitions`), so
+/// everything but the CJK characters looks the same; both providers draw a family's CJK
+/// characters in its language's design (`family_language`).
+pub(crate) const CJK_FAMILIES: [(&str, &str); 4] = [("cjk-ja", "ja"), ("cjk-zh-Hans", "zh-Hans"), ("cjk-zh-Hant", "zh-Hant"), ("cjk-ko", "ko")];
+
+/// The language a family's CJK characters are drawn in: its own for a [`CJK_FAMILIES`] name, the
+/// interface language (`humanity_core::i18n::language()`, read when asked) for every other.
+pub(crate) fn family_language(family: &FontFamily) -> &'static str {
+    match family {
+        FontFamily::Name(name) => CJK_FAMILIES.iter().find(|(n, _)| *n == &**name).map(|(_, language)| *language),
+        _ => None,
+    }
+    .unwrap_or_else(humanity_core::i18n::language)
+}
 
 /// Install every font fallback chain on an egui context (re-exported as `crate::gui::install_fonts`).
 /// Called for the main UI context at boot AND for every in-world screen surface context, so a
@@ -77,7 +94,7 @@ fn fonts_dir() -> std::path::PathBuf {
 }
 
 /// The providers every context asks, in order: the bundle first (the same design on every
-/// machine), then the computer's own fonts.
+/// machine, Chinese, Japanese and Korean included), then the computer's own fonts.
 fn providers(reuse: bool) -> Vec<std::sync::Arc<dyn egui::FontProvider>> {
     vec![std::sync::Arc::new(BundledFonts::new(&fonts_dir(), reuse)), std::sync::Arc::new(SystemFonts::new(reuse))]
 }
@@ -187,8 +204,9 @@ fn build_font_definitions() -> egui::FontDefinitions {
 
     // ── 3. One family per CJK language, each a copy of Proportional ──
     // Text known to be Japanese, Korean or one form of Chinese is laid out in that language's
-    // family, and the system provider asks the computer for that language's design of each Han
-    // character (system.rs). Everything else in the text is drawn by the same faces as anywhere.
+    // family, and the providers draw its Han characters in that language's design: the bundled
+    // collection's face for the language (bundled.rs), or the computer's font for it (system.rs).
+    // Everything else in the text is drawn by the same faces as anywhere.
     let proportional = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
     for (name, _) in CJK_FAMILIES {
         fonts.families.insert(FontFamily::Name(name.into()), proportional.clone());

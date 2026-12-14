@@ -168,6 +168,11 @@ The letters you are reading right now, in the app and on this site.
   more), unchanged, in `data/fonts/noto/` with the licence beside them as `data/fonts/noto/OFL.txt`.
   The desktop and phone app reads each one only when a character of its script first appears.
   https://notofonts.github.io
+- **Noto Sans CJK** - © 2014-2021 Adobe, SIL Open Font License 1.1 (Noto is a trademark of Google
+  Inc.). Chinese, Japanese and Korean, each in its own design (simplified and traditional Chinese,
+  Hong Kong, Japanese, Korean), from one collection in `data/fonts/noto-cjk/` with the licence
+  beside it as `data/fonts/noto-cjk/OFL.txt`. Read only when such a character first appears.
+  https://github.com/googlefonts/noto-cjk
 - **ICU's word lists for Thai, Lao, Khmer and Burmese** - Unicode, Inc. (ICU4X, Unicode License
   v3); the Lao list from Brian Eugene Wilson and Robert Martin Campbell's, the Burmese list from
   LeRoy Benjamin Sharon's, both under BSD-style terms whose notices `LICENSES.md` reproduces. These

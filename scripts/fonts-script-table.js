@@ -10,6 +10,12 @@
 // fetches nothing. The app never runs it; `just test-lib bundled_scripts` checks the table against
 // the files it names.
 //
+// CHINESE, JAPANESE AND KOREAN are one file, data/fonts/noto-cjk/NotoSansCJK-Regular.ttc (Noto Sans
+// CJK, a collection of ten faces: five regions, each also in a monospace design). The table's "cjk"
+// part names, for each language, the face that draws it in that language's style, found here by the
+// faces' own names (name ID 1) so a new copy of the collection with its faces in another order is
+// written correctly. The first face listed draws Han for a family whose language is none of them.
+//
 // HOW A SCRIPT'S ROWS ARE CHOSEN: the family named after the script comes first (NotoSans<X>, then
 // NotoSerif<X> when there is no sans design), unless PRIMARY below names the design that suits an
 // interface better (Arabic: the Naskh UI design Android uses for its compact text). Every other
@@ -25,13 +31,25 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const FONT_DIR = path.join(ROOT, 'data', 'fonts', 'noto');
 const OUT = path.join(ROOT, 'data', 'fonts', 'scripts.json');
+const CJK_FOLDER = 'noto-cjk';
+const CJK_FILE = 'NotoSansCJK-Regular.ttc';
 
-// Scripts the bundle never answers for: Noto Sans (the main face) draws Latin, Cyrillic and Greek,
-// and Chinese, Japanese and Korean come from the computer's own fonts (the plan's section 4.5).
+// Scripts no row answers for: Noto Sans (the main face) draws Latin, Cyrillic and Greek, and the CJK
+// collection draws Chinese, Japanese and Korean.
 const LEFT_TO_MAIN_FACE = new Set(['Latn', 'Cyrl', 'Grek']);
-const SYSTEM_SCRIPTS = ['Hani', 'Hira', 'Kana', 'Hang', 'Bopo'];
+const CJK_SCRIPTS = ['Hani', 'Hira', 'Kana', 'Hang', 'Bopo'];
+// The collection's regions, the language each draws, in the order the table lists them: simplified
+// Chinese first, Han's default where the language is not one of these (as fontique and
+// egui_system_font_provider order them, docs/reference/research/2026-12-06-all-scripts, 2.4).
+const CJK_REGIONS = [['SC', 'zh-Hans'], ['TC', 'zh-Hant'], ['HK', 'zh-HK'], ['JP', 'ja'], ['KR', 'ko']];
+// Characters of no one script the collection is also asked for, when no row has them: CJK
+// radicals, punctuation, enclosed letters and compatibility signs (U+2E80 to U+33FF), the vertical
+// and compatibility forms (U+FE10 to U+FE1F, U+FE30 to U+FE4F), full-width and half-width forms
+// (U+FF00 to U+FFEF), enclosed ideographs (U+1F200 to U+1F2FF). Asked by block, so a stray symbol
+// elsewhere never reads the 19 MB file in an interface that shows no CJK.
+const CJK_RANGES = ['2E80-33FF', 'FE10-FE1F', 'FE30-FE4F', 'FF00-FFEF', '1F200-1F2FF'];
 // Rows for these scripts are kept to the code points named (the bundle has the rare historic kana,
-// hentaigana, that system fonts lack; every other kana comes from the system).
+// hentaigana, that the CJK collection lacks; every other kana is the collection's).
 const RANGES = { 'NotoSerifHentaigana-Regular.ttf': ['1B000-1B16F'] };
 // The interface design first where the script's own family is not it.
 const PRIMARY = {
@@ -88,6 +106,62 @@ function cmapCodepoints(buf) {
   return cps;
 }
 
+// The family name (name ID 1, Windows English) of each face of a collection, in face order.
+function collectionFaceNames(buf) {
+  if (buf.toString('latin1', 0, 4) !== 'ttcf') throw new Error(`${CJK_FILE} is not a font collection`);
+  const names = [];
+  for (let i = 0; i < buf.readUInt32BE(8); i++) {
+    const face = buf.readUInt32BE(12 + i * 4);
+    let nameOff = -1;
+    for (let t = 0; t < buf.readUInt16BE(face + 4); t++) {
+      const rec = face + 12 + t * 16;
+      if (buf.toString('latin1', rec, rec + 4) === 'name') nameOff = buf.readUInt32BE(rec + 8);
+    }
+    let family = null;
+    if (nameOff >= 0) {
+      const strings = nameOff + buf.readUInt16BE(nameOff + 4);
+      for (let r = 0; r < buf.readUInt16BE(nameOff + 2) && family === null; r++) {
+        const rec = nameOff + 6 + r * 12;
+        const [platform, encoding, language, id, length, offset] = [0, 2, 4, 6, 8, 10].map(k => buf.readUInt16BE(rec + k));
+        if (platform === 3 && encoding === 1 && language === 0x409 && id === 1) {
+          family = '';
+          for (let j = 0; j < length; j += 2) family += String.fromCharCode(buf.readUInt16BE(strings + offset + j));
+        }
+      }
+    }
+    names.push(family);
+  }
+  return names;
+}
+
+// The table's "cjk" part: the collection, its scripts, and each language's face and monospace face.
+function cjkPart() {
+  const names = collectionFaceNames(fs.readFileSync(path.join(ROOT, 'data', 'fonts', CJK_FOLDER, CJK_FILE)));
+  const index = name => {
+    const i = names.indexOf(name);
+    if (i < 0) throw new Error(`${CJK_FILE} has no face named "${name}" (it has: ${names.join(', ')})`);
+    return i;
+  };
+  const faces = CJK_REGIONS.map(([region, language]) => ({
+    language,
+    name: `Noto Sans CJK ${region}`,
+    face: index(`Noto Sans CJK ${region}`),
+    mono_name: `Noto Sans Mono CJK ${region}`,
+    mono_face: index(`Noto Sans Mono CJK ${region}`),
+  }));
+  return [
+    '  "cjk": {',
+    `    "folder": ${JSON.stringify(CJK_FOLDER)},`,
+    `    "file": ${JSON.stringify(CJK_FILE)},`,
+    `    "scripts": ${JSON.stringify(CJK_SCRIPTS)},`,
+    `    "ranges": ${JSON.stringify(CJK_RANGES)},`,
+    '    "faces": [',
+    faces.map(f => '      ' + JSON.stringify(f)).join(',\n'),
+    '    ]',
+    '  },',
+  ].join('\n');
+}
+
 // Every four-letter script code the engine accepts in \p{Script=...}.
 function scriptCodes() {
   const A = 'abcdefghijklmnopqrstuvwxyz', out = [];
@@ -138,9 +212,9 @@ function main() {
   const scripts = [...new Set(files.flatMap(f => Object.keys(cover[f])))]
     .filter(s => !['Zyyy', 'Zinh', 'Zzzz'].includes(s) && !LEFT_TO_MAIN_FACE.has(s)).sort();
   for (const s of scripts) {
-    const system = SYSTEM_SCRIPTS.includes(s);
+    const cjk = CJK_SCRIPTS.includes(s);
     const candidates = files
-      .filter(f => cover[f][s] && (!system || RANGES[f]))
+      .filter(f => cover[f][s] && (!cjk || RANGES[f]))
       .sort((a, b) => rank(a, s) - rank(b, s) || cover[b][s].size - cover[a][s].size || a.localeCompare(b));
     const have = new Set();
     for (const f of candidates) {
@@ -182,9 +256,9 @@ function main() {
   const lines = final.map(r => '    ' + JSON.stringify(r));
   const text = [
     '{',
-    '  "about": "Which bundled font draws each writing system. Rows are asked in order: for a character no configured face has, the first fallback row listing its Unicode script (ISO 15924 code; Zyyy = shared symbols) whose file has the character draws it. A style row is shipped and listed but not used for fallback. Scripts in system_scripts come from the computer\'s own fonts unless a row with ranges covers the character. Written by scripts/fonts-script-table.js from the files in data/fonts/noto/; checked by the bundled_scripts tests in src/gui/fonts/bundled.rs. docs/design/typography.md.",',
+    '  "about": "Which bundled font draws each writing system. Rows are asked in order: for a character no configured face has, the first fallback row listing its Unicode script (ISO 15924 code; Zyyy = shared symbols) whose file has the character draws it. A style row is shipped and listed but not used for fallback. The cjk part: Chinese, Japanese and Korean (its scripts, the characters those scripts share, and the characters of no one script in its ranges, when no row has them) come from one collection file, in the face of the font family\'s language (mono_face for the monospace family), the first face for a family whose language is none of these; a row with ranges still answers for the characters it names. Written by scripts/fonts-script-table.js from the files in data/fonts/noto/ and data/fonts/noto-cjk/; checked by the bundled_scripts tests in src/gui/fonts/bundled.rs. docs/design/typography.md.",',
     '  "folder": "noto",',
-    `  "system_scripts": ${JSON.stringify(SYSTEM_SCRIPTS)},`,
+    cjkPart(),
     '  "fonts": [',
     lines.join(',\n'),
     '  ]',
@@ -200,7 +274,7 @@ function main() {
   fs.writeFileSync(OUT, text);
   const fallback = final.filter(r => r.use === 'fallback');
   const covered = new Set(fallback.flatMap(r => r.scripts));
-  const missing = codes.filter(c => !covered.has(c) && !LEFT_TO_MAIN_FACE.has(c) && !SYSTEM_SCRIPTS.includes(c) && c !== 'Zinh' && c !== 'Zyyy');
+  const missing = codes.filter(c => !covered.has(c) && !LEFT_TO_MAIN_FACE.has(c) && !CJK_SCRIPTS.includes(c) && c !== 'Zinh' && c !== 'Zyyy');
   console.log(`${final.length} rows (${fallback.length} fallback, ${final.length - fallback.length} style), ${covered.size} scripts`);
   console.log('scripts this engine knows that no bundled file draws:', missing.join(' ') || 'none');
 }

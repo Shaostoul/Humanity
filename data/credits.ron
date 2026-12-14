@@ -373,12 +373,31 @@
         (
             id: "noto_scripts",
             name: "Noto fonts for every writing system",
-            used_for: "The letters of every writing system the interface's own typeface does not draw, in the desktop and phone app: Arabic, Hebrew, the scripts of India and South-East Asia, Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred more, from our own copy of 203 Noto fonts (one Regular file per family), read only when a character of that script first appears. Chinese, Japanese and Korean come from the computer's own fonts.",
+            used_for: "The letters of every writing system the interface's own typeface does not draw, in the desktop and phone app: Arabic, Hebrew, the scripts of India and South-East Asia, Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred more, from our own copy of 203 Noto fonts (one Regular file per family), read only when a character of that script first appears. Chinese, Japanese and Korean come from Noto Sans CJK (the next row).",
             licence: "SIL Open Font License 1.1",
             notice: "Noto fonts, Copyright The Noto Project Authors (https://github.com/notofonts), licensed under the SIL Open Font License, Version 1.1",
             url: "https://notofonts.github.io/",
             attribution_required: false,
             shown_in: ["Credits", "data/fonts/noto/OFL.txt, beside the fonts", "LICENSES.md", "CREDITS.md"],
+        ),
+        // Noto Sans CJK (2026-12-13): the operator, told the app drew Chinese, Japanese and Korean
+        // from the computer's own fonts: "I thought we downloaded all the fonts we had to earlier.
+        // Let's make sure we get that done." One collection, Sans/OTC/NotoSansCJK-Regular.ttc from
+        // googlefonts/noto-cjk (2.004, 19.5 MB, ten faces: five regions, each also monospace),
+        // unchanged, in data/fonts/noto-cjk/ with the repository's Sans/LICENSE as OFL.txt beside
+        // it; read from disk the first time a CJK character appears, in the face of the text's
+        // language (src/gui/fonts/bundled.rs, the "cjk" part of data/fonts/scripts.json). SIL OFL
+        // 1.1 asks that each copy carry the copyright notice and the licence; the notice is in
+        // every face and printed here. Finding: docs/reference/findings/2026-12-13-noto-sans-cjk.md.
+        (
+            id: "noto_cjk",
+            name: "Noto Sans CJK",
+            used_for: "Chinese, Japanese and Korean in the desktop and phone app, each in its own design (simplified and traditional Chinese, Hong Kong, Japanese, Korean), from our own copy of the Noto Sans CJK collection, read only when a Chinese, Japanese or Korean character first appears.",
+            licence: "SIL Open Font License 1.1",
+            notice: "Noto Sans CJK, © 2014-2021 Adobe (http://www.adobe.com/), licensed under the SIL Open Font License, Version 1.1. Noto is a trademark of Google Inc.",
+            url: "https://github.com/googlefonts/noto-cjk",
+            attribution_required: false,
+            shown_in: ["Credits", "data/fonts/noto-cjk/OFL.txt, beside the font", "LICENSES.md", "CREDITS.md"],
         ),
         // The word lists that wrap Thai, Lao, Khmer and Burmese (2026-12-07): Unicode's line
         // breaker (ICU4X's icu_segmenter 2.4, Unicode-3.0, its notice in THIRD-PARTY-NOTICES.txt)

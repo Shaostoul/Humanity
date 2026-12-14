@@ -1,5 +1,6 @@
-//! The fonts' tests: the configured chains, the bundled writing systems, the computer's fonts on
-//! this PC, and right-to-left order (docs/design/typography.md, "Every writing system").
+//! The fonts' tests: the configured chains, the bundled writing systems (Chinese, Japanese and
+//! Korean included), the computer's fonts on this PC, and right-to-left order
+//! (docs/design/typography.md, "Every writing system").
 
 use std::sync::Arc;
 
@@ -187,8 +188,9 @@ fn every_bundled_writing_system_draws_without_a_box() {
 }
 
 /// A line of words in each living writing system (data/fonts/samples.json, each language's name
-/// for itself), laid out with no box: the bundled ones on any machine, the ones the computer's
-/// fonts draw (Chinese, Japanese, Korean) on this Windows PC.
+/// for itself), laid out with no box by the app's own fonts alone, on any machine: Chinese,
+/// Japanese and Korean too since 2026-12-13 (before, those five lines were laid out on Windows
+/// only, with the computer's fonts).
 #[test]
 fn every_sample_line_draws_without_a_box() {
     #[derive(serde::Deserialize)]
@@ -199,38 +201,53 @@ fn every_sample_line_draws_without_a_box() {
     struct Sample {
         script: String,
         text: String,
-        from: String,
     }
     let path = repo_fonts_dir().join("samples.json");
     let samples: Samples = serde_json::from_str(&std::fs::read_to_string(&path).expect("samples.json reads")).expect("samples.json parses");
     assert!(samples.samples.len() >= 40, "the samples were read ({})", samples.samples.len());
-    let bundled = bundled_only();
-    #[cfg(target_os = "windows")]
-    let everything = context_with(providers(true));
+    let ctx = bundled_only();
     for sample in &samples.samples {
-        let ctx = match sample.from.as_str() {
-            "bundled" => &bundled,
-            #[cfg(target_os = "windows")]
-            "system" => &everything,
-            #[cfg(not(target_os = "windows"))]
-            "system" => continue,
-            other => panic!("{}: from {other:?} (bundled or system)", sample.script),
-        };
-        let g = galley(ctx, &sample.text);
+        let g = galley(&ctx, &sample.text);
         assert_eq!(g.rows.iter().map(|r| r.row.glyphs.len()).sum::<usize>(), sample.text.chars().count(), "{}: one glyph per character", sample.script);
     }
 }
 
-/// EVERY WORD THE APP SHIPS DRAWS ON WINDOWS (2026-12-06). The real fonts this PC's app installs,
-/// providers and all, draw every character of every translation in data/i18n/. Windows only: the
-/// CJK faces are the machine's own. Seen red 2026-12-06 with the old single-face reading (Yu
-/// Gothic alone left 26 of zh.json's 76 distinct hanzi as boxes).
-#[cfg(target_os = "windows")]
+/// EVERY CHINESE, JAPANESE AND KOREAN CHARACTER THE COLLECTION HAS DRAWS WITH NO COMPUTER FONT
+/// (2026-12-13): every code point its first face maps that it is asked for (over 40,000), in the
+/// Proportional family, the monospace one and each language's family, with the bundle alone. Seen
+/// red before the collection was bundled: the first kanji asked for had no face.
 #[test]
-fn every_translation_draws_with_this_windows_pcs_fonts() {
-    let ctx = crate::gui::headless::context();
-    install_font_fallbacks(&ctx);
-    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+fn every_cjk_character_draws_from_the_bundle() {
+    use skrifa::MetadataProvider as _;
+    let provider = BundledFonts::new(&repo_fonts_dir(), true);
+    let table = provider.table();
+    let bytes = std::fs::read(&table.cjk.path).expect("the CJK collection reads");
+    let font = skrifa::FontRef::from_index(&bytes, table.cjk.faces[0].face).expect("its first face opens");
+    let chars: Vec<char> = font
+        .charmap()
+        .mappings()
+        .filter_map(|(cp, _)| char::from_u32(cp))
+        .filter(|c| !c.is_ascii() && !c.is_whitespace() && table.asks_cjk(*c) && provider.row_for(*c).is_none())
+        .collect();
+    assert!(chars.len() > 40_000, "the collection's characters were read ({})", chars.len());
+    let ctx = bundled_only();
+    let mut families = vec![FontFamily::Proportional, FontFamily::Monospace];
+    families.extend(CJK_FAMILIES.iter().map(|(name, _)| FontFamily::Name((*name).into())));
+    for family in families {
+        let font_id = egui::FontId::new(14.0, family.clone());
+        let missing: String = ctx.fonts_mut(|f| chars.iter().filter(|c| !f.has_glyph(&font_id, **c)).collect());
+        assert!(missing.is_empty(), "{family:?}: {} characters have no glyph: {}", missing.chars().count(), missing.chars().take(40).collect::<String>());
+    }
+}
+
+/// EVERY WORD THE APP SHIPS DRAWS WITH THE APP'S OWN FONTS (2026-12-06, on any machine since
+/// 2026-12-13). The configured faces and the bundle, no computer font, draw every character of
+/// every translation in data/i18n/. Seen red 2026-12-06 with the old single-face reading (Yu
+/// Gothic alone left 26 of zh.json's 76 distinct hanzi as boxes), and on CI's Linux runner on
+/// 2026-12-12, which had no CJK font, before the collection was bundled.
+#[test]
+fn every_translation_draws_with_the_apps_own_fonts() {
+    let ctx = bundled_only();
     let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n");
     let mut checked = 0;
     for entry in std::fs::read_dir(dir).expect("data/i18n is in the repo") {
@@ -243,7 +260,7 @@ fn every_translation_draws_with_this_windows_pcs_fonts() {
         chars.sort_unstable();
         chars.dedup();
         let missing: String = ctx.fonts_mut(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
-        assert!(missing.is_empty(), "{}: {} characters have no glyph on this PC: {missing}", path.display(), missing.chars().count());
+        assert!(missing.is_empty(), "{}: {} characters have no glyph in the app's own fonts: {missing}", path.display(), missing.chars().count());
         checked += 1;
     }
     assert!(checked >= 2, "the translations were read ({checked})");
@@ -311,15 +328,16 @@ fn a_caret_never_drifts_in_split_vowels() {
 }
 
 /// A WRITING SYSTEM NOTHING DRAWS IS NAMED, NEVER A SILENT BOX. With the bundle and no computer
-/// fonts, Japanese kana have no face; `unshown_scripts` names their script, once, and says
-/// nothing for text that draws.
+/// fonts, Tulu-Tigalari (Unicode 16, no Noto font yet) has no face; `unshown_scripts` names its
+/// script, once, and says nothing for text that draws, Japanese included since the bundle has it.
 #[test]
 fn unshown_scripts_names_what_nothing_draws() {
     let ctx = bundled_only();
     ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
     assert!(unshown_scripts(&ctx, &FontFamily::Proportional, "Hello, שלום, ก, →").is_empty());
-    assert_eq!(unshown_scripts(&ctx, &FontFamily::Proportional, "こんにちは あ"), vec!["Hiragana"]);
+    assert_eq!(unshown_scripts(&ctx, &FontFamily::Proportional, "\u{11380}\u{11381} \u{11380}"), vec!["Tulu Tigalari"]);
+    assert!(unshown_scripts(&ctx, &FontFamily::Proportional, "こんにちは、世界").is_empty(), "the bundle draws Japanese");
     assert!(unshown_scripts(&ctx, &FontFamily::Proportional, "plain ascii").is_empty());
 }
 

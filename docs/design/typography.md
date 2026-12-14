@@ -1639,7 +1639,13 @@ Unicode has a free font for, the same way on every computer and phone, and says 
 one cannot be shown. It rests on egui 0.38 (real shaping since 0.35, font providers since 0.38) and
 follows the plan in `docs/reference/research/2026-12-06-all-scripts/README.md`, steps 2 to 5. (The
 sections above cite `src/gui/fonts.rs` by line: that single file is now the folder
-`src/gui/fonts/`, `mod.rs`, `bundled.rs` and `system.rs`.)
+`src/gui/fonts/`, `mod.rs`, `bundled.rs` and `system.rs`.) Since 2026-12-13 the app ships
+Chinese, Japanese and Korean too (Noto Sans CJK, below), after the operator, told they came from
+the computer's own fonts, wrote: "I thought we downloaded all the fonts we had to earlier. Let's
+make sure we get that done." The sections above that refuse to bundle CJK (16 MB per language,
+before the 2026-11-09 rule that space is not scarce for real assets) are kept as the record.
+
+Checked against the code 2026-12-13 (`src/gui/fonts/`, `data/fonts/scripts.json`).
 
 ## Where a character's picture comes from, in order
 
@@ -1655,15 +1661,24 @@ sections above cite `src/gui/fonts.rs` by line: that single file is now the fold
    own family is not it (Arabic: Noto Naskh Arabic UI), then every other file that adds characters
    the rows before it lack. `gui::fonts::BundledFonts`, an egui font provider, reads a file from
    disk the first time a character of its script is drawn, never at startup, and logs it
-   (`[Fonts] read NotoSansThai-Regular.ttf (...)`).
+   (`[Fonts] read NotoSansThai-Regular.ttf (...)`). **Chinese, Japanese and Korean** come from the
+   same provider, out of one collection, `data/fonts/noto-cjk/NotoSansCJK-Regular.ttc` (Noto Sans
+   CJK 2.004, 19.5 MB, the SIL Open Font License beside it as `OFL.txt`; the finding is
+   `docs/reference/findings/2026-12-13-noto-sans-cjk.md`): ten faces sharing one set of glyphs,
+   simplified Chinese, traditional Chinese, Hong Kong, Japanese and Korean, each also in a
+   monospace design. It is asked for the CJK scripts (Han, kana, Hangul, Bopomofo), for the
+   characters those scripts share (、。「」), and for the characters of no one script in its blocks
+   (full-width forms, CJK symbols), all named in the table's `cjk` part; read the first time one of
+   them is drawn, never at startup, and never for a stray symbol in an interface that shows no CJK.
 3. **The computer's own fonts**, `gui::fonts::SystemFonts` on fontique (the font library Parley
    uses; egui's own `egui_system_font_provider` shows the pattern, credited in `system.rs`): the
    operating system's list of installed fonts, read once on a background thread at startup, and
-   asked only for what the bundle does not answer: Chinese, Japanese and Korean (Han, kana,
-   Hangul, Bopomofo: the bundle carries no CJK file, 16 MB or more per language), and any other
-   character the layers above lack. Its language is the interface language, so a Han character
-   comes from the font of that language's tradition. The hand-written lists of font paths per
-   operating system that this replaces are deleted.
+   asked only for what the bundle does not answer: the rarest Han characters (one font holds at
+   most 65,535 glyphs, so most of CJK Extension B and later is not in the collection), the
+   writing systems no Noto font draws yet, and any other character the layers above lack. Its
+   language is the family's, so a Han character comes from the font of that language's
+   tradition. The hand-written lists of font paths per operating system that this replaces are
+   deleted.
 4. **Nothing.** The character is a box, and the app says so (below).
 
 ## Right to left
@@ -1690,7 +1705,13 @@ The licences and the comparison with egui PR #8836's word lists:
 
 A Han character is drawn differently in Simplified Chinese, Traditional Chinese, Japanese and
 Korean. Four font families (`cjk-ja`, `cjk-zh-Hans`, `cjk-zh-Hant`, `cjk-ko`, copies of the
-proportional chain) ask the computer's fonts in their own language. A chat message that holds kana
+proportional chain) are drawn in their own language (`gui::fonts::family_language`): the bundled
+collection's face for that language, and for a character it lacks, the computer's font for it. The
+Proportional and Monospace families take the interface language's face (`zh`, `zh-CN`, `zh-Hans`:
+simplified; `zh-TW`, `zh-Hant`: traditional; `zh-HK`, `zh-MO`: Hong Kong's), and an interface
+language that is none of them takes the first face the table lists, simplified Chinese (as the
+computer's font lookup does: the research's section 2.4). Each family keeps the one face it was
+given, so a page never mixes two designs of the same script. A chat message that holds kana
 is Japanese and one that holds Hangul is Korean (`gui::fonts::cjk_family_for`); any other message
 takes the interface language's style. A message written only in Han characters says nothing about
 which language it is, so it takes the interface language: the limit until messages carry their
@@ -1707,17 +1728,16 @@ computer (...): none of its fonts has them, so they appear as boxes."), from
 encoded in Unicode 16 (2024) or 17 (2025): Beria Erfe, Garay, Gurung Khema, Jurchen, Kirat Rai, Ol
 Onal, Proto-Cuneiform, Seal, Sidetic, Tai Yo, Tolong Siki and Tulu-Tigalari. They show when the
 computer has a font for them, and as boxes (with the line above) when it does not; when Noto
-publishes fonts for them, they are new rows. Chinese, Japanese and Korean depend on the computer's
-fonts: every Windows 10 and 11 and every Android phone has them; a Linux installation without CJK
-fonts shows boxes and says so. An optional in-app CJK font pack is a later rung, asked before
-anything is downloaded.
+publishes fonts for them, they are new rows. Chinese, Japanese and Korean ship with the app since
+2026-12-13; only the rarest Han characters, past what one font can hold, depend on the computer's
+fonts (Windows has most of them; a computer without them shows boxes and says so).
 
 ## Reuse, and the switch
 
 Three things are shared across the app's egui contexts (the main window and every in-world screen)
 and obey the Dev page's "turn off all reuse" switch (`HUMANITY_NO_REUSE=1`): the configured
-definitions (built once), each bundled file (read once, shared by every context), and the system's
-font list (read once). With reuse off each context builds its own definitions, reads the files
+definitions (built once), each bundled file, the CJK collection among them (read once, shared by
+every context), and the system's font list (read once). With reuse off each context builds its own definitions, reads the files
 afresh and lists the system's fonts again. Nothing is kept across runs.
 
 ## Startup
@@ -1749,15 +1769,22 @@ another name: a property of that path there, not of the code, so the comparison 
   script a bundled row is asked for (over 150 scripts, over 30,000 characters), both families, with
   the bundle and no computer fonts.
 - `every_sample_line_draws_without_a_box`: a line in each living writing system,
-  `data/fonts/samples.json` (each language's name for itself), the bundled ones on any machine, the
-  ones the computer's fonts draw on Windows.
+  `data/fonts/samples.json` (each language's name for itself), Chinese, Japanese and Korean
+  included, with the app's own fonts alone, on any machine.
+- `every_cjk_character_draws_from_the_bundle`: every character the collection is asked for (over
+  40,000) in the proportional, monospace and four language families, with no computer fonts; and
+  `every_translation_draws_with_the_apps_own_fonts`, every character of every `data/i18n/` file.
+  CI's Linux runner, which has no CJK font, runs both.
+- `bundled_cjk_draws_each_language_in_its_own_face` and `bundled_cjk_face_for_each_language`: the
+  face a family's language gets, and that the faces really draw an ideograph differently.
 - `right_to_left_lines_read_from_the_right` and `a_caret_never_drifts_in_split_vowels` (Bengali,
   Tamil, Malayalam), both red on the vendor copy with PR #8698 alone and green with #8577; and in
   the text box tests
   `a_caret_in_a_right_to_left_word_stands_between_its_letters`.
 - `spaceless_scripts_wrap_at_word_ends` (Thai, Lao, Khmer) and `a_row_never_starts_inside_a_cluster`,
   both red without the word-ends patch.
-- `cjk_family_for_*` and, on Windows, `system_fonts_draw_cjk_by_language_on_this_windows_pc`.
+- `cjk_family_for_*` and, on Windows, `system_fonts_draw_cjk_by_language_on_this_windows_pc` (the
+  last layer still finds each language's design for what the bundle lacks).
 - The snapshot `chat_scripts` (`just snapshot chat_scripts`): a chat in many scripts, looked at.
 
 ## The website

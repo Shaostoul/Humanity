@@ -104,9 +104,8 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    curl -fsSLO https://raw.githubusercontent.com/Shaostoul/Humanity/main/scripts/linux-dev-box-setup.sh
    bash linux-dev-box-setup.sh
    ```
-   It prints what the computer has first (`--check` stops there), then installs the build tools,
-   the two libraries the desktop build links and the Chinese, Japanese and Korean font the lib
-   tests draw with (as CI does), turns on the SSH server, keeps the laptop
+   It prints what the computer has first (`--check` stops there), then installs the build tools and
+   the two libraries the desktop build links (as CI does), turns on the SSH server, keeps the laptop
    awake with the lid closed while it is plugged in, clones the repo to `~/Humanity`, installs Rust
    at the version `rust-toolchain.toml` pins, Node 24, the GitHub CLI, `just` and Claude Code, and
    builds the build slot. Each step skips what is done, so it can run again. It never signs in to

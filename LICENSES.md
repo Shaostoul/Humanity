@@ -394,6 +394,23 @@ draws which script). Noto Sans itself, the interface's typeface, has shipped as
 - **No Reserved Font Name** is declared, and the files are not modified.
 - **The research, quoted and dated:** `docs/reference/findings/2026-12-07-noto-fonts-every-script.md`.
 
+## Noto Sans CJK, for Chinese, Japanese and Korean (SIL Open Font License 1.1)
+
+`data/fonts/noto-cjk/NotoSansCJK-Regular.ttc` is the Noto Sans CJK collection, version 2.004
+(<https://github.com/googlefonts/noto-cjk>, `Sans/OTC/`), downloaded unchanged on 2026-12-13 after
+the operator asked that the app ship the fonts it needs rather than borrow the computer's. One file,
+ten faces: simplified Chinese, traditional Chinese (Taiwan and Hong Kong), Japanese and Korean
+designs, each also in a monospace design. The desktop and phone app reads it the first time a
+Chinese, Japanese or Korean character appears, and draws each in the design of the text's language.
+
+- **Copyright:** © 2014-2021 Adobe (http://www.adobe.com/). Noto is a trademark of Google Inc.
+- **The licence:** SIL Open Font License 1.1, `data/fonts/noto-cjk/OFL.txt` (the repository's own
+  `Sans/LICENSE`, unchanged), and the same words in each face's licence field. The same conditions
+  as the other Noto fonts above: keep `OFL.txt` beside the font, never sell the font by itself,
+  and it stays under the OFL.
+- **No Reserved Font Name** is declared, and the file is not modified.
+- **The research, quoted and dated:** `docs/reference/findings/2026-12-13-noto-sans-cjk.md`.
+
 ## The word lists that wrap Thai, Lao, Khmer and Burmese (Unicode-3.0, and two BSD-style notices)
 
 The desktop and phone app wraps lines of these four scripts, written without spaces between words,

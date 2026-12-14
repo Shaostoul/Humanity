@@ -2300,14 +2300,16 @@ Gear button with theme, notifications, wallet, and display settings.
 ### Every writing system in the desktop and phone app (2026-12-07)
 Text in every writing system Unicode has a free font for draws, the same on every computer and
 phone, never a silent box: 203 bundled Noto fonts (one per script, read from disk the first time a
-character of its script appears), the computer's own fonts for Chinese, Japanese and Korean and
-anything else, right-to-left lines in reading order (Arabic, Hebrew and the rest, a caret and a
+character of its script appears), Chinese, Japanese and Korean from the bundled Noto Sans CJK
+collection in each language's own design (since 2026-12-13), the computer's own fonts for anything
+else, right-to-left lines in reading order (Arabic, Hebrew and the rest, a caret and a
 selection where the letters are), Thai, Lao, Khmer and Burmese wrapped at their word ends, Chinese
 characters in the style of each message's language, and a line under a chat message naming the
 writing systems this computer cannot show. Design: `docs/design/typography.md`, "Every writing
 system"; the website's side: `docs/design/ui-system.md`, "Every writing system on the web".
 - Native: `src/gui/fonts/` (`mod.rs` the chains, `cjk_family_for`, `unshown_scripts`; `bundled.rs`
-  the bundled provider; `system.rs` the computer's fonts through fontique); `pages/chat/rows.rs`
+  the bundled provider, the CJK collection included; `system.rs` the computer's fonts through
+  fontique); `pages/chat/rows.rs`
   (the line that says a script cannot be shown), `widgets/row.rs` (a message's language family)
 - The bidi, cluster, caret and word-end patches: `vendor/epaint/`, `vendor/egui/`
   (`vendor/README.md`)
