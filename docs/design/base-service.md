@@ -70,7 +70,10 @@ Steam down with it.
   the world and the full interface. Quitting it ends that program, so all of its memory and video memory
   goes back to the computer while the base service carries on light. If it crashes, the tray stays,
   chat windows stay, remaps keep working, and the tray offers to start the game again, with the crash
-  log one click away.
+  log one click away. If the game fails twice in a row while starting, the tray also offers **Start with
+  the simplest settings** (the lowest graphics, no mods, no packs) and **Report this crash** (the Bugs
+  page, the log attached, nothing sent until the person presses Send). Not called "safe mode": that word
+  already names Settings' blocking-and-safe-mode feature (one concept, one word).
 
 **The game connects to the base service, not to the servers.** The base service is the only holder of
 the person's key and of their server connections. The game talks to it over the local pipe the way it
@@ -83,6 +86,15 @@ opened, because the base holds the key), and signs what the game needs signed. S
   mods, the web reader), so nothing running inside the game can copy it;
 - the game's own world updates, which only the game needs, travel on a connection of its own, signed
   through the base.
+
+**Calls live in the base service.** A voice call needs the key, the audio devices and the network, never
+the graphics card, so the call code (today `src/net/call_*.rs`, `webrtc.rs` and `voice.rs`, glued by
+`src/engine/call_relay.rs`) runs in the base service. A call then keeps going when the game closes or
+crashes, and moving between the game, a chat window and other programs never drops it. **Push-to-talk
+works in every program:** the base service reads the chosen key through Raw Input, which lets a program
+without focus see a key without taking it from the program in front, so the key is never swallowed and
+no hook is needed. The game shows the call (who is speaking, mute) from the base service's state; voice
+placed in the 3D world, if it comes, is the game telling the base service where people stand.
 
 **Launching HumanityOS always goes through the base service.** Starting the exe normally checks for a
 running base service over the local pipe (below): if one runs, it asks it to open the game (or the
@@ -131,6 +143,11 @@ unlocked identity lives only in the base service's memory, never in the game's, 
 **Costs, said plainly.** Settings shows what the base service, each duty and each open tool window costs
 on this computer right now (memory, processor, network), the way the graphics settings state their cost
 (CLAUDE.md, "Every graphics setting says what it actually changes").
+
+**What it did, said plainly.** Beside each duty, Settings keeps a short plain-language log of what it
+last did and with whom ("Fetched 3 messages from united-humanity.us at 14:02", "Copied last night's server
+backup, 41 MB"), so a program that runs while closed never does anything the person cannot see.
+Kept in memory for the session only, never written to disk (CLAUDE.md's no-caches rule).
 
 ## 3. The duties
 
@@ -194,15 +211,19 @@ closed; push notifications cover it), the phone (its own service).
 3. **No duty stores or sends a key press.**
 4. **Local pipe only** for talking to a second launch and to the game; never a network socket.
 5. **Event-driven, never a busy loop:** with no window open it sleeps until a socket, a timer or the pipe
-   wakes it (memory `feedback_no_background_wait_loops`). Today's hidden-tray tick reads the sockets four
-   times a second; the base service must not. Its memory and processor budget is stated and checked by a
-   rig before each rung lands.
+   wakes it. Today's hidden-tray tick reads the sockets four times a second; the base service must not.
+   **Budget, measured by a rig before each rung lands:** with no window open, under 50 MB of memory and
+   no processor use between network events; each duty and each tool window states what it adds. (A
+   target to confirm in rung 1, not a measurement yet.)
 6. **One page, one piece of code:** a tool window draws the same page function the game draws; a page
    that needs something only the game has says so (its `light` flag), never a second copy of it.
 7. **No caches across runs** (CLAUDE.md's no-caches rule).
 8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
 9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
    few times at most, then stays stopped and says so.
+10. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
+    (anti-cheat treats that as an attack, and it is one way programs get hijacked). Project Universe
+    draws its own notices; every other program gets the computer's own notifications.
 
 ## 7. Limits, trade-offs and known gaps
 
@@ -251,6 +272,27 @@ Ideas, not yet chosen:
 - **A calm health line in the tray:** low disk space, a backup that stopped, a mouse battery running low,
   said once, never nagged.
 - **Start-menu entries per tool,** so "HumanityOS Chat" can be pinned to the taskbar like its own app.
+- **HumanityOS without the game,** for old or low-powered computers and slow connections (the
+  Philippines pilot, people who only want the tools): the first download holds the base service and the
+  tool pages, and Project Universe's own data comes as a downloadable pack
+  ([downloadable-packs.md](downloadable-packs.md)) the first time the person presses Play, with its
+  size stated. The tool windows already draw without a graphics card (section 2). This changes what
+  the first download contains, so it is the operator's decision.
+- **Quiet on the phone while I am at the computer:** when the base service sees the person using this
+  computer, it tells their own other devices (sealed so only those devices can read it),
+  and the phone holds its notices until they step away. Presence goes only to their own devices, never
+  to a server or other people.
+- **Host a server from the tray:** the exe already runs as a relay (`--headless`); a duty could run a
+  small HumanityOS server for a family or a village on a computer that is on anyway. Off by default,
+  loopback-only until the person opens it to their network, saying before it happens that the computer
+  will ask about its firewall.
+- **Heavy work when the computer is idle:** large downloads, packs and the server backup copy wait until
+  the person steps away, or until the laptop is on mains power.
+- **More than one identity on one computer account:** a family sharing one login could switch identity
+  from the tray; the base service holds one unlocked identity at a time.
+- **The game with fewer rights:** since the game no longer holds the key, it can later run with a
+  restricted Windows token (no access to the person's documents outside its own folder), so a bad mod
+  can reach even less.
 
 The operator's answers (2026-12-14):
 

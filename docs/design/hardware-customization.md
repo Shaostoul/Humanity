@@ -103,6 +103,11 @@ are running that talk to it (two programs talking to one device at once causes t
 manual says so), its battery when the device reports one, and whether HumanityOS has a device file for
 it. Read-only; nothing is sent to the device.
 
+**New hardware gets a welcome.** The moment the operator described (a new mouse every other year) is
+when HumanityOS helps most, so the first time a device is plugged in, one calm notice offers three
+things, each skippable, never repeated for that device: **check it** (the tester, while a return is still
+easy), **bring my layout over** (roles to roles, 3.3), and **add it to my Stuff** (3.9).
+
 ### 3.2 Checks (the tester)
 
 Run on demand, on one chosen device, reading only that device's input and keeping timings, never what
@@ -141,6 +146,13 @@ was typed or where the pointer went:
   front", "thumb back", "keypad 1"). Moving to a new device maps roles to roles, then shows what did not
   fit for the person to place. The tool scan found nothing that already does this; its parts are Steam
   Input's actions, SDL's standard controller layout, QMK's community layouts and the W3C key codes.
+- **The same feel on a new mouse.** Pointer speed is counts per inch (the mouse) times the computer's
+  pointer setting, so a new mouse with a different DPI feels wrong until both are matched. HumanityOS
+  keeps the feel in real units, centimetres of hand movement per screen width, and sets the new mouse's
+  DPI (device-side) or the pointer setting to keep it. A device's real DPI often differs from its label,
+  so the tester can measure it: move the mouse along a ruler or the long edge of a bank card (85.6 mm),
+  and it counts. Project Universe stores its own look sensitivity the same way, in degrees of turn per
+  centimetre, so the game feels the same on any mouse.
 - **One keyboard differently from another: not on Windows, and the screen says why.** Windows mixes
   every keyboard into one stream and every mouse into another before any ordinary program sees them.
   Microsoft: "An application can't request to receive input from only one particular device", and of
@@ -247,6 +259,26 @@ Two things grow out of the library:
   that device's page, so "this model's pointer freezes" is something the next buyer can see, with the
   evidence, rather than a rumour.
 
+### 3.9 Making hardware last, and keeping track of it
+
+Replacing hardware costs money many people do not have (the mission is ending poverty), and a worn
+part is often fixable in software:
+
+- **Worn switches:** a filter for button and key chatter (one press seen as two) that ignores a second
+  press arriving within a few milliseconds. In the device where it has the setting (the E9 Pro's maker
+  app has a "Debounce Time"), otherwise PC-side, for all mice or all keyboards at once on Windows (3.3).
+  The tester finds the fault; the filter offers itself beside the result.
+- **Health over time:** each check's result is kept with the device, so "the chatter started in March and
+  is getting worse" is visible, and a return or a claim has dates behind it.
+- **Linked to Stuff** ([stuff.md](stuff.md), what you own): "Add to my Stuff" fills in the model and serial
+  number; the person adds where and when they bought it and when the warranty ends (Stuff's planned
+  receipts and warranty fields). A health report attaches to that thing, and a calm notice comes before a
+  warranty ends while a fault is on record, because that is when a return is still possible. One list of
+  what you own, so Hardware does not grow a second one (no duplicate pages).
+- **New firmware, as news only:** a device file can carry the newest firmware version its contributors
+  know of and where the maker publishes it; when a device reports an older one, Hardware says so and
+  links the maker's page. HumanityOS never flashes firmware itself (3.7).
+
 ## 4. Data and modding
 
 Everything a person might change is a text file Notepad can edit, read again when it changes
@@ -339,9 +371,11 @@ WebHID where the browser has it, saying plainly where it does not.
    rungs 3, 4 and 7 can be built if we take formats and never code, prefer the public page and open
    projects' facts, and stop at encryption (the top of this document).
 1. **Settings > Hardware: inventory, checks and the health report.** No maker's commands. Works for every
-   device, native first, then the web mirror.
+   device, native first, then the web mirror. With it: the welcome for new hardware, the DPI measurement,
+   health kept over time, and "Add to my Stuff".
 2. **Layouts on the PC side, in the app:** actions, roles, profiles per app, layers, macros,
-   accessibility. Then the base service's remap duty (base-service.md, rung 6).
+   accessibility, the same feel on a new mouse, and the chatter filter. Then the base service's remap
+   duty (base-service.md, rung 6).
 3. **Device settings:** the safe-write pipeline, the device file format, the E9 Pro's file first (most
    of its format is already known), import from vendor profiles.
 4. **More families:** VIA and Vial keyboards (an open protocol hundreds of keyboards speak), then the
