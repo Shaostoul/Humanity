@@ -308,7 +308,7 @@ async function page(extra = {}, more = []) {
   ctx.window = ctx;
   ctx.ws = { readyState: 1, send: (s) => sent.push(JSON.parse(s)) };
   vm.createContext(ctx);
-  for (const rel of ["shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
+  for (const rel of ["shared/profile-changes.js", "shared/profile-links.js", "shared/strict-json.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   return { ctx, sent, warned, me };
@@ -461,6 +461,8 @@ test("the chat page loads the builder before chat-profile.js, and keeps no copy 
   // The link-set rules the builder holds a copy's links to (2026-11-29): without them a browser
   // signs nothing, so they come first.
   assert.ok(at('src="/shared/profile-links.js?v=') > 0 && at('src="/shared/profile-links.js?v=') < at('src="/shared/profile-copy.js?v='), "the link rules before profile-copy.js");
+  // The strict JSON reader the privacy map is read with (BUG-517): without it the page cannot read one.
+  assert.ok(at('src="/shared/strict-json.js?v=') > 0 && at('src="/shared/strict-json.js?v=') < at('src="/shared/profile-copy.js?v='), "the strict JSON reader before profile-copy.js");
   const chat = fs.readFileSync(path.join(WEB, "chat", "chat-profile.js"), "utf8");
   assert.ok(!chat.includes("hum/profile/v1") && !chat.includes("profile_v1"), "chat-profile.js keeps no copy of the signed words");
   assert.ok(chat.includes("C.publicCopy(") && chat.includes("C.copyText(") && chat.includes("C.nextCopyTime("), "it uses the shared builder");
@@ -561,4 +563,20 @@ test("a save says which copy of the server's its links started from, and a new s
   assert.equal(ctx.buildProfileUpdate(ctx.loadProfileLocal()).links_base, undefined, "a new socket: none until it hears the server's copy");
   ctx.ownProfileSettled();
   assert.deepEqual(clone(ctx.buildProfileUpdate(ctx.loadProfileLocal()).links_base), { socials: "{}", socials_for_friends: "{}" }, "a server holding no profile of mine: the links start from none");
+});
+
+// BUG-517 (2026-12-13): the privacy map a copy is built under, read the same in both apps. Every
+// privacy case of scripts/tests/fixtures/profile-copy-strict-v1.json lists, and keeps fields for
+// friends, as the fixture says (a map that does not read by the strict JSON rule lists nobody and
+// keeps nothing); profile_copy_tests.rs strict_profile_copy_cases_read_as_the_shared_fixture_says
+// holds the desktop to the same answers. The fixture's signature cases are the desktop's and the
+// relay's alone: the website signs copies and never checks one.
+test("the privacy map reads as the shared fixture says", () => {
+  const fx = JSON.parse(fs.readFileSync(path.join(REPO, "scripts", "tests", "fixtures", "profile-copy-strict-v1.json"), "utf8"));
+  const wrong = [];
+  for (const c of fx.privacy) {
+    const kept = PC.FIELDS_FOR_FRIENDS.filter((f) => PC.keptForFriends(c.privacy, f));
+    if (PC.listed(c.privacy) !== c.listed || JSON.stringify(kept) !== JSON.stringify(c.kept_for_friends)) wrong.push(`${c.name}: listed ${PC.listed(c.privacy)}, kept ${kept}`);
+  }
+  assert.deepEqual(wrong, [], `${wrong.length} case(s) read otherwise`);
 });

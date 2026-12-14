@@ -160,9 +160,11 @@ pub async fn handle_profile_update(
 
         // The privacy map is an object of words (BUG-191): every side reads it one way
         // (`profile_copy::kept_for_friends`), and a map holding anything but words is one no app
-        // writes. Any JSON at all was accepted until 2026-10-12.
+        // writes. Any JSON at all was accepted until 2026-10-12. Read by the strict JSON rule
+        // (BUG-517, 2026-12-13), as `kept_for_friends` reads it: a map with a key named twice
+        // passed serde_json here and then read as no map at all, every field public.
         let words_only = matches!(
-            serde_json::from_str::<serde_json::Value>(&priv_map),
+            humanity_protocol::strict_json::parse(&priv_map),
             Ok(serde_json::Value::Object(map)) if map.values().all(serde_json::Value::is_string)
         );
         if !words_only {

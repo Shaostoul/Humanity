@@ -266,3 +266,33 @@ fn a_link_moved_to_friends_only_is_narrowed_out_there_too() {
     assert!(!sign_wanted(Some(&now), &held, false, listed), "a held copy showing less than now is left alone on connect");
     assert!(!exposes_now(&withdrawal(), listed, "{}"), "a withdrawal shows nothing");
 }
+
+/// THE PRIVACY MAP AND THE COPY'S SIGNATURE, READ THE SAME IN BOTH APPS (BUG-517, 2026-12-13): every
+/// privacy case of scripts/tests/fixtures/profile-copy-strict-v1.json lists, and keeps fields for
+/// friends, exactly as the fixture says (the answers scripts/tests/profile-copy-web.test.js holds
+/// the website to: a map that does not read by the strict JSON rule lists nobody and keeps nothing),
+/// and every signature case verifies or not as it says (one spelling of the key and the signature:
+/// the website never checks a copy, so these are the desktop's and the relay's alone).
+#[test]
+fn strict_profile_copy_cases_read_as_the_shared_fixture_says() {
+    let fx: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/profile-copy-strict-v1.json"))).expect("the fixture reads");
+    let mut wrong = Vec::new();
+    for c in fx["privacy"].as_array().expect("privacy cases") {
+        let name = c["name"].as_str().unwrap();
+        let privacy = c["privacy"].as_str().unwrap();
+        let kept: Vec<&str> = FIELDS_FOR_FRIENDS.iter().copied().filter(|f| kept_for_friends(privacy, f)).collect();
+        let want: Vec<&str> = c["kept_for_friends"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
+        if listed(privacy) != c["listed"].as_bool().unwrap() || kept != want {
+            wrong.push(format!("{name}: listed {}, kept {kept:?}", listed(privacy)));
+        }
+    }
+    for c in fx["verify"].as_array().expect("signature cases") {
+        let name = c["name"].as_str().unwrap();
+        let copy: PublicCopy = serde_json::from_value(c["copy"].clone()).expect("a copy");
+        let got = verify_copy(c["key"].as_str().unwrap(), &copy, c["at"].as_u64().unwrap(), c["signature"].as_str().unwrap());
+        if got != c["verifies"].as_bool().unwrap() {
+            wrong.push(format!("{name}: verifies {got}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{} case(s) read otherwise:\n{}", wrong.len(), wrong.join("\n"));
+}

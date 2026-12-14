@@ -273,3 +273,22 @@ test("the reserved names are key_card.rs's, folded the same way", () => {
   }
   for (const ok of ["Systems", "Ada", "Serverly", "Apple", "Humanist", "SysAdmin"]) assert.ok(!K.reservedName(ok) && K.honestName(ok), ok);
 });
+
+// BUG-517 (2026-12-13): key cards as a carrier brings them, read the same in both apps. Every case of
+// scripts/tests/fixtures/key-card-strict-v1.json is parsed as the chat parses a frame (JSON.parse),
+// then read as a card, checked and its fields compared; key_card_tests.rs
+// strict_key_cards_read_as_the_shared_fixture_says holds the desktop to the same answers. Seen red on
+// the code before BUG-517 (HOS_WEB_DIR at a copy of main's web/): "at below zero" and "at with a
+// fraction" read as cards here and not on the desktop.
+test("key cards as a carrier brings them read as the shared fixture says", async () => {
+  const fx = JSON.parse(fs.readFileSync(path.join(REPO, "scripts", "tests", "fixtures", "key-card-strict-v1.json"), "utf8"));
+  assert.ok(fx.cards.length >= 15, "the fixture lost cases");
+  const wrong = [];
+  for (const c of fx.cards) {
+    const card = K.parseCard(JSON.parse(c.text));
+    const good = card ? await K.verifyCard(card, verify) : false;
+    const shown = card ? { key: card.key, kyber: card.kyber, at: card.at } : null;
+    if (!!card !== c.read || good !== c.good || JSON.stringify(shown) !== JSON.stringify(c.card)) wrong.push(`${c.name}: read ${!!card}, good ${good}`);
+  }
+  assert.deepEqual(wrong, [], `${wrong.length} case(s) read otherwise`);
+});

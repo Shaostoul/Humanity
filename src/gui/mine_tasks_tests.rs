@@ -282,3 +282,24 @@ fn new_ids_are_random_hex() {
     assert!(is_id(&a) && is_id(&b) && a != b);
     assert!(!is_id("0123456789ABCDEF0123456789abcdef") && !is_id("abc"));
 }
+
+/// TASK NOTES READ THE SAME IN BOTH APPS (BUG-517, 2026-12-13): every note of
+/// scripts/tests/fixtures/task-note-strict-v1.json reads to exactly its records, the answers
+/// scripts/tests/tasks-mine-web.test.js holds the website to: a note whose JSON does not read by the
+/// strict JSON rule gives nothing, a record with a field outside docs/design/tasks.md section 2 or
+/// without `updated_at` is left out, and labels are trimmed of Unicode white space only.
+#[test]
+fn strict_task_notes_read_as_the_shared_fixture_says() {
+    let fx: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/task-note-strict-v1.json"))).expect("the fixture reads");
+    assert_eq!(fx["marker"].as_str(), Some(CTL_TASK));
+    let mut wrong = Vec::new();
+    for c in fx["notes"].as_array().expect("notes") {
+        let name = c["name"].as_str().unwrap();
+        let want: Vec<Record> = serde_json::from_value(c["records"].clone()).expect("the case's records");
+        let got = parse_note(c["text"].as_str().unwrap());
+        if got != want {
+            wrong.push(format!("{name}: {} record(s): {:?}", got.len(), got.iter().map(|r| (&r.id, &r.labels, r.updated_at)).collect::<Vec<_>>()));
+        }
+    }
+    assert!(wrong.is_empty(), "{} note(s) read otherwise:\n{}", wrong.len(), wrong.join("\n"));
+}

@@ -392,6 +392,7 @@ async function loadChat(opts = {}) {
   run("shared/profile-copy.js"); // as web/chat/index.html loads it (BUG-191)
   run("shared/upload-window.js"); // the item window a Media card's Open brings up (2026-10-17)
   run("shared/key-card.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");

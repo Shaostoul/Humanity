@@ -8,6 +8,10 @@ encrypted file), `src/engine/mine_tasks.rs` (making, sending and taking notes on
 and `web/pages/tasks-app.js` (the page). Algorithms: `docs/reference/cryptography.md` ("Tasks of
 my own").
 
+**Checked against the code 2026-12-13 (BUG-517):** a note is read strictly in both apps (section 2,
+"Read strictly"): `parse_note` and `parseNote`, held together by
+`scripts/tests/fixtures/task-note-strict-v1.json`.
+
 ## Why, in the operator's words
 
 Asked on 2026-11-02 whether members may add board tasks (BUG-221), the operator answered: "You
@@ -48,6 +52,17 @@ order with empty fields left out, so both apps write the same bytes;
 ```
 
 A deleted task is a tombstone: `{"id":"...","updated_at":<ms>,"deleted":true}`, no words kept.
+
+**Read strictly (BUG-517, 2026-12-13).** Both apps read a note the same way, so the same signed note
+gives the same records on every device: the note's JSON by the strict JSON rule both apps share
+(`crates/humanity-protocol/src/strict_json.rs`, `web/shared/strict-json.js`: no key named twice,
+every number a whole number written as one up to 2^53 - 1, Unicode, at most 16 deep), or nothing at
+all; exactly the one field `tasks` beside it, or nothing; and each record exactly the fields above,
+`id` and `updated_at` always there (a field left out is empty, as the writers leave empty ones out;
+`deleted` left out is false), or that record is left out. Labels are trimmed of Unicode white space
+only (Rust's `str::trim`; the website's own `trim` also took a byte-order mark). Until then the
+website read `updated_at` written `6.0` as 6 and a record with a field of its own, which the
+desktop refused or read otherwise.
 
 - `id`: 128 random bits from the operating system (desktop `getrandom`, website
   `crypto.getRandomValues`). Never a counter: two devices offline at once must never pick the

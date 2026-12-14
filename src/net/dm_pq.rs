@@ -40,6 +40,7 @@ use aes_gcm::{
 use humanity_protocol::pq_crypto::{
     self, KyberKeypair, KYBER_EK_LEN,
 };
+use humanity_protocol::strict_json::{self, canonical_b64};
 
 /// BLAKE3 domain separating the DM AES key from any other use of the
 /// Kyber shared secret. Web side MUST use the identical string.
@@ -117,35 +118,49 @@ fn seal_with(kyber_ct: &[u8], ss: &[u8; 32], nonce: &[u8; 12], plaintext: &str) 
 
 /// Decrypt a DM addressed to us. Only our deterministic Kyber secret
 /// can decapsulate — and it is the SAME on web and native.
+///
+/// Each base64 text must be the one spelling of its bytes (BUG-517, 2026-12-13: a trimmed text was
+/// taken, and the website's `atob` took spaces anywhere, a missing pad and stray bits, so a relay
+/// could respell an envelope one app opened and the other did not). The website's `pqDmOpen` is
+/// its twin.
 pub fn open(
     me: &DmPqKeypair,
     ek_ct_b64: &str,
     nonce_b64: &str,
     ct_b64: &str,
 ) -> Result<String, String> {
-    let kyber_ct = B64
-        .decode(ek_ct_b64.trim())
-        .map_err(|e| format!("ek_ct base64: {e}"))?;
-    let nonce_bytes = B64
-        .decode(nonce_b64.trim())
-        .map_err(|e| format!("nonce base64: {e}"))?;
-    let body = B64
-        .decode(ct_b64.trim())
-        .map_err(|e| format!("ct base64: {e}"))?;
+    let kyber_ct = canonical_b64(ek_ct_b64).ok_or("ek_ct base64: not in its one spelling")?;
+    let nonce_bytes = canonical_b64(nonce_b64).ok_or("nonce base64: not in its one spelling")?;
+    let body = canonical_b64(ct_b64).ok_or("ct base64: not in its one spelling")?;
+    let plain = open_bytes(me, &kyber_ct, &nonce_bytes, &body)?;
+    plain_text(plain).map_err(|e| e.to_string())
+}
+
+/// [`open`] over the decoded bytes: the plaintext's bytes. The nonce must be 12 bytes (the website's
+/// AES-GCM would take another length, which this side never could: BUG-517) and the ciphertext the
+/// ML-KEM-768 one (decapsulation checks it).
+fn open_bytes(me: &DmPqKeypair, kyber_ct: &[u8], nonce_bytes: &[u8], body: &[u8]) -> Result<Vec<u8>, String> {
     if nonce_bytes.len() != 12 {
         return Err(format!("nonce must be 12 B, got {}", nonce_bytes.len()));
     }
     let ss = me
         .kp
-        .decapsulate(&kyber_ct)
+        .decapsulate(kyber_ct)
         .map_err(|e| format!("decapsulate: {e}"))?;
     let aes_key = blake3::derive_key(DM_AES_DOMAIN, &ss);
     let cipher = Aes256Gcm::new((&aes_key).into());
-    let nonce = Nonce::<Aes256Gcm>::try_from(nonce_bytes.as_slice()).map_err(|_| format!("nonce must be 12 B, got {}", nonce_bytes.len()))?;
-    let plain = cipher
-        .decrypt(&nonce, body.as_slice())
-        .map_err(|e| format!("aes open (wrong key / tampered): {e}"))?;
-    String::from_utf8(plain).map_err(|e| format!("utf8: {e}"))
+    let nonce = Nonce::<Aes256Gcm>::try_from(nonce_bytes).map_err(|_| format!("nonce must be 12 B, got {}", nonce_bytes.len()))?;
+    cipher
+        .decrypt(&nonce, body)
+        .map_err(|e| format!("aes open (wrong key / tampered): {e}"))
+}
+
+/// The plaintext an envelope sealed, as text: UTF-8, a byte-order mark kept (so an inner part that
+/// opens with one is not JSON), or `"utf8"`. The website's `HosStrictJson.dmText` reads it the
+/// same way (fatally, `ignoreBOM`): its decoder used to put U+FFFD in place of a bad byte and drop
+/// a leading mark, so a sender could seal bytes that read as a signed DM there only (BUG-517).
+pub fn plain_text(plain: Vec<u8>) -> Result<String, &'static str> {
+    String::from_utf8(plain).map_err(|_| "utf8")
 }
 
 // ── v2 sealed-sender envelope (DM metadata minimization, 2026-08-23) ────────
@@ -513,7 +528,9 @@ pub fn build_signed_inner_ext(
         "text": text,
         "sig": B64.encode(sig),
     });
-    if let Some(c) = cert {
+    // Never an empty one: the strict reader refuses `"cert":""` (BUG-517), as the website's writer
+    // never writes one.
+    if let Some(c) = cert.filter(|c| !c.is_empty()) {
         v["cert"] = serde_json::Value::String(c.to_string());
     }
     // Size padding (2026-08-24): round the sealed plaintext up to a
@@ -559,48 +576,103 @@ fn envelope_v2(sealed: &SealedDm) -> String {
     .to_string()
 }
 
-/// Open a v2 wire envelope with our own Kyber secret → inner JSON.
-pub fn open_v2(me: &DmPqKeypair, envelope_json: &str) -> Result<String, String> {
-    let env: serde_json::Value =
-        serde_json::from_str(envelope_json).map_err(|e| format!("envelope json: {e}"))?;
-    if env.get("v").and_then(|v| v.as_u64()) != Some(2) {
-        return Err("unsupported DM envelope version".into());
+// ── Reading a DM: one strict reader, the website's twin (BUG-517, 2026-12-13) ──
+//
+// A DM is signed over words built from its inner part's fields, so the desktop and the website must
+// read the same bytes as the same fields, or one signature checks in one app only. Until BUG-517
+// they did not: a `ts` written `1.0` read as 0 here (signed over 0) and 1 there, a key named twice
+// kept the last in both but serde_json refused a lone surrogate the website took, a missing `text`
+// read as empty, base64 was trimmed here and read loosely by `atob` there, and the website's text
+// decoder swallowed a byte-order mark and bad bytes. Both apps now read through these two functions
+// and `web/shared/strict-json.js` `dmEnvelope` / `dmVerify`, held to the same answers, word for
+// word, by scripts/tests/fixtures/dm-inner-strict-v1.json (dm_pq_strict_tests.rs and
+// scripts/tests/dm-inner-strict-web.test.js). No field gets a default: a missing one refuses.
+
+/// The fields a v2 envelope has, every one always.
+const ENVELOPE_FIELDS: [&str; 4] = ["v", "ek_ct_b64", "nonce_b64", "ct_b64"];
+/// The fields every inner part has.
+const INNER_FIELDS: [&str; 6] = ["v", "from", "to", "ts", "text", "sig"];
+/// The fields an inner part may have besides, by design: `pad` (spaces only, outside the signature;
+/// a DM over the direct channel, web/chat/chat-p2p.js, carries none) and `cert` (a friendship pass
+/// riding `[[hum:friend-cert]]`, self-authenticating, checked against `from` when kept). Any other
+/// field refuses the DM, so nothing unsigned rides along.
+const INNER_OPTIONAL: [&str; 2] = ["pad", "cert"];
+
+/// Open a v2 wire envelope with our own Kyber secret → the inner part's text, or the one word that
+/// says why not, the website's `dmEnvelope` + `pqDmOpen` + `dmText` word for word: `json` (not a
+/// JSON object by the strict rule, `humanity_protocol::strict_json`), `fields` (not exactly the
+/// four), `v` (not 2), `ek_ct_b64` / `nonce_b64` / `ct_b64` (empty, or not base64 in its one
+/// spelling), `open` (does not decapsulate or authenticate, or a nonce not 12 bytes), `utf8`.
+pub fn open_v2_word(me: &DmPqKeypair, envelope_json: &str) -> Result<String, &'static str> {
+    let env = strict_json::parse(envelope_json).map_err(|_| "json")?;
+    if !env.is_object() {
+        return Err("json");
     }
-    let (Some(ek), Some(n), Some(ct)) = (
-        env.get("ek_ct_b64").and_then(|v| v.as_str()),
-        env.get("nonce_b64").and_then(|v| v.as_str()),
-        env.get("ct_b64").and_then(|v| v.as_str()),
-    ) else {
-        return Err("envelope missing fields".into());
-    };
-    open(me, ek, n, ct)
+    if !strict_json::exact_fields(&env, &ENVELOPE_FIELDS, &[]) {
+        return Err("fields");
+    }
+    if strict_json::uint(&env["v"]) != Some(2) {
+        return Err("v");
+    }
+    let mut parts: Vec<Vec<u8>> = Vec::with_capacity(3);
+    for field in ["ek_ct_b64", "nonce_b64", "ct_b64"] {
+        match env[field].as_str().and_then(canonical_b64) {
+            Some(bytes) if !bytes.is_empty() => parts.push(bytes),
+            _ => return Err(field),
+        }
+    }
+    let plain = open_bytes(me, &parts[0], &parts[1], &parts[2]).map_err(|_| "open")?;
+    plain_text(plain)
 }
 
-/// Parse an inner payload and VERIFY its Dilithium signature against the
-/// claimed `from` key. Err on any mismatch — an unverified `from` must
-/// never be shown as the sender.
+/// Open a v2 wire envelope with our own Kyber secret → inner JSON ([`open_v2_word`], its word in a
+/// sentence for the callers that log one).
+pub fn open_v2(me: &DmPqKeypair, envelope_json: &str) -> Result<String, String> {
+    open_v2_word(me, envelope_json).map_err(|word| format!("DM envelope refused ({word})"))
+}
+
+/// Read an inner part and VERIFY its Dilithium3 signature against the `from` key it names, or the
+/// one word that says why not, the website's `dmInner` + `dmVerify` word for word, in the same
+/// order: `json` (not a JSON object by the strict rule), `fields` (a field of [`INNER_FIELDS`]
+/// missing, or one outside it and [`INNER_OPTIONAL`]), `v` (not 2), `from` / `to` (not lowercase
+/// hex), `ts` (not a whole number from 0 to 2^53 - 1), `text` (not text), `sig` (empty, or not
+/// base64 in its one spelling), `pad` (not spaces), `cert` (not text, or empty), `signature` (does
+/// not check). An unverified `from` must never be shown as the sender.
+pub fn read_inner(inner_json: &str) -> Result<DmInner, &'static str> {
+    let v = strict_json::parse(inner_json).map_err(|_| "json")?;
+    if !v.is_object() {
+        return Err("json");
+    }
+    if !strict_json::exact_fields(&v, &INNER_FIELDS, &INNER_OPTIONAL) {
+        return Err("fields");
+    }
+    if strict_json::uint(&v["v"]) != Some(2) {
+        return Err("v");
+    }
+    let from = v["from"].as_str().filter(|s| strict_json::is_lower_hex(s)).ok_or("from")?;
+    let to = v["to"].as_str().filter(|s| strict_json::is_lower_hex(s)).ok_or("to")?;
+    let ts = strict_json::uint(&v["ts"]).ok_or("ts")?;
+    let text = v["text"].as_str().ok_or("text")?;
+    let sig_b64 = v["sig"].as_str().ok_or("sig")?;
+    let sig = canonical_b64(sig_b64).filter(|b| !b.is_empty()).ok_or("sig")?;
+    if let Some(pad) = v.get("pad") {
+        if !pad.as_str().is_some_and(|p| p.bytes().all(|b| b == b' ')) {
+            return Err("pad");
+        }
+    }
+    let cert = match v.get("cert") {
+        None => None,
+        Some(c) => Some(c.as_str().filter(|c| !c.is_empty()).ok_or("cert")?.to_string()),
+    };
+    // Lowercase hex of an even length always decodes; a key of the wrong length fails the check.
+    let from_pk = hex::decode(from).map_err(|_| "from")?;
+    pq_crypto::verify_dilithium(&from_pk, sig_preimage(from, to, ts, text).as_bytes(), &sig).map_err(|_| "signature")?;
+    Ok(DmInner { from: from.to_string(), to: to.to_string(), ts, text: text.to_string(), sig_b64: sig_b64.to_string(), cert })
+}
+
+/// [`read_inner`], its word in a sentence for the callers that log one.
 pub fn parse_verify_inner(inner_json: &str) -> Result<DmInner, String> {
-    let v: serde_json::Value =
-        serde_json::from_str(inner_json).map_err(|e| format!("inner json: {e}"))?;
-    if v.get("v").and_then(|x| x.as_u64()) != Some(2) {
-        return Err("unsupported inner version".into());
-    }
-    let from = v.get("from").and_then(|x| x.as_str()).unwrap_or("").to_string();
-    let to = v.get("to").and_then(|x| x.as_str()).unwrap_or("").to_string();
-    let ts = v.get("ts").and_then(|x| x.as_u64()).unwrap_or(0);
-    let text = v.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string();
-    let sig_b64 = v.get("sig").and_then(|x| x.as_str()).unwrap_or("").to_string();
-    if from.is_empty() || to.is_empty() || sig_b64.is_empty() {
-        return Err("inner missing from/to/sig".into());
-    }
-    let from_pk = hex::decode(from.trim()).map_err(|e| format!("from key hex: {e}"))?;
-    let sig = B64
-        .decode(sig_b64.trim())
-        .map_err(|e| format!("sig base64: {e}"))?;
-    pq_crypto::verify_dilithium(&from_pk, sig_preimage(&from, &to, ts, &text).as_bytes(), &sig)
-        .map_err(|_| "sender signature INVALID (spoofed or corrupted)".to_string())?;
-    let cert = v.get("cert").and_then(|x| x.as_str()).map(|s| s.to_string());
-    Ok(DmInner { from, to, ts, text, sig_b64, cert })
+    read_inner(inner_json).map_err(|word| format!("DM inner part refused ({word})"))
 }
 
 #[cfg(test)]
@@ -617,6 +689,12 @@ mod cross_tests;
 #[cfg(test)]
 #[path = "dm_pq_kat_tests.rs"]
 mod kat_tests;
+
+/// A DM's envelope and inner part read as the shared fixture says, the website's reader's answers
+/// (BUG-517, 2026-12-13).
+#[cfg(test)]
+#[path = "dm_pq_strict_tests.rs"]
+mod strict_tests;
 
 #[cfg(test)]
 mod tests {

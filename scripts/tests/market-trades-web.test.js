@@ -272,6 +272,7 @@ async function chatKeeps({ storage, idb, me, passes }) {
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/friend-pass.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   vm.runInContext("(s) => { saveSeedBackup(s); mySeed32 = s; }", ctx)(me.seed);

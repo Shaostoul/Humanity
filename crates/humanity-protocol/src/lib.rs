@@ -83,6 +83,10 @@ pub mod release_hold;
 /// (web/chat/pq.js) all build it from here or its twin.
 pub mod signed_request;
 pub mod solana_rpc;
+/// Strict JSON (BUG-517, 2026-12-13): the one way both apps read a signed JSON text they hold whole
+/// (no key twice, whole numbers written as whole numbers up to 2^53 - 1, Unicode, at most 16 deep),
+/// and the one spelling of base64 and hex. web/shared/strict-json.js is its twin.
+pub mod strict_json;
 /// HEIF still picture (HEIC, AVIF) metadata removal in place: the Exif and
 /// XMP items are overwritten with zeros where they stand, so the file keeps
 /// its exact size and the picture's own items never move.

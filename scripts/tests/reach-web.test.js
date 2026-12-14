@@ -317,6 +317,7 @@ async function loadChat() {
   run("shared/reach.js");
   run("shared/block.js"); // Block's words, for the 10c-ii test that blocks a friend
   run("shared/key-card.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");

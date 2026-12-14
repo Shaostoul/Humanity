@@ -826,7 +826,11 @@
   <!-- profile-copy.js: the copy of my profile that other servers keep (BUG-191): the public copy,
        the words my key signs, the limits and the time on it, held to the relay's builder. Before
        chat-profile.js, which signs it when the server asks. -->
-  <script src="/shared/profile-copy.js?v=20261129"></script>
+  <!-- strict-json.js: the strict JSON rule and the DM's envelope and inner-part readers both apps
+       share (BUG-517), the twin of strict_json.rs and dm_pq.rs. Before profile-copy.js (the privacy
+       map) and crypto.js (every DM opened). -->
+  <script src="/shared/strict-json.js?v=2026121301"></script>
+  <script src="/shared/profile-copy.js?v=2026121301"></script>
   <!-- privacy-tiers.js: the privacy levels (BUG-237, 2026-11-03): what each sets and how a choice
        is kept, shared with Settings > Privacy. Before chat-privacy.js, which draws the first-connect
        chooser and tells each server the presence choice. -->
@@ -834,7 +838,7 @@
   <!-- key-card.js: key cards (2026-10-22): a person's Kyber768 key signed by their own identity,
        the words signed, the check, and the pin rule, held to the relay's builder. Before crypto.js,
        which signs my own card, and chat-key-cards.js, which checks everyone else's. -->
-  <script src="/shared/key-card.js?v=20261123"></script>
+  <script src="/shared/key-card.js?v=2026121301"></script>
   <!-- own-fingerprint.js: my own key's fingerprint in words (2026-11-21), for the Account and
        Identity menu and the owner change's check prompt. -->
   <script src="/shared/own-fingerprint.js?v=2"></script>
@@ -853,11 +857,11 @@
        key and the messages), with what to do. Before crypto.js, whose requestPersistentStorage
        shows it. -->
   <script src="/chat/chat-storage-card.js?v=1"></script>
-  <script src="/chat/crypto.js?v=2026121001"></script>
+  <script src="/chat/crypto.js?v=2026121301"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
-  <script src="/chat/pq.js?v=20261122"></script>
+  <script src="/chat/pq.js?v=2026121301"></script>
   <!-- chat-dm-store.js: local encrypted DM history (sealed-sender cutover,
        2026-08-23). The relay no longer stores readable DM history; this
        IndexedDB store, keyed from the seed, is the archive. Load before

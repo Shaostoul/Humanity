@@ -738,6 +738,7 @@ async function loadChat(me, opts = {}) {
   run("shared/drop-overlay.js"); // files dragged from the computer onto the page (2026-10-17)
   run("shared/upload-window.js"); // the window a drop on a channel opens (2026-10-17)
   run("shared/key-card.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   // pq.js's request half (signed requests, 2026-11-20), without its noble loader.
   {

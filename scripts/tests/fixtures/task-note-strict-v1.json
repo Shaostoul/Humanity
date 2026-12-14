@@ -1,0 +1,130 @@
+{
+ "_purpose": "BUG-517: the records a task note carries, read the same in both apps (src/gui/mine_tasks.rs `parse_note`, web/shared/mine-tasks.js `parseNote`): the note's JSON by the strict JSON rule (one that does not read gives nothing), exactly the field `tasks`, and each record exactly the fields of docs/design/tasks.md section 2 with `id` and `updated_at` always there (one that is not so is left out), then clamped. Written by scripts/gen-strict-json-fixtures.mjs; never regenerate it to make a test pass.",
+ "marker": "[[hum:task:v1]]",
+ "notes": [
+  {
+   "name": "a record with every field; chain null is no chain",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"description\":\"Two rows\",\"status\":\"in_progress\",\"priority\":\"high\",\"labels\":[\"garden\"],\"chain\":null,\"created_at\":5,\"updated_at\":6},{\"id\":\"22222222222222222222222222222222\",\"deleted\":true,\"updated_at\":7}]}",
+   "records": [
+    {
+     "id": "11111111111111111111111111111111",
+     "title": "Seeds",
+     "description": "Two rows",
+     "status": "in_progress",
+     "priority": "high",
+     "labels": [
+      "garden"
+     ],
+     "created_at": 5,
+     "updated_at": 6
+    },
+    {
+     "id": "22222222222222222222222222222222",
+     "deleted": true,
+     "updated_at": 7
+    }
+   ]
+  },
+  {
+   "name": "updated_at written 6.0: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"updated_at\":6.0}]}",
+   "records": []
+  },
+  {
+   "name": "updated_at past 2^53 - 1: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"updated_at\":9007199254740993}]}",
+   "records": []
+  },
+  {
+   "name": "an escaped lone surrogate in a title: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"lone \\ud800\",\"updated_at\":6}]}",
+   "records": []
+  },
+  {
+   "name": "a number past a double's range in one record: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"22222222222222222222222222222222\",\"title\":\"Water\",\"status\":\"done\",\"priority\":\"low\",\"updated_at\":8},{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"created_at\":1e400,\"updated_at\":6}]}",
+   "records": []
+  },
+  {
+   "name": "a key named twice in a record: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"First\",\"title\":\"Second\",\"updated_at\":6}]}",
+   "records": []
+  },
+  {
+   "name": "a field beside tasks: the note does not read",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"22222222222222222222222222222222\",\"title\":\"Water\",\"status\":\"done\",\"priority\":\"low\",\"updated_at\":8}],\"from\":\"me\"}",
+   "records": []
+  },
+  {
+   "name": "an unknown field leaves its record out",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"colour\":\"red\",\"updated_at\":6},{\"id\":\"22222222222222222222222222222222\",\"title\":\"Water\",\"status\":\"done\",\"priority\":\"low\",\"updated_at\":8}]}",
+   "records": [
+    {
+     "id": "22222222222222222222222222222222",
+     "title": "Water",
+     "status": "done",
+     "priority": "low",
+     "updated_at": 8
+    }
+   ]
+  },
+  {
+   "name": "no updated_at leaves its record out",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\"},{\"id\":\"22222222222222222222222222222222\",\"title\":\"Water\",\"status\":\"done\",\"priority\":\"low\",\"updated_at\":8}]}",
+   "records": [
+    {
+     "id": "22222222222222222222222222222222",
+     "title": "Water",
+     "status": "done",
+     "priority": "low",
+     "updated_at": 8
+    }
+   ]
+  },
+  {
+   "name": "updated_at below zero leaves its record out",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"updated_at\":-1},{\"id\":\"22222222222222222222222222222222\",\"title\":\"Water\",\"status\":\"done\",\"priority\":\"low\",\"updated_at\":8}]}",
+   "records": [
+    {
+     "id": "22222222222222222222222222222222",
+     "title": "Water",
+     "status": "done",
+     "priority": "low",
+     "updated_at": 8
+    }
+   ]
+  },
+  {
+   "name": "a label of only a byte-order mark is a label (it is not white space)",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"labels\":[\"\\ufeff\"],\"updated_at\":6}]}",
+   "records": [
+    {
+     "id": "11111111111111111111111111111111",
+     "title": "Seeds",
+     "status": "todo",
+     "priority": "medium",
+     "labels": [
+      "\ufeff"
+     ],
+     "updated_at": 6
+    }
+   ]
+  },
+  {
+   "name": "labels are trimmed of white space only, as Rust trims",
+   "text": "[[hum:task:v1]]{\"tasks\":[{\"id\":\"11111111111111111111111111111111\",\"title\":\"Seeds\",\"labels\":[\" \\ufeffseeds\\u00a0\",\"\\u3000\"],\"updated_at\":6}]}",
+   "records": [
+    {
+     "id": "11111111111111111111111111111111",
+     "title": "Seeds",
+     "status": "todo",
+     "priority": "medium",
+     "labels": [
+      "\ufeffseeds"
+     ],
+     "updated_at": 6
+    }
+   ]
+  }
+ ]
+}

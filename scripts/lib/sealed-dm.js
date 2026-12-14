@@ -32,6 +32,10 @@
 "use strict";
 
 const crypto = require("crypto");
+const path = require("path");
+// The strict readers of a DM's envelope and inner part both apps use (BUG-517, 2026-12-13): this
+// file reads with the website's own, the twin of dm_pq.rs open_v2_word and read_inner.
+const SJ = require(path.join(__dirname, "..", "..", "web", "shared", "strict-json.js"));
 
 /** BLAKE3 derive_key context for the DM's AES key (dm_pq.rs DM_AES_DOMAIN). */
 const DM_AES_DOMAIN = "hum/dm-aes/v1";
@@ -63,14 +67,15 @@ const enc = new TextEncoder();
 const b64 = (bytes) => Buffer.from(bytes).toString("base64");
 
 /**
- * Standard base64, strictly: what Rust's `base64::engine::general_purpose::STANDARD` decodes (the
- * padding required). Node's own decoder skips anything it does not know, so a damaged field would
+ * Standard base64 in its one spelling: what Rust's `base64::engine::general_purpose::STANDARD`
+ * decodes (the padding required, nothing in the unused bits) with nothing trimmed, as dm_pq.rs reads
+ * a DM since BUG-517. Node's own decoder skips anything it does not know, so a damaged field would
  * otherwise decode to something and fail later, somewhere less clear. Throws, naming `what`.
  */
 function unb64(text, what) {
-  const s = String(text ?? "").trim();
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s)) throw new Error(`${what} is not standard base64`);
-  return new Uint8Array(Buffer.from(s, "base64"));
+  const bytes = SJ.canonicalB64(text);
+  if (!bytes) throw new Error(`${what} is not standard base64 in its one spelling`);
+  return bytes;
 }
 
 /** Lowercase or uppercase hex to bytes, strictly (Rust's `hex::decode`). Throws, naming `what`. */
@@ -172,22 +177,20 @@ function open(noble, kyberSecretKey, ekCtB64, nonceB64, ctB64) {
   } catch {
     throw new Error("the DM does not open with this key (not for me, or changed on the way)");
   }
-  return new TextDecoder("utf-8", { fatal: true }).decode(plain);
+  const text = SJ.dmText(plain);
+  if (text === null) throw new Error("the DM's plaintext is not UTF-8");
+  return text;
 }
 
-/** Open a v2 wire envelope (dm_pq.rs `open_v2`): its inner JSON text. Throws as `open` does. */
+/**
+ * Open a v2 wire envelope (dm_pq.rs `open_v2`): its inner JSON text. The envelope is read by the
+ * strict reader (exactly its four fields, base64 in its one spelling). Throws as `open` does, or
+ * naming the refusal's word.
+ */
 function openV2(noble, kyberSecretKey, envelopeJson) {
-  let env;
-  try {
-    env = JSON.parse(envelopeJson);
-  } catch {
-    throw new Error("the envelope is not JSON");
-  }
-  if (!env || env.v !== 2) throw new Error("not a v2 DM envelope");
-  if (typeof env.ek_ct_b64 !== "string" || typeof env.nonce_b64 !== "string" || typeof env.ct_b64 !== "string") {
-    throw new Error("the envelope is missing a field");
-  }
-  return open(noble, kyberSecretKey, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
+  const env = SJ.dmEnvelope(envelopeJson);
+  if (!env.ok) throw new Error(`the envelope is refused (${env.reason})`);
+  return open(noble, kyberSecretKey, env.ek, env.nonce, env.ct);
 }
 
 /**
@@ -196,28 +199,16 @@ function openV2(noble, kyberSecretKey, envelopeJson) {
  * check out: an unchecked `from` must never be taken for the sender.
  */
 function verifyInner(noble, innerJson) {
-  let v;
-  try {
-    v = JSON.parse(innerJson);
-  } catch {
-    throw new Error("the inner is not JSON");
-  }
-  if (!v || v.v !== 2) throw new Error("not a v2 inner");
-  const str = (x) => (typeof x === "string" ? x : "");
-  const from = str(v.from);
-  const to = str(v.to);
-  // Rust reads `ts` with as_u64 (0 for anything else): the signature then fails unless 0 was signed.
-  const ts = Number.isSafeInteger(v.ts) && v.ts >= 0 ? v.ts : 0;
-  const text = str(v.text);
-  const sig = str(v.sig);
-  if (!from || !to || !sig) throw new Error("the inner is missing from, to or sig");
+  const r = SJ.dmInner(innerJson);
+  if (!r.ok) throw new Error(`the inner is refused (${r.reason})`);
+  const { from, to, ts, text, sig, cert } = r.inner;
   const pk = unhex(from, "the sender's key");
   const sigBytes = unb64(sig, "the signature");
   if (pk.length !== DILITHIUM_PK_LEN || sigBytes.length !== DILITHIUM_SIG_LEN) throw new Error("the sender's key or signature is the wrong size");
   if (!noble.ml_dsa65.verify(sigBytes, enc.encode(sigPreimage(from, to, ts, text)), pk)) {
     throw new Error("the sender's signature does not check out (spoofed or changed)");
   }
-  return { from, to, ts, text, sig, cert: typeof v.cert === "string" ? v.cert : null };
+  return { from, to, ts, text, sig, cert };
 }
 
 /**

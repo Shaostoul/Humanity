@@ -112,7 +112,6 @@
   let unreadable = null;
   let saving = Promise.resolve();
   function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
-  function unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   async function storeKey() { return typeof window.getPqOrgsKey === 'function' ? window.getPqOrgsKey() : null; }
   // What this tab keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw}.
   let kept = null;
@@ -612,21 +611,29 @@
     if (took) { render(); pump(); }
   }
 
-  /** One envelope from my mailbox opened: an organisation note to me, its inner signature checked by its sender's key. */
+  /**
+   * One envelope from my mailbox opened: an organisation note to me, its inner signature checked by
+   * its sender's key. Both parts are read by the one strict DM reader both apps share (BUG-517,
+   * /shared/strict-json.js dmEnvelope, dmInner and dmVerify; the desktop's dm_pq.rs read_inner).
+   */
   async function openNote(content) {
     const keys = await dmKeys();
     const m = await me();
     if (!keys || !m) return null;
-    let inner;
+    const S = window.HosStrictJson;
+    let json;
     try {
-      const env = JSON.parse(content);
-      if (!env || env.v !== 2 || !env.ek_ct_b64) return null;
-      const json = await window.pqDmOpen(keys.kyberSecret, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
-      inner = json ? JSON.parse(json) : null;
+      const env = S.dmEnvelope(content);
+      if (!env.ok) return null;
+      json = await window.pqDmOpen(keys.kyberSecret, env.ek, env.nonce, env.ct);
     } catch (_e) { return null; }
-    if (!inner || inner.v !== 2 || !mods.om.isNote(inner.text) || inner.to !== m.hex || typeof inner.sig !== 'string') return null;
-    const words = new TextEncoder().encode(`hum/dm/v2\n${inner.from}\n${inner.to}\n${Number(inner.ts) || 0}\n${inner.text}`);
-    if (!(await window.pqVerifyMessage(hexToBytes(inner.from), words, unb64(inner.sig)))) return null;
+    if (!json) return null;
+    // The fields first (no signature checked), so other mail costs one open and no check.
+    const fields = S.dmInner(json);
+    if (!fields.ok || !mods.om.isNote(fields.inner.text) || fields.inner.to !== m.hex) return null;
+    const read = await S.dmVerify(json, (pub, msg, sig) => window.pqVerifyMessage(pub, msg, sig));
+    if (!read.ok) return null;
+    const inner = read.inner;
     const note = mods.om.parseNote(inner.text);
     return note ? { m, inner, note } : null;
   }

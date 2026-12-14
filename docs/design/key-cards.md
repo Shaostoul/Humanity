@@ -39,6 +39,16 @@ One spelling only: both base64 fields must be the canonical spelling of their by
 lowercase, so the signed words cannot be written two ways. A card names no server: it is good on
 every server.
 
+Read the same in both apps (BUG-517, checked against the code 2026-12-13): a card is an object with
+exactly these five fields, `v` and `at` whole numbers from 0 to 2^53 - 1 and the rest text
+(`parse_card`, `parseCard`, and `KeyCard`'s own Deserialize on the gossip path), held together by
+`scripts/tests/fixtures/key-card-strict-v1.json`. A card always arrives inside a carrier the app has
+already parsed (a relay frame, a REST body, gossip), and the website parses carriers with
+`JSON.parse`, which cannot tell `1.0` from `1`; so a whole number counts however it is written,
+in both apps, the rule BUG-516 took for an organisation's carried texts. The signature covers the
+number itself, so the two apps check the same words either way. Until then the desktop refused a
+time written `1.0` and took one past 2^53 - 1, and the website took any number at all.
+
 The Kyber768 key is derived from the recovery phrase (BLAKE3 `derive_key("hum/kyber768/v1",
 seed)`, checked 2026-10-22 in `pq_crypto.rs derive_kyber_seed`, `web/chat/pq.js pqDeriveKyber`), so
 today a person's key never changes and every device signs a card with the same key. The card's

@@ -156,6 +156,16 @@ async function pqDeriveKyber(seed32) {
 const _b64 = {
   enc: (u8) => btoa(String.fromCharCode(...u8)),
   dec: (s) => Uint8Array.from(atob(s.trim()), (c) => c.charCodeAt(0)),
+  // Only base64 in its one spelling (BUG-517, 2026-12-13): padded, nothing but the alphabet,
+  // nothing in the unused bits, as dm_pq.rs `open` takes it. atob takes spaces anywhere, a missing
+  // pad and stray bits, so a relay could respell an envelope this page opened and the desktop did
+  // not. Throws for anything else. /shared/strict-json.js canonicalB64 is the same rule.
+  strict: (s) => {
+    if (typeof s !== 'string' || s.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error('not base64 in its one spelling');
+    const u8 = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    if (_b64.enc(u8) !== s) throw new Error('not base64 in its one spelling');
+    return u8;
+  },
 };
 
 /** BLAKE3.derive_key("hum/dm-aes/v1", sharedSecret) → 32-byte AES key.
@@ -198,16 +208,23 @@ async function pqDmSeal(recipientPubB64, plaintext) {
 }
 
 /** Open a DM addressed to us. `kyberSecret` from pqDeriveKyber.
- *  Matches net::dm_pq::open. Returns plaintext or null. */
+ *  Matches net::dm_pq::open. Returns plaintext or null.
+ *  Read as the desktop reads it (BUG-517, 2026-12-13): each base64 text in its one spelling, a
+ *  12-byte nonce (AES-GCM here would take another length, which the desktop never does), and the
+ *  plaintext UTF-8 read fatally with a leading byte-order mark kept, as Rust's String::from_utf8
+ *  reads it: the default decoder put U+FFFD in place of a bad byte and dropped a leading mark, so a
+ *  sender could seal bytes that read as a signed DM here only. */
 async function pqDmOpen(kyberSecret, ekCtB64, nonceB64, ctB64) {
   try {
     const m = await _pqLoad();
     if (!m || !kyberSecret) return null;
-    const ss = m.ml_kem768.decapsulate(_b64.dec(ekCtB64), kyberSecret);
+    const iv = _b64.strict(nonceB64);
+    if (iv.length !== 12) return null;
+    const ss = m.ml_kem768.decapsulate(_b64.strict(ekCtB64), kyberSecret);
     const key = await _dmAesKey(m, ss);
     const plain = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: _b64.dec(nonceB64) }, key, _b64.dec(ctB64));
-    return new TextDecoder().decode(plain);
+      { name: 'AES-GCM', iv }, key, _b64.strict(ctB64));
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(plain);
   } catch (e) {
     console.warn('pqDmOpen failed (wrong key / tampered):', e && e.message);
     return null;

@@ -76,7 +76,7 @@ test("a DM sealed here opens only for its recipient, under dm_pq.rs's own AES do
   const body = Buffer.from(j.ct_b64, "base64");
   body[0] ^= 0xff;
   assert.throws(() => DM.open(noble, bo.kyberSecretKey, j.ek_ct_b64, j.nonce_b64, body.toString("base64")), /does not open/, "a changed body fails its tag");
-  assert.throws(() => DM.openV2(noble, bo.kyberSecretKey, JSON.stringify({ v: 1, r: {}, s: {} })), /not a v2/, "the old v1 shape is refused");
+  assert.throws(() => DM.openV2(noble, bo.kyberSecretKey, JSON.stringify({ v: 1, r: {}, s: {} })), /refused \(fields\)/, "the old v1 shape is refused (BUG-517: the strict reader's word)");
   assert.throws(() => DM.seal(noble, Buffer.alloc(32).toString("base64"), "x"), /must be 1184 bytes/, "never sealed to a key of the wrong size");
 
   // By hand: ML-KEM-768 decapsulation, BLAKE3 derive_key under the domain dm_pq.rs declares,
@@ -122,8 +122,8 @@ test("the signed inner is padded, ordered and signed as dm_pq.rs build_signed_in
   assert.throws(() => DM.verifyInner(noble, changed((v) => (v.text = "swapped"))), /does not check out/, "a changed text");
   assert.throws(() => DM.verifyInner(noble, changed((v) => (v.ts = 2))), /does not check out/, "a changed time");
   assert.throws(() => DM.verifyInner(noble, changed((v) => (v.to = eve.publicKeyHex))), /does not check out/, "a changed recipient");
-  assert.throws(() => DM.verifyInner(noble, changed((v) => (v.v = 1))), /not a v2/);
-  assert.throws(() => DM.verifyInner(noble, changed((v) => delete v.sig)), /missing/);
+  assert.throws(() => DM.verifyInner(noble, changed((v) => (v.v = 1))), /refused \(v\)/);
+  assert.throws(() => DM.verifyInner(noble, changed((v) => delete v.sig)), /refused \(fields\)/);
   const forged = { publicKeyHex: ada.publicKeyHex, sign: eve.sign };
   assert.throws(() => DM.verifyInner(noble, DM.signedInner(forged, { to: bo.publicKeyHex, ts: 4, text: "pretending to be Ada" })), /does not check out/, "Eve signing as Ada (dm_pq.rs v2_spoofed_sender_rejected)");
 

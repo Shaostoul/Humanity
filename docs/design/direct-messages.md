@@ -18,6 +18,8 @@ handlers), `src/relay/storage/dms.rs` (the mailbox); desktop `src/net/dm_pq.rs`,
 [accounts-on-a-server.md](accounts-on-a-server.md), [voice-messages.md](voice-messages.md),
 [organisations.md](organisations.md), the "DM E2EE", "DM metadata" and "DM size padding" rows of
 [cryptography.md](../reference/cryptography.md).
+**Checked against the code 2026-12-13:** both apps read a DM by one strict reader (BUG-517, section 2.4 step 3).
+
 **Checked against the code 2026-12-11 (fact-checked):** the relay keeps mail for the mailbox window
 or until a purge, never deleting it on fetch; admins and the owner skip the send limiter; `DmPut`'s
 line; the stale note about the cryptography table's padding row removed (it lists six buckets).
@@ -116,7 +118,17 @@ Desktop entry points: `src/gui/pages/chat.rs` `build_dm_puts` (a message) and `s
    `handleDmBatch`).
 3. Each envelope is opened with the person's own Kyber768 key, and the inner signature is checked
    against the `from` key it names (`dm_pq::parse_verify_inner`, `pqOpenDmEnvelope`). A bad signature
-   is dropped, never shown. A message arriving twice (a live copy and a fetched one, or a replay) is
+   is dropped, never shown. Both apps read the envelope and the inner part by one strict reader
+   (BUG-517, 2026-12-13; desktop `dm_pq::open_v2_word` and `read_inner`, website
+   `web/shared/strict-json.js` `dmEnvelope` and `dmVerify`, held together by
+   `scripts/tests/fixtures/dm-inner-strict-v1.json`): the strict JSON rule (no key named twice, whole
+   numbers written as whole numbers up to 2^53 - 1, Unicode); the envelope exactly its four fields,
+   each base64 in its one spelling, a 12-byte nonce; the plaintext UTF-8 read fatally, a leading
+   byte-order mark kept; the inner part exactly `v`, `from`, `to`, `ts`, `text`, `sig`, with `pad`
+   (spaces only, outside the signature; a direct-channel DM has none) and `cert` (a friendship pass,
+   self-authenticating) the only optional ones; `from` and `to` lowercase hex, `ts` a whole number,
+   `sig` base64 in its one spelling; nothing filled in for a missing field. Until then a `ts` written
+   `1.0` read as 0 on the desktop and 1 on the website, so a signature checked in one app only. A message arriving twice (a live copy and a fetched one, or a replay) is
    kept once, by the hash of its signature (`DmInner::dedupe_key`).
 4. Messages go into the local DM store, the only archive: desktop `src/net/dm_store.rs`, one
    AES-256-GCM file per identity and server under `<data folder>/dms/`, keyed by BLAKE3

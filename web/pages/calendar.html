@@ -528,7 +528,7 @@
 <script src="/shared/eli5.js"></script>
 <!-- My own events (organisations rung 3a): `pq.js` and `pq-relay-auth.js` give the identity and the -->
 <!-- seed Chat keeps in this browser; the record and its rules, then its encrypted store. -->
-<script src="/chat/pq.js?v=20261122"></script>
+<script src="/chat/pq.js?v=2026121301"></script>
 <script src="/shared/pq-relay-auth.js?v=20261210"></script>
 <script src="/shared/calendar-event.js?v=2026121001"></script>
 <script src="/shared/calendar-mine.js?v=2026121001"></script>
@@ -539,8 +539,10 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026112951"></script>
-<script src="/shared/key-card.js?v=20261123"></script>
-<script src="/shared/org-engine.js?v=2026121001"></script>
+<script src="/shared/key-card.js?v=2026121301"></script>
+<!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
+<script src="/shared/strict-json.js?v=2026121301"></script>
+<script src="/shared/org-engine.js?v=2026121301"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="calendar.eli5_simple">Your calendar, see what's happening today, this week, or this month.</div>
   <div class="eli5-expert" data-i18n="calendar.eli5_expert">Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on this device (the desktop's calendar folder, this browser's IndexedDB), never sent; an organisation's are signed changes its organisers send to every member. Syncing between your devices comes next.</div>

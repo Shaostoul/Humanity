@@ -20,11 +20,22 @@
 //! ONE SPELLING. Both encodings must be the canonical one (decoding and encoding again gives the
 //! same text) and the key lowercase, so a card has exactly one text and the words signed cannot be
 //! spelled two ways.
+//!
+//! ONE READING (BUG-517, 2026-12-13). A card always arrives inside a carrier the app has already
+//! parsed (a relay frame, a REST body, gossip), and the website parses carriers with `JSON.parse`,
+//! which cannot tell `1.0` from `1` and keeps the last of a key named twice. So [`parse_card`] takes
+//! `v` and `at` as whole numbers from 0 to 2^53 - 1 however they are written
+//! (`strict_json::whole_number`, the rule BUG-516 took for an organisation's carried fields), and
+//! [`KeyCard`]'s own Deserialize goes through it, so a card read from a frame by serde reads exactly
+//! as one handed to it. scripts/tests/fixtures/key-card-strict-v1.json holds both apps to it. Until
+//! then this side refused a time written `1.0` (and serde's derived reader a key named twice) and
+//! took one past 2^53 - 1, which the website reads rounded, and the website took any number at all.
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::strict_json;
 use super::pq_crypto::{
     derive_dilithium_seed, derive_kyber_seed, verify_dilithium, DilithiumKeypair, KyberKeypair, DILITHIUM_PK_LEN,
     DILITHIUM_SIG_LEN, KYBER_EK_LEN,
@@ -47,14 +58,24 @@ pub const MAX_AHEAD_MS: u64 = 24 * 60 * 60 * 1000;
 /// The most cards one `key_card_request` may ask for (and one `key_cards` answer carries).
 pub const REQUEST_MAX: usize = 16;
 
-/// A key card. Field order is the order of the JSON both apps write.
+/// A key card. Field order is the order of the JSON both apps write. Read from JSON only through
+/// [`parse_card`] (`try_from`, BUG-517): a card inside a relay frame or gossip reads as one handed
+/// to it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "Value")]
 pub struct KeyCard {
     pub v: u64,
     pub key: String,
     pub kyber: String,
     pub at: u64,
     pub sig: String,
+}
+
+impl TryFrom<Value> for KeyCard {
+    type Error = &'static str;
+    fn try_from(v: Value) -> Result<Self, Self::Error> {
+        parse_card(&v).ok_or("not a key card: exactly v, key, kyber, at and sig, v and at whole numbers")
+    }
 }
 
 /// The words a card's signature covers, as UTF-8 bytes: `hum/key-card/v1\n{key}\n{kyber}\n{at}`,
@@ -100,11 +121,12 @@ pub fn is_key_text(key: &str) -> bool {
 
 /// Does the card have the one shape a card may have: version 1, a key as [`is_key_text`], a
 /// Kyber768 key and a signature in canonical base64 of the right lengths, and a time after the
-/// epoch. Checks no signature.
+/// epoch no later than 2^53 - 1 ms (the most the website holds exactly). Checks no signature.
 pub fn shape_ok(card: &KeyCard) -> bool {
     card.v == CARD_VERSION
         && is_key_text(&card.key)
         && card.at > 0
+        && card.at <= strict_json::MAX_SAFE_INTEGER
         && card.kyber.len() == KYBER_B64_LEN
         && card.sig.len() == SIG_B64_LEN
         && canonical_b64(&card.kyber, KYBER_EK_LEN).is_some()
@@ -129,19 +151,20 @@ pub fn card_for(card: &KeyCard, person: &str) -> bool {
     card.key == person && verify_card(card)
 }
 
-/// Read a card from JSON: an object with exactly the fields of a card, of the right types. Any
-/// other field, or one missing, and it is not a card (so nothing unsigned can ride along).
+/// Read a card from JSON: an object with exactly the fields of a card, `v` and `at` whole numbers
+/// from 0 to 2^53 - 1 however the carrier wrote them (the module's ONE READING), the rest text. Any
+/// other field, or one missing, and it is not a card (so nothing unsigned can ride along). The
+/// website's `parseCard` is its twin.
 pub fn parse_card(v: &Value) -> Option<KeyCard> {
-    let obj = v.as_object()?;
-    if obj.len() != 5 {
+    if !strict_json::exact_fields(v, &["v", "key", "kyber", "at", "sig"], &[]) {
         return None;
     }
     Some(KeyCard {
-        v: obj.get("v")?.as_u64()?,
-        key: obj.get("key")?.as_str()?.to_string(),
-        kyber: obj.get("kyber")?.as_str()?.to_string(),
-        at: obj.get("at")?.as_u64()?,
-        sig: obj.get("sig")?.as_str()?.to_string(),
+        v: strict_json::whole_number(&v["v"])?,
+        key: v["key"].as_str()?.to_string(),
+        kyber: v["kyber"].as_str()?.to_string(),
+        at: strict_json::whole_number(&v["at"])?,
+        sig: v["sig"].as_str()?.to_string(),
     })
 }
 

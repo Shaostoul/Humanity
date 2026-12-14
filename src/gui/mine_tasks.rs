@@ -117,7 +117,14 @@ fn is_zero(n: &u64) -> bool {
 /// One task as a note and the file carry it (docs/design/tasks.md section 2). The fields are
 /// written in this order and empty ones are left out, exactly as the website writes them
 /// (scripts/tests/fixtures/task-note-v1.json holds the two apps to the same bytes).
+///
+/// Read exactly (BUG-517, 2026-12-13): a field outside these leaves the record out, and `id` and
+/// `updated_at` must be there; every other field may be left out and is then empty (`deleted`
+/// false), because the writers leave empty fields out by design. The website's `parseNote` reads
+/// a record the same way (scripts/tests/fixtures/task-note-strict-v1.json); until then it applied a
+/// record with a field of its own, which this side left out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Record {
     pub id: String,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -136,7 +143,6 @@ pub struct Record {
     pub chain: Option<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub created_at: u64,
-    #[serde(default)]
     pub updated_at: u64,
 }
 
@@ -290,12 +296,20 @@ pub fn note_texts(records: &[Record]) -> Vec<String> {
     notes
 }
 
-/// The records a note carries, each clamped; those that do not read are left out. Empty for a
-/// text that is not a note, or whose body does not read.
+/// The records a note carries, each clamped; those that do not read are left out ([`Record`]'s
+/// exact fields). Empty for a text that is not a note, whose body does not read by the strict JSON
+/// rule (`humanity_protocol::strict_json`: no key named twice, whole numbers written as whole
+/// numbers up to 2^53 - 1, Unicode), or that holds a field beside `tasks` (BUG-517, 2026-12-13:
+/// the website read `updated_at` written `6.0` as 6 and this side refused it, so the same signed
+/// note merged differently). The website's `parseNote` is its twin.
 pub fn parse_note(text: &str) -> Vec<Record> {
+    use humanity_protocol::strict_json;
     let Some(json) = text.strip_prefix(CTL_TASK) else { return Vec::new() };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else { return Vec::new() };
-    let Some(list) = value.get("tasks").and_then(|t| t.as_array()) else { return Vec::new() };
+    let Ok(value) = strict_json::parse(json) else { return Vec::new() };
+    if !strict_json::exact_fields(&value, &["tasks"], &[]) {
+        return Vec::new();
+    }
+    let Some(list) = value["tasks"].as_array() else { return Vec::new() };
     list.iter()
         .filter_map(|r| serde_json::from_value::<Record>(r.clone()).ok())
         .filter_map(Record::clamped)

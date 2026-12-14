@@ -18,10 +18,19 @@
 //   otherwise what is held stays. Order of arrival does not matter and a repeat
 //   changes nothing.
 //
+// - A NOTE IS READ STRICTLY (BUG-517, 2026-12-13), the same as the desktop reads
+//   it (scripts/tests/fixtures/task-note-strict-v1.json holds the two together):
+//   its JSON by the strict JSON rule (/shared/strict-json.js: no key twice, whole
+//   numbers written as whole numbers, Unicode), exactly the field "tasks", each
+//   record exactly the fields of docs/design/tasks.md section 2 with "id" and
+//   "updated_at" always there, and the DM it rides in through the one strict DM
+//   reader. JSON.parse read updated_at written 6.0 as 6, which the desktop
+//   refused, and took a record the desktop left out.
+//
 // A classic script in the browser (its names land on window.HosMineTasks), a
-// CommonJS module under Node (scripts/tests/tasks-mine-web.test.js). The
-// browser half needs /chat/pq.js loaded first (pqSignMessage, pqVerifyMessage,
-// pqDmSeal, pqDmOpen).
+// CommonJS module under Node (scripts/tests/tasks-mine-web.test.js). It needs
+// /shared/strict-json.js loaded first (or beside it under Node), and the
+// browser half /chat/pq.js (pqSignMessage, pqVerifyMessage, pqDmSeal, pqDmOpen).
 // ──────────────────────────────────────────────────────────────────────────
 (function (root) {
   'use strict';
@@ -49,6 +58,16 @@
 
   const isId = (id) => typeof id === 'string' && ID_RE.test(id);
   const isTime = (n) => Number.isSafeInteger(n) && n >= 0;
+  // The strict JSON reader and the DM reader (/shared/strict-json.js), found when first used.
+  const sj = () => root.HosStrictJson || require('./strict-json.js');
+  // Rust's str::trim: Unicode White_Space at both ends. JavaScript's own trim also strips U+FEFF
+  // (a byte-order mark, not White_Space), so a label of that mark was blank here and a label on the
+  // desktop (BUG-517; org-log.js trimWs, BUG-516).
+  const trimWs = (t) => t.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+  // A record's fields in a note (docs/design/tasks.md section 2): these two always, the rest when
+  // not empty (a field left out is empty: the design writes empty ones so).
+  const RECORD_REQUIRED = ['id', 'updated_at'];
+  const RECORD_OPTIONAL = ['deleted', 'title', 'description', 'status', 'priority', 'labels', 'chain', 'created_at'];
 
   /** Words kept: no control characters but line breaks and tabs, at most `max` characters. */
   function clean(text, max) {
@@ -91,7 +110,7 @@
     if (description) out.description = description;
     out.status = STATUSES.includes(r.status) ? r.status : 'todo';
     out.priority = PRIORITIES.includes(r.priority) ? r.priority : 'medium';
-    const labels = (r.labels || []).map((l) => clean(l, LABEL_MAX).trim()).filter(Boolean).slice(0, LABELS_MAX);
+    const labels = (r.labels || []).map((l) => trimWs(clean(l, LABEL_MAX))).filter(Boolean).slice(0, LABELS_MAX);
     if (labels.length) out.labels = labels;
     if (typeof r.chain === 'string' && CHAIN_RE.test(r.chain)) out.chain = r.chain;
     if (r.created_at) out.created_at = r.created_at;
@@ -143,13 +162,17 @@
     return notes;
   }
 
-  /** The records a note carries, each clamped; those that do not read are left out. */
+  /**
+   * The records a note carries, each clamped; those that do not read are left out. Nothing when the
+   * note's JSON does not read by the strict rule, or holds a field beside "tasks" (the desktop's
+   * parse_note, BUG-517).
+   */
   function parseNote(text) {
     if (!isNote(text)) return [];
-    let v;
-    try { v = JSON.parse(text.slice(CTL_TASK.length)); } catch { return []; }
-    if (!v || !Array.isArray(v.tasks)) return [];
-    return v.tasks.map(clampRecord).filter(Boolean);
+    const S = sj();
+    const v = S.tryParse(text.slice(CTL_TASK.length));
+    if (!S.exactFields(v, ['tasks'], []) || !Array.isArray(v.tasks)) return [];
+    return v.tasks.map((r) => (S.exactFields(r, RECORD_REQUIRED, RECORD_OPTIONAL) ? clampRecord(r) : null)).filter(Boolean);
   }
 
   /**
@@ -275,11 +298,6 @@
   // ── The browser half: the encrypted record, and the sealed notes ─────────
 
   const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
-  function hexToBytes(h) {
-    const out = new Uint8Array(h.length / 2);
-    for (let i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
-    return out;
-  }
   function b64(u8) {
     let s = '';
     for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
@@ -420,16 +438,16 @@
   async function takeEnvelope(content, ids) {
     try {
       if (typeof root.pqDmOpen !== 'function' || !ids || !ids.kyberSecret) return [];
-      const env = JSON.parse(content);
-      if (!env || env.v !== 2 || !env.ek_ct_b64 || !env.nonce_b64 || !env.ct_b64) return [];
-      const innerJson = await root.pqDmOpen(ids.kyberSecret, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
+      const S = sj();
+      const env = S.dmEnvelope(content);
+      if (!env.ok) return [];
+      const innerJson = await root.pqDmOpen(ids.kyberSecret, env.ek, env.nonce, env.ct);
       if (!innerJson) return [];
-      const inner = JSON.parse(innerJson);
-      if (!inner || inner.v !== 2 || !isNote(inner.text)) return [];
-      if (inner.from !== ids.me || inner.to !== ids.me || typeof inner.sig !== 'string') return [];
-      const sig = Uint8Array.from(atob(inner.sig), (c) => c.charCodeAt(0));
-      const ok = await root.pqVerifyMessage(hexToBytes(inner.from), new TextEncoder().encode(sigPreimage(inner.from, inner.to, Number(inner.ts) || 0, String(inner.text))), sig);
-      return ok ? parseNote(inner.text) : [];
+      // The fields first (no signature checked), so other mail costs one open and no check.
+      const fields = S.dmInner(innerJson);
+      if (!fields.ok || !isNote(fields.inner.text) || fields.inner.from !== ids.me || fields.inner.to !== ids.me) return [];
+      const read = await S.dmVerify(innerJson, (pub, msg, sig) => root.pqVerifyMessage(pub, msg, sig));
+      return read.ok ? parseNote(read.inner.text) : [];
     } catch { return []; }
   }
 

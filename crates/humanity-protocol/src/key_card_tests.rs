@@ -203,3 +203,34 @@ fn the_shared_fixture_is_what_the_builder_makes() {
     }
     assert_eq!(fx, fixture_now(), "the fixture is what the writer makes today");
 }
+
+/// KEY CARDS AS A CARRIER BRINGS THEM, READ THE SAME IN BOTH APPS (BUG-517, 2026-12-13): every case
+/// of scripts/tests/fixtures/key-card-strict-v1.json parsed as a carrier is (serde_json here,
+/// JSON.parse on the website), then read as a card (`read`), checked (`good`) and its fields
+/// compared, the answers scripts/tests/key-card-web.test.js holds the website to. A whole number
+/// counts however it is written (`1.0`, `1.765e12`), because the website's carrier cannot tell them
+/// apart, and nothing past 2^53 - 1 is one. The gossip path (`KeyCard`'s own Deserialize) reads
+/// every case the same way.
+#[test]
+fn strict_key_cards_read_as_the_shared_fixture_says() {
+    let fx: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/key-card-strict-v1.json"))).expect("the fixture reads");
+    let cases = fx["cards"].as_array().expect("cases");
+    assert!(cases.len() >= 15, "the fixture lost cases");
+    let mut wrong = Vec::new();
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let text = c["text"].as_str().unwrap();
+        let carried: Value = serde_json::from_str(text).expect("a carrier parses it");
+        let card = parse_card(&carried);
+        let good = card.as_ref().is_some_and(verify_card);
+        let shown = card.as_ref().map(|k| serde_json::json!({ "key": k.key, "kyber": k.kyber, "at": k.at })).unwrap_or(Value::Null);
+        if card.is_some() != c["read"].as_bool().unwrap() || good != c["good"].as_bool().unwrap() || shown != c["card"] {
+            wrong.push(format!("{name}: read {}, good {good}", card.is_some()));
+        }
+        let gossip = serde_json::from_str::<KeyCard>(text).ok();
+        if gossip != card {
+            wrong.push(format!("{name}: the gossip path read {:?}", gossip.map(|k| k.at)));
+        }
+    }
+    assert!(wrong.is_empty(), "{} case(s) read otherwise:\n{}", wrong.len(), wrong.join("\n"));
+}

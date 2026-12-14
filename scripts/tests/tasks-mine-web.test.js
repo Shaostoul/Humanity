@@ -250,7 +250,7 @@ function chatContext(storage, idb) {
 // Chat's own crypto.js writes the seed backup the Tasks page reads (pq-relay-auth.js).
 function chatSaves(storage, idb, me) {
   const ctx = chatContext(storage, idb);
-  for (const rel of ["shared/friend-pass.js", "chat/crypto.js"]) {
+  for (const rel of ["shared/friend-pass.js", "shared/strict-json.js", "chat/crypto.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   vm.runInContext("(s) => { saveSeedBackup(s); mySeed32 = s; }", ctx)(me.seed);
@@ -316,6 +316,7 @@ async function loadTasksPage({ storage, idb }) {
   run("shared/i18n.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
   run("shared/pq-relay-auth.js");
+  run("shared/strict-json.js");
   if (fs.existsSync(path.join(WEB, "shared", "mine-tasks.js"))) run("shared/mine-tasks.js");
   run("pages/tasks-app.js");
   const page = {
@@ -391,6 +392,23 @@ test("the note is the desktop app's, byte for byte, with Chat's and the desktop'
   assert.ok(crypto.includes(`const DM_SIG_DOMAIN_V2 = '${M.DM_SIG_DOMAIN_V2}';`), "Chat's signature domain");
   assert.ok(crypto.includes(`const DM_PAD_BUCKETS = [${M.DM_PAD_BUCKETS.join(", ")}];`), "Chat's padding buckets");
   assert.ok(fs.readFileSync(path.join(WEB, "chat", "chat-social.js"), "utf8").includes("inner.text.startsWith(CTL_TASK)) return true;"), "the chat swallows a task note");
+});
+
+// BUG-517 (2026-12-13): every note of scripts/tests/fixtures/task-note-strict-v1.json reads to exactly
+// its records, the answers mine_tasks_tests.rs strict_task_notes_read_as_the_shared_fixture_says holds
+// the desktop to: a note whose JSON does not read by the strict JSON rule gives nothing, a record with
+// a field outside docs/design/tasks.md section 2 or without updated_at is left out, and labels are
+// trimmed of Unicode white space only (String.prototype.trim also strips a byte-order mark).
+test("task notes read as the shared strict fixture says", () => {
+  const M = require(path.join(WEB, "shared", "mine-tasks.js"));
+  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "task-note-strict-v1.json"), "utf8"));
+  assert.equal(fx.marker, M.CTL_TASK);
+  const wrong = [];
+  for (const c of fx.notes) {
+    const got = M.parseNote(c.text);
+    if (JSON.stringify(got) !== JSON.stringify(c.records)) wrong.push(`${c.name}: ${JSON.stringify(got)}`);
+  }
+  assert.deepEqual(wrong, [], `${wrong.length} note(s) read otherwise`);
 });
 
 test("the merge: the later change wins in any order, a deletion stays, a repeat changes nothing", () => {

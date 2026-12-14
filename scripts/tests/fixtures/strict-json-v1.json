@@ -1,0 +1,264 @@
+{
+ "_purpose": "BUG-517: the strict JSON rule both apps read signed JSON texts by (crates/humanity-protocol/src/strict_json.rs `parse`, web/shared/strict-json.js `parse`). `value` is what an accepted text reads as; `refused: true` means both refuse it. Written by scripts/gen-strict-json-fixtures.mjs; never regenerate it to make a test pass.",
+ "accepted": [
+  {
+   "name": "every kind of value",
+   "text": "{\"a\":[1,-2,0,true,false,null,\"x\"],\"b\":{},\"c\":[]}",
+   "value": {
+    "a": [
+     1,
+     -2,
+     0,
+     true,
+     false,
+     null,
+     "x"
+    ],
+    "b": {},
+    "c": []
+   }
+  },
+  {
+   "name": "the four kinds of whitespace between tokens",
+   "text": " \t\n\r{ \"a\" : [ 1 , 2 ] }\r\n",
+   "value": {
+    "a": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "name": "every escape, and a surrogate pair",
+   "text": "\"\\\"\\\\\\/\\b\\f\\n\\r\\t\\u00e9\\ud83c\\udf0d\"",
+   "value": "\"\\/\b\f\n\r\t\u00e9\ud83c\udf0d"
+  },
+  {
+   "name": "the largest whole numbers, both signs",
+   "text": "[9007199254740991,-9007199254740991]",
+   "value": [
+    9007199254740991,
+    -9007199254740991
+   ]
+  },
+  {
+   "name": "a key named __proto__ is an ordinary key",
+   "text": "{\"__proto__\":{\"x\":1}}",
+   "value": {
+    "__proto__": {
+     "x": 1
+    }
+   }
+  },
+  {
+   "name": "nested 16 deep",
+   "text": "[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]",
+   "value": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  []
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "words that are not ASCII, written as they are",
+   "text": "\"Gr\u00fc\u00dfe \u65e5\u672c \ud83c\udf0d\"",
+   "value": "Gr\u00fc\u00dfe \u65e5\u672c \ud83c\udf0d"
+  },
+  {
+   "name": "a text that is one word",
+   "text": "\"x\"",
+   "value": "x"
+  },
+  {
+   "name": "a text that is one number",
+   "text": "7",
+   "value": 7
+  },
+  {
+   "name": "two keys that differ only in case",
+   "text": "{\"a\":1,\"A\":2}",
+   "value": {
+    "a": 1,
+    "A": 2
+   }
+  }
+ ],
+ "refused": [
+  {
+   "name": "a key named twice",
+   "text": "{\"a\":1,\"a\":1}",
+   "refused": true
+  },
+  {
+   "name": "a key named twice, one level down",
+   "text": "{\"a\":{\"b\":1,\"b\":2}}",
+   "refused": true
+  },
+  {
+   "name": "a key named twice, once as an escape",
+   "text": "{\"a\":1,\"\\u0061\":2}",
+   "refused": true
+  },
+  {
+   "name": "a number with a fraction",
+   "text": "1.0",
+   "refused": true
+  },
+  {
+   "name": "a number with an exponent",
+   "text": "1e3",
+   "refused": true
+  },
+  {
+   "name": "a number with a capital exponent",
+   "text": "1E0",
+   "refused": true
+  },
+  {
+   "name": "minus zero",
+   "text": "-0",
+   "refused": true
+  },
+  {
+   "name": "minus zero with a fraction",
+   "text": "-0.0",
+   "refused": true
+  },
+  {
+   "name": "one past 2^53 - 1",
+   "text": "9007199254740992",
+   "refused": true
+  },
+  {
+   "name": "one past -(2^53 - 1)",
+   "text": "-9007199254740992",
+   "refused": true
+  },
+  {
+   "name": "a number past 64 bits",
+   "text": "18446744073709551616",
+   "refused": true
+  },
+  {
+   "name": "a number past a double's range",
+   "text": "1e400",
+   "refused": true
+  },
+  {
+   "name": "nested 17 deep",
+   "text": "[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]",
+   "refused": true
+  },
+  {
+   "name": "an escaped lone high surrogate",
+   "text": "\"\\ud800\"",
+   "refused": true
+  },
+  {
+   "name": "an escaped lone low surrogate",
+   "text": "\"\\udc00\"",
+   "refused": true
+  },
+  {
+   "name": "a high surrogate escape and then a letter escape",
+   "text": "\"\\ud800\\u0041\"",
+   "refused": true
+  },
+  {
+   "name": "a control character written raw in a string",
+   "text": "\"a\u0001b\"",
+   "refused": true
+  },
+  {
+   "name": "a byte-order mark before the text",
+   "text": "\ufeff{}",
+   "refused": true
+  },
+  {
+   "name": "a no-break space between tokens",
+   "text": "{\u00a0}",
+   "refused": true
+  },
+  {
+   "name": "words after the value",
+   "text": "{} x",
+   "refused": true
+  },
+  {
+   "name": "two values",
+   "text": "1 2",
+   "refused": true
+  },
+  {
+   "name": "a comma after the last item",
+   "text": "[1,]",
+   "refused": true
+  },
+  {
+   "name": "a comma after the last field",
+   "text": "{\"a\":1,}",
+   "refused": true
+  },
+  {
+   "name": "a string in single quotes",
+   "text": "'x'",
+   "refused": true
+  },
+  {
+   "name": "a leading zero",
+   "text": "01",
+   "refused": true
+  },
+  {
+   "name": "a plus sign",
+   "text": "+1",
+   "refused": true
+  },
+  {
+   "name": "NaN",
+   "text": "NaN",
+   "refused": true
+  },
+  {
+   "name": "an unknown escape",
+   "text": "\"\\x\"",
+   "refused": true
+  },
+  {
+   "name": "no text at all",
+   "text": "",
+   "refused": true
+  },
+  {
+   "name": "only whitespace",
+   "text": "  ",
+   "refused": true
+  }
+ ]
+}

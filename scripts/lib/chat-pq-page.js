@@ -4,7 +4,8 @@
 //
 // WHAT RUNS
 // web/chat/pq.js (the ML-DSA-65 / ML-KEM-768 primitives: pqDeriveIdentity, pqDeriveKyber,
-// pqSignMessage, pqVerifyMessage, pqDmSeal, pqDmOpen) and web/chat/crypto.js (attachPqIdentity,
+// pqSignMessage, pqVerifyMessage, pqDmSeal, pqDmOpen), web/shared/strict-json.js (the strict readers
+// of a DM's envelope and inner part, BUG-517) and web/chat/crypto.js (attachPqIdentity,
 // pqBuildDmPuts, pqOpenDmEnvelope), unchanged, with the vendored noble bundle the website serves
 // (web/shared/vendor/noble-pq.bundle.js) and Node's WebCrypto for AES-256-GCM. Nothing is stubbed
 // on the sealing or opening path: the only stand-in is the place a page gets a person's DM key
@@ -80,6 +81,8 @@ async function chatPage(seedByte, opts = {}) {
   ctx.self = ctx;
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(webDir, rel), "utf8"), ctx, { filename: rel });
+  // The strict readers a DM's envelope and inner part are read by (BUG-517), as the page loads them.
+  run("shared/strict-json.js");
   run("chat/pq.js");
   run("chat/crypto.js");
   vm.runInContext("(m) => { _pqMod = m; }", ctx)(noble);

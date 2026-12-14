@@ -478,6 +478,7 @@ async function loadChat(me, opts = {}) {
   run("shared/report.js");
   run("shared/group-report.js");
   run("shared/key-card.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   // pq.js's request half (signed requests: the group reads), without its noble loader.
   {

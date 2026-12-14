@@ -483,6 +483,7 @@ async function loadChat(opts = {}) {
   run("shared/profile-changes.js");
   run("shared/profile-copy.js"); // as web/chat/index.html loads it (BUG-191)
   run("shared/key-card.js");
+  run("shared/strict-json.js");
   run("chat/crypto.js");
   // pq.js's request half (signed requests, 2026-11-20), without its noble loader.
   {

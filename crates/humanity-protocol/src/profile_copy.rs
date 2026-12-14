@@ -87,10 +87,15 @@ pub struct PublicCopy {
 
 // ── Reading the privacy map (one rule, both sides) ──
 
-/// The privacy map as an object, or None when the text is not a JSON object (then nothing is kept
-/// for friends and the person is not listed).
+/// The privacy map as an object, or None when the text is not a JSON object by the strict JSON
+/// rule (then nothing is kept for friends and the person is not listed). Strict (BUG-517,
+/// 2026-12-13): it decides which fields each app signs into a copy, and the website read a map
+/// with a key named twice, a number with a fraction or a lone surrogate where serde_json refused or
+/// read it otherwise; the relay's save refuses a map that does not read so (handlers/profile.rs),
+/// so no stored map is unreadable. web/shared/profile-copy.js `mapOf` is its twin, both held by
+/// scripts/tests/fixtures/profile-copy-strict-v1.json.
 fn map_of(privacy: &str) -> Option<serde_json::Map<String, Value>> {
-    match serde_json::from_str::<Value>(privacy) {
+    match super::strict_json::parse(privacy) {
         Ok(Value::Object(map)) => Some(map),
         _ => None,
     }
@@ -221,11 +226,13 @@ fn is_lower_hex(s: &str) -> bool {
     s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-/// Does `signature` sign this copy of `public_key`'s profile, dated `at`. Checks the signature's
-/// shape and the Dilithium3 signature only, not the limits ([`within_limits`] is separate, so a
-/// receiver can say which failed). CPU-bound: the relay runs it off the async pool.
+/// Does `signature` sign this copy of `public_key`'s profile, dated `at`. Checks the key's and the
+/// signature's one spelling and the Dilithium3 signature only, not the limits ([`within_limits`]
+/// is separate, so a receiver can say which failed). CPU-bound: the relay runs it off the async
+/// pool. The key's spelling since BUG-517 (2026-12-13): an upper-case key verified here (hex
+/// decodes either case) and the check rested on every caller testing [`is_key_text`] first.
 pub fn verify_copy(public_key: &str, c: &PublicCopy, at: u64, signature: &str) -> bool {
-    if !is_signature_text(signature) {
+    if !is_key_text(public_key) || !is_signature_text(signature) {
         return false;
     }
     let (Ok(key), Ok(sig)) = (hex::decode(public_key), hex::decode(signature)) else {
