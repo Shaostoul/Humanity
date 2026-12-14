@@ -1,0 +1,256 @@
+# The base service: HumanityOS running light in the background, tools opened from the tray
+
+**Status: planned 2026-12-13, nothing built.** The operator, the same day: "Sounds like a good idea,
+let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
+that full idea; the rungs at the end are the order to build it in, once he gives the go-ahead.
+
+**How it grew.** It started as a light mode that keeps a few jobs running with the app closed, for
+[hardware-customization.md](hardware-customization.md)'s remapped keys ("Could we make it like a plugin
+that HOS downloads/installs but, can run outside of HOS running?"). Then the operator reshaped it into
+the base everything else hangs off:
+
+> Could we have like an ID background service that's the base background. Then we could right click
+> to load chat and that's all it loads, is chat. When we go to play the full app we use the new GUI
+> we've been designing in another chat. But this background mode would be like Steam or Discord
+> running but, lighter with configurable options that boot. Like maybe someone only wants the base
+> service to start for mouse/keyboard/whatever. Then they can right click the tray icon and open chat.
+> Or calendar. Or whatever. Obviously the game needs the GPU but, a lot of what we have doesn't need
+> it I imagine.
+
+**Code it builds on (all exist today):**
+`src/gui/dispatch.rs` (draws any tool page; the two engine-bound pages are the world and Title),
+`src/gui/screen_surface.rs` (already draws a page on a second egui context, for in-world screens),
+`src/gui/mod.rs` (`GuiState`, `GuiPage`), `src/engine/engine_boot.rs` and `src/engine/frame_net.rs`
+(start-up and the network pump), `crates/humanity-core/src/platform/autostart.rs` (the start-up list
+entry on Windows, Linux and macOS), `src/engine/tray.rs` and `src/engine/tray_window.rs` (the tray icon
+and closing to the tray), `src/notifications/stay_connected.rs` and
+`android/java/us/united_humanity/humanityos/ChatService.java` (the phone's version),
+`crates/humanity-core/src/auto_unlock.rs` and `src/config/identity_file.rs` (how the identity unlocks),
+`src/net/synced_folders.rs` and `src/engine/synced_folders.rs`, `scripts/backup-relay-from-vps.ps1`
+(today's backup pull, run by a Windows scheduled task), `data/gui/navigation.json` (the pages).
+**Planned new files:** `src/base/` (the service, its duties, its windows, the pipe),
+`data/base/duties.toml` (the duties), `src/gui/pages/settings/base_service.rs` (the Settings rows).
+
+## 1. What it is for
+
+Today HumanityOS is one window that starts the whole engine, graphics card and 3D world included, even
+to read one message, and stops everything when it closes. The base service splits that into three
+layers:
+
+| Layer | What it is | Uses the graphics card |
+|---|---|---|
+| **The base service** | HumanityOS with no window: the person's identity, the connections to their servers, notices, the tray icon, and the duties they switched on (section 3). Started at sign-in if they chose. | No |
+| **Tool windows** | Chat, Calendar, Tasks, Files, Settings, Hardware and every other tool page, each opened on its own from the tray, loading only that page. | Only to draw a flat page, a few megabytes |
+| **The full app** | The 3D world and the full interface (the new GUI being designed in another session), opened with Play or Open HumanityOS. | Yes |
+
+Like Steam or Discord sitting in the tray, but lighter, and the person chooses what starts.
+
+**Why this shape.** Most of what HumanityOS does needs no 3D: of the app's pages, only the world and
+the Title screen are tied to the engine (`dispatch.rs` returns false for exactly those two); every tool
+page is already drawn by the same function onto in-world screens through a second egui context
+(`screen_surface.rs`). So a tool window is not a second version of a page, it is the same page drawn in
+a smaller host. No duplicate pages (CLAUDE.md), and when the new GUI lands, tool windows get it for free.
+
+## 2. How it works
+
+**One process, windows on demand.** The base service is the same exe, started as
+`HumanityOS --background`: it boots the identity, the network pump and the duties, and no window, no
+graphics device, no world. From then on it opens and closes windows inside itself:
+
+- **A tool window** creates a small window, a graphics device just big enough to draw a flat egui page
+  (or a software renderer on a computer with no usable graphics card), and draws that one page from the
+  shared `GuiState`. Closing it frees the window, the device and the page's loaded data.
+- **The full app** opens the main window, creates the full renderer and loads the world, exactly as
+  today. Leaving it (closing the window) drops the world and the renderer and returns the process to
+  light, if the base service is switched on; with it off, closing quits, as today.
+
+Because it is one process, there is one owner of the identity and of every server connection, and no
+second copy of chat or the calendar to keep in step: a chat window and the full app's chat read the
+same state. Tool windows can stay open beside the full app (chat on a second screen while playing).
+
+**Launching HumanityOS always goes through it.** Starting the exe normally checks for a running base
+service over the local pipe (below): if one runs, it asks it to open the full app and exits; if none
+runs, it becomes the process, as the app does today. So there is one code path, not a standalone app and
+an attached app. Start-menu shortcuts per tool (`HumanityOS --open chat`) work the same way.
+
+**The local pipe** is only for that: one instance per person, and "open this window" or "stop" from a
+second launch, a shortcut or Settings. A named pipe on Windows, a socket file in the person's own
+runtime folder on Linux and macOS, openable only by this person's account. No network socket, so no
+firewall prompt (CLAUDE.md's no-firewall-prompts rule).
+
+**The tray icon** belongs to the base service. Left click opens the person's chosen default (a tool
+window or the full app). The right-click menu:
+
+- **Open** each tool the person pinned (Chat, Calendar, Tasks, Files, Settings, Hardware ...), from the
+  pages marked light in `data/gui/navigation.json`;
+- **Play** (the full app);
+- each **duty** with its state and a switch;
+- **Mute everything** (as today), **Quit HumanityOS** (everything: windows, duties, the service).
+
+**What starts at sign-in is the person's choice,** in one Settings section (section 4): nothing, the base
+service alone (for example only for the mouse and keyboard remaps), the base service plus a tool window,
+or the full app. This absorbs today's "Open HumanityOS when I sign in" switch and Boot page choice, and
+replaces "Closing the window keeps HumanityOS running in the tray": with the base service on, closing the
+full app already leaves it running light.
+
+**Keys.** Messages, synced folders and the calendar are sealed with the person's identity, so most of the
+base service needs it unlocked. The identity already unlocks one of three ways (`auto_unlock.rs`): always
+ask for the passphrase, remember on this device (the computer's own keychain), or a quick PIN. The base
+service follows that choice and never weakens it:
+
+| How the identity unlocks | What the base service does at sign-in |
+|---|---|
+| Remember on this device | Unlocks itself from the keychain, exactly as the app does. Every duty works. |
+| Quick PIN | Starts locked; the tray offers "Unlock", which opens the small PIN window (a tool window). |
+| Always ask | Starts locked; the tray's "Unlock" opens the passphrase window. |
+
+Locked, only the duties that need no identity run (remaps, downloads), and the tray says which duties
+are waiting for an unlock. Once unlocked, it stays unlocked until the person locks it from the tray,
+signs out, restarts, or reaches the lock-after time they chose. Because it is one process, nothing is
+handed between programs: the unlocked identity never leaves the process's memory, and is wiped at lock.
+
+**Costs, said plainly.** Settings shows what the base service, each duty and each open tool window costs
+on this computer right now (memory, processor, network), the way the graphics settings state their cost
+(CLAUDE.md, "Every graphics setting says what it actually changes").
+
+## 3. The duties
+
+A duty is a job the base service does while no window needs to be open. Each has its own switch, all off
+by default.
+
+| Duty | Today | Needs the identity |
+|---|---|---|
+| Messages, mentions and incoming calls | Only while the app is open, or kept alive hidden by the tray option. The phone has "Stay connected while HumanityOS is closed" (rung A4). | Yes |
+| Calendar reminders | The event form offers a reminder; nothing rings yet (calendar rung 3f). | Yes |
+| Synced folders | Read every few seconds, only while the app runs (`docs/design/synced-folders.md`). | Yes |
+| A copy of my server's backups | The operator's PC pulls the relay's backups every 6 hours with a scheduled task and a PowerShell script: command-line debt under the GUI-first rule. | No (it needs the server's own access) |
+| Remapped keys and buttons | Planned in [hardware-customization.md](hardware-customization.md). | No |
+| Finishing a download or an update | Stops with the app. | No |
+
+Not duties: the game world (cheaper to work out what happened from the elapsed time when the person comes
+back, the way crops would grow), anything that needs the 3D renderer, the website (a page cannot run while
+closed; push notifications cover it), the phone (its own service).
+
+## 4. Data and modding
+
+- `data/base/duties.toml` (ships with the app, editable in Notepad): one table per duty with its id, the
+  `en.json` keys of its name and hint, whether it needs the identity, and its stated cost. The code holds
+  what a duty does; the file holds the list and its words, so the Settings rows and the tray menu are drawn
+  from data and an AI can enumerate them (the GUI-first north star).
+- `data/gui/navigation.json` gains one field per page, `light`: whether it can open as a tool window (every
+  tool page; not the world, Title, or a page whose data needs the loaded world).
+- The person's choices (what starts at sign-in, each duty's switch, the pinned tools, the tray's left-click
+  default, the lock-after time) live with the other local settings in `config.json`, readable and editable
+  by hand. Tuning numbers (pacing, retry limits) go in `duties.toml`, read again when it changes.
+
+**The Settings section,** "When I sign in" (working title), in place of today's separate switches:
+
+- Start HumanityOS when I sign in: Off / In the background only / In the background and open
+  [a tool, or the full app]
+- Duties: one switch each, with what it costs
+- Tray: which tools the right-click menu offers; what a left click opens
+- Keep my identity unlocked until: sign-out or restart / a time I choose
+
+## 5. Interfaces
+
+- **Windows:** the Run-list entry (`autostart.rs`, with `--background`), a per-user named pipe, the tray
+  through the same `tray-icon` crate. Remaps reaching windows run as administrator need an elevated start:
+  an opt-in Windows Task Scheduler logon task the person approves once (new code; `autostart.rs` writes
+  only the per-user Run value today).
+- **Linux (the development laptop):** XDG Autostart, a socket under `$XDG_RUNTIME_DIR`, the tray through the
+  desktop's status notifier. Remaps work below the desktop (hardware-customization.md).
+- **macOS:** a LaunchAgent with `--background`; the same pipe and tray rules.
+- **Phone:** the Android app is already one process with an optional foreground service (rung A4); the same
+  duties and words where a duty exists on both.
+- **Website:** none; a page cannot run while closed.
+- **Updates:** Windows will not replace a running exe, so the updater stops the base service, replaces the
+  file, and starts it again with the same windows open.
+
+## 6. Rules that must stay true
+
+1. **Off by default; every duty off by default.** Nothing starts at sign-in unless the person chose it, and
+   the tray and Settings always say what is running, with a way to stop it.
+2. **It never weakens the unlock choice,** and the unlocked identity never leaves the process's memory.
+3. **No duty stores or sends a key press.**
+4. **Local pipe only** for talking to a second launch; never a network socket.
+5. **Event-driven, never a busy loop:** with no window open it sleeps until a socket, a timer or the pipe
+   wakes it (memory `feedback_no_background_wait_loops`). Today's hidden-tray tick reads the sockets four
+   times a second; the base service must not. Its memory and processor budget is stated and checked by a
+   rig before each rung lands.
+6. **One page, one piece of code:** a tool window draws the same page function the full app draws; a page
+   that needs something only the full app has says so (its `light` flag), never a second copy of it.
+7. **No caches across runs** (CLAUDE.md's no-caches rule).
+8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
+9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
+   few times at most, then stays stopped and says so.
+
+## 7. Limits, trade-offs and known gaps
+
+- **A crash in the 3D world takes the base service down with it,** because it is one process: chat closes
+  and remaps pause until the automatic restart. The single process is chosen anyway for one owner of the
+  identity and the connections and no second copy of any state. If world crashes prove common, the full
+  app's world can move into a child process later without changing the layers above (rung 8).
+- **`GuiState` is one large struct** built for the full app; a tool window must be able to draw its page
+  with the world never loaded. Pages that quietly read world data have to say so (`light: false`) or stop
+  needing it. Finding out how many is part of rung 2.
+- **Anti-cheat** in some games ignores or flags pressed-for-you keys whichever program sends them
+  (hardware-customization.md, section 7).
+- **Security software** can distrust a program that starts at sign-in and watches keys; being open source,
+  off by default and always visible helps, it does not guarantee.
+- The person removing the start-up entry with the computer's own tools reads as off, by design.
+
+## 8. What is next: the rungs
+
+One working before many (CLAUDE.md): each rung makes one thing work completely before the next.
+
+1. **The base service with one duty.** `--background` with no window, the tray icon, the pipe (one
+   instance, "open the full app"), the unlock rules, the Settings section replacing today's sign-in switch
+   and tray option, and the messages, mentions and calls duty. Opening HumanityOS from the tray opens the
+   full app in the same process. The desktop twin of the phone's rung A4.
+2. **Tool windows, Chat first:** a tool window drawing the Chat page alone, with its memory and graphics
+   cost measured against the full app. Then the `light` flag across `navigation.json` and the tray's
+   Open list, one page at a time.
+3. **Calendar reminders,** built with calendar rung 3f, ringing from the base service, missed ones listed
+   after sleep.
+4. **Synced folders as a duty,** paced as today, slower on battery.
+5. **A copy of my server's backups,** an in-app switch replacing `backup-relay-from-vps.ps1` and its
+   scheduled task, for any server's admin, the last copy's age shown in Settings and on the Backups panel.
+6. **Remapped keys and buttons** as a duty (hardware-customization.md), with the opt-in administrator start.
+7. **Finishing downloads and updates** after the full app closes.
+8. **Only if needed:** the 3D world in a child process for crash isolation.
+
+## 9. Ideas beyond the rungs, and decisions that are the operator's
+
+Ideas, not yet chosen:
+
+- **Quiet while I play:** hold notices while a full-screen game has focus and follow the computer's own
+  focus settings, letting calls through only if the person chose that.
+- **Kind to a laptop:** on battery or a metered connection, sync less often and pause big downloads.
+- **Lights as notices:** a keyboard or mouse with lights flashes for a mention or a call
+  (hardware-customization.md's lighting rung).
+- **A calm health line in the tray:** low disk space, a backup that stopped, a mouse battery running low,
+  said once, never nagged.
+- **Start-menu entries per tool,** so "HumanityOS Chat" can be pinned to the taskbar like its own app.
+
+Decisions for the operator before rung 1:
+
+1. **The name.** "Base service" in the code and the docs; the words a person reads (proposed: "Keep
+   HumanityOS running in the background") come from `en.json` as usual.
+2. **One process** (recommended, section 2) or the full app as a separate process talking to the base
+   service. One process means one owner of everything and no second copy of any state; the cost is the
+   crash trade-off in section 7.
+3. **Retire "Closing the window keeps HumanityOS running in the tray"** in rung 1, since the base service
+   switch replaces it. (Recommended: yes, KISS.)
+4. **The default lock-after time.** (Recommended: sign-out or restart, shorter choices offered.)
+
+## 10. Where to look
+
+- The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
+  `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
+- The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.
+- Start at sign-in: FEATURES.md, "Open HumanityOS when I sign in"; `autostart.rs`.
+- The phone's background service: FEATURES.md, "The native app on Android, rung A4".
+- Unlock modes: `crates/humanity-core/src/auto_unlock.rs`; the cryptography table,
+  `docs/reference/cryptography.md`, before any change to how a key is held.
+- Synced folders: [synced-folders.md](synced-folders.md). Continuous backup: `docs/admin/continuous-backup.md`.
+- The remap duty: [hardware-customization.md](hardware-customization.md).

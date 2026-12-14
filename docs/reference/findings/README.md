@@ -930,3 +930,18 @@ what we will say about it.
   distribution to reproduce their notices "in the documentation", so `LICENSES.md` does. Not the
   LSTM model (ICU4X calls it "a machine learning model"; no AI model ships in the app), and not egui
   PR #8836's copy of the same lists (4.36 MB of text, longest match, unmerged). Not legal advice.
+- [`2026-12-13-device-settings-formats.md`](2026-12-13-device-settings-formats.md),
+  whether HumanityOS may learn a mouse or keyboard maker's private settings format (from its public
+  WebHID page's JavaScript, from USB traffic of its Windows app, or from other open projects), write
+  its own code to change those settings, and publish the formats as CC0 data. Probably yes, taking
+  the format and never the code: methods of operation and device command codes are unprotected (17
+  U.S.C. 102(b), Lotus, Mitel; EU Article 1(2) and SAS Institute's "format of data files"; China
+  Article 6), and Google v. Oracle left copyrightability undecided. The SOLAKAKA E9 Pro's settings
+  page (published by Shenzhen Yuandaxin), its script, Solakaka's site terms (which govern only
+  solakaka.com), its driver centre and the installed Windows app state no licence or ban on reverse
+  engineering. Observing a running program cannot be forbidden by contract in the EU and UK (Articles
+  5(3) and 8; sections 50BA and 296A), but US courts enforced clicked bans (Bowers, Davidson), so read
+  the app's licence before recording it. GPL-2.0-only code cannot enter an AGPL program (FSF matrix);
+  no open licence lets files be relabelled CC0, so device files are written from facts. Encryption is
+  a hard stop (1201, Chamberlain against MDY). The EU product liability directive leaves out
+  non-commercial free software (open whether that covers HumanityOS). Not legal advice.

@@ -2323,6 +2323,26 @@ it). Nothing built in the app.
 
 ---
 
+### K. The base service and Hardware (planned, designed 2026-12-13)
+
+Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
+the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
+software running): "what if we build device handling/customization via HumanityOS? Like instead of
+depending on these other softwares to include everything and actually be safe to use." Then, on a
+light mode that keeps jobs running with the app closed: "Sounds like a good idea, let's add it. ... I
+don't want to develop until we have the full idea fleshed out." He then made it the base of the app:
+"Could we have like an ID background service that's the base background. Then we could right click to
+load chat and that's all it loads, is chat." Designs: `docs/design/base-service.md` (one process:
+the windowless base service started at sign-in if chosen, tool windows opened from the tray drawing one
+page each with no 3D, the full app on Play; duties each off by default: messages and calls, reminders,
+synced folders, the server backup pull, remaps; never weakens the unlock choice; 8 rungs, 4 decisions
+for him) and `docs/design/hardware-customization.md`
+(inventory, fault checks with a health report, layouts that carry over to new hardware, accessibility,
+device settings through a read-and-back-up-first pipeline, one Notepad-editable file per device
+family; 8 rungs, 3 decisions for him). Research: `docs/reference/research/2026-12-13-hardware-customization/`;
+legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Nothing built; no code until
+he says the idea is complete.**
+
 ## TIER 1: hardening before invites scale beyond a known group
 
 **Effectively closed.** Everything code-actionable shipped (fail2ban, watchdog

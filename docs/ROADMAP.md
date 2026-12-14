@@ -566,6 +566,21 @@ Every operator gets the same sovereignty tools, not just the original.
   united-humanity.us and public.guide keep each other's copies, and both copies were seen arriving.
 - `[planned]` GitHub branch + tag protection and required signed commits on `main`
   (deploy auto-pushes to the live relay today with no approval gate).
+- `[planned]` The base service (`docs/design/base-service.md`, 2026-12-13; the operator: "this
+  background mode would be like Steam or Discord running but, lighter with configurable options that
+  boot"): HumanityOS running light in the tray with no 3D and no graphics card, keeping the jobs you
+  switch on going (messages and calls, calendar reminders, synced folders, a copy of your server's
+  backups, remapped keys). From the tray you open just Chat, just the Calendar or any other tool page
+  in a small window of its own; Play opens the full app and the 3D world. You choose what starts when
+  you sign in, each job is off until you turn it on, and it never weakens how your key unlocks. Fully
+  designed before any code, at the operator's request.
+- `[planned]` Hardware: your mice, keyboards and other gear set up inside HumanityOS
+  (`docs/design/hardware-customization.md`, 2026-12-13; the operator: "since I often change hardware
+  ... and constantly have to learn new software, what if we build device handling/customization via
+  HumanityOS?"): see what is plugged in, check a mouse or keyboard for faults with a report to send
+  its maker, layouts that carry over to your next device, accessibility options, and settings saved
+  in the device itself, always read and backed up before anything is written. Waits on a comparison
+  of existing open tools and a dated legal finding.
 - `[future]` Between planets (`docs/design/interplanetary.md`, 2026-10-11): designing for
   light speed (minutes to hours each way, two weeks of silence when Mars is behind the Sun) gives
   six rules that help on Earth now: self-contained signed bundles, no round trips, no single
