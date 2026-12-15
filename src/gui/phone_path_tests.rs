@@ -34,7 +34,9 @@
 //! as the words ratchet (tests/i18n_lint.rs): `PHONE_PATH_RATCHET_WRITE=1` locks a win in (lowers
 //! counts, never raises one); `PHONE_PATH_RATCHET_WRITE=init` writes the current counts, raising
 //! included, which is for installing the ratchet (2026-11-27) and for an operator decision recorded
-//! in the commit message, never to make red go green. Held scenes fail in every mode. The chat page
+//! in the commit message, never to make red go green. Held scenes fail in every mode.
+//! `PHONE_PATH_ONLY=<prefix>` runs only the scenes whose names start with it and lists each one's
+//! faults (`just test-lib every_page_on_the_testers_path_fits_a_phone --nocapture`). The chat page
 //! is phonechat's lane and left out here, except its People list and My code (2026-11-30, held).
 
 use crate::gui::theme::Theme;
@@ -864,10 +866,23 @@ fn every_page_on_the_testers_path_fits_a_phone() {
     let mut counts = std::collections::BTreeMap::new();
     let mut failures = Vec::new();
     let mut report = Vec::new();
+    // PHONE_PATH_ONLY=settings_ (a developer's aid, 2026-12-14): only the scenes whose names start
+    // with it, each with its faults listed, so fixing one page takes a minute instead of the whole
+    // sweep's ten. A scene it skips keeps its budget as it is, in a write too.
+    let only = std::env::var("PHONE_PATH_ONLY").ok().filter(|p| !p.is_empty());
     for scene in scenes() {
+        if only.as_deref().is_some_and(|p| !scene.name.starts_with(p)) {
+            if let Some(&n) = budget.get(&scene.name) {
+                counts.insert(scene.name.clone(), n);
+            }
+            continue;
+        }
         let faults = scene_faults(&scene);
         let kind = if scene.held { "held" } else { "budget" };
         report.push(format!("{} {} ({kind})", faults.len(), scene.name));
+        if only.is_some() {
+            report.extend(faults.iter().map(|f| format!("    {f}")));
+        }
         if scene.held {
             if !faults.is_empty() {
                 failures.push(format!("{} (held at no fault):\n    {}", scene.name, faults.join("\n    ")));

@@ -146,7 +146,8 @@ fn styled_slider(
             },
         );
         let desired_width = (ui.available_width() - 40.0).clamp(24.0, 200.0);
-        let widget_height = style.thumb_r * 2.0 + 4.0;
+        // A finger's height on a phone (widgets/touch.rs), the knob's elsewhere; drawn on the centre line.
+        let widget_height = (style.thumb_r * 2.0 + 4.0).max(crate::gui::widgets::touch::min(ui).y);
         let (rect, response) = ui.allocate_exact_size(
             Vec2::new(desired_width, widget_height),
             egui::Sense::click_and_drag(),
@@ -3941,33 +3942,14 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 
         ui.add_space(theme.spacing_lg);
         crate::gui::pages::files::in_messages::draw_kept_files(ui, theme, state);
-
-        ui.add_space(theme.spacing_lg);
         // (Home Design moved to Settings > Gameplay in v0.791, and became Where you live, the
         // save's own household, in ship homes increment 6.)
-
-        ui.label(RichText::new(t("settings.data.export_heading")).color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, t("settings.data.export_desc"));
-
-        ui.horizontal_wrapped(|ui| {
-            let _ = widgets::Button::secondary(t("settings.data.export_profile")).hint("settings.data.not_working_yet_hint").show(ui, theme);
-            let _ = widgets::Button::secondary(t("settings.data.export_save")).hint("settings.data.not_working_yet_hint").show(ui, theme);
-        });
-
-        ui.add_space(theme.spacing_lg);
-
-        ui.label(RichText::new(t("settings.data.cache")).color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, t("settings.data.cache_desc"));
-        let _ = widgets::Button::secondary(t("settings.data.clear_cache")).hint("settings.data.not_working_yet_hint").show(ui, theme);
-
-        ui.add_space(theme.spacing_lg);
-
-        ui.label(RichText::new(t("settings.data.danger")).color(theme.danger()).strong());
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, t("settings.data.danger_desc"));
-        let _ = widgets::Button::danger(t("settings.data.delete_account")).hint("settings.data.not_working_yet_hint").show(ui, theme);
+        // (Four buttons that did nothing stood here until 2026-12-14: Export Profile Data, Export Save
+        // Data, Clear Cache and Delete Account, each saying it was "not wired up yet". Removed under
+        // CLAUDE.md's Keep It Stupid Simple rule: the server's copy of your data and erasing your
+        // account there are Settings > Account's "Export my data" and "Erase my account on this
+        // server"; copies of the save are the snapshots above; the app keeps no cache across runs
+        // (CLAUDE.md's no-caches rule), so there is nothing to clear.)
     });
 }
 

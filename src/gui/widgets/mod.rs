@@ -939,7 +939,10 @@ fn custom_slider_with_width(
     let max = *range.end();
     let track_h = theme.slider_track_height;
     let thumb_r = theme.slider_thumb_radius;
-    let widget_height = thumb_r * 2.0 + 4.0;
+    // A finger's height on a phone (widgets/touch.rs; the knob alone is 16 points, which the phone
+    // sweep counted as a TAP fault on every Settings slider until 2026-12-14), the knob's height
+    // elsewhere. The rail and knob are drawn on the rect's centre line either way.
+    let widget_height = (thumb_r * 2.0 + 4.0).max(touch::min(ui).y);
 
     let (rect, response) = ui.allocate_exact_size(
         Vec2::new(desired_width, widget_height),
@@ -1193,6 +1196,11 @@ pub fn slider(ui: &mut Ui, theme: &Theme, slider: egui::Slider<'_>) -> egui::Res
         ui.visuals_mut().widgets.inactive.bg_fill = theme.slider_track();
         ui.visuals_mut().selection.bg_fill = theme.accent();
         ui.spacing_mut().slider_rail_height = theme.slider_track_height;
+        // egui sizes a slider by the interact height: a finger's on a phone (widgets/touch.rs), egui's
+        // own elsewhere.
+        let finger = touch::min(ui).y;
+        let interact = &mut ui.spacing_mut().interact_size;
+        interact.y = interact.y.max(finger);
         ui.add(slider.trailing_fill(true))
     })
     .inner
