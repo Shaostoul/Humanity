@@ -202,7 +202,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
             widgets::unavailable::show(ui, theme, "cheats_travel", t("cheats.travel_unavailable"), why, theme.font_size_body, widgets::unavailable::Look::Button);
             return;
         }
-        if state.copresence_active {
+        if state.world_people.copresence_active {
             ui.label(RichText::new(t("cheats.shared_world")).size(theme.font_size_small).color(theme.warning()));
         }
         ui.add_space(theme.spacing_xs);
@@ -422,7 +422,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         });
         ui.add_space(theme.spacing_xs);
 
-        let all = &state.creature_species;
+        let all = &state.world_people.creature_species;
         if all.is_empty() {
             ui.label(RichText::new(t("cheats.no_species")).size(theme.font_size_small).color(theme.warning()));
             return;

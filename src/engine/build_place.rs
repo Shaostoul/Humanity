@@ -364,7 +364,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let kept = match (&gate, &placed) {
         // On a plot this game builds on with a household permit, the hint says so (ship homes 5b).
         (Gate::Shared(frame), _) => Some(shared_build::kept_words(frame, &state.gui_state.household)),
-        (Gate::Private, Ok(g)) if state.gui_state.copresence_active && g.site.is_none() => Some(contract::ONLY_IN_YOUR_HOME),
+        (Gate::Private, Ok(g)) if state.gui_state.world_people.copresence_active && g.site.is_none() => Some(contract::ONLY_IN_YOUR_HOME),
         _ => None,
     };
     // On a planet only the pack counts (the home's storage is in orbit).
@@ -988,7 +988,7 @@ mod tests {
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
         assert!(!refused_off_plot_here(&gui, &commons), "offline, the Dev mode builds in the Commons");
         assert!(!refused_off_plot_here(&gui, &theirs), "offline, the Dev mode builds on any plot");
-        gui.copresence_active = true;
+        gui.world_people.copresence_active = true;
         assert!(refused_off_plot_here(&gui, &commons), "in a shared world the Dev mode was let build in the Commons");
         assert!(refused_off_plot_here(&gui, &theirs), "in a shared world the Dev mode was let build on p2, someone else's plot");
         assert!(!refused_off_plot_here(&gui, &yard), "in a shared world the Dev mode still builds in its own yard");
@@ -1376,7 +1376,7 @@ mod shared_world_tests {
         let mut gui = GuiState::default();
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1"));
-        gui.copresence_active = true;
+        gui.world_people.copresence_active = true;
         gui
     }
 

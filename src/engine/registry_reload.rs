@@ -71,7 +71,7 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     gui.quality_levels = store.get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels").cloned().unwrap_or_default();
     gui.world.tap_litres = store.get::<humanity_systems::fluids::FluidTable>("fluid_table").map(|t| t.tap.clone()).unwrap_or_default();
     gui.item_registry = store.get::<humanity_systems::inventory::ItemRegistry>("item_registry").cloned().unwrap_or_default();
-    gui.creature_species = store
+    gui.world_people.creature_species = store
         .get::<humanity_systems::livestock::CreatureRegistry>("creature_registry")
         .map(crate::gui::pages::cheats::species_of)
         .unwrap_or_default();

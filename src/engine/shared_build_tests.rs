@@ -73,7 +73,7 @@ impl Game {
         world.spawn((Inventory::new(16), humanity_core::ecs::components::Controllable));
         let mut gui = GuiState::default();
         gui.build.ship_structure = Some(ship(plot));
-        gui.copresence_active = true;
+        gui.world_people.copresence_active = true;
         Game { sb: SharedBuild::default(), world, data, gui }
     }
 

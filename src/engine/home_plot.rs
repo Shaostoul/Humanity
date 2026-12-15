@@ -672,11 +672,11 @@ pub(crate) fn forget_shared_world(state: &mut EngineState) {
 fn forget_shared_world_keeping_home(state: &mut EngineState) {
     state.game_joined = false;
     state.game_welcomed = false;
-    state.gui_state.copresence_active = false;
+    state.gui_state.world_people.copresence_active = false;
     // The speed check's books of that session (engine/move_check.rs, increment 4 review M2, M6).
     state.moves.forget_session();
     humanity_systems::time::release_host_clock(&state.data_store);
-    state.gui_state.copresence_names.clear();
+    state.gui_state.world_people.copresence_names.clear();
     let pieces = forget_shared_entities(&mut state.game_world.world);
     if pieces > 0 {
         log::info!("Co-presence: out of the shared world; took down the {pieces} pieces the server keeps (the next welcome brings them back)");
@@ -715,14 +715,14 @@ pub(crate) fn refuse_shared_world(state: &mut EngineState, sentence: String, lea
     }
     forget_shared_world(state);
     state.copresence_refused = Some(state.gui_state.active_server_key());
-    state.gui_state.copresence_refused_note = Some(sentence.clone());
+    state.gui_state.world_people.copresence_refused_note = Some(sentence.clone());
     state.gui_state.pending_notices.push(sentence);
 }
 
 /// Try the shared world on every server again (a fresh connection, a switch, a world load).
 pub(crate) fn clear_refusal(state: &mut EngineState) {
     state.copresence_refused = None;
-    state.gui_state.copresence_refused_note = None;
+    state.gui_state.world_people.copresence_refused_note = None;
 }
 
 /// What a frame's server and connection ask of the shared world (`follow_server`). Pure.
@@ -880,7 +880,7 @@ pub(crate) fn plot_memory_after(plan: &WelcomeHome, ship: Option<&ShipStructure>
 /// false when the game does not take it (the caller then drops the welcome): refused, or
 /// arrived when the game is no longer in the shared world or not aboard (`accept_welcome`).
 pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::Value) -> bool {
-    let (joined, solo, on_ship) = (state.game_joined, state.gui_state.copresence_solo, aboard(state));
+    let (joined, solo, on_ship) = (state.game_joined, state.gui_state.world_people.copresence_solo, aboard(state));
     if !accept_welcome(joined, solo, on_ship) {
         log::info!("Co-presence: a welcome after leaving the shared world (joined {joined}, solo {solo}, aboard {on_ship}); not applied");
         if joined && !solo {

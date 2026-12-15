@@ -173,8 +173,8 @@ pub(crate) fn run(state: &mut EngineState) {
             Some((e, _)) => humanity_systems::animal_care::walk_up_lines(&state.game_world.world, e, &state.data_store),
             None => (String::new(), String::new()),
         };
-        state.gui_state.livestock_prompt = prompt;
-        state.gui_state.livestock_care = care;
+        state.gui_state.world_people.livestock_prompt = prompt;
+        state.gui_state.world_people.livestock_care = care;
     }
 
     // Walk-up to a CREW NPC (v0.797, operator: "I can't interact
@@ -214,17 +214,17 @@ pub(crate) fn run(state: &mut EngineState) {
         let best = crate::net::sync::nearest_facing_target(
             cp, cf, &cands, 0.3, 2.5, 0.8,
         );
-        state.gui_state.targeted_npc = best;
+        state.gui_state.world_people.targeted_npc = best;
         // A faced person outranks the animal behind them: clear the
         // livestock target so the E chain and the prompts agree
         // (the collect prompt would otherwise promise an E the
         // talk branch takes first).
         if best.is_some() {
             state.targeted_livestock = None;
-            state.gui_state.livestock_prompt.clear();
-            state.gui_state.livestock_care.clear();
+            state.gui_state.world_people.livestock_prompt.clear();
+            state.gui_state.world_people.livestock_care.clear();
         }
-        state.gui_state.npc_prompt = if state.gui_state.npc_talk_target.is_some() {
+        state.gui_state.world_people.npc_prompt = if state.gui_state.world_people.npc_talk_target.is_some() {
             // Card already open: no crosshair prompt under a modal.
             String::new()
         } else {

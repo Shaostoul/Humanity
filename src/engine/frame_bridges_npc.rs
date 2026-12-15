@@ -151,7 +151,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // the card) or despawns, the card closes itself. While it
     // stays open, the activity line refreshes live so the card
     // tracks their current chore.
-    if let Some(npc_id) = state.gui_state.npc_talk_target.filter(|id| *id != crate::gui::talk::DEV_TALK_TARGET) {
+    if let Some(npc_id) = state.gui_state.world_people.npc_talk_target.filter(|id| *id != crate::gui::talk::DEV_TALK_TARGET) {
         let cam = state.camera.position;
         let mut still_near = false;
         for (tf, npc) in state
@@ -168,12 +168,12 @@ pub(crate) fn run(state: &mut EngineState) {
             }
             if (tf.position - cam).length() <= 4.0 {
                 still_near = true;
-                state.gui_state.npc_talk_activity = npc.activity.clone();
+                state.gui_state.world_people.npc_talk_activity = npc.activity.clone();
             }
             break;
         }
         if !still_near {
-            state.gui_state.npc_talk_target = None;
+            state.gui_state.world_people.npc_talk_target = None;
         }
     }
 }

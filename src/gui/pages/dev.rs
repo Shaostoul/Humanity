@@ -48,9 +48,9 @@ fn draw_watch_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("dev.watch")).size(theme.font_size_body).strong().color(theme.text_primary()));
         ui.label(RichText::new(t("dev.watch_desc")).size(theme.font_size_small).color(theme.text_muted()));
-        with_hint(ui, "dev.watch_toggle_hint", |ui| widgets::toggle(ui, theme, t("dev.watch_toggle"), &mut state.ai_watch));
+        with_hint(ui, "dev.watch_toggle_hint", |ui| widgets::toggle(ui, theme, t("dev.watch_toggle"), &mut state.world_people.ai_watch));
         // What the switch last did, in words the engine wrote (engine/mcp/mod.rs).
-        if let Some(line) = &state.ai_watch_status {
+        if let Some(line) = &state.world_people.ai_watch_status {
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_muted()));
         }
     });

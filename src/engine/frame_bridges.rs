@@ -98,7 +98,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // Non-Dev modes keep the hard gate.
         let dev_mode =
             state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
-        if state.gui_state.copresence_active && !dev_mode {
+        if state.gui_state.world_people.copresence_active && !dev_mode {
             log::warn!("Dev travel: requires Dev play mode while in the shared world");
         } else if target == "home" {
             if let Some((ship, cam, yaw, pitch)) = state.cheat_travel_home.take() {
@@ -144,15 +144,15 @@ pub(crate) fn run(state: &mut EngineState) {
                 // only clear solo if the step-out set it).
                 if state.cheat_travel_stepped_out {
                     state.cheat_travel_stepped_out = false;
-                    state.gui_state.copresence_solo = false;
+                    state.gui_state.world_people.copresence_solo = false;
                 }
                 log::info!("Dev travel: returned home");
             }
         } else if let Some(body) = humanity_core::cosmos::find_body(&target) {
             // Engaging travel while joined: step out first (the solo
             // branch above sends game_leave next frame).
-            if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
-                state.gui_state.copresence_solo = true;
+            if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
+                state.gui_state.world_people.copresence_solo = true;
                 state.cheat_travel_stepped_out = true;
                 log::info!("Dev travel: stepping out of the shared world to travel");
             }
@@ -256,11 +256,11 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some(target) = state.gui_state.acting.pending_cheat_surface.take() {
         let dev_mode =
             state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
-        if state.gui_state.copresence_active && !dev_mode {
+        if state.gui_state.world_people.copresence_active && !dev_mode {
             log::warn!("Dev travel: surface landing requires Dev play mode while in the shared world");
         } else if let Some(body) = humanity_core::cosmos::find_body(&target) {
-            if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
-                state.gui_state.copresence_solo = true;
+            if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
+                state.gui_state.world_people.copresence_solo = true;
                 state.cheat_travel_stepped_out = true;
             }
             let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)

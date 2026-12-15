@@ -46,7 +46,7 @@ impl GuiState {
         self.launcher_where_kind = LauncherWhere::Home;
         self.launcher_selected_world.clear();
         self.launcher_who.clear();
-        self.copresence_solo = true;
+        self.world_people.copresence_solo = true;
         self.record_pairing();
     }
 

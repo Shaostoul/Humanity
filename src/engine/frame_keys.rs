@@ -133,7 +133,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // editor has a Name text field.
             if does(GA::Interact)
                 && pressed
-                && state.gui_state.npc_talk_target.is_some()
+                && state.gui_state.world_people.npc_talk_target.is_some()
                 && !state.gui_state.chat.chat_input_active
                 && state.gui_state.cheat_edit_target.is_none()
             {
@@ -516,7 +516,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // Walk-up collect from a farm animal (v0.751):
                 // the frame bridge settles it against the pack.
                 state.pending_livestock_harvest = Some(animal);
-            } else if let Some(npc_id) = state.gui_state.targeted_npc {
+            } else if let Some(npc_id) = state.gui_state.world_people.targeted_npc {
                 // Walk-up TALK to a crew NPC (v0.797, operator: "I
                 // can't interact with NPCs at all"). Opens the
                 // dialogue card with a random greeting; repeat E /
@@ -546,7 +546,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                         .duration_since(std::time::UNIX_EPOCH)
                         .map(|d| u64::from(d.subsec_nanos()))
                         .unwrap_or(0);
-                    state.gui_state.npc_talk_line =
+                    state.gui_state.world_people.npc_talk_line =
                         crate::net::sync::pick_greeting(&npc.greetings, seed)
                             .unwrap_or_default()
                             .to_string();
@@ -554,7 +554,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     break;
                 }
                 if opened {
-                    state.gui_state.npc_talk_target = Some(npc_id);
+                    state.gui_state.world_people.npc_talk_target = Some(npc_id);
                     // Talk quest emitter (v0.981, the second half of
                     // the v0.979 Travel pair): opening the dialogue
                     // IS "talked to them". Keyed by the stable name
@@ -568,13 +568,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                         format!(
                             "talk_{}",
                             humanity_systems::quests::npc_talk_key(
-                                &state.gui_state.npc_talk_name
+                                &state.gui_state.world_people.npc_talk_name
                             )
                         ),
                     );
                     // No greetings authored -> lead with the first
                     // dialog line instead of an empty card.
-                    if state.gui_state.npc_talk_line.is_empty() {
+                    if state.gui_state.world_people.npc_talk_line.is_empty() {
                         state.gui_state.npc_talk_advance();
                     }
                     // Same open-a-modal hygiene as the chat panel /

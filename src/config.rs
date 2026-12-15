@@ -220,7 +220,7 @@ pub fn ship_editing_allowed(mode: PlayMode, in_shared_world: bool) -> bool {
 /// `ship_editing_allowed` for this session as it stands: its play mode, and whether it is in a
 /// shared world (`GuiState::copresence_active`, set from the join until the session leaves).
 pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
-    ship_editing_allowed(gui.settings.play_mode, gui.copresence_active)
+    ship_editing_allowed(gui.settings.play_mode, gui.world_people.copresence_active)
 }
 
 impl PlayMode {
@@ -2349,7 +2349,7 @@ impl AppConfig {
         // for Dev travel set it for a moment, and the pairing is the player's own choice. A
         // server pairing is shared, and no pairing at all (a config from before pairings, a rig's
         // fresh folder) keeps the shared default the copresence rigs rely on.
-        state.copresence_solo = self.last_world.starts_with("home:");
+        state.world_people.copresence_solo = self.last_world.starts_with("home:");
         state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
             network: a.network.clone(),
             addr_type: a.addr_type.clone(),
@@ -2548,7 +2548,7 @@ mod play_mode_tests {
             );
             let mut gui = crate::gui::GuiState::default();
             gui.settings.play_mode = mode;
-            gui.copresence_active = joined;
+            gui.world_people.copresence_active = joined;
             assert_eq!(ship_editing_for(&gui), want, "ship_editing_for({mode:?}, copresence_active {joined}) should be {want}");
         }
     }

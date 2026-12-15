@@ -23,7 +23,7 @@ const WIDTH: f32 = 400.0;
 
 /// Draw the card, run its AI box for this frame, and settle what was clicked.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.npc_talk_target.is_none() {
+    if state.world_people.npc_talk_target.is_none() {
         return;
     }
     step_chat(state);
@@ -45,7 +45,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         });
     // A click outside the card returns to gameplay (the in-world chat panel's convention, v0.773).
     let clicked_outside = ctx.input(|i| i.pointer.any_click()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p));
-    if state.talk.chat.busy() || matches!(state.talk.chat.phase, Phase::Preparing | Phase::Warming(_)) {
+    if state.world_people.talk.chat.busy() || matches!(state.world_people.talk.chat.phase, Phase::Preparing | Phase::Warming(_)) {
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
     if close || clicked_outside {
@@ -55,38 +55,38 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// Close the card: a reply still being written is cancelled (the guide on the HUD stays).
 pub fn close_card(state: &mut GuiState) {
-    state.npc_talk_target = None;
+    state.world_people.npc_talk_target = None;
     let mut c = crate::ai::shared::client();
-    state.talk.chat.cancel(&mut c);
-    state.talk.chat.typing = false;
+    state.world_people.talk.chat.cancel(&mut c);
+    state.world_people.talk.chat.typing = false;
 }
 
 /// The AI box's work for this frame (also run by the frame while the card is open and not drawn,
 /// src/engine/talk.rs, so a reply keeps arriving).
 pub fn step_chat(state: &mut GuiState) {
-    if state.talk.chat.phase == Phase::Off {
+    if state.world_people.talk.chat.phase == Phase::Off {
         return;
     }
     let prefer = state.settings.ai_brain.clone();
     let said = {
         let mut c = crate::ai::shared::client();
         c.poll();
-        state.talk.chat.step(&mut c, &prefer)
+        state.world_people.talk.chat.step(&mut c, &prefer)
     };
     if let Some(s) = said {
-        state.talk.said = Some(s);
+        state.world_people.talk.said = Some(s);
     }
 }
 
 fn draw_head(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(&state.npc_talk_name).strong().color(theme.accent()));
-        if !state.talk.job.is_empty() {
-            ui.label(RichText::new(&state.talk.job).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(&state.world_people.npc_talk_name).strong().color(theme.accent()));
+        if !state.world_people.talk.job.is_empty() {
+            ui.label(RichText::new(&state.world_people.talk.job).size(theme.font_size_small).color(theme.text_secondary()));
         }
     });
-    if !state.npc_talk_activity.is_empty() && state.npc_talk_activity != state.talk.job {
-        ui.label(RichText::new(tf("talk.doing", &[("activity", &state.npc_talk_activity)])).size(theme.font_size_small).color(theme.text_muted()));
+    if !state.world_people.npc_talk_activity.is_empty() && state.world_people.npc_talk_activity != state.world_people.talk.job {
+        ui.label(RichText::new(tf("talk.doing", &[("activity", &state.world_people.npc_talk_activity)])).size(theme.font_size_small).color(theme.text_muted()));
     }
 }
 
@@ -99,22 +99,22 @@ fn ai_tag(ui: &mut egui::Ui, theme: &Theme) {
 
 fn draw_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     ui.add_space(theme.spacing_xs);
-    let chat = &state.talk.chat;
+    let chat = &state.world_people.talk.chat;
     if chat.busy() {
         // The reply as it streams, already tagged: the AI is writing it.
         ui.horizontal_wrapped(|ui| {
             ai_tag(ui, theme);
-            let words = if chat.partial.is_empty() { tf("talk.ai.writing", &[("name", &state.npc_talk_name)]) } else { format!("{}...", chat.partial) };
+            let words = if chat.partial.is_empty() { tf("talk.ai.writing", &[("name", &state.world_people.npc_talk_name)]) } else { format!("{}...", chat.partial) };
             ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
         });
         ui.add_space(theme.spacing_xs);
         return;
     }
-    match &state.talk.said {
+    match &state.world_people.talk.said {
         None | Some(Said::Written(_)) => {
-            let line = match &state.talk.said {
+            let line = match &state.world_people.talk.said {
                 Some(Said::Written(l)) => l.as_str(),
-                _ => state.npc_talk_line.as_str(),
+                _ => state.world_people.npc_talk_line.as_str(),
             };
             ui.label(RichText::new(line).size(theme.font_size_body).color(theme.text_primary()));
         }
@@ -130,7 +130,7 @@ fn draw_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
         }
         Some(Said::Fallback { line, why }) => {
             ui.label(RichText::new(line).size(theme.font_size_body).color(theme.text_primary()));
-            ui.label(RichText::new(tf("talk.ai.fell_back", &[("why", why), ("name", &state.npc_talk_name)])).size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(tf("talk.ai.fell_back", &[("why", why), ("name", &state.world_people.npc_talk_name)])).size(theme.font_size_small).color(theme.warning()));
         }
     }
     ui.add_space(theme.spacing_xs);
@@ -138,15 +138,15 @@ fn draw_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 
 /// The action an AI line offered: a button the player clicks, never done for them (8.5).
 fn draw_suggestion(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(Said::Ai { action: Some(action), .. }) = state.talk.said.clone() else { return };
+    let Some(Said::Ai { action: Some(action), .. }) = state.world_people.talk.said.clone() else { return };
     let words = match &action {
         Action::OfferTask(id) => {
-            let Some(o) = state.talk.offers.iter().find(|o| o.quest_id == *id && o.state == OfferState::Available) else { return };
+            let Some(o) = state.world_people.talk.offers.iter().find(|o| o.quest_id == *id && o.state == OfferState::Available) else { return };
             tf("talk.action.offer_task", &[("task", &o.name)])
         }
-        Action::OpenTrade => tf("talk.action.open_trade", &[("name", &state.npc_talk_name)]),
+        Action::OpenTrade => tf("talk.action.open_trade", &[("name", &state.world_people.npc_talk_name)]),
         Action::PointWay(id) => {
-            let Some(w) = state.talk.ways.iter().find(|w| w.id == *id) else { return };
+            let Some(w) = state.world_people.talk.ways.iter().find(|w| w.id == *id) else { return };
             tf("talk.action.point_way", &[("place", &w.label)])
         }
     };
@@ -159,7 +159,7 @@ fn draw_suggestion(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn act(state: &mut GuiState, action: &Action) {
     match action {
         Action::OfferTask(id) => {
-            if let Some(q) = state.talk.take_task(id) {
+            if let Some(q) = state.world_people.talk.take_task(id) {
                 state.acting.pending_accept_quest = Some(q);
             }
         }
@@ -167,21 +167,21 @@ fn act(state: &mut GuiState, action: &Action) {
             state.acting.vendor_open = true;
             close_card(state);
         }
-        Action::PointWay(id) => state.talk.show_way(id),
+        Action::PointWay(id) => state.world_people.talk.show_way(id),
     }
 }
 
 fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let name = state.npc_talk_name.clone();
+    let name = state.world_people.npc_talk_name.clone();
     let small = |ui: &mut egui::Ui, words: String, color| {
         ui.label(RichText::new(words).size(theme.font_size_small).color(color));
     };
-    match state.talk.chat.availability {
+    match state.world_people.talk.chat.availability {
         Availability::Offered => {}
         Availability::NoAi => {
             if !state.settings.ai_talk_offer_dismissed {
                 ui.add_space(theme.spacing_xs);
-                small(ui, tf("talk.ai.offer", &[("name", &name), ("size", &state.talk.offer_size)]), theme.text_muted());
+                small(ui, tf("talk.ai.offer", &[("name", &name), ("size", &state.world_people.talk.offer_size)]), theme.text_muted());
                 ui.horizontal(|ui| {
                     if Button::secondary(t("talk.ai.offer_open")).hint("talk.ai.offer_open_hint").show(ui, theme) {
                         state.go_to(crate::gui::history::Place::settings(crate::gui::SettingsCategory::Ai), crate::gui::How::Beside);
@@ -209,14 +209,14 @@ fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     ui.add_space(theme.spacing_xs);
-    let phase = state.talk.chat.phase.clone();
+    let phase = state.world_people.talk.chat.phase.clone();
     let mut send = false;
     ui.horizontal(|ui| {
-        let busy = state.talk.chat.busy();
+        let busy = state.world_people.talk.chat.busy();
         let open = !busy && !matches!(phase, Phase::Unavailable(_));
         // Emoji typed here show as the pack's pictures (docs/design/emoji.md rung 5).
-        let r = crate::gui::widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.talk.chat.input).hint_text(t("talk.ai.say_anything")).desired_width(WIDTH - 90.0).interactive(open).layouter(&mut crate::gui::widgets::emoji::text_box::one_line), ui).response.response.hint("talk.ai.box_hint");
-        state.talk.chat.typing = r.has_focus();
+        let r = crate::gui::widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.world_people.talk.chat.input).hint_text(t("talk.ai.say_anything")).desired_width(WIDTH - 90.0).interactive(open).layouter(&mut crate::gui::widgets::emoji::text_box::one_line), ui).response.response.hint("talk.ai.box_hint");
+        state.world_people.talk.chat.typing = r.has_focus();
         if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             send = true;
             r.request_focus();
@@ -224,22 +224,22 @@ fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if busy {
             if Button::secondary(t("talk.ai.stop")).hint("talk.ai.stop_hint").show(ui, theme) {
                 let mut c = crate::ai::shared::client();
-                state.talk.chat.cancel(&mut c);
+                state.world_people.talk.chat.cancel(&mut c);
             }
-        } else if Button::primary(t("talk.ai.ask")).hint("talk.ai.ask_hint").disabled(state.talk.chat.input.trim().is_empty() || matches!(phase, Phase::Unavailable(_))).show(ui, theme) {
+        } else if Button::primary(t("talk.ai.ask")).hint("talk.ai.ask_hint").disabled(state.world_people.talk.chat.input.trim().is_empty() || matches!(phase, Phase::Unavailable(_))).show(ui, theme) {
             send = true;
         }
     });
     if send {
-        let q = std::mem::take(&mut state.talk.chat.input);
-        state.talk.chat.ask(&q);
+        let q = std::mem::take(&mut state.world_people.talk.chat.input);
+        state.world_people.talk.chat.ask(&q);
     }
     match &phase {
         Phase::Preparing | Phase::Warming(_) => small(ui, tf("talk.ai.preparing", &[("name", &name)]), theme.text_muted()),
         Phase::Unavailable(words) => small(ui, words.clone(), theme.warning()),
         _ => {}
     }
-    let model = state.talk.chat.model_name.clone();
+    let model = state.world_people.talk.chat.model_name.clone();
     if !model.is_empty() {
         small(ui, tf("talk.ai.local", &[("model", &model)]), theme.text_muted());
     }
@@ -257,20 +257,20 @@ pub(crate) fn offer_size() -> String {
 /// The written choices. Returns true when Goodbye was clicked.
 fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let mut close = false;
-    match state.talk.view {
+    match state.world_people.talk.view {
         View::Main => {
             ui.horizontal_wrapped(|ui| {
-                if !state.talk.topics.is_empty() && Button::secondary(t("talk.talk_about")).hint("talk.talk_about_hint").show(ui, theme) {
-                    state.talk.view = View::Topics;
+                if !state.world_people.talk.topics.is_empty() && Button::secondary(t("talk.talk_about")).hint("talk.talk_about_hint").show(ui, theme) {
+                    state.world_people.talk.view = View::Topics;
                 }
-                if !state.talk.offers.is_empty() && Button::secondary(t("talk.work")).hint("talk.work_hint").show(ui, theme) {
-                    state.talk.view = View::Work;
+                if !state.world_people.talk.offers.is_empty() && Button::secondary(t("talk.work")).hint("talk.work_hint").show(ui, theme) {
+                    state.world_people.talk.view = View::Work;
                 }
-                if state.talk.trades && Button::secondary(t("talk.trade")).hint("talk.trade_hint").show(ui, theme) {
+                if state.world_people.talk.trades && Button::secondary(t("talk.trade")).hint("talk.trade_hint").show(ui, theme) {
                     act(state, &Action::OpenTrade);
                 }
-                if !state.talk.ways.is_empty() && Button::secondary(t("talk.show_way")).hint("talk.show_way_hint").show(ui, theme) {
-                    state.talk.view = View::Ways;
+                if !state.world_people.talk.ways.is_empty() && Button::secondary(t("talk.show_way")).hint("talk.show_way_hint").show(ui, theme) {
+                    state.world_people.talk.view = View::Ways;
                 }
                 if more_lines(state) && Button::secondary(t("talk.more")).hint("talk.more_hint").show(ui, theme) {
                     state.npc_talk_advance();
@@ -282,17 +282,17 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
         }
         View::Topics => {
             ui.horizontal_wrapped(|ui| {
-                let topics: Vec<String> = state.talk.topics.iter().map(|(id, _)| id.clone()).collect();
+                let topics: Vec<String> = state.world_people.talk.topics.iter().map(|(id, _)| id.clone()).collect();
                 for id in topics {
                     if Button::secondary(t_dyn(&format!("talk.topic.{id}"))).hint("talk.topic_hint").show(ui, theme) {
-                        state.talk.say_topic(&id);
+                        state.world_people.talk.say_topic(&id);
                     }
                 }
                 back(ui, theme, state);
             });
         }
         View::Work => {
-            let offers = state.talk.offers.clone();
+            let offers = state.world_people.talk.offers.clone();
             for o in &offers {
                 ui.add_space(theme.spacing_xs);
                 ui.label(RichText::new(&o.name).strong().color(theme.text_primary()));
@@ -320,7 +320,7 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
         View::Ways => {
             ui.label(RichText::new(t("talk.ways_intro")).size(theme.font_size_small).color(theme.text_secondary()));
             ui.horizontal_wrapped(|ui| {
-                let ways = state.talk.ways.clone();
+                let ways = state.world_people.talk.ways.clone();
                 for w in &ways {
                     if Button::secondary(&w.label).hint("talk.way_hint").show(ui, theme) {
                         act(state, &Action::PointWay(w.id.clone()));
@@ -330,11 +330,11 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
             });
         }
     }
-    if let Some(g) = state.talk.guide.clone() {
+    if let Some(g) = state.world_people.talk.guide.clone() {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tf("talk.guide_on", &[("place", &g.label)])).size(theme.font_size_small).color(theme.text_muted()));
             if Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
-                state.talk.guide = None;
+                state.world_people.talk.guide = None;
             }
         });
     }
@@ -343,14 +343,14 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
 
 fn back(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if Button::secondary(t("talk.back")).hint("talk.back_hint").show(ui, theme) {
-        state.talk.view = View::Main;
+        state.world_people.talk.view = View::Main;
     }
 }
 
 /// Whether More (E) has another written line to give: the chosen topic's, or the relay's dialog.
 fn more_lines(state: &GuiState) -> bool {
-    match &state.talk.topic {
-        Some(topic) => state.talk.topics.iter().any(|(t, l)| t == topic && l.len() > 1),
-        None => state.npc_talk_dialog.len().max(state.npc_talk_greetings.len()) > 1,
+    match &state.world_people.talk.topic {
+        Some(topic) => state.world_people.talk.topics.iter().any(|(t, l)| t == topic && l.len() > 1),
+        None => state.world_people.npc_talk_dialog.len().max(state.world_people.npc_talk_greetings.len()) > 1,
     }
 }

@@ -407,7 +407,7 @@ pub fn meals_here_sentence(m: &humanity_systems::persistence::ShipMeals) -> Stri
 /// ASKED: engine/fleet.rs takes the items out and holds them on the next frame. Returns the
 /// sentence to show.
 pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
-    if !state.copresence_active {
+    if !state.world_people.copresence_active {
         return "Join a server's shared world to give to its fleet.".into();
     }
     let Some((store, dist)) = nearest_store(&state.fleet).map(|(s, d)| (s.clone(), d)) else {
@@ -458,7 +458,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, INTRO);
     widgets::body_hint(ui, theme, POWER_NOTE);
     ui.add_space(theme.spacing_xs);
-    let joined = state.copresence_active;
+    let joined = state.world_people.copresence_active;
     if let Some(l) = state.fleet.ledger.clone() {
         if !joined {
             // Kept from the last visit to this server's shared world (a switch to another

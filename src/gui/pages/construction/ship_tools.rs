@@ -57,7 +57,7 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
             );
         });
         ui.label(
-            RichText::new(pinned_zone_hint(state.settings.play_mode, state.copresence_active))
+            RichText::new(pinned_zone_hint(state.settings.play_mode, state.world_people.copresence_active))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -820,7 +820,7 @@ mod tests {
         assert!(find_text_in_shapes(&out.shapes, "Add zone").is_some(), "offline, the Dev mode has the whole-ship zone tools");
         state.build.construction_zone = commons; // picked offline, from the combo
 
-        state.copresence_active = true;
+        state.world_people.copresence_active = true;
         let out = selector_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Add zone").is_none(), "in a shared world the Dev mode was given the whole-ship zone tools");
         assert_eq!(state.build.construction_zone, home, "in a shared world the editor goes back to the home");
@@ -849,7 +849,7 @@ mod tests {
         super::super::sync_ship_machine_lock(&mut state);
         assert!(!locked(&state), "offline, the Dev mode edits the Commons' fish tank");
         state.build.construction_machine_selected = Some("aqua_c1".into());
-        state.copresence_active = true;
+        state.world_people.copresence_active = true;
         super::super::sync_ship_machine_lock(&mut state);
         assert!(locked(&state), "in a shared world the Dev mode was let edit the ship's machines");
         assert_eq!(state.build.construction_machine_selected, None, "a ship machine picked offline is let go");

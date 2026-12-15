@@ -199,7 +199,7 @@ pub(crate) fn read_correction(v: &serde_json::Value) -> Option<(u64, Vec3, Strin
 /// and only when it is newer than the last one applied.
 pub(crate) fn apply_correction(state: &mut EngineState, v: &serde_json::Value) {
     let Some((seq, at, reason, message)) = read_correction(v) else { return };
-    let live = state.game_joined && state.game_welcomed && crate::engine::home_plot::accept_welcome(state.game_joined, state.gui_state.copresence_solo, crate::engine::home_plot::aboard(state));
+    let live = state.game_joined && state.game_welcomed && crate::engine::home_plot::accept_welcome(state.game_joined, state.gui_state.world_people.copresence_solo, crate::engine::home_plot::aboard(state));
     if !live || !state.moves.takes(seq) {
         return;
     }

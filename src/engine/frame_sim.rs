@@ -160,7 +160,7 @@ pub(crate) fn systems_slice(parts: SimParts<'_>, clock: &FrameClock, site: &Fall
     // of the placed containers (v0.737; planet chests excluded).
     crate::engine::stock_piles::take_consumed_home_stock(world, data, gui, &home_stock_before);
     // Home > Animals: each farm animal, how it is and what it needs (first-hour S6).
-    gui.herd = humanity_systems::animal_care::herd_rows(world, data);
+    gui.world_people.herd = humanity_systems::animal_care::herd_rows(world, data);
     crate::engine::stock_piles::receive_machine_outputs(data, gui);
     crate::engine::stock_piles::age_home_storage(world, data, &mut gui.build.placed_items); // stored food spoils too (S6)
     // A death the tick recorded, and the packs Realistic deaths leave (before the

@@ -3373,7 +3373,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // scope, its save of the ship file, building off your plot). The HUD
         // tag is force-shown so nobody can pass off a Dev-mode screenshot as
         // survival play.
-        if state.copresence_active {
+        if state.world_people.copresence_active {
             ui.label(
                 RichText::new(t("settings.gameplay.shared_world_note"))
                 .color(theme.warning())

@@ -72,7 +72,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     open(&mut gs, "Botanist Yara", Availability::NoAi);
     let book = book::TalkBook::current();
     let r = book.resolve("Botanist Yara", "botanist");
-    assert_eq!(gs.talk.chat.phase, Phase::Off, "no AI: the box is off");
+    assert_eq!(gs.world_people.talk.chat.phase, Phase::Off, "no AI: the box is off");
     frame(&ctx, &theme, &mut gs, Vec::new());
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "Botanist Yara").is_some() && find_text_in_shapes(&out.shapes, "Tending the Commons garden").is_some(), "her name and job");
@@ -80,12 +80,12 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     assert!(!has_ai_tag(&out), "no AI tag with no AI");
 
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.talk_about"));
-    assert_eq!(gs.talk.view, View::Topics);
+    assert_eq!(gs.world_people.talk.view, View::Topics);
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.topic.job"));
     let job_lines = &r.topics.iter().find(|(t, _)| t == "job").expect("Yara talks about her job from talk.ron's botanist lines").1;
-    assert_eq!(gs.talk.said, Some(Said::Written(job_lines[0].clone())), "Yara talks about her job from talk.ron's botanist lines");
+    assert_eq!(gs.world_people.talk.said, Some(Said::Written(job_lines[0].clone())), "Yara talks about her job from talk.ron's botanist lines");
     gs.npc_talk_advance();
-    assert_eq!(gs.talk.said, Some(Said::Written(job_lines[1].clone())), "E keeps to the topic");
+    assert_eq!(gs.world_people.talk.said, Some(Said::Written(job_lines[1].clone())), "E keeps to the topic");
 
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.back"));
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.work"));
@@ -93,22 +93,22 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     assert!(find_text_in_shapes(&out.shapes, "Start Farming").is_some(), "her first task, by its quest name");
     let locked = humanity_core::i18n::tf("talk.offer.locked", &[("name", &"Build First Habitat")]);
     assert!(find_text_in_shapes(&out.shapes, &locked).is_some(), "a task that needs another first says which: {locked}");
-    assert!(gs.talk.offers.iter().all(|o| o.state != super::OfferState::Available), "a new player has finished none of the tasks these need");
+    assert!(gs.world_people.talk.offers.iter().all(|o| o.state != super::OfferState::Available), "a new player has finished none of the tasks these need");
     // A player who finished the first habitat can take Start Farming on.
     let mut tracker = humanity_systems::quests::QuestTracker::default();
     tracker.completed_quests.push("tutorial_first_habitat".into());
     let (quests, places) = registries();
     let o = Opening { name: "Botanist Yara", role: "botanist", activity: "", lines: Vec::new(), quests: Some(&quests), tracker: Some(&tracker), places: Some(&places), ship: None };
-    gs.talk.open_with(&o, |_| Availability::NoAi);
-    gs.talk.view = View::Work;
+    gs.world_people.talk.open_with(&o, |_| Availability::NoAi);
+    gs.world_people.talk.view = View::Work;
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.take_task"));
     assert_eq!(gs.acting.pending_accept_quest.as_deref(), Some("tutorial_farming_basics"), "Take it on asks the game for the quest");
 
-    gs.talk.view = View::Main;
+    gs.world_people.talk.view = View::Main;
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.show_way"));
     click(&ctx, &theme, &mut gs, "the mess hall");
-    assert_eq!(gs.talk.guide.as_ref().map(|g| g.dest_id.as_str()), Some("mess_hall"), "the way is marked for the HUD");
-    assert!(matches!(&gs.talk.said, Some(Said::Written(l)) if l.to_lowercase().contains("the mess hall")), "and she says where: {:?}", gs.talk.said);
+    assert_eq!(gs.world_people.talk.guide.as_ref().map(|g| g.dest_id.as_str()), Some("mess_hall"), "the way is marked for the HUD");
+    assert!(matches!(&gs.world_people.talk.said, Some(Said::Written(l)) if l.to_lowercase().contains("the mess hall")), "and she says where: {:?}", gs.world_people.talk.said);
 
     let offer = humanity_core::i18n::t("talk.ai.offer_dismiss");
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
@@ -119,7 +119,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     let mut gs = GuiState::default();
     open(&mut gs, "CB-7", Availability::NoAi);
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.trade"));
-    assert!(gs.acting.vendor_open && gs.npc_talk_target.is_none(), "CB-7 trades: the trading post opens and the card closes");
+    assert!(gs.acting.vendor_open && gs.world_people.npc_talk_target.is_none(), "CB-7 trades: the trading post opens and the card closes");
 }
 
 /// Every topic in talk.ron has its words on the card, and every crew member has a card.
@@ -194,12 +194,12 @@ fn the_box_answers_in_the_shape_with_the_ai_tag() {
     let (ctx, theme) = ctx_theme();
     let mut gs = GuiState::default();
     open(&mut gs, "Botanist Yara", Availability::NoAi);
-    gs.talk.said = Some(said);
+    gs.world_people.talk.said = Some(said);
     frame(&ctx, &theme, &mut gs, Vec::new());
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(has_ai_tag(&out), "the AI's line carries the AI tag");
     assert!(find_text_in_shapes(&out.shapes, &line).is_some(), "and the line itself");
-    gs.talk.said = Some(Said::Written("Seeds, soil, light and patience.".into()));
+    gs.world_people.talk.said = Some(Said::Written("Seeds, soil, light and patience.".into()));
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(!has_ai_tag(&out), "a written line has no AI tag");
 }
@@ -244,14 +244,14 @@ fn an_engine_failure_falls_back_to_a_written_line_in_words() {
 fn a_made_up_place_falls_back_to_a_written_line() {
     let mut gs = GuiState::default();
     open(&mut gs, "Botanist Yara", Availability::Offered);
-    let written = gs.talk.chat.fallback_lines.clone();
-    gs.talk.chat.ask("Where is the mess hall?");
-    let said = gs.talk.chat.finish(r#"{"action":"none","line":"Take Second Street, past the docks."}"#);
+    let written = gs.world_people.talk.chat.fallback_lines.clone();
+    gs.world_people.talk.chat.ask("Where is the mess hall?");
+    let said = gs.world_people.talk.chat.finish(r#"{"action":"none","line":"Take Second Street, past the docks."}"#);
     let Said::Fallback { line, why } = said.clone() else { panic!("a made-up place falls back: {said:?}") };
     assert!(written.contains(&line), "one of her written lines: {line:?}");
     assert_eq!(why, humanity_core::i18n::t("ai.talk.filter.place"), "why, in words");
-    gs.talk.chat.ask("Where is the mess hall?");
-    let said = gs.talk.chat.finish(r#"{"action":"none","line":"The mess hall is in the Commons, just off First Street."}"#);
+    gs.world_people.talk.chat.ask("Where is the mess hall?");
+    let said = gs.world_people.talk.chat.finish(r#"{"action":"none","line":"The mess hall is in the Commons, just off First Street."}"#);
     assert!(matches!(said, Said::Ai { .. }), "the real places pass: {said:?}");
 }
 

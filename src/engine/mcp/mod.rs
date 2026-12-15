@@ -232,13 +232,13 @@ pub(crate) fn joined() -> bool {
 /// than one torn down and rebuilt at each click.
 fn watch_tick(state: &mut EngineState) {
     JOINED.store(state.game_joined, Ordering::SeqCst);
-    let want = state.gui_state.ai_watch;
+    let want = state.gui_state.world_people.ai_watch;
     if want == WATCH_ON.load(Ordering::SeqCst) {
         return;
     }
     WATCH_ON.store(want, Ordering::SeqCst);
     let status = watch_switched(want);
-    state.gui_state.ai_watch_status = Some(status.words());
+    state.gui_state.world_people.ai_watch_status = Some(status.words());
 }
 
 /// The watch switch turned `want`: start, write the file again, or refuse and remove it.

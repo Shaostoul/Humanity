@@ -244,7 +244,7 @@ pub(crate) fn gate_here(
 ) -> Gate {
     let now_s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     gate(&GateInput {
-        joined: gui.copresence_active,
+        joined: gui.world_people.copresence_active,
         ship_scope: crate::config::ship_editing_for(gui),
         ship: gui.build.ship_structure.as_ref(),
         registry,

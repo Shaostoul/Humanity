@@ -347,7 +347,7 @@ pub(crate) const OBSERVABLES: &[Observable] = &[
         id: "herd.animals",
         system: "LivestockSystem",
         what: "farm animals in the herd",
-        read: |r| Some(r.gui.herd.len() as f64),
+        read: |r| Some(r.gui.world_people.herd.len() as f64),
     },
     // The frame's bridges' quantities (increment 3): the environment they publish around the body,
     // and the backpack the requests they carry change (what is eaten leaves it, the tank's Fill

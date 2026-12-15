@@ -250,7 +250,7 @@ fn standing_plot(state: &GuiState, key: &str, now: u64) -> Option<String> {
 
 fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
     let now = now_s();
-    let in_world = state.copresence_active;
+    let in_world = state.world_people.copresence_active;
     let my_plot = state.household.my_plot.clone();
     // Under the protected setup the card offers no Give or Renew at all (they are refused anyway;
     // 2026-10-12 review: it offered them and refused only after the press). Take back stays.
@@ -506,7 +506,7 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
         return;
     }
     let now = now_s();
-    let in_world = state.copresence_active;
+    let in_world = state.world_people.copresence_active;
     // A ship not loaded yet says nothing about which plots it has.
     let on_ship = |plot: &str| state.build.ship_structure.as_ref().is_none_or(|s| s.plots.iter().any(|p| p.id == plot));
     let mut checking = false;

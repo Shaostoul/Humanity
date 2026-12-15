@@ -23,20 +23,20 @@ const MARK_HEIGHT_M: f32 = 1.2;
 pub(crate) fn frame(state: &mut EngineState) {
     poll_request(state);
     let gs = &mut state.gui_state;
-    if gs.npc_talk_target.is_none() {
-        if gs.talk.chat.busy() || matches!(gs.talk.chat.phase, Phase::Warming(_)) {
+    if gs.world_people.npc_talk_target.is_none() {
+        if gs.world_people.talk.chat.busy() || matches!(gs.world_people.talk.chat.phase, Phase::Warming(_)) {
             crate::gui::talk::card::close_card(gs);
         }
     } else if gs.active_page != GuiPage::None {
         crate::gui::talk::card::step_chat(gs);
     }
-    sample_frame(gs.talk.chat.phase == Phase::Writing);
+    sample_frame(gs.world_people.talk.chat.phase == Phase::Writing);
     update_guide(state);
 }
 
 /// Where the way's place is now, and whether the player got there (then the guide is cleared).
 fn update_guide(state: &mut EngineState) {
-    let Some(dest_id) = state.gui_state.talk.guide.as_ref().map(|g| g.dest_id.clone()) else { return };
+    let Some(dest_id) = state.gui_state.world_people.talk.guide.as_ref().map(|g| g.dest_id.clone()) else { return };
     let dests = state.data_store.get::<humanity_systems::quests::DestinationList>("quest_destinations");
     let player = humanity_systems::quests::player_position(&state.game_world.world, &state.data_store);
     let aboard = humanity_systems::quests::Aboard::of(&state.data_store);
@@ -44,11 +44,11 @@ fn update_guide(state: &mut EngineState) {
         (Some(d), Some(p)) => d.target(p, aboard).map(|t| (t, p, d.distance_from(p, aboard).unwrap_or(f32::INFINITY), d.radius)),
         _ => None,
     };
-    let Some(g) = state.gui_state.talk.guide.as_mut() else { return };
+    let Some(g) = state.gui_state.world_people.talk.guide.as_mut() else { return };
     match resolved {
         Some((_, _, floor_dist, radius)) if floor_dist <= radius => {
             log::info!("[Talk] arrived at {}: the way is no longer shown", g.label);
-            state.gui_state.talk.guide = None;
+            state.gui_state.world_people.talk.guide = None;
         }
         Some((target, player, _, _)) => {
             let at = target + glam::Vec3::Y * MARK_HEIGHT_M;
@@ -131,7 +131,7 @@ fn poll_request(state: &mut EngineState) {
             f.on = false;
         }
     }
-    if req.get("close").and_then(|v| v.as_bool()) == Some(true) && state.gui_state.npc_talk_target.is_some() {
+    if req.get("close").and_then(|v| v.as_bool()) == Some(true) && state.gui_state.world_people.npc_talk_target.is_some() {
         crate::gui::talk::card::close_card(&mut state.gui_state);
     }
     // Settings > AI's brain choice for this run ("auto", "characters-quick", "characters-rich"): the
@@ -148,10 +148,10 @@ fn poll_request(state: &mut EngineState) {
         }
     }
     if let Some(q) = req.get("ask").and_then(|v| v.as_str()) {
-        if state.gui_state.npc_talk_target.is_none() {
+        if state.gui_state.world_people.npc_talk_target.is_none() {
             error = Some("no talk card is open".into());
         } else {
-            state.gui_state.talk.chat.ask(q);
+            state.gui_state.world_people.talk.chat.ask(q);
         }
     }
     let _ = std::fs::write(DONE_PATH, card_json(state, error).to_string());
@@ -160,7 +160,7 @@ fn poll_request(state: &mut EngineState) {
 /// The card's whole state, for the rig.
 fn card_json(state: &EngineState, error: Option<String>) -> serde_json::Value {
     let gs = &state.gui_state;
-    let chat = &gs.talk.chat;
+    let chat = &gs.world_people.talk.chat;
     let availability = match chat.availability {
         Availability::NoAi => "no_ai",
         Availability::WrittenChosen => "written_chosen",
@@ -176,8 +176,8 @@ fn card_json(state: &EngineState, error: Option<String>) -> serde_json::Value {
         Phase::Writing => "writing".into(),
         Phase::Unavailable(w) => format!("unavailable: {w}"),
     };
-    let said = match &gs.talk.said {
-        None => serde_json::json!({"kind": "opening", "line": gs.npc_talk_line}),
+    let said = match &gs.world_people.talk.said {
+        None => serde_json::json!({"kind": "opening", "line": gs.world_people.npc_talk_line}),
         Some(Said::Written(l)) => serde_json::json!({"kind": "written", "line": l}),
         Some(Said::Ai { line, action }) => serde_json::json!({"kind": "ai", "line": line, "action": action.as_ref().map(|a| a.wire())}),
         Some(Said::Fallback { line, why }) => serde_json::json!({"kind": "fallback", "line": line, "why": why}),
@@ -188,8 +188,8 @@ fn card_json(state: &EngineState, error: Option<String>) -> serde_json::Value {
     serde_json::json!({
         "ok": error.is_none(),
         "error": error,
-        "open": gs.npc_talk_target.is_some(),
-        "name": gs.npc_talk_name,
+        "open": gs.world_people.npc_talk_target.is_some(),
+        "name": gs.world_people.npc_talk_name,
         "availability": availability,
         "phase": phase,
         "model": chat.model,

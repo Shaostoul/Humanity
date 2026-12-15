@@ -259,7 +259,7 @@ pub fn draw(
             // see you're in the VPS shared session and watch when someone else
             // joins. The roster comes from GuiState, mirrored from the ECS each
             // frame by the multiplayer block in lib.rs.
-            if state.copresence_active {
+            if state.world_people.copresence_active {
                 // One shared URL-to-display-name formatter (v0.779): the launcher
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.
@@ -270,17 +270,17 @@ pub fn draw(
                     format!("Shared world · {host}")
                 };
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &header, 12.0, theme.accent());
-                let others = state.copresence_names.len();
+                let others = state.world_people.copresence_names.len();
                 let (roster, col) = if others == 0 {
                     ("no one else here yet".to_string(), theme.text_muted())
                 } else {
                     // truncate_chars (below in this file) is char-safe AND trims
                     // a dangling ", " before the ellipsis (v0.779 reuse fix).
-                    let names = truncate_chars(&state.copresence_names.join(", "), 48);
+                    let names = truncate_chars(&state.world_people.copresence_names.join(", "), 48);
                     (format!("{others} here: {names}"), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
-            } else if let Some(note) = &state.copresence_refused_note {
+            } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, "Not in the shared world", 12.0, theme.warning());
@@ -595,7 +595,7 @@ pub fn draw(
             // the screen's edge on the side to turn toward, with an arrow.
             // The talk card's "Show me the way" (rung 3, 2026-11-12) is one more tracked marker while
             // it resolves (src/engine/talk.rs works out where and how far each tick).
-            let guide = state.talk.guide.as_ref().and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
+            let guide = state.world_people.talk.guide.as_ref().and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
             for (name, pos, dist_m) in state.world.target_markers.iter().chain(guide.iter()) {
                 let Some(mark) = marker_placement(*pos, view_proj, screen, TARGET_MARKER_MARGIN) else { continue };
                 let sp = mark.pos;
@@ -670,12 +670,12 @@ pub fn draw(
             // while set -- the machine/door prompts below yield to it, which
             // matches the E chain in lib.rs (a faced person outranks the
             // machine behind them).
-            if !state.npc_prompt.is_empty() && !e_builds {
+            if !state.world_people.npc_prompt.is_empty() && !e_builds {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
                     Align2::CENTER_TOP,
-                    &state.npc_prompt,
+                    &state.world_people.npc_prompt,
                     13.0,
                     theme.accent(),
                 );
@@ -683,7 +683,7 @@ pub fn draw(
             // Walk-up interaction prompt at the crosshair (v0.431): looking at a machine
             // within reach shows [E] open/close, or what E does at a machine that is
             // used (the home's bed: "[E] sleep in the Bed", first-hour audit F5).
-            if state.npc_prompt.is_empty() && !e_builds {
+            if state.world_people.npc_prompt.is_empty() && !e_builds {
                 if let Some(i) = state.targeted_machine {
                     if let Some(label) = state.build.machine_labels.get(i) {
                         text_shadowed(
@@ -705,7 +705,7 @@ pub fn draw(
             }
             // Built bed / chest prompt (2026-09-27, engine/built_uses.rs): set
             // only when nothing the E chain tries first is targeted.
-            if !state.build.structure_prompt.is_empty() && state.npc_prompt.is_empty() {
+            if !state.build.structure_prompt.is_empty() && state.world_people.npc_prompt.is_empty() {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -730,7 +730,7 @@ pub fn draw(
             }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
-            if !state.control_panel_prompt.is_empty() && state.npc_prompt.is_empty() && !e_builds {
+            if !state.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_builds {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -754,35 +754,35 @@ pub fn draw(
             }
             // Livestock prompt (v0.751): "[E] collect Egg (Chicken)" when the
             // faced animal is ready, or the regrow countdown while it is not.
-            if !state.livestock_prompt.is_empty() && !e_builds {
-                let ready = state.livestock_prompt.starts_with("[E]");
+            if !state.world_people.livestock_prompt.is_empty() && !e_builds {
+                let ready = state.world_people.livestock_prompt.starts_with("[E]");
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 54.0),
                     Align2::CENTER_TOP,
-                    &state.livestock_prompt,
+                    &state.world_people.livestock_prompt,
                     13.0,
                     if ready { theme.accent() } else { theme.text_secondary() },
                 );
                 // How the animal is and what it needs (2026-10-12, animal_care).
-                if !state.livestock_care.is_empty() {
+                if !state.world_people.livestock_care.is_empty() {
                     text_shadowed(
                         painter,
                         Pos2::new(center.x, center.y + 70.0),
                         Align2::CENTER_TOP,
-                        &state.livestock_care,
+                        &state.world_people.livestock_care,
                         11.0,
                         theme.text_muted(),
                     );
                 }
             }
             // Collect feedback ("+1 Egg from Chicken"); lib.rs fades it after 3 s.
-            if !state.livestock_notice.is_empty() {
+            if !state.world_people.livestock_notice.is_empty() {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 88.0),
                     Align2::CENTER_TOP,
-                    &state.livestock_notice,
+                    &state.world_people.livestock_notice,
                     13.0,
                     theme.text_primary(),
                 );
@@ -2156,7 +2156,7 @@ fn draw_counter_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         if crate::gui::widgets::Button::primary("Take a meal").tooltip("Eat one free crew meal now; one a meal time.").show(ui, theme) {
             state.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Meal);
         }
-        ui.label(RichText::new(counter_meal_line(state.copresence_active)).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(counter_meal_line(state.world_people.copresence_active)).size(theme.font_size_small).color(theme.text_muted()));
         if crate::gui::widgets::Button::secondary("Fill your bottles").tooltip("Fill every empty water bottle and jerrycan you carry.").show(ui, theme) {
             state.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Water);
         }
@@ -3146,7 +3146,7 @@ mod counter_card_tests {
         }
         assert!(find_text_in_shapes(&out.shapes, "fleet ledger").is_none(), "no ledger line away from a server");
 
-        gs.copresence_active = true;
+        gs.world_people.copresence_active = true;
         gs.fleet.counter_status = "Filled 2 x Water Bottle (1 L) from the ship's water.".into();
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         let ledger_line = "each is a line in your fleet ledger (Inventory > The fleet)";

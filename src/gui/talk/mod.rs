@@ -293,11 +293,11 @@ fn capitalise(s: &str) -> String {
 /// Open the card for the crew member `npc` (E pressed while looking at them): the relay's fields into
 /// `npc_talk_*` as before, and the card's choices and AI from the data.
 pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &humanity_core::hot_reload::data_store::DataStore, world: &hecs::World) {
-    gs.npc_talk_name = npc.name.clone();
-    gs.npc_talk_activity = npc.activity.clone();
-    gs.npc_talk_dialog = npc.dialog.clone();
-    gs.npc_talk_greetings = npc.greetings.clone();
-    gs.npc_talk_index = None;
+    gs.world_people.npc_talk_name = npc.name.clone();
+    gs.world_people.npc_talk_activity = npc.activity.clone();
+    gs.world_people.npc_talk_dialog = npc.dialog.clone();
+    gs.world_people.npc_talk_greetings = npc.greetings.clone();
+    gs.world_people.npc_talk_index = None;
     let mut q = world.query::<(hecs::Entity, (&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable))>();
     let tracker = q.iter().next().map(|(_, (t, _))| t);
     let opening = Opening {
@@ -311,7 +311,7 @@ pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &hum
         ship: data.get::<humanity_systems::quests::ShipPlaces>(humanity_systems::quests::SHIP_PLACES_KEY),
     };
     let mode = gs.settings.ai_talk_mode.clone();
-    gs.talk.open(&opening, &mode);
+    gs.world_people.talk.open(&opening, &mode);
 }
 
 /// A card opened for the crew member `name` as E does, with the repository's quests and places and
@@ -324,14 +324,14 @@ pub(crate) fn open_for_test(gs: &mut GuiState, name: &str, availability: chat::A
     let places = humanity_systems::quests::DestinationList::from_ron(&std::fs::read(data.join("entities/destinations.ron")).expect("destinations")).expect("destinations parse");
     let ship = humanity_systems::quests::ShipPlaces::of_ship(&humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("the shipped ship assembles"));
     let row = book::crew().into_iter().find(|c| c.name == name).expect("a crew member");
-    gs.npc_talk_name = row.name.clone();
-    gs.npc_talk_activity = "Watering the beds".into();
-    gs.npc_talk_dialog = row.dialog.clone();
-    gs.npc_talk_greetings = row.greetings.clone();
-    gs.npc_talk_line = row.greetings[0].clone();
-    gs.npc_talk_target = Some(7);
+    gs.world_people.npc_talk_name = row.name.clone();
+    gs.world_people.npc_talk_activity = "Watering the beds".into();
+    gs.world_people.npc_talk_dialog = row.dialog.clone();
+    gs.world_people.npc_talk_greetings = row.greetings.clone();
+    gs.world_people.npc_talk_line = row.greetings[0].clone();
+    gs.world_people.npc_talk_target = Some(7);
     let o = Opening { name, role: &row.role, activity: "Watering the beds", lines: row.dialog.clone(), quests: Some(&quests), tracker: None, places: Some(&places), ship: Some(&ship) };
-    gs.talk.open_with(&o, |_| availability);
+    gs.world_people.talk.open_with(&o, |_| availability);
 }
 
 /// Open the card by name for the dev IPC (the ai-talk rig): the crew member from this client's
@@ -353,8 +353,8 @@ pub fn open_by_name(gs: &mut GuiState, name: &str, data: &humanity_core::hot_rel
         interpolation_t: 1.0,
     };
     open_for(gs, &npc, data, world);
-    gs.npc_talk_line = row.greetings.first().or(row.dialog.first()).cloned().unwrap_or_default();
-    gs.npc_talk_target = Some(DEV_TALK_TARGET);
-    gs.talk.dev_opened = true;
+    gs.world_people.npc_talk_line = row.greetings.first().or(row.dialog.first()).cloned().unwrap_or_default();
+    gs.world_people.npc_talk_target = Some(DEV_TALK_TARGET);
+    gs.world_people.talk.dev_opened = true;
     true
 }

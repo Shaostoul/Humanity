@@ -542,7 +542,7 @@ mod tests {
         let dir = data_dir("dev_shared");
         let machines_path = dir.join("machines").join("home.ron");
         let mut gui = session(&dir, PlayMode::Dev);
-        gui.copresence_active = true;
+        gui.world_people.copresence_active = true;
         let walls_before = walls(gui.build.ship_structure.as_ref().unwrap());
         place_and_build(&mut gui, None);
         let ship = gui.build.ship_structure.as_mut().unwrap();
@@ -560,7 +560,7 @@ mod tests {
         let design = HomeDesign::load(&dir, "homestead").expect("the home design loads");
         assert_eq!(design.body.walls.len(), walls_before + 1, "the wall is in data/homes/homestead.ron");
 
-        gui.copresence_active = false;
+        gui.world_people.copresence_active = false;
         let ship_machines_before = file("machines/ship.ron");
         keep_editor_edits(&mut gui, &dir, &machines_path).expect("written offline");
         let ship_text = std::fs::read_to_string(dir.join("blueprints/ship_structure.ron")).unwrap();

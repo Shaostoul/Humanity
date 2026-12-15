@@ -317,7 +317,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // frame bridge above auto-closes it if the NPC
         // wanders off or despawns.
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.npc_talk_target.is_some()
+            && state.gui_state.world_people.npc_talk_target.is_some()
         {
             hud::draw_npc_talk_card(ctx, &state.theme, &mut state.gui_state);
         }

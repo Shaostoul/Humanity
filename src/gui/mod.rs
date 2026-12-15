@@ -519,12 +519,8 @@ pub struct GuiState {
     /// Max height (px) of the in-world chat panel's message list. Adjustable
     /// from the Options tab (slider); persisted in AppConfig.
     pub ingame_chat_panel_height: f32,
-    /// Shared-world co-presence (v0.774; ship homes 1b and 2, engine/home_plot.rs): `copresence_active` = joined; the
-    /// OTHER players present; the refusal's one sentence while it holds (`refuse_shared_world`). Where your home
-    /// stands aboard is the save's own since increment 6 (`WorldSave::ship_place`, engine/save_slot.rs).
-    pub copresence_active: bool,
-    pub copresence_names: Vec<String>,
-    pub copresence_refused_note: Option<String>,
+    /// People, creatures and talk in the world (src/gui/areas/world_people.rs; docs/design/base-service.md, prep B).
+    pub world_people: crate::gui::areas::world_people::WorldPeopleArea,
     /// Ship homes increment 6 (engine/save_slot.rs): which save is live (your own home, or one server's), and
     /// the connected server's last `game_home` answer (where you live there, and what is free).
     pub save_slot: humanity_systems::persistence::SaveSlot,
@@ -655,21 +651,8 @@ pub struct GuiState {
     /// Crosshair prompt for the vehicle the player faces ("[E] drive Rover") or
     /// "[E] exit vehicle" while driving. Precomputed in lib.rs like the door prompt.
     pub vehicle_prompt: String,
-    /// Crosshair prompt for the farm animal the player faces (v0.751):
-    /// "[E] collect Egg (Chicken)" when ready, the regrow countdown otherwise.
-    pub livestock_prompt: String,
-    /// How the faced farm animal is and what it needs, under the prompt (2026-10-12,
-    /// `animal_care::walk_up_lines`): "Hungry (no feed in home storage). Eats about ...".
-    pub livestock_care: String,
-    /// Every cared-for animal and every herd animal that died, for Home > Animals
-    /// (`animal_care::herd_rows`, refreshed each frame by lib.rs).
-    pub herd: Vec<humanity_systems::animal_care::HerdRow>,
     /// The home's view for Your home and the Play hub's card (engine/home_view.rs; None until built).
     pub home_view: Option<humanity_systems::home_view::HomeView>,
-    /// Transient collect feedback ("+1 Egg from Chicken" / "Your pack is full").
-    pub livestock_notice: String,
-    /// game_time when livestock_notice was set; lib.rs clears it after 3 s.
-    pub livestock_notice_at: f64,
     /// Index into `door_panels` of the door CONTROL PANEL the player is looking at within
     /// arm's reach (v0.567). Drives the "[E] open/close door" prompt; E toggles the door.
     /// Recomputed each frame in first person. Mirrors `targeted_machine`.
@@ -683,36 +666,6 @@ pub struct GuiState {
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
-    /// Relay entity_id of the crew NPC the player faces within talk range
-    /// (~2.5 m look cone). Recomputed each frame in lib.rs like
-    /// targeted_machine; drives the "[E] Talk to X" prompt and the E open.
-    pub targeted_npc: Option<u64>,
-    /// Crosshair prompt for the faced crew NPC ("[E] Talk to Botanist Yara").
-    /// Empty = no NPC in range (or the card is already open).
-    pub npc_prompt: String,
-    /// Relay entity_id of the crew NPC whose dialogue card is OPEN. Some =
-    /// the talk card modal is up: it joins in_world_modal_open so the cursor
-    /// frees and gameplay keys stop, exactly like the in-world chat panel.
-    /// lib.rs auto-closes it if the NPC wanders beyond 4 m or despawns (the
-    /// relay keeps simulating chores; we deliberately do not freeze the NPC).
-    pub npc_talk_target: Option<u64>,
-    /// Card contents, snapshotted from the RemoteNpc when E opens the card.
-    /// The lines were authored RELAY-side (its NPC components); the client
-    /// only displays them -- no dialogue is hardcoded here (infinite-of-X).
-    pub npc_talk_name: String,
-    /// The NPC's live activity line ("Tending the hydroponic racks");
-    /// refreshed each frame while the card is open so it tracks their chore.
-    pub npc_talk_activity: String,
-    /// The dialogue line currently shown on the card.
-    pub npc_talk_line: String,
-    /// Rotating conversation lines; More / repeat E cycles through these.
-    pub npc_talk_dialog: Vec<String>,
-    /// Opening lines; one was picked at random for the card's first line.
-    pub npc_talk_greetings: Vec<String>,
-    /// Index of the last dialog[] line shown; None = still on the greeting.
-    pub npc_talk_index: Option<usize>,
-    /// The talk card: its choices, "Say anything" box and the way it shows (gui/talk/, 2026-11-12).
-    pub talk: crate::gui::talk::TalkCard,
     // Interests
     // Skills
 
@@ -876,9 +829,6 @@ pub struct GuiState {
     /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
     /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
     pub item_registry: humanity_systems::inventory::ItemRegistry,
-    /// The spawnable species (data/creatures.csv) for the Cheats page's list, sorted by name. Set by
-    /// every load and reload of the registries (engine/registry_reload.rs `mirror`, 2026-12-11).
-    pub creature_species: Vec<crate::gui::pages::cheats::GuiSpecies>,
     /// The home's MACHINE layout (data/machines/home.ron), loaded at startup + EDITABLE in
     /// the construction editor (v0.519: machine placement -- the #1 home-design parity gap).
     /// The AI edits the same file by hand, so an AI-placed machine is player-editable and
@@ -1048,12 +998,6 @@ pub struct GuiState {
     /// Runtime: the registries' live reload (hot reload rung 1, 2026-12-11): the Reload button's
     /// request, how many files are watched and what the last reload did, for Settings > Data.
     pub data_reload: crate::gui::pages::settings::data_reload::DataReloadState,
-    /// Runtime, never saved (off at every start): the Dev page's "Let an AI watch this game", which
-    /// starts the dev MCP endpoint in watch mode, look only (engine/mcp/mod.rs, 2026-12-12).
-    pub ai_watch: bool,
-    /// Runtime: what the watch switch last did, in words for the Dev page, written by the engine
-    /// (engine/mcp/mod.rs `watch_tick`); None before it was first turned on.
-    pub ai_watch_status: Option<String>,
     /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
@@ -1093,13 +1037,6 @@ pub struct GuiState {
     /// Text buffers for the Testing page's custom width/height entry (v0.810).
     pub screenshot_custom_width: String,
     pub screenshot_custom_height: String,
-    /// SOLO play intent (v0.801): true = never game_join, no avatar in the shared world even
-    /// while the chat socket is connected. Set by the launcher (RED offline home = solo, server
-    /// card = shared) and by the Dev travel step-out; flipping to true while joined sends
-    /// game_leave (world-scoped eviction, chat unaffected). Operator: "I tried to join my
-    /// offline world from the character select but that didn't work. As an admin this should
-    /// be overridden. If I can't teleport then I can't moderate."
-    pub copresence_solo: bool,
     /// Global illumination master switch (v0.571): when FALSE, the sun + fill directional lights are
     /// zeroed so a room is lit ONLY by local placed lights -- the "turn off GI and still see" test.
     /// Default true. Toggled in the wall editor.
@@ -1344,12 +1281,12 @@ impl GuiState {
             self.launcher_where_kind = LauncherWhere::Server;
             self.launcher_selected_server = Some(id.to_string());
             // Shared: the co-presence gate joins the server world.
-            self.copresence_solo = false;
+            self.world_people.copresence_solo = false;
         } else if let Some(world) = last.strip_prefix("home:") {
             self.launcher_where_kind = LauncherWhere::Home;
             self.launcher_selected_world = world.to_string();
             // Solo: no game_join, no avatar in the shared world.
-            self.copresence_solo = true;
+            self.world_people.copresence_solo = true;
         } else {
             return false;
         }
@@ -1450,7 +1387,7 @@ impl GuiState {
     /// one site re-introduces the "typing 'i' opens the inventory" class of
     /// bug). (v0.779; NPC talk card joined v0.797)
     pub fn in_world_modal_open(&self) -> bool {
-        self.chat.chat_input_active || self.cheat_edit_target.is_some() || self.npc_talk_target.is_some()
+        self.chat.chat_input_active || self.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some()
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
@@ -1508,7 +1445,7 @@ impl GuiState {
         self.chat.chat_input_focus_pending = false;
         self.cheat_edit_target = None;
         self.cheat_edit_snapshot_pending = false;
-        self.npc_talk_target = None;
+        self.world_people.npc_talk_target = None;
     }
 
     /// Advance the open NPC dialogue card to its next line (v0.797). Shared by
@@ -1517,21 +1454,21 @@ impl GuiState {
     /// cycles those instead, so More always does SOMETHING when lines exist.
     pub fn npc_talk_advance(&mut self) {
         // The talk card (rung 3) takes E first: a letter while typing, the chosen topic's next line.
-        if self.talk.on_e() {
+        if self.world_people.talk.on_e() {
             return;
         }
-        let lines = if self.npc_talk_dialog.is_empty() {
-            &self.npc_talk_greetings
+        let lines = if self.world_people.npc_talk_dialog.is_empty() {
+            &self.world_people.npc_talk_greetings
         } else {
-            &self.npc_talk_dialog
+            &self.world_people.npc_talk_dialog
         };
-        let Some((i, line)) = crate::net::sync::next_dialog_line(lines, self.npc_talk_index)
+        let Some((i, line)) = crate::net::sync::next_dialog_line(lines, self.world_people.npc_talk_index)
         else {
             return; // nothing to say: keep whatever the card shows
         };
         let line = line.to_string();
-        self.npc_talk_index = Some(i);
-        self.npc_talk_line = line;
+        self.world_people.npc_talk_index = Some(i);
+        self.world_people.npc_talk_line = line;
     }
 }
 
@@ -1545,9 +1482,7 @@ impl Default for GuiState {
             ingame_chat_mode: IngameChatMode::Channels,
             hud_chat_feed_visible: true,
             ingame_chat_panel_height: 160.0,
-            copresence_active: false,
-            copresence_names: Vec::new(),
-            copresence_refused_note: None,
+            world_people: Default::default(),
             save_slot: Default::default(),
             home_answer: None,
             acting: Default::default(),
@@ -1596,26 +1531,11 @@ impl Default for GuiState {
             build: Default::default(),
             targeted_machine: None,
             vehicle_prompt: String::new(),
-            livestock_prompt: String::new(),
-            livestock_care: String::new(),
-            herd: Vec::new(),
             home_view: None,
-            livestock_notice: String::new(),
-            livestock_notice_at: 0.0,
             targeted_control_panel: None,
             control_panel_prompt: String::new(),
             home_acts: Default::default(),
             market: Default::default(),
-            targeted_npc: None,
-            npc_prompt: String::new(),
-            npc_talk_target: None,
-            npc_talk_name: String::new(),
-            npc_talk_activity: String::new(),
-            npc_talk_line: String::new(),
-            npc_talk_dialog: Vec::new(),
-            npc_talk_greetings: Vec::new(),
-            npc_talk_index: None,
-            talk: crate::gui::talk::TalkCard::default(),
             // Populated from data/skills/default_profile.json at startup
             // (see lib.rs `load_default_player_skills`). Empty at construction.
 
@@ -1676,7 +1596,6 @@ impl Default for GuiState {
 
             quality_levels: Default::default(),
             item_registry: Default::default(),
-            creature_species: Vec::new(),
             home_machines: None,
             home_machine_add_type: String::new(),
             home_conn_from: String::new(),
@@ -1801,8 +1720,6 @@ impl Default for GuiState {
             keybind_file_problems: Vec::new(),
             keybind_file_kept: None,
             data_reload: Default::default(),
-            ai_watch: false,
-            ai_watch_status: None,
             keybind_capture: None,
             keybind_capture_modifier: None,
             keybind_conflict: None,
@@ -1818,7 +1735,6 @@ impl Default for GuiState {
             // Defaults mirror the 4K quick button so the custom row starts sane.
             screenshot_custom_width: "3840".to_string(),
             screenshot_custom_height: "2160".to_string(),
-            copresence_solo: false,
             gi_enabled: true,
             appearance: humanity_core::ecs::components::Appearance::default(),
             appearance_dirty: false,

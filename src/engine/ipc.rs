@@ -920,11 +920,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // it (engine/home_plot.rs `stand_where_held`, the second review's freeze).
     match grab("solo").as_deref() {
         Some("1") => {
-            state.gui_state.copresence_solo = true;
+            state.gui_state.world_people.copresence_solo = true;
             log::info!("Showcase: solo -> stepping out of the shared world");
         }
         Some("0") => {
-            state.gui_state.copresence_solo = false;
+            state.gui_state.world_people.copresence_solo = false;
             log::info!("Showcase: solo off -> joining the shared world again");
         }
         _ => {}
@@ -4680,8 +4680,8 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
             state.camera.pitch,
         ));
     }
-    if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
-        state.gui_state.copresence_solo = true;
+    if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
+        state.gui_state.world_people.copresence_solo = true;
         state.cheat_travel_stepped_out = true;
     }
     state.ship_world_pos = vantage;
@@ -5296,7 +5296,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
         "game_joined": state.game_joined,
-        "copresence_active": state.gui_state.copresence_active,
+        "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,
         "ship_plots": ship_plots,
         // Where the home's own things stand (Respawn point, hologram, showroom stage, animals,
@@ -5320,7 +5320,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
-        "copresence_refused_note": state.gui_state.copresence_refused_note,
+        "copresence_refused_note": state.gui_state.world_people.copresence_refused_note,
         // The construction editor's camera is up (the showcase `build_editor` verb opens it;
         // verify-copresence --plots waits for it to open and shut).
         "build_editor": state.construction_cam_active,

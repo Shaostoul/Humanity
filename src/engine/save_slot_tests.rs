@@ -225,10 +225,10 @@ fn the_slot_follows_the_pairing_not_a_step_out() {
 
     // Steps out of the shared world, never the save.
     gui.launcher_last_world = "server:official".into();
-    gui.copresence_solo = true;
+    gui.world_people.copresence_solo = true;
     assert_eq!(wanted(&gui), official, "a step out for Dev travel swapped the server's save for your own home");
     gui.launcher_last_world = "home:My Homestead".into();
-    gui.copresence_solo = false;
+    gui.world_people.copresence_solo = false;
     assert_eq!(wanted(&gui), SaveSlot::Offline, "your own home stays yours whatever the join gate says");
 
     // The connected server's save, whichever it is; none without an identity.

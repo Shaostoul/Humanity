@@ -49,7 +49,7 @@ fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
 /// [`app`] in this server's shared world on plot p2.
 fn on_p2(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     let (mut gs, sent) = app(seed, me, tag);
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.household.my_plot = Some("p2".into());
     gs.household.welcomed = true;
     (gs, sent)
@@ -365,7 +365,7 @@ fn the_household_card_in_words() {
     assert_eq!(count("Give a permit"), 5, "Lee and Max have none, Ed, Fay and Gil were refused; Kim cannot be sealed for: {drawn:?}");
 
     // Outside the shared world: nothing offered for giving, a standing permit can still be taken back.
-    gs.copresence_active = false;
+    gs.world_people.copresence_active = false;
     gs.household.my_plot = None;
     gs.household.verdicts.clear();
     let out = body_frame(&ctx, &theme, &mut gs);
@@ -386,7 +386,7 @@ fn the_household_card_in_words() {
     // player is a guest (it used to flash the guest line on every join). Seen red 2026-10-12 with
     // the JOINING arm taken out of draw_your_plot: "joining; missing: [Joining this server's
     // shared world...]".
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.household.welcomed = false;
     let out = body_frame(&ctx, &theme, &mut gs);
     let gone = missing(&out, &["Joining this server's shared world...".into()]);
@@ -446,9 +446,9 @@ fn no_security_words_on_the_card() {
     assert!(asked.iter().any(|t| t.starts_with("Take back Bo's household permit")), "the take-back question is on the card");
     all.extend(asked);
     with_draft(|d| d.confirm = None);
-    gs.copresence_active = false;
+    gs.world_people.copresence_active = false;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.household.my_plot = None;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     gs.chat.ws_client = None;

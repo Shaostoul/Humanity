@@ -40,7 +40,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // restored from storage (since 2026-10-03 a leave despawns
             // at once; it used to be held as a reconnect). The host's
             // clock and the other players go with it (forget_shared_world).
-            if state.game_joined && state.gui_state.copresence_solo {
+            if state.game_joined && state.gui_state.world_people.copresence_solo {
                 if let Some(ref ws) = state.gui_state.chat.ws_client {
                     ws.send(&serde_json::json!({"type": "game_leave"}).to_string());
                 }
@@ -66,7 +66,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 in_world,
                 joined: state.game_joined,
                 identified: state.gui_state.chat.ws_identified,
-                solo: state.gui_state.copresence_solo,
+                solo: state.gui_state.world_people.copresence_solo,
                 aboard: crate::engine::home_plot::aboard(state),
                 refused_here: state.copresence_refused.as_deref()
                     == Some(state.gui_state.active_server_key().as_str()),
@@ -153,11 +153,11 @@ pub(crate) fn run(state: &mut EngineState) {
                     &state.game_world.world,
                     &|r| crate::engine::block::hides_player(&state.gui_state, r),
                 );
-                state.gui_state.copresence_active = true;
+                state.gui_state.world_people.copresence_active = true;
                 // Compare-before-assign: the roster only changes on
                 // join/leave/rename, not every frame.
-                if names != state.gui_state.copresence_names {
-                    state.gui_state.copresence_names = names;
+                if names != state.gui_state.world_people.copresence_names {
+                    state.gui_state.world_people.copresence_names = names;
                 }
             }
         } else if state.game_joined {

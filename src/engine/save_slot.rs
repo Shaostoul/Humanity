@@ -867,7 +867,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
                 let c = crate::gui::pages::where_you_live::draft_choice(crate::gui::pages::where_you_live::starts());
                 choose_new_home(&c.start, &c.household);
             }
-            gui.copresence_solo = true;
+            gui.world_people.copresence_solo = true;
         }
         "server" => {
             if !gui.chat.ws_client.as_ref().is_some_and(|w| w.is_connected()) {
@@ -878,7 +878,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
             }
             gui.launcher_where_kind = crate::gui::LauncherWhere::Server;
             gui.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());
-            gui.copresence_solo = false;
+            gui.world_people.copresence_solo = false;
         }
         other => return Err(format!("'{other}' is not a pairing: home or server")),
     }

@@ -126,7 +126,7 @@ pub(crate) fn fill_bottles(state: &mut EngineState) -> String {
 /// Take a meal: the server's in the shared world, the ship's stores on this computer elsewhere
 /// (the module doc).
 pub fn take_meal_at(c: &mut Counter) -> Meal {
-    if c.gs.copresence_active {
+    if c.gs.world_people.copresence_active {
         return match fleet_ledger::take_meal_at_nearest(c.gs) {
             Ok(msg) => Meal::Asked(msg),
             Err(why) => Meal::No(why),

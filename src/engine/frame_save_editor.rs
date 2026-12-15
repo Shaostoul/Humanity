@@ -480,7 +480,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // shared world, and the Dev travel tools stay usable. A server
         // world means shared. The co-presence gate reads this flag;
         // flipping to solo while joined sends game_leave.
-        state.gui_state.copresence_solo =
+        state.gui_state.world_people.copresence_solo =
             state.gui_state.launcher_where_kind == crate::gui::LauncherWhere::Home;
         // Automatic last pairing (docs/design/play-characters.md): every
         // successful Enter is what Play repeats, so there is no default

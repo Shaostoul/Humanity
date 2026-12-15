@@ -319,7 +319,7 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, uses::StructureUse, Stri
         || state.driving_vehicle.is_some()
         || state.targeted_vehicle.is_some()
         || state.targeted_livestock.is_some()
-        || g.targeted_npc.is_some()
+        || g.world_people.targeted_npc.is_some()
         || g.targeted_control_panel.is_some()
         || g.targeted_machine.is_some();
     if busy {

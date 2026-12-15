@@ -14,3 +14,4 @@ pub mod chat;
 pub mod world;
 pub mod build;
 pub mod acting;
+pub mod world_people;

@@ -90,7 +90,7 @@ fn a_give_is_checked_before_it_goes() {
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.world.inventory_items = vec![bread_slot(3)];
     assert_eq!(start_give(&mut gs, "bread_0", 1), "Join a server's shared world to give to its fleet.");
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.fleet.my_position = Some([67.0, 1.7, 40.0]);
     assert!(start_give(&mut gs, "bread_0", 1).starts_with("Walk within 5 m of The mess hall's stores"), "too far");
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
@@ -141,7 +141,7 @@ fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
 #[test]
 fn one_give_waits_at_a_time() {
     let mut gs = GuiState::default();
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.chat.connected_server_url = "wss://here".into();
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
@@ -166,7 +166,7 @@ fn one_give_waits_at_a_time() {
 #[test]
 fn a_fleet_store_is_in_reach_only_on_your_floor() {
     let mut gs = GuiState::default();
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     let upstairs = FleetStore { entity_id: 12, name: "The upstairs stores".into(), position: [68.0, 4.0, 22.0] };
     gs.fleet.stores = vec![upstairs.clone()];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
@@ -279,7 +279,7 @@ fn the_panel_shows_the_ledger_in_words() {
     let mut gs = GuiState::default();
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "Join one to see yours").is_some(), "out of the world it says to join one");
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     gs.fleet.ledger = Some(demo_ledger());
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
@@ -348,7 +348,7 @@ fn away_from_a_server_the_panel_counts_the_meals_here() {
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, want).is_some(), "away from a server the panel says {want:?}");
     assert_eq!(meals_here_sentence(&humanity_systems::persistence::ShipMeals { taken: 1, next_at_game_s: 0.0, water_l: 20.0 }), "On this computer the ship's stores have fed you 1 meal and 20 L of water.");
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "On this computer").is_none(), "in the shared world the ledger says it");
 }

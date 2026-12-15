@@ -74,10 +74,10 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.cheat_fly_mode = false;
     }
     if state.gui_state.cheat_fly_mode
-        && state.gui_state.copresence_active
-        && !state.gui_state.copresence_solo
+        && state.gui_state.world_people.copresence_active
+        && !state.gui_state.world_people.copresence_solo
     {
-        state.gui_state.copresence_solo = true;
+        state.gui_state.world_people.copresence_solo = true;
         state.cheat_travel_stepped_out = true;
         log::info!("Dev travel: fly mode engaged in the shared world -- stepping out");
     }

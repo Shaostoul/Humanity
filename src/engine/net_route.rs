@@ -30,7 +30,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     }
     // The server's gameplay rules, changed by an admin (2026-11-21, engine/server_rules.rs): taken
     // only while this game is in the shared world.
-    let in_shared_world = state.game_joined && !state.gui_state.copresence_solo;
+    let in_shared_world = state.game_joined && !state.gui_state.world_people.copresence_solo;
     if crate::engine::server_rules::on_game_message(&mut state.gui_state, &v, in_shared_world) {
         return;
     }
@@ -44,7 +44,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         // The relay sends this every 5 s to EVERY socket, chat-only ones
         // included, so it counts only while this player is in the shared world.
         Some("game_time_sync") => {
-            if let Some(word) = host_clock_from(&v, state.gui_state.copresence_active && !state.gui_state.copresence_solo) {
+            if let Some(word) = host_clock_from(&v, state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo) {
                 humanity_systems::time::hear_host_clock(&state.data_store, word);
             }
         }
@@ -1090,7 +1090,7 @@ mod tests {
         let mut gui = crate::gui::GuiState::default();
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         gui.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).unwrap());
-        gui.copresence_active = true;
+        gui.world_people.copresence_active = true;
         let mut sb = SharedBuild::default();
         welcome(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &serde_json::json!({ "type": "game_welcome" }));
         // As the relay writes it, and as frame_ws_poll hands it on: the payload after `__game__:`.

@@ -114,7 +114,7 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
         humanity_systems::livestock::CreatureRegistry::from_csv,
     )
     .expect("creatures.csv reads");
-    state.creature_species = species_of(&creatures);
+    state.world_people.creature_species = species_of(&creatures);
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.spawn")), "a Spawn button stands beside each species");
     click(&ctx, &mut theme, &mut state, t("cheats.spawn"));
     assert!(state.acting.pending_cheat_spawn.is_some(), "Spawn asks for the species it stands beside");

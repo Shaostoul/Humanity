@@ -58,7 +58,7 @@ fn in_the_shared_world_the_counter_asks_the_server() {
     let mut data = store(10_000.0);
     let dir = data_dir();
     let mut gs = GuiState::default();
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.chat.ws_client = Some(client);
     gs.fleet.stores = vec![
@@ -139,7 +139,7 @@ fn filling_bottles_at_the_counter() {
     assert!((meter_of(&data).water_l - 1.0).abs() < 1e-9, "nothing more counted");
 
     // In a server's world, the same.
-    gs.copresence_active = true;
+    gs.world_people.copresence_active = true;
     world.get::<&mut Inventory>(p).unwrap().add_item("water_bottle_empty_0", 1, 99);
     let far = fill_bottles_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(9.0) });
     assert_eq!((far.as_str(), count(&world, p, "water_bottle_empty_0")), (WALK_TO_COUNTER, 1), "from across the room nothing is filled");

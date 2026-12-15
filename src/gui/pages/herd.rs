@@ -22,10 +22,10 @@ pub const VIEW_ID: &str = "homes_herd_view";
 
 /// The Animals card, on the Home page under the Household card (homes.rs `draw`).
 pub fn draw_card(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
-    if state.herd.is_empty() {
+    if state.world_people.herd.is_empty() {
         return;
     }
-    let rows = &state.herd;
+    let rows = &state.world_people.herd;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         let mut open = false;

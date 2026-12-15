@@ -2737,7 +2737,7 @@ fn snapshot_how_to() {
 fn snapshot_fleet_ledger() {
     use crate::gui::pages::fleet_ledger as fleet;
     render_page_png("fleet_ledger", 1000, 900, |ctx, theme, state| {
-        state.copresence_active = true;
+        state.world_people.copresence_active = true;
         state.fleet.ledger = Some(fleet::tests::demo_ledger());
         state.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
         state.fleet.my_position = Some([68.0, 1.7, 22.0]);
@@ -5617,10 +5617,10 @@ fn snapshot_talk_card_ai() {
     let timing = chat.last;
     render_page_png("talk_card_ai", 1280, 720, |ctx, theme, state| {
         crate::gui::talk::open_for_test(state, "Botanist Yara", Availability::Offered);
-        state.talk.chat.phase = Phase::Ready;
-        state.talk.chat.model_name = humanity_core::i18n::t("talk.ai.fake_model").to_string();
-        state.talk.chat.last = timing;
-        state.talk.said = Some(said.clone());
+        state.world_people.talk.chat.phase = Phase::Ready;
+        state.world_people.talk.chat.model_name = humanity_core::i18n::t("talk.ai.fake_model").to_string();
+        state.world_people.talk.chat.last = timing;
+        state.world_people.talk.said = Some(said.clone());
         crate::gui::talk::card::draw(ctx, theme, state);
     });
 }
@@ -5751,8 +5751,8 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
 /// The Home page as the game draws it: the sample herd, and the shipped household's machines, so
 /// the loops' gauges read the food its crops grow and its power meter (the page's live inputs).
 fn homes_state(state: &mut GuiState) {
-    if state.herd.is_empty() {
-        state.herd = sample_herd();
+    if state.world_people.herd.is_empty() {
+        state.world_people.herd = sample_herd();
     }
     if state.home_machines.is_none() {
         state.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
@@ -7156,13 +7156,13 @@ fn snapshot_cheats() {
         theme.cheats_enabled = true;
         // The species list is the creature registry's rows, set on the GUI by the registries' load
         // (engine/registry_reload.rs `mirror`), which a headless page never runs.
-        if state.creature_species.is_empty() {
+        if state.world_people.creature_species.is_empty() {
             if let Ok(creatures) = humanity_core::embedded_data::load_data_or_embedded(
                 &humanity_core::storage::data_dir(),
                 "creatures.csv",
                 humanity_systems::livestock::CreatureRegistry::from_csv,
             ) {
-                state.creature_species = crate::gui::pages::cheats::species_of(&creatures);
+                state.world_people.creature_species = crate::gui::pages::cheats::species_of(&creatures);
             }
         }
         crate::gui::pages::cheats::draw(ctx, theme, state);

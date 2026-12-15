@@ -85,15 +85,15 @@ pub(crate) fn run(state: &mut EngineState) {
             }
             notice = humanity_systems::livestock::collect_notice(&outcome, &animal_name, items);
         }
-        state.gui_state.livestock_notice = notice;
-        state.gui_state.livestock_notice_at = now_s;
+        state.gui_state.world_people.livestock_notice = notice;
+        state.gui_state.world_people.livestock_notice_at = now_s;
     }
     // The collect notice fades after 3 game-seconds (same clock
     // as the attack pulse above).
-    if !state.gui_state.livestock_notice.is_empty()
-        && now_s - state.gui_state.livestock_notice_at > 3.0
+    if !state.gui_state.world_people.livestock_notice.is_empty()
+        && now_s - state.gui_state.world_people.livestock_notice_at > 3.0
     {
-        state.gui_state.livestock_notice.clear();
+        state.gui_state.world_people.livestock_notice.clear();
     }
 
     humanity_core::frame_costs::span("cpu.span.settle_melee");
@@ -209,8 +209,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
                 notice.push_str("(pack full - some loot lost)");
             }
-            state.gui_state.livestock_notice = notice;
-            state.gui_state.livestock_notice_at = now_s;
+            state.gui_state.world_people.livestock_notice = notice;
+            state.gui_state.world_people.livestock_notice_at = now_s;
         }
     }
 

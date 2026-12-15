@@ -824,8 +824,8 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
             state.camera.pitch,
         ));
     }
-    if state.gui_state.copresence_active && !state.gui_state.copresence_solo {
-        state.gui_state.copresence_solo = true;
+    if state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo {
+        state.gui_state.world_people.copresence_solo = true;
         state.cheat_travel_stepped_out = true;
     }
     if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {

@@ -22,7 +22,7 @@ pub(crate) fn on_active_server(state: &mut EngineState, frame: &serde_json::Valu
     let server = state.gui_state.active_server_key();
     state.gui_state.account_erased_on_active(outcome);
     state.gui_state.save_settings();
-    if let Some(sentence) = erase_refusal(outcome, state.gui_state.copresence_refused_note.as_deref()) {
+    if let Some(sentence) = erase_refusal(outcome, state.gui_state.world_people.copresence_refused_note.as_deref()) {
         home_plot::refuse_shared_world(state, sentence.to_string(), None);
     }
     // `earlier`: the server remembered an erase made before (from another device) and signed
