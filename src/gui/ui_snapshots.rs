@@ -8348,3 +8348,65 @@ fn snapshot_menu_page() {
 fn snapshot_menu_bar() {
     render_page_png("menu_bar", 2560, 1440, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, false));
 }
+
+/// The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) chosen on the TV:
+/// over Notes (Life lit), or with `realm` that realm's table of contents opened by its corner.
+fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, realm: Option<&str>) {
+    if state.history.is_empty() {
+        state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
+        state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
+        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        if let Some(r) = realm {
+            crate::gui::pages::menu::corners::open_realm(state, r);
+        }
+    }
+    let page = state.active_page;
+    crate::gui::history::frame(ctx, state);
+    crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+}
+
+/// The four corners on the TV over Notes: Life lit top left, System top right, Play bottom left,
+/// Society and the bell bottom right, the one-row bar between the top two.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners() {
+    render_page_png("corners", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// Play's table of contents on the TV, opened by its corner: its groups and pages A to Z.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_realm() {
+    render_page_png("corners_realm", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, Some("play")));
+}
+
+/// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1
+/// of navigation-redesign.md 13.9), over Notes on the TV, beside `corners.png`'s level words, so the
+/// two can be compared. The shipped file is copied with that one word changed into a scratch folder
+/// and read from there; the shipped menu is read back afterwards, even when the render panics. The
+/// menu is the process's own, so this runs alone, as `just snapshots` runs them (one thread).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_slanted() {
+    use crate::gui::navigation;
+    /// The shipped menu read back when the snapshot is done.
+    struct Shipped;
+    impl Drop for Shipped {
+        fn drop(&mut self) {
+            navigation::reload(&humanity_core::storage::data_dir());
+        }
+    }
+    let shipped = std::fs::read_to_string(humanity_core::storage::data_dir().join(navigation::FILE)).expect("the shipped top menu");
+    let slanted = shipped.replacen(r#""label_style": "level""#, r#""label_style": "diagonal""#, 1);
+    assert_ne!(slanted, shipped, "the shipped file says \"level\"");
+    let folder = humanity_core::test_temp::dir("snapshot_corners_slanted");
+    let file = folder.join(navigation::FILE);
+    std::fs::create_dir_all(file.parent().expect("a folder")).expect("the scratch folder");
+    std::fs::write(&file, slanted).expect("the slanted copy");
+    let _shipped = Shipped;
+    navigation::reload(&folder);
+    assert_eq!(navigation::menu().file.realms.label_style, navigation::LabelStyle::Diagonal, "the slanted copy is read");
+    render_page_png("corners_slanted", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}

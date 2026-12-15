@@ -49,7 +49,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let area = layers::area(ctx, egui::Id::unique("notice_bell_button"), Layer::Primary)
         // Centred in the top menu's primary row, beside help (navigation rung 2), placed from the
         // screen and its size alone (escape_menu::corner_rect: a finger tall on a phone).
-        .fixed_pos(crate::gui::pages::escape_menu::corner_rect(ctx, theme, crate::gui::pages::escape_menu::bell_slot(!crate::gui::pages::escape_menu::help_button_shown(state))).min)
+        // With the four corners it stands in the bottom bar, just inside Society's corner (13.1).
+        .fixed_pos(crate::gui::pages::escape_menu::bell_rect(ctx, theme, state).min)
         // The Area's own response senses hover only: egui's default for an Area is a click, which
         // made it a nameless Tab stop of its own beside the bell (the top menu's a11y walk).
         .sense(egui::Sense::hover())
@@ -82,9 +83,16 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
     let file = n::data::get();
     // The primary row's drop-down (layer 9, gui/layers.rs): under a popup's shade, which used to
     // be the other way round (it was egui's Foreground, over an open dialog's dimmed screen).
+    // Under the bell, or over it where the bell stands at the bottom (the four corners' bottom bar).
+    let up = anchor.center().y > ctx.content_rect().center().y;
+    let (pivot, at) = if up {
+        (egui::Align2::RIGHT_BOTTOM, egui::pos2(anchor.right(), anchor.top() - 4.0))
+    } else {
+        (egui::Align2::RIGHT_TOP, egui::pos2(anchor.right(), anchor.bottom() + 4.0))
+    };
     let area = layers::area(ctx, egui::Id::unique("notice_panel"), Layer::PrimaryDrop)
-        .pivot(egui::Align2::RIGHT_TOP)
-        .fixed_pos(egui::pos2(anchor.right(), anchor.bottom() + 4.0))
+        .pivot(pivot)
+        .fixed_pos(at)
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).fill(theme.bg_card()).stroke(egui::Stroke::new(1.0_f32, theme.border())).show(ui, |ui| {
                 ui.set_width(PANEL_WIDTH);

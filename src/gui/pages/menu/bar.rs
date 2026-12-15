@@ -16,6 +16,10 @@
 //!   goes too, then the page's name is cut with an ellipsis; the H always stays.
 //! - **The bell** is gui/notice_panel.rs's, at the window's right edge (no help button with this bar:
 //!   help is the Menu's Help chapter). The bar keeps its corner free.
+//! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.8 rung 1) the bar
+//!   runs between the top two corners (the bell is in the bottom bar then), the line under it takes
+//!   the colour of the realm you are in, and on a realm's table of contents (the Menu page holding
+//!   one realm) the path ends in the realm's name.
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the bell (a11y_tests.rs walks it).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
@@ -49,7 +53,20 @@ const BELL_ROOM: f32 = 8.0;
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so).
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
-    let path = crumbs::crumbs(&menu, state.active_page, &state.active_dev_section);
+    let mut path = crumbs::crumbs(&menu, state.active_page, &state.active_dev_section);
+    let corners = super::corners::on(state);
+    if corners && state.active_page == crate::gui::GuiPage::Menu {
+        // A realm's table of contents: the path names the realm, not the Menu.
+        if let (Some(r), Some(last)) = (state.nav.realm.as_deref().and_then(|id| menu.realm_index(id)).map(|i| &menu.realms[i]), path.last_mut()) {
+            if last.role == Role::Current {
+                last.button.label = r.label.clone();
+                last.button.hint = r.hint.clone();
+                last.button.icon = r.icon.clone();
+            }
+        }
+    }
+    // The room kept at each end with the corners: the top two corners' cells.
+    let (left_room, right_room) = if corners { super::corners::top_insets(ctx, theme, &menu) } else { (0.0, 0.0) };
     let sep = super::prefs::separator_text(&menu, &state.nav.separator).to_string();
     ctx.root_ui(|root| egui::Panel::top("nav_menu_bar")
         .exact_size(em::primary_height(ctx, theme))
@@ -58,9 +75,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show_separator_line(false)
         .show(root, |ui| {
             let full = ui.max_rect();
+            let screen = ctx.content_rect();
             let bh = em::primary_button_height(ctx, theme);
             let top = full.center().y - bh / 2.0;
-            let mut x = full.left();
+            let mut x = if left_room > 0.0 { (screen.left() + left_room + GAP).max(full.left()) } else { full.left() };
             for back in [true, false] {
                 let r = Rect::from_min_size(egui::pos2(x, top), Vec2::splat(bh));
                 em::arrow_button(ui, theme, state, r, back);
@@ -69,10 +87,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             x += GAP;
             let r = menu_button(ui, theme, state, egui::pos2(x, top), bh);
             x = r.right() + GAP + SEP_PAD;
-            let right = full.right() - em::corner_size(ctx, theme) - BELL_ROOM;
+            let right = if corners {
+                (screen.right() - right_room - BELL_ROOM).min(full.right())
+            } else {
+                full.right() - em::corner_size(ctx, theme) - BELL_ROOM
+            };
             breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
         }));
-    em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.attack_pulse_active);
+    if corners {
+        super::corners::bar_line(ctx, theme, state);
+    } else {
+        em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.attack_pulse_active);
+    }
 }
 
 /// The Menu button at `at`, `bh` tall. Returns its rect.

@@ -437,6 +437,24 @@ pub struct Theme {
     pub nav_cat_cheats: C,
     #[serde(default = "default_nav_cat_settings")]
     pub nav_cat_settings: C,
+    // ── The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) ──
+    // One colour per realm of data/gui/navigation.json's `realms` (the file names these tokens):
+    // its corner's triangle, the line under the top bar while a page of that realm is on screen, and
+    // its headings on the Menu page. The defaults are Paul Tol's "bright" scheme with a grey System
+    // corner (13.6): colour-blind safe, and the four differ in lightness as well as hue. Never alone:
+    // every corner carries its icon and its word.
+    #[serde(default = "default_realm_life")]
+    pub realm_life: C,
+    #[serde(default = "default_realm_system")]
+    pub realm_system: C,
+    #[serde(default = "default_realm_play")]
+    pub realm_play: C,
+    #[serde(default = "default_realm_society")]
+    pub realm_society: C,
+    // The triangle's side in points when the corners' words are at 45 degrees (the file's
+    // `label_style: "diagonal"`); the level style's triangle is the top bar's height.
+    #[serde(default = "default_realm_corner_size")]
+    pub realm_corner_size: f32,
 
     // Nav sizing knobs. Pulled out of the hardcoded constants so the
     // operator can tune nav presence without recompiling.
@@ -668,6 +686,10 @@ impl Theme {
     pub fn nav_cat_dev(&self) -> Color32 { Self::c32(&self.nav_cat_dev) }
     pub fn nav_cat_cheats(&self) -> Color32 { Self::c32(&self.nav_cat_cheats) }
     pub fn nav_cat_settings(&self) -> Color32 { Self::c32(&self.nav_cat_settings) }
+    pub fn realm_life(&self) -> Color32 { Self::c32(&self.realm_life) }
+    pub fn realm_system(&self) -> Color32 { Self::c32(&self.realm_system) }
+    pub fn realm_play(&self) -> Color32 { Self::c32(&self.realm_play) }
+    pub fn realm_society(&self) -> Color32 { Self::c32(&self.realm_society) }
     pub fn section_yellow_bg(&self) -> Color32 { Self::c32(&self.section_yellow_bg) }
     pub fn section_yellow(&self) -> Color32 { Self::c32(&self.section_yellow) }
     pub fn slider_track(&self) -> Color32 { Self::c32(&self.slider_track) }
@@ -1119,6 +1141,12 @@ fn default_nav_cat_dev()      -> C { default_nav_dev() }
 // Cheats (2026-12-11, docs/design/cheats.md): lime, the rules bent, unlike Dev's amber beside it.
 fn default_nav_cat_cheats()   -> C { (0.639, 0.902, 0.208, 1.0) } // #A3E635
 fn default_nav_cat_settings() -> C { default_nav_settings() }
+// The four corners (13.8): Tol's bright (https://sronpersonalpages.nl/~pault/), System grey.
+fn default_realm_life()    -> C { (0.933, 0.400, 0.467, 1.0) } // #EE6677
+fn default_realm_system()  -> C { (0.733, 0.733, 0.733, 1.0) } // #BBBBBB
+fn default_realm_play()    -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
+fn default_realm_society() -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE
+fn default_realm_corner_size() -> f32 { 96.0 }
 fn default_nav_separator_height() -> f32 { 3.0 }
 fn default_nav_active_border_width() -> f32 { 2.0 }
 fn default_nav_hover_border_width() -> f32 { 2.0 }
@@ -1329,6 +1357,11 @@ fn default_theme() -> Theme {
         nav_cat_dev: default_nav_cat_dev(),
         nav_cat_cheats: default_nav_cat_cheats(),
         nav_cat_settings: default_nav_cat_settings(),
+        realm_life: default_realm_life(),
+        realm_system: default_realm_system(),
+        realm_play: default_realm_play(),
+        realm_society: default_realm_society(),
+        realm_corner_size: default_realm_corner_size(),
         nav_separator_height: default_nav_separator_height(),
         nav_active_border_width: default_nav_active_border_width(),
         nav_hover_border_width: default_nav_hover_border_width(),

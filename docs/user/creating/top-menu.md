@@ -1,8 +1,8 @@
 # Changing the top menu
 
-**Checked against the code 2026-12-11:** `src/gui/navigation.rs` (the reader and its rules),
-`src/engine/hot_reload_gates.rs` (the live reload), `scripts/gen-navigation.js` (the website's
-copy), and `data/gui/navigation.json` as shipped.
+**Checked against the code 2026-12-14:** `src/gui/navigation.rs` (the reader and its rules),
+`src/gui/pages/menu/corners.rs` (the four corners), `src/engine/hot_reload_gates.rs` (the live
+reload), `scripts/gen-navigation.js` (the website's copy), and `data/gui/navigation.json` as shipped.
 
 The buttons along the top of the HumanityOS desktop app, and the Menu page that lists every page,
 are drawn from one text file. You can reorder them, move a page to another section, or change a
@@ -26,6 +26,12 @@ Forward, the **Menu** button and the path of where you are) in **Settings**, **A
 **Top bar**; the Menu page has the same choice under **How buttons show**. Both bars, and the Menu
 page's list of every page, come from the same file.
 
+**The four corners** are a third choice under **Top bar**, on a computer: Life, System, Play and
+Society, each in a corner of the window in its own colour, with the one-row bar between the top
+two. A corner opens everything in its part, sorted into groups (Life holds Belongings, Learning,
+Place, Tools and You, for example). Which part and group each page sits in comes from the same
+file too, under `realms` (below).
+
 ## Where the file lives
 
 `gui/navigation.json` in your data folder. A copy is also built into the app, used when your
@@ -40,6 +46,7 @@ The file starts with a `_comment` that explains every field. The parts:
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
 | `menu` | The Menu page's chapters after the categories (Help, How buttons show) and how many columns its title area uses. |
+| `realms` | The four corners: each part's words, picture, colour, corner and groups, and which pages each group holds. |
 | `today_row` | What the **website's** single row shows. The desktop app does not draw it. |
 
 One entry looks like this:
@@ -59,6 +66,31 @@ One entry looks like this:
   and not built yet: it is not drawn), and `_note`, a note for people that the app skips.
 
 A category also has a `colour` and `items`.
+
+## The four corners (`realms`)
+
+Each of the four parts looks like this (shortened):
+
+```json
+{
+  "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "home", "colour": "realm_life", "corner": "top_left",
+  "groups": [
+    { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff", "wallet"] }
+  ]
+}
+```
+
+- `corner`: `top_left`, `top_right`, `bottom_left` or `bottom_right`, each used once. Swap two
+  parts' corners to move them.
+- `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
+  can change in **Settings**, **Appearance**, under **The four corners**.
+- `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
+  another part, cut its id from one `items` list and paste it into another. **Every category and
+  every item must be in exactly one group**: the file is refused if one is missing or listed twice.
+  The order you write them in does not matter, because the app shows groups and pages A to Z.
+- `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
+  it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
+  in **Settings**, **Appearance**). Save, and the corners change at once.
 
 ## Step by step: put Browser first under Apps
 
@@ -141,6 +173,8 @@ entry. The usual causes:
 - A word key that is not in `en.json`.
 - A `page` the app does not have, or a page or website address in two entries.
 - A `colour` not among the ten, or a category `icon` the desktop cannot draw.
+- In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` id
+  that is no entry of the file; a group with nothing in it.
 - A timing outside its range.
 
 When the file is read, the log says `data/gui/navigation.json was saved: the top menu was read again`.

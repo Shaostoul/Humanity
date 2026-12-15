@@ -110,16 +110,23 @@ const ONE_ROW_ID: &str = "nav_one_row_bar";
 /// Draw the top menu: the one-row bar (Back, Forward, Menu, the breadcrumb: pages/menu/bar.rs) or
 /// the two rows, as [`menu_bar`] says, then the notices bell at the window's top-right corner.
 /// The Menu page covers the bar (it has its own header with Back, docs/design/navigation-redesign.md
-/// section 4), so there only the bell is drawn, at the same corner of the Menu's header.
+/// section 4), so there only the bell is drawn, at the same corner of the Menu's header. With the
+/// four corners (pages/menu/corners.rs, 13.8 rung 1) the bar runs between the top two on every page,
+/// the Menu page included (the bar's Back is the Menu's), the bottom bar holds the other two and the
+/// bell stands just inside Society's corner ([`bell_rect`]).
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
-    if state.active_page != GuiPage::Menu {
+    let corners = crate::gui::pages::menu::corners::on(state);
+    if state.active_page != GuiPage::Menu || corners {
         if one {
             crate::gui::pages::menu::bar::draw(ctx, theme, state);
         } else {
             draw_rows(ctx, theme, state);
         }
+    }
+    if corners {
+        crate::gui::pages::menu::corners::draw(ctx, theme, state);
     }
     // The notices bell (notifications rung 2), at the corner beside help (or in its place where
     // there is no help button): every page with this header has it (gui/notice_panel.rs).
@@ -239,6 +246,15 @@ pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
     let screen = ctx.content_rect();
     let right = screen.right() - 8.0 - slot as f32 * (size + crate::gui::notice_panel::BELL_GAP);
     Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(ctx, theme, size)), Vec2::splat(size))
+}
+
+/// Where the notices bell stands: just inside Society's corner in the bottom bar while the four
+/// corners show (pages/menu/corners.rs), else its slot at the window's top-right corner.
+pub fn bell_rect(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Rect {
+    if crate::gui::pages::menu::corners::on(state) {
+        return crate::gui::pages::menu::corners::bell_rect(ctx, theme);
+    }
+    corner_rect(ctx, theme, bell_slot(!help_button_shown(state)))
 }
 
 /// Which corner slot the notices bell stands in: beside help (slot 1) where the help button stands,
