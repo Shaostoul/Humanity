@@ -872,7 +872,7 @@ mod tests {
             assert!(lib.contains(wired), "src/lib.rs never has {wired}");
         }
         let hud = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/hud.rs")).replace("\r\n", "\n");
-        assert_eq!(hud.matches("state.sight_blockers.blocked(").count(), 2, "the HUD tests the machine labels and the crew nameplates in 3-D");
+        assert_eq!(hud.matches("state.world.sight_blockers.blocked(").count(), 2, "the HUD tests the machine labels and the crew nameplates in 3-D");
         assert!(!hud.contains("wall_collision::sight_blocked("), "the HUD still tests a label in plan only");
     }
 }

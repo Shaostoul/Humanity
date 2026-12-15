@@ -626,7 +626,7 @@ mod tests {
         assert!((glare_coeff(1, aperture_from_setting_mm(3.0)) / glare_coeff(1, GLARE_APERTURE_M) - 10.0).abs() < 1e-6, "a narrower aperture spreads the glare wider");
         let lib = humanity_terrain::planet_chunks::frame_loop_source().replace("\r\n", "\n");
         assert!(
-            lib.contains("sun_disc::aperture_from_setting_mm(state.gui_state.settings.sun_aperture_mm)"),
+            lib.contains("sun_disc::aperture_from_setting_mm(state.gui_state.prefs.settings.sun_aperture_mm)"),
             "src/lib.rs never hands the Settings aperture to the renderer"
         );
     }

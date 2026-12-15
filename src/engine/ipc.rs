@@ -6407,7 +6407,7 @@ mod console_verb_tests {
         let start = src.find("pub(crate) fn poll_showcase_request(").expect("the showcase poll");
         let body = &src[start..start + src[start..].find("\n}\n").expect("its end")];
         assert!(body.contains("grab(\"hud\")"), "the showcase poll never reads grab(\"hud\")");
-        assert!(body.contains("state.gui_state.show_hud = on"), "the hud verb does not set show_hud");
+        assert!(body.contains("state.gui_state.world.show_hud = on"), "the hud verb does not set show_hud");
         assert_eq!(showcase_hud("0"), Some(false));
         assert_eq!(showcase_hud(" 1 "), Some(true));
         assert_eq!(showcase_hud("maybe"), None);

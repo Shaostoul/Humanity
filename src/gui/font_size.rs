@@ -333,7 +333,7 @@ mod tests {
         let lib = humanity_terrain::planet_chunks::frame_loop_source();
         let take = lib.find("gpu.egui_state.take_egui_input(&gpu.window)").expect("the main window's input");
         let run = lib[take..].find("state.egui_ctx.run_pass(raw_input").map(|i| take + i).expect("the main pass");
-        let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.settings.font_size, &state.gui_state.keybinds)");
+        let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.prefs.settings.font_size, &state.gui_state.prefs.keybinds)");
         assert!(set.is_some(), "lib.rs does not set the Font Size before the main pass");
     }
 }

@@ -1714,8 +1714,8 @@ mod name_held_tests {
         assert!(gs.profile.user_name == "Mia" && gs.chat.ws_client.is_some() && !gs.chat.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
         let net = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_net.rs")).unwrap();
         let reset = net.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
-        let guard = &net[net[..reset].rfind("if !state.gui_state.ws_rate_limited").expect("its guard")..reset];
-        assert!(guard.contains("state.gui_state.ws_identified"), "the backoff resets only once signed in");
+        let guard = &net[net[..reset].rfind("if !state.gui_state.chat.ws_rate_limited").expect("its guard")..reset];
+        assert!(guard.contains("state.gui_state.chat.ws_identified"), "the backoff resets only once signed in");
     }
 }
 

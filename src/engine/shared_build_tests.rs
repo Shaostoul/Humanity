@@ -608,7 +608,7 @@ fn our_take_down_gives_the_materials_back_once_and_what_the_pack_cannot_hold_lan
     assert_eq!(g.sb.counts(), (0, 0, 0), "nothing waits");
     // The probe reports both counts, so the rig can find what came back wherever it landed.
     let src = include_str!("shared_build.rs");
-    for wired in ["\"pack\": pack_counts(world)", "\"storage\": storage_counts(world, &gui.placed_items)"] {
+    for wired in ["\"pack\": pack_counts(world)", "\"storage\": storage_counts(world, &gui.build.placed_items)"] {
         assert!(src.contains(wired), "the probe's shared_build never writes {wired}");
     }
 }

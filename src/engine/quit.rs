@@ -86,6 +86,6 @@ mod tests {
         assert!(exits >= 4, "found only {exits} `event_loop.exit()` in src/lib.rs: the scan broke");
         assert!(unsaved.is_empty(), "the game exits without saving at {}", unsaved.join(", "));
         // And the quit request is still answered in the frame loop at all.
-        assert!(lib.contains("state.gui_state.quit_requested"), "nothing in the frame loop answers the hub's Quit any more");
+        assert!(lib.contains("state.gui_state.shell.quit_requested"), "nothing in the frame loop answers the hub's Quit any more");
     }
 }

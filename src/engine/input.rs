@@ -259,14 +259,14 @@ mod tests {
         assert!(g.cloud_dev_sidebar_expanded());
     }
 
-    /// Every `cloud_dev_*` field on GuiState (plus the panel's own two
+    /// Every `cloud_dev_*` field of GuiState's world dev area (src/gui/areas/world_dev.rs; plus the panel's own two
     /// flags) must be readable by name, so the IPC can report any switch
     /// the sidebar grows. Scans the struct source rather than trusting a
     /// second hand-kept list.
     #[test]
     fn every_cloud_dev_field_is_readable_by_name() {
-        let src = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/mod.rs"))
-            .expect("read src/gui/mod.rs");
+        let src = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/areas/world_dev.rs"))
+            .expect("read src/gui/areas/world_dev.rs");
         let gui = GuiState::default();
         let mut names: Vec<&str> = vec!["show_cloud_dev_panel"];
         for line in src.lines() {
@@ -279,7 +279,7 @@ mod tests {
                 }
             }
         }
-        assert!(names.len() > 40, "the scan found only {} cloud_dev fields; is the struct still in src/gui/mod.rs?", names.len());
+        assert!(names.len() > 40, "the scan found only {} cloud_dev fields; are they still in src/gui/areas/world_dev.rs?", names.len());
         let missing: Vec<&str> = names.iter().copied().filter(|n| cloud_dev_flag(&gui, n).is_none()).collect();
         assert!(missing.is_empty(), "cloud_dev_flag has no row for: {missing:?}");
         assert!(cloud_dev_flag(&gui, "not_a_flag").is_none());

@@ -209,7 +209,7 @@ mod tests {
     fn the_probe_is_wired_into_the_dev_ipc() {
         let src = include_str!("ipc.rs").replace("\r\n", "\n");
         for wired in [
-            "\"vitals\": crate::engine::body_probe::vitals_json(gs.vitals.satiation, gs.vitals.hydration, world, data)",
+            "\"vitals\": crate::engine::body_probe::vitals_json(gs.world.vitals.satiation, gs.world.vitals.hydration, world, data)",
             "\"health\": crate::engine::body_probe::health(&state.game_world.world)",
             "\"planet_r\": crate::engine::body_probe::planet_walk(state).map(|p| p.1)",
             "\"falls\": crate::engine::body_probe::falls_json(state)",
