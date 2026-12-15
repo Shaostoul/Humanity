@@ -210,7 +210,7 @@ it falls without the budget being lowered, so a win cannot be quietly spent on s
 | `i18n_lint` hints | controls without a hint, per page | `tests/hint_budget.txt` | `I18N_RATCHET_WRITE=1` |
 | `fling_lint` | bare vertical `ScrollArea`s in pages | the constant `MOST` in the lint | lower the number |
 | website words, hints, accessibility, `innerHTML` | per web file or page | `scripts/tests/fixtures/{i18n-web,hint-web,a11y-web,inner-html-web}-budget.txt` | `I18N_RATCHET_WRITE=1 node --test scripts/tests/<test>.test.js` |
-| the phone faults | layout faults per page at phone size (`src/gui/phone_path_tests.rs`) | `tests/fixtures/phone-path-budget.txt` | `PHONE_PATH_RATCHET_WRITE=1` |
+| the phone faults | layout faults per page at phone size (`src/gui/phone_path_tests.rs`; `PHONE_PATH_ONLY=<prefix>` runs only the scenes whose names start with it and lists each fault, a few minutes instead of ten while fixing one page) | `tests/fixtures/phone-path-budget.txt` | `PHONE_PATH_RATCHET_WRITE=1` |
 | unreferenced `pub` items | new ones may not appear | `scripts/unreferenced-keep.json` | remove the item or keep it with a reason |
 | rustc warnings | warnings in our crates | `scripts/warnings-budget.json` (0 and 0) | already zero |
 

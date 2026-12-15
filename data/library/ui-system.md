@@ -155,6 +155,14 @@ the click that locks the win in):
 - Escape hatches, for words that are the same in every language (a brand name, a unit, a code
   sample): `// i18n-exempt: <reason>` on a Rust or script line; `translate="no"` on an HTML
   element (the HTML standard's own "do not translate").
+- **What the native ratchet cannot see** (learned keying Chat and Settings, 2026-12-14): it
+  counts only strings passed straight to the calls it knows, so English kept in a `const`, a
+  variable, a `widgets::dialog` title, `state.ws_status`, a pending notice or a returned
+  placeholder reaches the screen uncounted; a file at 0 can still hold words, so also scan it
+  for string literals with spaced words. Its every-key-exists check reads only literal `t("..")`
+  keys: a key held in a `const` or passed to `t_dyn` is unchecked, so check those with a script.
+  `i18n-add.js` refuses a key under one that already holds words (`chat.report` is "Report", so
+  the report dialog's words went under `chat.report_dialog.*`): pick another stem.
 
 ### Account words: one concept, one word (operator, 2026-09-29)
 
@@ -222,6 +230,8 @@ control's binding (a tuple binding too), a `with_hint` closure around it, and th
 description line right after it (`setting_hint`, or on Settings > Graphics `graphics_hint`, which
 adds the control's cost on this computer: `docs/design/graphics-settings.md`, 2026-11-10); the web scanner reads the attributes as written, so write
 `data-i18n-tip` / `data-tip-desc` out in markup rather than through a helper that returns them.
+A text box from `text_box::show(..)` is hinted on `.response.response` (egui 0.37's
+`.response` there is a `WidgetAtomResponse`, which `.hint()` cannot take: E0507).
 
 ## The layer rule: every surface takes its place in one order (2026-11-04)
 
