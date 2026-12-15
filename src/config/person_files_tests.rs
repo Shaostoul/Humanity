@@ -48,11 +48,13 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
 
 /// Source files that use `AppConfig::config_path()` and keep no file of their own beside it.
 const KEEPS_NOTHING_OF_ITS_OWN: &[(&str, &str)] = &[
+    ("src/base/mod.rs", "names the base service's pipe after that folder; the pipe is no file there (on Linux and macOS the socket is in the account's private runtime folder)"),
     ("src/config.rs", "config.json itself, and the path handed to identity_kept and protected_store"),
     ("src/gui/pages/settings.rs", "shows the path"),
     ("src/gui/pages/settings/storage_switch.rs", "hands its folder to the storage switch, the folder the person's files are copied from"),
     ("src/gui/widgets/identity_restore.rs", "reads identity_file's kept copies in that folder"),
     ("src/media/ffmpeg.rs", "deletes a folder an older version kept there"),
+    ("src/net/local_pipe.rs", "says in a comment which folder the pipe's address follows; it keeps nothing"),
 ];
 
 fn repo(rel: &str) -> std::path::PathBuf {
