@@ -92,7 +92,7 @@ const VIGNETTE_ID: &str = "nav_realm_vignette";
 
 /// Whether the corners show: a computer whose top bar is the four corners (prefs.rs).
 pub fn on(state: &GuiState) -> bool {
-    prefs::corners_on(state.nav.top_bar, humanity_core::platform::device::phone())
+    prefs::corners_on(state.shell.nav.top_bar, humanity_core::platform::device::phone())
 }
 
 /// The side of a corner's triangle: the bar's height (level), or the theme's `realm_corner_size`
@@ -387,10 +387,10 @@ pub fn bell_rect(ctx: &egui::Context, theme: &Theme) -> Rect {
 
 /// The realm lit this frame: the one the Menu shows, on the Menu page; else the page on screen's.
 pub fn lit(menu: &Menu, state: &GuiState) -> Option<usize> {
-    if state.active_page == GuiPage::Menu {
-        return state.nav.realm.as_deref().and_then(|id| menu.realm_index(id));
+    if state.shell.active_page == GuiPage::Menu {
+        return state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id));
     }
-    menu.realm_of(state.active_page, &state.active_dev_section)
+    menu.realm_of(state.shell.active_page, &state.shell.active_dev_section)
 }
 
 /// A realm's colour, from its token.
@@ -401,8 +401,8 @@ pub fn colour(theme: &Theme, r: &NavRealm) -> Color32 {
 /// Open a realm's table of contents: the Menu page holding that realm alone. Over the page on screen
 /// (a step From it, so Back returns there), or in place when the Menu is already open.
 pub fn open_realm(state: &mut GuiState, id: &str) {
-    state.nav.realm = Some(id.to_string());
-    if state.active_page != GuiPage::Menu {
+    state.shell.nav.realm = Some(id.to_string());
+    if state.shell.active_page != GuiPage::Menu {
         state.go(GuiPage::Menu, How::From);
     }
 }

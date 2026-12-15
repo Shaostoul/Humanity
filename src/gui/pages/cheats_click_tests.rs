@@ -81,7 +81,7 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
         "pressed, it opens to say why (the mode card says it too)"
     );
     click(&ctx, &mut theme, &mut state, t("cheats.change_mode"));
-    assert_eq!(state.active_page, crate::gui::GuiPage::Settings, "Change the play mode opens Settings");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Settings, "Change the play mode opens Settings");
 
     // Dev with the switch off: the switch is the reason, and the switch turns the cheats on.
     state.settings.play_mode = PlayMode::Dev;

@@ -242,7 +242,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
             }
         });
         if let Some(Err(e)) = outcome {
-            state.pending_toasts.push((e, ToastKind::Error));
+            state.shell.pending_toasts.push((e, ToastKind::Error));
         }
         widgets::setting_hint(ui, theme, hint, t("controls.open_file_hint"));
     });

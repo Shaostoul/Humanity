@@ -390,7 +390,7 @@ fn conclude(state: &mut EngineState, outcome: Outcome) {
         }
     };
     if let Some(toast) = toast {
-        state.gui_state.pending_toasts.push(toast);
+        state.gui_state.shell.pending_toasts.push(toast);
     }
     state.home_reload.last = Some(outcome);
 }

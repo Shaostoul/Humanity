@@ -586,7 +586,7 @@ pub(crate) fn publish_body_environment(
 /// same frame-lock inputs; the page itself (gui/pages/planet_tuner.rs)
 /// never touches EngineState.
 pub(crate) fn publish_planet_tuner_readout(state: &mut EngineState) {
-    if state.gui_state.active_page != crate::gui::GuiPage::Dev {
+    if state.gui_state.shell.active_page != crate::gui::GuiPage::Dev {
         return;
     }
     let t = &mut state.gui_state.world_dev.planet_tuner;
@@ -727,7 +727,7 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         serde_json::to_string_pretty(&root).unwrap_or_default(),
     );
     state.gui_state.tools.location_bookmarks_dirty = true;
-    state.gui_state.pending_toasts.push((
+    state.gui_state.shell.pending_toasts.push((
         format!("Location bookmark {name} saved ({category})"),
         crate::gui::ToastKind::Success,
     ));

@@ -237,7 +237,7 @@ pub(crate) fn requested(store: Option<&crate::net::dm_store::DmStore>, key: &str
 /// Is `c`'s conversation the one showing: the Chat page (or the in-world chat panel) open on it,
 /// on the server it came through? A shared room's Commons view shows it from any server.
 pub(crate) fn on_screen(gs: &GuiState, c: &Candidate) -> bool {
-    let chat_showing = gs.active_page == crate::gui::GuiPage::Chat || gs.chat.chat_input_active;
+    let chat_showing = gs.shell.active_page == crate::gui::GuiPage::Chat || gs.chat.chat_input_active;
     if !chat_showing {
         return false;
     }
@@ -358,7 +358,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
 /// Is the person playing, with the HUD showing (where the banner is drawn, `pages/hud.rs`)?
 fn hud_showing(state: &EngineState) -> bool {
     let g = &state.gui_state;
-    state.world_loaded && g.active_page == crate::gui::GuiPage::None && g.world.show_hud && !g.build.showroom_active && !g.build.construction_active
+    state.world_loaded && g.shell.active_page == crate::gui::GuiPage::None && g.world.show_hud && !g.build.showroom_active && !g.build.construction_active
 }
 
 /// When `c`'s conversation on its server last notified, for the burst guard.
@@ -546,12 +546,12 @@ mod tests {
         let mut g = gs();
         let c = Candidate { kind: "dm".into(), server: "https://a.example".into(), conversation: "dm:k1".into(), ..Default::default() };
         g.chat.chat_active_channel = "dm:k1".into();
-        g.active_page = crate::gui::GuiPage::None;
+        g.shell.active_page = crate::gui::GuiPage::None;
         assert!(!on_screen(&g, &c), "Chat closed: not on screen");
         g.chat.chat_input_active = true;
         assert!(on_screen(&g, &c), "the in-world chat panel shows it");
         g.chat.chat_input_active = false;
-        g.active_page = crate::gui::GuiPage::Chat;
+        g.shell.active_page = crate::gui::GuiPage::Chat;
         assert!(on_screen(&g, &c));
         let other = Candidate { server: "https://b.example".into(), ..c.clone() };
         assert!(!on_screen(&g, &other), "the same peer's DM from another server is another store");

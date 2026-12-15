@@ -553,7 +553,7 @@ mod native_app {
         // because the hidden Confined cursor drifts to the window edge on a
         // long turn and the next fire click would land on the strip
         // (2026-09-05 critic finding on U1). GUI code never writes this.
-        state.gui_state.cursor_free = want_free;
+        state.gui_state.shell.cursor_free = want_free;
         if want_free == state.cursor_free {
             return;
         }
@@ -1085,7 +1085,7 @@ mod native_app {
             // grab keyboard focus and then swallow WASD, freezing movement until a menu
             // round-trip resets focus (v0.429 bug). In-game, Tab is our reveal-peek (handled
             // in the KeyboardInput arm below), so egui never needs it there.
-            let ingame_tab = state.gui_state.active_page == GuiPage::None
+            let ingame_tab = state.gui_state.shell.active_page == GuiPage::None
                 && matches!(
                     &event,
                     WindowEvent::KeyboardInput { event: ke, .. }

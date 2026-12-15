@@ -716,7 +716,7 @@ pub(crate) fn refuse_shared_world(state: &mut EngineState, sentence: String, lea
     forget_shared_world(state);
     state.copresence_refused = Some(state.gui_state.active_server_key());
     state.gui_state.world_people.copresence_refused_note = Some(sentence.clone());
-    state.gui_state.pending_notices.push(sentence);
+    state.gui_state.shell.pending_notices.push(sentence);
 }
 
 /// Try the shared world on every server again (a fresh connection, a switch, a world load).
@@ -917,7 +917,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
         crate::engine::save_slot::set_ship_place(state, plot);
     }
     if let Some(sentence) = told {
-        state.gui_state.pending_notices.push(sentence);
+        state.gui_state.shell.pending_notices.push(sentence);
     }
     match plan {
         WelcomeHome::Refuse { sentence, give_up_plot } => {
@@ -966,7 +966,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
                 // close stands the player where this welcome does (lib.rs, `editor_close_spot`).
                 if state.gui_state.build.construction_active {
                     state.gui_state.build.construction_active = false;
-                    state.gui_state.pending_notices.push(GUEST_NO_EDITOR.to_string());
+                    state.gui_state.shell.pending_notices.push(GUEST_NO_EDITOR.to_string());
                 }
             }
             // Respawn brings them back to the Commons, where the relay put them.

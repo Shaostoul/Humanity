@@ -216,7 +216,7 @@ pub(crate) fn apply_correction(state: &mut EngineState, v: &serde_json::Value) {
     let due = state.moves.last_notice.is_none_or(|t| t.elapsed().as_secs_f32() >= NOTICE_GAP_S);
     if due {
         state.moves.last_notice = Some(std::time::Instant::now());
-        state.gui_state.pending_notices.push(message);
+        state.gui_state.shell.pending_notices.push(message);
     }
 }
 

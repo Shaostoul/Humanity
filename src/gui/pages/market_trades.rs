@@ -242,7 +242,7 @@ fn guard_confirmed_offers(gs: &mut GuiState) {
             }
             // As a notice too (2026-10-02): `trade_status` shows only on the
             // Market (the Trade page then), which is usually closed when the backpack changes.
-            gs.pending_notices.push(line.clone());
+            gs.shell.pending_notices.push(line.clone());
             gs.market.trade_status = line;
         }
     }
@@ -527,7 +527,7 @@ fn settle_and_report(
     let head = if trades == 1 { "Trade completed".to_string() } else { format!("{trades} trades completed") };
     let msg = sum.line(&head);
     gs.market.trade_status = msg.clone();
-    gs.pending_notices.push(msg);
+    gs.shell.pending_notices.push(msg);
 }
 
 /// Route one relay frame that carries a trade wrapper; true when it was one
@@ -1301,13 +1301,13 @@ pub(crate) mod trade_moves_tests {
         assert_eq!(q[0].0, "t-7");
         assert_eq!(q[0].1, vec![op("wheat_0", 5, false), op("hammer_0", 1, true)]);
         assert!(gs.market.trade_status.starts_with("Trade completed: 5 items left"), "{}", gs.market.trade_status);
-        assert_eq!(gs.pending_notices.len(), 1, "shown with the Trade page closed");
+        assert_eq!(gs.shell.pending_notices.len(), 1, "shown with the Trade page closed");
 
         // The completed record the relay also sends moves nothing twice.
         let again = delivered(trade_data(payload("t-7", "completed", hammer(), wheat())));
         assert!(route_trade_frame(&mut gs, &mut world, known, &again));
         assert_eq!(queued(&world, p).len(), 1);
-        assert_eq!(gs.pending_notices.len(), 1);
+        assert_eq!(gs.shell.pending_notices.len(), 1);
 
         // Other relay text is not a trade and goes on to chat.
         assert!(!route_trade_frame(&mut gs, &mut world, known, &delivered("Trade target is not online.".into())));
@@ -1419,8 +1419,8 @@ pub(crate) mod trade_moves_tests {
         // pending_notices push removed, the notice assert failed.
         guard_confirmed_offers(&mut gs);
         assert!(gs.market.trade_status.contains("withdrawn"));
-        assert_eq!(gs.pending_notices.len(), 1);
-        assert!(gs.pending_notices[0].contains("withdrawn"), "{:?}", gs.pending_notices);
+        assert_eq!(gs.shell.pending_notices.len(), 1);
+        assert!(gs.shell.pending_notices[0].contains("withdrawn"), "{:?}", gs.shell.pending_notices);
         gs.market.trade_status.clear();
         guard_confirmed_offers(&mut gs);
         assert!(gs.market.trade_status.is_empty(), "still waiting on the relay's answer");
@@ -1546,8 +1546,8 @@ pub(crate) mod trade_moves_tests {
             payload("t-4", "active", vec![], vec![relay_item(Some("wheat_0"), "Wheat", 1)]),
         ]));
         assert!(route_trade_frame(&mut gs, &mut world, |_: &str| true, &list));
-        assert_eq!(gs.pending_notices, vec!["2 trades completed: 3 items left your backpack and 4 items arrived.".to_string()]);
-        assert_eq!(gs.market.trade_status, gs.pending_notices[0]);
+        assert_eq!(gs.shell.pending_notices, vec!["2 trades completed: 3 items left your backpack and 4 items arrived.".to_string()]);
+        assert_eq!(gs.market.trade_status, gs.shell.pending_notices[0]);
         let ids: Vec<String> = queued(&world, p).into_iter().map(|(id, _)| id).collect();
         assert_eq!(ids, vec!["t-1", "t-2", "t-3"], "the quiet one is settled all the same");
     }

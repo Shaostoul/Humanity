@@ -1404,7 +1404,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         "0" => Some(false),
         _ => None,
     }) {
-        let free = state.gui_state.active_page == crate::gui::GuiPage::None && !state.gui_state.build.showroom_active;
+        let free = state.gui_state.shell.active_page == crate::gui::GuiPage::None && !state.gui_state.build.showroom_active;
         if want != state.gui_state.build.construction_active && free {
             crate::engine::editor::toggle_build_editor(state);
         }
@@ -4046,13 +4046,13 @@ pub(crate) fn complete_ui_request(state: &mut EngineState) {
         "ok": true,
         "action": ipc.action,
         "cursor_free": state.cursor_free,
-        "gui_cursor_free": gui.cursor_free,
+        "gui_cursor_free": gui.shell.cursor_free,
         "cursor_want_free": crate::engine::input::cursor_want_free(state),
         "background_no_cursor": state.background_no_cursor,
         "cloud_dev_sidebar_expanded": gui.cloud_dev_sidebar_expanded(),
         "show_cloud_dev_panel": gui.world_dev.show_cloud_dev_panel,
         "cloud_dev_collapsed": gui.world_dev.cloud_dev_collapsed,
-        "active_page": format!("{:?}", gui.active_page),
+        "active_page": format!("{:?}", gui.shell.active_page),
         "world_loaded": state.world_loaded,
         "wants_pointer_input": state.egui_ctx.egui_wants_pointer_input(),
         "is_pointer_over_area": state.egui_ctx.is_pointer_over_egui(),
@@ -4969,10 +4969,10 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         // The auto-connect gate requires a non-empty chat name.
         state.gui_state.profile.user_name = "Autopilot".to_string();
     }
-    state.gui_state.onboarding_complete = true;
+    state.gui_state.shell.onboarding_complete = true;
     // A rig, not a new player: no first-entry controls hint over its captures
     // (gui/first_steps.rs, first-hour audit 2026-10-04).
-    state.gui_state.controls_hint_shown = true;
+    state.gui_state.shell.controls_hint_shown = true;
     state.gui_state.build.showroom_active = false;
     state.gui_state.build.construction_active = false;
     let enter = req.get("enter").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -5315,7 +5315,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // its grace), and the notices on screen now (each toast's text): verify-copresence's
         // guest leg judges its dropped connection and the build editor's refusal by them.
         "last_welcome_rejoin": state.last_welcome_rejoin,
-        "notices": state.gui_state.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
+        "notices": state.gui_state.shell.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
         "home_away": state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a

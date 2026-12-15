@@ -73,7 +73,7 @@ pub(crate) fn open(state: &mut GuiState, org_id: &str) {
         state.chat.chat_reply_to = None;
         state.chat.orgs_page.projected = None;
     }
-    if state.active_page != crate::gui::GuiPage::Chat {
+    if state.shell.active_page != crate::gui::GuiPage::Chat {
         state.go(crate::gui::GuiPage::Chat, crate::gui::How::From);
     }
 }

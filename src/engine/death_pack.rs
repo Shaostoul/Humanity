@@ -249,7 +249,7 @@ fn body_name(id: &str) -> String {
 /// promises an E another target takes.
 fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     let g = &state.gui_state;
-    let busy = g.active_page != crate::gui::GuiPage::None
+    let busy = g.shell.active_page != crate::gui::GuiPage::None
         || g.build.construction_active
         || g.build.build_placing.is_some()
         || g.build.showroom_active
@@ -328,7 +328,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
     let Some((pack, _)) = target(state) else { return false };
     let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let Some(r) = dp::take_back(&mut state.game_world.world, pack, items) else { return false };
-    state.gui_state.pending_toasts.push((take_back_words(r), crate::gui::ToastKind::Info));
+    state.gui_state.shell.pending_toasts.push((take_back_words(r), crate::gui::ToastKind::Info));
     if r.taken > 0 {
         state.pending_sfx.push(("sfx.inventory_pickup", "audio/ui/inventory_pickup.ogg"));
     }

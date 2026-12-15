@@ -60,7 +60,7 @@ pub(super) fn inline(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, bar
     }
     // Help (?): the slash commands' reference.
     if widgets::Button::ghost("?").tooltip_above(t("chat.help_tip"), bar_top).show(ui, theme) {
-        state.show_help_modal = !state.show_help_modal;
+        state.shell.show_help_modal = !state.shell.show_help_modal;
     }
     // Attach, hidden in a DM or a group when the person turned it off ("receive only").
     let (tip, limit) = attach_tip(state);
@@ -109,7 +109,7 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             state.chat.chat_pins_open = true;
         }
         if ui.button(t("chat.phone.commands")).hint("chat.phone.commands_hint").clicked() {
-            state.show_help_modal = !state.show_help_modal;
+            state.shell.show_help_modal = !state.shell.show_help_modal;
         }
     });
 }

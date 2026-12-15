@@ -908,7 +908,7 @@ pub fn draw(
             // THE BOTTOM-LEFT STACK (BUG-236, 2026-11-03): the feed is laid out first, in the
             // corner, and its block (`chat_feed_rect`) is what the room card stands on, below.
             let mut feed_block: Option<Rect> = None;
-            if !state.chat.chat_input_active && state.hud_chat_feed_visible {
+            if !state.chat.chat_input_active && state.shell.hud_chat_feed_visible {
                 // PRIVACY (v0.779): the always-on feed shows PUBLIC channels
                 // only. A DM or group conversation left active on the Chat page
                 // must never paint private text on the world overlay (visible
@@ -1207,7 +1207,7 @@ pub(crate) const ROOM_EDGE_SLACK_M: f32 = 0.75;
 /// clip is HUD. (2026-10-04: it sat over the sky of the landing page's
 /// night-to-sunrise clip.)
 pub fn crosshair_visible(state: &GuiState) -> bool {
-    state.active_page == crate::gui::GuiPage::None && state.world.show_hud
+    state.shell.active_page == crate::gui::GuiPage::None && state.world.show_hud
 }
 
 fn normalize_angle(a: f32) -> f32 {
@@ -2218,13 +2218,13 @@ mod crosshair_tests {
     #[test]
     fn the_crosshair_hides_with_the_hud() {
         let mut s = GuiState::default();
-        s.active_page = GuiPage::None;
+        s.shell.active_page = GuiPage::None;
         s.world.show_hud = true;
         assert!(crosshair_visible(&s), "the world view shows its crosshair");
         s.world.show_hud = false;
         assert!(!crosshair_visible(&s), "no crosshair while the HUD is hidden");
         s.world.show_hud = true;
-        s.active_page = GuiPage::Settings;
+        s.shell.active_page = GuiPage::Settings;
         assert!(!crosshair_visible(&s), "no crosshair over a page");
     }
 }

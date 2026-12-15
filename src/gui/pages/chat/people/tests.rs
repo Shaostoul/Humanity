@@ -288,7 +288,7 @@ fn one_press_of_who_can_reach_me_lands_on_safety() {
     s.go(GuiPage::Chat, How::Replace);
     my_code::open(&ctx);
     let mut draw = |ctx: &egui::Context| {
-        let page = s.active_page;
+        let page = s.shell.active_page;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, &mut theme, &mut s);
         crate::gui::dispatch::draw_tool_page(ctx, page, &mut theme, &mut s);
     };
@@ -300,6 +300,6 @@ fn one_press_of_who_can_reach_me_lands_on_safety() {
     }
     drop(draw);
     humanity_core::platform::device::set_phone_preview_here(None);
-    assert_eq!(s.active_page, GuiPage::Settings, "one press opened Settings");
+    assert_eq!(s.shell.active_page, GuiPage::Settings, "one press opened Settings");
     assert_eq!(s.settings.category, SettingsCategory::Safety, "one press landed on Safety");
 }

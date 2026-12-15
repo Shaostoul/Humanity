@@ -287,7 +287,7 @@ fn poll_dev_request(state: &mut EngineState) {
         "state" | "" => {}
         "close" => {
             if !crate::engine::tray_window::close_to_tray(state) {
-                state.gui_state.quit_requested = true;
+                state.gui_state.shell.quit_requested = true;
             }
         }
         "voice_close" => {
@@ -367,8 +367,8 @@ fn poll_dev_request(state: &mut EngineState) {
         "visible": gpu!(state).window.is_visible(),
         "ms_since_last_frame": state.last_frame.elapsed().as_millis() as u64,
         "world_loaded": state.world_loaded,
-        "page": format!("{:?}", state.gui_state.active_page),
-        "quit_requested": state.gui_state.quit_requested,
+        "page": format!("{:?}", state.gui_state.shell.active_page),
+        "quit_requested": state.gui_state.shell.quit_requested,
         "close_to_tray": state.gui_state.settings.notifications.close_to_tray,
         "muted_until": look.muted,
         "unread": look.unread,
@@ -382,7 +382,7 @@ fn poll_dev_request(state: &mut EngineState) {
             "session_running": crate::net::voice::voice_session_running(),
             "mic_test": state.gui_state.calls.mic_test_active,
         },
-        "pending_notices": state.gui_state.pending_notices.len(),
+        "pending_notices": state.gui_state.shell.pending_notices.len(),
     });
     if let (Some(d), Some(e)) = (done.as_object_mut(), extra.as_object()) {
         for (k, val) in e {
@@ -413,7 +413,7 @@ fn act(state: &mut EngineState, a: Action) {
         }
         Action::Quit => {
             log::info!("tray: Quit");
-            state.gui_state.quit_requested = true;
+            state.gui_state.shell.quit_requested = true;
         }
     }
 }

@@ -49,7 +49,7 @@ pub(crate) fn take_mark(state: &mut crate::engine::state::EngineState, frame_tex
             "n": n,
             "label": ask.label,
             "picture": picture,
-            "page": format!("{:?}", state.gui_state.active_page),
+            "page": format!("{:?}", state.gui_state.shell.active_page),
             "storey": crate::engine::storey_probe::frame_json(state),
         }),
     );
@@ -92,7 +92,7 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
         (ms, usual)
     });
     let now = Now {
-        page: format!("{:?}", gs.active_page),
+        page: format!("{:?}", gs.shell.active_page),
         world_loaded: state.world_loaded,
         aboard: state.aboard_station,
         room,

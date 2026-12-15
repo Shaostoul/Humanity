@@ -27,7 +27,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         return;
     };
     let mut cancel = false;
-    let top = layers::urgent_top(ctx, theme, state.active_page);
+    let top = layers::urgent_top(ctx, theme, state.shell.active_page);
     layers::window(ctx, egui::Id::unique(CARD), CARD, layers::Layer::Urgent)
         .title_bar(false)
         .collapsible(false)

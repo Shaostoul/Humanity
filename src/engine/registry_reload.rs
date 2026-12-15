@@ -455,7 +455,7 @@ fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
             (tf("data_reload.refused_toast", &[("file", file), ("why", why)]), crate::gui::ToastKind::Error)
         }
     };
-    gui.pending_toasts.push(toast);
+    gui.shell.pending_toasts.push(toast);
     gui.world_dev.data_reload.last = Some(crate::gui::pages::settings::data_reload::LastDataReload {
         at: SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         changed: outcome.changed.clone(),

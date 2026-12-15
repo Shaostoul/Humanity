@@ -32,7 +32,7 @@ use humanity_ship::levels::{self, ShipLevel};
 /// open, a level shown (`ship_view::shown_level`: picked, or yours on the plan; aboard, near the
 /// ship, the System view) and the 3D world loaded.
 pub(crate) fn map_level(g: &GuiState) -> Option<ShipLevel> {
-    if g.active_page != GuiPage::Maps || !g.tools.maps.me.as_ref().is_some_and(|m| m.world_loaded) {
+    if g.shell.active_page != GuiPage::Maps || !g.tools.maps.me.as_ref().is_some_and(|m| m.world_loaded) {
         return None;
     }
     let ordinal = crate::gui::pages::maps::ship_view::shown_level(&g.tools.maps)?;

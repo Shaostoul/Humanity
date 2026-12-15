@@ -199,26 +199,26 @@ impl GuiState {
             _ => {}
         }
         self.note_page_left();
-        self.active_page = page;
+        self.shell.active_page = page;
         // The page's own place as it stands; a page with none seen keeps the place the history
         // is already on for it (a menu click on Settings while in its Audio section).
         let at = match self.observed_at(page) {
             Some(at) => at,
-            None => match self.history.current() {
+            None => match self.shell.history.current() {
                 Some(c) if c.page == page => c.at.clone(),
                 _ => At::Page,
             },
         };
-        self.history.record(Place { page, at }, how);
-        self.history.settle = true;
+        self.shell.history.record(Place { page, at }, how);
+        self.shell.history.settle = true;
     }
 
     /// Go to a place inside a page (a Settings section from its sidebar or a link to it).
     pub fn go_to(&mut self, place: Place, how: How) {
         self.note_page_left();
         self.apply(&place);
-        self.history.record(place, how);
-        self.history.settle = true;
+        self.shell.history.record(place, how);
+        self.shell.history.settle = true;
     }
 
     /// Out of the Menu page before going where it was told (pages/menu/mod.rs, 2026-11-30): the
@@ -227,30 +227,30 @@ impl GuiState {
     /// Menu itself (it is a place to choose from, not a place to come back to). The Menu opened with
     /// `How::From`, so Back or Escape ON it returns to that page as well. Nothing happens off the Menu.
     pub fn leave_menu(&mut self) {
-        if self.active_page != GuiPage::Menu || self.history.current().map(|c| c.page) != Some(GuiPage::Menu) || self.history.pos == 0 {
+        if self.shell.active_page != GuiPage::Menu || self.shell.history.current().map(|c| c.page) != Some(GuiPage::Menu) || self.shell.history.pos == 0 {
             return;
         }
-        self.history.steps.truncate(self.history.pos);
-        self.history.pos -= 1;
-        self.active_page = self.history.steps[self.history.pos].place.page;
+        self.shell.history.steps.truncate(self.shell.history.pos);
+        self.shell.history.pos -= 1;
+        self.shell.active_page = self.shell.history.steps[self.shell.history.pos].place.page;
     }
 
     /// Back one step. False when there is none.
     pub fn back(&mut self) -> bool {
-        if !self.history.can_back() {
+        if !self.shell.history.can_back() {
             return false;
         }
-        self.history.pos -= 1;
+        self.shell.history.pos -= 1;
         self.return_to_current();
         true
     }
 
     /// Forward one step. False when there is none.
     pub fn forward(&mut self) -> bool {
-        if !self.history.can_forward() {
+        if !self.shell.history.can_forward() {
             return false;
         }
-        self.history.pos += 1;
+        self.shell.history.pos += 1;
         self.return_to_current();
         true
     }
@@ -258,9 +258,9 @@ impl GuiState {
     /// Escape's second rule: out of a page opened from inside another, back to that page. False
     /// when the page was reached from the menu (or nothing is behind it).
     pub fn back_out(&mut self) -> bool {
-        match self.history.escape_target() {
+        match self.shell.history.escape_target() {
             Some(i) => {
-                self.history.pos = i;
+                self.shell.history.pos = i;
                 self.return_to_current();
                 true
             }
@@ -272,7 +272,7 @@ impl GuiState {
     /// of a page opened from another, else from a page into the world, from the world to the page
     /// left, and on the title screen nothing.
     pub fn escape(&mut self) {
-        match self.active_page {
+        match self.shell.active_page {
             GuiPage::Title => {}
             GuiPage::None => self.leave_world(),
             _ => {
@@ -297,62 +297,62 @@ impl GuiState {
     pub(crate) fn enter_world_if(&mut self, world: bool) {
         if !world {
             self.player.launcher_open_select = false;
-            if self.active_page != GuiPage::Play {
+            if self.shell.active_page != GuiPage::Play {
                 self.go(GuiPage::Play, How::Beside);
             }
             return;
         }
         self.note_page_left();
-        self.active_page = GuiPage::None;
+        self.shell.active_page = GuiPage::None;
     }
 
     /// The page being left is the step the history is on, so Back (and Escape in the world)
     /// can return to it. It always is once a frame has noted it; a page set by hand (a test's
     /// starting page) and left the same frame is noted here.
     fn note_page_left(&mut self) {
-        let left = self.active_page;
-        if matches!(left, GuiPage::None | GuiPage::Title) || self.history.current().map(|c| c.page) == Some(left) {
+        let left = self.shell.active_page;
+        if matches!(left, GuiPage::None | GuiPage::Title) || self.shell.history.current().map(|c| c.page) == Some(left) {
             return;
         }
         let at = self.observed_at(left).unwrap_or(At::Page);
-        self.history.record(Place { page: left, at }, How::Beside);
+        self.shell.history.record(Place { page: left, at }, How::Beside);
     }
 
     /// Out of the world, back to the step you were on (the Chat page when there is none yet). What
     /// the page shows now (a channel changed from the world's own chat) is that step's place.
     pub fn leave_world(&mut self) {
-        let page = self.history.current().map(|p| p.page).unwrap_or(GuiPage::Chat);
-        if self.history.is_empty() {
+        let page = self.shell.history.current().map(|p| p.page).unwrap_or(GuiPage::Chat);
+        if self.shell.history.is_empty() {
             self.go(page, How::Replace);
             return;
         }
-        self.active_page = page;
-        self.history.settle = true;
+        self.shell.active_page = page;
+        self.shell.history.settle = true;
     }
 
     /// The title screen: the first screen, never a step.
     pub fn show_title(&mut self) {
-        self.active_page = GuiPage::Title;
+        self.shell.active_page = GuiPage::Title;
     }
 
     /// Show the step the history is now on.
     fn return_to_current(&mut self) {
-        if let Some(place) = self.history.current().cloned() {
+        if let Some(place) = self.shell.history.current().cloned() {
             self.apply(&place);
         }
-        self.history.settle = true;
+        self.shell.history.settle = true;
     }
 
     /// Open a place: its page, and its place on that page.
     fn apply(&mut self, place: &Place) {
-        self.active_page = place.page;
+        self.shell.active_page = place.page;
         match &place.at {
             At::Page => {}
             At::Settings(c) => {
                 self.settings.category = *c;
                 self.settings.scroll_to_section = Some(*c);
             }
-            At::Section(id) if place.page == GuiPage::Dev => self.active_dev_section = id.clone(),
+            At::Section(id) if place.page == GuiPage::Dev => self.shell.active_dev_section = id.clone(),
             At::Section(id) => self.profile.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
@@ -435,7 +435,7 @@ impl GuiState {
             GuiPage::Library => crate::gui::pages::library::shown_place(self).map_or(At::Page, At::Library),
             GuiPage::HowTo => self.tools.how_to.open.clone().map_or(At::Page, At::HowTo),
             GuiPage::Maps => At::Maps(self.tools.maps.view),
-            GuiPage::Dev => At::Section(self.active_dev_section.clone()),
+            GuiPage::Dev => At::Section(self.shell.active_dev_section.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,
         })
@@ -445,20 +445,20 @@ impl GuiState {
     /// followed) is a step; the place a page settles on just after a step was made or returned to
     /// is that step's.
     pub fn note_place(&mut self) {
-        let page = self.active_page;
+        let page = self.shell.active_page;
         if matches!(page, GuiPage::None | GuiPage::Title) {
             return;
         }
-        let settle = std::mem::take(&mut self.history.settle);
-        let Some(current) = self.history.current() else {
+        let settle = std::mem::take(&mut self.shell.history.settle);
+        let Some(current) = self.shell.history.current() else {
             self.go(page, How::Replace);
-            self.history.settle = false;
+            self.shell.history.settle = false;
             return;
         };
         if current.page != page {
             // Only a test sets a page by hand now (the lint holds the rest).
             self.go(page, How::Beside);
-            self.history.settle = false;
+            self.shell.history.settle = false;
             return;
         }
         let Some(at) = self.observed_at(page) else { return };
@@ -467,9 +467,9 @@ impl GuiState {
         }
         let place = Place { page, at };
         if settle {
-            self.history.record(place, How::Replace);
+            self.shell.history.record(place, How::Replace);
         } else {
-            self.history.record(place, How::Beside);
+            self.shell.history.record(place, How::Beside);
         }
     }
 }
@@ -499,7 +499,7 @@ pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
     // The room open now, kept as this server's last so a restart opens it (pages/menu/prefs.rs; a
     // saved choice, not a step: nothing about where a person went is in the history's own memory).
     crate::gui::pages::menu::prefs::remember_room(state);
-    if matches!(state.active_page, GuiPage::None | GuiPage::Title) {
+    if matches!(state.shell.active_page, GuiPage::None | GuiPage::Title) {
         return;
     }
     state.note_place();

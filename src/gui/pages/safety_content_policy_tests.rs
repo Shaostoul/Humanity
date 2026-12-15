@@ -42,8 +42,8 @@ fn read_the_content_policy_is_a_real_click_that_opens_it_in_the_library() {
     theme.apply_to_egui(&ctx);
 
     let mut state = GuiState::default();
-    state.onboarding_complete = true;
-    state.active_page = GuiPage::Settings;
+    state.shell.onboarding_complete = true;
+    state.shell.active_page = GuiPage::Settings;
     state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
 
     BUTTON.with(|b| b.set(None));
@@ -51,14 +51,14 @@ fn read_the_content_policy_is_a_real_click_that_opens_it_in_the_library() {
         frame(&ctx, &theme, &mut state, Vec::new());
     }
     let at = BUTTON.with(|b| b.get()).expect("the section drew its button").center();
-    assert_eq!(state.active_page, GuiPage::Settings, "drawing alone opens nothing");
+    assert_eq!(state.shell.active_page, GuiPage::Settings, "drawing alone opens nothing");
 
     let m = egui::Modifiers::default();
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(at)]);
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
 
-    assert_eq!(state.active_page, GuiPage::Library, "the click opened the Library");
+    assert_eq!(state.shell.active_page, GuiPage::Library, "the click opened the Library");
     assert_eq!(
         crate::gui::pages::library::shown_doc(&state).as_deref(),
         Some(CONTENT_POLICY_SLUG),

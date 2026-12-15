@@ -31,8 +31,8 @@ fn app(phone: bool) -> (egui::Context, Theme, GuiState, Preview) {
         s.interaction.tooltip_delay = 1.0e6;
     });
     let mut state = GuiState::default();
-    state.onboarding_complete = true;
-    state.active_page = GuiPage::Title;
+    state.shell.onboarding_complete = true;
+    state.shell.active_page = GuiPage::Title;
     (ctx, theme, state, Preview)
 }
 
@@ -114,7 +114,7 @@ fn every_page_is_listed_and_a_click_opens_it() {
 
     let notes = painted.iter().find(|(w, _)| w == t_dyn("nav.notes")).expect("Notes is listed").1;
     tap(&ctx, &theme, &mut state, TV, notes.center());
-    assert_eq!(state.active_page, GuiPage::Notes, "a click on Notes opens Notes");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "a click on Notes opens Notes");
 }
 
 /// On a phone Enter World stays in its place greyed, its reason not written until it is tapped;
@@ -135,5 +135,5 @@ fn on_a_phone_enter_world_is_greyed_and_a_tap_says_why() {
     tap(&ctx, &theme, &mut state, PHONE, enter.center());
     let out = frame(&ctx, &theme, &mut state, PHONE, vec![]);
     assert!(texts(&out).iter().any(|(w, _)| w == reason), "tapped, the reason is written");
-    assert_eq!(state.active_page, GuiPage::Title, "the title screen stays");
+    assert_eq!(state.shell.active_page, GuiPage::Title, "the title screen stays");
 }

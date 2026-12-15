@@ -26,7 +26,7 @@ use crate::net::mailbox_fetch::Live;
 pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
     // Same gates as the active auto-connect: no identity, no sockets. A
     // random throwaway key would squat names on every saved server at once.
-    if !state.gui_state.onboarding_complete
+    if !state.gui_state.shell.onboarding_complete
         || state.gui_state.identity.identity_keys.is_none()
         || state.gui_state.profile.profile_public_key.is_empty()
     {

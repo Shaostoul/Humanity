@@ -50,7 +50,7 @@ pub const SECTIONS: &[(&str, &str)] = &[
 pub const FIRST_SECTION: &str = "dev";
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let section = state.active_dev_section.clone();
+    let section = state.shell.active_dev_section.clone();
     match section.as_str() {
         // Resource budgets increment 1: live GPU/CPU/VRAM/RAM pies.
         "performance" => performance::draw(ctx, theme, state),

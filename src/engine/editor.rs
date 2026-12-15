@@ -231,7 +231,7 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
                 match pay_for_editor_machine(state, &mtype, &label) {
                     Ok(p) => paid = p,
                     Err(why) => {
-                        state.gui_state.pending_notices.push(why);
+                        state.gui_state.shell.pending_notices.push(why);
                         return;
                     }
                 }
@@ -275,7 +275,7 @@ pub(crate) fn construction_undo(state: &mut EngineState) {
         return;
     };
     if let Err(why) = crate::engine::own_home::settle_restore(state, target.as_ref()) {
-        state.gui_state.pending_notices.push(why);
+        state.gui_state.shell.pending_notices.push(why);
         return;
     }
     let cur = editor_snapshot(state);
@@ -290,7 +290,7 @@ pub(crate) fn construction_redo(state: &mut EngineState) {
         return;
     };
     if let Err(why) = crate::engine::own_home::settle_restore(state, target.as_ref()) {
-        state.gui_state.pending_notices.push(why);
+        state.gui_state.shell.pending_notices.push(why);
         return;
     }
     if let Some(next) = state.construction_history.redo.pop() {
@@ -655,7 +655,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
     let paid = match pay_for_editor_machine(state, &mtype, &label) {
         Ok(paid) => paid,
         Err(why) => {
-            state.gui_state.pending_notices.push(why);
+            state.gui_state.shell.pending_notices.push(why);
             return;
         }
     };
@@ -2069,7 +2069,7 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
     // A guest's home is put away, off the ship (ship homes increment 2, engine/home_plot.rs): there
     // is no home of theirs aboard to edit, so the editor does not open, and says why.
     if !state.gui_state.build.construction_active && state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()) {
-        state.gui_state.pending_notices.push(crate::engine::home_plot::GUEST_NO_EDITOR.to_string());
+        state.gui_state.shell.pending_notices.push(crate::engine::home_plot::GUEST_NO_EDITOR.to_string());
         return;
     }
     state.gui_state.build.construction_active = !state.gui_state.build.construction_active;

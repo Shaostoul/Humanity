@@ -170,11 +170,11 @@ pub(crate) fn run(state: &mut EngineState) {
         state.camera.position = close.at;
         crate::engine::home_plot::reseat_floor(state);
         if close.held_back {
-            state.gui_state.pending_notices.push(
+            state.gui_state.shell.pending_notices.push(
                 crate::engine::home_plot::EDITOR_HELD_BACK.to_string(),
             );
         } else if let Some(note) = pick_note {
-            state.gui_state.pending_notices.push(note);
+            state.gui_state.shell.pending_notices.push(note);
         }
         state.gui_state.build.construction_selected_room = None;
         state.construction_grab = None;

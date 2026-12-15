@@ -40,7 +40,7 @@ impl GuiState {
 
     /// Whether the person stands in a world now: loaded, no page over it, the picker closed.
     pub fn in_a_world(&self, world_loaded: bool) -> bool {
-        world_loaded && self.active_page == GuiPage::None && !self.picker_open()
+        world_loaded && self.shell.active_page == GuiPage::None && !self.picker_open()
     }
 
     /// Once a frame, before the world's systems tick: whether the world runs this frame. The first
@@ -53,9 +53,9 @@ impl GuiState {
         }
         self.world.world_running = self.world.world_entered && !self.picker_open();
         // Not while a popup asks for a decision (BUG-316): the question first.
-        if self.world.world_running && !self.decision_open && !self.chat.held_world_notices.is_empty() {
+        if self.world.world_running && !self.shell.decision_open && !self.chat.held_world_notices.is_empty() {
             let held = std::mem::take(&mut self.chat.held_world_notices);
-            self.pending_notices.extend(held);
+            self.shell.pending_notices.extend(held);
         }
         self.world.world_running
     }
@@ -65,7 +65,7 @@ impl GuiState {
     /// so the hold above does not apply (BUG-258; the system that says it marks it a reply,
     /// humanity_systems::notices).
     pub fn reply_notice(&mut self, msg: String) {
-        self.pending_notices.push(msg);
+        self.shell.pending_notices.push(msg);
     }
 
     /// A notice from the world: shown now while the world runs, held for the person's entry while
@@ -78,8 +78,8 @@ impl GuiState {
     /// (`decision_open`, set from gui/layers.rs `deciding`) and are shown on the frame after it.
     /// Replies and the app's own notices (`reply_notice`, the guest's arrival) are not held.
     pub fn world_notice(&mut self, msg: String) {
-        if self.world.world_running && !self.decision_open {
-            self.pending_notices.push(msg);
+        if self.world.world_running && !self.shell.decision_open {
+            self.shell.pending_notices.push(msg);
         } else if !self.chat.held_world_notices.contains(&msg) {
             self.chat.held_world_notices.push(msg);
         }

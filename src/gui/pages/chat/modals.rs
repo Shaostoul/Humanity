@@ -1040,7 +1040,7 @@ pub(super) fn draw_commons_info_modal(ctx: &egui::Context, theme: &Theme, state:
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
 pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.show_help_modal;
+    let mut open = state.shell.show_help_modal;
     widgets::dialog(ctx, theme, "slash_commands_dialog", t("chat.modals.help_title"), &mut open, |ui| {
         ui.set_min_width(420.0);
         ScrollArea::vertical()
@@ -1156,7 +1156,7 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 });
     });
     if !open {
-        state.show_help_modal = false;
+        state.shell.show_help_modal = false;
     }
 }
 
@@ -1174,7 +1174,7 @@ const INCOMING_CALL: &str = "Incoming call"; // i18n-exempt: an id, never shown
 
 /// Where a call's bar stands in the urgent band: under the incoming call's card while one rings.
 fn call_bar_top(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> f32 {
-    let top = layers::urgent_top(ctx, theme, state.active_page);
+    let top = layers::urgent_top(ctx, theme, state.shell.active_page);
     let card = state.calls.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::unique(INCOMING_CALL))));
     card.map_or(top, |r| top + r.height() + theme.spacing_sm)
 }
@@ -1188,7 +1188,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
     let mut decline = false;
     // The urgent band (layer 2, gui/layers.rs): at the top centre under the menus, over any popup
     // (the operator, 2026-11-03: "Yes."), never taking its typing; Back and Escape leave it alone.
-    let top = layers::urgent_top(ctx, theme, state.active_page);
+    let top = layers::urgent_top(ctx, theme, state.shell.active_page);
     layers::window(ctx, egui::Id::unique(INCOMING_CALL), t("chat.modals.incoming_call"), layers::Layer::Urgent)
         .collapsible(false)
         .resizable(false)

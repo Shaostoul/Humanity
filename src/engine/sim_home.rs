@@ -108,8 +108,8 @@ impl Homestead {
         if let Some(r) = self.routine.as_mut() {
             r.after_step(&self.sim.game_world.world, &self.sim.data_store);
         }
-        self.notices.append(&mut self.gui.pending_notices);
-        self.notices.extend(self.gui.pending_toasts.drain(..).map(|(msg, _)| msg));
+        self.notices.append(&mut self.gui.shell.pending_notices);
+        self.notices.extend(self.gui.shell.pending_toasts.drain(..).map(|(msg, _)| msg));
         moved
     }
 

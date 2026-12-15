@@ -96,7 +96,7 @@ fn page_pass(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, stance: &
     crate::gui::visible_area::apply(ctx, &mut input, stance.cover);
     let mut theme = theme.clone();
     ctx.run_pass(input, |ctx| {
-        if !phone::typing_on_short_screen(ctx, &theme, state.active_page) {
+        if !phone::typing_on_short_screen(ctx, &theme, state.shell.active_page) {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, state);
         }
         crate::gui::bottom_strip::draw_for_version(ctx, &theme, state, "0.0.0-test");
@@ -177,7 +177,7 @@ fn the_header_is_one_row_on_a_phone() {
         let (ctx, theme, _here) = phone_ctx();
         let mut state = chat_state();
         let out = settled(&ctx, &theme, &mut state, &stance);
-        if phone::typing_on_short_screen(&ctx, &theme, state.active_page) {
+        if phone::typing_on_short_screen(&ctx, &theme, state.shell.active_page) {
             // Turned with the keyboard up, the conversation takes the screen: no header, no menus.
             assert!(phone::drawn(&ctx, "header").is_none(), "{}: the header is drawn while the conversation takes the short screen", stance.name);
             assert!(texts_exactly(&out, humanity_core::i18n::t("nav.more")).is_empty(), "{}: the top menu is drawn while the conversation takes the short screen", stance.name);
@@ -213,7 +213,7 @@ fn one_more_on_a_phone() {
     for stance in ALL.into_iter().filter(|s| !s.keyboard) {
         let (ctx, theme, _here) = phone_ctx();
         let mut state = chat_state();
-        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Rows);
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Rows);
         let out = settled(&ctx, &theme, &mut state, &stance);
         let mores = texts_exactly(&out, humanity_core::i18n::t("nav.more")).len();
         assert!(mores <= 1, "{}: {mores} More buttons are drawn", stance.name);
@@ -293,7 +293,7 @@ fn typing_keeps_the_menus_where_they_fit() {
         ctx.memory_mut(|m| m.request_focus(egui::Id::unique(composer::INPUT_ID)));
         let _ = settled(&ctx, &theme, &mut state, &up);
         assert!(ctx.egui_wants_keyboard_input(), "{}: the message box has the keyboard", up.name);
-        let took = phone::typing_on_short_screen(&ctx, &theme, state.active_page);
+        let took = phone::typing_on_short_screen(&ctx, &theme, state.shell.active_page);
         let m = measure(&ctx);
         let four = 4.0 * message_line(&ctx, &theme);
         eprintln!("{}: typing, the conversation took the screen: {took}; the list {:.1} (four lines {four:.1}), above {:.1}, the bar {:.1}, visible {:.1}", up.name, m.list.height(), m.list.top() - m.visible.top(), m.bar.height(), m.visible.height());
@@ -325,7 +325,7 @@ fn the_message_box_spans_the_width() {
         let m = measure(&ctx);
         let boxed = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).expect("the box is drawn").rect;
         let row: Vec<(&str, egui::Rect)> = ["attach", "tools", "send"].iter().map(|n| (*n, control(&ctx, *n, &stance))).collect();
-        if phone::typing_on_short_screen(&ctx, &theme, state.active_page) && m.bar.width() >= 600.0 {
+        if phone::typing_on_short_screen(&ctx, &theme, state.shell.active_page) && m.bar.width() >= 600.0 {
             let tools: f32 = row.iter().map(|(_, r)| r.width()).sum();
             let least = m.bar.width() - tools - 2.0 * 16.0 - 2.0 * 8.0 - 4.0 * ctx.global_style().spacing.item_spacing.x - 2.0;
             assert!(boxed.width() >= least, "{}: the box is {:.1} of {:.1} points wide beside its tools", stance.name, boxed.width(), m.bar.width());
@@ -358,7 +358,7 @@ fn nothing_is_cut_off_or_overlapping() {
         let _ = settled(&ctx, &theme, &mut state, &stance);
         let visible = ctx.content_rect();
         let mut names = vec!["attach", "tools", "send"];
-        if !phone::typing_on_short_screen(&ctx, &theme, state.active_page) {
+        if !phone::typing_on_short_screen(&ctx, &theme, state.shell.active_page) {
             names.extend(["rooms", "title", "room_menu"]);
         }
         let rects: Vec<(&str, egui::Rect)> = names.iter().map(|n| (*n, control(&ctx, *n, &stance))).collect();

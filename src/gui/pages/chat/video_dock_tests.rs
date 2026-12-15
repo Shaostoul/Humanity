@@ -176,7 +176,7 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
     chat.state.chat.chat_video.rewind_for_test(&a);
     let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_some());
     assert!(held, "docked again");
-    chat.state.active_page = crate::gui::GuiPage::Library;
+    chat.state.shell.active_page = crate::gui::GuiPage::Library;
     let mut out = chat.frame_page(Vec::new());
     for _ in 0..3 {
         out = chat.frame_page(Vec::new());
@@ -190,7 +190,7 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
         egui::Event::PointerButton { pos: go.center(), button: egui::PointerButton::Primary, pressed: true, modifiers: m },
         egui::Event::PointerButton { pos: go.center(), button: egui::PointerButton::Primary, pressed: false, modifiers: m },
     ]);
-    assert_eq!(chat.state.active_page, crate::gui::GuiPage::Chat, "Go to message opens the Chat page");
+    assert_eq!(chat.state.shell.active_page, crate::gui::GuiPage::Chat, "Go to message opens the Chat page");
     chat.state.chat.chat_video.rewind_for_test(&a);
     let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_none() && s.chat.chat_video.is_playing(&Chat::url(A)));
     assert!(held, "Go to message scrolls its row into view and the video comes back: {:?}", texts_of(&out));
@@ -319,7 +319,7 @@ fn on_another_page_the_dock_keeps_clear_of_the_pages_controls() {
 
     // Drawn: followed from the chat onto a stand-in page with a button at its bottom right.
     let (mut chat, a) = docked("chat_video_dock_other_page", 1600.0, 1000.0);
-    chat.state.active_page = crate::gui::GuiPage::Library;
+    chat.state.shell.active_page = crate::gui::GuiPage::Library;
     let mut out = chat.frame_page(Vec::new());
     for _ in 0..4 {
         chat.state.chat.chat_video.rewind_for_test(&a);
@@ -407,13 +407,13 @@ const STRIP_TOP_KEY: &str = "chat_video_dock_test_strip_top";
 /// dispatch table the in-world screens share, the chat images, then the dock, the Full window and
 /// the chat videos' end of frame.
 pub(crate) fn app_frame_parts(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
-    if !matches!(state.active_page, GuiPage::None | GuiPage::Title) {
+    if !matches!(state.shell.active_page, GuiPage::None | GuiPage::Title) {
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     }
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.1550.0");
     let top = crate::gui::bottom_strip::room_above(ctx).bottom();
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique(STRIP_TOP_KEY), top));
-    match state.active_page {
+    match state.shell.active_page {
         GuiPage::None => {}
         page => {
             crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
@@ -581,7 +581,7 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     chat.state.chat.chat_video.dock.as_mut().unwrap().minimized = false;
 
     // Another page: the Library, the dock standing on the bottom strip at the right edge.
-    chat.state.active_page = GuiPage::Library;
+    chat.state.shell.active_page = GuiPage::Library;
     let out = frames(&mut chat, 4);
     let rect = dock_painted(&chat.ctx, &out, &theme, Shown::Open).unwrap_or_else(|why| panic!("on the Library page: {why}"));
     let top = strip_top(&chat.ctx);
@@ -617,7 +617,7 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
 fn a_dock_made_on_the_first_frame_stays() {
     let mut chat = Chat::new("chat_video_dock_first_frame", &[&format!("watch {A}")], 1600.0, 1000.0);
     chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
-    chat.state.active_page = GuiPage::Library;
+    chat.state.shell.active_page = GuiPage::Library;
     let a = Chat::url(A);
     let ffmpeg = chat.state.settings.ffmpeg_path.clone();
     chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);

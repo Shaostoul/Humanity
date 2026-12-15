@@ -15,7 +15,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // and apply remote players. The relay validates + broadcasts; net_sync spawns /
     // moves / interpolates RemotePlayer entities, which the render pass draws.
     {
-        let in_world = state.gui_state.active_page == GuiPage::None
+        let in_world = state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
             && !state.gui_state.build.construction_active;
         let connected = state

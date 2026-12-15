@@ -198,7 +198,7 @@ fn hold_entry(state: &mut EngineState, page_before: GuiPage) {
         wp.asked_at = Some(Instant::now());
         // The page Play was pressed on: the frame before's, or the step the history is on (Play
         // sets the page to the world in the frame it is pressed, before this one began).
-        let history = state.gui_state.history.current().map(|p| p.page).filter(|p| *p != GuiPage::None);
+        let history = state.gui_state.shell.history.current().map(|p| p.page).filter(|p| *p != GuiPage::None);
         wp.back_page = Some(if page_before == GuiPage::None { history.unwrap_or(GuiPage::Play) } else { page_before });
         log::info!("[WorldPrep] Play pressed before the world was ready: finishing it now, the page shows how far along it is");
     }

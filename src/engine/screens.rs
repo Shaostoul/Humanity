@@ -907,7 +907,7 @@ pub(crate) fn sync_screens(state: &mut EngineState, placements: &[PlacedMachine]
 /// pointer instead.
 fn interactive(state: &EngineState) -> bool {
     state.world_loaded
-        && state.gui_state.active_page == GuiPage::None
+        && state.gui_state.shell.active_page == GuiPage::None
         && !state.gui_state.build.construction_active
         && !state.gui_state.build.showroom_active
         && !state.gui_state.in_world_modal_open()

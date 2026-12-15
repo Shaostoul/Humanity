@@ -30,8 +30,8 @@ fn a_long_notice_wraps_inside_the_window() {
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.pending_notices.push(guest_arrival_example());
-    state.pending_notices.push(crate::gui::first_steps::controls_hint(&state.keybinds));
+    state.shell.pending_notices.push(guest_arrival_example());
+    state.shell.pending_notices.push(crate::gui::first_steps::controls_hint(&state.keybinds));
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 360.0));
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -58,7 +58,7 @@ fn a_long_notice_wraps_inside_the_window() {
 fn snapshot_first_steps_notices() {
     render_page_png("first_steps_notices", 1280, 360, |ctx, theme, state| {
         // First frame only, as `snapshot_toast` does: the closure runs once per frame.
-        if state.toasts.is_empty() {
+        if state.shell.toasts.is_empty() {
             let now = ctx.input(|i| i.time);
             state.notice(&guest_arrival_example(), now);
             state.notice(crate::gui::first_steps::controls_hint(&state.keybinds), now);

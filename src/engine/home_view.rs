@@ -85,7 +85,7 @@ pub(crate) fn rebuild(world: &mut hecs::World, data: &mut DataStore, gui: &mut G
 /// Once a frame, before the pages are drawn (engine/frame_ui_run.rs): build the view when a reader
 /// shows and its time has come.
 pub(crate) fn build_for_this_frame(state: &mut EngineState) {
-    let shown = read_this_frame(state.gui_state.active_page, &state.screens.framed_pages);
+    let shown = read_this_frame(state.gui_state.shell.active_page, &state.screens.framed_pages);
     let since = KEPT.with(|k| k.borrow().built_at.map(|t| t.elapsed().as_secs_f32()));
     if !due(humanity_core::reuse::enabled(), shown, since) {
         return;

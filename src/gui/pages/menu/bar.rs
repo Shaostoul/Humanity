@@ -53,11 +53,11 @@ const BELL_ROOM: f32 = 8.0;
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so).
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
-    let mut path = crumbs::crumbs(&menu, state.active_page, &state.active_dev_section);
+    let mut path = crumbs::crumbs(&menu, state.shell.active_page, &state.shell.active_dev_section);
     let corners = super::corners::on(state);
-    if corners && state.active_page == crate::gui::GuiPage::Menu {
+    if corners && state.shell.active_page == crate::gui::GuiPage::Menu {
         // A realm's table of contents: the path names the realm, not the Menu.
-        if let (Some(r), Some(last)) = (state.nav.realm.as_deref().and_then(|id| menu.realm_index(id)).map(|i| &menu.realms[i]), path.last_mut()) {
+        if let (Some(r), Some(last)) = (state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id)).map(|i| &menu.realms[i]), path.last_mut()) {
             if last.role == Role::Current {
                 last.button.label = r.label.clone();
                 last.button.hint = r.hint.clone();
@@ -68,7 +68,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The room kept at the left with the corners: the top-left corner's cell (at the right, the
     // top-right corner's section and its WIP badge: corners::top_right_start).
     let left_room = if corners { super::corners::top_insets(ctx, theme, &menu).0 } else { 0.0 };
-    let sep = super::prefs::separator_text(&menu, &state.nav.separator).to_string();
+    let sep = super::prefs::separator_text(&menu, &state.shell.nav.separator).to_string();
     // With the corners the bar is the page's own colour but for the top two corners' sections, which
     // corners.rs paints here (13.11): no line runs across it.
     let fill = if corners { theme.bg_primary() } else { theme.bg_card() };
@@ -124,7 +124,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// The Menu button at `at`, `bh` tall. Returns its rect.
 fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2, bh: f32) -> Rect {
-    let mode = state.nav.display;
+    let mode = state.shell.nav.display;
     let size = theme.font_size_body;
     let words = t("nav.menu");
     let icon = theme.nav_icon_size;
@@ -274,7 +274,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
     if path.is_empty() {
         return x0;
     }
-    let mode = state.nav.display;
+    let mode = state.shell.nav.display;
     let least = em::least_width(ui.ctx());
     let last = path.len() - 1;
     let widths: Vec<f32> = path

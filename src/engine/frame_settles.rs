@@ -416,7 +416,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Panel rows, rebuilt while in the world (the HUD ability
     // bar needs them for 1-9 casting, not just the Profile
     // page; cooldowns move every frame, gates on level-up).
-    if state.gui_state.active_page == GuiPage::Profile || state.world_loaded {
+    if state.gui_state.shell.active_page == GuiPage::Profile || state.world_loaded {
         if let Some(reg) = state
             .data_store
             .get::<humanity_systems::abilities::AbilityRegistry>("ability_registry")

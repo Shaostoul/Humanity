@@ -470,8 +470,8 @@ fn apply_chain_actions(ctx: &egui::Context, state: &mut GuiState, chains: &[Chai
     for action in actions {
         match action {
             ChainAction::Tick(key) => {
-                let now = !state.onboarding_quest_progress.get(&key).copied().unwrap_or(false);
-                state.onboarding_quest_progress.insert(key, now);
+                let now = !state.shell.onboarding_quest_progress.get(&key).copied().unwrap_or(false);
+                state.shell.onboarding_quest_progress.insert(key, now);
                 // Written at once, as the guide panel did since v0.1066: a tick
                 // kept only in memory was blank again on the next launch.
                 state.save_settings();
@@ -652,7 +652,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.label(RichText::new(t("tasks.detail_steps")).size(theme.font_size_body).color(theme.text_secondary()));
                         ui.add_space(theme.spacing_xs);
                         let open = ps.open_step.get(&chain.id).map(String::as_str);
-                        draw_steps(ui, theme, chain, &state.onboarding_quest_progress, open, &mut actions);
+                        draw_steps(ui, theme, chain, &state.shell.onboarding_quest_progress, open, &mut actions);
                     }
 
                     ui.add_space(theme.spacing_xs);
@@ -1016,7 +1016,7 @@ fn draw_board(
         ("task_col_in_progress", TaskStatus::InProgress),
         ("task_col_done", TaskStatus::Done),
     ];
-    let progress = &state.onboarding_quest_progress;
+    let progress = &state.shell.onboarding_quest_progress;
 
     ui.columns(3, |cols| {
         for (col_idx, (col_id, col_status)) in columns.iter().enumerate() {

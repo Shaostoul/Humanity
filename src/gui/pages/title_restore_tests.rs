@@ -37,7 +37,7 @@ fn headless() -> (egui::Context, Theme) {
 /// The identity step with the restore section open and `typed` in the box.
 fn restoring(typed: &str) -> GuiState {
     let mut s = GuiState::default();
-    s.onboarding_step = 2;
+    s.shell.onboarding_step = 2;
     s.settings.seed_phrase_show_recover = true;
     s.settings.seed_phrase_input = typed.to_string();
     s
@@ -207,7 +207,7 @@ fn typed_words_are_checked_against_the_word_list() {
 fn the_recovery_phrase_card_fits_a_phone() {
     let (ctx, theme) = headless();
     let mut state = GuiState::default();
-    state.onboarding_step = 2;
+    state.shell.onboarding_step = 2;
     state.settings.seed_phrase_visible = true;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let mut visible = egui::Rect::NOTHING;

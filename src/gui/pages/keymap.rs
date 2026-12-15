@@ -83,7 +83,7 @@ pub(crate) fn current_context(state: &GuiState) -> &'static str {
         "Construction editor"
     } else if state.build.showroom_active {
         "Showroom"
-    } else if state.active_page != GuiPage::None {
+    } else if state.shell.active_page != GuiPage::None {
         "Menu"
     } else {
         "World"
@@ -129,7 +129,7 @@ pub const HELP_TOGGLE_SIZE: f32 = 26.0;
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let name = current_context(state);
     let binds = binds_for(state, name);
-    let pinned = state.help_panel_pinned;
+    let pinned = state.shell.help_panel_pinned;
     let mut report = false;
 
     // Only the pinned panel takes input. The F1-held overlay stays click-through so
@@ -202,9 +202,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             // first 7 KEY ROWS off the top. F1 is the quick glance at the
                             // keys and stays exactly what it has been since v0.465; the
                             // reading is what the pinned panel is for.
-                            let page_name = format!("{:?}", state.active_page);
+                            let page_name = format!("{:?}", state.shell.active_page);
                             let topics = if pinned {
-                                state.help_registry.topics_for_page(&page_name)
+                                state.shell.help_registry.topics_for_page(&page_name)
                             } else {
                                 Vec::new()
                             };
@@ -286,7 +286,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 });
         });
     if report {
-        state.help_panel_pinned = false;
+        state.shell.help_panel_pinned = false;
         state.go(GuiPage::BugReport, crate::gui::How::From);
     }
 }
@@ -314,7 +314,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
     // computer's by choice) help is the Menu page's Help chapter (pages/menu/mod.rs, 2026-11-30:
     // docs/design/navigation-redesign.md section 2, item 5), so no button there either.
     if phone || crate::gui::pages::escape_menu::menu_bar(state) {
-        state.help_panel_pinned = false;
+        state.shell.help_panel_pinned = false;
         return;
     }
     // No button in the FPS view (the screen belongs to the game there, and F1 still
@@ -322,12 +322,12 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
     // nav bar, so nothing reserves the top-right corner for the button there and it
     // would land on whatever the title screen is drawing. Clear the pin in both cases:
     // leaving it set would strand a pinned panel with no visible way to dismiss it.
-    if current_context(state) == "World" || state.active_page == GuiPage::Title {
-        state.help_panel_pinned = false;
+    if current_context(state) == "World" || state.shell.active_page == GuiPage::Title {
+        state.shell.help_panel_pinned = false;
         return;
     }
 
-    let pinned = state.help_panel_pinned;
+    let pinned = state.shell.help_panel_pinned;
     // "?" and "X" are plain ASCII, so both are safe for the icon glyph lint (the font
     // has patchy coverage of the symbol blocks; see tests/icon_glyph_lint.rs).
     let glyph = if pinned { "X" } else { "?" };
@@ -360,7 +360,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
             // Its hint under both rows of the top menu, never over the secondary row.
             crate::gui::widgets::hint::below(&resp, crate::gui::pages::escape_menu::rows_height(ctx, theme)).on_hover_text(tooltip);
             if resp.clicked() {
-                state.help_panel_pinned = !pinned;
+                state.shell.help_panel_pinned = !pinned;
             }
         });
 }
@@ -447,8 +447,8 @@ mod tests {
         theme.apply_to_egui(&ctx);
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
         let mut state = GuiState::default();
-        state.active_page = GuiPage::Chat;
-        state.help_panel_pinned = true;
+        state.shell.active_page = GuiPage::Chat;
+        state.shell.help_panel_pinned = true;
         let words = humanity_core::i18n::t("help.report_problem");
         let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0))), events, ..Default::default() };
@@ -469,8 +469,8 @@ mod tests {
         frame(&mut state, vec![egui::Event::PointerMoved(at)]);
         frame(&mut state, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&mut state, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert_eq!(state.active_page, GuiPage::BugReport, "it opens the Bugs page");
-        assert!(!state.help_panel_pinned, "and closes the panel");
-        assert!(state.back_out() && state.active_page == GuiPage::Chat, "as a step from the page you were on: Escape goes back to it");
+        assert_eq!(state.shell.active_page, GuiPage::BugReport, "it opens the Bugs page");
+        assert!(!state.shell.help_panel_pinned, "and closes the panel");
+        assert!(state.back_out() && state.shell.active_page == GuiPage::Chat, "as a step from the page you were on: Escape goes back to it");
     }
 }

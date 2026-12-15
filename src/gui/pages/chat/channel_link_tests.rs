@@ -173,7 +173,7 @@ fn copy_link_copies_the_room_address_on_its_own_server() {
     let outs = press(&ctx, &theme, &mut state, View::Panel, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["https://home.example/chat#feedback".to_string()], "the room's menu has Copy link, copying its address here");
     let said = humanity_core::i18n::tf("chat.copy_link_done", &[("link", &"https://home.example/chat#feedback")]);
-    assert!(state.toasts.iter().any(|t| t.text == said), "and it says what was copied: {:?}", state.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+    assert!(state.shell.toasts.iter().any(|t| t.text == said), "and it says what was copied: {:?}", state.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
 
     let mut state = two_servers();
     press(&ctx, &theme, &mut state, View::Panel, "# garden", egui::PointerButton::Secondary);
@@ -193,7 +193,7 @@ fn copy_link_copies_the_room_address_on_its_own_server() {
     let outs = press(&ctx, &theme, &mut state, View::Chat, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["http://127.0.0.1:3210/chat#global".to_string()], "a server with no public address is copied all the same");
     let said = humanity_core::i18n::tf("chat.copy_link_done_private", &[("link", &"http://127.0.0.1:3210/chat#global")]);
-    assert!(state.toasts.iter().any(|t| t.text == said), "and says the link opens only here");
+    assert!(state.shell.toasts.iter().any(|t| t.text == said), "and says the link opens only here");
 }
 
 /// Click the cog on the server row of the server the app is on, which opens its menu: a painted
@@ -242,7 +242,7 @@ fn the_invite_link_is_the_servers_own_chat_address() {
     let outs = press(&ctx, &theme, &mut state, View::Panel, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["https://home.example/chat".to_string()], "the server cog's Copy invite link copies this server's chat address");
     let said = humanity_core::i18n::tf("chat.copy_link_done", &[("link", &"https://home.example/chat")]);
-    assert!(state.toasts.iter().any(|t| t.text == said), "and says what was copied: {:?}", state.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+    assert!(state.shell.toasts.iter().any(|t| t.text == said), "and says what was copied: {:?}", state.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
 
     let mut state = two_servers();
     let out = settled(&ctx, &theme, &mut state, View::Settings);
@@ -259,7 +259,7 @@ fn the_invite_link_is_the_servers_own_chat_address() {
     let outs = press(&ctx, &theme, &mut state, View::Panel, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["http://127.0.0.1:3210/chat".to_string()], "a server with no public address is copied all the same");
     let said = humanity_core::i18n::tf("chat.copy_link_done_private", &[("link", &"http://127.0.0.1:3210/chat")]);
-    assert!(state.toasts.iter().any(|t| t.text == said), "and the notice says the link opens only here");
+    assert!(state.shell.toasts.iter().any(|t| t.text == said), "and the notice says the link opens only here");
 }
 
 /// BUG-246: A RIGHT-CLICK ON THE ACTIVE SERVER'S ROW, OR ON A GROUP'S ROW, LEAVES ITS MENU OPEN.
@@ -317,11 +317,11 @@ fn follow(ctx: &egui::Context, state: &mut GuiState, url: &str) -> Vec<String> {
 fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
     let ctx = crate::gui::headless::context();
     let mut state = two_servers();
-    state.active_page = GuiPage::Library;
+    state.shell.active_page = GuiPage::Library;
     let left = follow(&ctx, &mut state, "https://home.example/chat#Fire%20Disciples");
     assert_eq!(left, Vec::<String>::new(), "a link to this server's channel stays in the app");
     assert_eq!(state.chat.chat_active_channel, "fire-disciples", "its channel opens, found by its shown name");
-    assert_eq!(state.active_page, GuiPage::Chat, "on the Chat page");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "on the Chat page");
 
     assert!(follow(&ctx, &mut state, "https://home.example/chat#feedback").is_empty());
     assert_eq!(state.chat.chat_active_channel, "feedback", "by its id");
@@ -329,7 +329,7 @@ fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
     assert!(follow(&ctx, &mut state, "https://home.example/chat#nowhere").is_empty(), "a link naming no channel here is still this server's");
     assert_eq!(state.chat.chat_active_channel, "feedback", "and opens no other channel");
     let said = humanity_core::i18n::tf("chat.link_no_channel", &[("name", &"nowhere")]);
-    assert!(state.toasts.iter().any(|t| t.text == said), "it says so");
+    assert!(state.shell.toasts.iter().any(|t| t.text == said), "it says so");
 
     let key = "ab".repeat(20);
     assert!(follow(&ctx, &mut state, &format!("https://home.example/chat#dm={key}")).is_empty());

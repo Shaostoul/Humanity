@@ -59,7 +59,7 @@ pub(crate) fn choose(state: &mut GuiState, on: bool) {
             log::info!("first run: staying connected was chosen, Android refused to start it now");
         }
     }
-    state.onboarding_step = READY;
+    state.shell.onboarding_step = READY;
 }
 
 /// Draw the step.

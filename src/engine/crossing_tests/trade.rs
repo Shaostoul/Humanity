@@ -52,7 +52,7 @@ fn a_trade_undone_by_a_save_load_settles_once_into_the_loaded_home() {
     frames(3, &mut gs, &mut world, &mut inv);
     assert_eq!(held(&world, p), (0, 1));
     // Announced once: settling again after the load is quiet.
-    assert_eq!(gs.pending_notices.len(), 1, "{:?}", gs.pending_notices);
+    assert_eq!(gs.shell.pending_notices.len(), 1, "{:?}", gs.shell.pending_notices);
     // The next save carries the trade with its items.
     let save = crate::save_load::extract_world_save(&world);
     assert_eq!(save.settled_trades, vec!["t-1".to_string()]);

@@ -73,10 +73,10 @@ pub(crate) fn apply(ctx: &egui::Context, value: &mut String, code: &str) -> bool
 /// it has a file here, unless a language other than English was chosen already (a choice saved by
 /// an earlier, unfinished first run stands). Later taps are the person's own.
 pub(crate) fn preselect(ctx: &egui::Context, state: &mut GuiState, device: Option<&str>) {
-    if state.language_step_preselected {
+    if state.shell.language_step_preselected {
         return;
     }
-    state.language_step_preselected = true;
+    state.shell.language_step_preselected = true;
     if state.settings.language != "en" {
         return;
     }
@@ -88,7 +88,7 @@ pub(crate) fn preselect(ctx: &egui::Context, state: &mut GuiState, device: Optio
 /// Continue: the language stays as chosen, it is saved with the settings, and the welcome follows.
 pub(crate) fn continue_to_welcome(state: &mut GuiState) {
     state.settings_dirty = true;
-    state.onboarding_step = WELCOME;
+    state.shell.onboarding_step = WELCOME;
 }
 
 /// The widest the list of languages grows on a wide window: a column, not a banner.

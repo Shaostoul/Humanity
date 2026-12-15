@@ -199,7 +199,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let (mut bo_gs, _bo_sent) = app(bo_seed.secret(), &bo, "give-bo", &[(ada_seed.secret(), &ada, "Ada")]);
     assert!(ingest(&mut bo_gs, &inner), "the note is the household's");
     assert_eq!(bo_gs.chat.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
-    let notice = bo_gs.pending_notices.last().cloned().unwrap_or_default();
+    let notice = bo_gs.shell.pending_notices.last().cloned().unwrap_or_default();
     assert!(notice.starts_with("Ada gave you a household permit for plot p2 until ") && notice.ends_with("Home > Household lists it."), "{notice}");
     tidy(&gs);
     tidy(&bo_gs);
@@ -263,7 +263,7 @@ fn a_permit_from_someone_not_a_friend_is_dropped_and_never_shown() {
     let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.permits_held().len(), 0, "Cy's permit is not kept");
     assert!(store.conversation(&cy).is_empty() && gs.chat.chat_dms.is_empty(), "never stored or listed as a message");
-    assert!(gs.pending_notices.is_empty(), "no notice");
+    assert!(gs.shell.pending_notices.is_empty(), "no notice");
     assert!(store.requests().is_empty(), "and not put under Requests");
     tidy(&gs);
 }
@@ -859,7 +859,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     assert!(screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "taken");
     assert_eq!(parked.permits_held().len(), 1, "kept in the parked server's store");
     assert!(gs.chat.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
-    assert!(gs.pending_notices.is_empty(), "and no notice while that server is parked");
+    assert!(gs.shell.pending_notices.is_empty(), "and no notice while that server is parked");
     assert!(!screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, "hello")), "a message is not taken");
     parked.remove_file_for_test();
     tidy(&gs);

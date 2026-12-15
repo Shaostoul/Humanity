@@ -137,7 +137,7 @@ pub(crate) fn draw_for_version(ctx: &egui::Context, theme: &Theme, state: &mut G
 pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, version: &str, now: i64) {
     // Not on the first-person world; nor while a phone's Chat is typed in on a screen too short for
     // it (the phone turned, the keyboard up: pages/chat/phone.rs), until the keyboard goes down.
-    if !shown_on(state.active_page) || crate::gui::pages::chat::typing_on_short_screen(ctx, theme, state.active_page) {
+    if !shown_on(state.shell.active_page) || crate::gui::pages::chat::typing_on_short_screen(ctx, theme, state.shell.active_page) {
         return;
     }
     // A mute hides it, except on the title screen and on its own page (mute::always_here).
@@ -149,7 +149,7 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // With the four corners the warning stands as the WIP badge on System's corner instead, on every
     // page that draws them (docs/design/navigation-redesign.md 13.11, pages/menu/wip_badge.rs): the
     // title screen keeps the strip, as a phone and the other top bars do.
-    let badge = state.active_page != GuiPage::Title && crate::gui::pages::menu::corners::on(state);
+    let badge = state.shell.active_page != GuiPage::Title && crate::gui::pages::menu::corners::on(state);
     if wip_shown(version) && !muted && !badge {
         if typing_on_phone {
             step_aside(ctx);
@@ -279,7 +279,7 @@ const DETAILS_WINDOW: &str = "hos_wip_details";
 /// The first-run setup: the title screen before `onboarding_complete` (name, server, identity and
 /// the 24 words). Nothing may lead out of it before the person has an identity.
 fn in_first_run_setup(state: &GuiState) -> bool {
-    state.active_page == GuiPage::Title && !state.onboarding_complete
+    state.shell.active_page == GuiPage::Title && !state.shell.onboarding_complete
 }
 
 /// The Library page open in its window over the setup, if one is: its slug, and the key of the
@@ -433,7 +433,7 @@ mod tests {
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
-            state.active_page = page;
+            state.shell.active_page = page;
             let mut bottom = 0.0;
             for _ in 0..2 {
                 let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -467,8 +467,8 @@ mod tests {
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
-            state.active_page = page;
-            state.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Info));
+            state.shell.active_page = page;
+            state.shell.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Info));
             let (mut strip_top, mut h) = (0.0, 0.0);
             for _ in 0..3 {
                 let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -515,10 +515,10 @@ mod tests {
         assert!(found, "data/library/ has no {DETAILS_SLUG:?}: run node scripts/build-library.js, or fix the slug");
         let mut state = GuiState::default();
         state.tools.library = lib.sections;
-        state.active_page = GuiPage::Humanity;
+        state.shell.active_page = GuiPage::Humanity;
         let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
-        assert_eq!(state.active_page, GuiPage::Library);
+        assert_eq!(state.shell.active_page, GuiPage::Library);
         assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(DETAILS_SLUG));
     }
 
@@ -533,12 +533,12 @@ mod tests {
         let lib = crate::gui::load_library(std::path::Path::new("data"));
         let mut state = GuiState::default();
         state.tools.library = lib.sections;
-        state.active_page = GuiPage::Title;
-        state.onboarding_complete = false;
+        state.shell.active_page = GuiPage::Title;
+        state.shell.onboarding_complete = false;
         let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
-        assert_eq!(state.active_page, GuiPage::Title, "the setup is still what shows");
-        assert!(state.history.is_empty(), "and nothing was made a step to come back to");
+        assert_eq!(state.shell.active_page, GuiPage::Title, "the setup is still what shows");
+        assert!(state.shell.history.is_empty(), "and nothing was made a step to come back to");
         assert!(details_window_open(&ctx), "the document opened in a window over the setup");
         // Drawn headless: the window shows the document's own words, then Close shuts it.
         let theme = crate::gui::theme::load_theme();
@@ -553,9 +553,9 @@ mod tests {
         close_details_window(&ctx);
         assert!(!details_window_open(&ctx));
         // Once the setup is done the link is the Library page again (the test above).
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         open_details(&ctx, &mut state);
-        assert_eq!(state.active_page, GuiPage::Library);
+        assert_eq!(state.shell.active_page, GuiPage::Library);
     }
 
     /// On a phone held upright (the operator's, 412 points wide, the phone's touch sizes on) the
@@ -572,8 +572,8 @@ mod tests {
         theme.apply_to_egui(&ctx);
         theme.touch_style(&ctx);
         let mut state = GuiState::default();
-        state.onboarding_complete = true;
-        state.active_page = GuiPage::Settings;
+        state.shell.onboarding_complete = true;
+        state.shell.active_page = GuiPage::Settings;
         let mut bottom = 0.0;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };

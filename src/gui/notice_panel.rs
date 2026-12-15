@@ -34,7 +34,7 @@ const PANEL_WIDTH: f32 = 340.0;
 
 /// Should the bell show: every page with the header, never the world view or the title screen.
 fn shows(state: &GuiState) -> bool {
-    !matches!(state.active_page, GuiPage::None | GuiPage::Title)
+    !matches!(state.shell.active_page, GuiPage::None | GuiPage::Title)
 }
 
 /// The bell, and the panel while it is open. Called right after the nav bar.
@@ -205,7 +205,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     // A game event (rung 3) is this device's: its page, or the world.
     if let Some(event) = e.conversation.strip_prefix("game:") {
         let page = n::data::get().game_event(event).and_then(|g| crate::gui::dispatch::page_from_id(&g.opens)).unwrap_or(GuiPage::None);
-        if state.active_page != page {
+        if state.shell.active_page != page {
             state.go(page, crate::gui::How::From);
         }
         return;
@@ -242,7 +242,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
         if let Some(c) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
             c.send(&serde_json::json!({ "type": "task_list" }).to_string());
         }
-        if state.active_page != GuiPage::Tasks {
+        if state.shell.active_page != GuiPage::Tasks {
             state.go(GuiPage::Tasks, crate::gui::How::From);
         }
         return;
@@ -262,7 +262,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
             crate::gui::pages::chat::open_commons_room(state, room);
         }
     }
-    if state.active_page != GuiPage::Chat {
+    if state.shell.active_page != GuiPage::Chat {
         state.go(GuiPage::Chat, crate::gui::How::From);
     }
 }
@@ -287,13 +287,13 @@ mod tests {
     #[test]
     fn the_panel_does_not_outlive_the_header() {
         let mut g = GuiState::default();
-        g.active_page = GuiPage::Chat;
+        g.shell.active_page = GuiPage::Chat;
         g.updates.notify.panel_open = true;
         keep_to_header(&mut g);
         assert!(g.updates.notify.panel_open, "a page with the header keeps it open");
-        g.active_page = GuiPage::None;
+        g.shell.active_page = GuiPage::None;
         keep_to_header(&mut g);
-        g.active_page = GuiPage::Chat;
+        g.shell.active_page = GuiPage::Chat;
         assert!(!g.updates.notify.panel_open, "the world view shut it");
     }
 }

@@ -71,7 +71,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         }
         return;
     }
-    if !state.onboarding_complete {
+    if !state.shell.onboarding_complete {
         // The first run: the server step with this address in it; its Connect is the next tap.
         state.servers.server_url = ask.server.clone();
         state.servers.server_connected = false;
@@ -81,8 +81,8 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         // The language step stays first (2026-12-08, mobile-pilot.md C10 (b)): a village's link
         // that opens the app for the first time must not skip it. The address waits in the server
         // step, which follows the welcome.
-        if state.onboarding_step != crate::gui::pages::title::language::STEP {
-            state.onboarding_step = 1;
+        if state.shell.onboarding_step != crate::gui::pages::title::language::STEP {
+            state.shell.onboarding_step = 1;
         }
         log::info!("links: a join link filled the first run's server step");
         return;
@@ -104,7 +104,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         log::info!("links: joining the server a link named, at the person's yes");
         state.switch_to_server(&url, &ask.name);
     }
-    if state.active_page != GuiPage::Chat {
+    if state.shell.active_page != GuiPage::Chat {
         state.go(GuiPage::Chat, crate::gui::How::Beside);
     }
 }
@@ -145,7 +145,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("links.join_body")).size(theme.font_size_body).color(theme.text_secondary()));
-        if !state.onboarding_complete {
+        if !state.shell.onboarding_complete {
             ui.add_space(theme.spacing_xs);
             ui.label(RichText::new(t("links.join_first_run")).size(theme.font_size_small).color(theme.text_muted()));
         }

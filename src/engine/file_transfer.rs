@@ -398,11 +398,11 @@ pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
 /// on a worker. The offer goes from [`pump`] once that is done.
 pub fn offer(gs: &mut GuiState, peer: &str, path: &Path, name: &str, mime: &str, clean: bool, allow_unchecked: bool) {
     if let Some(why) = cannot_offer(gs, peer) {
-        gs.pending_notices.push(format!("{name} was not offered: {why}"));
+        gs.shell.pending_notices.push(format!("{name} was not offered: {why}"));
         return;
     }
     let Some(id) = fo::new_id() else {
-        gs.pending_notices.push(format!("{name} was not offered: this device could not make a random id."));
+        gs.shell.pending_notices.push(format!("{name} was not offered: this device could not make a random id."));
         return;
     };
     let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
@@ -463,7 +463,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
         if ready.own_copy {
             let _ = std::fs::remove_file(&ready.path);
         }
-        gs.pending_notices.push(format!("{} was not offered: {why}", prep.name));
+        gs.shell.pending_notices.push(format!("{} was not offered: {why}", prep.name));
         false
     };
     if let Some(why) = cannot_offer(gs, &prep.peer) {
@@ -533,7 +533,7 @@ pub fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
             let incoming = record(gs, &id).filter(|r| !r.outgoing).map(|r| (r.peer.clone(), r.offer.name.clone(), r.offer.size));
             if let Some((peer, name, size)) = incoming {
                 let who = crate::engine::dm::dm_display_name(gs, &peer);
-                gs.pending_notices.push(format!("{who} wants to send you {name} ({}). Open your conversation with them to answer.", fo::size_words(size)));
+                gs.shell.pending_notices.push(format!("{who} wants to send you {name} ({}). Open your conversation with them to answer.", fo::size_words(size)));
                 crate::engine::dm::rebuild_dm_sidebar(gs); // so that conversation is in the list
             }
         }
@@ -615,7 +615,7 @@ pub fn accept(gs: &mut GuiState, id: &str, dir: &Path, safe_name: &str) -> bool 
         return false;
     }
     if !connected(gs) {
-        gs.pending_notices.push("Not connected: accept again once this server is connected.".to_string());
+        gs.shell.pending_notices.push("Not connected: accept again once this server is connected.".to_string());
         return false;
     }
     let part = part_path(dir, safe_name, id);
@@ -624,12 +624,12 @@ pub fn accept(gs: &mut GuiState, id: &str, dir: &Path, safe_name: &str) -> bool 
         .and_then(|f| f.set_len(r.offer.size));
     if let Err(e) = made {
         let _ = std::fs::remove_file(&part);
-        gs.pending_notices.push(format!("{} could not be made ready on this device ({e}).", r.offer.name));
+        gs.shell.pending_notices.push(format!("{} could not be made ready on this device ({e}).", r.offer.name));
         return false;
     }
     if !send_note(gs, &r.peer, &OfferAnswer { id: id.to_string(), accept: true }.text(), note_pass(&r)) {
         let _ = std::fs::remove_file(&part);
-        gs.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
+        gs.shell.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
         return false;
     }
     with_record(gs, id, |r| {
@@ -648,7 +648,7 @@ pub fn decline(gs: &mut GuiState, id: &str) -> bool {
         return false;
     }
     if !send_note(gs, &r.peer, &OfferAnswer { id: id.to_string(), accept: false }.text(), note_pass(&r)) {
-        gs.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
+        gs.shell.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
         return false;
     }
     with_record(gs, id, |r| {
@@ -717,7 +717,7 @@ pub fn remove(gs: &mut GuiState, id: &str) {
         flush_record(gs, id); // sent now when it can be (dropped for someone since blocked)
         if let Some(r) = record(gs, id).filter(|r| !r.unsaid.is_empty()).cloned() {
             let name = crate::engine::dm::dm_display_name(gs, &r.peer);
-            gs.pending_notices.push(format!("{} stays on the list until this server is connected again, so {name} hears that it ended.", r.offer.name));
+            gs.shell.pending_notices.push(format!("{} stays on the list until this server is connected again, so {name} hears that it ended.", r.offer.name));
             return;
         }
     }
@@ -1091,7 +1091,7 @@ fn pump_preparing(gs: &mut GuiState) {
                     Ok(ready) => {
                         send_offer(gs, &prep, ready);
                     }
-                    Err(why) if !prep.stop.load(Ordering::Relaxed) => gs.pending_notices.push(format!("{} was not offered: {why}", prep.name)),
+                    Err(why) if !prep.stop.load(Ordering::Relaxed) => gs.shell.pending_notices.push(format!("{} was not offered: {why}", prep.name)),
                     Err(_) => {}
                 }
             }

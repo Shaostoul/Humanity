@@ -206,7 +206,7 @@ fn seed_files(s: &mut GuiState) {
 /// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
 fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(move |ctx, theme, state| {
-        state.active_page = page;
+        state.shell.active_page = page;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-phone");
         crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
@@ -216,7 +216,7 @@ fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiSt
 /// The first-run card as a phone shows it (the title screen, no top menu).
 fn first_run_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(|ctx, theme, state| {
-        state.active_page = GuiPage::Title;
+        state.shell.active_page = GuiPage::Title;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-phone");
         crate::gui::pages::title::draw(ctx, theme, state);
         if state.identity.passphrase_needed {
@@ -230,7 +230,7 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
         name: name.into(),
         held: true,
         setup: Box::new(move |s| {
-            s.onboarding_complete = false;
+            s.shell.onboarding_complete = false;
             setup(s);
         }),
         draw: first_run_draw(),
@@ -241,17 +241,17 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 fn scenes() -> Vec<Scene> {
     let mut out = vec![
         // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
-        first_run("first_run_language", |s| s.onboarding_step = crate::gui::pages::title::language::STEP),
-        first_run("first_run_welcome", |s| s.onboarding_step = 0),
+        first_run("first_run_language", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
+        first_run("first_run_welcome", |s| s.shell.onboarding_step = 0),
         // The welcome's "What is protected, and what is not" (2026-12-08, gap F3): the Library's
         // page in a window over the setup.
         Scene {
             name: "first_run_what_is_protected".into(),
             held: true,
             setup: Box::new(|s| {
-                s.active_page = GuiPage::Title;
-                s.onboarding_complete = false;
-                s.onboarding_step = 0;
+                s.shell.active_page = GuiPage::Title;
+                s.shell.onboarding_complete = false;
+                s.shell.onboarding_step = 0;
                 s.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
             }),
             draw: Box::new(|ctx, theme, state| {
@@ -259,30 +259,30 @@ fn scenes() -> Vec<Scene> {
                 (first_run_draw())(ctx, theme, state);
             }),
         },
-        first_run("first_run_server", |s| s.onboarding_step = 1),
-        first_run("first_run_identity", |s| s.onboarding_step = 2),
+        first_run("first_run_server", |s| s.shell.onboarding_step = 1),
+        first_run("first_run_identity", |s| s.shell.onboarding_step = 2),
         first_run("first_run_phrase", |s| {
-            s.onboarding_step = 2;
+            s.shell.onboarding_step = 2;
             s.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile.profile_public_key = "ab".repeat(32);
         }),
         first_run("first_run_restore", |s| {
-            s.onboarding_step = 2;
+            s.shell.onboarding_step = 2;
             s.settings.seed_phrase_show_recover = true;
         }),
         first_run("first_run_passphrase", |s| {
-            s.onboarding_step = 2;
+            s.shell.onboarding_step = 2;
             s.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.identity.passphrase_needed = true;
             s.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }),
-        first_run("first_run_ready", |s| s.onboarding_step = 3),
+        first_run("first_run_ready", |s| s.shell.onboarding_step = 3),
         // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
         first_run("first_run_stay_connected", |s| {
             s.servers.server_connected = true;
-            s.onboarding_step = crate::gui::pages::title::stay::STEP;
+            s.shell.onboarding_step = crate::gui::pages::title::stay::STEP;
         }),
         // A server's join link asking "Join <name>?" (2026-11-30, gap C10), over a page and over the
         // first run, a long village name and address included.
@@ -290,7 +290,7 @@ fn scenes() -> Vec<Scene> {
             name: "join_link_ask".into(),
             held: true,
             setup: Box::new(|s| {
-                s.onboarding_complete = true;
+                s.shell.onboarding_complete = true;
                 s.tools.links.join_ask = Some(crate::links::join::Ask {
                     server: "https://barangay-san-isidro-village-chat.example.ph".into(),
                     name: "Barangay San Isidro Community Server".into(),
@@ -306,8 +306,8 @@ fn scenes() -> Vec<Scene> {
             name: "join_link_ask_first_run".into(),
             held: true,
             setup: Box::new(|s| {
-                s.onboarding_complete = false;
-                s.onboarding_step = 0;
+                s.shell.onboarding_complete = false;
+                s.shell.onboarding_step = 0;
                 s.tools.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
             }),
             draw: Box::new(|ctx, theme, state| {
@@ -319,8 +319,8 @@ fn scenes() -> Vec<Scene> {
             name: "first_minutes".into(),
             held: true,
             setup: Box::new(|s| {
-                s.onboarding_complete = true;
-                s.first_minutes.start();
+                s.shell.onboarding_complete = true;
+                s.shell.first_minutes.start();
             }),
             draw: Box::new(|ctx, theme, state| {
                 (page_draw(GuiPage::Humanity))(ctx, theme, state);
@@ -370,7 +370,7 @@ fn scenes() -> Vec<Scene> {
         held: true,
         setup: Box::new(|s| {
             // Nothing above the form: FIT is measured from the top of the screen.
-            s.active_page = GuiPage::Title;
+            s.shell.active_page = GuiPage::Title;
             s.updates.updater.available_releases = ["v0.1582.0", "v0.1581.2", "v0.1581.1", "v0.1581.0", "v0.1580.0", "v0.1579.3"]
                 .iter()
                 .map(|tag| crate::updater::ReleaseInfo {
@@ -461,7 +461,7 @@ fn scenes() -> Vec<Scene> {
             name: name.into(),
             held: true,
             setup: Box::new(move |s| {
-                s.active_page = GuiPage::Title;
+                s.shell.active_page = GuiPage::Title;
                 s.servers.admin_console.operator.view = Some(Ok(crate::gui::pages::server_settings::operator::sample(filled)));
                 s.servers.admin_console.operator.keeps_open = filled;
             }),
@@ -603,7 +603,7 @@ fn scenes() -> Vec<Scene> {
         name: "send_log_panel".into(),
         held: true,
         setup: Box::new(|s| {
-            s.active_page = GuiPage::Title;
+            s.shell.active_page = GuiPage::Title;
             s.servers.server_url = "https://chat.example".into();
             s.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third"), ("c", "")] {
@@ -821,7 +821,7 @@ fn scene_faults(scene: &Scene) -> Vec<String> {
         }
         let out = out.expect("frames ran");
         let visible = ctx.content_rect();
-        let below = if matches!(state.active_page, GuiPage::Title) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
+        let below = if matches!(state.shell.active_page, GuiPage::Title) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
         for f in layout_faults(&ctx, &out, visible, below, theme.touch_target) {
             faults.push(format!("{}: {f}", view.name));
         }

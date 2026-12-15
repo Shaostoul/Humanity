@@ -351,7 +351,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 
     // ── HELP / COMMANDS MODAL ──
-    if state.show_help_modal {
+    if state.shell.show_help_modal {
         draw_help_modal(ctx, theme, state);
     }
 
@@ -799,7 +799,7 @@ pub(crate) fn dm_recency_order(timestamps: &[&str]) -> Vec<usize> {
 /// name in Groups mode, and a static caption for the list/options views.
 fn ingame_panel_title(state: &GuiState) -> String {
     let ac = &state.chat.chat_active_channel;
-    match state.ingame_chat_mode {
+    match state.shell.ingame_chat_mode {
         crate::gui::IngameChatMode::Channels => channel_display_label(ac),
         crate::gui::IngameChatMode::Dms => {
             if let Some(pk) = ac.strip_prefix("dm:") {
@@ -895,7 +895,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                     // tab whose section has activity you haven't seen.
                     ui.horizontal(|ui| {
                         for m in crate::gui::IngameChatMode::ALL {
-                            let selected = state.ingame_chat_mode == m;
+                            let selected = state.shell.ingame_chat_mode == m;
                             let resp = ui.selectable_label(selected, m.label()).hint(match m {
                                 crate::gui::IngameChatMode::Channels => "chat.page.mode_channels_hint",
                                 crate::gui::IngameChatMode::Dms => "chat.page.mode_dms_hint",
@@ -925,7 +925,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 );
                             }
                             if resp.clicked() && !selected {
-                                state.ingame_chat_mode = m;
+                                state.shell.ingame_chat_mode = m;
                                 // Entering Channels with a private conversation
                                 // still active would render DM/group text under
                                 // the public tab -- snap back to a public
@@ -956,7 +956,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                     // (switch_to applies after the Area), and rendering its
                     // rows under the public tab -- even for one frame -- would
                     // leak private text.
-                    let show_messages = match state.ingame_chat_mode {
+                    let show_messages = match state.shell.ingame_chat_mode {
                         crate::gui::IngameChatMode::Channels => !dm_open && !group_open && !crate::engine::protected::hides_active_room(state),
                         crate::gui::IngameChatMode::Dms => dm_open,
                         crate::gui::IngameChatMode::Groups => group_open,
@@ -964,7 +964,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                     };
                     let show_input = show_messages;
 
-                    match state.ingame_chat_mode {
+                    match state.shell.ingame_chat_mode {
                         crate::gui::IngameChatMode::Channels => {
                             // Channel switcher: the server's channels, as-is (no
                             // invented fallback rows -- a fabricated #announcements
@@ -1129,7 +1129,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // everything else lives on the full Chat page.
                             if ui
                                 .checkbox(
-                                    &mut state.hud_chat_feed_visible,
+                                    &mut state.shell.hud_chat_feed_visible,
                                     t("chat.page.hud_feed"),
                                 )
                                 .hint("chat.page.hud_feed_hint")
@@ -1148,7 +1148,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     ui,
                                     theme,
                                     egui::Slider::new(
-                                        &mut state.ingame_chat_panel_height,
+                                        &mut state.shell.ingame_chat_panel_height,
                                         100.0..=320.0,
                                     )
                                     .suffix(" px"), // i18n-exempt: a unit, the same in every language
@@ -1173,7 +1173,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                         // newest at bottom). DM content is already decrypted at
                         // receive time (lib.rs), so rendering is uniform.
                         egui::ScrollArea::vertical()
-                            .max_height(state.ingame_chat_panel_height)
+                            .max_height(state.shell.ingame_chat_panel_height)
                             .stick_to_bottom(true)
                             .show(ui, |ui| {
                                 let now_ms = line_limit::now_ms();
@@ -2780,7 +2780,7 @@ mod scratchpad_tests {
     fn scratchpad_notes_are_kept_and_it_sends_no_typing() {
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         state.profile.user_name = "Ada".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
         state.apply_pq_identity();

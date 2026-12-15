@@ -136,7 +136,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // The chain window (2026-10-30), built only while it is open on the Quests
             // page (the main screen's, or a wall screen's framed last tick): every
             // step in Dev, only what the player has reached otherwise.
-            if !crate::engine::screens::page_drawn(state.gui_state.active_page, &state.screens.framed_pages, GuiPage::Quests) {
+            if !crate::engine::screens::page_drawn(state.gui_state.shell.active_page, &state.screens.framed_pages, GuiPage::Quests) {
                 state.gui_state.player.quest_chain_open = None;
             }
             let reveal = if state.gui_state.cheats_active(&state.theme) { humanity_systems::quests::chain::Reveal::All } else { humanity_systems::quests::chain::Reveal::Learned };

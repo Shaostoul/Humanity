@@ -2205,14 +2205,14 @@ mod tests {
             let mut state = inventory_state();
             // GuiPage::None is the value that means "the player is in the world",
             // which is exactly when wall screens draw.
-            state.active_page = GuiPage::None;
+            state.shell.active_page = GuiPage::None;
             let mut core = ScreenCore::new_headless(&owner, &src, 640, 480, &theme);
             // The same number of runs the real frame path does.
             for _ in 0..core.runs_this_frame() {
                 core.run(&mut theme, &mut state);
             }
             assert_eq!(
-                state.active_page,
+                state.shell.active_page,
                 GuiPage::None,
                 "the {owner} screen (source {src:?}, page {page:?}) navigated the app \
                  while merely drawing itself. A page drawn on a wall must not write \
@@ -2257,7 +2257,7 @@ mod tests {
     fn the_profile_wall_screen_follows_the_profile_part() {
         let mut theme = load_theme();
         let mut state = inventory_state();
-        state.active_page = GuiPage::None;
+        state.shell.active_page = GuiPage::None;
         let (w, h) = (1280u32, 720u32);
         let mut core = ScreenCore::new_headless("profile_screen_1", "profile", w, h, &theme);
 
@@ -2278,7 +2278,7 @@ mod tests {
         core.button(uv, false);
         core.run(&mut theme, &mut state);
         assert_eq!(state.profile.active_profile_section, "skills", "a tap on the wall's Skills chooses Skills for the app too");
-        assert_eq!(state.active_page, GuiPage::None, "and the app stays in the world");
+        assert_eq!(state.shell.active_page, GuiPage::None, "and the app stays in the world");
     }
 
     /// BUG-136, THE TILE ITSELF: the Inventory page's Weight tile draws the

@@ -118,7 +118,7 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     let corners = crate::gui::pages::menu::corners::on(state);
-    if state.active_page != GuiPage::Menu || corners {
+    if state.shell.active_page != GuiPage::Menu || corners {
         if one {
             crate::gui::pages::menu::bar::draw(ctx, theme, state);
         } else {
@@ -138,7 +138,7 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// (question 2 of docs/design/navigation-redesign.md, decided 2026-11-30 by the orchestrator on the
 /// operator's "get that menu fixed").
 pub fn menu_bar(state: &GuiState) -> bool {
-    crate::gui::pages::menu::prefs::menu_bar_on(state.nav.top_bar, humanity_core::platform::device::phone())
+    crate::gui::pages::menu::prefs::menu_bar_on(state.shell.nav.top_bar, humanity_core::platform::device::phone())
 }
 
 /// Whether the help button (the "?", pages/keymap.rs) stands at the corner: on a computer's two
@@ -305,7 +305,7 @@ pub(crate) fn open(state: &mut GuiState, b: &NavButton) {
         return;
     }
     if b.page == GuiPage::Dev {
-        state.active_dev_section = b.section.clone().unwrap_or_else(|| crate::gui::pages::dev_tab::FIRST_SECTION.to_string());
+        state.shell.active_dev_section = b.section.clone().unwrap_or_else(|| crate::gui::pages::dev_tab::FIRST_SECTION.to_string());
     }
     state.go(b.page, crate::gui::How::Beside);
 }
@@ -314,7 +314,7 @@ pub(crate) fn open(state: &mut GuiState, b: &NavButton) {
 /// that had one.
 fn docked(ctx: &egui::Context, menu: &Menu, state: &GuiState) -> (Option<usize>, Option<usize>) {
     let id = Id::unique(DOCKED_ID);
-    match menu.place_of(state.active_page, &state.active_dev_section) {
+    match menu.place_of(state.shell.active_page, &state.shell.active_dev_section) {
         Some((ci, item)) => {
             ctx.data_mut(|d| d.insert_temp(id, ci));
             (Some(ci), item)
@@ -425,7 +425,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             // A finger's size on a phone (`finger`): the arrows and Aa are squares of it.
             let bh = primary_button_height(ctx, theme);
             let least = least_width(ctx);
-            let mode = state.nav.display;
+            let mode = state.shell.nav.display;
             let mut x = full.left();
 
             // Back and Forward (rung 2 draws them; rung 4 is the history they walk).
@@ -477,7 +477,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             ui.painter().rect_filled(aa, CornerRadius::same(6), fill);
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
             if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
-                state.nav.display = state.nav.display.next();
+                state.shell.nav.display = state.shell.nav.display.next();
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
                 state.save_settings();
             }
@@ -488,7 +488,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
 /// Back or Forward, an arrow in a square (dimmed, with a hint saying why, when it has nowhere to
 /// go). The app's history (gui/history.rs), as the mouse's side buttons and Alt+arrows.
 pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, back: bool) {
-    let can = if back { state.history.can_back() } else { state.history.can_forward() };
+    let can = if back { state.shell.history.can_back() } else { state.shell.history.can_forward() };
     let (name, hint) = match (back, can) {
         (true, true) => ("nav.back", "nav.back_hint"),
         (true, false) => ("nav.back", "nav.back_none_hint"),

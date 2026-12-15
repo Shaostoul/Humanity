@@ -59,8 +59,8 @@ const MAX_WIDTH: f32 = 960.0;
 pub fn open(ctx: &egui::Context, state: &mut GuiState, keyboard: bool) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), keyboard));
     // Every page, never one realm's (a corner opens one: corners.rs `open_realm`).
-    state.nav.realm = None;
-    if state.active_page != GuiPage::Menu {
+    state.shell.nav.realm = None;
+    if state.shell.active_page != GuiPage::Menu {
         state.go(GuiPage::Menu, How::From);
     }
 }
@@ -79,13 +79,13 @@ pub(crate) fn take_return_focus(ctx: &egui::Context) -> bool {
 /// The page the Menu was opened over, and the Dev page's part then: the history's step before the
 /// Menu's. None when the Menu is the first step (nothing under it).
 fn under(state: &GuiState) -> Option<(GuiPage, String)> {
-    if state.active_page != GuiPage::Menu {
-        return Some((state.active_page, state.active_dev_section.clone()));
+    if state.shell.active_page != GuiPage::Menu {
+        return Some((state.shell.active_page, state.shell.active_dev_section.clone()));
     }
-    let prev = state.history.previous()?;
+    let prev = state.shell.history.previous()?;
     let section = match &prev.at {
         crate::gui::history::At::Section(s) if prev.page == GuiPage::Dev => s.clone(),
-        _ => state.active_dev_section.clone(),
+        _ => state.shell.active_dev_section.clone(),
     };
     Some((prev.page, section))
 }
@@ -116,11 +116,11 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
         state.updates.notify.panel_open = false;
         return true;
     }
-    if state.help_panel_pinned {
-        state.help_panel_pinned = false;
+    if state.shell.help_panel_pinned {
+        state.shell.help_panel_pinned = false;
         return true;
     }
-    match state.active_page {
+    match state.shell.active_page {
         GuiPage::Title => false,
         GuiPage::None => {
             state.leave_world();
@@ -217,7 +217,7 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
     ui.add_space(theme.spacing_md);
     if let Some((page, section)) = under {
         let path = crumbs::crumbs(menu, *page, section);
-        let sep = prefs::separator_text(menu, &state.nav.separator);
+        let sep = prefs::separator_text(menu, &state.shell.nav.separator);
         let words = tf("menu.you_are_here", &[("path", &crumbs::path_words(&path, sep))]);
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
     }
@@ -225,9 +225,9 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
     let mut chosen: Option<NavButton> = None;
     let corners = corners::on(state);
     // One realm's table of contents (a corner opened it), or every page.
-    let one_realm = if corners { state.nav.realm.as_deref().and_then(|id| menu.realm_index(id)) } else { None };
+    let one_realm = if corners { state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id)) } else { None };
     if corners {
-        realm_chapters(ui, theme, state.nav.display, menu, under, one_realm, &mut first, &mut chosen);
+        realm_chapters(ui, theme, state.shell.nav.display, menu, under, one_realm, &mut first, &mut chosen);
     } else {
         let here = under.and_then(|(page, section)| menu.place_of(*page, section));
         for (ci, cat) in menu.desktop.iter().enumerate() {
@@ -235,7 +235,7 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
             let own = std::iter::once((None, &cat.button));
             for (ii, b) in own.chain(cat.items.iter().enumerate().map(|(ii, b)| (Some(ii), b))) {
                 let is_here = here == Some((ci, ii));
-                let resp = page_row(ui, theme, state.nav.display, b, is_here);
+                let resp = page_row(ui, theme, state.shell.nav.display, b, is_here);
                 if std::mem::take(&mut first) {
                     resp.request_focus();
                 }
@@ -408,25 +408,25 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
     sub(ui, "nav.display_mode");
     for (mode, id) in [(NavDisplayMode::Both, "both"), (NavDisplayMode::IconOnly, "icon"), (NavDisplayMode::TextOnly, "text")] {
         let name = format!("nav.display_{id}");
-        if radio(ui, theme, &name, state.nav.display == mode, &name, &format!("{name}_hint")) {
-            state.nav.display = mode;
+        if radio(ui, theme, &name, state.shell.nav.display == mode, &name, &format!("{name}_hint")) {
+            state.shell.nav.display = mode;
             changed = true;
         }
     }
     sub(ui, "nav.breadcrumb_separator");
     let menu = crate::gui::navigation::menu();
-    let current = prefs::separator_id(&menu, &state.nav.separator).to_string();
+    let current = prefs::separator_id(&menu, &state.shell.nav.separator).to_string();
     for s in &menu.file.breadcrumb.separators {
         let name = tf("nav.separator_choice", &[("name", &t_dyn(&s.label)), ("text", &s.text)]);
         let resp = big_row(ui, theme, Id::unique(("menu_radio_sep", s.id.as_str())), Mark::Radio(current == s.id), &name, &s.hint, current == s.id);
         if resp.clicked() && current != s.id {
-            state.nav.separator = s.id.clone();
+            state.shell.nav.separator = s.id.clone();
             changed = true;
         }
     }
     sub(ui, "nav.top_bar");
     let phone = humanity_core::platform::device::phone();
-    let current = prefs::top_bar(state.nav.top_bar, phone);
+    let current = prefs::top_bar(state.shell.nav.top_bar, phone);
     // The four corners are a computer's (13.6: a phone keeps the Menu page). A to Z in the words shown.
     let mut bars = vec![(prefs::TopBar::Menu, "nav.top_bar_menu"), (prefs::TopBar::Rows, "nav.top_bar_rows")];
     if !phone {
@@ -435,7 +435,7 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
     bars.sort_by_cached_key(|(_, name)| t_dyn(name).to_lowercase());
     for (bar, name) in bars {
         if radio(ui, theme, name, current == bar, name, &format!("{name}_hint")) {
-            state.nav.top_bar = Some(bar);
+            state.shell.nav.top_bar = Some(bar);
             changed = true;
         }
     }
@@ -447,7 +447,7 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
 /// computer (data/keymaps.ron), and Report a problem.
 fn help_chapter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: Option<GuiPage>) {
     let topics: Vec<crate::gui::widgets::help_modal::HelpTopic> =
-        page.map(|p| state.help_registry.topics_for_page(&format!("{p:?}")).into_iter().cloned().collect()).unwrap_or_default();
+        page.map(|p| state.shell.help_registry.topics_for_page(&format!("{p:?}")).into_iter().cloned().collect()).unwrap_or_default();
     if topics.is_empty() {
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("menu.help_none")).size(theme.font_size_body).color(theme.text_secondary()));

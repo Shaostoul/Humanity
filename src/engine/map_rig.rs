@@ -119,7 +119,7 @@ pub(crate) fn write_report_if_due(state: &mut EngineState, want: Option<WorldLay
             return;
         }
     }
-    let report = report_json(&state.gui_state.tools.maps, want, state.gui_state.active_page == GuiPage::Maps);
+    let report = report_json(&state.gui_state.tools.maps, want, state.gui_state.shell.active_page == GuiPage::Maps);
     let _ = std::fs::create_dir_all("debug");
     let _ = std::fs::write(REPORT_PATH, report.to_string());
     state.gui_state.tools.maps.report_after_seq = None;

@@ -174,7 +174,7 @@ fn open_brings_up_the_items_full_window_over_the_chat() {
     let (_, needs) = views(&state, "ann", 1000, &[7]);
     assert_eq!(needs, vec![Act::Fetch(7)], "an item not in yet is asked for");
     let mut state = with_item();
-    state.active_page = crate::gui::GuiPage::Chat;
+    state.shell.active_page = crate::gui::GuiPage::Chat;
     state.tools.files.card_acts.push(Act::Open(7));
     apply(&mut state);
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(7), "Open makes it the open item");

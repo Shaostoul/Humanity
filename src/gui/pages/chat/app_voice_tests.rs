@@ -148,7 +148,7 @@ fn the_in_game_overlay_draws_an_app_line_without_a_name() {
     let mut state = GuiState::default();
     state.profile.profile_public_key = "my_key".into();
     state.chat.chat_active_channel = "general".into();
-    state.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
+    state.shell.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
     state.chat.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     let help = humanity_core::i18n::t("owner.claim_help");
     state.chat.chat_messages = vec![

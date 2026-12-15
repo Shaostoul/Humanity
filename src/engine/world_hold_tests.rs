@@ -83,7 +83,7 @@ impl Frames {
 }
 
 fn toasts_saying(gui: &GuiState, words: &str) -> usize {
-    gui.toasts.iter().filter(|t| t.text.contains(words)).count()
+    gui.shell.toasts.iter().filter(|t| t.text.contains(words)).count()
 }
 
 /// NOTHING OF A WORLD RUNS OR SPEAKS BEFORE ENTER (BUG-253): the app open on a page with the home
@@ -100,17 +100,17 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     let mut gui = GuiState::default();
 
     // The app open on its first page, the home put on the world at startup, no 3D world yet.
-    gui.active_page = GuiPage::Humanity;
+    gui.shell.active_page = GuiPage::Humanity;
     f.run(&mut gui, false, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "on the dashboard before Play, no garden toast: {} shown", toasts_saying(&gui, POLLEN));
     assert!(!gui.world.world_running, "the world is held before the person enters it");
 
     // Play: the 3D world loads behind the picker (Who / Where), which is open over it.
-    gui.active_page = GuiPage::None;
+    gui.shell.active_page = GuiPage::None;
     gui.build.showroom_active = true;
     gui.build.showroom_mode = 0;
     f.run(&mut gui, true, 30);
-    assert_eq!(toasts_saying(&gui, POLLEN), 0, "with the picker open, no garden toast: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+    assert_eq!(toasts_saying(&gui, POLLEN), 0, "with the picker open, no garden toast: {:?}", gui.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
     assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's notice waits for the world: {:?}", gui.chat.held_world_notices);
     assert_eq!(f.flowering_days(), 0.0, "no time passed for the garden before Enter");
 
@@ -125,13 +125,13 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     // Enter: the pairing committed, the picker closed (lib.rs's showroom_confirm).
     gui.build.showroom_active = false;
     f.run(&mut gui, true, 30);
-    assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's notice once: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+    assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's notice once: {:?}", gui.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
     assert!(gui.world.world_entered && gui.world.world_running, "the world runs once entered");
     assert!(gui.chat.held_world_notices.is_empty(), "nothing is left waiting");
     assert!(f.flowering_days() > 0.0, "the garden's time runs once the world is entered");
 
     // A page over the world after entering does not stop it (as it never has): the Inventory.
-    gui.active_page = GuiPage::Inventory;
+    gui.shell.active_page = GuiPage::Inventory;
     let before = f.flowering_days();
     f.run(&mut gui, true, 5);
     assert!(f.flowering_days() > before, "a page over an entered world leaves it running");
@@ -146,19 +146,19 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
 #[test]
 fn a_load_while_held_drops_the_old_worlds_notices_and_its_own_waits() {
     let mut gui = GuiState::default();
-    gui.active_page = GuiPage::None;
+    gui.shell.active_page = GuiPage::None;
     gui.build.showroom_active = true;
     assert!(!gui.note_world_frame(true), "the picker holds the world");
     gui.world_notice("The old world's beds are flowering.".to_string());
     let save = humanity_systems::persistence::WorldSave::new_offline("t", "homestead");
     let r = crate::save_load::Resumed { away_secs: 3600.0, crops_aged: 3, ..Default::default() };
     crate::save_load::after_resume(&mut gui, &save, &r);
-    assert!(gui.pending_notices.is_empty(), "the away notice waits for Enter: pending {:?}", gui.pending_notices);
+    assert!(gui.shell.pending_notices.is_empty(), "the away notice waits for Enter: pending {:?}", gui.shell.pending_notices);
     assert!(!gui.chat.held_world_notices.iter().any(|n| n.contains("old world")), "the old world's line is dropped: {:?}", gui.chat.held_world_notices);
     assert!(gui.chat.held_world_notices.iter().any(|n| n.starts_with("While you were away")), "the load's own line waits: {:?}", gui.chat.held_world_notices);
     gui.build.showroom_active = false;
     assert!(gui.note_world_frame(true), "Enter runs the world");
-    assert!(gui.pending_notices.iter().any(|n| n.starts_with("While you were away")), "and shows what waited: {:?}", gui.pending_notices);
+    assert!(gui.shell.pending_notices.iter().any(|n| n.starts_with("While you were away")), "and shows what waited: {:?}", gui.shell.pending_notices);
 }
 
 /// A REPLY TO A PAGE'S PRESS IS SHOWN AT ONCE ON THE PICKER, WHILE THE WORLD'S OWN LINE WAITS
@@ -191,7 +191,7 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
 
     // Play's picker is open over the loaded world: the garden's line waits.
     let mut gui = GuiState::default();
-    gui.active_page = GuiPage::None;
+    gui.shell.active_page = GuiPage::None;
     gui.build.showroom_active = true;
     gui.build.showroom_mode = 0;
     f.run(&mut gui, true, 10);
@@ -200,7 +200,7 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     // Fry, pressed on a page: one frame later its answer is a toast, and the garden still waits.
     *f.data.get::<Mutex<Option<String>>>("craft_request").unwrap().lock().unwrap() = Some("fry".into());
     f.run(&mut gui, true, 1);
-    let toasts: Vec<&String> = gui.toasts.iter().map(|t| &t.text).collect();
+    let toasts: Vec<&String> = gui.shell.toasts.iter().map(|t| &t.text).collect();
     assert!(
         toasts.iter().any(|t| t.starts_with("Fry:") && t.contains("no power")),
         "the craft's answer is a toast at once, on the picker: toasts {toasts:?}, held {:?}",

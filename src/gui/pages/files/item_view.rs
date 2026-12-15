@@ -753,7 +753,7 @@ pub(crate) fn draw_page_dialogs(ctx: &egui::Context, theme: &Theme, state: &mut 
 /// asked over whatever page it is now, "Go back to them" or "Discard the changes". Nothing is lost
 /// while it waits; with no page on screen (the world), it waits for the next one.
 pub(crate) fn draw_leave_question(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.active_page == crate::gui::GuiPage::None || !unsaved(state) {
+    if state.shell.active_page == crate::gui::GuiPage::None || !unsaved(state) {
         return;
     }
     let title = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref()).map(|i| i.display_title()).unwrap_or_default();

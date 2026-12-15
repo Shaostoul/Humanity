@@ -266,7 +266,7 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let mut state = crate::gui::GuiState::default();
         state.settings.font_size = percent;
-        state.active_page = crate::gui::GuiPage::Settings;
+        state.shell.active_page = crate::gui::GuiPage::Settings;
         let mut height = 0.0;
         let mut out = None;
         for _ in 0..3 {

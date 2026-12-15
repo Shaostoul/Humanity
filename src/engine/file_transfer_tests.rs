@@ -192,7 +192,7 @@ fn an_offer_goes_as_a_sealed_note_and_is_listed_not_shown() {
     let theirs = rec(&rae, &id);
     assert!(!theirs.outgoing && !theirs.here && theirs.stage == Stage::Offered);
     assert!(rae.gs.chat.dm_store.as_ref().unwrap().conversation(&sam.key).is_empty(), "never shown as a message");
-    assert!(rae.gs.pending_notices.iter().any(|n| n.starts_with("Sam wants to send you clip.mp4")), "{:?}", rae.gs.pending_notices);
+    assert!(rae.gs.shell.pending_notices.iter().any(|n| n.starts_with("Sam wants to send you clip.mp4")), "{:?}", rae.gs.shell.pending_notices);
     assert!(rae.gs.chat.chat_dms.iter().any(|d| d.user_key == sam.key), "their conversation is listed, to be opened");
     tidy(&[&sam, &rae]);
 }
@@ -762,7 +762,7 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     assert_eq!(kept, vec![1, 1], "kept on disk, so a restart keeps them");
     remove(&mut sam.gs, &one);
     assert!(record(&sam.gs, &one).is_some(), "Remove keeps a row whose note waits");
-    assert!(sam.gs.pending_notices.iter().any(|n| n == "clip.mp4 stays on the list until this server is connected again, so Rae hears that it ended."), "{:?}", sam.gs.pending_notices);
+    assert!(sam.gs.shell.pending_notices.iter().any(|n| n == "clip.mp4 stays on the list until this server is connected again, so Rae hears that it ended."), "{:?}", sam.gs.shell.pending_notices);
     pump(&mut sam.gs);
 
     // Connected again, the new connection's mailbox not yet read: nothing yet.

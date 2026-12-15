@@ -278,7 +278,7 @@ pub(crate) fn refund_removed_machines(state: &mut EngineState) {
     };
     for (_id, item) in gone {
         let line = give_back_with_line(state, &item);
-        state.gui_state.pending_notices.push(line);
+        state.gui_state.shell.pending_notices.push(line);
     }
 }
 
@@ -367,12 +367,12 @@ pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHom
         for (_, item) in &charges {
             crate::engine::editor::take_one(&mut state.game_world.world, &mut state.gui_state.build.placed_items, storage, item);
             let name = item_name(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
-            state.gui_state.pending_notices.push(format!("Putting it back took your {name} again."));
+            state.gui_state.shell.pending_notices.push(format!("Putting it back took your {name} again."));
         }
     }
     for (_, item) in refunds {
         let line = give_back_with_line(state, &item);
-        state.gui_state.pending_notices.push(line);
+        state.gui_state.shell.pending_notices.push(line);
     }
     Ok(())
 }

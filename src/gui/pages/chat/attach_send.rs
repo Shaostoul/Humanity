@@ -279,7 +279,7 @@ pub(crate) fn attach_file_job(state: &mut GuiState, path: &std::path::Path) -> O
         Ok(m) => job_for(state, &filename, Body::File { path: path.to_path_buf(), len: m.len() }),
         Err(e) => {
             log::warn!("Attach read failed for {filename}: {e}");
-            state.pending_notices.push(tf("chat.attach_send.not_sent_unreadable", &[("file", &filename), ("error", &e)]));
+            state.shell.pending_notices.push(tf("chat.attach_send.not_sent_unreadable", &[("file", &filename), ("error", &e)]));
             None
         }
     }
@@ -289,7 +289,7 @@ pub(crate) fn attach_file_job(state: &mut GuiState, path: &std::path::Path) -> O
 fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob> {
     // Every file path ends here: none goes from an organisation's chat (rung 3g), fail closed.
     if state.chat.chat_active_channel.starts_with("org:") {
-        state.pending_notices.push(humanity_core::i18n::t("chat.org_no_files").to_string());
+        state.shell.pending_notices.push(humanity_core::i18n::t("chat.org_no_files").to_string());
         return None;
     }
     let to = Destination::of(&state.chat.chat_active_channel);
@@ -713,7 +713,7 @@ pub(super) fn next_queued(state: &mut GuiState) {
     if *channel != state.chat.chat_active_channel {
         let n = waiting.len();
         state.tools.files_flow.queue = None;
-        state.pending_notices.push(left_before_the_rest(n));
+        state.shell.pending_notices.push(left_before_the_rest(n));
         return;
     }
     if state.tools.files_flow.step.is_some() || state.chat.clipboard_upload.is_some() {
@@ -737,7 +737,7 @@ pub(crate) fn left_before_the_rest(n: usize) -> String {
 /// files is off in private conversations and this is one (Settings > Privacy, Files in messages).
 pub(super) fn start_paste(state: &mut GuiState, png: Vec<u8>) {
     if super::attach_step::attach_off_here(state) {
-        state.pending_notices.push(attach_off_words(state));
+        state.shell.pending_notices.push(attach_off_words(state));
         return;
     }
     if let Some(job) = paste_job(state, png) {
@@ -777,7 +777,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             state.tools.files_flow.sent_public = None;
             let is_marker = crate::net::dm_pq::parse_file_marker(&content).is_some();
             if is_marker && made_for != state.chat.chat_active_channel {
-                state.pending_notices.push(left_before_upload().to_string());
+                state.shell.pending_notices.push(left_before_upload().to_string());
                 return;
             }
             let sent = send_composed_content(state, &content);
@@ -799,7 +799,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             let e = e.trim_start_matches(CANNOT_CLEAN_TAG).to_string();
             log::warn!("Attachment upload failed: {e}");
             // Said to the person too (the server's own words when it refused), not only logged.
-            state.pending_notices.push(tf("chat.attach_send.not_sent", &[("error", &e)]));
+            state.shell.pending_notices.push(tf("chat.attach_send.not_sent", &[("error", &e)]));
         }
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
             state.chat.clipboard_upload = None;

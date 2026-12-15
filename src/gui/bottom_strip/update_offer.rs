@@ -246,7 +246,7 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
     if on_line && only_rolled_back(&state.updates.updater).is_some() {
         if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_back_hint").show(ui, theme) {
             state.updates.updater.restart_into_update();
-            state.quit_requested = true;
+            state.shell.quit_requested = true;
         }
         if widgets::Button::ghost(t("common.close")).hint("app_update.held_running_close_hint").show(ui, theme) {
             state.updates.updater.dismiss_rolled_back();
@@ -304,7 +304,7 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
         UpdateState::Ready { .. } => {
             if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_hint").show(ui, theme) {
                 state.updates.updater.restart_into_update();
-                state.quit_requested = true;
+                state.shell.quit_requested = true;
             }
         }
         UpdateState::Failed { version, .. } if !version.is_empty() => {

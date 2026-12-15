@@ -205,7 +205,7 @@ fn fit_words(ctx: &egui::Context, words: &str, font: &egui::FontId, width: f32) 
 /// video is in its message again); otherwise it stands where the module's notes say, open or as
 /// the tab, and its controls are answered.
 pub(crate) fn draw_video_dock(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let page = state.active_page;
+    let page = state.shell.active_page;
     let same_page_before = note_page(ctx, page);
     let Some((url, origin)) = state.chat.chat_video.dock.as_ref().map(|d| (d.url.clone(), d.origin.clone())) else { return };
     if page == GuiPage::None {
@@ -396,7 +396,7 @@ fn draw_tab(ctx: &egui::Context, theme: &Theme, corner: (egui::Align2, egui::Pos
 /// the video comes back from the dock.
 fn go_to_message(state: &mut GuiState, url: String, origin: Origin) {
     state.chat.chat_video.go_to = Some((url, std::time::Instant::now()));
-    let here = state.active_page == GuiPage::Chat && state.chat.chat_active_channel == origin.channel && (origin.server.is_empty() || norm_server_url(&state.chat.connected_server_url) == origin.server);
+    let here = state.shell.active_page == GuiPage::Chat && state.chat.chat_active_channel == origin.channel && (origin.server.is_empty() || norm_server_url(&state.chat.connected_server_url) == origin.server);
     if !here {
         let at = crate::gui::history::At::Chat { server: origin.server, channel: origin.channel };
         state.go_to(crate::gui::history::Place { page: GuiPage::Chat, at }, crate::gui::How::From);

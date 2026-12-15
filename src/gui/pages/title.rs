@@ -52,7 +52,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // a person who cannot read the next screens' words cannot choose anything on them. Before the
     // storage chooser too, which it leaves undecided (the language is kept in memory until the
     // settings are saved).
-    if !state.onboarding_complete && state.onboarding_step == language::STEP {
+    if !state.shell.onboarding_complete && state.shell.onboarding_step == language::STEP {
         draw_onboarding(ctx, theme, state);
         return;
     }
@@ -64,13 +64,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // place. Existing installs never see this (they detect Installed /
     // LegacyBesideExe / Portable from what's already on disk).
     if humanity_core::storage::mode() == humanity_core::storage::StorageMode::Undecided
-        && !state.onboarding_complete
+        && !state.shell.onboarding_complete
     {
         draw_storage_chooser(ctx, theme);
         return;
     }
 
-    if !state.onboarding_complete {
+    if !state.shell.onboarding_complete {
         draw_onboarding(ctx, theme, state);
     } else {
         draw_hub(ctx, theme, state);
@@ -168,7 +168,7 @@ fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .fixed_size(Vec2::new(width, if fitted { 0.0 } else { body_h }))
         .frame(frame)
         .show_fitted(ctx, |ui| {
-            let mut steps = |ui: &mut egui::Ui| match state.onboarding_step {
+            let mut steps = |ui: &mut egui::Ui| match state.shell.onboarding_step {
                 language::STEP => language::draw(ui, theme, state),
                 0 => draw_step_welcome(ui, theme, state),
                 1 => draw_step_server(ui, theme, state),
@@ -215,7 +215,7 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(30.0);
 
         if widgets::primary_button(ui, theme, "   Get Started   ") {
-            state.onboarding_step = 1;
+            state.shell.onboarding_step = 1;
         }
         ui.add_space(8.0);
         if crate::gui::widgets::touch::small_button(ui, "Skip setup (offline mode)").clicked() {
@@ -225,7 +225,7 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(4.0);
         // Back to the language step, which comes first (2026-12-08).
         if crate::gui::widgets::touch::small_button(ui, humanity_core::i18n::t("onboarding.back")).hint("onboarding.welcome_back_hint").clicked() {
-            state.onboarding_step = language::STEP;
+            state.shell.onboarding_step = language::STEP;
         }
         ui.add_space(12.0);
         // What is protected, and what is not (2026-12-08, gap F3 of docs/design/mobile-pilot.md):
@@ -406,7 +406,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         } else {
             if widgets::primary_button(ui, theme, "  Continue  ") {
-                state.onboarding_step = 2;
+                state.shell.onboarding_step = 2;
             }
         }
         ui.add_space(8.0);
@@ -415,7 +415,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         ui.add_space(4.0);
         if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
-            state.onboarding_step = 0;
+            state.shell.onboarding_step = 0;
         }
     });
 }
@@ -772,7 +772,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 if widgets::secondary_button(ui, theme, FIRST_RUN_DONE) {
                     state.settings.seed_phrase_visible = false;
                     // The tour's first step (gui/first_minutes.rs) is already done.
-                    state.first_minutes.phrase_written = true;
+                    state.shell.first_minutes.phrase_written = true;
                     state.settings.seed_phrase_recovery_status =
                         "Good. Keep that paper somewhere safe -- you can see the words again any time in Settings -> Identity.".to_string();
                 }
@@ -869,7 +869,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     state.profile.user_name = crate::config::AppConfig::load().user_name;
                 } else {
                     // On a phone with a server chosen, the offer of staying connected comes first.
-                    state.onboarding_step = stay::after_identity(state);
+                    state.shell.onboarding_step = stay::after_identity(state);
                 }
             }
         } else {
@@ -880,7 +880,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         ui.add_space(4.0);
         if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
-            state.onboarding_step = 1;
+            state.shell.onboarding_step = 1;
         }
     });
 }
@@ -903,7 +903,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
     match keys.pq_identity() {
         Ok(pq) => {
             if on_paper {
-                state.first_minutes.phrase_written = true;
+                state.shell.first_minutes.phrase_written = true;
             }
             state.settings.seed_phrase_recovery_status = format!(
                 "Recovered: {}...{}",
@@ -977,7 +977,7 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// player's own home, alone (`GuiState::start_at_home_alone`), so an identity made later in
 /// Settings does not quietly join a shared world either. The caller saves the config.
 pub(crate) fn skip_setup(state: &mut GuiState) {
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     // A phone has no 3D world (Android rung A1): skipping lands on the pages, as Finish Setup does
     // there (docs/design/phone-tester-path.md; before 2026-11-27 it entered a world a phone never builds).
     if !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
@@ -995,7 +995,7 @@ pub(crate) fn skip_server_step(state: &mut GuiState) {
     state.servers.server_connected = false;
     state.servers.server_check_rx = None;
     state.servers.server_check_error.clear();
-    state.onboarding_step = 2;
+    state.shell.onboarding_step = 2;
 }
 
 /// The ready step's "Enter HumanityOS" (first-hour audit 2026-10-04, Blocker 1). A player who
@@ -1005,11 +1005,11 @@ pub(crate) fn skip_server_step(state: &mut GuiState) {
 /// joining a server's WORLD is one deliberate pick in Characters. The caller saves the config
 /// (a test never writes the real one).
 pub(crate) fn finish_onboarding(state: &mut GuiState) {
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     // The first five minutes begin (gui/first_minutes.rs): the tour card shows on the
     // next page opened, and Esc in the world opens one.
-    if !state.first_minutes.started {
-        state.first_minutes.start();
+    if !state.shell.first_minutes.started {
+        state.shell.first_minutes.start();
     }
     // A phone has no 3D world yet (Android rung A1): its pages start on Chat.
     let world = humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d);
@@ -1060,7 +1060,7 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::platform::device::{self, Capability};
     let menu = crate::gui::navigation::menu();
     let world = device::has(Capability::World3d);
-    let show_icon = state.nav.display.show_icon();
+    let show_icon = state.shell.nav.display.show_icon();
     let server_connected = state.servers.server_connected;
     let reduce = state.settings.reduce_motion;
     let mut chosen: Option<crate::gui::navigation::NavButton> = None;
@@ -1153,7 +1153,7 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         state.enter_world();
     }
     if quit {
-        state.quit_requested = true;
+        state.shell.quit_requested = true;
     }
     if let Some(b) = chosen {
         crate::gui::pages::escape_menu::open(state, &b);

@@ -158,7 +158,7 @@ pub(crate) fn frame(
     overlay: &[RenderObject],
     ring_lines: &[LineVertex],
 ) {
-    if state.gui_state.active_page != GuiPage::Maps {
+    if state.gui_state.shell.active_page != GuiPage::Maps {
         release(state);
         crate::engine::map_rig::write_report_if_due(state, None);
         return;

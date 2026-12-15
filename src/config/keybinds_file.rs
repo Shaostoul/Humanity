@@ -165,14 +165,14 @@ pub fn reload(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
             }
             if changed || was_refused {
                 log::info!("{FILE}: read again, the new keys work now");
-                gui.pending_toasts.push((tf("controls.reloaded_toast", &[("file", &FILE)]), crate::gui::ToastKind::Success));
+                gui.shell.pending_toasts.push((tf("controls.reloaded_toast", &[("file", &FILE)]), crate::gui::ToastKind::Success));
             }
         }
         Err(()) => {
             for (file, lines) in &gui.keybind_file_problems {
                 log::warn!("{file} was refused, the keys stay as they were: {}", lines.join(" | "));
                 let first = lines.first().cloned().unwrap_or_default();
-                gui.pending_toasts.push((
+                gui.shell.pending_toasts.push((
                     tf("controls.problem_toast", &[("file", file), ("what", &first)]),
                     crate::gui::ToastKind::Error,
                 ));
@@ -256,19 +256,19 @@ pub fn save_if_changed_at(gui: &mut crate::gui::GuiState, person: &Path) {
             Ok(kept) => {
                 log::warn!("{FILE} did not read, so it was kept whole at {} before the Controls page wrote it", kept.display());
                 let name = kept.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                gui.pending_toasts.push((tf("controls.kept_copy_toast", &[("file", &name)]), crate::gui::ToastKind::Info));
+                gui.shell.pending_toasts.push((tf("controls.kept_copy_toast", &[("file", &name)]), crate::gui::ToastKind::Info));
                 gui.keybind_file_kept = Some(kept);
             }
             Err(e) => {
                 log::warn!("{FILE} did not read and could not be kept ({e}), so it was not written");
-                gui.pending_toasts.push((tf("controls.not_saved_toast", &[("why", &e)]), crate::gui::ToastKind::Error));
+                gui.shell.pending_toasts.push((tf("controls.not_saved_toast", &[("why", &e)]), crate::gui::ToastKind::Error));
                 return;
             }
         }
     }
     if let Err(e) = save_to(&gui.keybinds, person) {
         log::warn!("{FILE}: could not be written: {e}");
-        gui.pending_toasts.push((e, crate::gui::ToastKind::Error));
+        gui.shell.pending_toasts.push((e, crate::gui::ToastKind::Error));
     }
 }
 

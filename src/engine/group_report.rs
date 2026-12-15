@@ -164,7 +164,7 @@ pub(crate) fn prepare(gs: &GuiState, ts: u64) -> Result<Outgoing, String> {
 /// A report to the creator went out: said once, and its time kept so a refusal can be told apart.
 pub(crate) fn note_sent(gs: &mut GuiState, creator: &str) {
     gs.chat.reports.group.sent.insert(creator.to_ascii_lowercase(), Instant::now());
-    gs.pending_notices.push(gr::SENT_LINE.to_string());
+    gs.shell.pending_notices.push(gr::SENT_LINE.to_string());
 }
 
 /// A `reach_refused` for a message to `to`: when a report went to them within the last minute,
@@ -177,7 +177,7 @@ pub(crate) fn refused(gs: &mut GuiState, to: &str) -> bool {
         _ => return false,
     }
     gs.chat.reports.group.sent.remove(&to);
-    gs.pending_notices.push(gr::REFUSED_LINE.to_string());
+    gs.shell.pending_notices.push(gr::REFUSED_LINE.to_string());
     true
 }
 
@@ -330,7 +330,7 @@ pub(crate) fn apply_check(gs: &mut GuiState, server: &str, id: &str, outcome: Ch
             &crate::engine::dm::dm_display_name(gs, &target),
             &group,
         );
-        gs.pending_notices.push(line);
+        gs.shell.pending_notices.push(line);
     }
 }
 
@@ -353,7 +353,7 @@ pub(crate) fn remove(gs: &mut GuiState, id: &str) {
         return;
     }
     let Some(keys) = gs.identity.identity_keys.clone() else {
-        gs.pending_notices.push(DraftProblem::Locked.sentence().to_string());
+        gs.shell.pending_notices.push(DraftProblem::Locked.sentence().to_string());
         return;
     };
     let server = gs.servers.server_url.clone();
@@ -380,12 +380,12 @@ pub(crate) fn removal_done(gs: &mut GuiState, id: &str, result: Result<(u64, Vec
                 gs.chat.p2p_group_chat_epoch = epoch;
                 gs.chat.p2p_group_chat_epoch_key = Some(key);
             }
-            gs.pending_notices.push(gr::removed_line(&name, &rec.group_name));
+            gs.shell.pending_notices.push(gr::removed_line(&name, &rec.group_name));
             crate::gui::pages::chat::spawn_groups_list_refresh(gs);
         }
         Err(e) => {
             log::warn!("removing {name} from {} did not go through: {e:?}", rec.group_name);
-            gs.pending_notices.push(e.sentence(&name, &rec.group_name));
+            gs.shell.pending_notices.push(e.sentence(&name, &rec.group_name));
         }
     }
 }

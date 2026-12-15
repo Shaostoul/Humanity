@@ -194,8 +194,8 @@ fn a11y_the_top_menu_names_and_hints_every_stop() {
     want.extend(chat.items.iter().map(|b| t_dyn(&b.label).to_string()));
     for mode in [crate::gui::NavDisplayMode::Both, crate::gui::NavDisplayMode::IconOnly] {
         let mut state = GuiState::default();
-        state.active_page = GuiPage::Chat;
-        state.nav.display = mode;
+        state.shell.active_page = GuiPage::Chat;
+        state.shell.nav.display = mode;
         let stops = tab_walk_of(60, state, |ctx, theme, state| {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         });
@@ -225,7 +225,7 @@ fn a11y_the_one_row_bar_and_the_menu_page_name_and_hint_every_stop() {
     let mut state = GuiState::default();
     state.go(GuiPage::Apps, crate::gui::How::Replace);
     state.go(GuiPage::Notes, crate::gui::How::Beside);
-    state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
+    state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
     let stops = tab_walk_of(30, state, |ctx, theme, state| {
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     });

@@ -181,7 +181,7 @@ fn coming_up_opens_the_calendar_on_that_day_with_the_organisation_shown() {
     frame(&mut me, vec![egui::Event::PointerMoved(pos)]);
     frame(&mut me, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
     frame(&mut me, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-    assert_eq!(me.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
+    assert_eq!(me.shell.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
     let (y, mo, d) = humanity_protocol::calendar::civil_from_days(today + 2);
     assert_eq!((me.tools.cal_year, me.tools.cal_month, me.tools.cal_selected_day), (y as i32, mo, d), "on the rehearsal's day");
     assert!(me.tools.calendar.shows(&choir), "with the Choir ticked on");

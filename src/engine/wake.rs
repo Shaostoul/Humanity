@@ -226,7 +226,7 @@ pub(crate) fn choose_here(state: &mut EngineState, machine_id: &str) {
         }
         None => t("hud.wake_not_yours").to_string(),
     };
-    state.gui_state.pending_notices.push(notice);
+    state.gui_state.shell.pending_notices.push(notice);
 }
 
 #[cfg(test)]

@@ -88,7 +88,7 @@ pub(crate) fn shipped_catalog() -> Vec<CatalogEntry> {
 pub(crate) fn page_with(fx: &Fixture, view: View) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.active_page = GuiPage::Apps;
+    state.shell.active_page = GuiPage::Apps;
     state.tools.external_catalog = shipped_catalog();
     state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     state.settings.apps_view = view;

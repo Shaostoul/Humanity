@@ -105,25 +105,25 @@ pub fn remember_room(state: &mut GuiState) -> bool {
     if server.is_empty() {
         return false;
     }
-    if let Some(tried) = state.nav.restoring.clone() {
+    if let Some(tried) = state.shell.nav.restoring.clone() {
         // The room list comes after the sign-in; until then nothing is known about the room.
         if state.chat.chat_channels.is_empty() {
             return false;
         }
-        state.nav.restoring = None;
+        state.shell.nav.restoring = None;
         if state.chat.chat_active_channel == tried && !state.chat.chat_channels.iter().any(|c| c.id == tried) {
             state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
             state.chat.history_fetched = false;
-            state.nav.last_rooms.remove(&server);
+            state.shell.nav.last_rooms.remove(&server);
             state.settings_dirty = true;
             return true;
         }
     }
     let open = &state.chat.chat_active_channel;
-    if !state.chat.chat_channels.iter().any(|c| &c.id == open) || state.nav.last_rooms.get(&server) == Some(open) {
+    if !state.chat.chat_channels.iter().any(|c| &c.id == open) || state.shell.nav.last_rooms.get(&server) == Some(open) {
         return false;
     }
-    state.nav.last_rooms.insert(server, open.clone());
+    state.shell.nav.last_rooms.insert(server, open.clone());
     state.settings_dirty = true;
     true
 }
@@ -131,13 +131,13 @@ pub fn remember_room(state: &mut GuiState) -> bool {
 /// The room to open on `server_url` when the app dials it afresh (start, a switch to a server with
 /// no parked link): the one kept for it, marked as tried, else #global.
 pub fn room_to_open(state: &mut GuiState, server_url: &str) -> String {
-    match state.nav.last_rooms.get(&crate::gui::pages::chat::norm_server_url(server_url)).cloned() {
+    match state.shell.nav.last_rooms.get(&crate::gui::pages::chat::norm_server_url(server_url)).cloned() {
         Some(room) => {
-            state.nav.restoring = Some(room.clone());
+            state.shell.nav.restoring = Some(room.clone());
             room
         }
         None => {
-            state.nav.restoring = None;
+            state.shell.nav.restoring = None;
             humanity_protocol::chat_access::MAIN_CHANNEL.to_string()
         }
     }

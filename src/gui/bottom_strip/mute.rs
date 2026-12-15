@@ -161,7 +161,7 @@ pub fn kept(mute: Option<&WipMute>) -> Option<WipMute> {
 /// should stay on the title. I think it helps keep it honest."), and the warning's own page in the
 /// Library, so the bar is there while someone reads about it.
 pub fn always_here(state: &GuiState) -> bool {
-    match state.active_page {
+    match state.shell.active_page {
         GuiPage::Title => true,
         GuiPage::Library => crate::gui::pages::library::shown_doc(state).as_deref() == Some(super::DETAILS_SLUG),
         _ => false,

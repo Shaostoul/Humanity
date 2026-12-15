@@ -66,7 +66,7 @@ pub(crate) enum PlaceKey {
 /// roof, interact and swing keys, wherever the person put them. Pure over the GUI state, so it is
 /// tested without a window.
 pub(crate) fn key_action(gui: &GuiState, acts: &[GameAction]) -> Option<PlaceKey> {
-    if gui.build.build_placing.is_none() || gui.active_page != GuiPage::None {
+    if gui.build.build_placing.is_none() || gui.shell.active_page != GuiPage::None {
         return None;
     }
     if acts.contains(&GameAction::MenuBack) {
@@ -145,7 +145,7 @@ pub(crate) fn press_build_on(gui: &mut GuiState, world: &hecs::World, data: &Dat
     let frame = match shared_build::gate_here(gui, registry, sb.ranks, registry.and_then(|r| r.get(&blueprint_id)), &pose, site.as_ref()) {
         Gate::Refused(words) => {
             let line = format!("{name} not built: {words}.");
-            gui.pending_notices.push(line.clone());
+            gui.shell.pending_notices.push(line.clone());
             return Press::Refused(line);
         }
         Gate::Shared(frame) => Some(frame),
@@ -155,7 +155,7 @@ pub(crate) fn press_build_on(gui: &mut GuiState, world: &hecs::World, data: &Dat
         return Press::Nothing;
     }
     if let Some(why) = build_refusal(world, data, &blueprint_id, site.is_some()) {
-        gui.pending_notices.push(why.clone());
+        gui.shell.pending_notices.push(why.clone());
         return Press::Refused(why);
     }
     if short {
@@ -636,7 +636,7 @@ fn take_down(state: &mut EngineState) {
 pub(crate) fn take_down_entity(state: &mut EngineState, e: hecs::Entity, name: &str, materials: &[(String, u32)]) {
     let line = take_down_entity_on(&mut state.shared_build, &mut state.game_world.world, &state.data_store, &state.gui_state, e, name, materials);
     if let Some(line) = line {
-        state.gui_state.pending_notices.push(line);
+        state.gui_state.shell.pending_notices.push(line);
     }
 }
 
@@ -733,7 +733,7 @@ pub(crate) fn apply_take_down(
 /// A refusal shown in the placing hint's place for a moment: through the
 /// notice toasts, which is where a player already looks for "why not".
 fn set_placing_note(state: &mut EngineState, msg: String) {
-    state.gui_state.pending_notices.push(msg);
+    state.gui_state.shell.pending_notices.push(msg);
 }
 
 /// Built pieces are solid (2026-09-28, arc C Tier B: "built pieces have no
@@ -999,7 +999,7 @@ mod tests {
 
     fn holding() -> GuiState {
         let mut g = GuiState::default();
-        g.active_page = GuiPage::None;
+        g.shell.active_page = GuiPage::None;
         g.build.build_placing = Some(BuildPlacing {
             blueprint_id: "wood_wall".into(),
             name: "Wood Wall".into(),
@@ -1032,7 +1032,7 @@ mod tests {
         g.keybinds.force_bind(GameAction::ToggleRoof, false, "KeyT");
         assert_eq!(press(&g, "KeyT"), Some(PlaceKey::Turn));
         assert_eq!(press(&g, "KeyR"), None);
-        g.active_page = GuiPage::Inventory;
+        g.shell.active_page = GuiPage::Inventory;
         assert_eq!(press(&g, "KeyE"), None, "a page open: keys are the page's");
         let mut empty = holding();
         empty.build.build_placing = None;
@@ -1493,7 +1493,7 @@ mod shared_world_tests {
         hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Unbuilt { frame: "plot:p1".into(), seq: 2, piece_id: 7, req_id: req });
         assert!(!world.contains(seven), "the relay said it came down");
         assert_eq!(ops(&data), vec![TransferOp { item_id: "wood_plank_0".into(), qty: 6, add: true, ..Default::default() }], "its planks back, once");
-        assert_eq!(gui.pending_notices, vec!["Took down the Wood Wall: 6 Wood Plank back".to_string()]);
+        assert_eq!(gui.shell.pending_notices, vec!["Took down the Wood Wall: 6 Wood Plank back".to_string()]);
 
         let refused = take_down_entity_on(&mut sb, &mut world, &data, &gui, nine, "Wood Wall", &materials);
         assert_eq!(refused.as_deref(), Some("Wood Wall not taken down: this is someone else's plot, and you cannot take down what stands on it."));

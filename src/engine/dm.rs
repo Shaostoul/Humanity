@@ -904,7 +904,7 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     }
     if on && crate::engine::block::is_blocked(gui_state, peer) {
         // A block takes the follow back (step C); following again starts with Unblock.
-        gui_state.pending_notices.push("You blocked them. Unblock them first, in Settings > Safety > Blocked people.".to_string());
+        gui_state.shell.pending_notices.push("You blocked them. Unblock them first, in Settings > Safety > Blocked people.".to_string());
         return;
     }
     // The person's own choice for them, made here (10m R3, R7).

@@ -1441,7 +1441,7 @@ const CAMERA_FEED_LIVE: std::time::Duration = std::time::Duration::from_secs(1);
 /// world layer or a level's plan tiles, both of which draw the plants)?
 fn farm_seen_whole(state: &EngineState) -> bool {
     use crate::gui::pages::maps::world_layer::{world_layer_want, WorldLayerWant};
-    let maps = state.gui_state.active_page == crate::gui::GuiPage::Maps
+    let maps = state.gui_state.shell.active_page == crate::gui::GuiPage::Maps
         && matches!(world_layer_want(&state.gui_state.tools.maps), WorldLayerWant::Draw | WorldLayerWant::Plan);
     let renders = state.screens.surfaces.iter().filter_map(|s| s.world_render()).map(|r| r.last);
     seen_whole(renders, std::time::Instant::now(), maps)

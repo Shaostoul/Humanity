@@ -395,7 +395,7 @@ impl Screen {
 /// A signed-in person, ready to open conversations.
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.identity.passphrase_needed = false;
     state
@@ -481,7 +481,7 @@ fn the_device_link_restores_this_device_as_the_typed_words_do() {
     let seed = crate::net::identity::seed_from_phrase(&phrase).unwrap().to_vec();
     crate::gui::pages::title::recover_from_seed(&mut typed, seed, true);
     assert_eq!(state.profile.profile_public_key, typed.profile.profile_public_key, "the scanned account is the typed one");
-    assert!(!state.first_minutes.phrase_written && typed.first_minutes.phrase_written, "only typed words say they are on paper");
+    assert!(!state.shell.first_minutes.phrase_written && typed.shell.first_minutes.phrase_written, "only typed words say they are on paper");
 }
 
 // ── The camera's question ──────────────────────────────────────────────────────────────────
@@ -559,10 +559,10 @@ fn closing_stops_the_camera_and_back_closes_the_scanner_first() {
     assert_eq!(cam.0.borrow().stopped, 3);
 
     open(&mut state, ScanFor::AddPerson, screen.time);
-    state.active_page = crate::gui::GuiPage::Chat;
+    state.shell.active_page = crate::gui::GuiPage::Chat;
     assert!(crate::gui::pages::menu::phone_back(&screen.ctx, &mut state), "Back closes the scanner");
     assert_eq!((cam.0.borrow().stopped, state.identity.scan.step()), (4, Step::Closed));
-    assert_eq!(state.active_page, crate::gui::GuiPage::Chat, "and only the scanner");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Chat, "and only the scanner");
     done();
 }
 

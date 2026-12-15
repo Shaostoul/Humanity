@@ -131,12 +131,12 @@ impl FirstMinutes {
 /// Has the app seen this step done?
 pub fn step_done(state: &GuiState, step: &Step) -> bool {
     match step.done_when.as_deref() {
-        Some("phrase_written") => state.first_minutes.phrase_written,
+        Some("phrase_written") => state.shell.first_minutes.phrase_written,
         Some("message_sent") => {
             !state.profile.profile_public_key.is_empty()
                 && state.chat.chat_messages.iter().any(|m| m.sender_key == state.profile.profile_public_key)
         }
-        Some("entered_world") => state.controls_hint_shown,
+        Some("entered_world") => state.shell.controls_hint_shown,
         _ => false,
     }
 }
@@ -167,18 +167,18 @@ fn go(state: &mut GuiState, place: &Place) {
 /// 3D world (the mouse is steering there; the controls note covers it), not
 /// before the first-run setup has finished.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.onboarding_complete || !state.first_minutes.showing() || state.active_page == GuiPage::None {
+    if !state.shell.onboarding_complete || !state.shell.first_minutes.showing() || state.shell.active_page == GuiPage::None {
         return;
     }
     let all = steps();
     if all.is_empty() {
         return;
     }
-    if state.first_minutes.step >= all.len() {
-        state.first_minutes.done = true;
+    if state.shell.first_minutes.step >= all.len() {
+        state.shell.first_minutes.done = true;
         return;
     }
-    let idx = state.first_minutes.step;
+    let idx = state.shell.first_minutes.step;
     let step = all[idx].clone();
     let done = step_done(state, &step);
     let mut changed = false;
@@ -219,34 +219,34 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if step.done_when.as_deref() == Some("phrase_written") && !done
                     && widgets::Button::secondary(t("tour.phrase_written")).hint("tour.phrase_written_hint").show(ui, theme)
                 {
-                    state.first_minutes.phrase_written = true;
+                    state.shell.first_minutes.phrase_written = true;
                     changed = true;
                 }
             });
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
                 if idx > 0 && widgets::Button::ghost(t("tour.back")).hint("tour.back_hint").show(ui, theme) {
-                    state.first_minutes.step -= 1;
+                    state.shell.first_minutes.step -= 1;
                     changed = true;
                 }
                 let last = idx + 1 == all.len();
                 let next_label = if last { t("tour.finish") } else { t("tour.next") };
                 if widgets::Button::primary(next_label).hint(if last { "tour.finish_hint" } else { "tour.next_hint" }).show(ui, theme) {
                     if last {
-                        state.first_minutes.done = true;
+                        state.shell.first_minutes.done = true;
                     } else {
-                        state.first_minutes.step += 1;
+                        state.shell.first_minutes.step += 1;
                     }
                     changed = true;
                 }
             });
             ui.horizontal(|ui| {
                 if widgets::Button::ghost(t("tour.hide")).hint("tour.hide_hint").show(ui, theme) {
-                    state.first_minutes.hidden = true;
+                    state.shell.first_minutes.hidden = true;
                     changed = true;
                 }
                 if widgets::Button::ghost(t("tour.skip")).hint("tour.skip_hint").show(ui, theme) {
-                    state.first_minutes.done = true;
+                    state.shell.first_minutes.done = true;
                     changed = true;
                 }
             });
@@ -318,9 +318,9 @@ mod tests {
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.onboarding_complete = true;
-        state.active_page = GuiPage::Humanity;
-        state.first_minutes.start();
+        state.shell.onboarding_complete = true;
+        state.shell.active_page = GuiPage::Humanity;
+        state.shell.first_minutes.start();
         let mut strip_top = screen.bottom();
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };

@@ -62,7 +62,7 @@ fn drawn(size: egui::Vec2, mut draw: impl FnMut(&egui::Context, &mut Theme)) -> 
 #[test]
 fn the_dev_row_lists_the_developer_tools() {
     let mut state = GuiState::default();
-    state.active_page = GuiPage::Dev;
+    state.shell.active_page = GuiPage::Dev;
     let size = egui::vec2(1800.0, 1000.0);
     let t = drawn(size, |ctx, theme| {
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, &mut state);
@@ -80,7 +80,7 @@ fn the_dev_row_lists_the_developer_tools() {
     // No side list: nothing is drawn in a narrow column at the page's left under the rows.
     let side: Vec<(&str, f32)> = t.iter().filter(|(_, r)| r.top() > bottom + 4.0 && r.right() < 195.0).map(|(s, r)| (s.as_str(), r.top())).collect();
     assert!(!side.iter().any(|(s, _)| *s == "Bugs" || *s == "Performance"), "the Dev page has no side list any more: {side:?}");
-    assert_eq!(state.active_dev_section, crate::gui::pages::dev_tab::FIRST_SECTION, "the Dev page opens on the developer's tools");
+    assert_eq!(state.shell.active_dev_section, crate::gui::pages::dev_tab::FIRST_SECTION, "the Dev page opens on the developer's tools");
     assert_eq!(crate::gui::dispatch::page_id(GuiPage::Dev), "dev");
 }
 

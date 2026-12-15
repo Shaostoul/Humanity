@@ -273,7 +273,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     match arrived {
         Arrived::Held(h, _) => {
             let name = crate::engine::dm::dm_display_name(gs, &h.from);
-            gs.pending_notices.push(format!(
+            gs.shell.pending_notices.push(format!(
                 "{name} gave you a household permit for plot {} until {}. Home > Household lists it.",
                 h.permit.plot,
                 hh::date_words(h.permit.expiry)
@@ -903,7 +903,7 @@ pub(crate) fn on_status(gs: &mut GuiState, req_id: u32, plot: &str, ok: bool, wh
     gs.homes.household.next_check_at = 0.0;
     if let (Some(Verdict::Works), Verdict::Refused(w)) = (was, verdict) {
         let notice = no_longer_works(gs, &key, w);
-        gs.pending_notices.push(notice);
+        gs.shell.pending_notices.push(notice);
     }
     true
 }

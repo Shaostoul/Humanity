@@ -110,7 +110,7 @@ fn nowhere(n: usize) -> Vec<String> {
 /// socket opens and while a dropped one waits to reconnect.
 fn opening(address: &str) -> GuiState {
     let mut state = GuiState::default();
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     state.profile.user_name = "Ada".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();

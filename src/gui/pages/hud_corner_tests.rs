@@ -112,7 +112,7 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
         }
         // The feed switched off (the in-world panel's Options tab): the card goes down to the corner.
         let mut off = in_the_great_room(3);
-        off.hud_chat_feed_visible = false;
+        off.shell.hud_chat_feed_visible = false;
         let (card, feed) = corner(&off, size);
         let card = card.expect("the card without the feed");
         assert!(feed.is_none(), "{what}: no feed is drawn when it is switched off");

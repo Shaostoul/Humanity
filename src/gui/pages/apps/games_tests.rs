@@ -306,6 +306,6 @@ fn why_opens_the_finding_in_the_library() {
     state.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     click(&ctx, &theme, &mut state, WHY);
-    assert_eq!(state.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.tools.apps.status);
+    assert_eq!(state.shell.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.tools.apps.status);
     assert!(state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::FINDING_SLUG && e.body.contains("Researched 13 October 2026")), "the document is the finding itself");
 }

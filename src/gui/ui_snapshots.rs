@@ -128,7 +128,7 @@ fn demo_state() -> GuiState {
     s.settings.play_mode = crate::config::PlayMode::Dev;
     s.player.creative_mode = true;
     // Returning-user state so the title screen shows the loaded hub, not first-run onboarding.
-    s.onboarding_complete = true;
+    s.shell.onboarding_complete = true;
     // Start the inventory trees expanded so snapshots show the nested contents.
     s.homes.trees_start_collapsed = false;
 
@@ -1159,7 +1159,7 @@ fn seed_notices(state: &mut crate::gui::GuiState) {
     state.updates.notify.list.add(&c("reply", "builders", Some("builders"), "Dana", "agreed"), show, now - 600);
     state.updates.notify.list.add(&c("mention", "global", Some("global"), "Ben", "hey @you"), show, now - 120);
     state.updates.notify.list.add(&c("dm", "dm:k1", None, "Ben", "meet at noon"), show, now - 30);
-    state.active_page = crate::gui::GuiPage::Chat;
+    state.shell.active_page = crate::gui::GuiPage::Chat;
 }
 
 /// The header with the notices bell (rung 2, gui/notice_panel.rs): four notices not opened yet,
@@ -1194,7 +1194,7 @@ fn snapshot_notification_panel() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_notice_banner() {
     render_page_png("notice_banner", 1280, 360, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::None;
+        state.shell.active_page = crate::gui::GuiPage::None;
         state.updates.notify.banner = Some(crate::notifications::clicks::Banner {
             title: "Ben mentioned you in #global".into(),
             body: "are you coming to the garden at noon?".into(),
@@ -1969,7 +1969,7 @@ fn chat_video_dock_snapshot(name: &str, page: crate::gui::GuiPage, minimized: bo
         // The fixture is two seconds long: kept playing for the picture (the frames between the
         // setup and the capture can take longer than that on a page as long as the Library's).
         state.chat.chat_video.rewind_for_test(&slide);
-        state.active_page = page;
+        state.shell.active_page = page;
         // The app's own frame, in lib.rs's order (the top menu, the bottom strip, the page through
         // the one dispatch table, the dock, the Full window and the end of the frame).
         crate::gui::pages::chat::video_dock::tests::app_frame_parts(ctx, theme, state);
@@ -2653,7 +2653,7 @@ fn snapshot_cloud_dev_collapsed() {
         // must find no click target at the screen edge); the headless
         // harness has no cursor, so say it is free, as it would be on a
         // menu page or with Alt held.
-        state.cursor_free = true;
+        state.shell.cursor_free = true;
         crate::gui::pages::cloud_dev::draw(ctx, theme, state);
     });
 }
@@ -3598,7 +3598,7 @@ fn snapshot_files_item_window() {
         if state.tools.files.server.is_empty() {
             *state = media_panes_state(ctx, 7);
             state.tools.files.item = None;
-            state.active_page = crate::gui::GuiPage::Chat;
+            state.shell.active_page = crate::gui::GuiPage::Chat;
             let staff = state.tools.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
             item_view::open_in_window(state, &staff);
         }
@@ -3620,7 +3620,7 @@ fn snapshot_server_strip_media() {
         if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-            state.active_page = crate::gui::GuiPage::Files;
+            state.shell.active_page = crate::gui::GuiPage::Files;
             let saved = |name: &str, url: &str| crate::gui::ChatServer {
                 name: name.to_string(),
                 channels: Vec::new(),
@@ -3642,7 +3642,7 @@ fn snapshot_server_strip_media() {
 /// (gui/bottom_strip.rs), then the page. The version is pinned to a plainly fake one, as the main
 /// menu's snapshot pins its own, so the picture does not change with every release.
 fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
-    state.active_page = page;
+    state.shell.active_page = page;
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
@@ -3675,9 +3675,9 @@ fn snapshot_wip_strip_narrow() {
 fn snapshot_wip_strip_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title", 1280, 720, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Title;
+        state.shell.active_page = crate::gui::GuiPage::Title;
         // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.onboarding_step = 0;
+        state.shell.onboarding_step = 0;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -3740,12 +3740,12 @@ fn snapshot_wip_details() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_strip_windows() {
     render_page_png("wip_strip_windows", 1280, 720, |ctx, theme, state| {
-        state.onboarding_complete = true;
-        if !state.first_minutes.showing() {
-            state.first_minutes.start();
+        state.shell.onboarding_complete = true;
+        if !state.shell.first_minutes.showing() {
+            state.shell.first_minutes.start();
         }
-        if state.toasts.is_empty() && state.pending_toasts.is_empty() {
-            state.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Success));
+        if state.shell.toasts.is_empty() && state.shell.pending_toasts.is_empty() {
+            state.shell.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Success));
         }
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
         crate::gui::widgets::draw_toasts(ctx, theme, state);
@@ -3760,9 +3760,9 @@ fn snapshot_wip_strip_windows() {
 fn snapshot_wip_details_setup() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_details_setup", 1280, 900, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Title;
-        state.onboarding_complete = false;
-        state.onboarding_step = 0;
+        state.shell.active_page = crate::gui::GuiPage::Title;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 0;
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -3792,7 +3792,7 @@ fn snapshot_wip_strip_muted() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_mute_menu() {
     render_page_png("wip_mute_menu", 1280, 720, |ctx, theme, state| {
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         crate::gui::bottom_strip::mute::open_menu_for_snapshot(ctx);
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
     });
@@ -3806,8 +3806,8 @@ fn snapshot_wip_mute_menu() {
 fn snapshot_wip_strip_title_muted() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title_muted", 1280, 720, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Title;
-        state.onboarding_complete = true;
+        state.shell.active_page = crate::gui::GuiPage::Title;
+        state.shell.onboarding_complete = true;
         state.calls.wip_mute = wip_session_mute("0.0.0-snapshot");
         crate::gui::bottom_strip::mute::open_menu_for_snapshot(ctx);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
@@ -3835,7 +3835,7 @@ fn snapshot_nav_bar_wrapped() {
     // shows what fits in order and puts the rest under More, never a third row. 720 points is too
     // narrow for all eight categories, so this shows More (on the Chat page, Chat's row under it).
     render_page_png("nav_bar_wrapped", 720, 200, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Chat;
+        state.shell.active_page = crate::gui::GuiPage::Chat;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     });
 }
@@ -3847,7 +3847,7 @@ fn snapshot_nav_bar_wrapped() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_nav_bar_full() {
     render_page_png("nav_bar_full", 2000, 100, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Humanity;
+        state.shell.active_page = crate::gui::GuiPage::Humanity;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     });
 }
@@ -3905,7 +3905,7 @@ fn snapshot_toast() {
         // Push on the FIRST frame only: the closure runs once per rendered
         // frame, and pushing every frame stacked a second copy once the
         // harness began rendering three frames instead of two.
-        if state.toasts.is_empty() {
+        if state.shell.toasts.is_empty() {
             let now = ctx.input(|i| i.time);
             state.toast("Theme saved", crate::gui::ToastKind::Success, now);
         }
@@ -3976,8 +3976,8 @@ fn snapshot_nav_bar_icon_only() {
     // Icon-only compact mode (v0.859): labels hidden, icons remain (the primary row's; the second
     // row is words only, navigation rung 2). On the Chat page, so Chat's row shows under it.
     render_page_png("nav_bar_icon_only", 720, 200, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Chat;
-        state.nav.display = crate::gui::NavDisplayMode::IconOnly;
+        state.shell.active_page = crate::gui::GuiPage::Chat;
+        state.shell.nav.display = crate::gui::NavDisplayMode::IconOnly;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     });
 }
@@ -4202,8 +4202,8 @@ fn snapshot_onboarding_identity() {
     render_page_png("onboarding_identity", 1280, 900, |ctx, theme, state| {
         // First-run identity step WITH the in-place 24-word backup card
         // (v0.673): a fixed seed makes the rendered words deterministic.
-        state.onboarding_complete = false;
-        state.onboarding_step = 2;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 2;
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.settings.seed_phrase_visible = true;
@@ -4218,8 +4218,8 @@ fn snapshot_onboarding_identity() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_onboarding_ready() {
     render_page_png("onboarding_ready", 1280, 900, |ctx, theme, state| {
-        state.onboarding_complete = false;
-        state.onboarding_step = 3;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
         state.servers.server_connected = false;
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4233,8 +4233,8 @@ fn snapshot_onboarding_ready() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_first_run_language() {
     render_page_png("first_run_language", 1280, 900, |ctx, theme, state| {
-        state.onboarding_complete = false;
-        state.onboarding_step = crate::gui::pages::title::language::STEP;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -4245,9 +4245,9 @@ fn snapshot_first_run_language() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_first_run_language_phone() {
     render_page_png_covered("first_run_language_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Title;
-        state.onboarding_complete = false;
-        state.onboarding_step = crate::gui::pages::title::language::STEP;
+        state.shell.active_page = crate::gui::GuiPage::Title;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4260,9 +4260,9 @@ fn snapshot_first_run_language_phone() {
 fn snapshot_first_run_what_is_protected() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("first_run_what_is_protected", 1280, 900, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Title;
-        state.onboarding_complete = false;
-        state.onboarding_step = 0;
+        state.shell.active_page = crate::gui::GuiPage::Title;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 0;
         crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4440,8 +4440,8 @@ fn snapshot_title_restore_phone_bars() {
 
 /// The identity step with the restore section open and twelve words typed, the seventh misspelled.
 fn restore_on_phone(state: &mut GuiState) {
-    state.onboarding_complete = false;
-    state.onboarding_step = 2;
+    state.shell.onboarding_complete = false;
+    state.shell.onboarding_step = 2;
     state.identity.identity_keys = None;
     state.settings.seed_phrase_visible = false;
     state.settings.seed_phrase_show_recover = true;
@@ -4511,8 +4511,8 @@ fn snapshot_chat_phone_landscape_keyboard() {
 fn snapshot_title_phrase_phone() {
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
     render_page_png_covered("title_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
-        state.onboarding_complete = false;
-        state.onboarding_step = 2;
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 2;
         state.settings.seed_phrase_visible = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4539,7 +4539,7 @@ fn chat_on_phone(name: &str, rooms: bool, px: (u32, u32), cover: crate::gui::vis
     humanity_core::platform::device::set_phone_preview(true);
     let _off = PreviewOff;
     render_page_png_covered(name, px.0, px.1, 200.0, cover, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Chat;
+        state.shell.active_page = crate::gui::GuiPage::Chat;
         seed_notices(state);
         state.chat.connected_server_url = "https://united-humanity.us".into();
         state.chat.chat_channels = vec![crate::gui::state_types::ChatChannel {
@@ -4608,7 +4608,7 @@ fn snapshot_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("title", 1280, 900, |ctx, theme, state| {
         // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.onboarding_step = 0;
+        state.shell.onboarding_step = 0;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
@@ -4631,7 +4631,7 @@ fn snapshot_title_phone() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     let _off = PreviewOff;
     render_page_png_covered("title_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -4652,7 +4652,7 @@ fn snapshot_title_phone_why() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     let _off = PreviewOff;
     render_page_png_covered("title_phone_why", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         crate::gui::widgets::unavailable::set_open(ctx, "title_enter_world", true);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4700,7 +4700,7 @@ fn snapshot_splash() {
 fn snapshot_title_tv() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("title_tv", 2560, 1440, |ctx, theme, state| {
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
@@ -5502,7 +5502,7 @@ fn snapshot_dev_tab() {
 fn snapshot_dev_claude() {
     use crate::gui::pages::dev_agents;
     render_page_png("dev_claude", 1280, 860, |ctx, theme, state| {
-        state.active_dev_section = "claude".into();
+        state.shell.active_dev_section = "claude".into();
         dev_agents::pin(dev_agents::tests::fixture(dev_agents::read::now_unix()));
         crate::gui::pages::dev_tab::draw(ctx, theme, state);
     });
@@ -5647,7 +5647,7 @@ fn snapshot_dev_ai() {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     render_page_png("dev_ai", 1280, 800, |ctx, theme, state| {
-        state.active_dev_section = "ai".into();
+        state.shell.active_dev_section = "ai".into();
         crate::gui::pages::dev_tab::draw(ctx, theme, state);
     });
     crate::ai::shared::client().stop();
@@ -5675,7 +5675,7 @@ fn snapshot_settings_recovery() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_planet_tuner() {
     render_page_png("planet_tuner", 1280, 2200, |ctx, theme, state| {
-        state.active_dev_section = "planet_tuner".into();
+        state.shell.active_dev_section = "planet_tuner".into();
         state.settings.play_mode = crate::config::PlayMode::Dev;
         theme.cheats_enabled = true;
         let def: humanity_terrain::planet::PlanetDef = ron::from_str(
@@ -5971,7 +5971,7 @@ fn snapshot_tasks_suggested() {
                 chained(6, "Build Your Network", "community", "done"),
             ]);
             for key in ["first-steps:open-chat", "first-steps:profile", "water:understand-consumption", "food:understand-needs", "community:find-local"] {
-                state.onboarding_quest_progress.insert(key.into(), true);
+                state.shell.onboarding_quest_progress.insert(key.into(), true);
             }
         }
         crate::gui::pages::tasks::draw(ctx, theme, state);
@@ -7332,9 +7332,9 @@ fn snapshot_help_button_closed() {
     render_page_png("help_button_closed", 1280, 200, |ctx, theme, state| {
         let data = std::path::Path::new("data");
         state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
-        state.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
-        state.active_page = crate::gui::GuiPage::Chat;
-        state.help_panel_pinned = false;
+        state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
+        state.shell.active_page = crate::gui::GuiPage::Chat;
+        state.shell.help_panel_pinned = false;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
     });
@@ -7349,9 +7349,9 @@ fn snapshot_help_panel_open() {
     render_page_png("help_panel_open", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
         state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
-        state.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
-        state.active_page = crate::gui::GuiPage::Chat;
-        state.help_panel_pinned = true;
+        state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
+        state.shell.active_page = crate::gui::GuiPage::Chat;
+        state.shell.help_panel_pinned = true;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
         crate::gui::pages::keymap::draw(ctx, theme, state);
@@ -7367,10 +7367,10 @@ fn snapshot_help_f1_world() {
     render_page_png("help_f1_world", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
         state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
-        state.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
+        state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         // active_page None with nothing else active IS the world context.
-        state.active_page = crate::gui::GuiPage::None;
-        state.help_panel_pinned = false;
+        state.shell.active_page = crate::gui::GuiPage::None;
+        state.shell.help_panel_pinned = false;
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
         crate::gui::pages::keymap::draw(ctx, theme, state);
     });
@@ -7392,10 +7392,10 @@ fn snapshot_help_f1_prose_page() {
     render_page_png("help_f1_prose_page", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
         state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
-        state.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
+        state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         // Chat is the densest help page we ship, so it is the worst case for overflow.
-        state.active_page = crate::gui::GuiPage::Chat;
-        state.help_panel_pinned = false;
+        state.shell.active_page = crate::gui::GuiPage::Chat;
+        state.shell.help_panel_pinned = false;
         crate::gui::pages::keymap::draw(ctx, theme, state);
     });
 }
@@ -7502,7 +7502,7 @@ fn clock_speed_readout_describes_a_real_day_length() {
 fn nav_rows_at(name: &str, w: u32, percent: f32, page: crate::gui::GuiPage, preview: Option<&'static str>) {
     let h = (240.0 * percent / 100.0) as u32;
     render_page_png_at(name, w, h, percent, move |ctx, theme, state| {
-        state.active_page = page;
+        state.shell.active_page = page;
         if let Some(cat) = preview {
             crate::gui::pages::escape_menu::preview_for_snapshot(ctx, cat);
         }
@@ -7570,10 +7570,10 @@ fn snapshot_nav_rows_720_200_preview() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_popup_over_menus() {
     render_page_png_at("popup_over_menus", 2560, 1440, 100.0, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::Files;
+        state.shell.active_page = crate::gui::GuiPage::Files;
         state.updates.notify.panel_open = true;
         state.calls.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
-        if state.toasts.is_empty() {
+        if state.shell.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, ctx.input(|i| i.time));
         }
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
@@ -7612,7 +7612,7 @@ fn snapshot_play_page() {
 /// (1280 by 720 points), the Font Size being the app's zoom (BUG-225).
 fn hud_room_and_chat_at(name: &str, percent: f32) {
     render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::None;
+        state.shell.active_page = crate::gui::GuiPage::None;
         let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
         state.world.room_bounds = vec![humanity_ship::room_types::RoomBounds {
             id: "room-common".into(),
@@ -8293,15 +8293,15 @@ fn snapshot_owner_check() {
 /// opened over Notes, with Apps behind it in the history so Back is a button. `menu` draws the Menu
 /// page, else Notes with the one-row bar.
 fn nav_redesign_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, menu: bool) {
-    if state.history.is_empty() {
+    if state.shell.history.is_empty() {
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
         state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
-        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
         if menu {
             state.go(crate::gui::GuiPage::Menu, crate::gui::How::From);
         }
     }
-    let page = state.active_page;
+    let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
@@ -8352,15 +8352,15 @@ fn snapshot_menu_bar() {
 /// The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) chosen on the TV:
 /// over Notes (Life lit), or with `realm` that realm's table of contents opened by its corner.
 fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, realm: Option<&str>) {
-    if state.history.is_empty() {
+    if state.shell.history.is_empty() {
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
         state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
-        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         if let Some(r) = realm {
             crate::gui::pages::menu::corners::open_realm(state, r);
         }
     }
-    let page = state.active_page;
+    let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");

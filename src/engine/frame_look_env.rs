@@ -246,7 +246,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let mut best: Option<(usize, f32)> = None;
         if state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson
             && !state.gui_state.build.construction_active
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
         {
             let door_locks = state.door_locks.clone();
             for (i, (p, _open)) in state.door_panels.iter().enumerate() {

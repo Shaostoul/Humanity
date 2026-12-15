@@ -41,7 +41,7 @@ fn app() -> (egui::Context, Theme, Preview) {
 fn on(page: GuiPage) -> GuiState {
     let mut state = GuiState::default();
     state.go(page, How::Replace);
-    state.nav.top_bar = Some(prefs::TopBar::Corners);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Corners);
     state
 }
 
@@ -51,7 +51,7 @@ fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, events: V
     ctx.run_pass(input, |ctx| {
         crate::gui::history::frame(ctx, state);
         em::draw_nav_bar(ctx, theme, state);
-        crate::gui::dispatch::draw_tool_page(ctx, state.active_page, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
     })
 }
 
@@ -209,20 +209,20 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     assert!(menu_button.right() < system.left(), "the bar's pieces end before System's corner");
     // A click on Play opens Play's table of contents over Notes.
     click(&ctx, &mut theme, &mut state, play.center());
-    assert_eq!((state.active_page, state.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
     settle(&ctx, &mut theme, &mut state);
     assert!(drawn(&ctx, Id::unique(("menu_page_row", "inventory"))).is_some(), "Play's pages are listed");
     assert!(drawn(&ctx, Id::unique(("menu_page_row", "wallet"))).is_none(), "and no other realm's");
     assert!(drawn(&ctx, Id::unique("nav_back")).is_some(), "the bar stays over the Menu, its Back the Menu's");
     // Another corner switches the realm in place: Back still returns to Notes.
     click(&ctx, &mut theme, &mut state, society.center());
-    assert_eq!(state.nav.realm.as_deref(), Some("society"));
+    assert_eq!(state.shell.nav.realm.as_deref(), Some("society"));
     settle(&ctx, &mut theme, &mut state);
     let chat = drawn(&ctx, Id::unique(("menu_page_row", "chat"))).expect("Society lists Chat");
     click(&ctx, &mut theme, &mut state, chat.center());
-    assert_eq!(state.active_page, GuiPage::Chat, "a row opens its page");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "a row opens its page");
     assert!(state.back());
-    assert_eq!(state.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
 }
 
 /// THE CORNER OF THE REALM YOU ARE IN IS LIT, AND THE MENU BUTTON LISTS EVERY REALM (13.8). On a page,
@@ -243,7 +243,7 @@ fn the_realm_you_are_in_is_lit_and_the_menu_lists_every_realm() {
     let mut state = on(GuiPage::Notes);
     crate::gui::pages::menu::open(&ctx, &mut state, false);
     settle(&ctx, &mut theme, &mut state);
-    assert_eq!((state.active_page, lit(&menu, &state)), (GuiPage::Menu, None), "every page listed: no realm lit");
+    assert_eq!((state.shell.active_page, lit(&menu, &state)), (GuiPage::Menu, None), "every page listed: no realm lit");
     for r in &menu.realms {
         for b in r.groups.iter().flat_map(|g| g.items.iter()) {
             assert!(drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).is_some(), "`{}` ({}) is listed", b.id, r.id);
@@ -599,7 +599,7 @@ fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     let more = humanity_core::i18n::t("wip.more");
     let at = texts(&out).into_iter().find(|(s, r)| s == more && popup.contains(r.center())).map(|(_, r)| r.center()).expect("What this means is in the warning");
     click(&ctx, &mut theme, &mut state, at);
-    assert_eq!(state.active_page, GuiPage::Library, "What this means opens the Library");
+    assert_eq!(state.shell.active_page, GuiPage::Library, "What this means opens the Library");
     assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(crate::gui::bottom_strip::DETAILS_SLUG), "on the warning's page");
     assert!(!wip_badge::is_open(&ctx), "and the warning closes");
 }
@@ -617,14 +617,14 @@ fn with_the_corners_the_strip_gives_way_to_the_badge() {
         shapes(&out).iter().any(|s| matches!(s, Shape::Rect(r) if r.fill == theme.warning_bg()))
     };
     let mut state = on(GuiPage::Notes);
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     assert!(!strip(&mut state), "with the corners, the strip gives way to the badge");
-    state.nav.top_bar = Some(prefs::TopBar::Rows);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Rows);
     assert!(strip(&mut state), "with the two rows, the strip shows");
-    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Menu);
     assert!(strip(&mut state), "with the one-row bar, the strip shows");
     let mut title = on(GuiPage::Title);
-    title.onboarding_complete = true;
+    title.shell.onboarding_complete = true;
     assert!(strip(&mut title), "on the title screen the strip shows, the corners chosen or not");
 }
 

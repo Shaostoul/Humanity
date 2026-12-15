@@ -72,7 +72,7 @@ impl App {
         let (theme, state, now) = (&self.theme, &mut self.state, self.t);
         state.updates.notify.panel_open = open.notices;
         state.calls.call_incoming = open.call.then(|| ("peer_key".to_string(), "Ada".to_string()));
-        if open.toast && state.toasts.is_empty() {
+        if open.toast && state.shell.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, now);
         }
         let mut popup_open = open.popup;
@@ -349,11 +349,11 @@ fn cases() -> Vec<Case> {
         Case {
             name: "the help modal",
             open: |s| {
-                s.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
-                s.active_help_topic = Some("identity".into());
+                s.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+                s.shell.active_help_topic = Some("identity".into());
             },
-            draw: |c, t, s| crate::gui::widgets::help_modal::draw(c, t, &s.help_registry, &mut s.active_help_topic),
-            is_open: |s| s.active_help_topic.is_some(),
+            draw: |c, t, s| crate::gui::widgets::help_modal::draw(c, t, &s.shell.help_registry, &mut s.shell.active_help_topic),
+            is_open: |s| s.shell.active_help_topic.is_some(),
             decide: false,
         },
         Case {
@@ -431,7 +431,7 @@ fn back_and_escape_close_every_popup_and_never_move_the_page_under_one() {
             popup_frame(&mut app, events, shown);
         }
         popup_frame(&mut app, Vec::new(), shown);
-        assert_eq!(app.state.active_page, GuiPage::Files, "Back with {name} open leaves the page where it is");
+        assert_eq!(app.state.shell.active_page, GuiPage::Files, "Back with {name} open leaves the page where it is");
         if case.decide {
             assert!(is_open(&app.state), "{name} asks for a decision: Back leaves it open");
             assert!(crate::gui::history::close_popup(&app.ctx), "Escape with {name} open does nothing more");
@@ -453,6 +453,6 @@ fn back_and_escape_close_every_popup_and_never_move_the_page_under_one() {
         for events in back_button() {
             popup_frame(&mut app, events, shown);
         }
-        assert_eq!(app.state.active_page, GuiPage::Chat, "with {name} shut, Back goes back");
+        assert_eq!(app.state.shell.active_page, GuiPage::Chat, "with {name} shut, Back goes back");
     }
 }

@@ -230,7 +230,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
         state.gui_state.build.construction_place_conduit_node = false;
         state.gui_state.build.construction_wall_mode = false;
         state.gui_state.build.construction_wall_start = None;
-    } else if !egui_consumed && state.gui_state.active_page == GuiPage::None {
+    } else if !egui_consumed && state.gui_state.shell.active_page == GuiPage::None {
         // In-world screens (rung 1): a primary press or release
         // while the look ray (or the free cursor) rests on a
         // screen goes to that screen's page instead of the
@@ -252,7 +252,7 @@ pub(crate) fn wheel(state: &mut EngineState, delta: winit::event::MouseScrollDel
     // Wheel joins the modal gates (v0.779): scrolling the chat
     // history / editor must not also zoom the game camera.
     if !egui_consumed
-        && state.gui_state.active_page == GuiPage::None
+        && state.gui_state.shell.active_page == GuiPage::None
         && !state.gui_state.in_world_modal_open()
     {
         let scroll = match delta {

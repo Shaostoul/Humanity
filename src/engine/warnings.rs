@@ -135,8 +135,8 @@ pub(crate) fn guard_stops(gs: &mut GuiState, texts: &[&str]) -> bool {
     if !holds_own_phrase(gs, texts) {
         return false;
     }
-    if !gs.pending_notices.iter().any(|n| n == GUARD_LINE) {
-        gs.pending_notices.push(GUARD_LINE.to_string());
+    if !gs.shell.pending_notices.iter().any(|n| n == GUARD_LINE) {
+        gs.shell.pending_notices.push(GUARD_LINE.to_string());
     }
     true
 }
@@ -295,18 +295,18 @@ mod tests {
 
         assert!(!guard_stops(&mut gs, &[&three]), "three words go");
         assert!(!guard_stops(&mut gs, &["hello", &shuffled]), "four out of order go");
-        assert!(gs.pending_notices.is_empty(), "and nothing is said");
+        assert!(gs.shell.pending_notices.is_empty(), "and nothing is said");
         assert!(guard_stops(&mut gs, &["hello", &four]), "four in order stop");
         assert!(guard_stops(&mut gs, &[&phrase]), "the full phrase stops");
-        assert_eq!(gs.pending_notices, [GUARD_LINE.to_string()], "the sentence, once");
+        assert_eq!(gs.shell.pending_notices, [GUARD_LINE.to_string()], "the sentence, once");
 
         let other = crate::net::identity::mnemonic_from_seed(&[8u8; 32]).unwrap();
         assert!(!holds_own_phrase(&gs, &[&other]), "someone else's phrase is not ours");
 
-        gs.pending_notices.clear();
+        gs.shell.pending_notices.clear();
         gs.identity.identity_keys = None;
         assert!(!guard_stops(&mut gs, &[&phrase]), "locked: the guard cannot run, the send goes");
-        assert!(gs.pending_notices.is_empty(), "and says nothing");
+        assert!(gs.shell.pending_notices.is_empty(), "and says nothing");
         tidy(&gs);
     }
 

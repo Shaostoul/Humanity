@@ -182,7 +182,7 @@ pub(crate) fn systems_slice(parts: SimParts<'_>, clock: &FrameClock, site: &Fall
             .and_then(|r| r.items.get(&key).map(|d| d.name.clone()))
             .unwrap_or_else(|| key.clone());
         let msg = crate::gui::return_to_storage(&mut gui.build.placed_items, &key, qty, origin.as_ref(), &name);
-        gui.pending_toasts.push((msg, crate::gui::ToastKind::Info));
+        gui.shell.pending_toasts.push((msg, crate::gui::ToastKind::Info));
     }
     world_dt
 }

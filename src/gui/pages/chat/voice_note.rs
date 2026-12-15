@@ -417,7 +417,7 @@ pub(crate) fn set_test_fetch(ciphertext: Option<Vec<u8>>) {
 /// into the conversation it was made for (and nowhere else).
 fn send_now(state: &mut GuiState, channel: &str, rec: Recording) {
     if channel != state.chat.chat_active_channel {
-        state.pending_notices.push(attach_send::left_before_upload().to_string());
+        state.shell.pending_notices.push(attach_send::left_before_upload().to_string());
         return;
     }
     let Some(job) = voice_job(state, channel, rec.bytes) else { return };

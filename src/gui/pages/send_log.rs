@@ -416,8 +416,8 @@ pub(crate) fn draw_block(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
             match send(state, &key, &name, text, &today()) {
                 Ok(()) => {
                     with_panel(|p| *p = Panel::default());
-                    state.pending_notices.push(tf("send_log.on_its_way", &[("name", &name)]));
-                    if state.active_page != crate::gui::GuiPage::Chat {
+                    state.shell.pending_notices.push(tf("send_log.on_its_way", &[("name", &name)]));
+                    if state.shell.active_page != crate::gui::GuiPage::Chat {
                         state.go(crate::gui::GuiPage::Chat, crate::gui::How::From);
                     }
                 }

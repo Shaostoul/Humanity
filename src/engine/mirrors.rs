@@ -306,7 +306,7 @@ pub(crate) fn choose(state: &mut EngineState) {
     };
     // A page covering the world (Settings itself, say) draws no scene and no reflection; what the
     // mirrors drew in the world stays published for the Settings line to say.
-    if !(state.world_loaded && state.gui_state.active_page == crate::gui::GuiPage::None) {
+    if !(state.world_loaded && state.gui_state.shell.active_page == crate::gui::GuiPage::None) {
         state.mirrors.active = None;
         return;
     }

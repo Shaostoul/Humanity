@@ -263,7 +263,7 @@ fn the_reports_open_opens_the_items_own_page() {
 
     crate::gui::pages::files::open_item_by_number(&mut state, 12);
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
-    assert_eq!(state.active_page, crate::gui::GuiPage::Files, "on the Files page");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "on the Files page");
     assert_eq!(state.tools.files.filters, kept, "the list keeps the filters the person had");
     assert!(state.tools.files.jobs.iter().any(|(j, _)| *j == Job::Item { id: 12 }), "the list does not hold it: it is asked for by its number");
     // Nothing on the page yet, so its window says "Loading..." (item_view.rs `draw`) until it comes.

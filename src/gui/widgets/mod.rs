@@ -225,14 +225,14 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
     let now = ctx.input(|i| i.time);
     // Adopt engine-queued toasts (v0.890): stamp them with the egui clock here,
     // the first place both the queue and the clock are in scope.
-    for (text, kind) in state.pending_toasts.drain(..).collect::<Vec<_>>() {
+    for (text, kind) in state.shell.pending_toasts.drain(..).collect::<Vec<_>>() {
         state.toast(text, kind, now);
     }
-    for text in state.pending_notices.drain(..).collect::<Vec<_>>() {
+    for text in state.shell.pending_notices.drain(..).collect::<Vec<_>>() {
         state.notice(text, now);
     }
-    state.toasts.retain(|t| now - t.created < t.life);
-    if state.toasts.is_empty() {
+    state.shell.toasts.retain(|t| now - t.created < t.life);
+    if state.shell.toasts.is_empty() {
         keep_toast_rects(ctx, Vec::new());
         return;
     }
@@ -246,8 +246,8 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
     let font = egui::FontId::proportional(theme.font_size_body);
     // From the top of the unfinished-software warning, which egui's anchor does not know about.
     let mut from_bottom = 48.0_f32 + crate::gui::bottom_strip::height(ctx);
-    let mut rects = Vec::with_capacity(state.toasts.len());
-    for (i, t) in state.toasts.iter().enumerate() {
+    let mut rects = Vec::with_capacity(state.shell.toasts.len());
+    for (i, t) in state.shell.toasts.iter().enumerate() {
         let age = now - t.created;
         let alpha = if age > t.life - FADE {
             (((t.life - age) / FADE) as f32).clamp(0.0, 1.0)

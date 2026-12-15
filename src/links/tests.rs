@@ -82,7 +82,7 @@ fn every_kind_has_a_handler_and_its_words() {
 /// A signed-in person on a server, ready to open conversations.
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
-    state.onboarding_complete = true;
+    state.shell.onboarding_complete = true;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.identity.passphrase_needed = false;
     state
@@ -115,7 +115,7 @@ fn a_join_link_never_connects_without_the_persons_yes() {
     assert!(state.chat.chat_servers.iter().any(|s| s.url == CLOSED && s.name == "Village"), "Join saves the server");
     assert_eq!(state.servers.server_url, CLOSED, "Join switches to it");
     assert!(state.chat.ws_client.is_some(), "Join dials it");
-    assert_eq!(state.active_page, crate::gui::GuiPage::Chat, "and opens Chat");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Chat, "and opens Chat");
 }
 
 /// During the first run a join link's yes fills the server step instead (its Connect is the next
@@ -124,15 +124,15 @@ fn a_join_link_never_connects_without_the_persons_yes() {
 #[test]
 fn a_join_link_during_the_first_run_fills_the_server_step() {
     let mut state = GuiState::default();
-    state.onboarding_complete = false;
-    state.onboarding_step = 0;
+    state.shell.onboarding_complete = false;
+    state.shell.onboarding_step = 0;
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     let ask = state.tools.links.join_ask.clone().expect("the question is up during the first run too");
     assert_eq!(ask.name, "village.example", "with no name in the link, the address's host");
     assert!(!ask.named_by_link);
     answer(&mut state, Answer::Join);
     assert_eq!(state.servers.server_url, VILLAGE);
-    assert_eq!(state.onboarding_step, 1, "the server step, with the address in it");
+    assert_eq!(state.shell.onboarding_step, 1, "the server step, with the address in it");
     assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
 }
 
@@ -144,12 +144,12 @@ fn a_join_link_during_the_first_run_fills_the_server_step() {
 #[test]
 fn a_join_link_on_the_language_step_leaves_the_language_first() {
     let mut state = GuiState::default();
-    state.onboarding_complete = false;
+    state.shell.onboarding_complete = false;
     let language = crate::gui::pages::title::language::STEP;
-    assert_eq!(state.onboarding_step, language, "a new first run opens on the language step");
+    assert_eq!(state.shell.onboarding_step, language, "a new first run opens on the language step");
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     answer(&mut state, Answer::Join);
-    assert_eq!(state.onboarding_step, language, "the language step stays first");
+    assert_eq!(state.shell.onboarding_step, language, "the language step stays first");
     assert_eq!(state.servers.server_url, VILLAGE, "the server step's address waits filled in");
     assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
 }
@@ -181,7 +181,7 @@ fn a_notices_extras_reach_the_conversation_they_name() {
     state.identity.passphrase_needed = false;
     pump(&crate::gui::headless::context(), &mut state, true);
     assert_eq!(state.chat.chat_active_channel, "garden", "the held tap opens its room once the app is ready");
-    assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Chat);
 
     state.chat.chat_active_channel = "general".into();
     let servers = state.chat.chat_servers.len();
@@ -244,8 +244,8 @@ fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
     pump(&ctx, &mut state, true);
     assert!(state.tools.links.join_ask.is_none(), "a saved server needs no join question");
     assert_eq!(state.servers.server_url, CLOSED, "the saved server is switched to");
-    assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Chat);
     assert!(state.tools.links.add.is_none(), "the add was opened");
     let bad = humanity_core::i18n::t("chat.add_link.bad_code");
-    assert!(state.toasts.iter().any(|t| t.text == bad), "the code reached the card's lookup, which said it could not be read");
+    assert!(state.shell.toasts.iter().any(|t| t.text == bad), "the code reached the card's lookup, which said it could not be read");
 }

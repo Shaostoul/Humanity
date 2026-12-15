@@ -805,7 +805,7 @@ fn settle_by_list(cx: &mut Ctx, frame: &BuildFrame, pieces: &[Piece]) {
         give_back_taken_down(cx, &u);
     }
     for u in standing {
-        cx.gui.pending_notices.push(format!("{} not taken down: the server never said it came down.", u.name));
+        cx.gui.shell.pending_notices.push(format!("{} not taken down: the server never said it came down.", u.name));
     }
 }
 
@@ -835,7 +835,7 @@ fn took_down(cx: &mut Ctx, req_id: u32) {
 fn give_back_taken_down(cx: &mut Ctx, u: &Unbuild) {
     let back = Spent { pack: u.materials.clone(), storage: Vec::new() };
     let got = give_back(cx, &back);
-    cx.gui.pending_notices.push(if got.is_empty() { format!("Took down the {}", u.name) } else { format!("Took down the {}: {got} back", u.name) });
+    cx.gui.shell.pending_notices.push(if got.is_empty() { format!("Took down the {}", u.name) } else { format!("Took down the {}: {got} back", u.name) });
 }
 
 /// Someone else took piece `piece_id` down (a `game_unbuilt` carrying no req_id of ours): a
@@ -852,7 +852,7 @@ fn beaten_to_it(cx: &mut Ctx, piece_id: u64) {
     names.extend(cx.sb.pending_unbuilds.iter().filter(|u| ours(u)).map(|u| u.unbuild.name.clone()));
     cx.sb.pending_unbuilds.retain(|u| !ours(u));
     for name in names {
-        cx.gui.pending_notices.push(shared::refusal_message(Action::Unbuild, &name, Reason::NoSuchPiece, None));
+        cx.gui.shell.pending_notices.push(shared::refusal_message(Action::Unbuild, &name, Reason::NoSuchPiece, None));
     }
 }
 
@@ -902,7 +902,7 @@ fn refused(cx: &mut Ctx, req_id: Option<u32>, action: Action, reason: Reason, wh
                 despawn_piece(cx.world, &mut cx.sb.index, u.unbuild.piece_id);
                 cx.sb.want_list(&u.frame);
             }
-            cx.gui.pending_notices.push(said(&u.unbuild.name));
+            cx.gui.shell.pending_notices.push(said(&u.unbuild.name));
         }
         // A list we asked for (it carries no req_id): too soon, and the last frame asked for is
         // asked for again; anything else is only logged, and a request with no answer is asked
@@ -933,7 +933,7 @@ fn never_answered(data: &DataStore, blueprint_id: &str) -> String {
 /// already stands there. 6 Wood Plank back."
 fn refund_build(cx: &mut Ctx, intent: &SharedBuildIntent, line: String) {
     let got = give_back(cx, &intent.spent);
-    cx.gui.pending_notices.push(if got.is_empty() { line } else { format!("{line} {got} back.") });
+    cx.gui.shell.pending_notices.push(if got.is_empty() { line } else { format!("{line} {got} back.") });
 }
 
 /// Give back `spent`: the backpack's part through the "Take to backpack" channel (so what no

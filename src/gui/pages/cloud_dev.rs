@@ -287,7 +287,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
     // the screen edge (see the doc comment above; `state.cursor_free` is
     // the mirror lib.rs reconcile_cursor keeps for exactly this question).
     // Expanded implies free, the `||` just makes that explicit.
-    if expanded || state.cursor_free {
+    if expanded || state.shell.cursor_free {
         ctx.root_ui(|root| egui::Panel::left("cloud_dev_tab")
             .frame(frame)
             .exact_size(TAB_W)
@@ -946,7 +946,7 @@ mod tests {
         state.world_dev.show_cloud_dev_panel = true;
         state.world_dev.cloud_dev_collapsed = false;
         // What reconcile_cursor mirrors while the sidebar is expanded.
-        state.cursor_free = true;
+        state.shell.cursor_free = true;
         state.world.show_hud = true;
 
         // Settle twice (the scroll area and the HUD's sizing pass), then

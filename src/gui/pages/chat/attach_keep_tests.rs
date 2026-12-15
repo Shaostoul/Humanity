@@ -132,10 +132,10 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     drain(&crate::gui::headless::context(), &mut gs);
     let (channel, waiting) = gs.tools.files_flow.server_ask.take().expect("the person is asked");
     assert_eq!((channel.as_str(), waiting.filename.as_str()), ("global", "garden.jpg"));
-    assert!(gs.pending_notices.is_empty(), "not told it failed: {:?}", gs.pending_notices);
+    assert!(gs.shell.pending_notices.is_empty(), "not told it failed: {:?}", gs.shell.pending_notices);
 
     answer_server_ask(&mut gs, waiting.clone(), false);
-    assert_eq!(gs.pending_notices, vec![humanity_core::i18n::t("upload_keep.not_sent").to_string()], "Don't send says so");
+    assert_eq!(gs.shell.pending_notices, vec![humanity_core::i18n::t("upload_keep.not_sent").to_string()], "Don't send says so");
     let again = sent_anyway(waiting);
     assert!(!again.clean && again.allow_unchecked, "Send anyway: the file as picked, its details kept by signed choice");
 
@@ -148,7 +148,7 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     gs.chat.clipboard_upload = Some(("global".into(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
     assert!(gs.tools.files_flow.server_ask.is_none());
-    assert_eq!(gs.pending_notices, vec!["The file was not sent: File too large".to_string()]);
+    assert_eq!(gs.shell.pending_notices, vec!["The file was not sent: File too large".to_string()]);
 }
 
 /// THE PROTECTED SETUP IS NOT ASKED (2026-11-07, BUG-276): its promise is that a file goes only
@@ -169,5 +169,5 @@ fn the_servers_422_under_the_protected_setup_says_its_words() {
     gs.chat.clipboard_upload = Some(("global".into(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
     assert!(gs.tools.files_flow.server_ask.is_none(), "nothing asked under the protected setup");
-    assert_eq!(gs.pending_notices, vec![format!("The file was not sent: {}", crate::relay::upload_rules::PICTURE_UNREADABLE)], "the server's words, never the tag");
+    assert_eq!(gs.shell.pending_notices, vec![format!("The file was not sent: {}", crate::relay::upload_rules::PICTURE_UNREADABLE)], "the server's words, never the tag");
 }

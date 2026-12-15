@@ -282,7 +282,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         .and_then(|m| m.lock().ok().map(|ws| ws.capacity_l <= 0.0 || ws.stored_l > ws.capacity_l * 0.02))
                         .unwrap_or(true);
                     if !water_ok {
-                        state.gui_state.pending_toasts.push((
+                        state.gui_state.shell.pending_toasts.push((
                             "The water tanks are empty: nothing to clean with.".to_string(),
                             crate::gui::ToastKind::Info,
                         ));
@@ -293,7 +293,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             Ok((l, Some(a))) => (format!("Washed with {l:.0} L of water and your {a}."), crate::gui::ToastKind::Success),
                             Err(m) => (m, crate::gui::ToastKind::Info),
                         };
-                        state.gui_state.pending_toasts.push(toast);
+                        state.gui_state.shell.pending_toasts.push(toast);
                         cont_snapshot = state.game_world.world.get::<&humanity_systems::inventory::containers::Container>(e).ok().map(|c| (*c).clone());
                     }
                 }

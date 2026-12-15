@@ -327,7 +327,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
                 Ok(m) => (m, crate::gui::ToastKind::Success),
                 Err(m) => (m, crate::gui::ToastKind::Info),
             };
-            gui.pending_toasts.push(toast);
+            gui.shell.pending_toasts.push(toast);
         }
     }
     // The quest page's Accept, on the live tracker (moved from frame_mirrors.rs, the view's mirror,

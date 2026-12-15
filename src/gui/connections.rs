@@ -554,7 +554,7 @@ impl GuiState {
         let Some(address) = self.dial_address() else { return false };
         self.chat.ws_client.is_none()
             && !self.profile.user_name.is_empty()
-            && self.onboarding_complete
+            && self.shell.onboarding_complete
             && !self.chat.ws_manually_disconnected
             && !self.account_erased_here(address)
             && self.chat.ws_reconnect_timer <= 0.0
@@ -629,7 +629,7 @@ impl GuiState {
         self.calls.voice_connected_peers.clear();
         if let Some((_, name)) = self.calls.call_active.take() {
             self.calls.call_muted = false;
-            self.pending_notices.push(humanity_core::i18n::tf("calls.ended_disconnected", &[("name", &name)]));
+            self.shell.pending_notices.push(humanity_core::i18n::tf("calls.ended_disconnected", &[("name", &name)]));
         }
     }
 
@@ -1348,7 +1348,7 @@ mod erased_account_tests {
     fn the_auto_connect_never_dials_an_erased_server() {
         let mut state = on("https://a.example");
         state.profile.user_name = "Ada".to_string();
-        state.onboarding_complete = true;
+        state.shell.onboarding_complete = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.chat.ws_manually_disconnected = false;
         state.chat.ws_reconnect_timer = 0.0;

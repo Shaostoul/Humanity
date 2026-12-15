@@ -227,7 +227,7 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
         return;
     }
     if !ensure_block_list(gs) {
-        gs.pending_notices.push("Unlock your identity to block someone.".to_string());
+        gs.shell.pending_notices.push("Unlock your identity to block someone.".to_string());
         return;
     }
     let at = now_ms();
@@ -239,7 +239,7 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
     take_back(gs, key);
     forget_live(gs, key);
     send_or_queue(gs, &BlockNote::Block(key.to_string()), at);
-    gs.pending_notices.push(BLOCKED_LINE.to_string());
+    gs.shell.pending_notices.push(BLOCKED_LINE.to_string());
 }
 
 /// Unblock `key` (Settings > Safety > Blocked people, the DM header, the profile). Nothing is
@@ -255,7 +255,7 @@ pub(crate) fn unblock(gs: &mut GuiState, key: &str) {
     list.save();
     crate::engine::dm::rebuild_dm_sidebar(gs);
     send_or_queue(gs, &BlockNote::Unblock(key.to_string()), now_ms());
-    gs.pending_notices.push(UNBLOCKED_LINE.to_string());
+    gs.shell.pending_notices.push(UNBLOCKED_LINE.to_string());
 }
 
 /// What a block takes back on one server's store: every pass we gave them (their serials join
@@ -530,7 +530,7 @@ pub(crate) mod tests {
         assert!(store.requests().is_empty(), "their request is gone");
         assert!(gs.chat.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
         assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
-        assert_eq!(gs.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
+        assert_eq!(gs.shell.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
         assert_eq!(gs.chat.block_list.as_ref().unwrap().entries().len(), 1);
 
         unblock(&mut gs, &ben);
@@ -558,13 +558,13 @@ pub(crate) mod tests {
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 1, "before")), "before the block, his DM is a DM");
         assert!(gs.chat.chat_dms.iter().any(|d| d.user_key == ben));
         block(&mut gs, &ben);
-        gs.pending_notices.clear();
+        gs.shell.pending_notices.clear();
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 2, "after")), "a blocked key's DM is not ingested");
         let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(store.conversation(&ben).iter().all(|m| m.text != "after"), "and not stored");
         assert!(store.requests().is_empty(), "nor listed as a request");
-        assert!(gs.pending_notices.is_empty(), "and nothing is said");
+        assert!(gs.shell.pending_notices.is_empty(), "and nothing is said");
         assert!(gs.chat.chat_dms.iter().all(|d| d.user_key != ben), "their conversation leaves the sidebar");
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 3, crate::net::dm_pq::CTL_FOLLOW)));
@@ -588,14 +588,14 @@ pub(crate) mod tests {
         let (ann_seed, ann) = identity(146);
         let mut gs = app(&me, &seed, "block-request");
         block(&mut gs, &ann);
-        gs.pending_notices.clear();
+        gs.shell.pending_notices.clear();
         let pass = humanity_protocol::pq_crypto::build_friend_cert(ann_seed.secret(), SERVER, &ann, &me, &"d1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let request = inner(&ann, &me, 7, &crate::net::reach::contact_request_text("Ann", &pass));
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &request));
         assert!(gs.chat.dm_store.as_ref().unwrap().requests().is_empty(), "a blocked key's contact request is never listed");
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ann, &me, 8, "a stranger's words")));
         assert!(gs.chat.dm_store.as_ref().unwrap().requests().is_empty(), "nor is a DM their settings would have refused");
-        assert!(gs.pending_notices.is_empty(), "and nothing is said");
+        assert!(gs.shell.pending_notices.is_empty(), "and nothing is said");
         tidy(&gs);
     }
 

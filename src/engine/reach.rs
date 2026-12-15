@@ -94,7 +94,7 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
                 "{} only accepts trade requests from people they know. Nothing was sent.",
                 crate::engine::dm::dm_display_name(gs, to)
             );
-            gs.pending_notices.push(line.clone());
+            gs.shell.pending_notices.push(line.clone());
             gs.market.trade_status = line;
         }
         _ => {}
@@ -157,7 +157,7 @@ pub(crate) fn file_if_refused(gs: &mut GuiState, inner: &DmInner) -> bool {
         store.save();
         if listed {
             let name = crate::engine::dm::dm_display_name(gs, &inner.from);
-            gs.pending_notices.push(format!("{name} wants to be in contact. Accept or ignore it under Requests, in Chat or Settings > Safety."));
+            gs.shell.pending_notices.push(format!("{name} wants to be in contact. Accept or ignore it under Requests, in Chat or Settings > Safety."));
         }
     }
     screened
@@ -283,7 +283,7 @@ pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
     match arrival {
         Arrival::Listed(true) => {
             let name = crate::engine::dm::dm_display_name(gs, &inner.from);
-            gs.pending_notices.push(format!("{name} sent you a contact request. Accept or ignore it under Requests, in Chat or Settings > Safety."));
+            gs.shell.pending_notices.push(format!("{name} sent you a contact request. Accept or ignore it under Requests, in Chat or Settings > Safety."));
         }
         Arrival::Completes => {
             // Their pass reached us with it (10m R7): ours rides it past their gate now.
@@ -642,7 +642,7 @@ pub(crate) mod tests {
         assert_eq!(store.requests().len(), 1, "it is filed as a request");
         assert_eq!((store.requests()[0].key.as_str(), store.requests()[0].pass.as_str()), (stranger.as_str(), ""));
         assert!(store.conversation(&stranger).is_empty(), "and its text is not stored");
-        assert_eq!(gs.pending_notices.len(), 1, "with one notice");
+        assert_eq!(gs.shell.pending_notices.len(), 1, "with one notice");
 
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, "hello")), "a friend's DM is a DM");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&me, &stranger, "my own self-copy")), "our own self-copy is never a request");
@@ -661,7 +661,7 @@ pub(crate) mod tests {
 
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "call", "to": friend }));
         assert!(gs.chat.reach.refused.is_empty(), "a refused call says nothing");
-        let notices = gs.pending_notices.len();
+        let notices = gs.shell.pending_notices.len();
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": stranger }));
         assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::Refused), "a refused message marks the conversation");
         // A refused contact request (2026-10-10): the notice stops offering another. Seen red with
@@ -670,7 +670,7 @@ pub(crate) mod tests {
         assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "a refused request says they are not taking requests");
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": stranger }));
         assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "and a later refused message does not offer one again");
-        assert_eq!(gs.pending_notices.len(), notices, "with no notice of its own");
+        assert_eq!(gs.shell.pending_notices.len(), notices, "with no notice of its own");
         gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 

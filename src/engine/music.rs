@@ -1174,7 +1174,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let now = Instant::now();
     let dt = state.music.last.map(|t| now.duration_since(t).as_secs_f32()).unwrap_or(0.0).min(1.0);
     state.music.last = Some(now);
-    let page = state.gui_state.active_page;
+    let page = state.gui_state.shell.active_page;
     let (h, kept) = hearing(state.music.was_in_world, state.music.over_world, state.world_loaded, page);
     state.music.over_world = kept;
     state.music.was_in_world = h == Hearing::World;

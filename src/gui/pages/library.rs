@@ -216,7 +216,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The reader's Back is the app's (gui/history.rs): shown while the step before is a Library
     // place, counting the Library places in a row behind this one.
     let behind = {
-        let places: Vec<_> = state.history.places().take(state.history.position()).collect();
+        let places: Vec<_> = state.shell.history.places().take(state.shell.history.position()).collect();
         places.iter().rev().take_while(|p| p.page == crate::gui::GuiPage::Library).count()
     };
     let mut want_back = false;

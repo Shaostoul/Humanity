@@ -62,7 +62,7 @@ fn editing_the_persons_file_while_running_changes_what_a_key_does() {
     assert!(apply_changes_at(&mut gui, &changes, &data, &person));
     assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "T opens the inventory now");
     assert!(does(&gui, "KeyI").is_empty(), "and I does nothing");
-    assert!(gui.pending_toasts.iter().any(|(_, k)| *k == crate::gui::ToastKind::Success), "the person is told");
+    assert!(gui.shell.pending_toasts.iter().any(|(_, k)| *k == crate::gui::ToastKind::Success), "the person is told");
 }
 
 /// A HAND-EDITED FILE WITH A BAD KEY NAME OR A DOUBLED KEY IS REFUSED WITH WORDS, AND THE LAST GOOD
@@ -90,8 +90,8 @@ fn a_broken_edit_is_refused_with_words_and_the_last_good_map_stays() {
         let (file, lines) = gui.keybind_file_problems.first().unwrap_or_else(|| panic!("{what}: no words on screen"));
         assert_eq!(file, &humanity_core::i18n::t("controls.person_file"));
         assert!(lines[0].contains(&format!("{line}")), "{what}: the words name the line: {lines:?}");
-        assert!(gui.pending_toasts.iter().any(|(_, k)| *k == crate::gui::ToastKind::Error), "{what}: a toast says so");
-        gui.pending_toasts.clear();
+        assert!(gui.shell.pending_toasts.iter().any(|(_, k)| *k == crate::gui::ToastKind::Error), "{what}: a toast says so");
+        gui.shell.pending_toasts.clear();
     }
 
     save(&person, "[interaction]\ninventory = [\"T\"]\njump = [\"J\"]\n");
@@ -130,7 +130,7 @@ fn reading_back_our_own_save_is_quiet() {
     let before = gui.keybinds.clone();
     reload(&mut gui, &data, &person);
     assert_eq!(gui.keybinds, before);
-    let said: Vec<&String> = gui.pending_toasts.iter().map(|(w, _)| w).collect();
+    let said: Vec<&String> = gui.shell.pending_toasts.iter().map(|(w, _)| w).collect();
     assert!(said.is_empty(), "{said:?}");
 }
 
@@ -192,7 +192,7 @@ fn a_file_refused_at_start_is_kept_and_its_good_lines_survive_the_next_save() {
     for line in ["inventory = [\"T\"]", "crouch = [\"X\"]", "toggle_roof = [\"Y\"]", "interact = [\"U\"]"] {
         assert!(written.contains(line), "{line} survived the save: {written}");
     }
-    assert!(gui.pending_toasts.iter().any(|(w, _)| w.contains("keybinds.kept-1.toml")), "a toast says so: {:?}", gui.pending_toasts.iter().map(|(w, _)| w).collect::<Vec<_>>());
+    assert!(gui.shell.pending_toasts.iter().any(|(w, _)| w.contains("keybinds.kept-1.toml")), "a toast says so: {:?}", gui.shell.pending_toasts.iter().map(|(w, _)| w).collect::<Vec<_>>());
 
     // A second save over a file that now reads keeps no second copy.
     gui.keybinds.force_bind(GameAction::Interact, false, "KeyK");

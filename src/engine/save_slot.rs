@@ -484,7 +484,7 @@ pub(crate) fn follow(state: &mut EngineState) {
             log::warn!("Save swap: {e}; staying in the save that is live, and trying again in {SWAP_RETRY_SECS} s");
             let told = BACKOFF.with(|b| b.borrow().as_ref().is_some_and(|(s, _)| *s == want));
             if !told {
-                state.gui_state.pending_notices.push(format!("Your save for this world could not be opened ({e}); you are still in the one you were in."));
+                state.gui_state.shell.pending_notices.push(format!("Your save for this world could not be opened ({e}); you are still in the one you were in."));
             }
             BACKOFF.with(|b| *b.borrow_mut() = Some((want, std::time::Instant::now())));
         }

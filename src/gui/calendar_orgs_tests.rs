@@ -119,7 +119,7 @@ fn a_calendar_ticked_off_shows_nothing_and_open_day_shows_it_on_that_day() {
     open_day(&mut me, &choir, rules::parse_date("2026-06-21").unwrap());
     assert!(me.tools.calendar.shows(&choir), "the organisation is shown");
     assert_eq!((me.tools.cal_year, me.tools.cal_month, me.tools.cal_selected_day), (2026, 6, 21), "on that day");
-    assert_eq!(me.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
+    assert_eq!(me.shell.active_page, crate::gui::GuiPage::Calendar, "in the Calendar");
     assert_eq!(shown_on(&mut me, "2026-06-21").len(), 1);
 }
 

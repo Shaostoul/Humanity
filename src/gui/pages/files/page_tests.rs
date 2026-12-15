@@ -335,7 +335,7 @@ fn put_on_media_offers_public_only() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
     put_on_files_page(&mut state, "/uploads/1700_homestead.glb", "homestead.glb", 1000);
-    assert_eq!(state.active_page, crate::gui::GuiPage::Files, "it opens the Files page");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "it opens the Files page");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Put it on the Files page"), "the form is open");
     assert!(shows(&out, add::ALREADY_PUBLIC_LINE), "it says why");

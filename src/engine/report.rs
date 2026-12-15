@@ -72,7 +72,7 @@ pub(crate) fn open_for_message(gs: &mut GuiState, msg: &crate::gui::ChatMessage)
     let full_key = msg.sender_key.len() == 2 * humanity_protocol::pq_crypto::DILITHIUM_PK_LEN
         && msg.sender_key.bytes().all(|b| b.is_ascii_hexdigit());
     if msg.channel.starts_with("p2pgroup:") && !full_key {
-        gs.pending_notices.push("This group member is not known yet, so they cannot be reported from here. Try again in a moment.".to_string());
+        gs.shell.pending_notices.push("This group member is not known yet, so they cannot be reported from here. Try again in a moment.".to_string());
         return;
     }
     let (context, item) = if msg.channel.starts_with("p2pgroup:") {
@@ -240,7 +240,7 @@ pub(crate) fn send(gs: &mut GuiState) {
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     match frame.get("type").and_then(|t| t.as_str()) {
         Some("report_received") => {
-            gs.pending_notices.push(RECEIVED_LINE.to_string());
+            gs.shell.pending_notices.push(RECEIVED_LINE.to_string());
             true
         }
         Some("reports") => {
@@ -411,7 +411,7 @@ mod tests {
         // A group author known only by fingerprint so far: no report, a notice instead.
         let unresolved = crate::gui::ChatMessage { sender_key: "ab12cd34ef56".into(), ..msg("p2pgroup:g1", 60, "hi") };
         open_for_message(&mut gs, &unresolved);
-        assert!(gs.chat.reports.dialog.is_none() && gs.pending_notices.len() == 1, "a fingerprint is not a key to report");
+        assert!(gs.chat.reports.dialog.is_none() && gs.shell.pending_notices.len() == 1, "a fingerprint is not a key to report");
 
         open_for_person(&mut gs, &me);
         assert!(gs.chat.reports.dialog.is_none(), "never a report of ourselves");
@@ -456,7 +456,7 @@ mod tests {
     fn the_relays_answers_confirm_and_fill_the_list() {
         let mut gs = GuiState::default();
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "report_received", "id": 3 })));
-        assert_eq!(gs.pending_notices, [RECEIVED_LINE]);
+        assert_eq!(gs.shell.pending_notices, [RECEIVED_LINE]);
         gs.chat.reports.asked_decided = true;
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "reports", "items": [ { "id": 3, "target": "t", "reason": "spam" } ] })));
         assert_eq!((gs.chat.reports.list.len(), gs.chat.reports.list_is_decided), (1, true));

@@ -217,7 +217,7 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     assert!(state.tools.files.item.as_ref().is_some_and(|p| p.id == 7 && p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "Keep editing stays");
 
     // Leaving the page: asked over the next page; Go back returns with the change still there.
-    state.active_page = crate::gui::GuiPage::Chat;
+    state.shell.active_page = crate::gui::GuiPage::Chat;
     let away = |state: &mut GuiState, events: Vec<egui::Event>| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
         ctx.run_pass(input, |ctx| draw_item_window(ctx, &theme, state))
@@ -231,7 +231,7 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     away(&mut state, vec![egui::Event::PointerMoved(go)]);
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     away(&mut state, vec![egui::Event::PointerButton { pos: go, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
-    assert_eq!(state.active_page, crate::gui::GuiPage::Files, "Go back to them returns to the Files page");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "Go back to them returns to the Files page");
     assert!(state.tools.files.item.as_ref().is_some_and(|p| p.edit.as_ref().is_some_and(|f| f.title == "Half typed")), "with the change still in the form");
 }
 
@@ -316,7 +316,7 @@ fn a_sound_is_shown_as_one_with_play_here() {
 fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = two_items(&ctx);
-    state.active_page = crate::gui::GuiPage::Chat;
+    state.shell.active_page = crate::gui::GuiPage::Chat;
     item_view::open_in_window(&mut state, &own_picture());
     let tex = state.chat.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let run = |state: &mut GuiState| {

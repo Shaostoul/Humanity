@@ -194,7 +194,7 @@ fn a_file_name_holding_the_recovery_phrase_is_not_sent() {
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         let name = format!("backup {} {} {} {} {}.txt", words[2], words[3], words[4], words[5], words[6]);
         assert!(attach_job(&mut gs, &name, b"x".to_vec()).is_none(), "{channel}: a name holding the phrase is not sent");
-        assert!(gs.pending_notices.iter().any(|n| n == crate::net::warnings::GUARD_LINE), "{channel}: the guard's line");
+        assert!(gs.shell.pending_notices.iter().any(|n| n == crate::net::warnings::GUARD_LINE), "{channel}: the guard's line");
         assert!(attach_job(&mut gs, "holiday.txt", b"x".to_vec()).is_some(), "{channel}: an ordinary name goes");
     }
 }
@@ -228,7 +228,7 @@ fn a_private_files_marker_is_sent_only_to_the_conversation_it_was_made_for() {
     drain(&ctx, &mut gs);
     assert!(gs.chat.clipboard_upload.is_none(), "the result is taken");
     assert!(gs.chat.chat_messages.is_empty(), "the marker is not sent into another view");
-    assert!(gs.pending_notices.iter().any(|n| n == left_before_upload()), "the person is told");
+    assert!(gs.shell.pending_notices.iter().any(|n| n == left_before_upload()), "the person is told");
 
     gs.chat.clipboard_upload = finished("scratchpad", &marker);
     drain(&ctx, &mut gs);
@@ -431,7 +431,7 @@ fn files_chosen_together_wait_their_turn_and_never_go_elsewhere() {
     state.chat.chat_active_channel = "global".into();
     next_queued(&mut state);
     assert!(state.tools.files_flow.queue.is_none(), "leaving drops the rest");
-    assert!(state.pending_notices.iter().any(|n| *n == left_before_the_rest(2)), "and says so: {:?}", state.pending_notices);
+    assert!(state.shell.pending_notices.iter().any(|n| *n == left_before_the_rest(2)), "and says so: {:?}", state.shell.pending_notices);
     assert_eq!(left_before_the_rest(1), humanity_core::i18n::t("chat.attach_send.left_before_the_rest.one"));
 }
 

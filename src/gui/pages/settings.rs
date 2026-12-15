@@ -863,15 +863,15 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // A page written into config.json by hand that is not a choice shows its id.
             let current = choices
                 .iter()
-                .find(|b| b.page == state.default_page)
+                .find(|b| b.page == state.shell.default_page)
                 .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())
-                .unwrap_or_else(|| crate::gui::dispatch::page_id(state.default_page).to_string());
+                .unwrap_or_else(|| crate::gui::dispatch::page_id(state.shell.default_page).to_string());
             egui::ComboBox::from_id_salt("boot_page_combo")
                 .selected_text(current)
                 .width(240.0)
                 .show_ui(ui, |ui| {
                     for b in &choices {
-                        if ui.selectable_value(&mut state.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
+                        if ui.selectable_value(&mut state.shell.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
                             state.save_settings();
                         }
                     }
@@ -1594,10 +1594,10 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         // The first five minutes (gui/first_minutes.rs): take the guided tour again,
         // or carry on with one that was put away, from where it was left.
         widgets::settings_row(ui, theme, t("tour.settings_tour_label"), |ui| {
-            let fm = &state.first_minutes;
+            let fm = &state.shell.first_minutes;
             let label = if fm.started && !fm.done { t("tour.settings_continue") } else { t("tour.settings_start") };
             if widgets::Button::secondary(label).hint("tour.settings_tour_hint").show(ui, theme) {
-                state.first_minutes.resume();
+                state.shell.first_minutes.resume();
                 state.settings_dirty = true;
             }
         });

@@ -59,7 +59,7 @@ pub fn pump(ctx: &egui::Context, state: &mut GuiState) {
             }
         }
     }
-    if state.active_page != GuiPage::Chat {
+    if state.shell.active_page != GuiPage::Chat {
         state.go(GuiPage::Chat, crate::gui::How::From);
     }
     log::info!("links: an add link opens a person's card");

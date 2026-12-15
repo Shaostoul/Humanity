@@ -579,7 +579,7 @@ fn opening_inventory_status_finishes_the_vitals_step() {
     let player = world.spawn((Controllable, tracker, Inventory::new(8)));
     let mut quests = QuestSystem::new();
     let mut gui = crate::gui::GuiState::default();
-    gui.active_page = crate::gui::GuiPage::Inventory;
+    gui.shell.active_page = crate::gui::GuiPage::Inventory;
     let draw = |gui: &mut crate::gui::GuiState| {
         let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();

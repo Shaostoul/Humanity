@@ -14,12 +14,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     humanity_core::frame_costs::span("cpu.span.load");
     // Track page before egui frame for cursor grab transitions
-    let page_before_frame = state.gui_state.active_page;
+    let page_before_frame = state.gui_state.shell.active_page;
 
     // A phone has no 3D world yet (Android rung A1, humanity_core::platform::device): whatever
     // asked for it (a key, a notice, a first step) lands on the Play hub, which says why in words,
     // and the world is never loaded. `GuiState::enter_world` does the same at the click.
-    if state.gui_state.active_page == GuiPage::None
+    if state.gui_state.shell.active_page == GuiPage::None
         && !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
     {
         state.gui_state.player.launcher_open_select = false;
@@ -31,7 +31,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     crate::engine::world_prep::frame(state, f.frame_t0);
     // Lazy-load 3D world on first Enter World (code LOD: chat loads fast, 3D loads when needed),
     // once it is prepared: before that, Play keeps its page with the progress card.
-    if state.gui_state.active_page == GuiPage::None
+    if state.gui_state.shell.active_page == GuiPage::None
         && !state.world_loaded
         && crate::engine::world_prep::ready_to_enter(state, page_before_frame)
     {
@@ -74,7 +74,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     humanity_core::frame_costs::span("cpu.span.screens");
     // Decide whether to render 3D scene or just a cleared surface
-    let page_active = state.gui_state.active_page != GuiPage::None;
+    let page_active = state.gui_state.shell.active_page != GuiPage::None;
 
     // In-world screens (rungs 1 and 2). ORDER MATTERS, twice over:
     // (1) this runs OUTSIDE the main egui closure below, because

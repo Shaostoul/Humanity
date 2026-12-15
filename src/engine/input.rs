@@ -71,7 +71,7 @@ pub(crate) fn cursor_want_free(state: &EngineState) -> bool {
 /// `cursor_want_free` read from the flags alone, so a test needs no window
 /// (2026-10-04). Every term is described on `cursor_want_free`.
 pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
-    gui.active_page != GuiPage::None
+    gui.shell.active_page != GuiPage::None
         || gui.build.showroom_active
         || gui.build.construction_active
         || free_cursor_held
@@ -92,7 +92,7 @@ pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
 /// must also be off here, or the camera turns under the pointer the player
 /// is aiming at a button (`a_panel_that_frees_the_cursor_also_stops_the_look`).
 pub fn mouse_look_allowed(gui: &GuiState, free_cursor_held: bool) -> bool {
-    gui.active_page == GuiPage::None
+    gui.shell.active_page == GuiPage::None
         && !free_cursor_held
         && !gui.cloud_dev_sidebar_expanded()
         && !gui.in_world_modal_open()
@@ -292,7 +292,7 @@ mod tests {
     /// First-person play: no page, nothing open.
     fn in_world() -> GuiState {
         let mut g = closed();
-        g.active_page = GuiPage::None;
+        g.shell.active_page = GuiPage::None;
         g
     }
 
@@ -380,7 +380,7 @@ mod tests {
 
     fn expanded_in_world() -> GuiState {
         let mut g = expanded();
-        g.active_page = GuiPage::None;
+        g.shell.active_page = GuiPage::None;
         g
     }
 }

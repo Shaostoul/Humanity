@@ -495,30 +495,10 @@ pub enum GuiPage {
 /// Tracks all GUI state for the native app.
 #[cfg(feature = "native")]
 pub struct GuiState {
-    /// The page on screen (`None`: the 3D world). Written only by the history (gui/history.rs:
-    /// `go`, `go_to`, Back, Forward, the world's entry and exit), which `tests/page_change_lint.rs`
-    /// holds.
-    pub active_page: GuiPage,
-    /// Back and Forward (navigation rung 4, docs/design/navigation.md section 10): the steps this
-    /// session went through and where it is among them, in memory only. Each step remembers
-    /// whether its page was opened FROM inside another, so Escape backs out of it to that page;
-    /// operator 2026-05-08: "if I'm in nested pages like that esc needs to reliably take people
-    /// back to the previous menu/page". The page Escape in the world brings back is its current
-    /// step's.
-    pub history: crate::gui::history::History,
+    /// Navigation, the page shell and help (src/gui/areas/shell.rs; docs/design/base-service.md, prep B).
+    pub shell: crate::gui::areas::shell::ShellArea,
     /// Chat, messages, groups and organisations (src/gui/areas/chat.rs; docs/design/base-service.md, prep B).
     pub chat: crate::gui::areas::chat::ChatArea,
-    /// Which view the in-world chat panel shows (increment 1c): Channels /
-    /// Dms / Groups / Options. Session-persistent -- Esc-close keeps it, so
-    /// the panel reopens where you left off; see `IngameChatMode`.
-    pub ingame_chat_mode: IngameChatMode,
-    /// Show the passive bottom-left chat feed while playing (hud.rs). Toggled
-    /// from the in-world panel's Options tab; persisted in AppConfig so the
-    /// preference survives restarts (GUI-first configurability).
-    pub hud_chat_feed_visible: bool,
-    /// Max height (px) of the in-world chat panel's message list. Adjustable
-    /// from the Options tab (slider); persisted in AppConfig.
-    pub ingame_chat_panel_height: f32,
     /// People, creatures and talk in the world (src/gui/areas/world_people.rs; docs/design/base-service.md, prep B).
     pub world_people: crate::gui::areas::world_people::WorldPeopleArea,
     /// Characters, the Play picker, saves, skills and quests (src/gui/areas/player.rs; docs/design/base-service.md, prep B).
@@ -543,14 +523,6 @@ pub struct GuiState {
 
     // ── Onboarding state ──
 
-    /// Whether the user has completed first-run onboarding.
-    pub onboarding_complete: bool,
-    /// Current onboarding step (0 = welcome, 1 = server connect, 2 = identity, 3 = done; the
-    /// language step, first of all, is `pages::title::language::STEP`, where a new state starts).
-    pub onboarding_step: u8,
-    /// Whether the first run's language step has preselected the device's language this run (it
-    /// does so once, the first time it is drawn: `pages::title::language::preselect`).
-    pub language_step_preselected: bool,
     /// Servers: settings, admin, relay control, host node and backups (src/gui/areas/servers.rs; docs/design/base-service.md, prep B).
     pub servers: crate::gui::areas::servers::ServersArea,
     /// Profile and people (src/gui/areas/profile.rs; docs/design/base-service.md, prep B).
@@ -558,17 +530,6 @@ pub struct GuiState {
     // v0.197.0: removed `context_real`. Real/Sim toggle deleted —
     // pages commit to Real, game-mode equivalents live inside the
     // game loop (FPS) rather than as toggleable views.
-    /// Whether the first-run concept tour (Onboarding page) has been completed (v0.198.0): new users
-    /// land on it after identity setup, and once they open the Chat from it (or skip it) this flips
-    /// true; installs from before it default to true through the AppConfig migration.
-    pub concept_tour_seen: bool,
-    /// The controls hint (I, E, hold Alt, hold F1) was shown on the first entry into the world;
-    /// it is shown once ever (AppConfig `controls_hint_shown`, gui/first_steps.rs).
-    pub controls_hint_shown: bool,
-    /// Where the person is in the first-five-minutes tour (AppConfig `first_minutes`).
-    pub first_minutes: first_minutes::FirstMinutes,
-    /// Default page to load after onboarding (Chat by default).
-    pub default_page: GuiPage,
 
     // ── Tasks page state (docs/design/tasks.md: two lists, never merged) ──
 
@@ -585,9 +546,6 @@ pub struct GuiState {
     // Skills
 
     // ── Map state ──
-    /// The Dev page's open part, an id from `pages::dev_tab::SECTIONS` (the Dev row's items open
-    /// them since navigation rung 2; the Humanity page has no parts since then).
-    pub active_dev_section: String,
 
     // ── Market state ──
 
@@ -604,24 +562,8 @@ pub struct GuiState {
 
     // ── Watch page state (in-app stream viewer, v0.857) ──
 
-    /// How the top menu shows (2026-11-30, pages/menu/prefs.rs): button style, the breadcrumb's
-    /// separator, which top bar, and the last room on each server. Saved in config.json.
-    pub nav: crate::gui::pages::menu::prefs::NavPrefs,
 
 
-    pub toasts: Vec<Toast>,
-    /// Toasts queued from engine code that has no egui clock (v0.890, e.g.
-    /// the F6 bookmark save in the raw input path). Drained by draw_toasts,
-    /// which stamps them with the real egui time.
-    pub pending_toasts: Vec<(String, ToastKind)>,
-    /// Same queue for NOTICES: longer-lived Info toasts carrying something
-    /// the player needs to read rather than a confirmation (the offline
-    /// progression "while you were away" line). See `GuiState::notice`.
-    pub pending_notices: Vec<String>,
-    /// Whether a popup asking for a decision (the privacy choice, the passphrase at start, the
-    /// death screen) was open on the last frame: set after each UI pass by engine/frame_ui_run.rs
-    /// from gui/layers.rs `deciding`. The world's notices wait while one asks (BUG-316).
-    pub decision_open: bool,
 
     // ── Wallet state ──
 
@@ -642,26 +584,7 @@ pub struct GuiState {
     /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
     /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
     pub item_registry: humanity_systems::inventory::ItemRegistry,
-    /// Keymap reference (v0.465): true while F1 is held; shows the bindings for the current
-    /// screen/mode. Loaded once from data/keymaps.ron.
-    pub keymap_visible: bool,
     pub keymaps: Vec<crate::gui::pages::keymap::KeymapContext>,
-    /// Help panel pinned OPEN by the top-right "?" button (v0.1212). F1 is a
-    /// hold-to-glance; this is the sticky twin, so the panel renders when either
-    /// `keymap_visible` (F1 down) or this is true. The button flips to "X" while
-    /// set, and Esc clears it. Never persisted: help starts closed each run.
-    pub help_panel_pinned: bool,
-    /// Mirror of the OS cursor state (`EngineState::cursor_free`), written by
-    /// lib.rs `reconcile_cursor` every time it derives the cursor from the
-    /// flags, so GUI code can ask "can the operator actually click right
-    /// now?" without touching winit. Added 2026-09-05 for the F10 sidebar's
-    /// collapse tab (critic finding): under CursorGrabMode::Confined the
-    /// INVISIBLE cursor still slides to the window edge on a sustained turn,
-    /// so a click-sensing strip at x 0..22 would swallow the operator's next
-    /// fire/interact click and pop the sidebar open mid-flight. The tab is
-    /// therefore only drawn while this is true (F10 still expands it). Not
-    /// authoritative: read-only for GUI code, only lib.rs writes it.
-    pub cursor_free: bool,
     /// Third-party attributions from data/credits.ron, loaded once at startup.
     /// Several are licence obligations - see crates/humanity-core/src/credits.rs.
     pub credits: humanity_core::credits::Credits,
@@ -706,8 +629,6 @@ pub struct GuiState {
     /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
     /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
     pub pending_theme_save: bool,
-    /// Request to quit the application.
-    pub quit_requested: bool,
 
     // ── Passphrase / key encryption state ──
 
@@ -759,8 +680,6 @@ pub struct GuiState {
     //    opens the picker. See pages/showroom.rs (mode 0).
 
     // ── Channel edit modal ──
-    /// Whether the slash commands help modal is visible.
-    pub show_help_modal: bool,
 
     // ── Server settings page (mod / admin actions) ──
     // ── Relay Control Center (v0.846) ──
@@ -770,10 +689,6 @@ pub struct GuiState {
 
     // ── Debug console state ──
 
-    /// Whether the F12 debug console overlay is visible.
-    pub debug_console_visible: bool,
-    /// Ring buffer of timestamped debug log lines for the overlay.
-    pub debug_log: Vec<String>,
 
     // ── External catalog (loaded from data/external/catalog.json): free
     //    software plus real-world help services, rendered by the Apps page ──
@@ -789,14 +704,6 @@ pub struct GuiState {
     pub crafting_category_groups: Vec<CraftCategoryGroup>,
     /// Marketplace category vocabulary (`data/market/categories.json`).
     pub market_categories: Vec<MarketCategory>,
-    /// Preview opt-in: render the new two-tier nav (Reality / Sim / Tools /
-    /// Settings + sub-pages) instead of the legacy single-row nav. Toggled
-    /// from the [≡] / [▤] button in the nav itself. Not persisted yet so
-    /// each launch starts on the legacy nav until operator picks a winner.
-    pub nav_two_tier: bool,
-    /// Active top-tier category id when nav_two_tier is on.
-    /// One of: "reality", "sim", "tools", "settings".
-    pub nav_top_category: String,
     // v0.197.0: ai_usage_filters removed (AI Usage page deleted).
     // v0.415.0: onboarding_concepts + onboarding_core_pages removed with the
     // standalone onboarding page. NOTE (audit 2026-07-30): the claim that "the
@@ -808,19 +715,9 @@ pub struct GuiState {
     // rather than deleted, but nothing renders them today.
 
     // ── Universal help modal (loaded from data/help/topics.json) ──
-    /// Registry of help topics. Populated at startup from data/help/topics.json.
-    pub help_registry: crate::gui::widgets::help_modal::HelpRegistry,
-    /// ID of the currently-open help topic, if any. Setting this opens the help modal.
-    pub active_help_topic: Option<String>,
 
     // ── The learn-by-doing chains (data/onboarding/quests.json, which the Tasks page reads
     //    itself since 2026-10-30) ──
-    /// Map of "chain_id:step_id" -> done?. Persisted via
-    /// `AppConfig::onboarding_quest_progress`, written the moment a step is
-    /// ticked. (This comment claimed persistence from v0.415 until v0.1066
-    /// while no such config field existed and every tick was discarded on
-    /// exit; the field is real now.)
-    pub onboarding_quest_progress: std::collections::HashMap<String, bool>,
 
     // ── Inline image cache (for chat attachments) ──
 
@@ -960,11 +857,11 @@ impl GuiState {
     /// brought to the top of the stack with a fresh life instead. The stack is capped so a
     /// rapid-fire loop can't grow it unbounded.
     fn push_toast(&mut self, toast: Toast) {
-        self.toasts.retain(|t| t.text != toast.text);
-        if self.toasts.len() > 6 {
-            self.toasts.remove(0);
+        self.shell.toasts.retain(|t| t.text != toast.text);
+        if self.shell.toasts.len() > 6 {
+            self.shell.toasts.remove(0);
         }
-        self.toasts.push(toast);
+        self.shell.toasts.push(toast);
     }
 
     /// True while an in-world MODAL PANEL is open (the interactive chat panel,
@@ -1065,12 +962,8 @@ impl GuiState {
 impl Default for GuiState {
     fn default() -> Self {
         Self {
-            active_page: GuiPage::Title,
-            history: Default::default(),
+            shell: Default::default(),
             chat: Default::default(),
-            ingame_chat_mode: IngameChatMode::Channels,
-            hud_chat_feed_visible: true,
-            ingame_chat_panel_height: 160.0,
             world_people: Default::default(),
             player: Default::default(),
             homes: Default::default(),
@@ -1083,16 +976,9 @@ impl Default for GuiState {
             calls: Default::default(),
             updates: Default::default(),
 
-            onboarding_complete: false,
-            onboarding_step: crate::gui::pages::title::language::STEP,
-            language_step_preselected: false,
             servers: Default::default(),
             profile: Default::default(),
-            concept_tour_seen: false,
-            controls_hint_shown: false,
-            first_minutes: first_minutes::FirstMinutes::default(),
             // The title screen, the Boot page's default (operator 2026-12-11, "Yes, open Title").
-            default_page: GuiPage::Title,
 
             // Task board defaults
 
@@ -1106,7 +992,6 @@ impl Default for GuiState {
             // Must be an id that EXISTS in profile_page.rs's section_nav list, or the
             // Profile page opens with no sidebar item highlighted (the old
             // "inventory" default was removed from the list long ago).
-            active_dev_section: crate::gui::pages::dev_tab::FIRST_SECTION.to_string(),
 
             // Market defaults
 
@@ -1117,11 +1002,6 @@ impl Default for GuiState {
             // Notes defaults
 
             // Civilization defaults
-            nav: Default::default(),
-            toasts: Vec::new(),
-            pending_toasts: Vec::new(),
-            pending_notices: Vec::new(),
-            decision_open: false,
             governance: Default::default(),
 
             // Wallet defaults
@@ -1129,11 +1009,8 @@ impl Default for GuiState {
             // Crafting defaults
 
             item_registry: Default::default(),
-            keymap_visible: false,
-            help_panel_pinned: false,
             // Matches EngineState::cursor_free's boot value; reconcile_cursor
             // overwrites it on the first frame it runs.
-            cursor_free: false,
             // ── MULTIPLE SCATTERING, ON BY DEFAULT (v0.1331.8) ──
             //
             // Built v0.1288 behind this bit and left OFF with the note "stays
@@ -1206,7 +1083,6 @@ impl Default for GuiState {
             // Defaults mirror the 4K quick button so the custom row starts sane.
             settings_dirty: false,
             pending_theme_save: false,
-            quit_requested: false,
             // Fresh GuiState has no vault yet; the new-encrypt path stamps
             // `PBKDF2_ITERATIONS_NEW` when the user first picks a passphrase.
             // A loaded legacy config overwrites this with its stored value
@@ -1215,9 +1091,6 @@ impl Default for GuiState {
             // A loaded config overwrites this with the user's stored choice.
             // Game admin (game-world bans, separate from chat bans)
             // The Play picker (WHO/WHERE pairing)
-            show_help_modal: false,
-            debug_console_visible: false,
-            debug_log: Vec::new(),
             equipment_slots: Vec::new(),
             bug_severities: Vec::new(),
             bug_categories: Vec::new(),
@@ -1227,12 +1100,7 @@ impl Default for GuiState {
             // users with `nav_two_tier=false` saved in config keep their
             // legacy layout until they flip via [▤]; new sessions land on
             // the two-tier layout immediately.
-            nav_two_tier: true,
-            nav_top_category: "reality".to_string(),
             // v0.197.0: ai_usage_filters removed (page deleted).
-            help_registry: crate::gui::widgets::help_modal::HelpRegistry::new(),
-            active_help_topic: None,
-            onboarding_quest_progress: std::collections::HashMap::new(),
 
             // Chat panel collapse state (all expanded by default except connection)
 

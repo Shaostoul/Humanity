@@ -27,7 +27,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         if gs.world_people.talk.chat.busy() || matches!(gs.world_people.talk.chat.phase, Phase::Warming(_)) {
             crate::gui::talk::card::close_card(gs);
         }
-    } else if gs.active_page != GuiPage::None {
+    } else if gs.shell.active_page != GuiPage::None {
         crate::gui::talk::card::step_chat(gs);
     }
     sample_frame(gs.world_people.talk.chat.phase == Phase::Writing);

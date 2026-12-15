@@ -432,7 +432,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Live creature count for the Dev page. Only refreshed while the
     // Dev tab is open (its only consumer) -- no reason to walk
     // the archetypes at 60fps during normal play. (v0.779)
-    if state.gui_state.active_page == GuiPage::Dev {
+    if state.gui_state.shell.active_page == GuiPage::Dev {
         state.gui_state.world_dev.cheat_creature_count = state
             .game_world
             .world

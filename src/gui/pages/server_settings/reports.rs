@@ -369,7 +369,7 @@ mod tests {
         run(&mut state, vec![egui::Event::PointerMoved(open)]);
         run(&mut state, vec![egui::Event::PointerButton { pos: open, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         run(&mut state, vec![egui::Event::PointerButton { pos: open, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert_eq!(state.active_page, crate::gui::GuiPage::Files, "Open goes to the Files page");
+        assert_eq!(state.shell.active_page, crate::gui::GuiPage::Files, "Open goes to the Files page");
         assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(12), "Open opens item 12's own page");
         assert!(
             state.tools.files.jobs.iter().any(|(j, _)| *j == crate::gui::pages::files::Job::Item { id: 12 }),

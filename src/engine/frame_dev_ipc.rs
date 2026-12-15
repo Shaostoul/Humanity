@@ -103,7 +103,7 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some(id) = state.gui_state.acting.pending_bookmark_teleport.take() {
         let req = serde_json::json!({ "bookmark": id });
         if !restore_location_bookmark(state, &req) {
-            state.gui_state.pending_toasts.push((
+            state.gui_state.shell.pending_toasts.push((
                 format!("Bookmark {id} could not be restored"),
                 crate::gui::ToastKind::Error,
             ));
@@ -145,7 +145,7 @@ pub(crate) fn run(state: &mut EngineState) {
             );
             state.gui_state.tools.location_bookmarks_dirty = true;
             if let Some(id) = delete {
-                state.gui_state.pending_toasts.push((
+                state.gui_state.shell.pending_toasts.push((
                     format!("Bookmark {id} deleted"),
                     crate::gui::ToastKind::Info,
                 ));

@@ -1728,10 +1728,10 @@ impl AppConfig {
             // serialize true so old binaries on the same machine still
             // see "real mode" if they read the config.
             context_real: true,
-            completed_onboarding: state.onboarding_complete,
-            concept_tour_seen: state.concept_tour_seen,
-            controls_hint_shown: state.controls_hint_shown,
-            first_minutes: state.first_minutes.clone(),
+            completed_onboarding: state.shell.onboarding_complete,
+            concept_tour_seen: state.shell.concept_tour_seen,
+            controls_hint_shown: state.shell.controls_hint_shown,
+            first_minutes: state.shell.first_minutes.clone(),
             wip_mute: crate::gui::bottom_strip::mute::kept(state.calls.wip_mute.as_ref()),
             chat_footer: state.chat.chat_footer.clone(),
             fov: state.settings.fov,
@@ -1752,10 +1752,10 @@ impl AppConfig {
             sound_levels: humanity_core::audio::sound_levels::all(),
             fullscreen: state.settings.fullscreen,
             window_mode: state.settings.window_mode,
-            nav_display_mode: state.nav.display,
-            nav_separator: state.nav.separator.clone(),
-            nav_top_bar: state.nav.top_bar,
-            chat_last_rooms: state.nav.last_rooms.clone(),
+            nav_display_mode: state.shell.nav.display,
+            nav_separator: state.shell.nav.separator.clone(),
+            nav_top_bar: state.shell.nav.top_bar,
+            chat_last_rooms: state.shell.nav.last_rooms.clone(),
             online_status_visible: state.settings.online_status_visible,
             privacy_tier: state.settings.privacy_tier.clone(),
             warnings_on_messages: state.settings.warnings_on_messages,
@@ -1802,7 +1802,7 @@ impl AppConfig {
             furniture_detail: state.settings.furniture_detail.clone(),
             garment_textures: state.settings.garment_textures.clone(),
             map_packs_on_wifi: state.settings.map_packs_on_wifi,
-            onboarding_quest_progress: state.onboarding_quest_progress.clone(),
+            onboarding_quest_progress: state.shell.onboarding_quest_progress.clone(),
             vsync: state.settings.vsync,
             fps_foreground: state.settings.fps_foreground,
             fps_foreground_unlimited: state.settings.fps_foreground_unlimited,
@@ -1919,8 +1919,8 @@ impl AppConfig {
             chat_friends_collapsed: state.chat.chat_friends_collapsed,
             chat_members_collapsed: state.chat.chat_members_collapsed,
             library_suggested_order: state.tools.library_suggested_order,
-            hud_chat_feed_visible: state.hud_chat_feed_visible,
-            ingame_chat_panel_height: state.ingame_chat_panel_height,
+            hud_chat_feed_visible: state.shell.hud_chat_feed_visible,
+            ingame_chat_panel_height: state.shell.ingame_chat_panel_height,
             chat_left_panel_locked: state.chat.chat_left_panel_locked,
             chat_right_panel_locked: state.chat.chat_right_panel_locked,
             chat_left_panel_width: state.chat.chat_left_panel_width,
@@ -1933,9 +1933,9 @@ impl AppConfig {
                 value: a.value.clone(),
                 label: a.label.clone(),
             }).collect(),
-            nav_two_tier: state.nav_two_tier,
-            nav_top_category: state.nav_top_category.clone(),
-            default_page: crate::gui::dispatch::page_id(state.default_page).to_string(),
+            nav_two_tier: state.shell.nav_two_tier,
+            nav_top_category: state.shell.nav_top_category.clone(),
+            default_page: crate::gui::dispatch::page_id(state.shell.default_page).to_string(),
             default_character: state.player.launcher_last_character.clone(),
             last_world: state.player.launcher_last_world.clone(),
         }
@@ -1956,10 +1956,10 @@ impl AppConfig {
             state.profile.profile_public_key = self.public_key_hex.clone();
         }
         // v0.197.0: context_real removed from GuiState — apply step skipped.
-        state.onboarding_complete = self.completed_onboarding;
-        state.concept_tour_seen = self.concept_tour_seen;
-        state.controls_hint_shown = self.controls_hint_shown;
-        state.first_minutes = self.first_minutes.clone();
+        state.shell.onboarding_complete = self.completed_onboarding;
+        state.shell.concept_tour_seen = self.concept_tour_seen;
+        state.shell.controls_hint_shown = self.controls_hint_shown;
+        state.shell.first_minutes = self.first_minutes.clone();
         state.calls.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
         state.chat.chat_footer = self.chat_footer.clone();
         state.settings.fov = self.fov;
@@ -1987,10 +1987,10 @@ impl AppConfig {
         humanity_core::audio::sound_levels::restore(&self.sound_levels);
         state.settings.fullscreen = self.fullscreen;
         state.settings.window_mode = self.window_mode;
-        state.nav.display = self.nav_display_mode;
-        state.nav.separator = self.nav_separator.clone();
-        state.nav.top_bar = self.nav_top_bar;
-        state.nav.last_rooms = self.chat_last_rooms.clone();
+        state.shell.nav.display = self.nav_display_mode;
+        state.shell.nav.separator = self.nav_separator.clone();
+        state.shell.nav.top_bar = self.nav_top_bar;
+        state.shell.nav.last_rooms = self.chat_last_rooms.clone();
         state.settings.online_status_visible = self.online_status_visible;
         state.settings.privacy_tier = self.privacy_tier.clone();
         state.settings.warnings_on_messages = self.warnings_on_messages;
@@ -2080,7 +2080,7 @@ impl AppConfig {
             log::warn!("config: unknown garment_textures {:?}, falling back to {}", self.garment_textures, default_garment_textures());
             default_garment_textures()
         };
-        state.onboarding_quest_progress = self.onboarding_quest_progress.clone();
+        state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
         state.settings.vsync = self.vsync;
         // Clamp hand-edited values to the UI's range (a 1 FPS cap would
         // make the app look hung; 1000 covers any real display).
@@ -2314,10 +2314,10 @@ impl AppConfig {
         state.chat.chat_friends_collapsed = self.chat_friends_collapsed;
         state.chat.chat_members_collapsed = self.chat_members_collapsed;
         state.tools.library_suggested_order = self.library_suggested_order;
-        state.hud_chat_feed_visible = self.hud_chat_feed_visible;
+        state.shell.hud_chat_feed_visible = self.hud_chat_feed_visible;
         // Guard a corrupted saved value: a tiny/zero height would collapse the
         // in-world panel's message list into an unusable sliver.
-        state.ingame_chat_panel_height = if self.ingame_chat_panel_height >= 80.0 {
+        state.shell.ingame_chat_panel_height = if self.ingame_chat_panel_height >= 80.0 {
             self.ingame_chat_panel_height.min(400.0)
         } else {
             default_ingame_chat_panel_height()
@@ -2329,12 +2329,12 @@ impl AppConfig {
         // Donation addresses
         state.governance.donate_solana_address = self.donate_solana_address.clone();
         state.governance.donate_btc_address = self.donate_btc_address.clone();
-        state.nav_two_tier = self.nav_two_tier;
+        state.shell.nav_two_tier = self.nav_two_tier;
         if !self.nav_top_category.is_empty() {
-            state.nav_top_category = self.nav_top_category.clone();
+            state.shell.nav_top_category = self.nav_top_category.clone();
         }
         if !self.default_page.is_empty() {
-            state.default_page = boot_page(&self.default_page);
+            state.shell.default_page = boot_page(&self.default_page);
         }
         // The last pairing Play repeats. An empty `last_world` (every config
         // written before the WHO/WHERE restructure) means "no pairing yet", so
@@ -3455,7 +3455,7 @@ mod server_address_tests {
     /// can keep the auto-connect from dialling after a restart.
     fn player(address: &str) -> GuiState {
         let mut s = GuiState::default();
-        s.onboarding_complete = true;
+        s.shell.onboarding_complete = true;
         s.profile.user_name = "Ada".to_string();
         s.servers.server_url = address.to_string();
         s

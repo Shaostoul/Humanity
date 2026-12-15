@@ -166,7 +166,7 @@ mod tests {
 
         assert!(!super::super::send_composed_content(&mut gs, &four), "stopped: the draft stays");
         assert!(gs.chat.chat_messages.is_empty(), "nothing echoed, because nothing left");
-        assert_eq!(gs.pending_notices, [crate::net::warnings::GUARD_LINE.to_string()]);
+        assert_eq!(gs.shell.pending_notices, [crate::net::warnings::GUARD_LINE.to_string()]);
         assert!(super::super::send_composed_content(&mut gs, &three), "three words go as before");
         assert_eq!(gs.chat.chat_messages.len(), 1);
 

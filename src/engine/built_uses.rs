@@ -310,7 +310,7 @@ mod tests {
 /// of them (lib.rs asks `build_place::key` first).
 fn target(state: &EngineState) -> Option<(hecs::Entity, uses::StructureUse, String)> {
     let g = &state.gui_state;
-    let busy = g.active_page != crate::gui::GuiPage::None
+    let busy = g.shell.active_page != crate::gui::GuiPage::None
         || g.build.construction_active
         // A piece in hand: E builds it (engine/build_place.rs).
         || g.build.build_placing.is_some()
@@ -471,7 +471,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
                 state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"),
                 e,
             );
-            state.gui_state.pending_notices.push(msg);
+            state.gui_state.shell.pending_notices.push(msg);
         }
         uses::StructureUse::Store => {
             state.gui_state.go(crate::gui::GuiPage::Inventory, crate::gui::How::Beside);
@@ -479,7 +479,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
             // movement in both movers, as the NPC talk card does.
             state.controller.stop_movement();
             state.data_store.insert("input_state", humanity_core::input::InputState::default());
-            state.gui_state.pending_toasts.push((
+            state.gui_state.shell.pending_toasts.push((
                 format!("The {name} is under You & your places: drag items onto it to store them."),
                 crate::gui::ToastKind::Info,
             ));

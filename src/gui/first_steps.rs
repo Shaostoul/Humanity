@@ -57,16 +57,16 @@ impl GuiState {
     /// test never writes the real config).
     pub fn queue_controls_hint_once(&mut self, world_loaded: bool) -> bool {
         let standing_in_the_world = world_loaded
-            && self.onboarding_complete
-            && self.active_page == GuiPage::None
+            && self.shell.onboarding_complete
+            && self.shell.active_page == GuiPage::None
             && !self.build.showroom_active
             && !self.build.construction_active
             && !self.identity.passphrase_needed;
-        if self.controls_hint_shown || !standing_in_the_world {
+        if self.shell.controls_hint_shown || !standing_in_the_world {
             return false;
         }
-        self.controls_hint_shown = true;
-        self.pending_notices.push(controls_hint(&self.keybinds));
+        self.shell.controls_hint_shown = true;
+        self.shell.pending_notices.push(controls_hint(&self.keybinds));
         true
     }
 }
@@ -81,8 +81,8 @@ mod tests {
     /// A player standing in the loaded world after onboarding, nothing over it.
     fn in_world() -> GuiState {
         let mut s = GuiState::default();
-        s.onboarding_complete = true;
-        s.active_page = GuiPage::None;
+        s.shell.onboarding_complete = true;
+        s.shell.active_page = GuiPage::None;
         s
     }
 
@@ -95,14 +95,14 @@ mod tests {
     fn the_first_entry_into_the_world_names_the_four_keys_once() {
         let mut s = in_world();
         assert!(s.queue_controls_hint_once(true), "the first entry into the world showed no controls hint");
-        assert_eq!(s.pending_notices.len(), 1, "{:?}", s.pending_notices);
-        let hint = s.pending_notices[0].clone();
+        assert_eq!(s.shell.pending_notices.len(), 1, "{:?}", s.shell.pending_notices);
+        let hint = s.shell.pending_notices[0].clone();
         for words in ["Press I for your inventory", "E to use what you are facing", "A window with buttons frees the mouse by itself", "hold Left Alt to free the mouse", "Hold F1 to see every key"] {
             assert!(hint.contains(words), "the controls hint does not say {words:?}: {hint}");
         }
-        assert!(s.controls_hint_shown);
+        assert!(s.shell.controls_hint_shown);
         assert!(!s.queue_controls_hint_once(true), "the controls hint is shown on every entry");
-        assert_eq!(s.pending_notices.len(), 1, "shown twice: {:?}", s.pending_notices);
+        assert_eq!(s.shell.pending_notices.len(), 1, "shown twice: {:?}", s.shell.pending_notices);
     }
 
     /// It waits until the player really stands in the world: not while the world loads, nor
@@ -115,20 +115,20 @@ mod tests {
     #[test]
     fn the_controls_hint_waits_until_the_player_stands_in_the_world() {
         let covered: [(&str, fn(&mut GuiState)); 5] = [
-            ("a page is open", |s| s.active_page = GuiPage::Chat),
+            ("a page is open", |s| s.shell.active_page = GuiPage::Chat),
             ("the character picker is open", |s| s.build.showroom_active = true),
             ("the build editor is open", |s| s.build.construction_active = true),
             ("the passphrase prompt is up", |s| s.identity.passphrase_needed = true),
             ("onboarding is not finished", |s| {
-                s.onboarding_complete = false;
-                s.active_page = GuiPage::Title;
+                s.shell.onboarding_complete = false;
+                s.shell.active_page = GuiPage::Title;
             }),
         ];
         for (why, cover) in covered {
             let mut s = in_world();
             cover(&mut s);
             assert!(!s.queue_controls_hint_once(true), "shown while {why}");
-            assert!(s.pending_notices.is_empty() && !s.controls_hint_shown, "spent while {why}");
+            assert!(s.shell.pending_notices.is_empty() && !s.shell.controls_hint_shown, "spent while {why}");
         }
         let mut s = in_world();
         assert!(!s.queue_controls_hint_once(false), "shown before the world loaded");
@@ -142,15 +142,15 @@ mod tests {
     #[test]
     fn the_controls_hint_stays_shown_after_a_relaunch() {
         let mut s = in_world();
-        s.controls_hint_shown = true;
+        s.shell.controls_hint_shown = true;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&s)).expect("config serializes");
         assert!(json.contains("\"controls_hint_shown\":true"), "the shown flag is not written");
         let back: AppConfig = serde_json::from_str(&json).expect("config parses");
         let mut fresh = in_world();
         back.apply_to_gui_state(&mut fresh);
-        fresh.onboarding_complete = true;
-        fresh.active_page = GuiPage::None;
-        assert!(fresh.controls_hint_shown, "the controls hint is shown again after a relaunch");
+        fresh.shell.onboarding_complete = true;
+        fresh.shell.active_page = GuiPage::None;
+        assert!(fresh.shell.controls_hint_shown, "the controls hint is shown again after a relaunch");
         assert!(!fresh.queue_controls_hint_once(true));
         // A config from before the flag existed: not shown yet, so it shows once.
         let old: AppConfig = serde_json::from_str("{}").expect("an old config parses");

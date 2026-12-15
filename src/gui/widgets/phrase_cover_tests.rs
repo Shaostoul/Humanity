@@ -207,8 +207,8 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = crate::gui::GuiState::default();
-    state.onboarding_complete = false;
-    state.onboarding_step = 2;
+    state.shell.onboarding_complete = false;
+    state.shell.onboarding_step = 2;
     state.profile.user_name = "Explorer".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.settings.seed_phrase_visible = true;

@@ -113,7 +113,7 @@ fn a_failed_remember_after_unlock_is_said_in_words() {
     let mut state = state(PK);
     remember_after_unlock(&mut store, &mut state, &[3u8; 32], 1.0);
     let words = humanity_core::i18n::t("unlock.stash_failed");
-    let shown: Vec<&str> = state.toasts.iter().map(|t| t.text.as_str()).collect();
+    let shown: Vec<&str> = state.shell.toasts.iter().map(|t| t.text.as_str()).collect();
     assert!(shown.contains(&words), "the unlock dialog's failed Remember is only a log line: {shown:?}");
     assert!(!shown.iter().any(|t| t.contains("Exception")), "the store's own error reached the screen: {shown:?}");
     assert_eq!(state.identity.unlock_alert, Some("unlock.stash_failed"));

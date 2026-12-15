@@ -9,17 +9,17 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // Drain global debug log into GuiState each frame
     {
         let new_entries = humanity_core::debug::drain_debug_log();
-        state.gui_state.debug_log.extend(new_entries);
+        state.gui_state.shell.debug_log.extend(new_entries);
         // Cap at 500 entries
-        while state.gui_state.debug_log.len() > 500 {
-            state.gui_state.debug_log.remove(0);
+        while state.gui_state.shell.debug_log.len() > 500 {
+            state.gui_state.shell.debug_log.remove(0);
         }
     }
 
     humanity_core::frame_costs::span("cpu.span.ui_run");
     // The Garden data, built only on a frame that draws the Inventory page
     // (engine/garden_mirror.rs); an in-world screen showing it asked already.
-    if state.gui_state.active_page == GuiPage::Inventory {
+    if state.gui_state.shell.active_page == GuiPage::Inventory {
         crate::engine::garden_mirror::build_for_this_frame(state);
     }
     // The home's view, built only on a frame that draws Your home or the Play hub, at most once a
@@ -63,7 +63,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (gui/widgets/emoji/warm.rs; docs/design/emoji.md "Drawn ahead, gradually").
         crate::gui::widgets::emoji::warm::frame(ctx, state.theme.font_size_body);
         // Show RGB nav bar on all pages except None and Title
-        match state.gui_state.active_page {
+        match state.gui_state.shell.active_page {
             GuiPage::None | GuiPage::Title => {}
             // A phone's Chat being typed in on a screen too short for the menus (the phone turned,
             // the keyboard up) leaves them out until the keyboard goes down (pages/chat/phone.rs).
@@ -82,7 +82,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // plain tool page is drawn by the ONE dispatch table
         // in gui::dispatch, which the in-world screens share,
         // so a wall screen can show exactly what this can.
-        match state.gui_state.active_page {
+        match state.gui_state.shell.active_page {
             GuiPage::Title => {
                 title::draw(ctx, &state.theme, &mut state.gui_state);
             }
@@ -110,8 +110,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         help_modal::draw(
             ctx,
             &state.theme,
-            &state.gui_state.help_registry,
-            &mut state.gui_state.active_help_topic,
+            &state.gui_state.shell.help_registry,
+            &mut state.gui_state.shell.active_help_topic,
         );
 
         // Full-screen image viewer when a chat image was clicked.
@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // clicks -- the real cause of "panel shows but won't click".
         // (v0.461; the showroom already skipped it, which is why it
         // worked and the editor did not.)
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.world.show_hud
             && !state.gui_state.build.showroom_active
             && !state.gui_state.build.construction_active
@@ -193,7 +193,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Build-mode CAD dimension overlay (v0.545): wall lengths, corner
         // angles, live drawing readout. Also shows in play when the dev
         // overlay is on (v0.547).
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && (state.gui_state.build.construction_active
                 || state.gui_state.build.construction_dev_overlay)
             && state.gui_state.build.construction_dimension_overlay // v0.595 toggle
@@ -209,7 +209,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Character-select showroom panel (v0.441): appearance +
         // backdrop + Enter, over the orbiting avatar.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.build.showroom_active
         {
             crate::gui::pages::showroom::draw(ctx, &state.theme, &mut state.gui_state);
@@ -222,7 +222,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // it's the active page; drawing the same-titled egui Windows
         // twice in one frame is fine (same ID, one instance), but we
         // gate anyway to keep a single draw path per frame.
-        if state.gui_state.active_page != GuiPage::Chat
+        if state.gui_state.shell.active_page != GuiPage::Chat
             && (state.gui_state.calls.call_incoming.is_some()
                 || state.gui_state.calls.call_active.is_some()
                 || state.gui_state.calls.call_outgoing.is_some()
@@ -252,7 +252,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Construction editor panel (v0.455): per-wall kinds + height,
         // rebuilds the home live. Toggled with B.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.build.construction_active
         {
             crate::gui::pages::construction::draw(ctx, &state.theme, &mut state.gui_state);
@@ -292,7 +292,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // In-world interactive chat panel (v0.772): Enter opens it,
         // which frees the cursor + disables look/move so you can read
         // and type in the same relay chat as the Chat page/website.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.chat.chat_input_active
         {
             chat::draw_ingame_chat(ctx, &state.theme, &mut state.gui_state);
@@ -301,7 +301,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Walk-up creature editor (v0.778): G opens it for the
         // creature you face; edits write back live (see the
         // consumer above). Cursor-free like the chat panel.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.world_dev.cheat_edit_target.is_some()
         {
             crate::gui::pages::cheats::draw_creature_editor(
@@ -316,7 +316,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // in-world-modal plumbing as the chat panel; the
         // frame bridge above auto-closes it if the NPC
         // wanders off or despawns.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.world_people.npc_talk_target.is_some()
         {
             hud::draw_npc_talk_card(ctx, &state.theme, &mut state.gui_state);
@@ -386,8 +386,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         );
         // The panel itself: transient while F1 is held (v0.465,
         // unchanged) or sticky while pinned by the button above.
-        if state.gui_state.keymap_visible
-            || state.gui_state.help_panel_pinned
+        if state.gui_state.shell.keymap_visible
+            || state.gui_state.shell.help_panel_pinned
         {
             crate::gui::pages::keymap::draw(ctx, &state.theme, &mut state.gui_state);
         }
@@ -545,8 +545,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Draw debug console overlay (F12 toggle, on top of everything)
         humanity_core::debug::draw_debug_console(
             ctx,
-            &mut state.gui_state.debug_log,
-            &mut state.gui_state.debug_console_visible,
+            &mut state.gui_state.shell.debug_log,
+            &mut state.gui_state.shell.debug_console_visible,
         );
         // Last: a link to a channel on this or a saved server, clicked
         // anywhere this frame, opens here instead of in the browser.
@@ -557,13 +557,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         crate::gui::layers::arrange(ctx);
         // Whether a popup asking for a decision is up, for the world's notices to wait on
         // (gui/world_entry.rs `world_notice`, BUG-316).
-        state.gui_state.decision_open = crate::gui::layers::deciding(ctx);
+        state.gui_state.shell.decision_open = crate::gui::layers::deciding(ctx);
     });
     // Quit from the title screen hub or the updater's Restart to Apply
     // (first-hour audit 2026-10-04, Blocker 5): the save the close
     // button runs, then exit. Out here, not in the egui closure above,
     // because the save takes the whole state, which that closure holds.
-    if std::mem::take(&mut state.gui_state.quit_requested) {
+    if std::mem::take(&mut state.gui_state.shell.quit_requested) {
         crate::engine::quit::save_before_exit(state);
         event_loop.exit();
     }

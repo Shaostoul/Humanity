@@ -44,7 +44,7 @@ fn rings_our_call_setting_refuses_are_ignored() {
 
     assert!(!rings(&mut gs, &stranger), "a stranger's ring rings nothing under the defaults");
     assert!(!rings(&mut gs, &friend), "nor a friend's whose pass does not name calls");
-    assert!(gs.pending_notices.is_empty(), "an ignored ring leaves no line");
+    assert!(gs.shell.pending_notices.is_empty(), "an ignored ring leaves no line");
     assert!(sent.try_recv().is_err(), "and sends nothing back");
     assert!(rings(&mut gs, &caller), "a friend whose pass names calls rings");
     assert!(rings(&mut gs, &unsure), "and so does one whose pass went unanswered");

@@ -36,7 +36,7 @@ impl Rows {
             s.interaction.tooltip_delay = 1.0e6;
         });
         let mut state = GuiState::default();
-        state.active_page = GuiPage::Chat;
+        state.shell.active_page = GuiPage::Chat;
         Rows { ctx, theme, state, t: 10.0, size, with_page: false, hints: false }
     }
 
@@ -53,8 +53,8 @@ impl Rows {
             if hints {
                 crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
             }
-            if with_page && state.active_page != GuiPage::None {
-                crate::gui::dispatch::draw_tool_page(ctx, state.active_page, theme, state);
+            if with_page && state.shell.active_page != GuiPage::None {
+                crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
             }
         })
     }
@@ -156,7 +156,7 @@ const TV: Vec2 = Vec2::new(2560.0, 1440.0);
 #[test]
 fn the_two_rows_are_drawn_from_the_file() {
     let mut r = Rows::new(TV);
-    r.state.nav.display = NavDisplayMode::TextOnly;
+    r.state.shell.nav.display = NavDisplayMode::TextOnly;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
     let file = &crate::gui::navigation::menu().file;
@@ -180,14 +180,14 @@ fn a_click_on_each_primary_button_opens_its_page() {
     let menu = crate::gui::navigation::menu();
     let mut r = Rows::new(TV);
     for cat in &menu.desktop {
-        r.state.active_page = GuiPage::Settings;
-        r.state.active_dev_section = "claude".to_string();
+        r.state.shell.active_page = GuiPage::Settings;
+        r.state.shell.active_dev_section = "claude".to_string();
         let out = r.frame(Vec::new());
         let here = at(&out, &words_of(&cat.button));
         r.click(here);
-        assert_eq!(r.state.active_page, cat.button.page, "{} opens its page", cat.id);
+        assert_eq!(r.state.shell.active_page, cat.button.page, "{} opens its page", cat.id);
         if cat.id == "dev" {
-            assert_eq!(r.state.active_dev_section, "dev", "Dev opens the developer's tools");
+            assert_eq!(r.state.shell.active_dev_section, "dev", "Dev opens the developer's tools");
         }
         r.move_to(egui::pos2(1200.0, 900.0));
         let out = r.frame(Vec::new());
@@ -217,7 +217,7 @@ fn a_rest_on_another_category_previews_its_row_and_leaving_brings_back_the_pages
     assert_eq!(secondary(&out, &r.theme), chat, "before 200 ms the row is still the page's own");
     let out = r.wait(0.15);
     assert_eq!(secondary(&out, &r.theme), play, "after a rest of 200 ms the second row previews Play's pages");
-    assert_eq!(r.state.active_page, GuiPage::Chat, "a preview opens nothing");
+    assert_eq!(r.state.shell.active_page, GuiPage::Chat, "a preview opens nothing");
     // Away from both rows, onto the page.
     r.move_to(egui::pos2(1200.0, 900.0));
     let out = r.wait(0.2);
@@ -252,7 +252,7 @@ fn a_click_in_the_preview_opens_that_page() {
     r.move_to(egui::pos2(quests.x, r.theme.nav_primary_height + 2.0));
     r.wait(0.4);
     r.click(quests);
-    assert_eq!(r.state.active_page, GuiPage::Quests, "the click in Play's preview opens Quests");
+    assert_eq!(r.state.shell.active_page, GuiPage::Quests, "the click in Play's preview opens Quests");
 }
 
 /// THE PREVIEW SWITCH OFF MEANS NO PREVIEW: with Settings > Appearance's "Show a category's pages
@@ -294,7 +294,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     let out = r.frame(Vec::new());
     let play = at(&out, &play_words);
     r.click(play);
-    assert_eq!(r.state.active_page, GuiPage::Play, "a tap on Play opens Play's page");
+    assert_eq!(r.state.shell.active_page, GuiPage::Play, "a tap on Play opens Play's page");
     assert!(!r.state.player.launcher_open_select, "a tap does not go in");
     // A long press: held still for two seconds, then let go.
     let mut r = Rows::new(TV);
@@ -303,16 +303,16 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     r.move_to(play);
     r.press(play, true);
     r.wait(2.0);
-    assert_eq!(r.state.active_page, GuiPage::Chat, "a press held 2 s on Play never goes into the world");
+    assert_eq!(r.state.shell.active_page, GuiPage::Chat, "a press held 2 s on Play never goes into the world");
     assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
     r.press(play, false);
     r.frame(Vec::new());
-    assert_eq!(r.state.active_page, GuiPage::Play, "letting go of a long press opens Play's page, as a tap does");
+    assert_eq!(r.state.shell.active_page, GuiPage::Play, "letting go of a long press opens Play's page, as a tap does");
     // The hub's Enter the world, a click and Enter.
     for keyboard in [false, true] {
         let mut r = Rows::new(TV);
         r.with_page = true;
-        r.state.active_page = GuiPage::Play;
+        r.state.shell.active_page = GuiPage::Play;
         r.frame(Vec::new());
         let out = r.frame(Vec::new());
         let enter = at(&out, t("play.enter"));
@@ -332,7 +332,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
         } else {
             r.click(enter);
         }
-        assert_eq!(r.state.active_page, GuiPage::None, "Enter the world goes in ({})", if keyboard { "Enter" } else { "a click" });
+        assert_eq!(r.state.shell.active_page, GuiPage::None, "Enter the world goes in ({})", if keyboard { "Enter" } else { "a click" });
     }
     // A card for each page of Play's row, and its button opens that page from the hub.
     let cards = crate::gui::pages::play::cards(&menu);
@@ -342,13 +342,13 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     }
     let mut r = Rows::new(TV);
     r.with_page = true;
-    r.state.active_page = GuiPage::Play;
+    r.state.shell.active_page = GuiPage::Play;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
     let open_inventory = humanity_core::i18n::tf("play.hub.open", &[("page", &t("nav.inventory"))]);
     let button = at(&out, &open_inventory);
     r.click(button);
-    assert_eq!(r.state.active_page, GuiPage::Inventory, "Open Inventory opens the Inventory page");
+    assert_eq!(r.state.shell.active_page, GuiPage::Inventory, "Open Inventory opens the Inventory page");
     assert!(!r.state.player.launcher_open_select, "and does not go into the world");
 }
 
@@ -361,8 +361,8 @@ fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<Str
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.settings.font_size = percent;
-    state.active_page = page;
-    state.active_dev_section = dev_section.to_string();
+    state.shell.active_page = page;
+    state.shell.active_dev_section = dev_section.to_string();
     let mut out = None;
     for i in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), time: Some(i as f64 / 60.0), ..Default::default() };
@@ -443,7 +443,7 @@ fn more_lists_what_does_not_fit_and_opens_it() {
     let last = menu.desktop.last().unwrap();
     let place = texts(&out).into_iter().filter(|(s, rect)| *s == words_of(&last.button) && rect.top() > r.theme.nav_primary_height).map(|(_, rect)| rect.center()).next().expect("the last category is listed");
     r.click(place);
-    assert_eq!(r.state.active_page, last.button.page, "a click in More's list opens {}", last.id);
+    assert_eq!(r.state.shell.active_page, last.button.page, "a click in More's list opens {}", last.id);
 }
 
 /// Where the hints showing in the last frame were drawn: each visible tooltip layer's rect, as egui
@@ -550,7 +550,7 @@ fn the_snapshots_pinned_preview_shows_the_previewed_row() {
     preview_for_snapshot(&r.ctx, "play");
     let out = r.frame(Vec::new());
     assert_eq!(secondary(&out, &r.theme), play, "the pinned preview shows Play's pages");
-    assert_eq!(r.state.active_page, GuiPage::Chat, "on the Chat page still");
+    assert_eq!(r.state.shell.active_page, GuiPage::Chat, "on the Chat page still");
 }
 
 /// THE TWO ROWS COST A SMALL PART OF A FRAME (docs/design/navigation.md section 13's budget: "anything

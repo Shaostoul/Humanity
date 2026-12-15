@@ -512,7 +512,7 @@ pub(crate) fn try_place_slab_corner(state: &mut EngineState) {
         Err(why) => {
             g.build.construction_storeys.draw_start = None;
             g.build.construction_storeys.note = why.clone();
-            g.pending_notices.push(why);
+            g.shell.pending_notices.push(why);
         }
     }
 }

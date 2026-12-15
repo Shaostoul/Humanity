@@ -103,7 +103,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // screen drew as the Real page from its first frame on, so the main screen's Skills section
     // never had these words (one Profile page since 2026-11-27).
     let gs = &state.gui_state;
-    let page_open = crate::engine::skills_mirror::sheet_drawn(gs.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
+    let page_open = crate::engine::skills_mirror::sheet_drawn(gs.shell.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
     if page_open {
         state.gui_state.player.practice.rules = crate::gui::pages::profile_skills::rule_lines(&rules);
     }

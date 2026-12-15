@@ -233,10 +233,10 @@ pub(crate) fn quiet_for_tray(gs: &mut crate::gui::GuiState) -> crate::gui::pages
     let left = crate::gui::pages::chat::leave_all_voice(gs);
     if left.voice {
         log::info!("voice: the call or voice room was left and the microphone closed (the window went to the tray)");
-        gs.pending_notices.push(humanity_core::i18n::t("notifications.tray_left_voice").to_string());
+        gs.shell.pending_notices.push(humanity_core::i18n::t("notifications.tray_left_voice").to_string());
     }
     if let Some(name) = left.missed_ring.as_deref() {
-        gs.pending_notices.push(humanity_core::i18n::tf("notifications.tray_missed_call", &[("name", &name)]));
+        gs.shell.pending_notices.push(humanity_core::i18n::tf("notifications.tray_missed_call", &[("name", &name)]));
     }
     left
 }
@@ -280,7 +280,7 @@ fn leave_world(state: &mut EngineState) {
         crate::engine::home_plot::forget_shared_world(state);
         log::info!("Co-presence: left the shared world (the window went to the tray)");
     }
-    if state.gui_state.active_page == GuiPage::None {
+    if state.gui_state.shell.active_page == GuiPage::None {
         state.gui_state.chat.chat_input_active = false;
         state.gui_state.show_title();
     }
@@ -362,7 +362,7 @@ pub(crate) fn about_to_wait(state: &mut EngineState, event_loop: &ActiveEventLoo
     if due || crate::engine::tray::pending() || n::toast::clicks_waiting() {
         tick(state, now);
     }
-    if std::mem::take(&mut state.gui_state.quit_requested) {
+    if std::mem::take(&mut state.gui_state.shell.quit_requested) {
         return true;
     }
     if !state.tray.hidden {
@@ -457,7 +457,7 @@ mod tests {
         let frames: Vec<serde_json::Value> = sent.try_iter().map(|s| serde_json::from_str(&s).unwrap()).collect();
         assert!(frames.iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave" && f["room_id"] == "12"), "the server is told: {frames:?}");
         assert!(frames.iter().any(|f| f["type"] == "voice_call" && f["action"] == "hangup" && f["to"] == "peer"), "the peer is told: {frames:?}");
-        assert_eq!(gs.pending_notices, vec![humanity_core::i18n::t("notifications.tray_left_voice").to_string()]);
+        assert_eq!(gs.shell.pending_notices, vec![humanity_core::i18n::t("notifications.tray_left_voice").to_string()]);
 
         // An outgoing ring is cancelled; an incoming one rings out with nothing sent back.
         let (mut gs, sent) = voice_gs();
@@ -468,12 +468,12 @@ mod tests {
         let frames: Vec<serde_json::Value> = sent.try_iter().map(|s| serde_json::from_str(&s).unwrap()).collect();
         assert_eq!(frames.len(), 1, "only the cancel goes out: {frames:?}");
         assert_eq!((frames[0]["to"].as_str(), frames[0]["action"].as_str()), (Some("callee"), Some("hangup")));
-        assert!(gs.pending_notices.iter().any(|l| l.contains("Dee")), "{:?}", gs.pending_notices);
+        assert!(gs.shell.pending_notices.iter().any(|l| l.contains("Dee")), "{:?}", gs.shell.pending_notices);
 
         // Nothing to leave: nothing said.
         let (mut gs, sent) = voice_gs();
         assert_eq!(quiet_for_tray(&mut gs), Default::default());
-        assert!(sent.try_recv().is_err() && gs.pending_notices.is_empty());
+        assert!(sent.try_recv().is_err() && gs.shell.pending_notices.is_empty());
     }
 
     /// Nothing the hidden window's tick runs starts a voice session or the microphone test, and the

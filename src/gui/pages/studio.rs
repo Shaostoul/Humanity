@@ -120,7 +120,7 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .size(theme.font_size_heading)
                     .color(theme.text_primary()),
             );
-            widgets::help_modal::help_button(ui, theme, "studio-scenes-sources", &mut state.active_help_topic);
+            widgets::help_modal::help_button(ui, theme, "studio-scenes-sources", &mut state.shell.active_help_topic);
         });
         ui.add_space(theme.section_gap);
 
@@ -786,7 +786,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         {
             state.world_dev.studio.cut_to_program();
         }
-        widgets::help_modal::help_button(ui, theme, "studio-program-preview", &mut state.active_help_topic);
+        widgets::help_modal::help_button(ui, theme, "studio-program-preview", &mut state.shell.active_help_topic);
 
         ui.add_space(theme.panel_margin);
         ui.separator();
@@ -1299,7 +1299,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Resolution
         ui.horizontal(|ui| {
             ui.label(RichText::new("Resolution").size(theme.font_size_small).color(theme.text_secondary()));
-            widgets::help_modal::help_button(ui, theme, "studio-stream-settings", &mut state.active_help_topic);
+            widgets::help_modal::help_button(ui, theme, "studio-stream-settings", &mut state.shell.active_help_topic);
         });
         egui::ComboBox::from_id_salt("studio_resolution")
             .selected_text(&state.world_dev.studio.stream_resolution)
@@ -1349,7 +1349,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .size(theme.font_size_heading)
                     .color(theme.text_primary()),
             );
-            widgets::help_modal::help_button(ui, theme, "studio-chat-overlay", &mut state.active_help_topic);
+            widgets::help_modal::help_button(ui, theme, "studio-chat-overlay", &mut state.shell.active_help_topic);
         });
         ui.add_space(theme.section_gap);
 

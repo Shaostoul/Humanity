@@ -69,7 +69,7 @@ fn first_run() -> GuiState {
     set_device_language_for_test(None);
     humanity_core::i18n::set_language("en");
     let mut state = GuiState::default();
-    state.onboarding_complete = false;
+    state.shell.onboarding_complete = false;
     state
 }
 
@@ -78,7 +78,7 @@ fn first_run() -> GuiState {
 #[test]
 fn a_new_first_run_starts_at_the_language_step() {
     let mut state = first_run();
-    assert_eq!(state.onboarding_step, STEP, "a new first run does not start at the language step");
+    assert_eq!(state.shell.onboarding_step, STEP, "a new first run does not start at the language step");
     let (ctx, theme) = headless();
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(exactly(&out.shapes, t("onboarding.language_title")).is_some(), "the step's heading is not drawn");
@@ -113,7 +113,7 @@ fn a_tapped_language_is_applied_and_continue_saves_it() {
     assert!(exactly(&out.shapes, "Elige tu idioma").is_some(), "the step's heading is not in the chosen language");
 
     tap_text(&ctx, &theme, &mut state, t("onboarding.language_continue"));
-    assert_eq!(state.onboarding_step, 0, "Continue does not go on to the welcome");
+    assert_eq!(state.shell.onboarding_step, 0, "Continue does not go on to the welcome");
     assert!(state.settings_dirty, "Continue does not save the choice");
     assert_eq!(crate::config::AppConfig::from_gui_state(&state).language, "es", "the saved settings do not carry the language");
     humanity_core::i18n::set_language("en");
@@ -147,12 +147,12 @@ fn the_device_language_is_preselected_once() {
 #[test]
 fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_setup() {
     let mut state = first_run();
-    state.active_page = crate::gui::GuiPage::Title;
+    state.shell.active_page = crate::gui::GuiPage::Title;
     state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
-    state.onboarding_step = 0;
+    state.shell.onboarding_step = 0;
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, t("onboarding.protected_link"));
-    assert_eq!(state.active_page, crate::gui::GuiPage::Title, "the link left the setup");
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Title, "the link left the setup");
     assert_eq!(
         crate::gui::bottom_strip::setup_window_slug(&ctx).as_deref(),
         Some(crate::gui::pages::title::PROTECTED_SLUG),
@@ -163,5 +163,5 @@ fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_se
     tap(&ctx, &theme, &mut state, egui::pos2(1.0, 450.0));
     assert_eq!(crate::gui::bottom_strip::setup_window_slug(&ctx), None, "a tap beside the window did not close it");
     tap_text(&ctx, &theme, &mut state, t("onboarding.back"));
-    assert_eq!(state.onboarding_step, STEP, "Back on the welcome does not go to the language step");
+    assert_eq!(state.shell.onboarding_step, STEP, "Back on the welcome does not go to the language step");
 }

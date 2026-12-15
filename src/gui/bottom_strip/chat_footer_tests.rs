@@ -26,8 +26,8 @@ fn line(name: &str, words: &str, ts: u64) -> ChatMessage {
 fn state_on(page: GuiPage, mode: Mode) -> GuiState {
     crate::config::keep_saves_off_disk(); // folding keeps the choice: never in the real config.json
     let mut s = GuiState::default();
-    s.onboarding_complete = true;
-    s.active_page = page;
+    s.shell.onboarding_complete = true;
+    s.shell.active_page = page;
     s.chat.connected_server_url = "https://chat.example.test".into();
     s.chat.chat_active_channel = "global".into();
     s.chat.chat_footer.mode = mode;
@@ -306,7 +306,7 @@ fn the_top_edge_resizes_it_within_its_range() {
 fn windows_stand_on_the_footer() {
     let (ctx, theme) = ctx_theme();
     let mut s = state_on(GuiPage::Library, Mode::Unfolded);
-    s.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Info));
+    s.shell.pending_toasts.push(("Saved".into(), crate::gui::ToastKind::Info));
     let mut room = egui::Rect::NOTHING;
     for _ in 0..4 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };

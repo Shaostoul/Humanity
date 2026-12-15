@@ -523,7 +523,7 @@ pub fn draw(
         .or_else(|| with_pub(|ps| ps.created_provider_root.clone()));
     let have_identity = state.identity.identity_keys.is_some();
     let busy = with_pub(|ps| ps.rx.is_some());
-    let reality = if state.nav_top_category == "sim" { "sim" } else { "real" };
+    let reality = if state.shell.nav_top_category == "sim" { "sim" } else { "real" };
 
     ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
         if widgets::Button::secondary(t("market.directory.back"))

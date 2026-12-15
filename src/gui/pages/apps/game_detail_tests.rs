@@ -329,7 +329,7 @@ fn the_second_why_opens_the_pictures_finding() {
     let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[1].center());
-    assert_eq!(state.active_page, GuiPage::Library, "the second Why opens the Library: {:?}", state.tools.apps.status);
+    assert_eq!(state.shell.active_page, GuiPage::Library, "the second Why opens the Library: {:?}", state.tools.apps.status);
     assert!(state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::PICTURES_FINDING_SLUG && e.body.contains("Researched 19 October 2026")), "the document is that finding");
 }
 

@@ -30,7 +30,7 @@ const SIZE: f32 = 11.0;
 /// the view. Nothing about the HUD, the editor or the showroom: a licence notice does not switch
 /// off with them.
 pub fn visible(state: &GuiState) -> bool {
-    state.active_page == GuiPage::None && !state.tools.osm_packs_drawn.is_empty()
+    state.shell.active_page == GuiPage::None && !state.tools.osm_packs_drawn.is_empty()
 }
 
 /// Draw the credit in the bottom right of the area the panels leave free (call it after the
@@ -83,7 +83,7 @@ mod tests {
     #[test]
     fn the_credit_shows_wherever_osm_is_drawn() {
         let mut state = GuiState::default();
-        state.active_page = GuiPage::None;
+        state.shell.active_page = GuiPage::None;
         assert!(drawn_texts(&state).is_empty(), "no pack drawn: no credit");
         state.tools.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
         let shows = |s: &GuiState| drawn_texts(s).iter().any(|t| t == humanity_core::credits::OSM_NOTICE);
@@ -97,7 +97,7 @@ mod tests {
         state.build.showroom_active = true;
         assert!(shows(&state), "the showroom hides the OpenStreetMap credit");
         state.build.showroom_active = false;
-        state.active_page = GuiPage::Settings;
+        state.shell.active_page = GuiPage::Settings;
         assert!(!shows(&state), "a page covers the world: its own footer credits what it draws");
     }
 }

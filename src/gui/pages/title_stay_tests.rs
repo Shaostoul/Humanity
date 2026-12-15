@@ -47,9 +47,9 @@ fn tap(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, pos: egui::Pos2
 /// A first run on a phone with a server chosen, at the offer.
 fn at_the_offer() -> GuiState {
     let mut state = GuiState::default();
-    state.onboarding_complete = false;
+    state.shell.onboarding_complete = false;
     state.servers.server_connected = true;
-    state.onboarding_step = after_identity(&state);
+    state.shell.onboarding_step = after_identity(&state);
     state
 }
 
@@ -78,7 +78,7 @@ fn not_now_leaves_it_off_and_the_offer_shows_once() {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     let (ctx, theme) = headless();
     let mut state = at_the_offer();
-    assert_eq!(state.onboarding_step, STEP);
+    assert_eq!(state.shell.onboarding_step, STEP);
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(exactly(&out.shapes, t("onboarding.stay_title")).is_some(), "the offer's question is drawn");
     assert!(exactly(&out.shapes, t("onboarding.stay_notices")).is_some(), "the step says why Android will ask about notifications");
@@ -89,7 +89,7 @@ fn not_now_leaves_it_off_and_the_offer_shows_once() {
     // Notices are wanted either way (2026-12-01, BUG-447). Seen red 2026-12-01 with only Turn on
     // asking: "Not now must still ask Android to allow notifications".
     assert_eq!(crate::notifications::stay_connected::ASKED.with(|n| n.get()), asked + 1, "Not now must still ask Android to allow notifications");
-    assert_eq!(state.onboarding_step, READY, "the ready step follows the answer");
+    assert_eq!(state.shell.onboarding_step, READY, "the ready step follows the answer");
     for _ in 0..3 {
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(exactly(&out.shapes, t("onboarding.stay_title")).is_none(), "the offer shows once: answered, it is not drawn again");
@@ -113,6 +113,6 @@ fn it_is_on_only_when_the_person_turns_it_on() {
     let on = exactly(&out.shapes, t("onboarding.stay_on")).expect("Turn on is drawn");
     tap(&ctx, &theme, &mut state, on.center());
     assert!(state.settings.notifications.stay_connected, "Turn on turns staying connected on");
-    assert_eq!(state.onboarding_step, READY);
+    assert_eq!(state.shell.onboarding_step, READY);
     humanity_core::platform::device::set_phone_preview_here(None);
 }

@@ -154,7 +154,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // only, as above: releases fall through so the held-key
         // trackers clear. The modifiers come from the raw
         // trackers this handler already keeps.
-        if state.gui_state.active_page == GuiPage::None
+        if state.gui_state.shell.active_page == GuiPage::None
             && (state.screens.keyboard_captured() || (does(GA::MenuBack) && state.screens.focused.is_some()))
         {
             let egui_mods = egui::Modifiers {
@@ -204,7 +204,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // The key list (F1 held, as shipped) for the current screen/mode. Works on every
         // page so you can always see what keys do something here. (v0.465)
         if does(GA::KeymapOverlay) {
-            state.gui_state.keymap_visible = pressed;
+            state.gui_state.shell.keymap_visible = pressed;
             if pressed && state.gui_state.keymaps.is_empty() {
                 state.gui_state.keymaps =
                     crate::gui::pages::keymap::load_keymaps(&state.data_dir);
@@ -228,7 +228,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // The debug console (F12 as shipped): the latest log lines over everything. Toggled here
         // with the other developer keys since 2026-12-08 (the console used to read F12 itself).
         if pressed && does(GA::DebugConsole) {
-            state.gui_state.debug_console_visible = !state.gui_state.debug_console_visible;
+            state.gui_state.shell.debug_console_visible = !state.gui_state.shell.debug_console_visible;
             return;
         }
         // F11 as shipped (v0.1050, operator request): the live WEATHER
@@ -332,7 +332,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // frame (the actual clipboard read + upload lives in
         // chat.rs so the networking/state code stays there).
         // Operator-reported 2026-05-15 (3rd attempt).
-        if pressed && does(GA::PasteImage) && state.gui_state.active_page == GuiPage::Chat {
+        if pressed && does(GA::PasteImage) && state.gui_state.shell.active_page == GuiPage::Chat {
             state.gui_state.chat.pending_clipboard_paste = true;
         }
 
@@ -354,14 +354,14 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Then the pinned help panel (v0.1212): dismissing it is what Esc means
         // while it is up; everything below (showroom cancel, nav back, drop to
         // FPS) happens on the next press, unchanged.
-        if back && state.gui_state.help_panel_pinned {
-            state.gui_state.help_panel_pinned = false;
+        if back && state.gui_state.shell.help_panel_pinned {
+            state.gui_state.shell.help_panel_pinned = false;
             return;
         }
         // Then the top menu's preview (navigation rung 2, section 10.4 rule 1): the
         // second row goes back to the page's own row at once.
         if back
-            && !matches!(state.gui_state.active_page, GuiPage::None | GuiPage::Title)
+            && !matches!(state.gui_state.shell.active_page, GuiPage::None | GuiPage::Title)
             && crate::gui::pages::escape_menu::end_preview(&state.egui_ctx)
         {
             return;
@@ -411,7 +411,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // has egui focus, so egui_consumed is true and this is
         // skipped; the panel handles Enter-to-send + Esc-to-close).
         if does(GA::OpenChat) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.chat.chat_input_active
             && !state.gui_state.build.showroom_active
             // Build mode has its own UI + click ownership; the death
@@ -437,10 +437,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // hud.rs -- it is unattended; the panel is not.
             let ch = state.gui_state.chat.chat_active_channel.clone();
             if ch.starts_with("dm:") {
-                state.gui_state.ingame_chat_mode =
+                state.gui_state.shell.ingame_chat_mode =
                     crate::gui::IngameChatMode::Dms;
             } else if ch.starts_with("p2pgroup:") || ch.starts_with("group:") {
-                state.gui_state.ingame_chat_mode =
+                state.gui_state.shell.ingame_chat_mode =
                     crate::gui::IngameChatMode::Groups;
             }
             // Clear held movement so opening the panel mid-run doesn't
@@ -457,13 +457,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Tracks held state (true on press, false on release).
         if does(GA::RevealPeek) {
             state.gui_state.chat.reveal_held = pressed;
-            if state.gui_state.active_page == GuiPage::None {
+            if state.gui_state.shell.active_page == GuiPage::None {
                 return; // consume in-game (Tab was inventory pre-v0.429)
             }
         }
         // I opens inventory (took over from Tab when Tab became the reveal peek).
         if does(GA::Inventory) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
         {
             state.gui_state.go(GuiPage::Inventory, crate::gui::How::Beside);
             // Cursor freed by the per-frame reconciliation (active_page != None).
@@ -473,7 +473,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // interaction, v0.431). No early return: E still drives
         // input.interact for the ECS interaction system below.
         if does(GA::Interact) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
         {
             // Vehicle take-over (Stage 3, v0.690) -- checked FIRST:
             // driving exits; facing a parked vehicle enters. Entering
@@ -681,7 +681,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // draws them. Ready-check here is a courtesy; the
         // AbilitySystem re-validates cost + cooldown anyway.
         if pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
             let slot = humanity_core::input::bindings::HOTBAR.iter().position(|a| does(*a));
@@ -710,7 +710,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // the worn hands-slot weapon's damage + reach.
         if does(GA::AttackSwing)
             && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
             state.gui_state.acting.pending_swing = true;
@@ -724,7 +724,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // cursor + disables look/move via the modal guard above.
         if does(GA::CreatureEditor)
             && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
             // Same gates as the chat panel (v0.779): build mode owns
             // its own clicks, and the death screen keeps the keyboard.
@@ -745,7 +745,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // open top; on for a sealed look or atmosphere tests. Also exposed as a
         // checkbox on the Settings page (GUI-first).
         if does(GA::ToggleRoof) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
             state.gui_state.world.show_roof = !state.gui_state.world.show_roof;
@@ -758,7 +758,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // interior screenshots or a clear top-down build view. Also exposed
         // as a Settings checkbox next to Show roof (GUI-first).
         if does(GA::ToggleHull) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
             state.gui_state.world.show_hull = !state.gui_state.world.show_hull;
@@ -768,7 +768,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // B toggles the construction editor (v0.455): craft each room's walls
         // live. On open, mirror the live layout into the editable GuiState.
         if does(GA::BuildEditor) && pressed
-            && state.gui_state.active_page == GuiPage::None
+            && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
             crate::engine::editor::toggle_build_editor(state);
@@ -779,7 +779,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // During construction we DO pass it: WASD flies the orbit focal point,
         // Space/Shift change level (egui_consumed still wins, so typing in a
         // field never moves the camera). (v0.464)
-        if egui_consumed || state.gui_state.active_page != GuiPage::None {
+        if egui_consumed || state.gui_state.shell.active_page != GuiPage::None {
             return;
         }
 

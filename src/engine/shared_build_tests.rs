@@ -434,7 +434,7 @@ fn a_refusal_refunds_exactly_what_was_spent_and_says_why() {
 
     g.hear(&refused(Some(req), Action::Build, Reason::RateLimited, None));
     g.frame(0.3);
-    assert!(g.sent().is_empty() && g.ops().is_empty() && g.gui.pending_notices.is_empty(), "too soon: nothing back, nothing said yet");
+    assert!(g.sent().is_empty() && g.ops().is_empty() && g.gui.shell.pending_notices.is_empty(), "too soon: nothing back, nothing said yet");
     g.frame(0.3);
     assert_eq!(g.sent(), sent, "the same request again, half a second later");
 
@@ -442,7 +442,7 @@ fn a_refusal_refunds_exactly_what_was_spent_and_says_why() {
     assert_eq!(g.ops(), vec![plank_op(4)], "the 4 planks from the pack go back");
     assert_eq!(g.gui.build.placed_items.len(), 1, "{:?}", g.gui.build.placed_items);
     assert_eq!((g.gui.build.placed_items[0].qty, g.gui.build.placed_items[0].container.as_str()), (5, "0/1"), "the 2 from storage go back onto the stored planks");
-    assert_eq!(g.gui.pending_notices, vec!["Wood Wall not built: one already stands there. 6 Wood Plank back.".to_string()]);
+    assert_eq!(g.gui.shell.pending_notices, vec!["Wood Wall not built: one already stands there. 6 Wood Plank back.".to_string()]);
     assert_eq!(g.sb.counts(), (0, 0, 0), "nothing waits");
     g.hear(&refused(Some(req), Action::Build, Reason::Occupied, None));
     assert_eq!(g.ops().len(), 1, "a second refusal of the same request gives nothing more");
@@ -473,7 +473,7 @@ fn my_piece_is_confirmed_by_its_req_id_and_by_a_snapshot() {
     g.hear(&built("plot:p1", 1, piece(21, "wood_wall", [20.0, 0.0, 20.0], T, true), Some(reqs[0])));
     assert_eq!(g.sb.counts().0, 2, "the answered build is settled: left: {}, right: 2", g.sb.counts().0);
     assert_eq!(g.pieces(), vec![(21, "plot:p1".to_string(), false)], "the relay's piece goes up, a scaffold");
-    assert!(g.ops().is_empty() && g.gui.pending_notices.is_empty());
+    assert!(g.ops().is_empty() && g.gui.shell.pending_notices.is_empty());
 
     g.frame(11.0);
     g.frame(0.016);
@@ -481,7 +481,7 @@ fn my_piece_is_confirmed_by_its_req_id_and_by_a_snapshot() {
     g.hear(&list("plot:p1", 2, vec![piece(21, "wood_wall", [20.0, 0.0, 20.0], T, true), piece(22, "wood_wall", [24.0, 0.0, 20.0], T, true)]));
     assert_eq!(g.sb.counts(), (0, 0, 0), "both settled by the list");
     assert_eq!(g.ops(), vec![plank_op(6)], "only the third, never kept, gives its planks back");
-    assert_eq!(g.gui.pending_notices, vec!["Wood Wall not built: the server never said it kept it. 6 Wood Plank back.".to_string()]);
+    assert_eq!(g.gui.shell.pending_notices, vec!["Wood Wall not built: the server never said it kept it. 6 Wood Plank back.".to_string()]);
 }
 
 /// OUR TAKE-DOWN GIVES THE PIECE'S MATERIALS BACK ONCE, TO WHOEVER TOOK IT DOWN (decision 1 of the
@@ -597,7 +597,7 @@ fn our_take_down_gives_the_materials_back_once_and_what_the_pack_cannot_hold_lan
     tick(&mut g, &mut inventory);
     assert_eq!(held(&g), (7, 15), "whoever takes a piece down gets its materials: 7 into the backpack, 1 into home storage");
     assert_eq!(
-        g.gui.pending_notices,
+        g.gui.shell.pending_notices,
         vec![
             "Took down the Wood Foundation: 8 Wood Plank back".to_string(),
             "Took down the Wood Wall: 6 Wood Plank back".to_string(),
@@ -671,7 +671,7 @@ fn a_welcome_starts_the_shared_pieces_afresh_and_reads_the_ranks() {
     let ids: Vec<u64> = g.pieces().iter().map(|r| r.0).collect();
     assert_eq!(ids, vec![1, 2]);
     assert_eq!(g.ops(), vec![plank_op(8)], "the build from before, not in the list, gives its planks back");
-    assert_eq!(g.gui.pending_notices, vec!["Wood Foundation not built: the server never said it kept it. 8 Wood Plank back.".to_string()]);
+    assert_eq!(g.gui.shell.pending_notices, vec!["Wood Foundation not built: the server never said it kept it. 8 Wood Plank back.".to_string()]);
 }
 
 /// A piece seen young grows from when the relay took it; one older than its build time stands
@@ -784,7 +784,7 @@ fn f_on_a_piece_already_gone_takes_it_down_and_asks_for_its_frame() {
     g.hear(&refused(req, Action::Unbuild, Reason::NoSuchPiece, None));
     let now = g.pieces();
     assert!(now.is_empty(), "the wall the server no longer keeps still stands: left: {now:?}, right: []");
-    assert_eq!(g.gui.pending_notices, vec!["Wood Wall not taken down: it is already gone.".to_string()]);
+    assert_eq!(g.gui.shell.pending_notices, vec!["Wood Wall not taken down: it is already gone.".to_string()]);
     assert!(g.ops().is_empty(), "nothing comes back: someone else took it down");
     g.frame(0.016);
     assert_eq!(g.sent(), vec![asks_for("plot:p1")], "p1's list, which missed at least that change");
@@ -898,7 +898,7 @@ fn a_take_down_the_relay_did_gives_back_once_across_a_respawn_and_a_lost_answer(
     g.hear(&list("plot:p1", 5, vec![wall(9, 28.0)]));
     assert_eq!(g.ops(), vec![plank_op(6), plank_op(6)], "8 was taken down, its answer lost: its planks, once");
     assert_eq!(
-        g.gui.pending_notices,
+        g.gui.shell.pending_notices,
         vec![
             "Took down the Wood Wall: 6 Wood Plank back".to_string(),
             "Took down the Wood Wall: 6 Wood Plank back".to_string(),
@@ -945,7 +945,7 @@ fn a_take_down_whose_answer_is_lost_is_settled_by_the_list_asked_for_later() {
     g.hear(&list("plot:p1", 4, vec![wall(8, 24.0)]));
     assert_eq!(g.ops(), vec![plank_op(6)], "7's planks, once");
     assert_eq!(
-        g.gui.pending_notices,
+        g.gui.shell.pending_notices,
         vec!["Took down the Wood Wall: 6 Wood Plank back".to_string(), "Wood Wall not taken down: the server never said it came down.".to_string()]
     );
     assert_eq!(g.sb.counts(), (0, 0, 0), "both settled");
@@ -994,7 +994,7 @@ fn a_build_the_relay_kept_is_never_given_back_however_long_the_reconnect() {
     g.hear(&list("plot:p1", 2, vec![kept.clone(), window.clone()]));
     assert_eq!(g.ops(), vec![plank_op(6), plank_op(6)], "the second and the third come back, once each; the first was kept");
     let never = "Wood Wall not built: the server never said it kept it. 6 Wood Plank back.".to_string();
-    assert_eq!(g.gui.pending_notices, vec![never.clone(), never]);
+    assert_eq!(g.gui.shell.pending_notices, vec![never.clone(), never]);
     assert_eq!(g.sb.counts(), (0, 0, 0), "every build settled");
     g.hear(&list("plot:p1", 2, vec![kept, window]));
     assert_eq!(g.ops().len(), 2, "another list gives nothing more");
@@ -1088,7 +1088,7 @@ fn someone_elses_take_down_first_settles_ours_and_nothing_is_paid_twice() {
     g.hear(&list("plot:p1", 4, Vec::new()));
     let ops = g.ops();
     assert!(ops.is_empty(), "the wall's planks were paid twice, to whoever took it down and to us: left: {ops:?}, right: []");
-    assert_eq!(g.gui.pending_notices, vec!["Wood Wall not taken down: it is already gone.".to_string()], "told once");
+    assert_eq!(g.gui.shell.pending_notices, vec!["Wood Wall not taken down: it is already gone.".to_string()], "told once");
     assert_eq!(g.sb.counts(), (0, 0, 0), "settled");
     assert!(g.sent().is_empty(), "no list asked for on its account");
 }
@@ -1704,7 +1704,7 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     assert_eq!(g.gui.homes.household.usable, BTreeSet::new(), "p1 leaves usable");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]), "walkable while I stand in it");
     assert_eq!(
-        g.gui.pending_notices.last().map(String::as_str),
+        g.gui.shell.pending_notices.last().map(String::as_str),
         Some("Your household permit for plot p1 no longer works: Ada took it back.")
     );
     let reg = registry();

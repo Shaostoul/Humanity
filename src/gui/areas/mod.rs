@@ -18,3 +18,4 @@ pub mod world_people;
 pub mod homes;
 pub mod player;
 pub mod world_dev;
+pub mod shell;

@@ -46,7 +46,7 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
         crate::gui::history::frame(ctx, state);
         em::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
-        crate::gui::dispatch::draw_tool_page(ctx, state.active_page, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
     })
 }
 
@@ -154,21 +154,21 @@ fn the_menu_is_a_step_back_returns_and_a_choice_takes_its_place() {
     let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     open(&ctx, &mut state, false);
-    assert_eq!(state.active_page, GuiPage::Menu);
+    assert_eq!(state.shell.active_page, GuiPage::Menu);
     assert!(state.back(), "the Menu is in the history");
-    assert_eq!(state.active_page, GuiPage::Notes, "Back from the Menu returns to the page under it");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "Back from the Menu returns to the page under it");
     open(&ctx, &mut state, false);
     state.escape();
-    assert_eq!(state.active_page, GuiPage::Notes, "Escape on the Menu returns there too (it opened From that page)");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "Escape on the Menu returns there too (it opened From that page)");
     open(&ctx, &mut state, false);
     let menu = crate::gui::navigation::menu();
     let calendar = menu.desktop.iter().flat_map(|c| c.items.iter()).find(|b| b.page == GuiPage::Calendar).expect("Calendar").clone();
     choose(&mut state, &calendar);
-    assert_eq!(state.active_page, GuiPage::Calendar);
+    assert_eq!(state.shell.active_page, GuiPage::Calendar);
     assert!(state.back());
-    assert_eq!(state.active_page, GuiPage::Notes, "Back from the page chosen returns to Notes, not the Menu");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "Back from the page chosen returns to Notes, not the Menu");
     assert!(state.forward());
-    assert_eq!(state.active_page, GuiPage::Calendar, "and Forward to the page chosen");
+    assert_eq!(state.shell.active_page, GuiPage::Calendar, "and Forward to the page chosen");
 }
 
 /// THE PHONE'S OWN BACK BUTTON closes what is open nearest first: the bell's list, the Menu (back to
@@ -184,16 +184,16 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
     state.updates.notify.panel_open = true;
     assert!(phone_back(&ctx, &mut state));
     assert!(!state.updates.notify.panel_open, "Back closes the bell's list first");
-    assert_eq!(state.active_page, GuiPage::Chat);
+    assert_eq!(state.shell.active_page, GuiPage::Chat);
     open(&ctx, &mut state, false);
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the Menu, back to the page under it");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "Back closes the Menu, back to the page under it");
     ctx.data_mut(|d| d.insert_temp(Id::unique("chat_phone_shows_rooms"), true));
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the rooms list and stays in Chat");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "Back closes the rooms list and stays in Chat");
     assert_eq!(ctx.data(|d| d.get_temp::<bool>(Id::unique("chat_phone_shows_rooms"))), Some(false), "the list is down");
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Notes, "then Back goes back");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "then Back goes back");
     let mut title = GuiState::default();
     title.show_title();
     assert!(!phone_back(&ctx, &mut title), "on the title screen it does nothing");
@@ -214,13 +214,13 @@ fn the_phones_back_button_closes_my_code_then_the_people_list() {
     people::set_shown(&ctx, true);
     people::my_code::open(&ctx);
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Chat, "Back closes My code and stays in Chat");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "Back closes My code and stays in Chat");
     assert!(!people::my_code::is_open(&ctx) && people::shown(&ctx), "My code is closed, the People list still up");
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the People list and stays in Chat");
+    assert_eq!(state.shell.active_page, GuiPage::Chat, "Back closes the People list and stays in Chat");
     assert!(!people::shown(&ctx), "the People list is down");
     assert!(phone_back(&ctx, &mut state));
-    assert_eq!(state.active_page, GuiPage::Notes, "then Back goes back");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "then Back goes back");
     people::set_shown(&ctx, true);
     let _ = phone_back(&ctx, &mut state);
     assert!(people::shown(&ctx), "off Chat, Back leaves the list Chat keeps alone");
@@ -263,7 +263,7 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
     gone.chat.chat_channels = vec![room("global")];
     prefs::remember_room(&mut gone);
     assert_eq!(gone.chat.chat_active_channel, "global", "a room the server no longer lists opens #global");
-    assert!(gone.nav.last_rooms.is_empty(), "and is forgotten");
+    assert!(gone.shell.nav.last_rooms.is_empty(), "and is forgotten");
 }
 
 /// EVERY SEPARATOR DRAWS IN THE APP'S FONTS: a character the fonts lack draws as a box (the
@@ -340,7 +340,7 @@ fn the_bar_fits_a_phone_in_one_row() {
 fn the_bar_on_a_computer_shows_the_whole_path() {
     let (ctx, mut theme, _p) = app(false);
     let mut state = on(GuiPage::Notes);
-    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Menu);
     let mut out = frame(&ctx, &mut theme, &mut state, TV, Vec::new());
     for _ in 0..2 {
         out = frame(&ctx, &mut theme, &mut state, TV, Vec::new());
@@ -384,9 +384,9 @@ fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
     let want = first.page;
     let row = drawn(&ctx, Id::unique(("menu_page_row", first.id.as_str()))).expect("the first row");
     click(&ctx, &mut theme, &mut state, PHONE, row.center());
-    assert_eq!(state.active_page, want, "a tap on a row opens its page");
+    assert_eq!(state.shell.active_page, want, "a tap on a row opens its page");
     assert!(state.back());
-    assert_eq!(state.active_page, GuiPage::Notes, "and Back returns to the page the Menu covered");
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "and Back returns to the page the Menu covered");
 }
 
 /// OPENED FROM THE KEYBOARD, THE MENU TAKES THE KEYBOARD, AND GIVES IT BACK TO THE MENU BUTTON
@@ -396,7 +396,7 @@ fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
 fn the_menu_takes_the_keyboard_and_gives_it_back() {
     let (ctx, mut theme, _p) = app(false);
     let mut state = on(GuiPage::Notes);
-    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Menu);
     let size = egui::vec2(1600.0, 1000.0);
     for _ in 0..2 {
         frame(&ctx, &mut theme, &mut state, size, Vec::new());
@@ -405,7 +405,7 @@ fn the_menu_takes_the_keyboard_and_gives_it_back() {
     ctx.memory_mut(|m| m.request_focus(button));
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     key(&ctx, &mut theme, &mut state, size, egui::Key::Enter);
-    assert_eq!(state.active_page, GuiPage::Menu, "Enter on the Menu button opens the Menu");
+    assert_eq!(state.shell.active_page, GuiPage::Menu, "Enter on the Menu button opens the Menu");
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     let first = crate::gui::navigation::menu().desktop[0].button.id.clone();

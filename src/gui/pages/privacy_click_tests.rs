@@ -65,10 +65,10 @@ impl World {
         theme.apply_to_egui(&ctx);
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
         let mut state = GuiState::default();
-        state.active_page = GuiPage::None;
+        state.shell.active_page = GuiPage::None;
         state.world.show_hud = true;
         state.chat.ws_identified = true;
-        state.cursor_free = true;
+        state.shell.cursor_free = true;
         state.world.world_entered = true;
         assert!(state.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
         World { ctx, theme, state, t: 1.0 }
@@ -90,7 +90,7 @@ impl World {
         self.ctx.run_pass(input, |ctx| {
             crate::gui::history::frame(ctx, state);
             crate::gui::bottom_strip::draw(ctx, theme, state);
-            if state.active_page == GuiPage::None && state.world.show_hud {
+            if state.shell.active_page == GuiPage::None && state.world.show_hud {
                 crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
                 crate::gui::pages::hud::draw_machine_recipe_selector(ctx, theme, state);
             }
@@ -109,7 +109,7 @@ impl World {
             crate::gui::first_minutes::draw(ctx, theme, state);
             crate::gui::widgets::draw_underwater_tint(ctx, state);
             crate::gui::layers::arrange(ctx);
-            state.decision_open = crate::gui::layers::deciding(ctx);
+            state.shell.decision_open = crate::gui::layers::deciding(ctx);
         })
     }
 
@@ -202,14 +202,14 @@ fn the_same_notice_is_never_stacked_twice() {
     for n in garden_notices() {
         w.state.notice(n, now);
     }
-    assert_eq!(w.state.toasts.len(), 4, "the same words are shown once");
-    let texts: Vec<&str> = w.state.toasts.iter().map(|t| t.text.as_str()).collect();
+    assert_eq!(w.state.shell.toasts.len(), 4, "the same words are shown once");
+    let texts: Vec<&str> = w.state.shell.toasts.iter().map(|t| t.text.as_str()).collect();
     assert!(texts[3].contains("oilbed 8") && texts[0].starts_with("The strawberry"), "in the order last told: {texts:?}");
     // A toast told again while it shows comes back to the top with a fresh life.
     w.state.toast("Saved", crate::gui::ToastKind::Success, 5.0);
     w.state.toast("Saved", crate::gui::ToastKind::Success, 6.0);
-    assert_eq!(w.state.toasts.iter().filter(|t| t.text == "Saved").count(), 1);
-    assert_eq!(w.state.toasts.last().map(|t| t.created), Some(6.0));
+    assert_eq!(w.state.shell.toasts.iter().filter(|t| t.text == "Saved").count(), 1);
+    assert_eq!(w.state.shell.toasts.last().map(|t| t.created), Some(6.0));
 }
 
 /// THE WORLD'S NOTICES WAIT WHILE THE PRIVACY WINDOW ASKS (BUG-316). Entering the world let the
@@ -220,22 +220,22 @@ fn the_same_notice_is_never_stacked_twice() {
 fn the_worlds_notices_wait_while_the_privacy_window_asks() {
     let mut w = World::new();
     w.settle(3);
-    assert!(w.state.decision_open, "the privacy window asks for a decision");
+    assert!(w.state.shell.decision_open, "the privacy window asks for a decision");
     for n in garden_notices() {
         w.state.world_notice(n);
     }
     w.state.reply_notice("Nothing to plant: pick a seed first.".to_string());
     let out = w.settle(3);
     assert!(
-        !w.state.toasts.iter().any(|t| t.text.contains("nothing carries their pollen")),
+        !w.state.shell.toasts.iter().any(|t| t.text.contains("nothing carries their pollen")),
         "no world notice over the question: {:?}",
-        w.state.toasts.iter().map(|t| &t.text).collect::<Vec<_>>()
+        w.state.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>()
     );
-    assert!(w.state.toasts.iter().any(|t| t.text.starts_with("Nothing to plant")), "a reply is shown at once");
+    assert!(w.state.shell.toasts.iter().any(|t| t.text.starts_with("Nothing to plant")), "a reply is shown at once");
     let rect = World::apply_button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "with the world's notices waiting");
-    assert!(!w.state.decision_open, "nothing asks any more");
-    let garden = w.state.toasts.iter().filter(|t| t.text.contains("nothing carries their pollen")).count();
+    assert!(!w.state.shell.decision_open, "nothing asks any more");
+    let garden = w.state.shell.toasts.iter().filter(|t| t.text.contains("nothing carries their pollen")).count();
     assert_eq!(garden, 4, "once answered, the world's notices are shown, each once");
 }

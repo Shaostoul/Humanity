@@ -514,7 +514,7 @@ pub(crate) fn answer_server_ask(state: &mut GuiState, job: AttachJob, send_anywa
     if send_anyway {
         attach_send::start(state, sent_anyway(job));
     } else {
-        state.pending_notices.push(humanity_core::i18n::t("upload_keep.not_sent").to_string());
+        state.shell.pending_notices.push(humanity_core::i18n::t("upload_keep.not_sent").to_string());
     }
 }
 

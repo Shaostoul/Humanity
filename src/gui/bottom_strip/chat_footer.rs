@@ -121,7 +121,7 @@ pub(crate) fn on_page(page: GuiPage) -> bool {
 
 /// Whether the footer draws this frame (section 4.2's Off, all of it).
 pub(crate) fn shows(state: &GuiState) -> bool {
-    state.chat.chat_footer.mode != Mode::Off && on_page(state.active_page) && signed_in(state)
+    state.chat.chat_footer.mode != Mode::Off && on_page(state.shell.active_page) && signed_in(state)
 }
 
 /// How many other conversations have messages not read yet: the Chat page's unread marks (the

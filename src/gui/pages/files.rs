@@ -1024,7 +1024,7 @@ pub fn offer_drop_anywhere(ctx: &egui::Context, state: &GuiState) {
 /// page (a card in chat, chat_card.rs) in its window over whatever is; or, when the page was left
 /// with an item's edit unsaved, the question about it.
 pub fn draw_item_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.active_page == GuiPage::Files || state.tools.files.item.is_none() {
+    if state.shell.active_page == GuiPage::Files || state.tools.files.item.is_none() {
         return;
     }
     if state.tools.files.item.as_ref().is_some_and(|p| p.window) {
@@ -1038,7 +1038,7 @@ pub fn draw_item_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
 /// The upload window opened by a drop on another page (it is the Files page's own form, drawn here
 /// while that page is not on screen).
 pub fn draw_upload_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.active_page != GuiPage::Files && state.tools.files.form.is_some() {
+    if state.shell.active_page != GuiPage::Files && state.tools.files.form.is_some() {
         add::draw_form(ctx, theme, state);
     }
 }

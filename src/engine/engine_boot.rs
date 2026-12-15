@@ -111,7 +111,7 @@ impl EngineState {
         // Load data-driven catalogs into GUI state
         gui_state.tools.external_catalog = crate::gui::load_external_catalog(&data_dir);
         gui_state.tools.apps.own_tools = crate::gui::pages::apps::own_tools::load(&data_dir);
-        gui_state.help_registry = help_modal::load_help_registry(&data_dir);
+        gui_state.shell.help_registry = help_modal::load_help_registry(&data_dir);
         // Keymaps used to load lazily on the first F1 press. The top-right help
         // button can open the same panel without F1 ever being touched, so they
         // are loaded up front now; the lazy path below stays as a safety net.
@@ -261,7 +261,7 @@ impl EngineState {
         // A version the project held back, rolled back at this start, never runs on: the app restarts
         // into the version before it at once (src/updater/desktop.rs `roll_back`, 2026-11-29).
         if opts.services && gui_state.updates.updater.leave_held_at_start() {
-            gui_state.quit_requested = true;
+            gui_state.shell.quit_requested = true;
         }
 
         // Auto-check for updates on startup (if enabled)
@@ -278,11 +278,11 @@ impl EngineState {
         //     (and mark the tour seen — the dashboard IS the orientation now)
         //   - onboarding_complete && concept_tour_seen: user's chosen boot page, the title screen
         //     unless they chose another (2026-12-11, Settings > Account > Boot page)
-        if gui_state.onboarding_complete {
-            let first = if gui_state.concept_tour_seen {
-                gui_state.default_page
+        if gui_state.shell.onboarding_complete {
+            let first = if gui_state.shell.concept_tour_seen {
+                gui_state.shell.default_page
             } else {
-                gui_state.concept_tour_seen = true;
+                gui_state.shell.concept_tour_seen = true;
                 GuiPage::Humanity
             };
             // The first screen is a place the app opens by itself (gui/history.rs).

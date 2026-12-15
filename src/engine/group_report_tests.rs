@@ -213,9 +213,9 @@ fn a_refusal_within_a_minute_says_the_report_did_not_get_through() {
     let mut gs = app(&p.ann, &p, "gr-refused", false);
     let refusal = serde_json::json!({ "type": "reach_refused", "kind": "message", "to": p.ben.1 });
     note_sent(&mut gs, &p.ben.1);
-    assert_eq!(gs.pending_notices.last().map(String::as_str), Some(gr::SENT_LINE), "Report sent to the group's creator.");
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::SENT_LINE), "Report sent to the group's creator.");
     crate::engine::reach::on_frame(&mut gs, &refusal);
-    assert_eq!(gs.pending_notices.last().map(String::as_str), Some(gr::REFUSED_LINE), "the report did not reach the creator");
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some(gr::REFUSED_LINE), "the report did not reach the creator");
     assert!(!gs.chat.reach.refused.contains_key(&p.ben.1), "and no contact request is offered for it");
     crate::engine::reach::on_frame(&mut gs, &refusal);
     assert!(gs.chat.reach.refused.contains_key(&p.ben.1), "a second refusal is an ordinary one");
@@ -261,7 +261,7 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().len(), 1, "an answer for another server changes nothing here");
     apply_check(&mut gs, &server, &waiting[0].id, CheckOutcome::Kept(kept));
     assert_eq!(
-        gs.pending_notices.last().map(String::as_str),
+        gs.shell.pending_notices.last().map(String::as_str),
         Some("Ann sent you a report about Cy in Hikers. It is in Safety, under Reports about your groups.")
     );
     assert_eq!(count_for(&gs, G), 1, "a count of 1 on the group");
@@ -272,9 +272,9 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     let other = arriving(&p, &report_about(&p, &"cd".repeat(32)), 8_000);
     crate::engine::dm::ingest_dm(&mut gs, &other);
     let id = gs.chat.dm_store.as_ref().unwrap().pending_group_reports()[0].id.clone();
-    let said = gs.pending_notices.len();
+    let said = gs.shell.pending_notices.len();
     apply_check(&mut gs, &server, &id, CheckOutcome::Dropped(gr::Why::NotHeld));
-    assert!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().is_empty() && gs.pending_notices.len() == said, "dropped quietly");
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().is_empty() && gs.shell.pending_notices.len() == said, "dropped quietly");
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().group_reports().len(), 1);
 
     // On a parked server's store it waits there too.
@@ -306,13 +306,13 @@ fn the_creators_three_actions_remove_block_and_dismiss() {
     let id = waiting.id.clone();
 
     removal_done(&mut gs, &id, Err(RemoveError::NoKey("HTTP 502".into())));
-    assert_eq!(gs.pending_notices.last().map(String::as_str), Some("Could not remove Cy from Hikers: a new group key could not be made."));
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some("Could not remove Cy from Hikers: a new group key could not be made."));
     assert!(!gs.chat.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "no one removed");
 
     gs.chat.p2p_group_active_id = G.into();
     let new_key = vec![9u8; 32];
     removal_done(&mut gs, &id, Ok((2, new_key.clone())));
-    assert_eq!(gs.pending_notices.last().map(String::as_str), Some("Cy was removed from Hikers."));
+    assert_eq!(gs.shell.pending_notices.last().map(String::as_str), Some("Cy was removed from Hikers."));
     assert!(gs.chat.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "Removed from the group.");
     assert_eq!((gs.chat.p2p_group_chat_epoch, gs.chat.p2p_group_chat_epoch_key.as_deref()), (2, Some(new_key.as_slice())), "the open group sends under the new key");
 

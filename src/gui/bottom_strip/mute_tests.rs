@@ -81,8 +81,8 @@ fn room(theme: &Theme, state: &mut GuiState, version: &str, now: i64) -> (f32, f
 
 fn on_page(page: GuiPage) -> GuiState {
     let mut state = GuiState::default();
-    state.active_page = page;
-    state.onboarding_complete = true;
+    state.shell.active_page = page;
+    state.shell.onboarding_complete = true;
     state
 }
 
@@ -176,7 +176,7 @@ fn a_session_mute_ends_at_the_next_launch_and_a_days_does_not() {
         let config: crate::config::AppConfig = serde_json::from_str(&text).expect("config reads back");
         let mut fresh = on_page(GuiPage::Humanity);
         config.apply_to_gui_state(&mut fresh);
-        fresh.active_page = GuiPage::Humanity;
+        fresh.shell.active_page = GuiPage::Humanity;
         fresh
     };
     let mut state = on_page(GuiPage::Humanity);
@@ -239,7 +239,7 @@ fn the_title_screen_and_the_warnings_own_page_show_it_while_muted() {
     let mute = Some(mute_for(choice("week"), V, NOW));
     for setup_done in [false, true] {
         let mut title = on_page(GuiPage::Title);
-        title.onboarding_complete = setup_done;
+        title.shell.onboarding_complete = setup_done;
         title.calls.wip_mute = mute.clone();
         assert!(room(&theme, &mut title, V, NOW + 60).1 > 10.0, "the title screen shows it while muted (setup done: {setup_done})");
     }
@@ -290,7 +290,7 @@ fn the_bars_mute_and_its_choices_take_clicks() {
     assert_eq!(h, 0.0, "the bar is gone, and its room with it");
 
     // The title screen still shows it: its Mute reads Muted, and Show it again unmutes.
-    state.active_page = GuiPage::Title;
+    state.shell.active_page = GuiPage::Title;
     let ctx = context(&theme);
     let mut build = |ctx: &egui::Context| draw_at(ctx, &theme, &mut state, V, NOW + 60);
     forget_rects();

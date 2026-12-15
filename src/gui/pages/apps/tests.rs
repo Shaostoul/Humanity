@@ -162,7 +162,7 @@ pub(crate) fn opened(out: &egui::FullOutput) -> Vec<(String, bool)> {
 pub(crate) fn page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.active_page = GuiPage::Apps;
+    state.shell.active_page = GuiPage::Apps;
     state.tools.apps.games.sources = games::Where::These(fx.sources());
     state.settings.apps_added = added;
     state
@@ -371,9 +371,9 @@ fn humanityos_tools_open_their_pages() {
     }
     let open = on_tile(&out, "Maps", own_tools::OPEN).expect("Open on Maps' tile");
     click_at(&ctx, &theme, &mut state, open.center());
-    assert_eq!(state.active_page, GuiPage::Maps, "Open goes to the Maps page");
+    assert_eq!(state.shell.active_page, GuiPage::Maps, "Open goes to the Maps page");
 
-    state.active_page = GuiPage::Apps;
+    state.shell.active_page = GuiPage::Apps;
     click(&ctx, &theme, &mut state, "Studio");
     let studio = state.tools.apps.own_tools.iter().position(|t| t.name == "Studio");
     assert_eq!(state.tools.apps.selected, studio.map(Picked::Tool), "its details open");
@@ -383,7 +383,7 @@ fn humanityos_tools_open_their_pages() {
     let opens: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == own_tools::OPEN).map(|(_, r)| r).collect();
     let details_open = opens.iter().max_by(|a, b| a.left().total_cmp(&b.left())).unwrap();
     click_at(&ctx, &theme, &mut state, details_open.center());
-    assert_eq!(state.active_page, GuiPage::Studio, "its details' Open goes to its page");
+    assert_eq!(state.shell.active_page, GuiPage::Studio, "its details' Open goes to its page");
     assert!(recorder::recorded().is_empty(), "nothing started outside the app");
 }
 
@@ -446,10 +446,10 @@ fn how_this_page_works_is_folded() {
     let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[2].center());
-    assert_eq!(state.active_page, GuiPage::Library, "the programs' Why opens the Library: {:?}", state.tools.apps.status);
+    assert_eq!(state.shell.active_page, GuiPage::Library, "the programs' Why opens the Library: {:?}", state.tools.apps.status);
     assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(programs::FINDING_SLUG), "at their finding");
 
-    state.active_page = GuiPage::Apps;
+    state.shell.active_page = GuiPage::Apps;
     click(&ctx, &theme, &mut state, how_it_works::LABEL);
     assert!(!state.settings.apps_how_open, "pressed again, it closes");
     assert!(!exact(&tall(&ctx, &mut state), games::STORES_LINE));

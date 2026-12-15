@@ -108,7 +108,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
 /// the room `hud::room_card_at` names for your eye, the HUD's own pick.
 fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) {
     let g = &state.gui_state;
-    let Some(ship) = g.build.ship_structure.as_ref().filter(|_| state.station_ride && g.active_page == GuiPage::Maps) else {
+    let Some(ship) = g.build.ship_structure.as_ref().filter(|_| state.station_ride && g.shell.active_page == GuiPage::Maps) else {
         return (None, None);
     };
     let eye = state.camera.position;
@@ -149,7 +149,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         level,
         room,
     });
-    let open = state.gui_state.active_page == GuiPage::Maps;
+    let open = state.gui_state.shell.active_page == GuiPage::Maps;
     let where_left = state.gui_state.settings.maps_open_where_left;
     frame_update(&mut state.gui_state.tools.maps, me, open, where_left);
 }

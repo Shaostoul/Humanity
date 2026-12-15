@@ -146,11 +146,11 @@ pub(crate) fn finish(state: &mut GuiState, channel: &str, limit: u64, read: Vec<
             Read::Ready(path) => ready.push(path),
             Read::TooLarge { name, len } => {
                 let to = super::attach_send::Destination::of(channel);
-                state.pending_notices.push(super::attach_send::too_large_line(&name, len, limit, to));
+                state.shell.pending_notices.push(super::attach_send::too_large_line(&name, len, limit, to));
             }
             Read::Failed { name, why } => {
                 log::warn!("Attach: {name} could not be read from its provider: {why}");
-                state.pending_notices.push(humanity_core::i18n::tf("chat.attach_read_failed", &[("name", &name), ("why", &why)]));
+                state.shell.pending_notices.push(humanity_core::i18n::tf("chat.attach_read_failed", &[("name", &name), ("why", &why)]));
             }
         }
     }
@@ -158,7 +158,7 @@ pub(crate) fn finish(state: &mut GuiState, channel: &str, limit: u64, read: Vec<
         return;
     }
     if state.chat.chat_active_channel != channel {
-        state.pending_notices.push(super::attach_send::left_before_the_rest(ready.len()));
+        state.shell.pending_notices.push(super::attach_send::left_before_the_rest(ready.len()));
         for path in &ready {
             let _ = std::fs::remove_file(path);
         }

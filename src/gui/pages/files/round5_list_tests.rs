@@ -260,13 +260,13 @@ fn the_admin_tab_is_for_admins_and_holds_the_settings() {
 fn server_settings_points_to_the_admin_tab() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = state_on(SERVER, demo_answer(), true);
-    state.active_page = GuiPage::ServerSettings;
+    state.shell.active_page = GuiPage::ServerSettings;
     let out = settle(settings_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, admin::POINTER_LINE), "Server Settings says where the Files page settings are");
     assert!(!shows(&out, "Each person's share (MB)"), "and no longer holds them");
 
     click(settings_frame, &ctx, &theme, &mut state, "Open them");
-    assert_eq!(state.active_page, GuiPage::Files, "Open them goes to the Files page");
+    assert_eq!(state.shell.active_page, GuiPage::Files, "Open them goes to the Files page");
     assert_eq!(state.tools.files.place, Place::Admin, "with Admin selected");
     let out = settle(files_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, "Each person's share (MB)"), "where the Files page settings are");
