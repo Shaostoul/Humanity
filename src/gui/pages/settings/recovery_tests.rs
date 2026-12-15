@@ -114,7 +114,7 @@ fn trusted_people_are_chosen_from_friends() {
     let mut state = GuiState::default();
     let seed = [0x5au8; 32];
     let me = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
-    let mut store = crate::net::dm_store::DmStore::load(&seed, &me, "recovery-friends-test");
+    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &me, "recovery-friends-test");
     let key = |b: u8| hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&[b; 32])).public_key());
     let (ann, ben, cy) = (key(1), key(2), key(3));
     for k in [&ann, &ben, &cy] {

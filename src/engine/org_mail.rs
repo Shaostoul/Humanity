@@ -50,8 +50,8 @@ fn now_ms() -> u64 {
 /// Make the page's store the unlocked identity's. False while no identity is unlocked.
 pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     let me = gs.profile_public_key.clone();
-    let seed = gs.private_key_bytes.clone();
-    gs.orgs_page.ensure_store_with(&me, seed.as_deref())
+    let keys = gs.identity_keys.clone();
+    gs.orgs_page.ensure_store_with(&me, keys.as_ref())
 }
 
 fn connected(gs: &GuiState) -> bool {
@@ -335,8 +335,8 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         crate::gui::org_door::Gate::DropAndMark => {
             // Marked as a door note would be (the serial of my pass for them, derived): the removal
             // row is written at the next read of my rows, if none is there (D5, *Reconciling*).
-            if let Some(seed) = gs.private_key_bytes.clone() {
-                let serial = crate::gui::org_door::serial(&seed, &org_id, &inner.from);
+            if let Some(keys) = gs.identity_keys.clone() {
+                let serial = crate::gui::org_door::serial(&keys, &org_id, &inner.from);
                 let from = inner.from.clone();
                 gs.orgs_page.door_edit(|r| {
                     let m = r.marks.entry(serial).or_insert_with(|| crate::gui::org_door::Mark { org: org_id.clone(), who: from, ..Default::default() });

@@ -26,7 +26,7 @@ fn kyber_of(b: u8) -> Vec<u8> {
 /// The app of the identity of seed `[me; 32]`, unlocked, its pins in a temp file.
 fn app(me: u8) -> GuiState {
     let mut gs = GuiState::default();
-    gs.private_key_bytes = Some(vec![me; 32]);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![me; 32]);
     gs.profile_public_key = key_of(me);
     on_identity(&mut gs);
     gs

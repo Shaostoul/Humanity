@@ -83,7 +83,7 @@ fn every_kind_has_a_handler_and_its_words() {
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.passphrase_needed = false;
     state
 }

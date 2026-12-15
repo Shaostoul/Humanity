@@ -256,23 +256,20 @@ fn fetch_proposals_blocking(base: &str) -> Result<Vec<ProposalView>, String> {
 
 /// Build + Dilithium-sign a `vote_v1` object referencing `proposal_id`.
 /// Uses the exact same ObjectBuilder/keypair code the relay verifies with.
-fn build_vote(seed32: &[u8], proposal_id: &str, choice: &str) -> Result<humanity_protocol::object::Object, String> {
+fn build_vote(keys: &crate::net::keys::IdentityKeys, proposal_id: &str, choice: &str) -> Result<humanity_protocol::object::Object, String> {
     use humanity_protocol::encoding::{cbor_map, cbor_text};
-    let dil_seed = humanity_protocol::pq_crypto::derive_dilithium_seed(seed32);
-    let kp = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&dil_seed);
     let payload = cbor_map(vec![("choice", cbor_text(choice))]);
-    humanity_protocol::object::ObjectBuilder::new("vote_v1")
+    let builder = humanity_protocol::object::ObjectBuilder::new("vote_v1")
         .reference(proposal_id)
         .created_at(now_ms() as u64)
         .payload_cbor(&payload)
-        .map_err(|e| format!("encode vote: {e:?}"))?
-        .sign(&kp)
-        .map_err(|e| format!("sign vote: {e:?}"))
+        .map_err(|e| format!("encode vote: {e:?}"))?;
+    keys.sign_object(crate::net::keys::Signing::Vote, builder).map_err(|e| format!("sign vote: {e:?}"))
 }
 
 /// Build + Dilithium-sign a `proposal_v1` object.
 fn build_proposal(
-    seed32: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     proposal_type: &str,
     scope: &str,
     title: &str,
@@ -280,8 +277,6 @@ fn build_proposal(
     window_days: f32,
 ) -> Result<humanity_protocol::object::Object, String> {
     use humanity_protocol::encoding::{cbor_int, cbor_map, cbor_text};
-    let dil_seed = humanity_protocol::pq_crypto::derive_dilithium_seed(seed32);
-    let kp = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&dil_seed);
     let now = now_ms() as u64;
     // Clamp FIRST, then convert whole+fraction together in f64 -- the previous
     // split (`max(0.04) as u64` + unclamped `.fract()`) truncated a sub-day
@@ -296,12 +291,11 @@ fn build_proposal(
         ("opens_at", cbor_int(now)),
         ("closes_at", cbor_int(closes)),
     ]);
-    humanity_protocol::object::ObjectBuilder::new("proposal_v1")
+    let builder = humanity_protocol::object::ObjectBuilder::new("proposal_v1")
         .created_at(now)
         .payload_cbor(&payload)
-        .map_err(|e| format!("encode proposal: {e:?}"))?
-        .sign(&kp)
-        .map_err(|e| format!("sign proposal: {e:?}"))
+        .map_err(|e| format!("encode proposal: {e:?}"))?;
+    keys.sign_object(crate::net::keys::Signing::Vote, builder).map_err(|e| format!("sign proposal: {e:?}"))
 }
 
 /// The signed object's JSON form the relay's POST /api/v2/objects reads: object.rs
@@ -445,7 +439,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
 
-    let can_sign = state.private_key_bytes.is_some();
+    let can_sign = state.identity_keys.is_some();
     let now = now_ms();
     let mut vote_click: Option<(String, String)> = None;
 
@@ -578,7 +572,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let words = [state.governance_new_title.clone(), state.governance_new_body.clone()];
                                 if crate::engine::warnings::guard_stops(state, &[&words[0], &words[1]]) {
                                     // Step F's guard: nothing is signed or sent, and the text stays.
-                                } else if let Some(seed) = state.private_key_bytes.clone() {
+                                } else if let Some(keys) = state.identity_keys.clone() {
                                     let (tx, rx) = std::sync::mpsc::channel();
                                     let url = base.clone();
                                     let ptype = PROPOSAL_TYPES[state.governance_new_type_idx.min(2)].to_string();
@@ -587,7 +581,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     let body = state.governance_new_body.trim().to_string();
                                     let days = state.governance_new_days;
                                     std::thread::spawn(move || {
-                                        let res = build_proposal(&seed, &ptype, &scope, &title, &body, days)
+                                        let res = build_proposal(&keys, &ptype, &scope, &title, &body, days)
                                             .and_then(|obj| post_signed_object(&url, &obj));
                                         let _ = tx.send(res);
                                     });
@@ -801,13 +795,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if let Some((pid, choice)) = vote_click {
         if !state.server_connected {
             state.governance_vote_status = t("governance.not_connected_vote").to_string();
-        } else if let Some(seed) = state.private_key_bytes.clone() {
+        } else if let Some(keys) = state.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let url = base.clone();
             let pid_for_result = pid.clone();
             let choice_for_result = choice.clone();
             std::thread::spawn(move || {
-                let res = build_vote(&seed, &pid, &choice)
+                let res = build_vote(&keys, &pid, &choice)
                     .and_then(|obj| post_signed_object(&url, &obj))
                     .map(|_| (pid_for_result, choice_for_result));
                 let _ = tx.send(res);
@@ -829,7 +823,7 @@ mod tests {
     #[test]
     fn built_vote_passes_relay_verification_and_carries_the_choice() {
         let seed = [7u8; 32];
-        let obj = build_vote(&seed, "abc123", "yes").expect("vote builds");
+        let obj = build_vote(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "abc123", "yes").expect("vote builds");
         assert_eq!(obj.object_type, "vote_v1");
         assert_eq!(obj.references, vec!["abc123".to_string()]);
         obj.verify_signature().expect("relay-side verification accepts the native-built vote");
@@ -847,7 +841,7 @@ mod tests {
     #[test]
     fn built_proposal_passes_relay_verification_with_required_fields() {
         let seed = [9u8; 32];
-        let obj = build_proposal(&seed, "local_rule", "local", "Quiet hours", "No horns after 22:00", 7.0)
+        let obj = build_proposal(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "local_rule", "local", "Quiet hours", "No horns after 22:00", 7.0)
             .expect("proposal builds");
         assert_eq!(obj.object_type, "proposal_v1");
         obj.verify_signature().expect("relay-side verification accepts the native-built proposal");
@@ -884,7 +878,7 @@ mod tests {
     #[test]
     fn submission_json_matches_the_relay_wire_struct() {
         let seed = [3u8; 32];
-        let obj = build_vote(&seed, "deadbeef", "no").expect("vote builds");
+        let obj = build_vote(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "deadbeef", "no").expect("vote builds");
         let parsed = humanity_protocol::object::verified_object_from_json(&submission_json(&obj))
             .expect("the relay's reader keeps the client JSON");
         assert_eq!(parsed.object_id().unwrap().to_hex(), obj.object_id().unwrap().to_hex(), "the same object");
@@ -901,7 +895,7 @@ mod tests {
         let db = crate::relay::storage::Storage::open_temp("gov_page_test");
 
         let proposer_seed = [11u8; 32];
-        let proposal = build_proposal(&proposer_seed, "local_rule", "local", "Test", "Body", 7.0)
+        let proposal = build_proposal(&crate::net::keys::IdentityKeys::from_seed(&proposer_seed).unwrap(), "local_rule", "local", "Test", "Body", 7.0)
             .expect("proposal builds");
         db.put_signed_object(&proposal, None).expect("proposal stores");
         let pid_hex = proposal.object_id().expect("id").to_hex();
@@ -910,7 +904,7 @@ mod tests {
         assert_eq!(indexed.scope, "local");
 
         let voter_seed = [12u8; 32];
-        let vote = build_vote(&voter_seed, &pid_hex, "yes").expect("vote builds");
+        let vote = build_vote(&crate::net::keys::IdentityKeys::from_seed(&voter_seed).unwrap(), &pid_hex, "yes").expect("vote builds");
         db.put_signed_object(&vote, None).expect("vote stores");
         let tally = db.tally_proposal(&pid_hex).expect("tally");
         assert_eq!(tally.vote_count, 1, "the native-built vote landed in the tally");
@@ -923,7 +917,7 @@ mod tests {
     fn proposal_window_clamp_prevents_instantly_closed_proposals() {
         let seed = [4u8; 32];
         for bad_days in [0.0f32, -3.0] {
-            let obj = build_proposal(&seed, "local_rule", "local", "t", "b", bad_days).expect("builds");
+            let obj = build_proposal(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "local_rule", "local", "t", "b", bad_days).expect("builds");
             let value = humanity_protocol::encoding::from_canonical_bytes(&obj.payload).expect("decodes");
             let ciborium::Value::Map(entries) = value else { panic!("map") };
             let get_int = |name: &str| -> i128 {
@@ -937,7 +931,7 @@ mod tests {
             assert!(closes > opens + 3_000_000, "window_days={bad_days} must clamp to a real voting window (got {}ms)", closes - opens);
         }
         // And a fractional window converts exactly: 7.5 days.
-        let obj = build_proposal(&seed, "local_rule", "local", "t", "b", 7.5).expect("builds");
+        let obj = build_proposal(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "local_rule", "local", "t", "b", 7.5).expect("builds");
         let value = humanity_protocol::encoding::from_canonical_bytes(&obj.payload).expect("decodes");
         let ciborium::Value::Map(entries) = value else { panic!("map") };
         let get_int = |name: &str| -> i128 {

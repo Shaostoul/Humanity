@@ -110,7 +110,7 @@ pub(crate) fn tick(gs: &mut GuiState, now: std::time::Instant) {
 pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     let Some(today) = frame.get("today").and_then(Value::as_i64) else { return };
     gs.orgs_page.door_live.today = Some(today);
-    let (Some(seed), me) = (gs.private_key_bytes.clone(), gs.profile_public_key.clone()) else { return };
+    let (Some(keys), me) = (gs.identity_keys.clone(), gs.profile_public_key.clone()) else { return };
     if !crate::engine::org_mail::ensure(gs) {
         return;
     }
@@ -120,7 +120,7 @@ pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     live.full = rows.len() >= door::ROWS_MAX && rows.iter().all(|r| r.kind == "switch");
     let orgs = folded(gs);
     let stored = stored_order(gs);
-    let Some(plan) = gs.orgs_page.door_edit(|rec| door::reconcile(rec, &seed, &me, &orgs, &stored, &rows, today)) else { return };
+    let Some(plan) = gs.orgs_page.door_edit(|rec| door::reconcile(rec, &keys, &me, &orgs, &stored, &rows, today)) else { return };
     for (serial, kind, tag) in &plan.revoke {
         let mut f = serde_json::json!({ "type": "cert_revoke", "serial": serial, "org": kind });
         if let Some(t) = tag {
@@ -212,16 +212,16 @@ fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
 /// serial (D4: never under a serial holding a row this device has not deleted).
 fn mint(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
     let days = *gs.orgs_page.door()?.owed.get(&(org.to_string(), who.to_string()))?;
-    let seed = gs.private_key_bytes.clone()?;
+    let keys = gs.identity_keys.clone()?;
     let me = gs.profile_public_key.clone();
     let aud = crate::engine::dm::pass_audience(gs)?;
-    let serial = door::serial(&seed, org, who);
+    let serial = door::serial(&keys, org, who);
     if gs.orgs_page.door_live.blocked.contains(&serial) || gs.orgs_page.door().is_some_and(|r| r.is_off(org, who)) {
         gs.orgs_page.door_edit(|r| r.owed.remove(&(org.to_string(), who.to_string())));
         return None;
     }
     let until = today + days;
-    let pass = build_org_pass(&seed, &aud, &me, who, &serial, until, today).ok()?;
+    let pass = keys.lend_secret(crate::net::keys::Signing::Organisation, |s| build_org_pass(s, &aud, &me, who, &serial, until, today)).ok()?;
     gs.orgs_page.door_edit(|r| {
         r.owed.remove(&(org.to_string(), who.to_string()));
         r.given.insert((org.to_string(), who.to_string()), door::Given { serial, until, pass: pass.clone(), sent_day: today, used: false, sends: 0 });
@@ -403,7 +403,7 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
         return true;
     }
     let Some((org_id, objects)) = mail::parse_note(&inner.text) else { return true };
-    let Some(seed) = gs.private_key_bytes.clone() else { return true };
+    let Some(keys) = gs.identity_keys.clone() else { return true };
     if !crate::engine::org_mail::ensure(gs) {
         return true;
     }
@@ -413,7 +413,7 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
     let me_b = hex::decode(&me).unwrap_or_default();
     let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok().filter(|s| door::is_member(s, &me_b)).or_else(|| org::fold_invitation(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok());
     let verdict = match gs.orgs_page.door() {
-        Some(rec) => door::gate(rec, &seed, &me, &org_id, st.as_ref(), &inner.from, pass, now_ms()),
+        Some(rec) => door::gate(rec, &keys, &me, &org_id, st.as_ref(), &inner.from, pass, now_ms()),
         None => Gate::Drop("no_store"),
     };
     match verdict {
@@ -486,7 +486,7 @@ pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
 /// once, so their notes are dropped from now; the relay is told now when connected, and at the
 /// next read otherwise.
 pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
-    let Some(seed) = gs.private_key_bytes.clone() else { return };
+    let Some(keys) = gs.identity_keys.clone() else { return };
     let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
     let me = gs.profile_public_key.clone();
     let members: Vec<String> = st.as_ref().map(|s| s.members.values().map(|m| hex::encode(&m.key)).filter(|k| k != &me).collect()).unwrap_or_default();
@@ -498,7 +498,7 @@ pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
         if !revoke && lost {
             gs.orgs_page.door_edit(|r| r.lost.insert((org.to_string(), k.clone())));
         }
-        let serial = door::serial(&seed, org, &k);
+        let serial = door::serial(&keys, org, &k);
         let frame = if revoke {
             serde_json::json!({ "type": "cert_revoke", "serial": serial, "org": "switch" })
         } else {

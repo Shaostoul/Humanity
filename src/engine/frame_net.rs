@@ -20,10 +20,10 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // state registers a keyless name-squatter on the relay
     // (Shaostoul → key-with-no-kyber), and every subsequent
     // generate / restart bounces to a new DesktopUser_NNNN.
-    // Refuse to connect until private_key_bytes is in memory
+    // Refuse to connect until the identity is unlocked (identity_keys)
     // (Settings → Security → Unlock, or Recover from seed,
     // or Generate New Identity).
-    let seed_unlocked = state.gui_state.private_key_bytes.is_some();
+    let seed_unlocked = state.gui_state.identity_keys.is_some();
     if !seed_unlocked
         && state.gui_state.ws_client.is_none()
         && !state.gui_state.encrypted_private_key.is_empty()

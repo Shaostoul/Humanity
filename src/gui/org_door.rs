@@ -350,8 +350,8 @@ impl DoorRecord {
 }
 
 /// The serial of the pass `seed`'s key gives `who` (lowercase hex, or "all") for `org`.
-pub fn serial(seed: &[u8], org: &str, who: &str) -> String {
-    org_pass_serial(seed, org, who)
+pub fn serial(keys: &crate::net::keys::IdentityKeys, org: &str, who: &str) -> String {
+    keys.lend_secret(crate::net::keys::Signing::Organisation, |s| org_pass_serial(s, org, who))
 }
 
 /// Whether `key` holds membership in `st`.
@@ -521,12 +521,12 @@ pub enum Gate {
 /// refused, is dropped (BUG-498: any key not lost was taken). Before I am a member, only while an
 /// invitation for me stands, and only from its inviter, a member in my stored copy, or my
 /// forwarder (a member whose pass I hold).
-pub fn gate(rec: &DoorRecord, seed: &[u8], me: &str, org: &str, st: Option<&OrgState>, from: &str, pass: Option<&str>, now_ms: u64) -> Gate {
+pub fn gate(rec: &DoorRecord, keys: &crate::net::keys::IdentityKeys, me: &str, org: &str, st: Option<&OrgState>, from: &str, pass: Option<&str>, now_ms: u64) -> Gate {
     if from == me {
         return Gate::Take; // a self-copy: my own key
     }
     let Some(pass) = pass else { return Gate::Drop("no_pass") };
-    if serial(seed, org, from) != pass {
+    if serial(keys, org, from) != pass {
         return Gate::Drop("another_org"); // a note of organisation Q through a pass given for R
     }
     if rec.is_off(org, from) {
@@ -622,7 +622,7 @@ pub struct Plan {
 /// each one's entry ids in the order this device stored them (for naming the newest keeping entry;
 /// an organisation missing from it falls back to the fold's order); `rows` the relay's answer and
 /// `today` its day.
-pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, OrgState)], stored: &BTreeMap<String, Vec<String>>, rows: &[Row], today: i64) -> Plan {
+pub fn reconcile(rec: &mut DoorRecord, keys: &crate::net::keys::IdentityKeys, me: &str, orgs: &[(String, OrgState)], stored: &BTreeMap<String, Vec<String>>, rows: &[Row], today: i64) -> Plan {
     let mut plan = Plan::default();
     let Ok(me_b) = hex::decode(me) else { return plan };
     let by_serial: BTreeMap<&str, &Row> = rows.iter().map(|r| (r.serial.as_str(), r)).collect();
@@ -635,17 +635,17 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
         let ids: Vec<&str> = st.log.iter().map(|l| l.entry_id.as_str()).collect();
         let order = stored.get(org).unwrap_or(&none);
         // Every key this organisation's history knows beside me (members, former members).
-        let mut keys: BTreeSet<Vec<u8>> = st.members.values().map(|m| m.key.clone()).collect();
-        keys.extend(st.log.iter().filter(|l| matches!(l.act, Some(Act::Accept { .. }))).map(|l| l.actor.clone()));
-        keys.remove(&me_b);
+        let mut others: BTreeSet<Vec<u8>> = st.members.values().map(|m| m.key.clone()).collect();
+        others.extend(st.log.iter().filter(|l| matches!(l.act, Some(Act::Accept { .. }))).map(|l| l.actor.clone()));
+        others.remove(&me_b);
         // The whole organisation's switch (the serial of "all", which no pass carries): a row of its
         // own beside each member's (D5, *Kinds*).
-        let all_s = serial(seed, org, ORG_PASS_ALL);
+        let all_s = serial(keys, org, ORG_PASS_ALL);
         switch_state(rec, &mut plan, org, ORG_PASS_ALL, &all_s, by_serial.get(all_s.as_str()).copied(), today);
         let all_off = rec.off.contains(&(org.clone(), ORG_PASS_ALL.to_string()));
-        for key in keys {
+        for key in others {
             let who = hex::encode(&key);
-            let s = serial(seed, org, &who);
+            let s = serial(keys, org, &who);
             let lost = is_lost(st, &key);
             let off_key = (org.clone(), who.clone());
             let row = by_serial.get(s.as_str()).copied();
@@ -684,7 +684,7 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
                     if lost {
                         plan.blocked.insert(s.clone()); // stays
                     } else if let Some(tag) = r.tag.as_deref() {
-                        if ids.iter().any(|id| org_pass_tag(seed, id, &who) == tag) {
+                        if ids.iter().any(|id| keys.lend_secret(crate::net::keys::Signing::Organisation, |s| org_pass_tag(s, id, &who)) == tag) {
                             plan.restore.push((s.clone(), "removal".into())); // I hold the entry, and what undid it
                         } else {
                             plan.blocked.insert(s.clone()); // undecided: X2's catch-up is a later rung
@@ -700,7 +700,7 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
                     // No row. A key that turned lost here gets its removal row now.
                     if lost && rec.lost.remove(&off_key) {
                         if let Some(entry) = keeping_entries(st, &key, order).into_iter().next() {
-                            plan.revoke.push((s.clone(), "removal".into(), Some(org_pass_tag(seed, &entry, &who))));
+                            plan.revoke.push((s.clone(), "removal".into(), Some(keys.lend_secret(crate::net::keys::Signing::Organisation, |s| org_pass_tag(s, &entry, &who)))));
                             row_count += 1;
                             plan.blocked.insert(s.clone());
                         }
@@ -711,7 +711,7 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
                         if lost && row_count < ROWS_MAX {
                             if let Some(entry) = keeping_entries(st, &key, order).into_iter().find(|e| !m.named.contains(e)) {
                                 m.named.push(entry.clone());
-                                plan.revoke.push((s.clone(), "removal".into(), Some(org_pass_tag(seed, &entry, &who))));
+                                plan.revoke.push((s.clone(), "removal".into(), Some(keys.lend_secret(crate::net::keys::Signing::Organisation, |s| org_pass_tag(s, &entry, &who)))));
                                 row_count += 1;
                                 plan.blocked.insert(s.clone());
                             }

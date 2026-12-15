@@ -29,6 +29,10 @@ pub mod self_mail;
 pub mod puzzle_solve;
 #[cfg(feature = "native")]
 pub mod identity;
+/// The key holder: the one place the identity's secret lives, asked by name for every signature
+/// (docs/design/base-service.md, prep A, seam 1; tests/key_holder_lint.rs).
+#[cfg(feature = "native")]
+pub mod keys;
 /// A channel's history read from a server, signed as the member reading it (2026-11-02,
 /// docs/design/chat-access.md): a channel not open to Anyone is served only that way.
 #[cfg(feature = "native")]

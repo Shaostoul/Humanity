@@ -360,15 +360,15 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 
 impl MineTasks {
     /// Load (or start empty) the tasks of `identity_hex`, keyed by its seed.
-    pub fn load(seed: &[u8], identity_hex: &str) -> Self {
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str) -> Self {
         let dir = crate::config::AppConfig::config_path().with_file_name("tasks");
-        Self::load_at(seed, identity_hex, Some(path_in(&dir, identity_hex)))
+        Self::load_at(keys, identity_hex, Some(path_in(&dir, identity_hex)))
     }
 
-    fn load_at(seed: &[u8], identity_hex: &str, path: Option<PathBuf>) -> Self {
+    fn load_at(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, path: Option<PathBuf>) -> Self {
         let mut list = Self {
             path,
-            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
+            key: keys.file_key(FILE_KEY_DOMAIN),
             me: identity_hex.to_string(),
             tasks: Vec::new(),
             gone: Vec::new(),
@@ -391,8 +391,8 @@ impl MineTasks {
 
     /// A list over the file at `path`, as a restart reads it (tests).
     #[cfg(test)]
-    pub(crate) fn at_path_for_test(seed: &[u8], identity_hex: &str, path: PathBuf) -> Self {
-        Self::load_at(seed, identity_hex, Some(path))
+    pub(crate) fn at_path_for_test(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, path: PathBuf) -> Self {
+        Self::load_at(keys, identity_hex, Some(path))
     }
 
     /// Why the tasks kept on this device did not open as they were, if they did not.
@@ -402,15 +402,15 @@ impl MineTasks {
 
     /// A list in its own file under the temp directory, for tests (never the real data folder).
     #[cfg(test)]
-    pub(crate) fn in_temp(seed: &[u8], identity_hex: &str, tag: &str) -> Self {
+    pub(crate) fn in_temp(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, tag: &str) -> Self {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        Self::load_at(seed, identity_hex, Some(std::env::temp_dir().join(format!("hum-tasks-test-{tag}-{nanos}.mine"))))
+        Self::load_at(keys, identity_hex, Some(std::env::temp_dir().join(format!("hum-tasks-test-{tag}-{nanos}.mine"))))
     }
 
     /// The same file again, as a restart reads it (tests).
     #[cfg(test)]
-    pub(crate) fn reopened(&self, seed: &[u8]) -> Self {
-        Self::load_at(seed, &self.me, self.path.clone())
+    pub(crate) fn reopened(&self, keys: &crate::net::keys::IdentityKeys) -> Self {
+        Self::load_at(keys, &self.me, self.path.clone())
     }
 
     #[cfg(test)]
@@ -427,7 +427,7 @@ impl MineTasks {
 
     /// A list never written anywhere (the page snapshots draw sample tasks with it).
     pub fn in_memory(identity_hex: &str) -> Self {
-        Self::load_at(&[0u8; 32], identity_hex, None)
+        Self::load_at(&crate::net::keys::IdentityKeys::from_seed(&[0u8; 32]).expect("32 bytes"), identity_hex, None)
     }
 
     /// Persist: seal, then write crash-safely (sealed_file.rs). Called after every change.

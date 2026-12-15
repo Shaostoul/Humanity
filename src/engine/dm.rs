@@ -16,11 +16,11 @@ use crate::net::put_answers::{Held, PendingPut};
 /// signature. Err = not ours / tampered / spoofed sender — callers drop
 /// the envelope (a spoof must never render with a claimed sender name).
 pub(crate) fn open_verify_dm(raw_content: &str, gui_state: &GuiState) -> Result<DmInner, String> {
-    let seed = gui_state
-        .private_key_bytes
+    let keys = gui_state
+        .identity_keys
         .as_ref()
         .ok_or("identity locked — unlock to read DMs")?;
-    let me = dm_pq::DmPqKeypair::from_bip39_seed(seed)?;
+    let me = keys.dm_keypair()?;
     let inner_json = dm_pq::open_v2(&me, raw_content)?;
     dm_pq::parse_verify_inner(&inner_json)
 }
@@ -34,7 +34,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
     if gui_state.dm_store.is_some() {
         return true;
     }
-    let Some(seed) = gui_state.private_key_bytes.clone() else { return false };
+    let Some(keys) = gui_state.identity_keys.clone() else { return false };
     // The store of the server the app is on (`dial_address`), never of an address still being
     // typed into the Server field: the connection it was typed over reconnects with the draft
     // there (BUG-160's follow-up), and a store loaded under the draft would take its DMs.
@@ -44,7 +44,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
     }
     let server = crate::gui::pages::chat::norm_server_url(address);
     gui_state.dm_store = Some(crate::net::dm_store::DmStore::load(
-        &seed,
+        &keys,
         &gui_state.profile_public_key.clone(),
         &server,
     ));
@@ -503,7 +503,7 @@ pub(crate) fn control_puts(gui_state: &GuiState, peer: &str, text: &str, cert: O
 
 /// [`control_puts`] signed at `ts`.
 pub(crate) fn control_puts_at(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>, ts: u64) -> Option<(serde_json::Value, serde_json::Value)> {
-    let seed = gui_state.private_key_bytes.as_ref()?;
+    let keys = gui_state.identity_keys.as_ref()?;
     let me = &gui_state.profile_public_key;
     // Only a key from their key card, checked and pinned here (engine/key_cards.rs): the sweep
     // that calls this again once the card has arrived is what sends it.
@@ -512,8 +512,8 @@ pub(crate) fn control_puts_at(gui_state: &GuiState, peer: &str, text: &str, cert
         log::warn!("control '{what}' to {}… not sent: no checked key card for them yet", humanity_core::text::prefix(&peer, 12));
         return None;
     };
-    let my_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).ok()?;
-    let inner_json = crate::net::dm_pq::build_signed_inner_ext(seed, me, peer, ts, text, cert).ok()?;
+    let my_kp = keys.dm_keypair().ok()?;
+    let inner_json = crate::net::dm_pq::build_signed_inner_ext(keys, me, peer, ts, text, cert).ok()?;
     let env_peer = crate::net::dm_pq::seal_v2(peer_kyber, &inner_json).ok()?;
     let env_self = crate::net::dm_pq::seal_v2(&my_kp.public_base64(), &inner_json).ok()?;
     let mut put_peer = serde_json::json!({ "type": "dm_put", "to": peer, "content": env_peer });
@@ -642,11 +642,11 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     }
     gui_state.dm_store.as_ref()?.pass_server()?;
     let audience = pass_audience(gui_state)?;
-    let seed = gui_state.private_key_bytes.as_ref()?;
+    let keys = gui_state.identity_keys.as_ref()?;
     let serial = new_friend_cert_serial()?;
     // The minting step lives with its check in relay::core::pq_crypto, so both feature sets can
     // reach it (the relay's own tests mint passes too).
-    match build_friend_cert(seed, &audience, &gui_state.profile_public_key, peer, &serial, may) {
+    match keys.lend_secret(crate::net::keys::Signing::Pass, |s| build_friend_cert(s, &audience, &gui_state.profile_public_key, peer, &serial, may)) {
         Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire() })),
         Err(e) => {
             log::warn!("friendship pass not minted: {e:?}");
@@ -984,7 +984,12 @@ mod pass_tests {
     use super::*;
     use humanity_protocol::pq_crypto::{build_friend_cert, derive_dilithium_seed, DilithiumKeypair, FRIEND_PASS_DEFAULT_MAY};
 
-    fn identity(n: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(n);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    fn identity_bytes(n: u8) -> (Vec<u8>, String) {
         let seed = vec![n; 32];
         (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
     }
@@ -1016,11 +1021,11 @@ mod pass_tests {
         let pass_from = |seed: &[u8], issuer: &str, srv: &str| build_friend_cert(seed, srv, issuer, &me, serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
         let held = |gs: &GuiState| gs.dm_store.as_ref().unwrap().cert_for(&ben).map(str::to_string);
 
-        let mut moved: serde_json::Value = serde_json::from_str(&pass_from(&ben_seed, &ben, server)).unwrap();
+        let mut moved: serde_json::Value = serde_json::from_str(&pass_from(ben_seed.secret(), &ben, server)).unwrap();
         moved["aud"] = "elsewhere.example".into();
         ingest_control(&mut gs, &inner(&ben, &me, dm_pq::CTL_FRIEND_CERT, Some(moved.to_string())));
         assert_eq!(held(&gs), None, "a pass moved to another server address after signing is not kept");
-        let good = pass_from(&ben_seed, &ben, server);
+        let good = pass_from(ben_seed.secret(), &ben, server);
         ingest_control(&mut gs, &inner(&ben, &me, dm_pq::CTL_FRIEND_CERT, Some(good.clone())));
         assert_eq!(held(&gs), Some(good.clone()), "a good pass is kept");
 
@@ -1036,7 +1041,7 @@ mod pass_tests {
         assert_eq!(held(&gs), None, "their unfollow drops their pass");
 
         // A pass we gave Cy, echoed from our other device, then our own unfollow of Cy from there.
-        let ours = build_friend_cert(&my_seed, server, &me, &cy, serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let ours = build_friend_cert(my_seed.secret(), server, &me, &cy, serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
         ingest_control(&mut gs, &inner(&me, &cy, dm_pq::CTL_FRIEND_CERT, Some(ours)));
         assert!(gs.dm_store.as_ref().unwrap().cert_sent_to(&cy), "the echo records the pass we gave");
         ingest_control(&mut gs, &inner(&me, &cy, dm_pq::CTL_UNFOLLOW, None));

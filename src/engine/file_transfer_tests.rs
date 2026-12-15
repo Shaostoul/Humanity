@@ -14,7 +14,12 @@ use std::sync::mpsc::Receiver;
 // too, any text standing for the server's did:hum there).
 const SERVER: &str = "relay.example";
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -22,7 +27,7 @@ fn identity(n: u8) -> (Vec<u8>, String) {
 struct App {
     gs: GuiState,
     sent: Receiver<String>,
-    seed: Vec<u8>,
+    seed: crate::net::keys::IdentityKeys,
     key: String,
     dir: PathBuf,
 }
@@ -30,11 +35,11 @@ struct App {
 /// A signed-in app on a server of its own with a recording socket, for identity `n`; `peer` is
 /// known (their DM key and name), and both count as friends (each holds a pass from the other), so
 /// a DM from them is admitted. `peer_online` lists them as online.
-fn app(n: u8, tag: &str, peer: &(Vec<u8>, String), peer_name: &str, peer_online: bool) -> App {
+fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_name: &str, peer_online: bool) -> App {
     let (seed, key) = identity(n);
     let mut gs = GuiState::default();
     gs.profile_public_key = key.clone();
-    gs.private_key_bytes = Some(seed.clone());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     // The process id too: two test programs running at once (two checkouts verifying) share the
     // temporary folder, so a name from the clock alone can be another program's. With three copies
     // of this test at once, one failed on 2026-10-22 reading its saved file ("The system cannot
@@ -51,7 +56,7 @@ fn app(n: u8, tag: &str, peer: &(Vec<u8>, String), peer_name: &str, peer_online:
     store.record_pass_sent(&peer.1, SentPass { serial: "11".repeat(16), may: "invite,message".into() });
     gs.dm_store = Some(store);
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &key, tag));
-    gs.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&peer.0).unwrap().public_base64());
+    gs.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(peer.0.secret()).unwrap().public_base64());
     if peer_online {
         gs.chat_users.push(crate::gui::ChatUser { name: peer_name.into(), public_key: peer.1.clone(), role: String::new(), status: "online".into() });
     } else {
@@ -94,7 +99,7 @@ fn puts_to(frames: &[Value], to: &str) -> Vec<Value> {
 /// seed, through the app's own DM path (`engine::dm::ingest_dm`).
 fn hand(out: &[Value], to: &mut App) {
     for put in puts_to(out, &to.key) {
-        let inner = open(&put, &to.seed);
+        let inner = open(&put, to.seed.secret());
         crate::engine::dm::ingest_dm(&mut to.gs, &inner);
     }
 }
@@ -175,9 +180,9 @@ fn an_offer_goes_as_a_sealed_note_and_is_listed_not_shown() {
     let to_rae = puts_to(&out, &rae.key);
     let to_me = puts_to(&out, &sam.key);
     assert_eq!((to_rae.len(), to_me.len()), (1, 1), "the note and its self-copy");
-    let inner = open(&to_rae[0], &rae.seed);
+    let inner = open(&to_rae[0], rae.seed.secret());
     let Some(fo::Note::Offer(offer)) = fo::parse_note(&inner.text) else { panic!("an offer note") };
-    assert_eq!(open(&to_me[0], &sam.seed).text, inner.text, "the same note to my other devices");
+    assert_eq!(open(&to_me[0], sam.seed.secret()).text, inner.text, "the same note to my other devices");
     assert_eq!((offer.id.as_str(), offer.name.as_str(), offer.size, offer.pieces), (id.as_str(), "clip.mp4", 600_000, 3));
     assert_eq!(fo::verify_file_pass(&sam.key, &rae.key, &offer.pass, fo::now_secs()), Ok(()), "the pass checks");
     let r = rec(&sam, &id);
@@ -210,7 +215,7 @@ fn decline_answers_no_and_both_sides_see_it() {
     assert!(decline(&mut rae.gs, &id));
     let out = deliver(&rae, &mut sam);
     hand(&out, &mut rae2);
-    let answer = open(&puts_to(&out, &sam.key)[0], &sam.seed);
+    let answer = open(&puts_to(&out, &sam.key)[0], sam.seed.secret());
     assert_eq!(fo::parse_note(&answer.text), Some(fo::Note::Answer(OfferAnswer { id: id.clone(), accept: false })));
     assert_eq!(rec(&sam, &id).stage, Stage::Declined);
     assert_eq!(words(&sam, &id, "Rae"), "Rae declined", "Sam's row says Rae declined");
@@ -387,7 +392,7 @@ fn a_dial_is_answered_for_the_transfer_it_names() {
     assert!(credentials_asked(&again).is_empty(), "not answered");
     let to_rae = puts_to(&again, &rae.key);
     assert_eq!(to_rae.len(), 1, "the cancel note goes again, exactly one");
-    assert_eq!(fo::parse_note(&open(&to_rae[0], &rae.seed).text), Some(fo::Note::Cancel(OfferCancel { id: offers[4].clone() })));
+    assert_eq!(fo::parse_note(&open(&to_rae[0], rae.seed.secret()).text), Some(fo::Note::Cancel(OfferCancel { id: offers[4].clone() })));
     hand(&again, &mut rae);
     assert_eq!(rec(&rae, &offers[4]).stage, Stage::Cancelled { by_me: false }, "and Rae's row ends");
     assert!(on_signal(&mut sam.gs, &dc_offer_from(&rae.key, &offers[4])));
@@ -711,7 +716,7 @@ fn a_sender_still_waiting_for_the_answer_takes_the_channel_as_it() {
     let to_rae = puts_to(&out, &rae.key);
     assert_eq!(to_rae.len(), 1, "an end is always said: the cancel note goes");
     assert!(to_rae[0].get("file_pass").is_none(), "carrying no pass");
-    assert_eq!(fo::parse_note(&open(&to_rae[0], &rae.seed).text), Some(fo::Note::Cancel(OfferCancel { id: two.clone() })));
+    assert_eq!(fo::parse_note(&open(&to_rae[0], rae.seed.secret()).text), Some(fo::Note::Cancel(OfferCancel { id: two.clone() })));
     assert_eq!(words(&rae, &two, "Sam"), "Sam cancelled", "Rae's row ends too");
     tidy(&[&sam, &rae]);
 }
@@ -752,7 +757,7 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     assert_eq!(rec(&sam, &two).unsaid, vec![OfferCancel { id: two.clone() }.text()], "and the failure's note");
     assert_eq!(rec(&rae, &three).unsaid, vec![OfferCancel { id: three.clone() }.text()], "and the receiver's");
     let server = crate::gui::pages::chat::norm_server_url(&sam.gs.server_url);
-    let reread = DmStore::load(&sam.seed, &sam.key, &server);
+    let reread = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(sam.seed.secret()).unwrap(), &sam.key, &server);
     let kept: Vec<usize> = [&one, &two].iter().map(|id| reread.file_offers().iter().find(|r| &r.offer.id == *id).map(|r| r.unsaid.len()).unwrap_or(0)).collect();
     assert_eq!(kept, vec![1, 1], "kept on disk, so a restart keeps them");
     remove(&mut sam.gs, &one);
@@ -772,7 +777,7 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     pump(&mut rae.gs);
     let out = deliver(&sam, &mut rae);
     let to_rae = puts_to(&out, &rae.key);
-    let notes: Vec<Option<fo::Note>> = to_rae.iter().map(|p| fo::parse_note(&open(p, &rae.seed).text)).collect();
+    let notes: Vec<Option<fo::Note>> = to_rae.iter().map(|p| fo::parse_note(&open(p, rae.seed.secret()).text)).collect();
     assert_eq!(notes, vec![Some(fo::Note::Cancel(OfferCancel { id: one.clone() })), Some(fo::Note::Cancel(OfferCancel { id: two.clone() }))], "each note once");
     assert_eq!(puts_to(&out, &sam.key).len(), 2, "with their self-copies");
     assert!(to_rae.iter().all(|p| p.get("file_pass").is_none()), "the sender's carry no pass");
@@ -838,7 +843,7 @@ fn a_channel_opened_for_an_ended_transfer_is_answered_with_cancel() {
     let out = deliver(&sam, &mut rae);
     let to_rae = puts_to(&out, &rae.key);
     assert_eq!(to_rae.len(), 1, "the cancel note goes again");
-    assert_eq!(fo::parse_note(&open(&to_rae[0], &rae.seed).text), Some(fo::Note::Cancel(OfferCancel { id: two.clone() })));
+    assert_eq!(fo::parse_note(&open(&to_rae[0], rae.seed.secret()).text), Some(fo::Note::Cancel(OfferCancel { id: two.clone() })));
     assert_eq!(words(&rae, &two, "Sam"), "Sam cancelled", "Rae's row ends");
 
     play(&mut sam, LinkEvent::Wanted(two.clone()));

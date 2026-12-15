@@ -19,7 +19,12 @@ const SERVER: &str = "relay.example";
 const SERIAL: &str = "00112233445566778899aabbccddeeff";
 
 /// The seed and key (Dilithium3, hex) of the person whose seed is `[n; 32]`.
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -34,17 +39,17 @@ fn kyber(seed: &[u8]) -> String {
 fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.private_key_bytes = Some(seed.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://household-{tag}-{nanos}.example");
-    let mut store = DmStore::load(seed, me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
     store.set_pass_server(SERVER);
     for (s, k, name) in friends {
         befriend(&mut gs, &mut store, s, k, name, me);
     }
     gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(seed, me, tag));
+    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
@@ -159,16 +164,16 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     crate::config::keep_saves_off_disk();
     let (ada_seed, ada) = identity(240);
     let (bo_seed, bo) = identity(241);
-    let (mut gs, sent) = app(&ada_seed, &ada, "give", &[(&bo_seed, &bo, "Bo")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "give", &[(bo_seed.secret(), &bo, "Bo")]);
     gs.household.my_plot = Some("p2".into());
 
     give(&mut gs, &bo, 30).expect("given");
     let out = frames(&sent);
     let to_bo = puts_to(&out, &bo);
     assert_eq!((out.len(), to_bo.len()), (1, 1), "one note, to Bo, and nothing else: {out:?}");
-    assert_eq!(to_bo[0]["friend_cert"], their_pass(&bo_seed, &bo, &ada), "it carries the pass Bo gave Ada");
+    assert_eq!(to_bo[0]["friend_cert"], their_pass(bo_seed.secret(), &bo, &ada), "it carries the pass Bo gave Ada");
     let reference = to_bo[0]["ref"].as_str().expect("and a ref").to_string();
-    let inner = open(&to_bo[0], &bo_seed);
+    let inner = open(&to_bo[0], bo_seed.secret());
     assert_eq!((inner.from.as_str(), inner.to.as_str()), (ada.as_str(), bo.as_str()));
     let p = crate::net::household::parse_note(&inner.text).expect("a permit note");
     // The permit names the address Ada's app opened (C8), never what the server says it is.
@@ -185,13 +190,13 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let out = frames(&sent);
     let ours = puts_to(&out, &ada);
     assert_eq!((out.len(), ours.len()), (1, 1), "taken: exactly one self-copy: {out:?}");
-    let echo = open(&ours[0], &ada_seed);
+    let echo = open(&ours[0], ada_seed.secret());
     assert_eq!((echo.to.as_str(), echo.text.as_str()), (bo.as_str(), inner.text.as_str()), "the same note to Bo");
     assert_eq!(given_to(&gs, &bo)[0].state, GivenState::Taken);
     assert_eq!(row_for(&gs, &bo).permit, Standing::Stands { expiry: p.expiry, days: 30 });
     assert!(gs.household.line.starts_with("Bo has a permit for your plot p2 until "), "{}", gs.household.line);
 
-    let (mut bo_gs, _bo_sent) = app(&bo_seed, &bo, "give-bo", &[(&ada_seed, &ada, "Ada")]);
+    let (mut bo_gs, _bo_sent) = app(bo_seed.secret(), &bo, "give-bo", &[(ada_seed.secret(), &ada, "Ada")]);
     assert!(ingest(&mut bo_gs, &inner), "the note is the household's");
     assert_eq!(bo_gs.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
     let notice = bo_gs.pending_notices.last().cloned().unwrap_or_default();
@@ -213,19 +218,19 @@ fn a_received_permit_is_verified_and_kept_per_server() {
     let (bo_seed, bo) = identity(242);
     let (ada_seed, ada) = identity(243);
     let (cy_seed, cy) = identity(244);
-    let (mut gs, _sent) = app(&bo_seed, &bo, "kept", &[(&ada_seed, &ada, "Ada"), (&cy_seed, &cy, "Cy")]);
+    let (mut gs, _sent) = app(bo_seed.secret(), &bo, "kept", &[(ada_seed.secret(), &ada, "Ada"), (cy_seed.secret(), &cy, "Cy")]);
     let t = now();
-    let good = permit_by(&ada_seed, &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let good = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&good))));
     let held = |gs: &GuiState| gs.dm_store.as_ref().unwrap().permits_held().len();
     assert_eq!(held(&gs), 1, "Ada's permit is kept");
 
-    let forged = Permit { issuer: ada.clone(), ..permit_by(&cy_seed, &cy, SERVER, "p3", &bo, SERIAL, t + DAY, t) };
+    let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "p3", &bo, SERIAL, t + DAY, t) };
     let rows: Vec<(&str, Permit)> = vec![
         ("a forged permit (signed by Cy in Ada's name) is not kept", forged),
-        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(&ada_seed, &ada, SERVER, "p4", &bo, SERIAL, t + DAY, t) }),
-        ("a permit Ada gave Cy is not kept", permit_by(&ada_seed, &ada, SERVER, "p5", &cy, SERIAL, t + DAY, t)),
-        ("a permit that ran out is not kept", permit_by(&ada_seed, &ada, SERVER, "p6", &bo, SERIAL, t - DAY, t - 10 * DAY)),
+        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(ada_seed.secret(), &ada, SERVER, "p4", &bo, SERIAL, t + DAY, t) }),
+        ("a permit Ada gave Cy is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "p5", &cy, SERIAL, t + DAY, t)),
+        ("a permit that ran out is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "p6", &bo, SERIAL, t - DAY, t - 10 * DAY)),
     ];
     for (what, p) in rows {
         assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "{what}: still consumed");
@@ -233,7 +238,7 @@ fn a_received_permit_is_verified_and_kept_per_server() {
     }
     assert_eq!(gs.dm_store.as_ref().unwrap().permits_held()[0].permit, good);
 
-    let (elsewhere, _) = app(&bo_seed, &bo, "kept-elsewhere", &[(&ada_seed, &ada, "Ada")]);
+    let (elsewhere, _) = app(bo_seed.secret(), &bo, "kept-elsewhere", &[(ada_seed.secret(), &ada, "Ada")]);
     assert!(elsewhere.dm_store.as_ref().unwrap().permits_held().is_empty(), "my store for another server holds none");
     tidy(&gs);
     tidy(&elsewhere);
@@ -250,10 +255,10 @@ fn a_permit_from_someone_not_a_friend_is_dropped_and_never_shown() {
     crate::config::keep_saves_off_disk();
     let (bo_seed, bo) = identity(245);
     let (cy_seed, cy) = identity(246);
-    let (mut gs, _sent) = app(&bo_seed, &bo, "stranger", &[]);
+    let (mut gs, _sent) = app(bo_seed.secret(), &bo, "stranger", &[]);
     gs.dm_store.as_mut().unwrap().set_follower(&cy, true);
     let t = now();
-    let p = permit_by(&cy_seed, &cy, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(cy_seed.secret(), &cy, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&cy, &bo, &crate::net::household::note_text(&p))), "nothing to show");
     let store = gs.dm_store.as_ref().unwrap();
     assert_eq!(store.permits_held().len(), 0, "Cy's permit is not kept");
@@ -275,7 +280,7 @@ fn my_permit_echoed_from_my_other_device_is_listed_as_given() {
     let (ada_seed, ada) = identity(247);
     let (bo_seed, bo) = identity(248);
     let (cy_seed, cy) = identity(249);
-    let (mut one, sent) = app(&ada_seed, &ada, "echo-one", &[(&bo_seed, &bo, "Bo")]);
+    let (mut one, sent) = app(ada_seed.secret(), &ada, "echo-one", &[(bo_seed.secret(), &bo, "Bo")]);
     one.household.my_plot = Some("p2".into());
     give(&mut one, &bo, 7).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
@@ -283,9 +288,9 @@ fn my_permit_echoed_from_my_other_device_is_listed_as_given() {
     let self_copy = puts_to(&frames(&sent), &ada).remove(0);
     let first = given_to(&one, &bo).remove(0);
 
-    let (mut two, _two_sent) = app(&ada_seed, &ada, "echo-two", &[(&bo_seed, &bo, "Bo")]);
+    let (mut two, _two_sent) = app(ada_seed.secret(), &ada, "echo-two", &[(bo_seed.secret(), &bo, "Bo")]);
     two.household.my_plot = Some("p2".into());
-    let echo = open(&self_copy, &ada_seed);
+    let echo = open(&self_copy, ada_seed.secret());
     assert!(ingest(&mut two, &echo), "the echo is the household's");
     let listed = given_to(&two, &bo);
     assert_eq!(listed.len(), 1, "the echo is listed as given on my other device");
@@ -296,7 +301,7 @@ fn my_permit_echoed_from_my_other_device_is_listed_as_given() {
     assert_eq!(row_for(&two, &bo).permit, Standing::Stands { expiry: first.expiry, days: 7 });
 
     let t = now();
-    let not_mine = Permit { issuer: ada.clone(), ..permit_by(&cy_seed, &cy, SERVER, "p2", &bo, "ffeeddccbbaa99887766554433221100", t + DAY, t) };
+    let not_mine = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "p2", &bo, "ffeeddccbbaa99887766554433221100", t + DAY, t) };
     assert!(ingest(&mut two, &dm(&ada, &bo, &crate::net::household::note_text(&not_mine))), "consumed");
     assert_eq!(given_to(&two, &bo).len(), 1, "a permit that is not mine is not listed");
     tidy(&one);
@@ -317,7 +322,7 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     let (bo_seed, bo) = identity(251);
     let (dee_seed, dee) = identity(252);
     let (_, eve) = identity(253);
-    let (mut gs, sent) = app(&ada_seed, &ada, "refusals", &[(&bo_seed, &bo, "Bo"), (&dee_seed, &dee, "Dee")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "refusals", &[(bo_seed.secret(), &bo, "Bo"), (dee_seed.secret(), &dee, "Dee")]);
     gs.household.my_plot = Some("p2".into());
     let check = |gs: &mut GuiState, what: &str, peer: &str, days: u64, want: &str| {
         let before = gs.dm_store.as_ref().unwrap().permits_given().len();
@@ -329,9 +334,9 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
         assert_eq!(gs.dm_store.as_ref().unwrap().permits_given().len(), before, "{what}: nothing listed");
     };
 
-    let seed = gs.private_key_bytes.take();
+    let keys = gs.identity_keys.take();
     check(&mut gs, "locked", &bo, 30, LOCKED);
-    gs.private_key_bytes = seed;
+    gs.identity_keys = keys;
     let client = gs.ws_client.take();
     check(&mut gs, "not connected", &bo, 30, NOT_CONNECTED);
     gs.ws_client = client;
@@ -368,7 +373,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     let (bo_seed, bo) = identity(255);
     let (cy_seed, cy) = identity(200);
     let (dee_seed, dee) = identity(201);
-    let (mut gs, sent) = app(&ada_seed, &ada, "renew", &[(&bo_seed, &bo, "Bo"), (&cy_seed, &cy, "Cy"), (&dee_seed, &dee, "Dee")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy"), (dee_seed.secret(), &dee, "Dee")]);
     gs.household.my_plot = Some("p2".into());
     let store = gs.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "p2", "a1".repeat(16).as_str(), 10 * DAY, 30, GivenState::Taken), now());
@@ -376,11 +381,11 @@ fn renew_gives_the_same_length_counted_from_today() {
     store.record_given(given_row(&dee, "p3", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
 
     renew(&mut gs, &bo).expect("renewed");
-    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &bo)[0], &bo_seed).text).unwrap();
+    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &bo)[0], bo_seed.secret()).text).unwrap();
     assert!((now() + 30 * DAY).abs_diff(p.expiry) <= 5, "30 days counted from today: {} days from now", (p.expiry as i64 - now() as i64) / DAY as i64);
     assert_ne!(p.serial, "a1".repeat(16), "under a new serial");
     renew(&mut gs, &cy).expect("renewed");
-    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &cy)[0], &cy_seed).text).unwrap();
+    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &cy)[0], cy_seed.secret()).text).unwrap();
     assert!((now() + 7 * DAY).abs_diff(p.expiry) <= 5, "a 7-day permit renews for 7");
     let e = renew(&mut gs, &dee).expect_err("another plot");
     assert!(e.contains("plot p3, which is no longer yours here"), "{e}");
@@ -394,7 +399,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     let store = gs.dm_store.as_mut().unwrap();
     store.record_given(given_row(&dee, "p2", "a4".repeat(16).as_str(), 5 * DAY, 30, GivenState::Taken), now());
     renew(&mut gs, &dee).expect("the p2 permit renews");
-    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &dee)[0], &dee_seed).text).unwrap();
+    let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &dee)[0], dee_seed.secret()).text).unwrap();
     assert_eq!(p.plot, "p2", "for this plot");
     tidy(&gs);
 }
@@ -411,7 +416,7 @@ fn a_refused_or_unanswered_permit_says_so_and_sends_no_self_copy() {
     let (ada_seed, ada) = identity(203);
     let (bo_seed, bo) = identity(204);
     let (cy_seed, cy) = identity(205);
-    let (mut gs, sent) = app(&ada_seed, &ada, "refused", &[(&bo_seed, &bo, "Bo"), (&cy_seed, &cy, "Cy")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "refused", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
     gs.household.my_plot = Some("p2".into());
 
     give(&mut gs, &bo, 30).unwrap();
@@ -447,12 +452,12 @@ fn ingest_dm_hands_a_permit_note_to_the_household_before_anything_is_stored() {
     crate::config::keep_saves_off_disk();
     let (bo_seed, bo) = identity(206);
     let (ada_seed, ada) = identity(207);
-    let (mut gs, _sent) = app(&bo_seed, &bo, "ingest-dm", &[(&ada_seed, &ada, "Ada")]);
+    let (mut gs, _sent) = app(bo_seed.secret(), &bo, "ingest-dm", &[(ada_seed.secret(), &ada, "Ada")]);
     let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()) };
     gs.dm_store.as_mut().unwrap().record_pass_sent(&ada, mine);
     assert!(gs.dm_store.as_ref().unwrap().admits_dm_from(&ada, false), "Ada's messages are let in");
     let t = now();
-    let p = permit_by(&ada_seed, &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "the note is not stored as a message");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &format!("{CTL_PERMIT}{{not json"))), "nor is a malformed one");
     let store = gs.dm_store.as_ref().unwrap();
@@ -482,7 +487,7 @@ const FX_AUD: &str = "relay.example";
 fn fx_permit() -> Permit {
     let (seed, giver) = identity(FX_GIVER);
     let (_, grantee) = identity(FX_GRANTEE);
-    permit_by(&seed, &giver, FX_AUD, FX_PLOT, &grantee, FX_SERIAL, FX_MINTED + FX_DAYS * DAY, FX_MINTED)
+    permit_by(seed.secret(), &giver, FX_AUD, FX_PLOT, &grantee, FX_SERIAL, FX_MINTED + FX_DAYS * DAY, FX_MINTED)
 }
 
 /// WRITES scripts/tests/fixtures/permit-note-v1.json, the shared fixture lane 1E's DM library
@@ -499,14 +504,14 @@ fn write_the_permit_note_fixture() {
     let p = fx_permit();
     let note = crate::net::household::note_text(&p);
     let inner = crate::net::dm_pq::build_signed_inner_ext(&giver_seed, &giver, &grantee, FX_DM_TS, &note, None).unwrap();
-    let envelope = crate::net::dm_pq::seal_v2(&kyber(&grantee_seed), &inner).unwrap();
+    let envelope = crate::net::dm_pq::seal_v2(&kyber(grantee_seed.secret()), &inner).unwrap();
     let row = GivenPermit { to: grantee.clone(), plot: p.plot.clone(), serial: p.serial.clone(), expiry: p.expiry, at: FX_DM_TS, state: GivenState::TakenBack };
     let fx = json!({
         "about": "One household permit as a sealed DM note (ship homes increment 5b, docs/design/ship-homes-increment-5b-plan.md 3.1 and amendment A1, 2026-10-12). Minted by the game's own builder (crates/humanity-protocol/src/pq_crypto.rs build_plot_permit; ML-DSA signing there is deterministic) from the BIP39 seeds [giver_master_byte; 32] (the plot's holder) and [grantee_master_byte; 32] (the friend), for the server address `aud` (the address the giver's app opened; permit v3), at minted_at (Unix seconds), running out days later. `preimage` is the exact text signed; `permit` the permit object in the order its words are signed; `note_text` the DM text exactly as the game writes it (the marker, then the permit's compact JSON). `inner` is the signed inner DM the game builds around it (Dilithium3 over hum/dm/v2, padded as the game pads), signed at dm_ts (ms); `envelope` is that inner sealed by the game to the grantee's DM key (ML-KEM-768, BLAKE3 derive_key hum/dm-aes/v1, AES-256-GCM): open it with the keys from recipient_seed_hex. `take_back_note_text` is the note to oneself the game sends when it takes this permit back: it also starts with the permit marker, so a client that swallows every text starting with the marker swallows it too. Written by src/engine/household_tests.rs write_the_permit_note_fixture; checked by the_rigs_permit_note_fixture_is_the_games.",
         "giver_master_byte": FX_GIVER,
         "grantee_master_byte": FX_GRANTEE,
-        "giver_seed_hex": hex::encode(&giver_seed),
-        "recipient_seed_hex": hex::encode(&grantee_seed),
+        "giver_seed_hex": hex::encode(giver_seed.secret()),
+        "recipient_seed_hex": hex::encode(grantee_seed.secret()),
         "giver": giver,
         "grantee": grantee,
         "grantee_did": plot_owner_id(&grantee),
@@ -548,14 +553,14 @@ fn the_rigs_permit_note_fixture_is_the_games() {
         (giver.clone(), grantee.clone(), plot_owner_id(&grantee), FX_AUD.to_string()),
         "the keys and ids the seeds give"
     );
-    assert_eq!((s("giver_seed_hex"), s("recipient_seed_hex")), (hex::encode(&giver_seed), hex::encode(&grantee_seed)));
+    assert_eq!((s("giver_seed_hex"), s("recipient_seed_hex")), (hex::encode(giver_seed.secret()), hex::encode(grantee_seed.secret())));
     let p = fx_permit();
     assert_eq!(serde_json::from_value::<Permit>(fx["permit"].clone()).expect("a permit"), p, "the builder makes the fixture's permit");
     assert_eq!(s("preimage"), humanity_protocol::pq_crypto::plot_permit_preimage(&p.aud, &p.plot, &p.grantee, &p.serial, p.expiry));
     assert_eq!(s("note_text"), crate::net::household::note_text(&p), "the note text is the game's");
     assert_eq!(crate::net::household::parse_note(&s("note_text")), Some(p.clone()), "and reads back as the permit");
 
-    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&grantee_seed).unwrap();
+    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(grantee_seed.secret()).unwrap();
     let opened = crate::net::dm_pq::open_v2(&kp, &s("envelope")).expect("the envelope opens with the recipient's seed");
     assert_eq!(opened, s("inner"), "to the fixture's inner");
     let inner = crate::net::dm_pq::parse_verify_inner(&opened).expect("whose signature checks");
@@ -580,7 +585,7 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     let (ada_seed, ada) = identity(208);
     let (bo_seed, bo) = identity(209);
     let (cy_seed, cy) = identity(210);
-    let (mut gs, sent) = app(&ada_seed, &ada, "take-back", &[(&bo_seed, &bo, "Bo"), (&cy_seed, &cy, "Cy")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "take-back", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
     gs.household.my_plot = Some("p2".into());
     give(&mut gs, &bo, 30).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
@@ -593,7 +598,7 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     assert_eq!(revoked(&out), [serial.clone()], "the withdrawal goes out at once");
     let notes = puts_to(&out, &ada);
     assert_eq!(notes.len(), 1, "with one note to my own mailbox");
-    let note = open(&notes[0], &ada_seed);
+    let note = open(&notes[0], ada_seed.secret());
     assert_eq!((note.to.as_str(), note.text.as_str()), (ada.as_str(), take_back_note_text(&given_to(&gs, &bo)).as_str()));
     assert_eq!(state_of(&gs, &serial), Some(GivenState::TakenBack), "the row says so at once");
     assert_eq!(gs.dm_store.as_ref().unwrap().pending_withdrawals(), [serial.clone()], "and its serial waits for the relay");
@@ -635,17 +640,17 @@ fn my_other_devices_learn_what_i_took_back() {
     crate::config::keep_saves_off_disk();
     let (ada_seed, ada) = identity(211);
     let (bo_seed, bo) = identity(212);
-    let (mut one, sent) = app(&ada_seed, &ada, "learn-one", &[(&bo_seed, &bo, "Bo")]);
+    let (mut one, sent) = app(ada_seed.secret(), &ada, "learn-one", &[(bo_seed.secret(), &bo, "Bo")]);
     one.household.my_plot = Some("p2".into());
     give(&mut one, &bo, 30).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
     answer(&mut one, &put, true, "");
-    let echo = open(&puts_to(&frames(&sent), &ada).remove(0), &ada_seed);
+    let echo = open(&puts_to(&frames(&sent), &ada).remove(0), ada_seed.secret());
     let serial = given_to(&one, &bo)[0].serial.clone();
     take_back(&mut one, &bo).unwrap();
-    let note = open(&puts_to(&frames(&sent), &ada).remove(0), &ada_seed);
+    let note = open(&puts_to(&frames(&sent), &ada).remove(0), ada_seed.secret());
 
-    let (mut two, _) = app(&ada_seed, &ada, "learn-two", &[(&bo_seed, &bo, "Bo")]);
+    let (mut two, _) = app(ada_seed.secret(), &ada, "learn-two", &[(bo_seed.secret(), &bo, "Bo")]);
     assert!(ingest(&mut two, &echo));
     assert_eq!(state_of(&two, &serial), Some(GivenState::Taken));
     let (_, cy) = identity(213);
@@ -655,7 +660,7 @@ fn my_other_devices_learn_what_i_took_back() {
     assert!(ingest(&mut two, &note));
     assert_eq!(state_of(&two, &serial), Some(GivenState::TakenBack), "my other device lists it as taken back");
 
-    let (mut three, _) = app(&ada_seed, &ada, "learn-three", &[(&bo_seed, &bo, "Bo")]);
+    let (mut three, _) = app(ada_seed.secret(), &ada, "learn-three", &[(bo_seed.secret(), &bo, "Bo")]);
     assert!(ingest(&mut three, &note));
     assert_eq!(state_of(&three, &serial), Some(GivenState::TakenBack), "from the note alone");
     assert!(ingest(&mut three, &echo));
@@ -680,7 +685,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     let (ada_seed, ada) = identity(214);
     let (bo_seed, bo) = identity(215);
     let (cy_seed, cy) = identity(216);
-    let (mut gs, sent) = app(&ada_seed, &ada, "block", &[(&bo_seed, &bo, "Bo"), (&cy_seed, &cy, "Cy")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "block", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
     let (b1, b2, b3, c1) = ("b1".repeat(16), "b2".repeat(16), "b3".repeat(16), "c1".repeat(16));
     let store = gs.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
@@ -699,7 +704,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     assert_eq!(out, [b1.clone(), b2.clone(), pass.serial.clone()], "with his pass, to the relay");
 
     // Offline.
-    let (mut off, _off_sent) = app(&ada_seed, &ada, "block-off", &[(&bo_seed, &bo, "Bo")]);
+    let (mut off, _off_sent) = app(ada_seed.secret(), &ada, "block-off", &[(bo_seed.secret(), &bo, "Bo")]);
     off.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
     off.ws_client = None;
     crate::engine::block::block(&mut off, &bo);
@@ -712,7 +717,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     }
     frames(&sent);
     let t = now();
-    let late = permit_by(&ada_seed, &ada, SERVER, "p2", &bo, &"e1".repeat(16), t + 30 * DAY, t);
+    let late = permit_by(ada_seed.secret(), &ada, SERVER, "p2", &bo, &"e1".repeat(16), t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&late))), "not shown");
     assert_eq!(state_of(&gs, &"e1".repeat(16)), Some(GivenState::TakenBack), "an echo for someone blocked is taken back at once");
     assert_eq!(revoked(&frames(&sent)), ["e1".repeat(16)]);
@@ -732,7 +737,7 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     crate::config::keep_saves_off_disk();
     let (ada_seed, ada) = identity(217);
     let (bo_seed, bo) = identity(218);
-    let (mut gs, sent) = app(&ada_seed, &ada, "renew-old", &[(&bo_seed, &bo, "Bo")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew-old", &[(bo_seed.secret(), &bo, "Bo")]);
     gs.household.my_plot = Some("p2".into());
     let old = "f1".repeat(16);
     gs.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, 10 * DAY, 30, GivenState::Taken), now());
@@ -742,12 +747,12 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     assert!(revoked(&out).is_empty() && puts_to(&out, &ada).is_empty(), "nothing withdrawn and no self-copy yet");
     assert_eq!(state_of(&gs, &old), Some(GivenState::Taken), "the old one stands until the server took the new one");
     let put = puts_to(&out, &bo).remove(0);
-    let new = crate::net::household::parse_note(&open(&put, &bo_seed).text).unwrap();
+    let new = crate::net::household::parse_note(&open(&put, bo_seed.secret()).text).unwrap();
     answer(&mut gs, &put, true, "");
     let out = frames(&sent);
     assert_eq!(state_of(&gs, &old), Some(GivenState::TakenBack), "the old one is taken back now");
     assert_eq!(revoked(&out), [old.clone()], "its serial to the relay");
-    let mine: Vec<String> = puts_to(&out, &ada).iter().map(|p| open(p, &ada_seed).text).collect();
+    let mine: Vec<String> = puts_to(&out, &ada).iter().map(|p| open(p, ada_seed.secret()).text).collect();
     assert_eq!(mine.len(), 2, "the new one's self-copy and the take-back note");
     assert!(mine.contains(&crate::net::household::note_text(&new)) && mine.iter().any(|t| t.contains(&old) && t.contains("taken_back")));
     assert_eq!(row_for(&gs, &bo).permit, Standing::Stands { expiry: new.expiry, days: 30 });
@@ -771,14 +776,14 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
 #[test]
 fn the_cards_rows_say_where_each_permit_stands() {
     crate::config::keep_saves_off_disk();
-    let people: Vec<(Vec<u8>, String, &str)> =
+    let people: Vec<(crate::net::keys::IdentityKeys, String, &str)> =
         ["Ann", "Bo", "Cy", "Dee", "Eve", "Fay", "Gus", "Hal"].iter().enumerate().map(|(i, n)| {
             let (s, k) = identity(220 + i as u8);
             (s, k, *n)
         }).collect();
     let (my_seed, me) = identity(219);
-    let friends_in: Vec<(&[u8], &str, &str)> = people.iter().map(|(s, k, n)| (s.as_slice(), k.as_str(), *n)).collect();
-    let (mut gs, _sent) = app(&my_seed, &me, "rows", &friends_in);
+    let friends_in: Vec<(&[u8], &str, &str)> = people.iter().map(|(s, k, n)| (s.secret().as_slice(), k.as_str(), *n)).collect();
+    let (mut gs, _sent) = app(my_seed.secret(), &me, "rows", &friends_in);
     let (_, ivy) = identity(230);
     gs.chat_users.push(crate::gui::ChatUser { name: "Ivy".into(), public_key: ivy.clone(), role: String::new(), status: String::new() });
     gs.household.my_plot = Some("p2".into());
@@ -842,7 +847,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     crate::config::keep_saves_off_disk();
     let (bo_seed, bo) = identity(231);
     let (ada_seed, ada) = identity(232);
-    let (mut gs, _sent) = app(&bo_seed, &bo, "parked-a", &[(&ada_seed, &ada, "Ada")]);
+    let (mut gs, _sent) = app(bo_seed.secret(), &bo, "parked-a", &[(ada_seed.secret(), &ada, "Ada")]);
     let server_b = "did:hum:ServerB1111111111111";
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut parked = DmStore::load(&bo_seed, &bo, &format!("https://household-parked-b-{nanos}.example"));
@@ -850,7 +855,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     parked.set_following(&ada, true);
     parked.set_follower(&ada, true);
     let t = now();
-    let p = permit_by(&ada_seed, &ada, "server-b.example", "p4", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "p4", &bo, SERIAL, t + 30 * DAY, t);
     assert!(screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "taken");
     assert_eq!(parked.permits_held().len(), 1, "kept in the parked server's store");
     assert!(gs.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
@@ -871,7 +876,7 @@ fn giving_is_refused_under_the_protected_setup() {
     crate::config::keep_saves_off_disk();
     let (ada_seed, ada) = identity(236);
     let (bo_seed, bo) = identity(237);
-    let (mut gs, sent) = app(&ada_seed, &ada, "protected", &[(&bo_seed, &bo, "Bo")]);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "protected", &[(bo_seed.secret(), &bo, "Bo")]);
     gs.household.my_plot = Some("p2".into());
     let old = "c3".repeat(16);
     gs.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, DAY, 30, GivenState::Taken), now());
@@ -909,11 +914,11 @@ fn permit_for_picks_the_working_permit_for_that_plot() {
     let (bo_seed, bo) = identity(233);
     let (ada_seed, ada) = identity(234);
     let (cy_seed, cy) = identity(235);
-    let (mut gs, _sent) = app(&bo_seed, &bo, "permit-for", &[(&ada_seed, &ada, "Ada"), (&cy_seed, &cy, "Cy")]);
+    let (mut gs, _sent) = app(bo_seed.secret(), &bo, "permit-for", &[(ada_seed.secret(), &ada, "Ada"), (cy_seed.secret(), &cy, "Cy")]);
     let t = now();
-    let ada_p1 = permit_by(&ada_seed, &ada, SERVER, "p1", &bo, SERIAL, t + 10 * DAY, t);
-    let cy_p1 = permit_by(&cy_seed, &cy, SERVER, "p1", &bo, SERIAL, t + 60 * DAY, t);
-    let cy_p5 = permit_by(&cy_seed, &cy, SERVER, "p5", &bo, SERIAL, t + 60 * DAY, t);
+    let ada_p1 = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 10 * DAY, t);
+    let cy_p1 = permit_by(cy_seed.secret(), &cy, SERVER, "p1", &bo, SERIAL, t + 60 * DAY, t);
+    let cy_p5 = permit_by(cy_seed.secret(), &cy, SERVER, "p5", &bo, SERIAL, t + 60 * DAY, t);
     for (from, p) in [(&ada, &ada_p1), (&cy, &cy_p1), (&cy, &cy_p5)] {
         assert!(ingest(&mut gs, &dm(from, &bo, &crate::net::household::note_text(p))));
     }

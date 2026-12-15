@@ -159,7 +159,7 @@ mod tests {
     fn the_chat_send_path_is_guarded() {
         let seed = [11u8; 32];
         let mut gs = GuiState::default();
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         gs.profile_public_key = "me".into();
         gs.chat_active_channel = "global".into();
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();

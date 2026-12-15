@@ -60,14 +60,14 @@ pub struct KeyPins {
 
 impl KeyPins {
     /// Load (or start empty) the pins of `identity_hex`, keyed by its seed.
-    pub fn load(seed: &[u8], identity_hex: &str) -> Self {
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str) -> Self {
         let tag = blake3::hash(format!("key-pins\n{identity_hex}").as_bytes());
         let path = super::dm_store::DmStore::store_dir().join(format!("{}.keypins", humanity_core::text::prefix(&tag.to_hex(), 24)));
-        Self::load_at(seed, identity_hex, path)
+        Self::load_at(keys, identity_hex, path)
     }
 
-    fn load_at(seed: &[u8], identity_hex: &str, path: PathBuf) -> Self {
-        let mut pins = Self { path, key: blake3::derive_key(PINS_KEY_DOMAIN, seed), me: identity_hex.to_string(), body: PinsBody::default() };
+    fn load_at(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, path: PathBuf) -> Self {
+        let mut pins = Self { path, key: keys.file_key(PINS_KEY_DOMAIN), me: identity_hex.to_string(), body: PinsBody::default() };
         if let Ok(raw) = std::fs::read(&pins.path) {
             if let Some((nonce, ct)) = raw.split_first_chunk::<12>() {
                 let cipher = Aes256Gcm::new((&pins.key).into());
@@ -85,15 +85,15 @@ impl KeyPins {
 
     /// Pins in their own file under the temp directory, for tests (never the real dms folder).
     #[cfg(test)]
-    pub(crate) fn in_temp(seed: &[u8], identity_hex: &str, tag: &str) -> Self {
+    pub(crate) fn in_temp(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, tag: &str) -> Self {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        Self::load_at(seed, identity_hex, std::env::temp_dir().join(format!("hum-keypins-test-{tag}-{nanos}.keypins")))
+        Self::load_at(keys, identity_hex, std::env::temp_dir().join(format!("hum-keypins-test-{tag}-{nanos}.keypins")))
     }
 
     /// The same file loaded again (a restart), for tests.
     #[cfg(test)]
-    pub(crate) fn reloaded(&self, seed: &[u8]) -> Self {
-        Self::load_at(seed, &self.me, self.path.clone())
+    pub(crate) fn reloaded(&self, keys: &crate::net::keys::IdentityKeys) -> Self {
+        Self::load_at(keys, &self.me, self.path.clone())
     }
 
     /// Persist (encrypt, write to a temp file, rename over the old one).
@@ -224,7 +224,7 @@ mod tests {
     /// change waiting, nothing is sealed to Ann" failed (left `Some("K1")`, right `None`).
     #[test]
     fn a_changed_key_raises_the_change_notice() {
-        let mut pins = KeyPins::in_temp(&[61; 32], "me", "change");
+        let mut pins = KeyPins::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[61u8; 32]).unwrap(), "me", "change");
         assert_eq!(pins.take(&card("ann", "K1", 100)), Seen::First);
         assert_eq!(pins.sealing_key("ann"), Some("K1"));
         assert_eq!(pins.take(&card("ann", "K1", 150)), Seen::Same);
@@ -247,7 +247,7 @@ mod tests {
     /// never replaces a newer one waiting.
     #[test]
     fn a_change_waiting_follows_the_newest_card() {
-        let mut pins = KeyPins::in_temp(&[62; 32], "me", "follow");
+        let mut pins = KeyPins::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[62u8; 32]).unwrap(), "me", "follow");
         pins.take(&card("bo", "K1", 100));
         assert_eq!(pins.take(&card("bo", "K3", 300)), Seen::Changed);
         assert_eq!(pins.take(&card("bo", "K2", 200)), Seen::Changed);
@@ -262,13 +262,13 @@ mod tests {
     #[test]
     fn pins_survive_a_restart_for_their_own_seed_only() {
         let seed = [63u8; 32];
-        let mut pins = KeyPins::in_temp(&seed, "me", "restart");
+        let mut pins = KeyPins::in_temp(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", "restart");
         pins.take(&card("ann", "K1", 100));
         pins.take(&card("ann", "K2", 200));
-        let again = pins.reloaded(&seed);
+        let again = pins.reloaded(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap());
         assert_eq!(again.pinned("ann").map(|p| p.kyber.as_str()), Some("K1"));
         assert_eq!(again.changed("ann").map(|p| p.kyber.as_str()), Some("K2"));
-        let other = pins.reloaded(&[64u8; 32]);
+        let other = pins.reloaded(&crate::net::keys::IdentityKeys::from_seed(&[64u8; 32]).unwrap());
         assert!(other.pinned("ann").is_none(), "another seed opened the file");
         let _ = std::fs::remove_file(&pins.path);
     }
@@ -282,9 +282,9 @@ mod tests {
     /// Seen green on aes-gcm 0.10.3 before the upgrade.
     #[test]
     fn a_frozen_pins_file_opens() {
-        let pins = KeyPins::in_temp(&[7u8; 32], "me", "frozen");
+        let pins = KeyPins::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "frozen");
         std::fs::write(&pins.path, hex::decode("202122232425262728292a2b3b992ad8dff44a85267d7ff6830d0c7b132de64f578cd469e70c0ce1e564ea2f49c491907c635b0fab55ae4f6d83fa58562ccc8142325b8cee058a4124e01e9b291a7de1d67971b9453047dfc2b031e6ea4b6bf63a4371648dab490171d496386e98").unwrap()).unwrap();
-        let again = pins.reloaded(&[7u8; 32]);
+        let again = pins.reloaded(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap());
         assert_eq!(again.pinned("ann").map(|p| (p.kyber.as_str(), p.at)), Some(("K1", 100)));
         assert_eq!(again.changed("ann").map(|p| (p.kyber.as_str(), p.at)), Some(("K2", 200)));
         let _ = std::fs::remove_file(&pins.path);

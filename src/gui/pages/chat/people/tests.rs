@@ -196,7 +196,7 @@ fn add_sends_the_request_only_when_tapped() {
     let (ben_seed, ben) = crate::engine::reach::tests::identity(122);
     let mut s = crate::engine::reach::tests::app(&ann, &ann_seed, "people-add");
     s.user_name = "Ann".into();
-    s.peer_kyber_keys.insert(ben.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&ben_seed).unwrap().public_base64());
+    s.peer_kyber_keys.insert(ben.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ben_seed.secret()).unwrap().public_base64());
     s.chat_users.push(user("Ben", &ben, "online"));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     s.ws_client = Some(client);

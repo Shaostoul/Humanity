@@ -308,7 +308,7 @@ pub(crate) fn waiting_words(state: &GuiState, org: &str) -> Option<(String, bool
 /// signed `announce` entry, to every member), else a line of its chat. True when it went (the draft
 /// is cleared); false keeps the draft, with why in the status line.
 pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
-    let Some(seed) = state.private_key_bytes.clone() else {
+    let Some(keys) = state.identity_keys.clone() else {
         state.ws_status = t("chat.org_not_member").to_string();
         return false;
     };
@@ -323,7 +323,7 @@ pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
             return false;
         }
         let act = Act::Announce { id: hex::encode(id), text: content.to_string(), withdrawn: false };
-        return match state.orgs_page.sign(&seed, org, act) {
+        return match state.orgs_page.sign(&keys, org, act) {
             Ok((_, None)) => {
                 state.orgs_page.announce_tick = false;
                 state.ws_status = t("chat.org_announced").to_string();
@@ -350,7 +350,7 @@ pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
     let re = reply::made_in(state, &channel).and_then(|r| {
         state.chat_messages.iter().find(|m| m.channel == channel && m.sender_key == r.sender_key && m.timestamp_ms == r.timestamp_ms && !m.group_object_id.is_empty()).map(|m| m.group_object_id.clone())
     });
-    match state.orgs_page.say(&seed, org, content, re.as_deref()) {
+    match state.orgs_page.say(&keys, org, content, re.as_deref()) {
         Ok(_) => {
             state.chat_reply_to = None;
             true

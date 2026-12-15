@@ -31,9 +31,9 @@ fn send(gs: &GuiState, frame: &str) {
 
 /// Sign `action` on `target` as me, for this server; the words to show when it cannot be signed.
 fn sign(gs: &GuiState, action: &str, target: i64, reason: &str, until: u64) -> Result<held::Signed, String> {
-    let Some(seed) = gs.private_key_bytes.as_ref() else { return Err(t("held.need_key").to_string()) };
+    let Some(keys) = gs.identity_keys.as_ref() else { return Err(t("held.need_key").to_string()) };
     let Some(did) = gs.dm_store.as_ref().and_then(|s| s.pass_server()) else { return Err(t("held.no_server_did").to_string()) };
-    held::sign(seed, did, action, target, reason, until, now_ms() as u64).map_err(|e| tf("held.sign_failed", &[("why", &e)]))
+    held::sign(keys, did, action, target, reason, until, now_ms() as u64).map_err(|e| tf("held.sign_failed", &[("why", &e)]))
 }
 
 /// Ask the server for Held copies.
@@ -166,7 +166,7 @@ pub(crate) fn restore(gs: &mut GuiState, item: &HeldItem) {
 /// learns only its words.
 fn start_pending(gs: &mut GuiState) {
     let Some(p) = gs.reports.held.pending.as_mut().filter(|p| !p.started) else { return };
-    let Some(seed) = gs.private_key_bytes.clone() else { return };
+    let Some(keys) = gs.identity_keys.clone() else { return };
     p.started = true;
     let p = p.clone();
     let me = gs.profile_public_key.clone();
@@ -174,17 +174,16 @@ fn start_pending(gs: &mut GuiState) {
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.held.running = Some(rx);
     std::thread::spawn(move || {
-        let _ = tx.send(run(&seed, &me, &base, &p));
+        let _ = tx.send(run(&keys, &me, &base, &p));
     });
 }
 
 /// The job itself (on its own thread).
-fn run(seed: &[u8], me: &str, base: &str, p: &Pending) -> Result<String, String> {
-    use humanity_protocol::pq_crypto::{derive_kyber_seed, KyberKeypair};
-    let kyber = KyberKeypair::from_seed(&derive_kyber_seed(seed)).map_err(|e| e.to_string())?;
+fn run(keys: &crate::net::keys::IdentityKeys, me: &str, base: &str, p: &Pending) -> Result<String, String> {
+    let kyber = keys.kyber_keypair()?;
     let (id, grant) = (p.item.id, p.grant.as_str());
     // Every request signed by this app's own key (the owner review's finding 1).
-    let caller = held::Caller::new(me, seed);
+    let caller = held::Caller::new(me, keys);
     let fetch = |part: usize| held::fetch_part(base, id, part, grant, &caller);
     // What opens must be the very item chosen: its package, report, author and post time as the list
     // showed them (the fourth review's finding 8).

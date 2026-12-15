@@ -4,8 +4,8 @@ use super::*;
 use humanity_protocol::org::Refusal;
 
 fn page_for(seed: &[u8; 32]) -> (OrgsPage, Vec<u8>) {
-    let pk = keypair(seed).public_key();
-    (OrgsPage::with_store(OrgStore::load_at(seed, None), &hex::encode(&pk)), pk)
+    let pk = crate::net::keys::IdentityKeys::from_seed(seed).unwrap().public_key();
+    (OrgsPage::with_store(OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), None), &hex::encode(&pk)), pk)
 }
 
 /// An invitation travels as text and works only when the invitee accepts: the organiser's app
@@ -20,8 +20,8 @@ fn an_invitation_travels_as_text_and_works_only_when_accepted() {
     let (mut a, owner_pk) = page_for(&s_owner);
     let (mut b, guest_pk) = page_for(&s_guest);
     let (mut c, other_pk) = page_for(&s_other);
-    let org_id = a.found(&s_owner, "Cart crew", "Saturdays", Directory::Members).expect("founds");
-    let (inv, refused) = a.sign(&s_owner, &org_id, Act::Invite { who: guest_pk.clone(), role: org::MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    let org_id = a.found(&crate::net::keys::IdentityKeys::from_seed(&s_owner).unwrap(), "Cart crew", "Saturdays", Directory::Members).expect("founds");
+    let (inv, refused) = a.sign(&crate::net::keys::IdentityKeys::from_seed(&s_owner).unwrap(), &org_id, Act::Invite { who: guest_pk.clone(), role: org::MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
     assert_eq!(refused, None);
     let inv_id = inv.object_id().unwrap().to_hex();
     let text = a.invite_text(&org_id, &inv_id).expect("the invitation's text");
@@ -33,12 +33,12 @@ fn an_invitation_travels_as_text_and_works_only_when_accepted() {
     assert_eq!(b.pending_invite, Some((org_id.clone(), inv_id.clone())));
     assert!(a.state_of(&org_id).unwrap().member(&guest_pk).is_none(), "nobody joins by being invited");
 
-    let (forged, refused) = c.sign(&s_other, &org_id, Act::Accept { invite: inv_id.clone() }).unwrap();
+    let (forged, refused) = c.sign(&crate::net::keys::IdentityKeys::from_seed(&s_other).unwrap(), &org_id, Act::Accept { invite: inv_id.clone() }).unwrap();
     assert_eq!(refused, Some(Refusal::NotTheInvitee));
     a.open_text(&org::bundle_text(&org_id, &[forged]), &owner_pk).unwrap();
     assert!(a.state_of(&org_id).unwrap().member(&other_pk).is_none());
 
-    let (acc, refused) = b.sign(&s_guest, &org_id, Act::Accept { invite: inv_id }).unwrap();
+    let (acc, refused) = b.sign(&crate::net::keys::IdentityKeys::from_seed(&s_guest).unwrap(), &org_id, Act::Accept { invite: inv_id }).unwrap();
     assert_eq!(refused, None);
     a.open_text(&org::bundle_text(&org_id, &[acc]), &owner_pk).unwrap();
     let st = a.state_of(&org_id).unwrap();
@@ -58,8 +58,8 @@ fn an_invitation_travels_as_text_and_works_only_when_accepted() {
 fn every_line_of_the_record_has_words() {
     let (s_owner, s_guest) = ([1u8; 32], [2u8; 32]);
     let (mut a, owner_pk) = page_for(&s_owner);
-    let guest_pk = keypair(&s_guest).public_key();
-    let org_id = a.found(&s_owner, "Club", "", Directory::Members).unwrap();
+    let guest_pk = crate::net::keys::IdentityKeys::from_seed(&s_guest).unwrap().public_key();
+    let org_id = a.found(&crate::net::keys::IdentityKeys::from_seed(&s_owner).unwrap(), "Club", "", Directory::Members).unwrap();
     let acts = [
         Act::Invite { who: guest_pk.clone(), role: org::MEMBER.into(), until: now_ms() + 1000 },
         Act::RoleSet { role: Role { id: "driver".into(), name: "Driver".into(), rank: 20, perms: vec![] } },
@@ -90,7 +90,7 @@ fn every_line_of_the_record_has_words() {
         Act::Announce { id: "a0".repeat(16), text: String::new(), withdrawn: false },
     ];
     for act in acts {
-        a.sign(&s_owner, &org_id, act).unwrap();
+        a.sign(&crate::net::keys::IdentityKeys::from_seed(&s_owner).unwrap(), &org_id, act).unwrap();
     }
     let st = a.state_of(&org_id).unwrap().clone();
     for (line, actor, subject) in st.audit_log_for(&owner_pk).unwrap() {

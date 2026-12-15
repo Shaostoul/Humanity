@@ -36,7 +36,7 @@ fn public_job(bytes: Vec<u8>) -> AttachJob {
 
 fn signer(n: u8) -> (KeepSigner, String) {
     let (seed, me) = crate::relay::upload_rules::test_identity(n);
-    (KeepSigner { seed, me: me.clone() }, me)
+    (KeepSigner { keys: crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), me: me.clone() }, me)
 }
 
 /// IN A PUBLIC ROOM, A FILE THAT COULD NOT BE CLEANED IS ASKED ABOUT. The attach step's verdict for

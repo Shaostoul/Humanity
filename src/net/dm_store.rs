@@ -342,8 +342,8 @@ impl DmStore {
     }
 
     /// Load (or create empty) the store for this identity on this server.
-    pub fn load(seed: &[u8], identity_hex: &str, server_url: &str) -> Self {
-        let key = blake3::derive_key(STORE_KEY_DOMAIN, seed);
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, server_url: &str) -> Self {
+        let key = keys.file_key(STORE_KEY_DOMAIN);
         // Filename: hash of identity+server so neither appears on disk in
         // the clear (the directory listing itself shouldn't map users to
         // servers).
@@ -1150,7 +1150,12 @@ mod tests {
     use crate::net::dm_pq;
     use humanity_protocol::pq_crypto;
 
-    fn identity(seed_byte: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    fn identity(seed_byte: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(seed_byte);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    fn identity_bytes(seed_byte: u8) -> (Vec<u8>, String) {
         let seed = vec![seed_byte; 32];
         let dil_seed = pq_crypto::derive_dilithium_seed(&seed);
         let hex = hex::encode(pq_crypto::DilithiumKeypair::from_seed(&dil_seed).public_key());
@@ -1225,10 +1230,10 @@ mod tests {
     fn a_frozen_store_file_opens_with_its_history() {
         let seed = [7u8; 32];
         let server = temp_server();
-        let empty = DmStore::load(&seed, "me", &server);
+        let empty = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", &server);
         std::fs::create_dir_all(empty.path.parent().unwrap()).unwrap();
         std::fs::write(&empty.path, hex::decode("101112131415161718191a1b4df9a84e3ebc2d75bb38357bbb64e9563332eab480c00f149a305b6c8bd7a7fa56134718104973a4214e18ef934eb79d846c45b7e560da042984d982db6f4df2f534d2bff01a8ff0a31f47f47e56b655c618b8afe70662cb8efde64bd386a9bf9cb8dd6d4727a7240122c635c8f972f58f3951eefcba90996591dc53f88a8c351a28ef19f0d771e154f471057a03dadf7d04b02e95cc53e9f290cdfe").unwrap()).unwrap();
-        let store = DmStore::load(&seed, "me", &server);
+        let store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", &server);
         assert_eq!(store.high_water(), 9);
         let msgs = store.conversation("bob");
         assert_eq!(msgs.len(), 1, "the frozen history opens");

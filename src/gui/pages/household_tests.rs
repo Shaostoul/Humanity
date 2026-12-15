@@ -32,14 +32,14 @@ const SECURITY_STEMS: [&str; 4] = ["certificat", "signatur", "revok", "verif"];
 fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.private_key_bytes = Some(seed.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://household-page-{tag}-{nanos}.example");
-    let mut store = DmStore::load(seed, me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
     store.set_pass_server(SERVER);
     gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(seed, me, tag));
+    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
@@ -280,7 +280,12 @@ fn frames(sent: &Receiver<String>) -> Vec<Value> {
 }
 
 /// The seed and key (Dilithium3, hex) of the person whose seed is `[n; 32]`.
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -476,8 +481,8 @@ fn give_asks_first_and_the_confirm_gives() {
     let (ctx, theme) = ctx_and_theme();
     let (ada_seed, ada) = identity(234);
     let (bo_seed, bo) = identity(235);
-    let (mut gs, sent) = on_p2(&ada_seed, &ada, "give-asks");
-    real_friend(&mut gs, &bo_seed, &bo, "Bo", &ada);
+    let (mut gs, sent) = on_p2(ada_seed.secret(), &ada, "give-asks");
+    real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
 
     click(&ctx, &theme, &mut gs, "Give a permit");
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
@@ -517,8 +522,8 @@ fn take_back_asks_first() {
     let (ctx, theme) = ctx_and_theme();
     let (ada_seed, ada) = identity(236);
     let (bo_seed, bo) = identity(237);
-    let (mut gs, sent) = on_p2(&ada_seed, &ada, "take-back-asks");
-    real_friend(&mut gs, &bo_seed, &bo, "Bo", &ada);
+    let (mut gs, sent) = on_p2(ada_seed.secret(), &ada, "take-back-asks");
+    real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
     let now = now_s();
     gave(&mut gs, &bo, "p2", SERIAL, now - DAY, now + 29 * DAY, GivenState::Taken);
     let state = |gs: &GuiState| gs.dm_store.as_ref().unwrap().permits_given()[0].state.clone();

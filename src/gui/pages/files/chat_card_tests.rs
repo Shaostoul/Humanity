@@ -238,7 +238,7 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let mut state = with_item();
     state.profile_public_key = me.clone();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let mut store = DmStore::load(&seed, &me, &format!("https://card-protected-{nanos}.example"));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &me, &format!("https://card-protected-{nanos}.example"));
     store.set_following("ann", true);
     store.set_follower("ann", true);
     store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });

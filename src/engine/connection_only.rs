@@ -213,7 +213,7 @@ fn run(data_dir: PathBuf, saves_dir: PathBuf, config: Option<crate::config::AppC
 /// Whether a booted state can connect at all: only with the identity open (frame_net.rs refuses
 /// to connect with a locked one).
 fn may_run(state: &EngineState) -> bool {
-    state.gui_state.private_key_bytes.is_some()
+    state.gui_state.identity_keys.is_some()
 }
 
 /// One tick: the network as the frame pumps it, and the sounds it queued (dropped: no audio).

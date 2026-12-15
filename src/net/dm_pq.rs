@@ -504,28 +504,26 @@ pub(crate) fn sig_preimage(from_hex: &str, to_hex: &str, ts: u64, text: &str) ->
 /// Build the signed inner payload JSON. `seed` is the 64-byte BIP39 seed
 /// (the Dilithium identity is re-derived from it, same as chat signing).
 pub fn build_signed_inner(
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     from_hex: &str,
     to_hex: &str,
     ts: u64,
     text: &str,
 ) -> Result<String, String> {
-    build_signed_inner_ext(seed, from_hex, to_hex, ts, text, None)
+    build_signed_inner_ext(keys, from_hex, to_hex, ts, text, None)
 }
 
 /// Like `build_signed_inner` but optionally attaching a friendship
 /// certificate (for `[[hum:friend-cert]]` control messages).
 pub fn build_signed_inner_ext(
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     from_hex: &str,
     to_hex: &str,
     ts: u64,
     text: &str,
     cert: Option<&str>,
 ) -> Result<String, String> {
-    let dil_seed = pq_crypto::derive_dilithium_seed(seed);
-    let kp = pq_crypto::DilithiumKeypair::from_seed(&dil_seed);
-    let sig = kp.sign(sig_preimage(from_hex, to_hex, ts, text).as_bytes());
+    let sig = keys.sign_bytes(crate::net::keys::Signing::Message, sig_preimage(from_hex, to_hex, ts, text).as_bytes());
     let mut v = serde_json::json!({
         "v": 2,
         "from": from_hex,
@@ -754,7 +752,7 @@ mod tests {
         let (alice_seed, alice_hex, alice_kp) = party(11);
         let (_bob_seed, bob_hex, bob_kp) = party(22);
         let inner =
-            build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 1_700_000_000_000, "hi bob")
+            build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 1_700_000_000_000, "hi bob")
                 .unwrap();
         let to_bob = seal_v2(&bob_kp.public_base64(), &inner).unwrap();
         let to_self = seal_v2(&alice_kp.public_base64(), &inner).unwrap();
@@ -789,7 +787,7 @@ mod tests {
         let (_a_seed, alice_hex, _) = party(11);
         let (_b_seed, bob_hex, bob_kp) = party(22);
         let forged =
-            build_signed_inner(&eve_seed, &alice_hex, &bob_hex, 1, "pretending to be alice")
+            build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&eve_seed).unwrap(), &alice_hex, &bob_hex, 1, "pretending to be alice")
                 .unwrap();
         let env = seal_v2(&bob_kp.public_base64(), &forged).unwrap();
         let inner_json = open_v2(&bob_kp, &env).unwrap();
@@ -801,7 +799,7 @@ mod tests {
         // Flipping any signed field after signing breaks verification.
         let (alice_seed, alice_hex, _) = party(11);
         let (_b, bob_hex, _) = party(22);
-        let inner = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 42, "true text").unwrap();
+        let inner = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 42, "true text").unwrap();
         let mut v: serde_json::Value = serde_json::from_str(&inner).unwrap();
         v["text"] = serde_json::Value::String("swapped text".into());
         assert!(parse_verify_inner(&v.to_string()).is_err());
@@ -817,9 +815,9 @@ mod tests {
         let (alice_seed, alice_hex, _) = party(11);
         let (_b, bob_hex, bob_kp) = party(22);
         let short =
-            build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 1, "ok").unwrap();
+            build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 1, "ok").unwrap();
         let medium = build_signed_inner(
-            &alice_seed, &alice_hex, &bob_hex, 2,
+            &crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 2,
             "a considerably longer message with several clauses in it, the kind a length observer would love to distinguish",
         )
         .unwrap();
@@ -842,8 +840,8 @@ mod tests {
     fn a_dm_past_the_16k_bucket_pads_to_32k() {
         let (alice_seed, alice_hex, _) = party(11);
         let (_b, bob_hex, bob_kp) = party(22);
-        let long_a = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 1, &"a".repeat(9000)).unwrap();
-        let long_b = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 2, &"b".repeat(12000)).unwrap();
+        let long_a = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 1, &"a".repeat(9000)).unwrap();
+        let long_b = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 2, &"b".repeat(12000)).unwrap();
         // Just under the bucket, as every padded inner is (the pad field's few bytes of overhead).
         assert!(long_a.len() <= 32_768 && long_a.len() > 32_768 - 12, "a long note pads to 32,768: {}", long_a.len());
         assert_eq!(long_a.len(), long_b.len(), "and a longer one to the same size");
@@ -861,8 +859,8 @@ mod tests {
     fn a_dm_past_the_32k_bucket_pads_to_64k() {
         let (alice_seed, alice_hex, _) = party(11);
         let (_b, bob_hex, _) = party(22);
-        let a = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 1, &"a".repeat(30_000)).unwrap();
-        let b = build_signed_inner(&alice_seed, &alice_hex, &bob_hex, 2, &"b".repeat(50_000)).unwrap();
+        let a = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 1, &"a".repeat(30_000)).unwrap();
+        let b = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&alice_seed).unwrap(), &alice_hex, &bob_hex, 2, &"b".repeat(50_000)).unwrap();
         assert!(a.len() <= 65_536 && a.len() > 65_536 - 12, "an organisation note pads to 65,536: {}", a.len());
         assert_eq!(a.len(), b.len(), "and a longer one to the same size");
     }

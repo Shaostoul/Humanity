@@ -97,7 +97,7 @@ fn stored_ids(objects: &[Object]) -> Vec<String> {
 
 /// A pass `issuer` gives `grantee` for `org`, through `until`, minted on relay day DAY.
 fn pass(issuer: &Who, grantee: &Who, org: &str, until: i64) -> String {
-    build_org_pass(&issuer.seed, AUD, &issuer.hex(), &grantee.hex(), &serial(&issuer.seed, org, &grantee.hex()), until, DAY).unwrap()
+    build_org_pass(&issuer.seed, AUD, &issuer.hex(), &grantee.hex(), &serial(&crate::net::keys::IdentityKeys::from_seed(&issuer.seed).unwrap(), org, &grantee.hex()), until, DAY).unwrap()
 }
 
 /// PASSES RIDE IN THE NOTE (D4): a note's bundle gains `passes`, which rung 2's reader ignores (the
@@ -164,8 +164,8 @@ fn the_gate_takes_only_the_organisation_and_members_its_pass_was_for() {
     let q = Log::found(&bo);
     let rec = DoorRecord::default();
     let st = r.state();
-    let bo_serial = serial(&me.seed, &r.org, &bo.hex());
-    let g = |rec: &DoorRecord, st: &OrgState, org: &str, from: &Who, pass: Option<&str>, me_: &Who, now: u64| gate(rec, &me_.seed, &me_.hex(), org, Some(st), &from.hex(), pass, now);
+    let bo_serial = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &r.org, &bo.hex());
+    let g = |rec: &DoorRecord, st: &OrgState, org: &str, from: &Who, pass: Option<&str>, me_: &Who, now: u64| gate(rec, &crate::net::keys::IdentityKeys::from_seed(&me_.seed).unwrap(), &me_.hex(), org, Some(st), &from.hex(), pass, now);
     assert_eq!(g(&rec, &st, &r.org, &me, None, &me, r.clock), Gate::Take, "a self-copy");
     assert_eq!(g(&rec, &q.state(), &q.org, &bo, Some(&bo_serial), &me, r.clock), Gate::Drop("another_org"), "a note of organisation Q through R's pass is dropped");
     assert_eq!(g(&rec, &st, &r.org, &bo, Some(&bo_serial), &me, r.clock), Gate::Take, "a current member");
@@ -174,15 +174,15 @@ fn the_gate_takes_only_the_organisation_and_members_its_pass_was_for() {
     off.off.insert((r.org.clone(), bo.hex()));
     assert_eq!(g(&off, &st, &r.org, &bo, Some(&bo_serial), &me, r.clock), Gate::Drop("switched_off"));
     r.sign(&me, Act::Remove { who: cy.key() });
-    let cy_serial = serial(&me.seed, &r.org, &cy.hex());
+    let cy_serial = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &r.org, &cy.hex());
     assert_eq!(g(&rec, &r.state(), &r.org, &cy, Some(&cy_serial), &me, r.clock), Gate::DropAndMark, "a lost member's note marks its serial");
     // Bo leaves: Bo's app drops door notes of R from then on.
     r.sign(&bo, Act::Leave);
-    let me_serial_at_bo = serial(&bo.seed, &r.org, &me.hex());
+    let me_serial_at_bo = serial(&crate::net::keys::IdentityKeys::from_seed(&bo.seed).unwrap(), &r.org, &me.hex());
     assert_eq!(g(&rec, &r.state(), &r.org, &me, Some(&me_serial_at_bo), &bo, r.clock), Gate::Drop("not_a_member"), "door notes after leaving are dropped");
     // Di, invited and not yet joined, takes a note from a member.
     r.invite(&me, &di);
-    let at_di = serial(&di.seed, &r.org, &me.hex());
+    let at_di = serial(&crate::net::keys::IdentityKeys::from_seed(&di.seed).unwrap(), &r.org, &me.hex());
     assert_eq!(g(&rec, &r.state(), &r.org, &me, Some(&at_di), &di, r.clock), Gate::Take, "before joining, from the inviter");
 }
 
@@ -206,23 +206,23 @@ fn reconciling_keeps_clears_and_writes_removal_rows_by_their_tags() {
     let removal = log.sign(&me, Act::Remove { who: bo.key() });
     log.join(&me, &bo, MEMBER); // Bo is back
     let st = log.state();
-    let (bo_s, cy_s) = (serial(&me.seed, &log.org, &bo.hex()), serial(&me.seed, &log.org, &cy.hex()));
+    let (bo_s, cy_s) = (serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &bo.hex()), serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &cy.hex()));
     let held_tag = org_pass_tag(&me.seed, &removal, &bo.hex());
     let mut rec = DoorRecord::default();
     let orgs = vec![(log.org.clone(), st.clone())];
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "removal", DAY + 100, Some(&held_tag))]), DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "removal", DAY + 100, Some(&held_tag))]), DAY);
     assert_eq!(plan.restore, vec![(bo_s.clone(), "removal".to_string())], "a stale row cleared by the device holding the undoing");
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "removal", DAY + 100, Some(&"0".repeat(32)))]), DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "removal", DAY + 100, Some(&"0".repeat(32)))]), DAY);
     assert!(plan.restore.is_empty(), "a row whose tag names nothing held stays");
     assert!(plan.blocked.contains(&bo_s) && !plan.mint.iter().any(|(_, w, _)| w == &bo.hex()), "and no pass is renewed under it");
     // Cy is removed here: the row is written once, naming the removal.
     let cy_out = log.sign(&me, Act::Remove { who: cy.key() });
     rec.lost.insert((log.org.clone(), cy.hex()));
     let orgs = vec![(log.org.clone(), log.state())];
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert_eq!(plan.revoke, vec![(cy_s.clone(), "removal".to_string(), Some(org_pass_tag(&me.seed, &cy_out, &cy.hex())))], "a key that turned lost gets its removal row");
     assert!(rec.lost.is_empty(), "written once");
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&cy_s, "removal", DAY + 187, Some("t"))]), DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&cy_s, "removal", DAY + 187, Some("t"))]), DAY);
     assert!(plan.restore.is_empty() && plan.revoke.is_empty(), "a row for a member lost here stays");
 }
 
@@ -239,7 +239,7 @@ fn a_dropped_note_writes_one_row_per_keeping_entry() {
     log.join(&me, &bo, ADMIN);
     let removal = log.sign(&me, Act::Remove { who: bo.key() });
     let orgs = vec![(log.org.clone(), log.state())];
-    let s = serial(&me.seed, &log.org, &bo.hex());
+    let s = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &bo.hex());
     let mark = |rec: &mut DoorRecord| {
         let m = rec.marks.entry(s.clone()).or_insert_with(|| Mark { org: orgs[0].0.clone(), who: bo.hex(), ..Mark::default() });
         m.pending = true;
@@ -247,18 +247,18 @@ fn a_dropped_note_writes_one_row_per_keeping_entry() {
     let mut rec = DoorRecord::default();
     mark(&mut rec);
     let full: Vec<Row> = (0..ROWS_MAX).map(|i| Row { serial: format!("{i:032x}"), kind: "switch".into(), org_until: DAY + 100, tag: None }).collect();
-    assert!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &full, DAY).revoke.iter().all(|(x, _, _)| x != &s), "never with 4,096 rows on record");
+    assert!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &full, DAY).revoke.iter().all(|(x, _, _)| x != &s), "never with 4,096 rows on record");
     mark(&mut rec);
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert_eq!(plan.revoke, vec![(s.clone(), "removal".into(), Some(org_pass_tag(&me.seed, &removal, &bo.hex())))]);
     assert_eq!(rec.marks[&s].named, vec![removal.clone()]);
     // The record survives a restart (its JSON), named tags and all.
     let mut rec = DoorRecord::from_json(&rec.to_json()).expect("the record reads back");
     mark(&mut rec);
-    assert_eq!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).revoke, vec![], "at most once for each tag");
+    assert_eq!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY).revoke, vec![], "at most once for each tag");
     // A row there clears the mark and spends nothing.
     mark(&mut rec);
-    assert!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&s, "removal", DAY + 9, Some("t"))]), DAY).revoke.is_empty());
+    assert!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&s, "removal", DAY + 9, Some("t"))]), DAY).revoke.is_empty());
     assert!(!rec.marks[&s].pending);
 }
 
@@ -273,15 +273,15 @@ fn switches_follow_the_rows() {
     let mut log = Log::found(&me);
     log.join(&me, &bo, ADMIN);
     let orgs = vec![(log.org.clone(), log.state())];
-    let s = serial(&me.seed, &log.org, &bo.hex());
+    let s = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &bo.hex());
     let mut rec = DoorRecord::default();
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&s, "switch", DAY + 80, None)]), DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&s, "switch", DAY + 80, None)]), DAY);
     assert!(rec.is_off(&log.org, &bo.hex()), "another device's switch turns the door off here");
     assert_eq!(plan.revoke, vec![(s.clone(), "switch".to_string(), None)], "under 90 days left: withdrawn again");
-    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert!(!rec.is_off(&log.org, &bo.hex()), "turned back on by another device");
     rec.off.insert((log.org.clone(), bo.hex()));
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert_eq!(plan.revoke, vec![(s, "switch".to_string(), None)], "a switch the relay never held is written");
 }
 
@@ -295,19 +295,19 @@ fn passes_are_renewed_and_sent_again_until_used() {
     let mut log = Log::found(&me);
     log.join(&me, &bo, ADMIN);
     let orgs = vec![(log.org.clone(), log.state())];
-    let s = serial(&me.seed, &log.org, &bo.hex());
+    let s = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &bo.hex());
     let k = (log.org.clone(), bo.hex());
     let mut rec = DoorRecord::default();
-    assert_eq!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).mint, vec![(log.org.clone(), bo.hex(), ORG_PASS_DAYS)], "a member with no pass of mine");
+    assert_eq!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY).mint, vec![(log.org.clone(), bo.hex(), ORG_PASS_DAYS)], "a member with no pass of mine");
     rec.given.insert(k.clone(), Given { serial: s.clone(), until: DAY + 120, pass: "p".into(), sent_day: DAY - 3, used: false, sends: 0 });
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert!(plan.mint.is_empty() && plan.resend.is_empty(), "sent 3 days ago: not yet");
     rec.given.get_mut(&k).unwrap().sent_day = DAY - 7;
-    assert_eq!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).resend, vec![k.clone()], "7 days on, unused: again");
+    assert_eq!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY).resend, vec![k.clone()], "7 days on, unused: again");
     rec.used(&log.org, &bo.hex(), &s, DAY + 120);
-    assert!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).resend.is_empty(), "used: not again");
+    assert!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY).resend.is_empty(), "used: not again");
     rec.given.get_mut(&k).unwrap().until = DAY + 80;
-    assert_eq!(reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY).mint.len(), 1, "fewer than 90 days left: renewed");
+    assert_eq!(reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY).mint.len(), 1, "fewer than 90 days left: renewed");
 }
 
 /// HELD PASSES ARE CHECKED (D1): a pass is kept only when it verifies for me as grantee on the
@@ -338,7 +338,7 @@ fn the_record_survives_a_restart_beside_an_unreadable_copy() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let path = std::env::temp_dir().join(format!("hum-door-test-{nanos}.orgs"));
     let seed = [5u8; 32];
-    let mut store = OrgStore::load_at(&seed, Some(path.clone()));
+    let mut store = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
     store.door_edit(|r| {
         r.marks.insert("ab".repeat(16), Mark { org: "o".into(), who: "w".into(), pending: true, named: vec!["e1".into()] });
     });
@@ -346,7 +346,7 @@ fn the_record_survives_a_restart_beside_an_unreadable_copy() {
     store.flush();
     let want = store.door().clone();
     std::fs::write(&path, b"not an organisations file").unwrap();
-    let again = OrgStore::load_at(&seed, Some(path.clone()));
+    let again = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
     assert!(again.problem().is_some(), "the organisations file did not open");
     assert_eq!(again.door(), &want, "the record survives a restart");
     let _ = std::fs::remove_file(path.with_extension("door"));
@@ -408,10 +408,10 @@ fn a_void_of_a_void_keeps_the_loss_and_the_row() {
     let st1 = fold(&log.org, &partial, log.clock).unwrap();
     assert!(is_member(&st1, &kai.key()), "without Uma's removal, Kai is current");
     let _ = c1;
-    let s = serial(&uma.seed, &log.org, &kai.hex());
+    let s = serial(&crate::net::keys::IdentityKeys::from_seed(&uma.seed).unwrap(), &log.org, &kai.hex());
     let tag = org_pass_tag(&uma.seed, &kept[0], &kai.hex());
     let mut rec = DoorRecord::default();
-    let plan = reconcile(&mut rec, &uma.seed, &uma.hex(), &[(log.org.clone(), st1)], &no_order(), &rows(&[(&s, "removal", DAY + 100, Some(&tag))]), DAY);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&uma.seed).unwrap(), &uma.hex(), &[(log.org.clone(), st1)], &no_order(), &rows(&[(&s, "removal", DAY + 100, Some(&tag))]), DAY);
     assert!(plan.restore.is_empty(), "a device behind on the void of the void leaves the row");
 }
 
@@ -431,8 +431,8 @@ fn a_key_joined_and_removed_in_one_merge_turned_lost() {
     // And its removal row is written at the next read (engine/org_mail.rs marks it lost).
     let mut rec = DoorRecord::default();
     rec.lost.insert((log.org.clone(), bo.hex()));
-    let plan = reconcile(&mut rec, &owner.seed, &owner.hex(), &[(log.org.clone(), after)], &no_order(), &[], DAY);
-    assert_eq!(plan.revoke, vec![(serial(&owner.seed, &log.org, &bo.hex()), "removal".to_string(), Some(org_pass_tag(&owner.seed, &removal, &bo.hex())))], "the row is written");
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&owner.seed).unwrap(), &owner.hex(), &[(log.org.clone(), after)], &no_order(), &[], DAY);
+    assert_eq!(plan.revoke, vec![(serial(&crate::net::keys::IdentityKeys::from_seed(&owner.seed).unwrap(), &log.org, &bo.hex()), "removal".to_string(), Some(org_pass_tag(&owner.seed, &removal, &bo.hex())))], "the row is written");
 }
 
 /// A SWITCH ROW THAT RAN OUT IS WRITTEN AGAIN (BUG-496): the relay dropped it at its `org_until`
@@ -446,13 +446,13 @@ fn a_switch_row_that_ran_out_is_written_again() {
     let mut log = Log::found(&me);
     log.join(&me, &bo, ADMIN);
     let orgs = vec![(log.org.clone(), log.state())];
-    let s = serial(&me.seed, &log.org, &bo.hex());
+    let s = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &log.org, &bo.hex());
     let mut rec = DoorRecord::default();
     rec.set_switch(&log.org, &bo.hex(), true, &[]);
-    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&s, "switch", DAY + 120, None)]), DAY);
+    reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&s, "switch", DAY + 120, None)]), DAY);
     assert_eq!(rec.confirmed.get(&(log.org.clone(), bo.hex())), Some(&(DAY + 120)), "the row's last day is kept");
     // Away past the row's last day: the relay holds none.
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY + 121);
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY + 121);
     assert!(rec.is_off(&log.org, &bo.hex()), "still off here");
     assert_eq!(plan.revoke, vec![(s, "switch".to_string(), None)], "a switch row that ran out is written again");
     assert!(!plan.mint.iter().any(|(_, w, _)| w == &bo.hex()), "and no pass is minted for Bo");
@@ -487,8 +487,8 @@ fn turning_all_back_on_keeps_a_switch_turned_off_by_name() {
     rec.set_switch(&org, ORG_PASS_ALL, true, &members);
     let di = Who::new(4);
     log.join(&me, &di, MEMBER);
-    let plan = reconcile(&mut rec, &me.seed, &me.hex(), &[(org.clone(), log.state())], &no_order(), &[], DAY);
-    let di_s = serial(&me.seed, &org, &di.hex());
+    let plan = reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &[(org.clone(), log.state())], &no_order(), &[], DAY);
+    let di_s = serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &org, &di.hex());
     assert!(plan.revoke.iter().any(|(s, k, _)| s == &di_s && k == "switch"), "a member joining while \"all\" is off gets its own row");
     assert!(!plan.mint.iter().any(|(_, w, _)| w == &di.hex()), "and no pass");
     assert_eq!(rec.set_switch(&org, ORG_PASS_ALL, false, &[bo.hex(), cy.hex(), di.hex()]).len(), 3, "back on: the \"all\" row, Cy's and Di's");
@@ -496,11 +496,11 @@ fn turning_all_back_on_keeps_a_switch_turned_off_by_name() {
     // Another device of mine: it reads Bo's row and the "all" row, then Bo's alone (the "all" row
     // deleted by this device before its day).
     let orgs = vec![(org.clone(), log.state())];
-    let (bo_s, all_s) = (serial(&me.seed, &org, &bo.hex()), serial(&me.seed, &org, ORG_PASS_ALL));
+    let (bo_s, all_s) = (serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &org, &bo.hex()), serial(&crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &org, ORG_PASS_ALL));
     let mut other = DoorRecord::default();
-    reconcile(&mut other, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "switch", DAY + 150, None), (&all_s, "switch", DAY + 150, None)]), DAY);
+    reconcile(&mut other, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "switch", DAY + 150, None), (&all_s, "switch", DAY + 150, None)]), DAY);
     assert!(other.is_off(&org, &cy.hex()), "the other device holds the organisation off");
-    let plan = reconcile(&mut other, &me.seed, &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "switch", DAY + 150, None)]), DAY);
+    let plan = reconcile(&mut other, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &rows(&[(&bo_s, "switch", DAY + 150, None)]), DAY);
     assert!(other.is_off(&org, &bo.hex()) && !other.is_off(&org, &cy.hex()), "there too, Bo stays off and Cy is on");
     assert!(plan.restore.is_empty() && plan.revoke.is_empty(), "and nothing is written");
 }
@@ -522,7 +522,7 @@ fn the_gate_drops_who_left_and_strangers_before_joining() {
     let rec = DoorRecord::default();
     let st = log.state();
     let (org, now) = (log.org.clone(), log.clock + 60_000);
-    let g = |st: &OrgState, from: &Who, at: &Who, rec: &DoorRecord| gate(rec, &at.seed, &at.hex(), &org, Some(st), &from.hex(), Some(&serial(&at.seed, &org, &from.hex())), now);
+    let g = |st: &OrgState, from: &Who, at: &Who, rec: &DoorRecord| gate(rec, &crate::net::keys::IdentityKeys::from_seed(&at.seed).unwrap(), &at.hex(), &org, Some(st), &from.hex(), Some(&serial(&crate::net::keys::IdentityKeys::from_seed(&at.seed).unwrap(), &org, &from.hex())), now);
     assert_eq!(g(&st, &bo, &me, &rec), Gate::Drop("not_a_member"), "a member who left is dropped");
     assert_eq!(g(&st, &cy, &me, &rec), Gate::Take, "a key never seen is taken");
     // Di, invited by me, not yet a member: my note is taken, Ed's (a pass holder, not a member) is
@@ -739,11 +739,11 @@ fn a_member_i_cannot_reach_is_listed_until_their_pass_reaches_me() {
     log.join(&me, &bo, MEMBER);
     let orgs = vec![(log.org.clone(), log.state())];
     let mut rec = DoorRecord::default();
-    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY);
+    reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY);
     assert_eq!(rec.unreached_until(&log.org), vec![(bo.hex(), DAY + RENEW_UNDER_DAYS)], "Bo is listed from the first read");
-    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY + 5);
+    reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY + 5);
     assert_eq!(rec.unreached_until(&log.org), vec![(bo.hex(), DAY + RENEW_UNDER_DAYS)], "a later read keeps the first day");
     rec.held.insert((log.org.clone(), bo.hex()), Held { pass: "p".into(), serial: "s".into(), until: DAY + 180 });
-    reconcile(&mut rec, &me.seed, &me.hex(), &orgs, &no_order(), &[], DAY + 6);
+    reconcile(&mut rec, &crate::net::keys::IdentityKeys::from_seed(&me.seed).unwrap(), &me.hex(), &orgs, &no_order(), &[], DAY + 6);
     assert!(rec.unreached_until(&log.org).is_empty(), "with Bo's pass held, Bo is off the list");
 }

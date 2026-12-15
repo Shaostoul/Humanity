@@ -240,7 +240,7 @@ mod tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let path = std::env::temp_dir().join(format!("hum-orgs-chat-test-{nanos}.orgs"));
         let seed = [7u8; 32];
-        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         s.set_me(&me_did);
         let me = owner.public_key();
         assert_eq!(s.take_lines(&org, Some(&st), &me, &me, &[line(1, 10, "Cans at nine")], 100).len(), 1);
@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(&two[..one.len()], &one[..], "a new line is appended; nothing before it is rewritten");
         drop(s);
 
-        let mut back = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut back = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         back.set_me(&me_did);
         let texts: Vec<String> = back.chat(&org).map(|b| b.chat.lines().iter().map(|k| k.line.text.clone()).collect()).unwrap_or_default();
         assert_eq!(texts.len(), 3, "the reopened store holds every line");
@@ -267,7 +267,7 @@ mod tests {
         back.mark_seen(&org, 500);
         back.flush();
         drop(back);
-        let mut again = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut again = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         again.set_me(&me_did);
         assert_eq!(again.unread(&org), 0, "reading the conversation is kept");
         again.forget(&org);

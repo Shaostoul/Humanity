@@ -145,12 +145,12 @@ fn apply(state: &mut GuiState, r: &Record) {
     state.profile_interests = r.interests.clone();
 }
 
-/// The unlocked identity: its 32-byte seed and its public key (hex). None while locked or before
+/// The unlocked identity: its key holder and its public key (hex). None while locked or before
 /// an identity exists.
-fn identity(state: &GuiState) -> Option<(Vec<u8>, String)> {
-    let seed = state.private_key_bytes.as_deref().filter(|s| s.len() == 32)?.to_vec();
+fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)> {
+    let keys = state.identity_keys.clone()?;
     let key = state.profile_public_key.trim();
-    (!key.is_empty()).then(|| (seed, key.to_lowercase()))
+    (!key.is_empty()).then(|| (keys, key.to_lowercase()))
 }
 
 /// Whether the sections may be written now: the identity is unlocked and its file was read.
@@ -171,11 +171,11 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 /// Read this identity's file in `dir` into the sections, once per identity: what is there opens
 /// into every field (an absent file is an empty start); a file that does not open is set aside.
 pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
-    let Some((seed, key)) = identity(state) else { return };
+    let Some((keys, key)) = identity(state) else { return };
     if state.private_profile.loaded_for.as_deref() == Some(key.as_str()) {
         return;
     }
-    let file_key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    let file_key = keys.file_key(FILE_KEY_DOMAIN);
     let (record, problem) = match sealed_file::read_json::<Record>(&path_in(dir, &key), &file_key, |r| r.v == BODY_VERSION, "profile") {
         Ok(record) => (record.unwrap_or_default(), None),
         Err(problem) => (Record::default(), Some(problem)),
@@ -190,7 +190,7 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
     if !ready(state) || state.private_profile.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
-    let Some((seed, key)) = identity(state) else { return Save::Nothing };
+    let Some((keys, key)) = identity(state) else { return Save::Nothing };
     let text = record_text(state);
     // Unchanged since the last write, or this same record already failed: once per change, not
     // every frame (it re-encrypted, retried and warned every frame until 2026-11-28).
@@ -199,7 +199,7 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
     {
         return Save::Nothing;
     }
-    match sealed_file::write(&path_in(dir, &key), &sealed_file::key(FILE_KEY_DOMAIN, &seed), text.as_bytes()) {
+    match sealed_file::write(&path_in(dir, &key), &keys.file_key(FILE_KEY_DOMAIN), text.as_bytes()) {
         Ok(_) => {
             state.private_profile.last = Some(text);
             state.private_profile.failed = None;
@@ -279,7 +279,7 @@ mod tests {
 
     fn unlocked(seed: u8, key: &str) -> GuiState {
         let mut s = GuiState::default();
-        s.private_key_bytes = Some(vec![seed; 32]);
+        s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
         s.profile_public_key = key.to_string();
         s
     }
@@ -347,7 +347,7 @@ mod tests {
         sync_at(&mut s, &dir);
         s.profile_private_notes = "Ann's".into();
         save_if_changed_at(&mut s, &dir);
-        s.private_key_bytes = Some(vec![4u8; 32]);
+        s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
         s.profile_public_key = "bbb".into();
         assert!(!ready(&s), "not ready for the new identity until its file is read");
         sync_at(&mut s, &dir);

@@ -336,7 +336,7 @@ pub struct Links {
 
 /// The app can open a conversation now: the first run done, and the identity unlocked.
 pub fn ready(state: &GuiState) -> bool {
-    state.onboarding_complete && state.private_key_bytes.is_some() && !state.passphrase_needed
+    state.onboarding_complete && state.identity_keys.is_some() && !state.passphrase_needed
 }
 
 /// Act on what arrived (the module docs).

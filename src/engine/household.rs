@@ -323,7 +323,7 @@ pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
 /// `expiry` when it runs out.
 fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
-    if gs.private_key_bytes.is_none() || gs.profile_public_key.is_empty() {
+    if gs.identity_keys.is_none() || gs.profile_public_key.is_empty() {
         return Err(LOCKED.into());
     }
     if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
@@ -355,10 +355,10 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     }
     let at = now_ms();
     let now = at / 1000;
-    let seed = gs.private_key_bytes.clone().unwrap_or_default();
+    let Some(keys) = gs.identity_keys.clone() else { return Err(NOT_MADE.into()) };
     let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(NOT_MADE.into()) };
     let grantee = plot_owner_id(peer);
-    let sig = humanity_protocol::pq_crypto::build_plot_permit(&seed, &aud, &plot, &grantee, &serial, expiry, now).map_err(|e| {
+    let sig = keys.lend_secret(crate::net::keys::Signing::Pass, |s| humanity_protocol::pq_crypto::build_plot_permit(s, &aud, &plot, &grantee, &serial, expiry, now)).map_err(|e| {
         log::warn!("Household: a permit for {plot} was not made ({e:?})");
         NOT_MADE.to_string()
     })?;
@@ -531,7 +531,7 @@ fn tell_my_devices(gs: &GuiState, rows: &[GivenPermit]) {
 /// card's sentence.
 pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
-    if gs.private_key_bytes.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
+    if gs.identity_keys.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
         return Err(LOCKED.into());
     }
     gs.household.on_their_way.retain(|p| p.peer != peer);

@@ -172,12 +172,12 @@ impl Keep {
     }
 }
 
-/// The unlocked identity: its 32-byte seed and its public key (hex). None while locked or before
+/// The unlocked identity: its key holder and its public key (hex). None while locked or before
 /// an identity exists.
-fn identity(state: &GuiState) -> Option<(Vec<u8>, String)> {
-    let seed = state.private_key_bytes.as_deref().filter(|s| s.len() == 32)?.to_vec();
+fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)> {
+    let keys = state.identity_keys.clone()?;
     let key = state.profile_public_key.trim();
-    (!key.is_empty()).then(|| (seed, key.to_lowercase()))
+    (!key.is_empty()).then(|| (keys, key.to_lowercase()))
 }
 
 /// Whether the list may be shown and changed now: the identity is unlocked and its file was read.
@@ -200,11 +200,11 @@ fn record_text(items: &[Item]) -> String {
 
 /// Read this identity's file in `dir` into the list, once per identity.
 pub(crate) fn sync_at(state: &mut GuiState, dir: &Path) {
-    let Some((seed, me)) = identity(state) else { return };
+    let Some((keys, me)) = identity(state) else { return };
     if state.stuff.loaded_for.as_deref() == Some(me.as_str()) {
         return;
     }
-    let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    let key = keys.file_key(FILE_KEY_DOMAIN);
     let (items, problem) = match sealed_file::read_json::<Record>(&path_in(dir, &me), &key, |r| r.v == BODY_VERSION, "stuff") {
         Ok(Some(r)) => (r.items.into_iter().filter_map(Item::clamped).collect(), None),
         Ok(None) => (Vec::new(), None),
@@ -228,12 +228,12 @@ pub(crate) fn save_if_changed_at(state: &mut GuiState, dir: &Path) -> Save {
     if !ready(state) || state.stuff.problem.as_ref().is_some_and(Problem::blocks_saving) {
         return Save::Nothing;
     }
-    let Some((seed, me)) = identity(state) else { return Save::Nothing };
+    let Some((keys, me)) = identity(state) else { return Save::Nothing };
     let text = record_text(&state.stuff.items);
     if state.stuff.last.as_deref() == Some(text.as_str()) || state.stuff.failed.as_ref().is_some_and(|(t, _)| *t == text) {
         return Save::Nothing;
     }
-    let key = sealed_file::key(FILE_KEY_DOMAIN, &seed);
+    let key = keys.file_key(FILE_KEY_DOMAIN);
     match sealed_file::write(&path_in(dir, &me), &key, text.as_bytes()) {
         Ok(_) => {
             state.stuff.last = Some(text);

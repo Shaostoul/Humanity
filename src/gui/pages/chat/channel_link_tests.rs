@@ -69,7 +69,7 @@ fn two_servers() -> GuiState {
     let mut s = GuiState::default();
     s.user_name = "Ada".into();
     s.profile_public_key = "me".into();
-    s.private_key_bytes = Some(vec![7u8; 32]);
+    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     let room = |id: &str, name: &str| ChatChannel { id: id.into(), name: name.into(), ..Default::default() };
@@ -342,7 +342,7 @@ fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
     let elsewhere = "https://public.guide/chat#global";
     assert_eq!(follow(&ctx, &mut state, elsewhere), vec![elsewhere.to_string()], "a server not saved here: the browser, as before");
     assert_eq!(follow(&ctx, &mut state, "https://other.example/files"), vec!["https://other.example/files".to_string()], "and any other page");
-    state.private_key_bytes = None;
+    state.identity_keys = None;
     assert_eq!(follow(&ctx, &mut state, "https://other.example/chat#local").len(), 1, "with no identity unlocked the browser opens it");
 }
 

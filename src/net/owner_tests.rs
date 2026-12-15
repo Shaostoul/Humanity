@@ -80,7 +80,7 @@ fn the_owner_frames_and_the_new_held_items_fields_are_read() {
 fn a_change_is_signed_by_me_naming_the_member_for_this_server() {
     let bea = key_of(7);
     for change in [Change::Handover, Change::Successor, Change::SuccessorRemove] {
-        let s = sign(&[9u8; 32], "did:hum:owner-test", change, &bea, "  moving away  ", 1_763_600_000_000).expect("signs");
+        let s = sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", change, &bea, "  moving away  ", 1_763_600_000_000).expect("signs");
         let frame: Value = serde_json::from_str(&begin_frame(&s)).unwrap();
         assert_eq!(frame["type"], "owner_change_begin");
         let o = submission_object(&frame["action"]);
@@ -93,7 +93,7 @@ fn a_change_is_signed_by_me_naming_the_member_for_this_server() {
         assert_eq!((p["target_kind"].as_str(), p["target"].as_str(), p["reason"].as_str()), ("identity", bea.as_str(), "moving away"));
         assert_eq!(Change::from_action(change.action()), Some(change));
     }
-    assert!(sign(&[9u8; 32], "", Change::Handover, &bea, "r", 1).is_err(), "never without this server's identity");
+    assert!(sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "", Change::Handover, &bea, "r", 1).is_err(), "never without this server's identity");
 
     let finish: Value = serde_json::from_str(&finish_frame("g")).unwrap();
     assert_eq!(finish, serde_json::json!({ "type": "owner_change_finish", "grant": "g" }), "the finish carries no key (the second review, W3)");
@@ -271,7 +271,7 @@ fn a_claim_line_never_reaches_a_person_however_it_is_spelled() {
 fn a_check_is_believed_only_when_the_owner_signed_it() {
     let (owner, bea, cy) = (key_of(9), key_of(7), key_of(8));
     let check_of = |seed: u8, owner_key: &str| {
-        let s = sign(&[seed; 32], "did:hum:owner-test", Change::Successor, &bea, "a successor", 1_763_600_000_000).unwrap();
+        let s = sign(&crate::net::keys::IdentityKeys::from_seed(&[seed; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &bea, "a successor", 1_763_600_000_000).unwrap();
         Check {
             grant: s.object_id.clone(),
             round: "r1".into(),
@@ -338,7 +338,7 @@ fn a_check_is_read_by_the_one_reader_of_a_signed_object() {
         until: 0,
     };
     assert!(check_action(&check_of(s.submission.clone(), &s.object_id)).is_err(), "a payload naming the person twice");
-    let good = sign(&[9; 32], "did:hum:owner-test", Change::Successor, &bea, "a successor", 1_763_600_000_000).unwrap();
+    let good = sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &bea, "a successor", 1_763_600_000_000).unwrap();
     assert_eq!(check_action(&check_of(good.submission.clone(), &good.object_id)), Ok(Change::Successor), "the same action in its one form");
     let mut short = good.submission.clone();
     short.as_object_mut().unwrap().remove("references");

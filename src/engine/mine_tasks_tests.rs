@@ -13,7 +13,7 @@ use serde_json::json;
 /// tasks are kept in a file of their own under the temp directory.
 fn app_with_mine(seed: &[u8], me: &str, tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (mut gs, sent) = app(seed, me, tag, &[]);
-    gs.mine_tasks = Some(MineTasks::in_temp(seed, me, tag));
+    gs.mine_tasks = Some(MineTasks::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     (gs, sent)
 }
 
@@ -38,7 +38,7 @@ fn water() -> Chain {
 #[test]
 fn a_mine_task_survives_the_servers_list_and_a_restart() {
     let (seed, me) = identity(31);
-    let (mut gs, _sent) = app_with_mine(&seed, &me, "mine-survives");
+    let (mut gs, _sent) = app_with_mine(seed.secret(), &me, "mine-survives");
     let from_card = add_chain_task(&mut gs, &water()).expect("Add to my tasks makes one of my own");
     assert!(add_chain_task(&mut gs, &water()).is_none(), "never twice");
     let typed = add(&mut gs, "Fix the gate", "", TaskPriority::High, vec![], None).expect("a new task of my own");
@@ -69,7 +69,7 @@ fn a_mine_task_survives_the_servers_list_and_a_restart() {
 #[test]
 fn a_mine_tasks_words_never_reach_a_server() {
     let (seed, me) = identity(32);
-    let (mut gs, sent) = app_with_mine(&seed, &me, "mine-words");
+    let (mut gs, sent) = app_with_mine(seed.secret(), &me, "mine-words");
     let id = add(&mut gs, "Pick up insulin for Mum", "From the chemist on Elm Street", TaskPriority::Critical, vec!["health".into()], None).unwrap();
     change(&mut gs, &id, Some(TaskStatus::InProgress), None);
     let out = frames(&sent);
@@ -85,7 +85,7 @@ fn a_mine_tasks_words_never_reach_a_server() {
         let env: serde_json::Value = serde_json::from_str(f["content"].as_str().unwrap()).unwrap();
         assert_eq!(env["v"], 2, "a sealed v2 envelope");
     }
-    let inner = open(&out[1], &seed);
+    let inner = open(&out[1], seed.secret());
     assert_eq!((inner.from.as_str(), inner.to.as_str()), (me.as_str(), me.as_str()), "from me, to me");
     let records = mine_tasks::parse_note(&inner.text);
     assert_eq!(records.len(), 1);
@@ -101,7 +101,7 @@ fn a_mine_tasks_words_never_reach_a_server() {
     let out2 = frames(&sent2);
     assert_eq!(out2.len(), 1, "it went on the next connection");
     assert!(!out2[0].to_string().contains("boiler"));
-    assert_eq!(mine_tasks::parse_note(&open(&out2[0], &seed).text)[0].id, later);
+    assert_eq!(mine_tasks::parse_note(&open(&out2[0], seed.secret()).text)[0].id, later);
     assert!(mine(&gs).unsent().is_empty());
     tidy_all(&gs);
 }
@@ -115,24 +115,24 @@ fn a_mine_tasks_words_never_reach_a_server() {
 #[test]
 fn a_task_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_elses() {
     let (seed, me) = identity(33);
-    let (mut laptop, sent) = app_with_mine(&seed, &me, "mine-laptop");
-    let (mut phone, _phone_sent) = app_with_mine(&seed, &me, "mine-phone");
+    let (mut laptop, sent) = app_with_mine(seed.secret(), &me, "mine-laptop");
+    let (mut phone, _phone_sent) = app_with_mine(seed.secret(), &me, "mine-phone");
     let (eve_seed, eve) = identity(34);
 
     let id = add(&mut laptop, "Renew the passport", "", TaskPriority::High, vec![], None).unwrap();
     let put = frames(&sent).remove(0);
-    let inner = open(&put, &seed);
+    let inner = open(&put, seed.secret());
     assert!(!crate::engine::dm::ingest_dm(&mut phone, &inner), "a task note is never a message");
     assert_eq!(mine(&phone).get(&id).map(|t| t.title.as_str()), Some("Renew the passport"), "my phone has it");
     assert!(phone.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
 
     delete(&mut laptop, &id);
-    let gone = open(&frames(&sent).remove(0), &seed);
+    let gone = open(&frames(&sent).remove(0), seed.secret());
     crate::engine::dm::ingest_dm(&mut phone, &gone);
     assert!(mine(&phone).get(&id).is_none(), "the deletion reached my phone too");
 
     // Eve cannot open my note: it is sealed to my key.
-    let eve_kp = DmPqKeypair::from_bip39_seed(&eve_seed).unwrap();
+    let eve_kp = DmPqKeypair::from_bip39_seed(eve_seed.secret()).unwrap();
     assert!(open_v2(&eve_kp, put["content"].as_str().unwrap()).is_err(), "someone else cannot open it");
     // A task note Eve writes to me is dropped unread.
     let text = mine_tasks::note_texts(&[mine_tasks::Record::gone(&mine_tasks::new_id(), 1)]).remove(0).replace("\"deleted\":true", "\"title\":\"Planted by Eve\"");
@@ -153,7 +153,7 @@ fn a_task_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_else
 #[test]
 fn an_unreadable_file_still_sends_my_changes_to_my_other_devices() {
     let (seed, me) = identity(35);
-    let (mut gs, sent) = app(&seed, &me, "mine-unreadable", &[]);
+    let (mut gs, sent) = app(seed.secret(), &me, "mine-unreadable", &[]);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-locked-{nanos}.mine"));
     std::fs::create_dir_all(&folder).unwrap();
@@ -162,7 +162,7 @@ fn an_unreadable_file_still_sends_my_changes_to_my_other_devices() {
     let id = add(&mut gs, "Water the seedlings", "", TaskPriority::Medium, vec![], None).unwrap();
     let out = frames(&sent);
     assert_eq!(out.len(), 1, "my change still went to my own mailbox");
-    assert_eq!(mine_tasks::parse_note(&open(&out[0], &seed).text)[0].id, id);
+    assert_eq!(mine_tasks::parse_note(&open(&out[0], seed.secret()).text)[0].id, id);
     assert!(folder.is_dir(), "and nothing was saved over the file");
     crate::engine::put_answer::tests::tidy(&gs);
     let _ = std::fs::remove_dir_all(&folder);

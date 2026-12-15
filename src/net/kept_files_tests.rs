@@ -13,7 +13,7 @@ const SEED: [u8; 32] = [7u8; 32];
 #[test]
 fn a_kept_file_comes_back_exactly_and_is_encrypted_at_rest() {
     let dir = humanity_core::test_temp::dir("kept_roundtrip");
-    let kept = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 1 << 20);
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), 1 << 20);
     let sealed: Vec<u8> = (0..5000u32).map(|i| (i * 31 % 251) as u8).collect();
     assert!(!kept.has("/uploads/a.enc", "k", "n"));
     assert!(kept.put("/uploads/a.enc", "k", "n", &sealed).unwrap());
@@ -31,7 +31,7 @@ fn a_kept_file_comes_back_exactly_and_is_encrypted_at_rest() {
     let name = std::fs::read_dir(&*dir).unwrap().flatten().next().unwrap().file_name().to_string_lossy().to_string();
     assert!(!name.contains("uploads") && name.ends_with(".kept"), "a keyed hash names it: {name}");
 
-    let other = KeptFiles::in_dir(dir.to_path_buf(), &[9u8; 32], 1 << 20);
+    let other = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), 1 << 20);
     assert!(!other.has("/uploads/a.enc", "k", "n"), "another identity does not even find it");
     kept.forget("/uploads/a.enc", "k", "n");
     assert!(!kept.has("/uploads/a.enc", "k", "n"));
@@ -47,7 +47,7 @@ fn a_kept_file_comes_back_exactly_and_is_encrypted_at_rest() {
 #[test]
 fn a_frozen_kept_file_comes_back() {
     let dir = humanity_core::test_temp::dir("kept_frozen");
-    let kept = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 1 << 20);
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), 1 << 20);
     std::fs::create_dir_all(&*dir).unwrap();
     let frozen = hex::decode("000102030405060708090a0b0c0d0e0f6ccdbd034d4873b1a4c432cbc6fd4fb33222e8faa210cee3a4b355097ba0ee0c92964d06d4").unwrap();
     std::fs::write(kept.path_of("/uploads/frozen.enc", "k", "n"), frozen).unwrap();
@@ -60,7 +60,7 @@ fn a_frozen_kept_file_comes_back() {
 #[test]
 fn the_cap_keeps_the_most_recently_opened() {
     let dir = humanity_core::test_temp::dir("kept_cap");
-    let kept = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 3 * 1016);
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), 3 * 1016);
     let file = |c: u8| vec![c; 1000];
     assert!(!kept.put("/x", "k", "n", &vec![0u8; 4000]).unwrap(), "over the cap alone: not kept");
     let old = std::time::SystemTime::now() - std::time::Duration::from_secs(600);
@@ -76,7 +76,7 @@ fn the_cap_keeps_the_most_recently_opened() {
     assert!(!kept.has("/b", "k", "n"), "b was opened longest ago, so it went");
     assert!(kept.has("/c", "k", "n") && kept.has("/d", "k", "n"));
     assert!(used(&dir) <= 3 * 1016);
-    let none = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 0);
+    let none = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), 0);
     assert!(!none.put("/e", "k", "n", &file(4)).unwrap(), "a cap of 0 keeps nothing");
 }
 
@@ -85,7 +85,7 @@ fn the_cap_keeps_the_most_recently_opened() {
 #[test]
 fn clear_empties_the_folder() {
     let dir = humanity_core::test_temp::dir("kept_clear");
-    let kept = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 1 << 20);
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), 1 << 20);
     kept.put("/a", "k", "n", &[1u8; 100]).unwrap();
     kept.put("/b", "k", "n", &[2u8; 50]).unwrap();
     assert_eq!(clear(&dir), (2, 182));

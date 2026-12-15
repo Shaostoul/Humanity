@@ -288,7 +288,7 @@ pub(crate) fn open_in_app(ctx: &egui::Context, state: &mut GuiState) {
 /// false (the browser opens it) for anything else, or with no identity unlocked.
 pub(crate) fn open_link(state: &mut GuiState, url: &str, now: f64) -> bool {
     let Some(link) = parse(url) else { return false };
-    if state.private_key_bytes.is_none() {
+    if state.identity_keys.is_none() {
         return false;
     }
     let here = server_origin(&state.active_server()).is_some_and(|o| o == link.origin());

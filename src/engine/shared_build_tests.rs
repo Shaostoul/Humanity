@@ -1214,7 +1214,7 @@ impl Game {
     /// Give this game a DM store holding `permits` (never saved: nothing lands on disk).
     fn holding(&mut self, permits: Vec<HeldPermit>) {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-        let mut store = crate::net::dm_store::DmStore::load(&[77; 32], "me", &format!("https://household-glue-{nanos}.example"));
+        let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[77u8; 32]).unwrap(), "me", &format!("https://household-glue-{nanos}.example"));
         for p in permits {
             store.keep_permit(p);
         }

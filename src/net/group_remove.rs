@@ -35,7 +35,7 @@ pub trait GroupServer {
 
 /// The app's server: the group endpoints of `server_url`, read as the member whose seed this is
 /// (a group's rows answer only its members' signed reads, BUG-284).
-pub struct Http<'a>(pub &'a str, pub &'a [u8]);
+pub struct Http<'a>(pub &'a str, pub &'a crate::net::keys::IdentityKeys);
 
 impl GroupServer for Http<'_> {
     fn epoch_payload(&mut self, group_id: &str) -> Result<Option<Vec<u8>>, String> {
@@ -149,7 +149,7 @@ pub fn left_out(group_id: &str, roster: &[(String, Option<String>)], asked: std:
 /// group's creator: the server accepts a group key and another person's removal only from them).
 /// A new group key sealed to everyone else goes first; then the removal. Returns the new epoch and
 /// its key, so an open view of the group sends under it at once.
-pub fn remove_member(server: &mut impl GroupServer, seed: &[u8], group_id: &str, member: &str) -> Result<(u64, Vec<u8>), RemoveError> {
+pub fn remove_member(server: &mut impl GroupServer, keys: &crate::net::keys::IdentityKeys, group_id: &str, member: &str) -> Result<(u64, Vec<u8>), RemoveError> {
     let gone = super::group_report::key_norm(member).ok_or_else(|| RemoveError::NoKey("not a key".into()))?;
     // The current epoch, so the new key is the next one. ONLY the server saying it has none means
     // this is the first (epoch 1). A failure to ask, or a key it holds that does not read, removes
@@ -175,7 +175,7 @@ pub fn remove_member(server: &mut impl GroupServer, seed: &[u8], group_id: &str,
     // removal cannot seal them a copy (`removed_here`).
     let newly = note_removed(group_id, &gone);
     let posted = build_group_epoch_key_v1(group_id, epoch, &key, &sealable)
-        .and_then(|builder| api_v2::sign_submission(seed, builder))
+        .and_then(|builder| api_v2::sign_submission(keys, builder))
         .and_then(|(_, epoch_json)| server.post(&epoch_json));
     if let Err(e) = posted {
         // No new key: no one was removed, so they stay a member whom later keys must reach.
@@ -189,7 +189,7 @@ pub fn remove_member(server: &mut impl GroupServer, seed: &[u8], group_id: &str,
     // Only now the removal: the same signed `group_member_v1` a leave posts, with them as subject.
     let subject = hex::decode(&gone).map_err(|e| RemoveError::Refused(e.to_string()))?;
     let removal = api_v2::member_remove_builder(group_id, &subject).map_err(RemoveError::Refused)?;
-    let (_, removal_json) = api_v2::sign_submission(seed, removal).map_err(RemoveError::Refused)?;
+    let (_, removal_json) = api_v2::sign_submission(keys, removal).map_err(RemoveError::Refused)?;
     server.post(&removal_json).map_err(RemoveError::Refused)?;
     Ok((epoch, key))
 }

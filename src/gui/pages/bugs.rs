@@ -228,13 +228,13 @@ fn submit_bug_blocking(
 
 /// The signed staff read's credentials: this person's key and a request signature for `server`
 /// over `bug_details` (the relay's `BUG_DETAILS_PURPOSE`). None without a seed here.
-fn staff_auth(server: &str, seed: Option<&[u8]>, key: &str) -> Option<serde_json::Value> {
-    let seed = seed?;
+fn staff_auth(server: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str) -> Option<serde_json::Value> {
+    let keys = keys?;
     let ts = crate::net::identity::next_request_timestamp();
     Some(serde_json::json!({
         "key": key,
         "timestamp": ts,
-        "sig": crate::net::identity::pq_sign_request(seed, server, "bug_details", ts),
+        "sig": keys.sign_request(server, "bug_details", ts),
     }))
 }
 
@@ -295,7 +295,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let server = state.server_url.clone();
     let my_key = state.profile_public_key.clone();
     // The seed signs the admins' and moderators' read of who sent each report (BUG-280).
-    let seed = state.private_key_bytes.clone();
+    let keys = state.identity_keys.clone();
     let my_name = if !state.profile_name.trim().is_empty() {
         state.profile_name.clone()
     } else {
@@ -340,7 +340,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     bs.severity_idx = 0;
                     bs.category_idx = 0;
                     bs.status_message = tf("bugs.saved", &[("id", &id)]);
-                    let staff = if bs.show_details { staff_auth(&server, seed.as_deref(), &my_key) } else { None };
+                    let staff = if bs.show_details { staff_auth(&server, keys.as_ref(), &my_key) } else { None };
                     spawn_list_fetch(bs, &server, staff);
                 }
                 Ok(Err(e)) => {
@@ -381,13 +381,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if with_hint(ui, "bugs.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
                             with_state(|bs| {
-                                let staff = if bs.show_details { staff_auth(&server, seed.as_deref(), &my_key) } else { None };
+                                let staff = if bs.show_details { staff_auth(&server, keys.as_ref(), &my_key) } else { None };
                                 spawn_list_fetch(bs, &server, staff);
                             });
                         }
                         // Who sent each report, for the admins and moderators (BUG-280).
                         if with_hint(ui, "bugs.show_details_hint", |ui| widgets::secondary_button(ui, theme, t("bugs.show_details"))) {
-                            with_state(|bs| match staff_auth(&server, seed.as_deref(), &my_key) {
+                            with_state(|bs| match staff_auth(&server, keys.as_ref(), &my_key) {
                                 Some(auth) => {
                                     bs.show_details = true;
                                     spawn_list_fetch(bs, &server, Some(auth));

@@ -8,19 +8,19 @@ use crate::gui::pages::chat::org_chat;
 use crate::gui::ChatMessage;
 
 /// Ana founds `name` and brings Bo in (named "Bo" in the directory); both apps hold the same log.
-fn ana_and_bo(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, (Vec<u8>, String), GuiState, Receiver<String>, (Vec<u8>, String), String) {
+fn ana_and_bo(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, (crate::net::keys::IdentityKeys, String), GuiState, Receiver<String>, (crate::net::keys::IdentityKeys, String), String) {
     let ((sa, ka), (sb, kb)) = (identity(n.0), identity(n.1));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, name, "", Directory::Members).expect("founds");
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
     b.orgs_page.sign(&sb, &org, Act::Listing { name: "Bo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     a.orgs_page.sign(&sa, &org, Act::Listing { name: "Ana".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     (a, sent_a, (sa, ka), b, sent_b, (sb, kb), org)
 }
 
@@ -49,8 +49,8 @@ fn texts(gs: &GuiState, org: &str) -> Vec<String> {
 fn a_members_line_shows_under_the_organisations_channel_never_as_a_dm() {
     let (mut a, sent_a, (sa, ka), mut b, sent_b, (sb, kb), org) = ana_and_bo("Cart crew", (201, 202));
     b.orgs_page.heard.clear();
-    let line = a.orgs_page.say(&sa, &org, "Cans at nine", None).expect("Ana says a line");
-    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, &sb), 1, "one note to Bo");
+    let line = a.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sa.secret()).unwrap(), &org, "Cans at nine", None).expect("Ana says a line");
+    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()), 1, "one note to Bo");
     assert_eq!(texts(&b, &org), vec!["Cans at nine".to_string()], "Bo keeps Ana's line");
     assert!(b.chat_dms.is_empty(), "no direct message conversation");
     assert!(!b.chat_messages.iter().any(|m| m.content == "Cans at nine"), "no row anywhere until the conversation is open");
@@ -64,17 +64,17 @@ fn a_members_line_shows_under_the_organisations_channel_never_as_a_dm() {
     assert_eq!(b.orgs_page.unread(&org), 0, "open, it is read");
     assert_eq!(rows[0].origin.voice().map(|v| v.key()), Some("chat.org_joined_later"), "Bo joined after it began: the line at the top says so");
 
-    b.orgs_page.say(&sb, &org, "On my way", Some(&line.id)).expect("Bo replies");
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    b.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sb.secret()).unwrap(), &org, "On my way", Some(&line.id)).expect("Bo replies");
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     let rows = shown(&mut a, &org);
     let reply = rows.iter().find(|m| m.content == "On my way").expect("Bo's reply reaches Ana");
     assert_eq!(reply.reply_to.as_ref().map(|r| (r.sender_key.as_str(), r.timestamp_ms)), Some((ka.as_str(), line.ts)), "shown as a reply to Ana's line");
     assert_eq!(rows[0].origin.voice().map(|v| v.key()), Some("chat.org_start"), "Ana founded it: the start of the chat");
 
     for n in 0..5 {
-        a.orgs_page.say(&sa, &org, &format!("Line {n}"), None).unwrap();
+        a.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sa.secret()).unwrap(), &org, &format!("Line {n}"), None).unwrap();
     }
-    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, &sb), 1, "five lines to one member share one note");
+    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()), 1, "five lines to one member share one note");
     assert_eq!(texts(&b, &org).len(), 7);
 }
 
@@ -90,36 +90,36 @@ fn a_strangers_or_switched_off_senders_line_is_dropped_on_both_paths() {
     // The ordinary path: a stranger, then a member Ana switched off.
     let (mut a, _sent_a, (sa, ka), mut b, sent_b, (sb, kb), org) = ana_and_bo("Cart crew", (203, 204));
     let (sc, kc) = identity(205);
-    let (mut c, sent_c) = app(&sc, &kc, &[(&sa, &ka)]);
+    let (mut c, sent_c) = app(sc.secret(), &kc, &[(sa.secret(), &ka)]);
     let stranger = humanity_protocol::org_chat::Line::new([9; 16], now_ms(), "Buy my cans", None).unwrap();
     c.orgs_page.queue(vec![OutItem { org: org.clone(), to: ka.clone(), say: vec![stranger], ..OutItem::default() }]);
-    assert_eq!(deliver(&mut c, &sent_c, &mut a, &ka, &sa), 1, "set up: the stranger's note reached Ana's app");
+    assert_eq!(deliver(&mut c, &sent_c, &mut a, &ka, sa.secret()), 1, "set up: the stranger's note reached Ana's app");
     assert!(texts(&a, &org).is_empty(), "a stranger's line is dropped");
     a.orgs_page.door_edit(|r| r.set_switch(&org, &kb, true, &[]));
-    b.orgs_page.say(&sb, &org, "Switched off", None).unwrap();
-    assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "set up: Bo's note reached Ana's app");
+    b.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sb.secret()).unwrap(), &org, "Switched off", None).unwrap();
+    assert!(deliver(&mut b, &sent_b, &mut a, &ka, sa.secret()) >= 1, "set up: Bo's note reached Ana's app");
     assert!(texts(&a, &org).is_empty(), "a switched-off member's line by the ordinary path is not kept");
 
     // The door: Ana brings Bo and Cy in; Bo and Cy are no friends, so their notes go through passes.
-    let ids: Vec<(Vec<u8>, String)> = (206..209).map(identity).collect();
+    let ids: Vec<(crate::net::keys::IdentityKeys, String)> = (206..209).map(identity).collect();
     let mut nodes = nodes_for(&ids);
     let (ana, bo, cy) = (0, 1, 2);
     let friends = [(ana, bo), (ana, cy)];
     let mut held = Vec::new();
-    let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Allotment", "", Directory::Members).expect("founds");
+    let org = nodes[ana].gs.orgs_page.found(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), "Allotment", "", Directory::Members).expect("founds");
     for who in [bo, cy] {
         let k = hex::decode(&nodes[who].key).unwrap();
-        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
         settle(&mut nodes, &friends, &mut held, 20, DAY);
-        nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        nodes[who].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[who].0.secret()).unwrap(), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
         settle(&mut nodes, &friends, &mut held, 40, DAY);
     }
-    nodes[bo].gs.orgs_page.say(&ids[bo].0, &org, "Through the door", None).unwrap();
+    nodes[bo].gs.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(ids[bo].0.secret()).unwrap(), &org, "Through the door", None).unwrap();
     settle(&mut nodes, &friends, &mut held, 20, DAY);
     assert_eq!(texts(&nodes[cy].gs, &org), vec!["Through the door".to_string()], "set up: Bo's line reaches Cy through the door");
     let bo_key = nodes[bo].key.clone();
     nodes[cy].gs.orgs_page.door_edit(|r| r.set_switch(&org, &bo_key, true, &[]));
-    nodes[bo].gs.orgs_page.say(&ids[bo].0, &org, "After the switch", None).unwrap();
+    nodes[bo].gs.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(ids[bo].0.secret()).unwrap(), &org, "After the switch", None).unwrap();
     settle(&mut nodes, &friends, &mut held, 20, DAY);
     assert_eq!(texts(&nodes[cy].gs, &org), vec!["Through the door".to_string()], "a switched-off member's line through the door is dropped");
     assert_eq!(texts(&nodes[ana].gs, &org), vec!["Through the door".to_string(), "After the switch".into()], "Ana, who did not switch Bo off, keeps it");
@@ -132,22 +132,22 @@ fn a_strangers_or_switched_off_senders_line_is_dropped_on_both_paths() {
 /// stream, the break made for the test): "Nel holds no line said before Nel joined" failed.
 #[test]
 fn a_newcomer_sees_no_earlier_lines() {
-    let ids: Vec<(Vec<u8>, String)> = (211..214).map(identity).collect();
+    let ids: Vec<(crate::net::keys::IdentityKeys, String)> = (211..214).map(identity).collect();
     let mut nodes = nodes_for(&ids);
     let (ana, mo, nel) = (0, 1, 2);
     let friends = [(ana, mo), (ana, nel)];
     let mut held = Vec::new();
-    let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Choir", "", Directory::Members).expect("founds");
+    let org = nodes[ana].gs.orgs_page.found(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), "Choir", "", Directory::Members).expect("founds");
     let join = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
         let k = hex::decode(&nodes[who].key).unwrap();
-        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
         settle(nodes, &friends, held, 20, DAY);
-        nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        nodes[who].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[who].0.secret()).unwrap(), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
         settle(nodes, &friends, held, 40, DAY);
     };
     join(&mut nodes, &mut held, mo);
-    nodes[ana].gs.orgs_page.say(&ids[ana].0, &org, "Rehearsal moved", None).unwrap();
-    nodes[mo].gs.orgs_page.say(&ids[mo].0, &org, "Thanks", None).unwrap();
+    nodes[ana].gs.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), &org, "Rehearsal moved", None).unwrap();
+    nodes[mo].gs.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(ids[mo].0.secret()).unwrap(), &org, "Thanks", None).unwrap();
     settle(&mut nodes, &friends, &mut held, 20, DAY);
     assert_eq!(texts(&nodes[mo].gs, &org).len(), 2, "set up: Mo holds both lines");
     join(&mut nodes, &mut held, nel);
@@ -156,7 +156,7 @@ fn a_newcomer_sees_no_earlier_lines() {
     assert!(texts(&nodes[nel].gs, &org).is_empty(), "Nel holds no line said before Nel joined");
     let rows = shown(&mut nodes[nel].gs, &org);
     assert_eq!(rows.first().and_then(|m| m.origin.voice()).map(|v| v.key()), Some("chat.org_joined_later"), "and the conversation says why");
-    nodes[mo].gs.orgs_page.say(&ids[mo].0, &org, "Welcome, Nel", None).unwrap();
+    nodes[mo].gs.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(ids[mo].0.secret()).unwrap(), &org, "Welcome, Nel", None).unwrap();
     settle(&mut nodes, &friends, &mut held, 20, DAY);
     assert_eq!(texts(&nodes[nel].gs, &org), vec!["Welcome, Nel".to_string()], "a line said after reaches Nel");
 }
@@ -172,10 +172,10 @@ fn a_door_budget_refusal_keeps_the_line_and_says_so() {
     use crate::net::put_answers::Answer;
     let (mut a, _sent_a, (sa, ka), mut b, sent_b, (sb, _kb), org) = ana_and_bo("Cart crew", (215, 216));
     b.orgs_page.door_live.today = Some(DAY);
-    b.orgs_page.say(&sb, &org, "Bring gloves", None).unwrap();
+    b.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sb.secret()).unwrap(), &org, "Bring gloves", None).unwrap();
     b.pass_pacer = Default::default();
     pump(&mut b, std::time::Instant::now());
-    assert_eq!(opened(&sent_b, &ka, &sa).len(), 1, "set up: the note went");
+    assert_eq!(opened(&sent_b, &ka, sa.secret()).len(), 1, "set up: the note went");
     // The newest note to Ana waiting for its answer is the line's (the harness answers none, so the
     // set-up's notes wait too; my own mailbox's copy waits for none).
     let reference = b.orgs_page.mail.sent.iter().rev().find(|(_, it, _)| it.to == ka).map(|(r, _, _)| r.clone()).expect("set up: the note to Ana waits for its answer");
@@ -184,10 +184,10 @@ fn a_door_budget_refusal_keeps_the_line_and_says_so() {
     assert_eq!(org_chat::waiting_words(&b, &org).map(|(_, held)| held), Some(true), "the composer says the day's allowance is used up");
     b.pass_pacer = Default::default();
     pump(&mut b, std::time::Instant::now());
-    assert!(opened(&sent_b, &ka, &sa).is_empty(), "nothing goes until the relay's next day");
+    assert!(opened(&sent_b, &ka, sa.secret()).is_empty(), "nothing goes until the relay's next day");
     b.orgs_page.door_live.today = Some(DAY + 1);
     assert_eq!(org_chat::waiting_words(&b, &org).map(|(_, held)| held), Some(false), "a new day: it waits only to go");
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     assert_eq!(texts(&a, &org), vec!["Bring gloves".to_string()], "and goes, and Ana keeps it");
 }
 
@@ -205,7 +205,7 @@ fn the_announcement_tick_needs_announce_post_and_signs_an_announce_entry() {
     b.orgs_page.announce_tick = true;
     assert!(org_chat::send(&mut b, &org, "Not an announcement"));
     assert!(state(&mut b, &org).announcements.is_empty(), "a tick Bo may not have signs nothing");
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     assert_eq!(texts(&a, &org), vec!["Not an announcement".to_string()], "it went as a line");
 
     b.orgs_page.heard.clear();
@@ -216,7 +216,7 @@ fn the_announcement_tick_needs_announce_post_and_signs_an_announce_entry() {
     let ann = st.announcements.values().find(|x| x.text == "Cart day moves to Sunday").expect("an announce entry is signed");
     assert_eq!(hex::encode(&ann.by), ka);
     assert_eq!(texts(&a, &org), vec!["Not an announcement".to_string()], "not a line");
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     assert_eq!(b.orgs_page.heard.last().map(|c| (c.kind.as_str(), c.text.as_str())), Some(("org_news", "Cart day moves to Sunday")), "news for Bo's live path");
     let bst = state(&mut b, &org);
     assert_eq!(org_chat::newest_announcement(&bst).map(|x| x.text.as_str()), Some("Cart day moves to Sunday"), "the strip's newest");
@@ -231,11 +231,11 @@ fn the_announcement_tick_needs_announce_post_and_signs_an_announce_entry() {
 #[test]
 fn a_blocked_persons_lines_are_hidden() {
     let (mut a, sent_a, (sa, ka), mut b, _sent_b, (sb, kb), org) = ana_and_bo("Cart crew", (219, 220));
-    b.block_list = Some(crate::net::block_list::BlockList::in_temp(&sb, &kb, "org-chat"));
+    b.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(sb.secret()).unwrap(), &kb, "org-chat"));
     crate::engine::block::block(&mut b, &ka);
     b.orgs_page.heard.clear();
-    a.orgs_page.say(&sa, &org, "Hello Bo", None).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    a.orgs_page.say(&crate::net::keys::IdentityKeys::from_seed(sa.secret()).unwrap(), &org, "Hello Bo", None).unwrap();
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     assert_eq!(texts(&b, &org), vec!["Hello Bo".to_string()], "set up: the line is kept");
     assert!(b.orgs_page.heard.is_empty(), "no notice from someone blocked");
     let rows = shown(&mut b, &org);

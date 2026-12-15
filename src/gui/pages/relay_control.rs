@@ -102,20 +102,20 @@ fn fmt_bytes(n: u64) -> String {
 fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
     let base = norm_url(base);
     let key = state.profile_public_key.clone();
-    let seed = state.private_key_bytes.clone();
+    let keys = state.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     state.relay_admin_stats_rx = Some(rx);
     state.relay_admin_stats_status = "Loading…".to_string();
 
     std::thread::spawn(move || {
         let fetch = || -> Result<RelayAdminStats, String> {
-            let seed = seed.ok_or_else(|| "No identity loaded - sign in first.".to_string())?;
+            let keys = keys.ok_or_else(|| "No identity loaded - sign in first.".to_string())?;
             if key.is_empty() {
                 return Err("No identity loaded - sign in first.".to_string());
             }
             let ts = crate::net::identity::next_request_timestamp();
             // Signed as a request for this server (hum/request/v2, its address, admin_stats, the time).
-            let sig = crate::net::identity::pq_sign_request(&seed, &base, "admin_stats", ts);
+            let sig = keys.sign_request(&base, "admin_stats", ts);
 
             // POST, not GET: the Dilithium key (3904 hex) + signature (~6600 hex)
             // are ~10 KB, which as query params made the URL exceed nginx's default

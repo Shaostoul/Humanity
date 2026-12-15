@@ -77,7 +77,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 // CIRCUIT the rest of the connect panel. Without this the
                 // user sees a Connect button that silently no-ops because
                 // the limited-mode connect guard refuses without a seed.
-                let identity_locked = state.private_key_bytes.is_none()
+                let identity_locked = state.identity_keys.is_none()
                     && !state.encrypted_private_key.is_empty();
                 if identity_locked {
                     ui.label(
@@ -163,7 +163,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 if widgets::Button::primary("Connect").full_width().show(ui, theme) {
                     // Full-PQ guard: refuse to connect with a locked seed —
                     // it would register a keyless name-squatter on the relay.
-                    if state.private_key_bytes.is_none() {
+                    if state.identity_keys.is_none() {
                         state.ws_status = "Unlock your identity first (Settings → Security → Unlock, or Restore from recovery phrase). Connecting locked would squat your name with no encryption key.".to_string();
                     } else if crate::engine::warnings::holds_own_phrase(state, &[&state.user_name]) {
                         state.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
@@ -1093,7 +1093,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                         state.chat_servers.retain(|s| s.id != rid);
                         crate::config::AppConfig::from_gui_state(state).save();
                     }
-                    if out.cog.clicked() && state.private_key_bytes.is_some() {
+                    if out.cog.clicked() && state.identity_keys.is_some() {
                         // Settings for THIS server: switch (instant when its
                         // background link is live), then open the page. The
                         // switch is the one in gui/connections.rs, shared with
@@ -1150,7 +1150,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             if out.opened {
                                 super::phone::room_tapped(ui.ctx());
                             }
-                            if (out.opened || out.voice_clicked) && state.private_key_bytes.is_some() {
+                            if (out.opened || out.voice_clicked) && state.identity_keys.is_some() {
                                 // The one switch (gui/connections.rs), shared with the cog
                                 // and the server strip, then land directly in the room.
                                 state.switch_to_server(&server.url, &server.name);

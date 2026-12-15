@@ -16,9 +16,9 @@ pub(crate) fn person(n: u8) -> GuiState {
     let seed = vec![n; 32];
     let mut gs = GuiState::default();
     gs.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
-    gs.private_key_bytes = Some(seed);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let me = gs.profile_public_key.clone();
-    assert!(gs.orgs_page.ensure_store_with(&me, gs.private_key_bytes.clone().as_deref()));
+    assert!(gs.orgs_page.ensure_store_with(&me, gs.identity_keys.clone().as_ref()));
     calendar_mine::sync(&mut gs);
     gs
 }
@@ -31,8 +31,8 @@ pub(crate) fn key(gs: &GuiState) -> Vec<u8> {
     hex::decode(&gs.profile_public_key).unwrap()
 }
 
-pub(crate) fn seed(gs: &GuiState) -> Vec<u8> {
-    gs.private_key_bytes.clone().unwrap()
+pub(crate) fn seed(gs: &GuiState) -> crate::net::keys::IdentityKeys {
+    gs.identity_keys.clone().unwrap()
 }
 
 /// `from` shares the organisation's latest with `to` (as the Organisations page's text does).

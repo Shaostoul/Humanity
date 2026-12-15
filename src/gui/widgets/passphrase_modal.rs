@@ -107,8 +107,8 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 state.passphrase_status = t("passphrase.empty").to_string();
             } else if state.passphrase_input != state.passphrase_confirm {
                 state.passphrase_status = t("passphrase.no_match").to_string();
-            } else if let Some(ref key_bytes) = state.private_key_bytes.clone() {
-                match crate::config::encrypt_private_key(key_bytes, &state.passphrase_input) {
+            } else if let Some(ref key_bytes) = state.identity_keys.clone() {
+                match crate::config::encrypt_private_key(key_bytes.secret(), &state.passphrase_input) {
                     Ok((encrypted, salt, iterations)) => {
                         state.encrypted_private_key = encrypted;
                         state.key_salt = salt;
@@ -295,7 +295,7 @@ pub(crate) fn apply_unlock_outcome(
             }
             state.remember_on_device = false; // one-shot per modal
 
-            state.private_key_bytes = Some(key_bytes);
+            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
             state.passphrase_needed = false;
             state.passphrase_input.clear();
             state.passphrase_status.clear();
@@ -367,7 +367,7 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 state.encrypted_private_key = encrypted;
                                 state.key_salt = salt;
                                 state.key_iterations = iterations;
-                                state.private_key_bytes = Some(key_bytes);
+                                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
                                 state.passphrase_needed = false;
                                 state.passphrase_old_input.clear();
                                 state.passphrase_input.clear();
@@ -580,12 +580,8 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             // Must already have the seed in memory (set up post-unlock
             // or right after fresh identity generation).
-            let mut seed_bytes = match &state.private_key_bytes {
-                Some(b) if b.len() == 32 => {
-                    let mut s = [0u8; 32];
-                    s.copy_from_slice(b);
-                    s
-                }
+            let mut seed_bytes = match &state.identity_keys {
+                Some(b) => *b.secret(),
                 _ => {
                     state.pin_status = t("passphrase.pin_unlock_first").to_string();
                     return;
@@ -667,7 +663,7 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             Some(Ok(Ok(seed))) => {
                 state.pin_unlock_rx = None;
                 state.pin_unlocking = false;
-                state.private_key_bytes = Some(seed);
+                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 state.passphrase_needed = false;
                 wipe_pin_boxes(state);
                 state.pin_status.clear();

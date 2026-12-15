@@ -98,7 +98,7 @@ pub(crate) struct AttachJob {
 /// that very file (relay/upload_rules.rs `KeepChoice`): an upload token alone is not enough.
 #[derive(Clone, PartialEq, Eq)]
 pub struct KeepSigner {
-    seed: Vec<u8>,
+    keys: crate::net::keys::IdentityKeys,
     me: String,
 }
 
@@ -111,18 +111,16 @@ impl std::fmt::Debug for KeepSigner {
 impl KeepSigner {
     /// The signer for the identity signed in now; None while it is locked.
     pub(crate) fn of(state: &GuiState) -> Option<Self> {
-        let seed = state.private_key_bytes.clone()?;
-        (!state.profile_public_key.is_empty()).then(|| KeepSigner { seed, me: state.profile_public_key.clone() })
+        let keys = state.identity_keys.clone()?;
+        (!state.profile_public_key.is_empty()).then(|| KeepSigner { keys, me: state.profile_public_key.clone() })
     }
 
     /// The `keep` choice (its JSON) for the file whose BLAKE3 is `blake3_hex`, signed now: Dilithium3
     /// by this identity over `hum/upload-keep/v1\n{key}\n{blake3}\n{ms}` (the relay's `keep_text`).
     pub(crate) fn choice_for_hash(&self, blake3_hex: &str) -> String {
         use base64::{engine::general_purpose::STANDARD as B64, Engine};
-        use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
         let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-        let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(&self.seed));
-        let sig = kp.sign(crate::relay::upload_rules::keep_text(&self.me, blake3_hex, ts).as_bytes());
+        let sig = self.keys.sign_bytes(crate::net::keys::Signing::Request, crate::relay::upload_rules::keep_text(&self.me, blake3_hex, ts).as_bytes());
         serde_json::json!({ "ts": ts, "sig": B64.encode(sig) }).to_string()
     }
 

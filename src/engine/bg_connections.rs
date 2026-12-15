@@ -27,7 +27,7 @@ pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
     // Same gates as the active auto-connect: no identity, no sockets. A
     // random throwaway key would squat names on every saved server at once.
     if !state.gui_state.onboarding_complete
-        || state.gui_state.private_key_bytes.is_none()
+        || state.gui_state.identity_keys.is_none()
         || state.gui_state.profile_public_key.is_empty()
     {
         return;
@@ -90,7 +90,7 @@ pub(crate) fn redial_due(conn: &crate::gui::ServerConnection) -> bool {
 /// shape as net_route::chat_history_pump (never blocks the render thread).
 fn pump_carrier_history(state: &mut EngineState) {
     let my_key = state.gui_state.profile_public_key.clone();
-    let seed = state.gui_state.private_key_bytes.clone();
+    let keys = state.gui_state.identity_keys.clone();
     for conn in state.gui_state.connections.iter_mut() {
         // Drain a finished fetch.
         let mut done = false;
@@ -116,12 +116,12 @@ fn pump_carrier_history(state: &mut EngineState) {
             if let Some(channel) = conn.history_queue.pop() {
                 let base = conn.display_url.trim_end_matches('/').to_string();
                 // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
-                let (seed, key) = (seed.clone(), my_key.clone());
+                let (keys, key) = (keys.clone(), my_key.clone());
                 let (tx, rx) = std::sync::mpsc::channel();
                 conn.history_rx = Some(rx);
                 std::thread::spawn(move || {
                     let agent = crate::net::http::agent_within(std::time::Duration::from_secs(8));
-                    let result = crate::net::chat_read::fetch_history(&agent, &base, seed.as_deref(), &key, &channel, 50);
+                    let result = crate::net::chat_read::fetch_history(&agent, &base, keys.as_ref(), &key, &channel, 50);
                     let _ = tx.send((channel, result));
                 });
             }
@@ -321,13 +321,13 @@ fn redial_dropped(state: &mut EngineState) {
 /// rare, the file is small, and only the ACTIVE server keeps a cached
 /// store on GuiState.
 fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore> {
-    let seed = gs.private_key_bytes.as_ref()?;
+    let keys = gs.identity_keys.as_ref()?;
     if gs.profile_public_key.is_empty() {
         return None;
     }
     let conn = gs.connections.get(ci)?;
     Some(crate::net::dm_store::DmStore::load(
-        seed,
+        keys,
         &gs.profile_public_key,
         &conn.url,
     ))
@@ -620,11 +620,11 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // address THIS connection opened (net::identity::identify_response, 2026-11-21): a server
             // that passes another server's challenge through gets a proof naming itself.
             let nonce = val.get("nonce").and_then(|v| v.as_str()).unwrap_or("");
-            let Some(seed) = state.gui_state.private_key_bytes.as_ref() else {
+            let Some(keys) = state.gui_state.identity_keys.as_ref() else {
                 return;
             };
             if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
-                match crate::net::identity::identify_response(seed, ws.server_url(), nonce, &state.gui_state.profile_public_key) {
+                match keys.identify_response(ws.server_url(), nonce, &state.gui_state.profile_public_key) {
                     // A busy server's puzzle is solved quietly here: a background connection has no card.
                     Ok(response) => ws.answer_challenge(&response, &val),
                     Err(why) => log::warn!("background connection: identify_challenge not signed: {why}"),

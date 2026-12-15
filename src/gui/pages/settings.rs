@@ -484,7 +484,7 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
     let privkey_bytes = crate::net::identity::seed_from_phrase(phrase)?.to_vec();
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
     // identity, the Kyber768 key and the wallet's address from them and forces the reconnect.
-    state.private_key_bytes = Some(privkey_bytes);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes);
     if let Some(ref mut ws) = state.ws_client {
         ws.disconnect();
     }
@@ -511,7 +511,7 @@ pub(crate) enum IdentityOnDevice {
 }
 
 pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
-    if state.private_key_bytes.is_some() {
+    if state.identity_keys.is_some() {
         IdentityOnDevice::Unlocked
     } else if !state.encrypted_private_key.is_empty() {
         IdentityOnDevice::Locked
@@ -713,7 +713,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // one broadcast message that every connected client's task
                 // cloned before it was filtered down to us, against a 128 KB
                 // socket ceiling. An export is a file download, so it is one.
-                match (state.private_key_bytes.clone(), state.server_url.clone()) {
+                match (state.identity_keys.clone(), state.server_url.clone()) {
                     (Some(seed), server) if !server.is_empty() => {
                         let key = state.profile_public_key.clone();
                         let (tx, rx) = std::sync::mpsc::channel();
@@ -916,7 +916,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.add_space(theme.spacing_xs);
             if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
                 let seed = crate::net::identity::generate_new_seed();
-                state.private_key_bytes = Some(seed);
+                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 // Derive Dilithium+Kyber + reconnect to advertise it.
                 state.apply_pq_identity();
                 state.settings.seed_phrase_visible = true;
@@ -964,8 +964,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.add_space(theme.spacing_xs);
                 // Render the REAL phrase from the in-memory seed (this was
                 // previously a stub that always said "not generated yet").
-                let phrase = state.private_key_bytes.as_ref()
-                    .and_then(|s| crate::net::identity::mnemonic_from_seed(s))
+                let phrase = state.identity_keys.as_ref()
+                    .map(|keys| keys.recovery_phrase())
                     .unwrap_or_else(|| "(this identity has no recovery phrase to show)".to_string());
                 // Recovery-phrase box: a warm wash of the warning token (it holds the
                 // single most dangerous string in the app), derived from the token
@@ -1037,8 +1037,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // Encode a fragment URL (not raw JSON): a system camera then
                 // NAVIGATES to the chat page instead of searching the seed. See
                 // net::identity::device_link_url.
-                let payload = state.private_key_bytes.as_ref()
-                    .and_then(|s| crate::net::identity::device_link_url(s, &state.user_name));
+                let payload = state.identity_keys.as_ref()
+                    .map(|keys| keys.device_link_url(&state.user_name));
                 match payload {
                     Some(payload) => {
                         let stale = match &state.link_device_qr {
@@ -1090,7 +1090,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.add_space(theme.spacing_xs);
                 if widgets::primary_button(ui, theme, "  Yes, generate a new identity  ") {
                     let seed = crate::net::identity::generate_new_seed();
-                    state.private_key_bytes = Some(seed);
+                    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                     state.apply_pq_identity();
                     state.settings.seed_phrase_visible = true;
                     state.settings.seed_phrase_recovery_status =
@@ -1188,7 +1188,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.label(RichText::new("Key Encryption").color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
-        if !state.encrypted_private_key.is_empty() && state.private_key_bytes.is_some() {
+        if !state.encrypted_private_key.is_empty() && state.identity_keys.is_some() {
             // Key is encrypted AND unlocked
             ui.label(RichText::new("Your private key is encrypted and unlocked.")
                 .color(theme.text_muted()).size(theme.font_size_small));
@@ -1198,7 +1198,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 state.passphrase_mode = crate::gui::PassphraseMode::Change;
                 state.passphrase_status.clear();
             }
-        } else if !state.encrypted_private_key.is_empty() && state.private_key_bytes.is_none() {
+        } else if !state.encrypted_private_key.is_empty() && state.identity_keys.is_none() {
             // Key is encrypted but NOT unlocked (limited mode)
             ui.label(RichText::new("Your private key is locked. Unlock to enable signing and wallet features.")
                 .color(theme.warning()).size(theme.font_size_small));
@@ -1208,7 +1208,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 state.passphrase_mode = crate::gui::PassphraseMode::Unlock;
                 state.passphrase_status.clear();
             }
-        } else if state.private_key_bytes.is_some() {
+        } else if state.identity_keys.is_some() {
             // In memory and never encrypted, so never saved (from_gui_state writes no plain key,
             // and the keychain is read at launch only beside an encrypted one): say so plainly.
             ui.label(RichText::new(humanity_core::i18n::t("settings.key_not_kept"))
@@ -1264,7 +1264,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Mode 2: Remember on this device (Keychain)
         let sel_keychain = current == AutoUnlockMode::Keychain;
-        let key_locked = state.private_key_bytes.is_none();
+        let key_locked = state.identity_keys.is_none();
         let resp = ui.add_enabled(
             !key_locked, // can only enable Keychain when seed is in memory
             egui::RadioButton::new(sel_keychain, "Remember on this device"),
@@ -1272,10 +1272,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if resp.clicked() && !sel_keychain {
             // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
             // before is forgotten with it).
-            if let Some(ref kb) = state.private_key_bytes {
-                if kb.len() == 32 && !state.profile_public_key.is_empty() {
-                    let mut seed = [0u8; 32];
-                    seed.copy_from_slice(kb);
+            if let Some(ref kb) = state.identity_keys {
+                if !state.profile_public_key.is_empty() {
+                    let mut seed = *kb.secret();
                     // A failure is said on the screen, not only in the log (state.unlock_alert,
                     // below): on a phone Android's key store can refuse in ways a desktop's never
                     // does. A sentence by key, never the error's own text (a phone's can be a Java
@@ -4761,8 +4760,8 @@ mod body_heat_hint_tests {
 /// The body of the signed export request: the key, the time and the signature, and nothing
 /// else from this device (so nothing of this device's own settings, the protected setup's
 /// included, can reach a server this way; 10h, "Per device, never synced").
-pub(crate) fn account_export_request(server: &str, public_key: &str, seed: &[u8], ts: u64) -> serde_json::Value {
-    let sig = crate::net::identity::pq_sign_request(seed, server, "account_export", ts);
+pub(crate) fn account_export_request(server: &str, public_key: &str, keys: &crate::net::keys::IdentityKeys, ts: u64) -> serde_json::Value {
+    let sig = keys.sign_request(server, "account_export", ts);
     serde_json::json!({
         "key": public_key,
         "timestamp": ts,
@@ -4779,11 +4778,11 @@ pub(crate) fn account_export_request(server: &str, public_key: &str, seed: &[u8]
 fn fetch_account_export_blocking(
     server_url: &str,
     public_key: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
 ) -> Result<String, String> {
     let base = server_url.trim_end_matches('/');
     let ts = crate::net::identity::next_request_timestamp();
-    let body = account_export_request(base, public_key, seed, ts);
+    let body = account_export_request(base, public_key, keys, ts);
 
     let text = match crate::net::http::refusal(
         crate::net::http::post(&format!("{base}/api/account/export"))

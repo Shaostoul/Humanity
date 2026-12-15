@@ -156,7 +156,7 @@ fn the_list_the_signed_actions_and_the_hold_follow_the_protocol() {
     assert!(parse_list(&serde_json::json!({ "type": "reports" })).is_none());
 
     let seed = [3u8; 32];
-    let s = sign(&seed, "did:hum:test", "held_legal_hold", 3, "  a preservation request  ", 1_000, 5).unwrap();
+    let s = sign(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "did:hum:test", "held_legal_hold", 3, "  a preservation request  ", 1_000, 5).unwrap();
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
     let o = submission_object(&s.submission);
     assert!(o.verify_signature().is_ok(), "the signed action verifies");
@@ -166,9 +166,9 @@ fn the_list_the_signed_actions_and_the_hold_follow_the_protocol() {
     let text = format!("{payload:?}");
     assert!(text.contains("held_legal_hold") && text.contains("\"3\"") && text.contains("a preservation request") && text.contains("held"), "{text}");
     assert_eq!(B64.decode(s.submission["author_public_key_b64"].as_str().unwrap()).unwrap(), o.author_public_key);
-    assert!(sign(&seed, "did:hum:test", "ban", 3, "r", 0, 5).is_err(), "only hide and keep's actions");
-    assert!(sign(&seed, "", "held_destroy", 3, "r", 0, 5).is_err(), "never without the server's identity");
-    assert!(sign(&seed, "did:hum:test", "held_destroy", 3, "   ", 0, 5).is_err(), "never without a reason");
+    assert!(sign(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "did:hum:test", "ban", 3, "r", 0, 5).is_err(), "only hide and keep's actions");
+    assert!(sign(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "", "held_destroy", 3, "r", 0, 5).is_err(), "never without the server's identity");
+    assert!(sign(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "did:hum:test", "held_destroy", 3, "   ", 0, 5).is_err(), "never without a reason");
 
     assert_eq!(hold_until(0, 10), Some(0));
     assert_eq!(hold_until(1, 10), Some((10 + DAY_MS) as u64));

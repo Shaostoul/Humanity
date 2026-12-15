@@ -618,14 +618,14 @@ fn a_note_is_checked_before_anything_in_it_is_used() {
 fn the_state_file_round_trips_and_one_that_does_not_open_is_kept_aside() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let path = std::env::temp_dir().join(format!("hum-synced-test-{nanos}.state"));
-    let mut s = Synced::load_at(&[7u8; 32], "me", Some(path.clone()));
+    let mut s = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", Some(path.clone()));
     let id = s.add("Claude memory", "/home/me/.claude/projects/-home-me-Humanity/memory");
     s.folder_mut(&id).unwrap().files.insert("a.md".into(), Version::new("a.md", Some((&hash_of(b"x"), 1)), 5, vv(&[("a", 5)])));
     s.save();
-    let again = Synced::load_at(&[7u8; 32], "me", Some(path.clone()));
+    let again = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", Some(path.clone()));
     assert_eq!(again.folders, s.folders);
     assert_eq!(again.dev, s.dev, "the device keeps its id");
-    let other = Synced::load_at(&[8u8; 32], "me", Some(path.clone()));
+    let other = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]).unwrap(), "me", Some(path.clone()));
     assert!(matches!(other.problem(), Some(Problem::KeptAside(_))));
     assert!(other.folders.is_empty());
     if let Some(Problem::KeptAside(aside)) = other.problem() {
@@ -733,12 +733,12 @@ fn a_state_file_copied_to_another_place_takes_a_new_device_id() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let here = std::env::temp_dir().join(format!("hum-synced-copy-{nanos}.state"));
     let there = std::env::temp_dir().join(format!("hum-synced-copy-{nanos}-elsewhere.state"));
-    let mut s = Synced::load_at(&[7u8; 32], "me", Some(here.clone()));
+    let mut s = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", Some(here.clone()));
     s.add("Notes", "/x");
     s.save();
     std::fs::copy(&here, &there).unwrap();
-    let again = Synced::load_at(&[7u8; 32], "me", Some(here.clone()));
-    let copied = Synced::load_at(&[7u8; 32], "me", Some(there.clone()));
+    let again = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", Some(here.clone()));
+    let copied = Synced::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", Some(there.clone()));
     assert_eq!(again.dev, s.dev, "the same file at the same place keeps its id");
     assert_ne!(copied.dev, s.dev, "a copy elsewhere is another device");
     assert_eq!(copied.folders, s.folders, "and keeps the folders");

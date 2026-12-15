@@ -133,14 +133,14 @@ pub struct BlockList {
 
 impl BlockList {
     /// Load (or start empty) the list of `identity_hex`, keyed by its seed.
-    pub fn load(seed: &[u8], identity_hex: &str) -> Self {
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str) -> Self {
         let tag = blake3::hash(format!("block-list\n{identity_hex}").as_bytes());
         let path = super::dm_store::DmStore::store_dir().join(format!("{}.blocks", humanity_core::text::prefix(&tag.to_hex(), 24)));
-        Self::load_at(seed, identity_hex, path)
+        Self::load_at(keys, identity_hex, path)
     }
 
-    fn load_at(seed: &[u8], identity_hex: &str, path: PathBuf) -> Self {
-        let mut list = Self { path, key: blake3::derive_key(LIST_KEY_DOMAIN, seed), me: identity_hex.to_string(), body: ListBody::default() };
+    fn load_at(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, path: PathBuf) -> Self {
+        let mut list = Self { path, key: keys.file_key(LIST_KEY_DOMAIN), me: identity_hex.to_string(), body: ListBody::default() };
         if let Ok(raw) = std::fs::read(&list.path) {
             if let Some((nonce, ct)) = raw.split_first_chunk::<12>() {
                 let cipher = Aes256Gcm::new((&list.key).into());
@@ -158,9 +158,9 @@ impl BlockList {
 
     /// A list in its own file under the temp directory, for tests (never the real dms folder).
     #[cfg(test)]
-    pub(crate) fn in_temp(seed: &[u8], identity_hex: &str, tag: &str) -> Self {
+    pub(crate) fn in_temp(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, tag: &str) -> Self {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        Self::load_at(seed, identity_hex, std::env::temp_dir().join(format!("hum-block-test-{tag}-{nanos}.blocks")))
+        Self::load_at(keys, identity_hex, std::env::temp_dir().join(format!("hum-block-test-{tag}-{nanos}.blocks")))
     }
 
     #[cfg(test)]
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn the_list_keeps_the_first_date_applies_each_note_once_and_survives_a_restart() {
         let seed = [61u8; 32];
-        let mut list = BlockList::in_temp(&seed, "me", "list");
+        let mut list = BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", "list");
         assert!(list.is_empty() && !list.is_blocked("ann"));
         assert!(!list.block("me", 5), "never our own key");
         assert!(!list.apply(&BlockNote::Block("me".into()), 5), "a note naming ourselves counts for nothing");
@@ -338,7 +338,7 @@ mod tests {
         assert!(list.block("dee", 500));
         assert_eq!(list.entries(), vec![("dee".to_string(), 500), ("ann".to_string(), 301)], "newest first");
         list.save();
-        let mut again = BlockList::load_at(&seed, "me", list.path.clone());
+        let mut again = BlockList::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", list.path.clone());
         assert_eq!(again.entries(), list.entries(), "kept across a restart");
         assert_eq!(again.pending().len(), 2, "with the notes still to send");
         assert!(!again.first_sight("note-1"), "and the notes already applied");
@@ -346,7 +346,7 @@ mod tests {
         assert!(again.pending().is_empty());
         let raw = std::fs::read(&list.path).unwrap();
         assert!(!raw.windows(3).any(|w| w == b"dee"), "the file names nobody in the clear");
-        let other = BlockList::load_at(&[62u8; 32], "me", list.path.clone());
+        let other = BlockList::load_at(&crate::net::keys::IdentityKeys::from_seed(&[62u8; 32]).unwrap(), "me", list.path.clone());
         assert!(other.is_empty(), "another seed reads nothing");
         list.remove_file_for_test();
     }
@@ -360,9 +360,9 @@ mod tests {
     /// Seen green on aes-gcm 0.10.3 before the upgrade.
     #[test]
     fn a_frozen_block_list_opens() {
-        let list = BlockList::in_temp(&[7u8; 32], "me", "frozen");
+        let list = BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "frozen");
         std::fs::write(&list.path, hex::decode("303132333435363738393a3bb2a269adc66e7610ca11e4223662c29581029ad406b4cea1cdc5687600a25e3cea3a53093a2f93f610fd270cafcbc886924245877694f2a6180daf032cc87e20a4753e8d").unwrap()).unwrap();
-        let again = BlockList::load_at(&[7u8; 32], "me", list.path.clone());
+        let again = BlockList::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", list.path.clone());
         assert_eq!(again.blocked_at("ann"), Some(100), "the frozen list opens");
         list.remove_file_for_test();
     }

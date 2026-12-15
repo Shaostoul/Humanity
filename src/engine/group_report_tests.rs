@@ -17,7 +17,12 @@ use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 const G: &str = "abababababababababababababababababababababababababababababababab";
 const OBJ: &str = "0101010101010101010101010101010101010101010101010101010101010101";
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -28,9 +33,9 @@ fn kyber_of(seed: &[u8]) -> String {
 
 /// Ann, Ben (who created the group) and Cy, each with a seed and a key.
 struct People {
-    ann: (Vec<u8>, String),
-    ben: (Vec<u8>, String),
-    cy: (Vec<u8>, String),
+    ann: (crate::net::keys::IdentityKeys, String),
+    ben: (crate::net::keys::IdentityKeys, String),
+    cy: (crate::net::keys::IdentityKeys, String),
 }
 
 fn people(n: u8) -> People {
@@ -41,15 +46,15 @@ fn people(n: u8) -> People {
 /// group "Hikers" in its list (Ann, Ben and Cy in it; `creator` says whether `who` created it),
 /// the three in the member list, and the reasons loaded. Nothing outlives the test but the two
 /// temp files, which `done` removes.
-fn app(who: &(Vec<u8>, String), p: &People, tag: &str, creator: bool) -> GuiState {
+fn app(who: &(crate::net::keys::IdentityKeys, String), p: &People, tag: &str, creator: bool) -> GuiState {
     let mut gs = GuiState::default();
     gs.profile_public_key = who.1.clone();
-    gs.private_key_bytes = Some(who.0.clone());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(who.0.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("wss://{tag}-{nanos}.example");
     let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
-    gs.dm_store = Some(DmStore::load(&who.0, &who.1, &server));
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&who.0, &who.1, tag));
+    gs.dm_store = Some(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, &server));
+    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, tag));
     gs.reports.reasons = crate::net::report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
     gs.p2p_groups = vec![P2pGroupInfo {
         group_id: G.into(),
@@ -153,7 +158,7 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     let p = people(111);
     let mut gs = app(&p.ann, &p, "gr-send", false);
     gs.reports.group.creators.insert(G.into(), p.ben.1.clone());
-    gs.peer_kyber_keys.insert(p.ben.1.clone(), kyber_of(&p.ben.0));
+    gs.peer_kyber_keys.insert(p.ben.1.clone(), kyber_of(p.ben.0.secret()));
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
     let d = gs.reports.dialog.as_mut().unwrap();
     d.reason = "harassment".into();
@@ -165,7 +170,7 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     assert_eq!(creator, p.ben.1);
     assert_eq!((put["type"].as_str(), put["to"].as_str()), (Some("dm_put"), Some(p.ben.1.as_str())), "one dm_put, to Ben");
     assert_eq!(put["group_report"], Value::Bool(true), "flagged group_report");
-    let inner = open(&put, &p.ben.0);
+    let inner = open(&put, p.ben.0.secret());
     assert_eq!((inner.from.as_str(), inner.to.as_str()), (p.ann.1.as_str(), p.ben.1.as_str()), "signed by me, to Ben");
     let want = gr::build_text(&Report {
         group_id: G.into(),
@@ -177,7 +182,7 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     })
     .unwrap();
     assert_eq!(inner.text, want, "the sealed inner text is exactly the marker and the JSON");
-    assert!(dm_pq::DmPqKeypair::from_bip39_seed(&p.ann.0).ok().and_then(|me| dm_pq::open_v2(&me, put["content"].as_str().unwrap()).ok()).is_none(), "sealed to Ben alone");
+    assert!(dm_pq::DmPqKeypair::from_bip39_seed(p.ann.0.secret()).ok().and_then(|me| dm_pq::open_v2(&me, put["content"].as_str().unwrap()).ok()).is_none(), "sealed to Ben alone");
 
     // Both: both built. The admins alone: report_v2 only.
     gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
@@ -223,7 +228,7 @@ fn a_refusal_within_a_minute_says_the_report_did_not_get_through() {
 
 /// A verified report DM from Ann, as it arrives in Ben's mailbox.
 fn arriving(p: &People, report: &Report, ts: u64) -> DmInner {
-    let inner = dm_pq::build_signed_inner(&p.ann.0, &p.ann.1, &p.ben.1, ts, &gr::build_text(report).unwrap()).unwrap();
+    let inner = dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(p.ann.0.secret()).unwrap(), &p.ann.1, &p.ben.1, ts, &gr::build_text(report).unwrap()).unwrap();
     dm_pq::parse_verify_inner(&inner).unwrap()
 }
 
@@ -273,10 +278,10 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     assert_eq!(gs.dm_store.as_ref().unwrap().group_reports().len(), 1);
 
     // On a parked server's store it waits there too.
-    let mut parked = DmStore::load(&p.ben.0, &p.ben.1, &format!("{server}-parked"));
+    let mut parked = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(p.ben.0.secret()).unwrap(), &p.ben.1, &format!("{server}-parked"));
     assert!(take_into(&mut parked, &p.ben.1, &inner) && parked.pending_group_reports().len() == 1);
     // My own report, echoed from another device: nothing to keep.
-    let mine = dm_pq::parse_verify_inner(&dm_pq::build_signed_inner(&p.ben.0, &p.ben.1, &p.ann.1, 9, &gr::build_text(&report_about(&p, G)).unwrap()).unwrap()).unwrap();
+    let mine = dm_pq::parse_verify_inner(&dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(p.ben.0.secret()).unwrap(), &p.ben.1, &p.ann.1, 9, &gr::build_text(&report_about(&p, G)).unwrap()).unwrap()).unwrap();
     assert!(!take_into(&mut parked, &p.ben.1, &mine));
     done(&gs);
 }

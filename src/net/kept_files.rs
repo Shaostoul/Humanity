@@ -140,13 +140,13 @@ pub fn evict(dir: &Path, cap: u64) {
 
 impl KeptFiles {
     /// The kept files of the identity with this seed, in the app's folder, holding at most `cap`.
-    pub fn for_seed(seed: &[u8], cap: u64) -> Self {
-        Self::in_dir(kept_dir(), seed, cap)
+    pub fn for_identity(keys: &crate::net::keys::IdentityKeys, cap: u64) -> Self {
+        Self::in_dir(kept_dir(), keys, cap)
     }
 
     /// The same in `dir` (the tests' own folders).
-    pub fn in_dir(dir: PathBuf, seed: &[u8], cap: u64) -> Self {
-        KeptFiles { dir, key: blake3::derive_key(KEY_DOMAIN, seed), name_key: blake3::derive_key(NAME_DOMAIN, seed), cap }
+    pub fn in_dir(dir: PathBuf, keys: &crate::net::keys::IdentityKeys, cap: u64) -> Self {
+        KeptFiles { dir, key: keys.file_key(KEY_DOMAIN), name_key: keys.file_key(NAME_DOMAIN), cap }
     }
 
     /// The folder.

@@ -244,14 +244,14 @@ pub struct Signed {
 /// Sign `action` on `target` (a report's number for `hide_and_keep`, a held item's for the rest)
 /// as the person whose seed this is, for the server `server_did`, at `now_ms`. `until` is a legal
 /// hold's end (0 for none and for every other action).
-pub fn sign(seed: &[u8], server_did: &str, action: &str, target: i64, reason: &str, until: u64, now_ms: u64) -> Result<Signed, String> {
+pub fn sign(keys: &crate::net::keys::IdentityKeys, server_did: &str, action: &str, target: i64, reason: &str, until: u64, now_ms: u64) -> Result<Signed, String> {
     use humanity_protocol::moderation::{build_mod_action_v1, held_target_kind, ModAction};
     let kind = held_target_kind(action).ok_or_else(|| format!("{action} is not one of hide and keep's actions"))?;
     if server_did.is_empty() {
         return Err("no server identity".into());
     }
     let a = ModAction { action, target: &target.to_string(), target_kind: kind, reason: reason.trim(), rule: "", expires_at: until, role: "" };
-    let o = build_mod_action_v1(seed, server_did, &a, now_ms, &[]).map_err(|e| e.to_string())?;
+    let o = keys.lend_secret(crate::net::keys::Signing::ServerAdmin, |s| build_mod_action_v1(s, server_did, &a, now_ms, &[])).map_err(|e| e.to_string())?;
     signed_of(&o)
 }
 
@@ -504,7 +504,7 @@ fn json_of(r: crate::net::http::Response) -> Value {
 #[derive(Clone)]
 pub struct Caller {
     pub key: String,
-    seed: Vec<u8>,
+    keys: crate::net::keys::IdentityKeys,
 }
 
 impl std::fmt::Debug for Caller {
@@ -514,8 +514,8 @@ impl std::fmt::Debug for Caller {
 }
 
 impl Caller {
-    pub fn new(key: &str, seed: &[u8]) -> Self {
-        Caller { key: key.to_string(), seed: seed.to_vec() }
+    pub fn new(key: &str, keys: &crate::net::keys::IdentityKeys) -> Self {
+        Caller { key: key.to_string(), keys: keys.clone() }
     }
 
     /// The three headers proving this caller for `purpose` at the server `opened` (the URL the
@@ -527,7 +527,7 @@ impl Caller {
     pub fn headers(&self, opened: &str, purpose: &str) -> [(&'static str, String); 3] {
         use humanity_protocol::held_seal::{CALLER_KEY, CALLER_SIG, CALLER_TIME};
         let ts = next_ms();
-        [(CALLER_KEY, self.key.clone()), (CALLER_TIME, ts.to_string()), (CALLER_SIG, crate::net::identity::pq_sign_request(&self.seed, opened, purpose, ts))]
+        [(CALLER_KEY, self.key.clone()), (CALLER_TIME, ts.to_string()), (CALLER_SIG, self.keys.sign_request(opened, purpose, ts))]
     }
 
     /// `req` signed for `purpose`, at the server its URL names: read as the request will be sent

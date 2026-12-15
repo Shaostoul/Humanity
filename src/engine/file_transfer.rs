@@ -378,7 +378,7 @@ fn with_record(gs: &mut GuiState, id: &str, f: impl FnOnce(&mut OfferRecord)) ->
 
 /// Why a file cannot be offered to `peer` now, in words, or None when it can.
 pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
-    if gs.private_key_bytes.is_none() {
+    if gs.identity_keys.is_none() {
         return Some("unlock your identity first.");
     }
     if !connected(gs) {
@@ -471,11 +471,11 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
     }
     let me = gs.profile_public_key.clone();
     // The pass names the address this app opened (C8), never the server's own word for itself.
-    let (Some(seed), Some(audience)) = (gs.private_key_bytes.clone(), crate::engine::dm::pass_audience(gs)) else {
+    let (Some(keys), Some(audience)) = (gs.identity_keys.clone(), crate::engine::dm::pass_audience(gs)) else {
         return fail(gs, "this server has not finished signing you in yet.");
     };
     let now = fo::now_secs();
-    let Ok(pass) = fo::mint_file_pass(&seed, &audience, &me, &prep.peer, &prep.id, now + fo::FILE_PASS_MAX_SECS, now) else {
+    let Ok(pass) = fo::mint_file_pass(&keys, &audience, &me, &prep.peer, &prep.id, now + fo::FILE_PASS_MAX_SECS, now) else {
         return fail(gs, "its pass could not be signed.");
     };
     let offer = Offer {

@@ -245,14 +245,14 @@ pub fn check_draft(draft: &ReportDraft, reporter: &str) -> Result<String, DraftP
 /// Build the `report_v2` frame, signed with the identity's Dilithium3 key re-derived from
 /// `seed` (the same derivation as the chat and DM signatures). The frame is written by hand
 /// around the evidence text so the bytes the relay hashes are the bytes signed here.
-pub fn build_report_frame(seed: &[u8], reporter: &str, draft: &ReportDraft) -> Result<String, DraftProblem> {
+pub fn build_report_frame(keys: &crate::net::keys::IdentityKeys, reporter: &str, draft: &ReportDraft) -> Result<String, DraftProblem> {
     let evidence = check_draft(draft, reporter)?;
-    if seed.is_empty() || reporter.is_empty() {
+    if reporter.is_empty() {
         return Err(DraftProblem::Locked);
     }
     let hash = evidence_hash(&evidence);
     let preimage = report_preimage(reporter, &draft.target, &draft.reason, &hash, draft.ts);
-    let sig = B64.encode(crate::net::identity::pq_sign_raw(seed, preimage.as_bytes()));
+    let sig = B64.encode(keys.sign_bytes(crate::net::keys::Signing::Report, preimage.as_bytes()));
     let s = |v: &str| Value::from(v).to_string();
     Ok(format!(
         "{{\"type\":\"report_v2\",\"target\":{},\"context\":{},\"reason\":{},\"note\":{},\"evidence\":{},\"ts\":{},\"sig\":{}}}",
@@ -691,7 +691,12 @@ mod tests {
     /// BLAKE3 of no input (the relay's pin uses it as the evidence hash in the preimage above).
     const BLAKE3_OF_NOTHING: &str = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262";
 
-    fn identity(n: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(n);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    fn identity_bytes(n: u8) -> (Vec<u8>, String) {
         let seed = vec![n; 32];
         (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
     }
@@ -765,7 +770,9 @@ mod tests {
         assert_eq!(refused(ReportDraft { evidence: (0..20).map(item).collect(), ..base.clone() }), None);
         let long = Evidence::GroupText { from: "CCDD".into(), ts: 1, text: "y".repeat(MAX_EVIDENCE_BYTES) };
         assert_eq!(refused(ReportDraft { evidence: vec![long], ..base.clone() }), Some(DraftProblem::EvidenceTooLarge));
-        assert_eq!(build_report_frame(&[], &me, &base).err(), Some(DraftProblem::Locked));
+        // A locked app has no key holder at all (engine/report.rs prepare_send answers Locked); here,
+        // a holder with no public key to sign as is Locked too.
+        assert_eq!(build_report_frame(&crate::net::keys::IdentityKeys::from_seed(&[1u8; 32]).unwrap(), "", &base).err(), Some(DraftProblem::Locked));
     }
 
     /// A message kept before step D has no signature, proves nothing, and is not offered; the

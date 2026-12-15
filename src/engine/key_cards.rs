@@ -74,8 +74,8 @@ fn now_ms() -> u64 {
 /// Sign our own key card from the seed in memory (`own_key_card`, the JSON sent with every
 /// sign-in). Nothing when the seed is locked.
 pub fn sign_own_card(gs: &mut GuiState) {
-    let Some(seed) = gs.private_key_bytes.as_ref() else { return };
-    match key_card::sign_card(seed, now_ms()) {
+    let Some(keys) = gs.identity_keys.as_ref() else { return };
+    match keys.lend_secret(crate::net::keys::Signing::Profile, |s| key_card::sign_card(s, now_ms())) {
         Ok(card) => gs.own_key_card = key_card::card_json(&card).to_string(),
         Err(e) => log::error!("key cards: could not sign our own card: {e}"),
     }
@@ -99,13 +99,13 @@ pub fn ensure_pins(gs: &mut GuiState) -> bool {
     if gs.key_cards.pins.as_ref().is_some_and(|p| p.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(seed) = gs.private_key_bytes.as_ref() else { return false };
+    let Some(keys) = gs.identity_keys.as_ref() else { return false };
     #[cfg(not(test))]
-    let pins = KeyPins::load(seed, &gs.profile_public_key);
+    let pins = KeyPins::load(keys, &gs.profile_public_key);
     // Tests never read or write the real pins folder: a test identity's pins from an earlier run
     // would change what this one sees.
     #[cfg(test)]
-    let pins = KeyPins::in_temp(seed, &gs.profile_public_key, "engine");
+    let pins = KeyPins::in_temp(keys, &gs.profile_public_key, "engine");
     for (person, kyber) in pins.sealable() {
         gs.peer_kyber_keys.insert(person, kyber);
     }

@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (planned, designed 2026-12-13)
+### K. The base service and Hardware (designed 2026-12-13, prep under way since 2026-12-14)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2355,8 +2355,10 @@ for now"; name check `docs/reference/findings/2026-12-14-project-universe-game-t
 on everything searched"); the title reaches the screen with base-service rung 1. Tools first ("Yes,
 tools first"): the first download holds HumanityOS without the game, and Project Universe's data
 comes as a pack on first Play (base-service rung 3). Research: `docs/reference/research/2026-12-13-hardware-customization/`;
-legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Nothing built; no code until
-he says the idea is complete.**
+legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Prep started 2026-12-14** (the
+operator, on the code homes and humanity-base: "I like this. Let's start that."): seam 1, the key holder
+(`src/net/keys.rs`, `tests/key_holder_lint.rs`), landed; next seam 2 (one settings store), seam 3 (one
+server link), then prep C (sorting `src/engine/`). Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

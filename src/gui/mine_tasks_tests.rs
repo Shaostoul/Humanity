@@ -59,13 +59,13 @@ fn a_frozen_tasks_file_opens() {
     let raw = hex::decode("404142434445464748494a4bbc8fdecf6118f26be3e437f12bd24dadd32d8cb9be41c9d8a37a82151a8e85662b13555bee7701ea569fb26108a274969766720efc9bde459201b82ec213975cfc9098285b85a1096571a6c76db9e3bc5e335960a3ff9a654d282d6c12a75f8fd180a3b3a0471cf880676124a5e7e4bd6b0ce29149435bb6f9a1755f3b6c32817af89e9deca0d0315c2a5f9bb26a35c622c8b294b03d4d4e84d7eacbbd9233f586510c17b6f5b773777f").unwrap();
     let path = temp_path("frozen");
     std::fs::write(&path, &raw).unwrap();
-    let list = MineTasks::at_path_for_test(&[7u8; 32], "frozen", path.clone());
+    let list = MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "frozen", path.clone());
     assert_eq!(list.problem(), None, "the frozen file opens");
     let records = list.records();
     assert_eq!(records.len(), 1);
     assert_eq!((records[0].id.as_str(), records[0].title.as_str(), records[0].updated_at), ("0123456789abcdef0123456789abcdef", "sealed before the upgrade", 100));
     assert_eq!(list.unsent(), ["0123456789abcdef0123456789abcdef".to_string()]);
-    let other = MineTasks::at_path_for_test(&[8u8; 32], "frozen", path.clone());
+    let other = MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]).unwrap(), "frozen", path.clone());
     assert!(matches!(other.problem(), Some(Problem::KeptAside(_))), "another identity opens nothing: {:?}", other.problem());
     for p in asides(&path) {
         let _ = std::fs::remove_file(p);
@@ -172,13 +172,13 @@ fn notes_carry_every_record_within_the_limit() {
 #[test]
 fn the_file_keeps_my_tasks_encrypted_across_a_restart() {
     let seed = [71u8; 32];
-    let mut m = MineTasks::in_temp(&seed, "me", "file");
+    let mut m = MineTasks::in_temp(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", "file");
     let id = m.add("Call the dentist", "Ask about the crown", TaskPriority::High, vec!["health".into()], Some("first-steps".into()), 1_000);
     let other = m.add("Sharpen the hoe", "", TaskPriority::Low, vec![], None, 2_000);
     m.delete(&other, 3_000);
     m.mark_unsent(&[id.clone(), other.clone()]);
     m.save();
-    let again = m.reopened(&seed);
+    let again = m.reopened(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap());
     assert_eq!(again.tasks().len(), 1);
     let t = again.get(&id).expect("kept across a restart");
     assert_eq!((t.title.as_str(), t.priority, t.chain.as_deref()), ("Call the dentist", TaskPriority::High, Some("first-steps")));
@@ -188,7 +188,7 @@ fn the_file_keeps_my_tasks_encrypted_across_a_restart() {
     for word in ["dentist", "crown", "health", "Sharpen", "first-steps"] {
         assert!(!raw.windows(word.len()).any(|w| w == word.as_bytes()), "the file holds none of the words ({word})");
     }
-    let other = m.reopened(&[72u8; 32]);
+    let other = m.reopened(&crate::net::keys::IdentityKeys::from_seed(&[72u8; 32]).unwrap());
     assert!(other.tasks().is_empty(), "another seed reads nothing");
     let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("a file another seed cannot open is kept aside") };
     assert_eq!(std::fs::read(&aside).unwrap(), raw, "kept as it was");
@@ -222,7 +222,7 @@ fn a_damaged_file_is_kept_aside_and_never_written_over() {
     let path = temp_path("damaged");
     let damaged: Vec<u8> = b"\x01\x02 not a sealed file, but perhaps recoverable \x03".repeat(20);
     std::fs::write(&path, &damaged).unwrap();
-    let mut m = MineTasks::at_path_for_test(&seed, "me", path.clone());
+    let mut m = MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", path.clone());
     assert!(m.tasks().is_empty(), "the list starts empty from there");
     let aside = match m.problem() {
         Some(Problem::KeptAside(p)) => p.clone(),
@@ -233,7 +233,7 @@ fn a_damaged_file_is_kept_aside_and_never_written_over() {
     m.add("Fix the gate", "", TaskPriority::Medium, vec![], None, 1);
     m.save();
     assert_eq!(std::fs::read(&aside).unwrap(), damaged, "the next save did not write over the copy");
-    let again = m.reopened(&seed);
+    let again = m.reopened(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap());
     assert_eq!((again.tasks().len(), again.problem()), (1, None), "and the new file opens");
     let _ = std::fs::remove_file(&aside);
     m.remove_file_for_test();
@@ -246,12 +246,12 @@ fn a_damaged_file_is_kept_aside_and_never_written_over() {
 fn a_file_that_is_not_there_is_an_ordinary_empty_start() {
     let seed = [82u8; 32];
     let path = temp_path("absent");
-    let mut m = MineTasks::at_path_for_test(&seed, "me", path.clone());
+    let mut m = MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", path.clone());
     assert!(m.tasks().is_empty() && m.problem().is_none(), "no file: an empty start, nothing to say");
     assert!(asides(&path).is_empty(), "nothing is set aside");
     m.add("Sweep the porch", "", TaskPriority::Low, vec![], None, 1);
     m.save();
-    assert_eq!(m.reopened(&seed).tasks().len(), 1, "the first save makes the file");
+    assert_eq!(m.reopened(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap()).tasks().len(), 1, "the first save makes the file");
     m.remove_file_for_test();
 }
 
@@ -265,7 +265,7 @@ fn a_file_that_cannot_be_read_is_never_saved_over() {
     let path = temp_path("unreadable");
     std::fs::create_dir_all(&path).unwrap();
     std::fs::write(path.join("inside"), b"kept").unwrap();
-    let mut m = MineTasks::at_path_for_test(&seed, "me", path.clone());
+    let mut m = MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "me", path.clone());
     assert!(matches!(m.problem(), Some(Problem::Unreadable(_))), "a read that failed keeps the session from saving over it: {:?}", m.problem());
     m.add("Oil the hinges", "", TaskPriority::Medium, vec![], None, 1);
     m.save();

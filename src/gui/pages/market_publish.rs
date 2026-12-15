@@ -357,7 +357,7 @@ fn phrase_stops(state: &GuiState, payload: &ciborium::Value) -> bool {
 /// keygen + sign is tens of milliseconds, the POST is the network.
 fn spawn_publish(
     base: String,
-    seed: Vec<u8>,
+    keys: crate::net::keys::IdentityKeys,
     payload: ciborium::Value,
     object_type: &'static str,
     references: Vec<String>,
@@ -367,7 +367,7 @@ fn spawn_publish(
     std::thread::spawn(move || {
         let _ = tx.send(sign_and_submit(
             &base,
-            &seed,
+            &keys,
             &payload,
             object_type,
             &references,
@@ -382,7 +382,7 @@ fn spawn_publish(
 /// path the button does.
 fn sign_and_submit(
     base: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     payload: &ciborium::Value,
     object_type: &str,
     references: &[String],
@@ -405,14 +405,13 @@ fn sign_and_submit(
             humanity_protocol::market_payloads::shared_categories(),
         )?;
     }
-    let keypair = crate::net::identity::pq_object_keypair(seed);
     let mut builder = humanity_protocol::object::ObjectBuilder::new(object_type)
         .created_at(now_ms() as u64)
         .payload_raw(canon);
     for r in references {
         builder = builder.reference(r);
     }
-    let object = builder.sign(&keypair).map_err(|e| format!("sign: {e}"))?;
+    let object = keys.sign_object(crate::net::keys::Signing::Listing, builder).map_err(|e| format!("sign: {e}"))?;
     let object_id = object.object_id().map_err(|e| format!("id: {e}"))?.to_hex();
 
     // The signed object's one JSON form (object.rs, what the relay's door reads).
@@ -522,7 +521,7 @@ pub fn draw(
     let provider_root: Option<String> = my_provider
         .map(|p| p.root_id.clone())
         .or_else(|| with_pub(|ps| ps.created_provider_root.clone()));
-    let have_identity = state.private_key_bytes.is_some();
+    let have_identity = state.identity_keys.is_some();
     let busy = with_pub(|ps| ps.rx.is_some());
     let reality = if state.nav_top_category == "sim" { "sim" } else { "real" };
 
@@ -649,18 +648,20 @@ pub fn draw(
             };
             if !busy && widgets::Button::primary(label).hint(hint).show(ui, theme) {
                 let root = my_provider.map(|p| p.root_id.clone());
-                let (payload, seed) = with_pub(|ps| {
+                let (payload, keys) = with_pub(|ps| {
                     (
                         provider_payload(ps, root.as_deref(), now_ms()),
-                        state.private_key_bytes.clone().unwrap_or_default(),
+                        state.identity_keys.clone(),
                     )
                 });
                 if phrase_stops(state, &payload) {
                     return;
                 }
+                // Locked: nothing is signed (the form is drawn only with an identity).
+                let Some(keys) = keys else { return };
                 let rx = spawn_publish(
                     base.to_string(),
-                    seed,
+                    keys,
                     payload,
                     "provider_v1",
                     root.into_iter().collect(),
@@ -927,18 +928,20 @@ pub fn draw(
                     .hint("market.publish.publish_offering_hint")
                     .show(ui, theme)
             {
-                let (payload, seed) = with_pub(|ps| {
+                let (payload, keys) = with_pub(|ps| {
                     (
                         offering_payload(ps, &root, reality, now_ms()),
-                        state.private_key_bytes.clone().unwrap_or_default(),
+                        state.identity_keys.clone(),
                     )
                 });
                 if phrase_stops(state, &payload) {
                     return;
                 }
+                // Locked: nothing is signed (the form is drawn only with an identity).
+                let Some(keys) = keys else { return };
                 let rx = spawn_publish(
                     base.to_string(),
-                    seed,
+                    keys,
                     payload,
                     "offering_v1",
                     vec![root.clone()],
@@ -1041,20 +1044,20 @@ mod tests {
         let now = super::now_ms();
 
         let provider = provider_payload(&ps, None, now);
-        let ok = sign_and_submit(&base, &seed, &provider, "provider_v1", &[], true)
+        let ok = sign_and_submit(&base, &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &provider, "provider_v1", &[], true)
             .expect("provider accepted");
         let root = ok.object_id;
         assert_eq!(root.len(), 64, "object_id is 64-hex");
 
         let offering = offering_payload(&ps, &root, "real", now);
         let refs = vec![root.clone()];
-        sign_and_submit(&base, &seed, &offering, "offering_v1", &refs, false)
+        sign_and_submit(&base, &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &offering, "offering_v1", &refs, false)
             .expect("offering accepted");
 
         // Ownership: another identity cannot publish into this shop.
         let thief = crate::net::identity::generate_new_seed();
         let stolen = offering_payload(&ps, &root, "real", now);
-        let err = sign_and_submit(&base, &thief, &stolen, "offering_v1", &refs, false)
+        let err = sign_and_submit(&base, &crate::net::keys::IdentityKeys::from_seed(&thief).unwrap(), &stolen, "offering_v1", &refs, false)
             .expect_err("foreign-key offering must be rejected");
         assert!(err.contains("server said no"), "got: {err}");
     }

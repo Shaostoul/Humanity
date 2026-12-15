@@ -91,9 +91,9 @@ pub(crate) fn serve(fake: Arc<Mutex<Fake>>) -> String {
 pub(crate) fn owner_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = key_of(9);
-    gs.private_key_bytes = Some(vec![9u8; 32]);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let mut store = crate::net::dm_store::DmStore::load(&[9u8; 32], &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
+    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server("did:hum:owner-test");
     gs.dm_store = Some(store);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
@@ -297,7 +297,7 @@ fn the_desktop_and_the_relay_agree_on_naming_a_successor_end_to_end() {
             crate::relay::handlers::owner::accept::rewrapped_header_in(&st, id, part as i64, &check.grant, who, d.folders(), now()).ok_or_else(|| "no new header for this recipient".to_string())
         }, |_| {})
         .expect("every new header checks out on the recipient's device");
-        let signed = crate::net::owner::sign_accept(&seed, &did, &check.grant, &digest, now() as u64).unwrap();
+        let signed = crate::net::owner::sign_accept(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &did, &check.grant, &digest, now() as u64).unwrap();
         let accept: serde_json::Value = serde_json::from_str(&crate::net::owner::accept_frame(&signed)).unwrap();
         assert!(accept.get("keys").is_none(), "no restore key travels");
         last = crate::relay::handlers::owner::accept::accept_in(&st, who, &accept, d.folders(), now()).expect("the relay takes the acceptance");
@@ -329,7 +329,7 @@ fn the_desktop_and_the_relay_agree_on_naming_a_successor_end_to_end() {
 #[test]
 fn the_owners_own_check_survives_a_reload_and_a_dropped_socket() {
     let (mut gs, _sent) = owner_app("owner_own_check");
-    let s = crate::net::owner::sign(&[9u8; 32], "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
+    let s = crate::net::owner::sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
     let frame = serde_json::json!({ "type": "owner_change_check", "grant": s.object_id, "round": "r1", "action": "owner_successor", "object": s.submission,
         "owner": key_of(9), "owner_name": "Ada", "target": key_of(7), "target_name": "Bea", "items": [], "until": now_ms() + 3_600_000 });
     gs.ws_client = None;
@@ -521,8 +521,8 @@ fn groups_read_from_beas_own_screen_refuse_the_relays_key() {
 fn an_answer_never_acknowledged_is_given_again() {
     let (mut gs, sent) = owner_app("owner_unacked");
     gs.profile_public_key = key_of(7);
-    gs.private_key_bytes = Some(vec![7; 32]);
-    let s = crate::net::owner::sign(&[9u8; 32], "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
+    let s = crate::net::owner::sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
     let frame = serde_json::json!({ "type": "owner_change_check", "grant": s.object_id, "round": "r1", "action": "owner_successor", "object": s.submission,
         "owner": key_of(9), "owner_name": "Ada", "target": key_of(7), "target_name": "Bea", "items": [], "until": now_ms() + 3_600_000 });
     let accepts = |rx: &std::sync::mpsc::Receiver<String>| sent_frames(rx).into_iter().filter(|f| f["type"] == "owner_change_accept").collect::<Vec<_>>();

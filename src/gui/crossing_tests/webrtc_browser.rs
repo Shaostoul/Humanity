@@ -1029,7 +1029,7 @@ impl World {
         std::fs::write(&path, &bytes).unwrap();
         let id = file_offer::new_id().expect("an id");
         let now = unix_now();
-        let pass: FilePass = file_offer::mint_file_pass(&self.seed, SERVER_AUD, &self.desktop, &self.browser, &id, now + 3600, now).expect("the app mints its pass");
+        let pass: FilePass = file_offer::mint_file_pass(&crate::net::keys::IdentityKeys::from_seed(&self.seed).unwrap(), SERVER_AUD, &self.desktop, &self.browser, &id, now + 3600, now).expect("the app mints its pass");
         let hashes: Vec<[u8; 32]> = bytes.chunks(PIECE_SIZE as usize).map(|c| *blake3::hash(c).as_bytes()).collect();
         let mut offer = Offer {
             id: id.clone(),

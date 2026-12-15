@@ -16,15 +16,12 @@
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD as B64, URL_SAFE_NO_PAD as B64URL};
 
-use crate::net::dm_pq::DmPqKeypair;
 use crate::net::group_e2ee::{
     build_group_epoch_key_v1, build_group_msg_v1, open_epoch_key, open_group_msg,
     parse_group_epoch_key_payload, parse_group_msg_epoch, payload_shares_history,
     random_epoch_key, GroupMemberKey,
 };
-use crate::net::identity::derive_pq_identity;
 use humanity_protocol::object::ObjectBuilder;
-use humanity_protocol::pq_crypto::{DilithiumKeypair, derive_dilithium_seed};
 
 /// Author fingerprint: first 16 bytes of BLAKE3(dilithium pubkey), hex.
 /// Matches `crate::relay::storage::signed_objects::author_fingerprint`.
@@ -37,12 +34,10 @@ pub fn author_fingerprint_hex(pubkey: &[u8]) -> String {
 /// the object_id on success. The relay verifies the signature before storing.
 pub fn submit_signed_object(
     server_url: &str,
-    seed32: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     builder: ObjectBuilder,
 ) -> Result<String, String> {
-    let dil_seed = derive_dilithium_seed(seed32);
-    let kp = DilithiumKeypair::from_seed(&dil_seed);
-    let obj = builder.sign(&kp).map_err(|e| format!("sign: {e}"))?;
+    let obj = keys.sign_object(crate::net::keys::Signing::Message, builder).map_err(|e| format!("sign: {e}"))?;
     let object_id = obj.object_id().map_err(|e| format!("object_id: {e}"))?.to_hex();
 
     // The signed object's one JSON form (object.rs, what the relay's door reads).
@@ -115,7 +110,7 @@ fn now_millis() -> u64 {
 /// for private (default) groups keeps the byte-for-byte encoding of pre-toggle
 /// groups (so old ids + the canonical KAT are unaffected). When true, members
 /// who join later get the full history (see `rekey_if_creator_needs`).
-pub fn submit_group_v1(server_url: &str, seed: &[u8], name: &str, share_history: bool) -> Result<String, String> {
+pub fn submit_group_v1(server_url: &str, keys: &crate::net::keys::IdentityKeys, name: &str, share_history: bool) -> Result<String, String> {
     let mut pairs = vec![("name", cbor_text(name))];
     if share_history {
         pairs.push(("share_history", cbor_int(1u64)));
@@ -125,14 +120,14 @@ pub fn submit_group_v1(server_url: &str, seed: &[u8], name: &str, share_history:
         .created_at(now_millis())
         .payload_cbor(&payload)
         .map_err(|e| format!("payload: {e}"))?;
-    submit_signed_object(server_url, seed, builder)
+    submit_signed_object(server_url, keys, builder)
 }
 
 /// Build + submit a creator-signed `group_invite_v1` committing to `secret_hash`
 /// and expiring `expires_at_ms`. Returns the new `invite_id`.
 pub fn submit_group_invite_v1(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     expires_at_ms: u64,
     secret_hash: &[u8],
@@ -146,13 +141,13 @@ pub fn submit_group_invite_v1(
         .created_at(now_millis())
         .payload_cbor(&payload)
         .map_err(|e| format!("payload: {e}"))?;
-    submit_signed_object(server_url, seed, builder)
+    submit_signed_object(server_url, keys, builder)
 }
 
 /// Build + submit a `group_join_v1` revealing the invite secret.
 pub fn submit_group_join_v1(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     invite_id: &str,
     secret: &[u8],
@@ -164,17 +159,17 @@ pub fn submit_group_join_v1(
         .created_at(now_millis())
         .payload_cbor(&payload)
         .map_err(|e| format!("payload: {e}"))?;
-    submit_signed_object(server_url, seed, builder)?;
+    submit_signed_object(server_url, keys, builder)?;
     Ok(())
 }
 
 /// Build + submit a `group_member_v1` removing MYSELF from the group (a
 /// self-leave). The relay authorizes self-removal for any member, so the group
 /// drops off my list without the creator being involved.
-pub fn submit_group_leave(server_url: &str, seed: &[u8], group_id: &str) -> Result<(), String> {
-    let identity = derive_pq_identity(seed).map_err(|e| format!("derive identity: {e}"))?;
+pub fn submit_group_leave(server_url: &str, keys: &crate::net::keys::IdentityKeys, group_id: &str) -> Result<(), String> {
+    let identity = keys.pq_identity().map_err(|e| format!("derive identity: {e}"))?;
     let my_pub = hex::decode(&identity.dilithium_hex).map_err(|e| format!("dilithium hex: {e}"))?;
-    submit_signed_object(server_url, seed, member_remove_builder(group_id, &my_pub)?)?;
+    submit_signed_object(server_url, keys, member_remove_builder(group_id, &my_pub)?)?;
     Ok(())
 }
 
@@ -196,9 +191,8 @@ pub fn member_remove_builder(group_id: &str, subject: &[u8]) -> Result<ObjectBui
 /// Sign a built object with the identity of `seed` and return its id (hex) and its submission
 /// JSON, without posting it: the caller posts it when its turn comes (10j's removal posts the new
 /// group key and the remove in a fixed order, net/group_remove.rs).
-pub fn sign_submission(seed: &[u8], builder: ObjectBuilder) -> Result<(String, String), String> {
-    let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(seed));
-    let obj = builder.sign(&kp).map_err(|e| format!("sign: {e}"))?;
+pub fn sign_submission(keys: &crate::net::keys::IdentityKeys, builder: ObjectBuilder) -> Result<(String, String), String> {
+    let obj = keys.sign_object(crate::net::keys::Signing::Message, builder).map_err(|e| format!("sign: {e}"))?;
     let object_id = obj.object_id().map_err(|e| format!("object_id: {e}"))?.to_hex();
     Ok((object_id, object_to_submission_json(&obj)))
 }
@@ -206,14 +200,14 @@ pub fn sign_submission(seed: &[u8], builder: ObjectBuilder) -> Result<(String, S
 /// Build + submit a creator-signed `group_disband_v1` tearing the group down
 /// for everyone. The relay honors it only if the author is the group creator
 /// (empty payload — the group_id reference + signature carry the meaning).
-pub fn submit_group_disband(server_url: &str, seed: &[u8], group_id: &str) -> Result<(), String> {
+pub fn submit_group_disband(server_url: &str, keys: &crate::net::keys::IdentityKeys, group_id: &str) -> Result<(), String> {
     let payload = cbor_map(vec![]);
     let builder = ObjectBuilder::new("group_disband_v1")
         .reference(group_id)
         .created_at(now_millis())
         .payload_cbor(&payload)
         .map_err(|e| format!("payload: {e}"))?;
-    submit_signed_object(server_url, seed, builder)?;
+    submit_signed_object(server_url, keys, builder)?;
     Ok(())
 }
 
@@ -224,15 +218,15 @@ pub fn submit_group_disband(server_url: &str, seed: &[u8], group_id: &str) -> Re
 /// web `createP2pGroup` flow).
 pub fn create_group_and_first_invite(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     name: &str,
     share_history: bool,
 ) -> Result<(String /* group_id */, String /* ticket */), String> {
-    let group_id = submit_group_v1(server_url, seed, name, share_history)?;
+    let group_id = submit_group_v1(server_url, keys, name, share_history)?;
 
     // Initial epoch key sealed to the creator — without this, the group is
     // identity+membership only and the creator cannot send anything.
-    let identity = derive_pq_identity(seed).map_err(|e| format!("derive identity: {e}"))?;
+    let identity = keys.pq_identity().map_err(|e| format!("derive identity: {e}"))?;
     let dil_pub_bytes =
         hex::decode(&identity.dilithium_hex).map_err(|e| format!("dilithium hex: {e}"))?;
     let my_fp = author_fingerprint_hex(&dil_pub_bytes);
@@ -241,14 +235,14 @@ pub fn create_group_and_first_invite(
         fp: my_fp,
         kyber_pub_b64: identity.kyber_public_b64.clone(),
     }];
-    submit_group_epoch_key_v1(server_url, seed, &group_id, 1, &initial_epoch_key, &initial_members)?;
+    submit_group_epoch_key_v1(server_url, keys, &group_id, 1, &initial_epoch_key, &initial_members)?;
 
     let mut secret = vec![0u8; 32];
     use rand::Rng;
     rand::rng().fill_bytes(&mut secret);
     let secret_hash = blake3::hash(&secret).as_bytes().to_vec();
     let expires_at = now_millis() + 7 * 24 * 3600 * 1000;
-    let invite_id = submit_group_invite_v1(server_url, seed, &group_id, expires_at, &secret_hash)?;
+    let invite_id = submit_group_invite_v1(server_url, keys, &group_id, expires_at, &secret_hash)?;
     let ticket = encode_invite_ticket(&group_id, name, &invite_id, &secret);
     Ok((group_id, ticket))
 }
@@ -257,27 +251,27 @@ pub fn create_group_and_first_invite(
 /// `index_group_epoch_key`). Returns the epoch-key object's id on success.
 pub fn submit_group_epoch_key_v1(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     epoch: u64,
     epoch_key: &[u8],
     members: &[GroupMemberKey],
 ) -> Result<String, String> {
     let builder = build_group_epoch_key_v1(group_id, epoch, epoch_key, members)?;
-    submit_signed_object(server_url, seed, builder)
+    submit_signed_object(server_url, keys, builder)
 }
 
 /// Submit a `group_msg_v1` (AES-GCM ciphertext under the epoch key).
 pub fn submit_group_msg_v1(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     epoch: u64,
     epoch_key: &[u8],
     plaintext: &str,
 ) -> Result<String, String> {
     let builder = build_group_msg_v1(group_id, epoch, epoch_key, plaintext)?;
-    submit_signed_object(server_url, seed, builder)
+    submit_signed_object(server_url, keys, builder)
 }
 
 /// Serialize a SIGNED `Object` to the exact JSON body the relay's
@@ -299,18 +293,16 @@ fn object_to_submission_json(obj: &humanity_protocol::object::Object) -> String 
 /// broadcast. The two copies dedup by object_id, so building once keeps the
 /// pushed and polled copies bit-identical.
 pub fn build_group_msg_submission(
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     epoch: u64,
     epoch_key: &[u8],
     plaintext: &str,
 ) -> Result<(String /* object_id hex */, String /* submission JSON */), String> {
     let builder = build_group_msg_v1(group_id, epoch, epoch_key, plaintext)?;
-    // Sign with the Dilithium key derived from the seed (same path as
-    // submit_signed_object), so the object_id + signature match exactly.
-    let dil_seed = derive_dilithium_seed(seed);
-    let kp = DilithiumKeypair::from_seed(&dil_seed);
-    let obj = builder.sign(&kp).map_err(|e| format!("sign: {e}"))?;
+    // Signed by the identity's key (same path as submit_signed_object), so the object_id +
+    // signature match exactly.
+    let obj = keys.sign_object(crate::net::keys::Signing::Message, builder).map_err(|e| format!("sign: {e}"))?;
     let object_id = obj.object_id().map_err(|e| format!("object_id: {e}"))?.to_hex();
     let submission_json = object_to_submission_json(&obj);
     Ok((object_id, submission_json))
@@ -405,13 +397,13 @@ pub const GROUP_READ_PURPOSE: &str = "p2p_group_read";
 /// an address would pass nginx's 8 KB limit on a request line).
 /// `target` is the group or object read, or "mine" for one's own groups (the relay's
 /// `group_read_purpose`, 2026-11-21: a signature to read one group reads no other).
-fn group_read(url: &str, target: &str, seed: &[u8]) -> Result<crate::net::http::Response, ureq::Error> {
-    let key = derive_pq_identity(seed).map(|i| i.dilithium_hex).unwrap_or_default();
+fn group_read(url: &str, target: &str, keys: &crate::net::keys::IdentityKeys) -> Result<crate::net::http::Response, ureq::Error> {
+    let key = keys.pq_identity().map(|i| i.dilithium_hex).unwrap_or_default();
     let ts = crate::net::identity::next_request_timestamp();
     let body = serde_json::json!({
         "key": key,
         "timestamp": ts,
-        "sig": crate::net::identity::pq_sign_request(seed, url, &format!("{GROUP_READ_PURPOSE}\n{target}"), ts),
+        "sig": keys.sign_request(url, &format!("{GROUP_READ_PURPOSE}\n{target}"), ts),
     });
     crate::net::http::post(url).header("Content-Type", "application/json").send(&body.to_string())
 }
@@ -420,7 +412,7 @@ fn group_read(url: &str, target: &str, seed: &[u8]) -> Result<crate::net::http::
 /// BUG-284). Returns None on 404, the raw JSON otherwise.
 pub fn fetch_signed_object(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     object_id: &str,
 ) -> Result<Option<serde_json::Value>, String> {
     let url = format!(
@@ -428,7 +420,7 @@ pub fn fetch_signed_object(
         server_url.trim_end_matches('/'),
         urlencoded(object_id),
     );
-    match group_read(&url, object_id, seed) {
+    match group_read(&url, object_id, keys) {
         Ok(resp) => {
             if resp.status() != 200 {
                 return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
@@ -447,7 +439,7 @@ pub fn fetch_signed_object(
 /// payload bytes (b64-decoded), or None if no epoch has been issued yet.
 pub fn fetch_group_epoch_payload(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
 ) -> Result<Option<Vec<u8>>, String> {
     let url = format!(
@@ -455,7 +447,7 @@ pub fn fetch_group_epoch_payload(
         server_url.trim_end_matches('/'),
         urlencoded(group_id),
     );
-    let resp = match group_read(&url, group_id, seed) {
+    let resp = match group_read(&url, group_id, keys) {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
         Err(e) => return Err(format!("GET {url}: {e}")),
@@ -503,13 +495,13 @@ struct RawGroupMsg {
 /// GET the group's raw (still-encrypted) message log — NO decryption. Kept apart
 /// from decryption so it can run concurrently with the roster + epoch-key
 /// fetches (see `load_group_blocking`).
-fn fetch_group_messages_raw(server_url: &str, seed: &[u8], group_id: &str) -> Result<Vec<RawGroupMsg>, String> {
+fn fetch_group_messages_raw(server_url: &str, keys: &crate::net::keys::IdentityKeys, group_id: &str) -> Result<Vec<RawGroupMsg>, String> {
     let url = format!(
         "{}/api/v2/groups/{}/messages",
         server_url.trim_end_matches('/'),
         urlencoded(group_id),
     );
-    let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
+    let resp = group_read(&url, group_id, keys).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
         return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
@@ -544,9 +536,9 @@ fn fetch_group_messages_raw(server_url: &str, seed: &[u8], group_id: &str) -> Re
 /// GET the group's message objects exactly as the server serves them (full signed objects, still
 /// encrypted): what a creator checks a report against (10j, `group_report::check_items`), each
 /// signature checked there over the object's own bytes.
-pub fn fetch_group_message_objects(server_url: &str, seed: &[u8], group_id: &str) -> Result<Vec<serde_json::Value>, String> {
+pub fn fetch_group_message_objects(server_url: &str, keys: &crate::net::keys::IdentityKeys, group_id: &str) -> Result<Vec<serde_json::Value>, String> {
     let url = format!("{}/api/v2/groups/{}/messages", server_url.trim_end_matches('/'), urlencoded(group_id));
-    let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
+    let resp = group_read(&url, group_id, keys).map_err(|e| format!("POST {url}: {e}"))?;
     let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     Ok(v.get("messages").and_then(|x| x.as_array()).cloned().unwrap_or_default())
@@ -580,11 +572,11 @@ fn decrypt_group_messages_raw(
 /// multi-epoch path instead.
 pub fn fetch_and_decrypt_group_messages(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
     epoch_key: &[u8],
 ) -> Result<Vec<GroupMessage>, String> {
-    let raw = fetch_group_messages_raw(server_url, seed, group_id)?;
+    let raw = fetch_group_messages_raw(server_url, keys, group_id)?;
     Ok(raw
         .into_iter()
         .filter_map(|m| {
@@ -618,7 +610,7 @@ pub struct GroupLoad {
 /// the key for its own epoch. Best-effort (logs + degrades on partial failure
 /// rather than erroring) so a transient hiccup never blanks the view. Pure
 /// network/crypto, no shared state — safe to run off the UI thread.
-pub fn load_group_blocking(server_url: &str, seed: &[u8], group_id: &str) -> GroupLoad {
+pub fn load_group_blocking(server_url: &str, keys: &crate::net::keys::IdentityKeys, group_id: &str) -> GroupLoad {
     // Fetch the independent pieces CONCURRENTLY on scoped threads. This was up to
     // SIX sequential relay round-trips — rekey's group_v1 + epoch + members, then
     // a redundant fetch_my_epoch_key (epoch again), then a redundant
@@ -633,16 +625,16 @@ pub fn load_group_blocking(server_url: &str, seed: &[u8], group_id: &str) -> Gro
     // epochs after a re-key, so each message opens under the key for its OWN
     // epoch (a single latest key can't decrypt pre-re-key history).
     let (keys_res, members_res, raw_res, rekey_res) = std::thread::scope(|s| {
-        let k = s.spawn(|| fetch_all_epoch_keys(server_url, seed, group_id));
-        let m = s.spawn(|| fetch_group_members(server_url, seed, group_id));
-        let r = s.spawn(|| fetch_group_messages_raw(server_url, seed, group_id));
+        let k = s.spawn(|| fetch_all_epoch_keys(server_url, keys, group_id));
+        let m = s.spawn(|| fetch_group_members(server_url, keys, group_id));
+        let r = s.spawn(|| fetch_group_messages_raw(server_url, keys, group_id));
         // Creator-only re-key (seals the epoch to members who joined since the
         // last rotation). For a non-creator it's a single GET that bails; for a
         // creator it may rotate + POST. Running it ALONGSIDE the reads means a
         // creator's open is bounded by the rekey chain alone, not rekey-then-
         // everything-else in series. The race with the epoch reads is benign — a
         // fresh rotation is merged into the key set below.
-        let rk = s.spawn(|| rekey_if_creator_needs(server_url, seed, group_id));
+        let rk = s.spawn(|| rekey_if_creator_needs(server_url, keys, group_id));
         (
             k.join().unwrap_or_else(|_| Ok(std::collections::HashMap::new())),
             m.join().unwrap_or_else(|_| Ok(Vec::new())),
@@ -710,7 +702,7 @@ pub fn load_group_blocking(server_url: &str, seed: &[u8], group_id: &str) -> Gro
 /// otherwise, so a group key is never sealed to a key the server put in (key cards, 2026-10-22).
 pub fn fetch_group_members(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
 ) -> Result<Vec<(String, Option<String>)>, String> {
     let url = format!(
@@ -718,7 +710,7 @@ pub fn fetch_group_members(
         server_url.trim_end_matches('/'),
         urlencoded(group_id),
     );
-    let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
+    let resp = group_read(&url, group_id, keys).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
         return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
@@ -757,16 +749,16 @@ pub(crate) fn group_members_of(members: &[serde_json::Value]) -> Vec<(String, Op
 /// Mirrors the web's `rekeyIfCreatorNeeds` in `chat-groups-p2p.js`.
 pub fn rekey_if_creator_needs(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
 ) -> Result<Option<(u64, Vec<u8>, usize)>, String> {
-    let identity = derive_pq_identity(seed).map_err(|e| format!("derive: {e}"))?;
+    let identity = keys.pq_identity().map_err(|e| format!("derive: {e}"))?;
     let my_dil_bytes =
         hex::decode(&identity.dilithium_hex).map_err(|e| format!("dilithium hex: {e}"))?;
     let my_pub_b64 = B64.encode(&my_dil_bytes);
 
     // 1. Am I the creator?
-    let group_obj = match fetch_signed_object(server_url, seed, group_id)? {
+    let group_obj = match fetch_signed_object(server_url, keys, group_id)? {
         Some(v) => v,
         None => return Ok(None),
     };
@@ -793,7 +785,7 @@ pub fn rekey_if_creator_needs(
     let mut current_epoch: u64 = 0;
     let mut covered = std::collections::HashSet::new();
     let mut current_epoch_payload_bytes: Option<Vec<u8>> = None;
-    if let Some(payload_bytes) = fetch_group_epoch_payload(server_url, seed, group_id)? {
+    if let Some(payload_bytes) = fetch_group_epoch_payload(server_url, keys, group_id)? {
         // A key the server holds that does not read makes no new one: reading it as "no key yet"
         // would number the new key 1, the same number as a key members already hold (2026-10-10).
         let parsed = parse_group_epoch_key_payload(&payload_bytes)
@@ -812,7 +804,7 @@ pub fn rekey_if_creator_needs(
     //    ticket and is sealed to like anyone else; `asked` tells a list asked for after that from
     //    a slower one asked for before it.
     let asked = std::time::Instant::now();
-    let roster = fetch_group_members(server_url, seed, group_id)?;
+    let roster = fetch_group_members(server_url, keys, group_id)?;
     let left_out = super::group_remove::left_out(group_id, &roster, asked);
     let (sealable, added) = roster_to_seal(roster, &covered, &left_out);
     if added == 0 {
@@ -830,10 +822,10 @@ pub fn rekey_if_creator_needs(
             if let Some(bytes) = &current_epoch_payload_bytes {
                 if let Ok(parsed) = parse_group_epoch_key_payload(bytes) {
                     let my_fp = author_fingerprint_hex(&my_dil_bytes);
-                    let me = DmPqKeypair::from_bip39_seed(seed)
+                    let me = keys.dm_keypair()
                         .map_err(|e| format!("dm keypair: {e}"))?;
                     if let Ok((epoch, key)) = open_epoch_key(&parsed, &my_fp, &me) {
-                        submit_group_epoch_key_v1(server_url, seed, group_id, epoch, &key, &sealable)?;
+                        submit_group_epoch_key_v1(server_url, keys, group_id, epoch, &key, &sealable)?;
                         return Ok(Some((epoch, key, added)));
                     }
                 }
@@ -845,7 +837,7 @@ pub fn rekey_if_creator_needs(
         // under it could no longer be told apart (the 2026-10-10 server review).
         let fresh = current_epoch + 1;
         let key = random_epoch_key();
-        submit_group_epoch_key_v1(server_url, seed, group_id, fresh, &key, &sealable)?;
+        submit_group_epoch_key_v1(server_url, keys, group_id, fresh, &key, &sealable)?;
         return Ok(Some((fresh, key, added)));
     }
 
@@ -853,7 +845,7 @@ pub fn rekey_if_creator_needs(
     // joined since the last epoch read from here forward only (forward secrecy).
     let new_epoch = current_epoch + 1;
     let new_key = random_epoch_key();
-    submit_group_epoch_key_v1(server_url, seed, group_id, new_epoch, &new_key, &sealable)?;
+    submit_group_epoch_key_v1(server_url, keys, group_id, new_epoch, &new_key, &sealable)?;
     Ok(Some((new_epoch, new_key, added)))
 }
 
@@ -882,16 +874,16 @@ pub(crate) fn roster_to_seal(
 /// `Some((epoch, epoch_key))` if I have a recipient entry, `None` otherwise.
 pub fn fetch_my_epoch_key(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
 ) -> Result<Option<(u64, Vec<u8>)>, String> {
-    let identity = derive_pq_identity(seed).map_err(|e| format!("derive: {e}"))?;
+    let identity = keys.pq_identity().map_err(|e| format!("derive: {e}"))?;
     let dil_pub_bytes =
         hex::decode(&identity.dilithium_hex).map_err(|e| format!("dilithium hex: {e}"))?;
     let my_fp = author_fingerprint_hex(&dil_pub_bytes);
-    let me = DmPqKeypair::from_bip39_seed(seed).map_err(|e| format!("dm keypair: {e}"))?;
+    let me = keys.dm_keypair().map_err(|e| format!("dm keypair: {e}"))?;
 
-    let payload_bytes = match fetch_group_epoch_payload(server_url, seed, group_id)? {
+    let payload_bytes = match fetch_group_epoch_payload(server_url, keys, group_id)? {
         Some(p) => p,
         None => return Ok(None),
     };
@@ -912,21 +904,21 @@ pub fn fetch_my_epoch_key(
 /// can't open (no recipient entry) is skipped, not fatal.
 pub fn fetch_all_epoch_keys(
     server_url: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     group_id: &str,
 ) -> Result<std::collections::HashMap<u64, Vec<u8>>, String> {
-    let identity = derive_pq_identity(seed).map_err(|e| format!("derive: {e}"))?;
+    let identity = keys.pq_identity().map_err(|e| format!("derive: {e}"))?;
     let dil_pub_bytes =
         hex::decode(&identity.dilithium_hex).map_err(|e| format!("dilithium hex: {e}"))?;
     let my_fp = author_fingerprint_hex(&dil_pub_bytes);
-    let me = DmPqKeypair::from_bip39_seed(seed).map_err(|e| format!("dm keypair: {e}"))?;
+    let me = keys.dm_keypair().map_err(|e| format!("dm keypair: {e}"))?;
 
     let url = format!(
         "{}/api/v2/groups/{}/epochs",
         server_url.trim_end_matches('/'),
         urlencoded(group_id),
     );
-    let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
+    let resp = group_read(&url, group_id, keys).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
         return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
@@ -962,9 +954,9 @@ pub fn fetch_all_epoch_keys(
 /// Join a P2P group by parsing a ticket and submitting a `group_join_v1`.
 /// Returns `(group_id, group_name)` on successful submission (the relay
 /// validates the secret + expiry inside `index_group_join`).
-pub fn join_group_by_ticket(server_url: &str, seed: &[u8], ticket: &str) -> Result<(String, String), String> {
+pub fn join_group_by_ticket(server_url: &str, keys: &crate::net::keys::IdentityKeys, ticket: &str) -> Result<(String, String), String> {
     let (group_id, group_name, invite_id, secret) = decode_invite_ticket(ticket)?;
-    submit_group_join_v1(server_url, seed, &group_id, &invite_id, &secret)?;
+    submit_group_join_v1(server_url, keys, &group_id, &invite_id, &secret)?;
     Ok((group_id, group_name))
 }
 
@@ -983,9 +975,9 @@ pub struct P2pGroupInfo {
 /// Fetch the caller's P2P groups + each roster from the relay (read-only
 /// convenience view of the projection), a signed read of this person's own groups (BUG-284). Used
 /// to render P2P groups in the native left panel.
-pub fn fetch_p2p_groups(server_url: &str, seed: &[u8]) -> Result<Vec<P2pGroupInfo>, String> {
+pub fn fetch_p2p_groups(server_url: &str, keys: &crate::net::keys::IdentityKeys) -> Result<Vec<P2pGroupInfo>, String> {
     let url = format!("{}/api/v2/groups", server_url.trim_end_matches('/'));
-    let resp = group_read(&url, "mine", seed).map_err(|e| format!("POST {url}: {e}"))?;
+    let resp = group_read(&url, "mine", keys).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
         return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
@@ -1059,7 +1051,7 @@ mod tests {
         let seed = [42u8; 32];
         let epoch_key = crate::net::group_e2ee::random_epoch_key();
         let (build_id, submission_json) =
-            build_group_msg_submission(&seed, "grp_abc", 3, &epoch_key, "hello mesh")
+            build_group_msg_submission(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "grp_abc", 3, &epoch_key, "hello mesh")
                 .expect("build submission");
 
         let verified = verify_submission_json(&submission_json).expect("verifies");
@@ -1068,7 +1060,7 @@ mod tests {
         assert_eq!(verified.references.first().map(|s| s.as_str()), Some("grp_abc"));
 
         // Author fields resolve from the seed's Dilithium identity.
-        let identity = derive_pq_identity(&seed).unwrap();
+        let identity = crate::net::identity::derive_pq_identity(&seed).unwrap();
         assert_eq!(verified.author_pubkey_hex, identity.dilithium_hex);
         let my_pub = hex::decode(&identity.dilithium_hex).unwrap();
         assert_eq!(verified.author_fp, author_fingerprint_hex(&my_pub));
@@ -1086,14 +1078,14 @@ mod tests {
         let seed = [7u8; 32];
         let epoch_key = crate::net::group_e2ee::random_epoch_key();
         let (_id, submission_json) =
-            build_group_msg_submission(&seed, "grp_x", 1, &epoch_key, "secret")
+            build_group_msg_submission(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "grp_x", 1, &epoch_key, "secret")
                 .expect("build");
 
         // Tamper: re-encode the payload_b64 with a different ciphertext (a
         // fresh encryption of other text). The signature no longer covers it.
         let mut v: serde_json::Value = serde_json::from_str(&submission_json).unwrap();
         let (_id2, other_json) =
-            build_group_msg_submission(&seed, "grp_x", 1, &epoch_key, "DIFFERENT")
+            build_group_msg_submission(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "grp_x", 1, &epoch_key, "DIFFERENT")
                 .expect("build2");
         let other: serde_json::Value = serde_json::from_str(&other_json).unwrap();
         v["payload_b64"] = other["payload_b64"].clone(); // swap payload, keep old sig

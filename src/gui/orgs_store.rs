@@ -179,16 +179,16 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 
 impl OrgStore {
     /// This identity's store from its file (an empty one when there is none yet).
-    pub fn load(seed: &[u8], identity_hex: &str) -> Self {
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str) -> Self {
         let dir = crate::config::AppConfig::config_path().with_file_name("orgs");
-        Self::load_at(seed, Some(path_in(&dir, identity_hex)))
+        Self::load_at(keys, Some(path_in(&dir, identity_hex)))
     }
 
     /// A store at `path` (`None`: kept in memory only, as for a test or no identity yet).
-    pub fn load_at(seed: &[u8], path: Option<PathBuf>) -> Self {
+    pub fn load_at(keys: &crate::net::keys::IdentityKeys, path: Option<PathBuf>) -> Self {
         let mut s = Self {
             path,
-            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
+            key: keys.file_key(FILE_KEY_DOMAIN),
             logs: BTreeMap::new(),
             outbox: Vec::new(),
             version: 0,
@@ -610,7 +610,7 @@ mod tests {
 
         let path = temp_path("roundtrip");
         let seed = [9u8; 32];
-        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert_eq!(s.add(&id, objs.clone()), objs.len());
         assert_eq!(s.add(&id, objs.clone()), 0, "the same log twice adds nothing");
         s.flush();
@@ -618,7 +618,7 @@ mod tests {
         let raw = std::fs::read(&part).unwrap();
         assert!(!String::from_utf8_lossy(&raw).contains("Cart crew"), "the part is encrypted");
         assert!(!part.file_name().unwrap().to_string_lossy().contains(humanity_core::text::prefix(&id, 12)), "its name says nothing of the organisation");
-        let back = OrgStore::load_at(&seed, Some(path.clone()));
+        let back = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert_eq!(back.problem(), None);
         assert_eq!(back.objects(&id).len(), objs.len());
         drop(back);
@@ -626,7 +626,7 @@ mod tests {
         let mut torn = raw.clone();
         torn.extend_from_slice(&raw[..raw.len().min(4000)]);
         std::fs::write(&part, &torn).unwrap();
-        let mut back = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut back = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert_eq!(back.problem(), None, "a torn tail is not a file that does not open");
         assert_eq!(back.objects(&id).len(), objs.len(), "the objects before it stand");
         assert_eq!(std::fs::read(&part).unwrap().len(), raw.len(), "and the tail is cut off");
@@ -647,15 +647,15 @@ mod tests {
         let path = temp_path("frozen");
         let raw = hex::decode("505152535455565758595a5b6c89a31accf4709f4d94db3a66854b27ea9e978adfd028bb90c42d6218b6b84d26dd7d").unwrap();
         std::fs::write(&path, &raw).unwrap();
-        let s = OrgStore::load_at(&[7u8; 32], Some(path.clone()));
+        let s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), Some(path.clone()));
         assert_eq!(s.problem(), None, "the frozen file opens");
         assert!(s.ids().is_empty() && s.outbox().is_empty());
-        let other = OrgStore::load_at(&[8u8; 32], Some(path.clone()));
+        let other = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]).unwrap(), Some(path.clone()));
         let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("another seed does not open it") };
         let _ = std::fs::remove_file(aside);
         let v1 = hex::decode("505152535455565758595a5b6c89a31accf7709f4d93c82b2bc732409de185b25e52dacbcc9f2e5848524e1ac86439ebe3846616e288d1d101").unwrap();
         std::fs::write(&path, &v1).unwrap();
-        let old = OrgStore::load_at(&[7u8; 32], Some(path.clone()));
+        let old = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), Some(path.clone()));
         assert!(matches!(old.problem(), Some(Problem::KeptAside(_))), "a version-1 file is kept aside, never read");
         drop((s, other, old));
         remove_all(&path);
@@ -677,12 +677,12 @@ mod tests {
     fn a_file_that_does_not_open_is_never_written_over() {
         let (id, objs, _) = frozen();
         let path = temp_path("aside");
-        let mut s = OrgStore::load_at(&[1u8; 32], Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[1u8; 32]).unwrap(), Some(path.clone()));
         s.add(&id, objs);
         s.flush();
         let part = s.part_path(&id).unwrap();
         drop(s);
-        let other = OrgStore::load_at(&[2u8; 32], Some(path.clone()));
+        let other = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[2u8; 32]).unwrap(), Some(path.clone()));
         let Some(Problem::KeptAside(aside)) = other.problem().cloned() else { panic!("set aside") };
         assert!(aside.exists() && !part.exists());
         drop(other);
@@ -714,7 +714,7 @@ mod tests {
         let (id, objs, _) = frozen();
         let path = temp_path("batch");
         let seed = [5u8; 32];
-        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         // A second organisation, founded here, whose part the page must not touch.
         let roles_path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/orgs/roles.json");
         let roles = org::role_book_from_json(&std::fs::read_to_string(roles_path).unwrap()).unwrap().roles;
@@ -744,7 +744,7 @@ mod tests {
         s.flush();
         assert_eq!(s.bytes_written() - b1, record_bytes(&id, &objs[24]) + main_bytes(s.outbox()), "one more note writes its object and the small state, not the log");
         assert_eq!(std::fs::read(&other_part).unwrap(), other_bytes, "the other organisation's part is not touched (a fresh seal would differ)");
-        let back = OrgStore::load_at(&seed, Some(path.clone()));
+        let back = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         // The 25 objects stored above (0 to 24), not the whole frozen log: rung 3c (2026-12-10) made it
         // 41 objects, and this compared with its length.
         assert_eq!(back.objects(&id).len(), 25, "the batch reopens whole, in the order stored");
@@ -765,7 +765,7 @@ mod tests {
         let (id, objs, _) = frozen();
         let path = temp_path("due");
         let seed = [6u8; 32];
-        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         let t0 = Instant::now();
         s.add(&id, objs[..1].to_vec());
         s.flush_due(t0 + Duration::from_millis(1500));
@@ -774,7 +774,7 @@ mod tests {
         assert_eq!(s.writes(), 1, "quiet for 2 s: written");
         s.add(&id, objs[1..2].to_vec());
         drop(s);
-        let back = OrgStore::load_at(&seed, Some(path.clone()));
+        let back = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert_eq!(back.objects(&id).len(), 2, "closing the store wrote the last change");
         drop(back);
         remove_all(&path);
@@ -795,7 +795,7 @@ mod tests {
         let ev = "e1".repeat(16);
         let r = |say, at| Rsvp { event: ev.clone(), n: 0, say, at };
         {
-            let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+            let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
             s.add(&id, objs.clone());
             s.flush();
             let before = s.writes();
@@ -810,13 +810,13 @@ mod tests {
             assert_eq!(s.outbox().len(), 1);
             assert_eq!(s.outbox()[0].rsvp, vec![r(Say::Maybe, 11)], "the later answer takes the earlier one's place");
         }
-        let mut s = OrgStore::load_at(&seed, Some(path.clone()));
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert_eq!(s.answers(&id).and_then(|b| b.of("did:hum:a", &ev, 0)), Some((Say::Yes, 10)), "the answers are kept across a reopen");
         assert_eq!(s.outbox()[0].rsvp, vec![r(Say::Maybe, 11)], "and the waiting answer");
         s.forget(&id);
         assert!(s.answers(&id).is_none());
         drop(s);
-        let s = OrgStore::load_at(&seed, Some(path.clone()));
+        let s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), Some(path.clone()));
         assert!(s.answers(&id).is_none(), "forgetting the organisation forgets its answers");
         drop(s);
         remove_all(&path);
@@ -831,7 +831,7 @@ mod tests {
     #[test]
     fn passes_join_a_waiting_delivery() {
         use crate::gui::org_door::NotePass;
-        let mut s = OrgStore::load_at(&[3u8; 32], None);
+        let mut s = OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&[3u8; 32]).unwrap(), None);
         let p = |x: &str| NotePass { from: Some("aa".into()), to: Some(x.into()), pass: format!("pass-{x}") };
         s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n1")], ..OutItem::default() }]);
         s.queue(vec![OutItem { org: "o".into(), to: "fw".into(), ids: Vec::new(), passes: vec![p("n2")], ..OutItem::default() }]);

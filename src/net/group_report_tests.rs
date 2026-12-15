@@ -21,7 +21,12 @@ const SPEC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/docs/desig
 const FILE_TEXT: &str = "[[hum:file:v1]]eyJrZXkiOiJTRUNSRVQifQ==";
 const T0: u64 = 1_760_000_000_000;
 
-fn person(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn person(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = person_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn person_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -46,14 +51,14 @@ fn served(id: &str, json: &str) -> Value {
 /// A `group_v1` signed by `seed`: its id, and the record as served.
 fn group_v1(seed: &[u8], name: &str) -> (String, Value) {
     let b = ObjectBuilder::new("group_v1").created_at(T0).payload_cbor(&cbor_map(vec![("name", cbor_text(name))])).unwrap();
-    let (id, json) = api_v2::sign_submission(seed, b).unwrap();
+    let (id, json) = api_v2::sign_submission(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), b).unwrap();
     (id.clone(), served(&id, &json))
 }
 
 /// A group message signed by `seed` in `gid`, encrypted under `key` (epoch 1): its id, its time,
 /// and the object as served.
 fn message(seed: &[u8], gid: &str, key: &[u8], text: &str) -> (String, u64, Value) {
-    let (id, json) = api_v2::build_group_msg_submission(seed, gid, 1, key, text).unwrap();
+    let (id, json) = api_v2::build_group_msg_submission(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), gid, 1, key, text).unwrap();
     let v = served(&id, &json);
     let ts = v["created_at"].as_u64().unwrap();
     (id, ts, v)
@@ -253,21 +258,21 @@ fn the_creators_checks_against_their_own_copy() {
     let (ben_seed, _ben) = person(71);
     let (ann_seed, ann) = person(72);
     let (cy_seed, cy) = person(73);
-    let (gid, _) = group_v1(&ben_seed, "Hikers");
+    let (gid, _) = group_v1(ben_seed.secret(), "Hikers");
     let key = random_epoch_key();
     let keys: HashMap<u64, Vec<u8>> = [(1, key.clone())].into();
-    let (m1, t1, o1) = message(&cy_seed, &gid, &key, "you are all idiots");
-    let (_m2, _t2, o2) = message(&ann_seed, &gid, &key, "hello all");
+    let (m1, t1, o1) = message(cy_seed.secret(), &gid, &key, "you are all idiots");
+    let (_m2, _t2, o2) = message(ann_seed.secret(), &gid, &key, "hello all");
     // A stored forgery: Cy's other message with a signature that is not over its bytes, filed
     // under the id its own bytes hash to (so only the signature can tell).
-    let (_, tf, mut forged) = message(&cy_seed, &gid, &key, "I will hurt you");
+    let (_, tf, mut forged) = message(cy_seed.secret(), &gid, &key, "I will hurt you");
     forged["signature_b64"] = o1["signature_b64"].clone();
     let forged_id = id_of(&forged);
     forged["object_id"] = Value::from(forged_id.as_str());
     assert!(api_v2::verify_submission_json(&forged.to_string()).is_none(), "the forgery's signature does not check");
     // The same words by Cy in another group.
-    let (other_gid, _) = group_v1(&ben_seed, "Elsewhere");
-    let (m3, t3, o3) = message(&cy_seed, &other_gid, &key, "you are all idiots");
+    let (other_gid, _) = group_v1(ben_seed.secret(), "Elsewhere");
+    let (m3, t3, o3) = message(cy_seed.secret(), &other_gid, &key, "you are all idiots");
     let copy = vec![o1.clone(), o2.clone(), forged, o3];
     let it = |id: &str, from: &str, ts: u64, text: &str| Item { id: id.into(), from: from.into(), ts, text: text.into() };
     let rep = |items: Vec<Item>| Report { group_id: gid.clone(), group_name: "Hikers".into(), target: cy.clone(), reason: "threats".into(), note: String::new(), items };
@@ -347,13 +352,13 @@ fn a_report_is_kept_only_about_a_group_i_created_from_someone_in_it_to_me_not_ab
 fn the_groups_creator_is_read_from_its_own_signed_record() {
     let (ben_seed, ben) = person(74);
     let (cy_seed, _) = person(75);
-    let (gid, record) = group_v1(&ben_seed, "Hikers");
+    let (gid, record) = group_v1(ben_seed.secret(), "Hikers");
     assert_eq!(creator_from_group_object(&record, &gid), Some(ben.clone()), "Ben created it");
     assert_eq!(creator_from_group_object(&record, &"ab".repeat(32)), None, "a record that is another group's");
     let mut tampered = record.clone();
     tampered["payload_b64"] = Value::from(B64.encode(b"\xa1\x64name\x66Ripped"));
     assert_eq!(creator_from_group_object(&tampered, &gid), None, "a record whose signature does not check");
-    let (mid, _, msg) = message(&cy_seed, &gid, &random_epoch_key(), "hi");
+    let (mid, _, msg) = message(cy_seed.secret(), &gid, &random_epoch_key(), "hi");
     assert_eq!(creator_from_group_object(&msg, &mid), None, "a group message is not the group's record");
 }
 
@@ -420,16 +425,16 @@ fn remove_posts_a_new_key_for_everyone_else_before_the_removal() {
     let (ben_seed, ben) = person(76);
     let (ann_seed, ann) = person(77);
     let (cy_seed, cy) = person(78);
-    let (gid, _) = group_v1(&ben_seed, "Hikers");
+    let (gid, _) = group_v1(ben_seed.secret(), "Hikers");
     // The group's current key, epoch 1, as the server holds it.
     let everyone = |list: &[(&[u8], &str)]| -> Vec<crate::net::group_e2ee::GroupMemberKey> {
         list.iter().map(|(s, k)| crate::net::group_e2ee::GroupMemberKey { fp: fp(k), kyber_pub_b64: kyber(s) }).collect()
     };
-    let all = [(ben_seed.as_slice(), ben.as_str()), (ann_seed.as_slice(), ann.as_str()), (cy_seed.as_slice(), cy.as_str())];
+    let all = [(ben_seed.secret().as_slice(), ben.as_str()), (ann_seed.secret().as_slice(), ann.as_str()), (cy_seed.secret().as_slice(), cy.as_str())];
     let current = crate::net::group_e2ee::build_group_epoch_key_v1(&gid, 1, &random_epoch_key(), &everyone(&all)).unwrap();
     let (_, current_json) = api_v2::sign_submission(&ben_seed, current).unwrap();
     let current_payload = B64.decode(serde_json::from_str::<Value>(&current_json).unwrap()["payload_b64"].as_str().unwrap()).unwrap();
-    let roster = vec![(ben.clone(), Some(kyber(&ben_seed))), (ann.clone(), Some(kyber(&ann_seed))), (cy.clone(), Some(kyber(&cy_seed)))];
+    let roster = vec![(ben.clone(), Some(kyber(ben_seed.secret()))), (ann.clone(), Some(kyber(ann_seed.secret()))), (cy.clone(), Some(kyber(cy_seed.secret())))];
     let mut server = Recorder::new(Ok(Some(current_payload.clone())), Ok(roster.clone()), false);
 
     let (epoch, key) = remove_member(&mut server, &ben_seed, &gid, &cy).expect("removed");
@@ -444,9 +449,9 @@ fn remove_posts_a_new_key_for_everyone_else_before_the_removal() {
     let mut want = vec![fp(&ann), fp(&ben)];
     want.sort();
     assert_eq!(to, want, "sealed to everyone but Cy, though the server still lists Cy");
-    let ann_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&ann_seed).unwrap();
+    let ann_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap();
     assert_eq!(open_epoch_key(&sealed, &fp(&ann), &ann_kp).unwrap(), (2, key.clone()), "Ann can open the new key");
-    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&cy_seed).unwrap();
+    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(cy_seed.secret()).unwrap();
     assert!(open_epoch_key(&sealed, &fp(&cy), &cy_kp).is_err(), "Cy has no copy of it");
     let removal = api_v2::verify_submission_json(&server.posted[1]).expect("the remove is signed");
     assert_eq!((removal.object_type.as_str(), removal.author_pubkey_hex.as_str()), ("group_member_v1", ben.as_str()));
@@ -480,8 +485,8 @@ fn a_removal_that_cannot_read_the_current_key_posts_nothing() {
     let (ben_seed, ben) = person(81);
     let (ann_seed, ann) = person(82);
     let (_cy_seed, cy) = person(83);
-    let (gid, _) = group_v1(&ben_seed, "Walkers");
-    let roster = vec![(ben.clone(), Some(kyber(&ben_seed))), (ann.clone(), Some(kyber(&ann_seed))), (cy.clone(), None)];
+    let (gid, _) = group_v1(ben_seed.secret(), "Walkers");
+    let roster = vec![(ben.clone(), Some(kyber(ben_seed.secret()))), (ann.clone(), Some(kyber(ann_seed.secret()))), (cy.clone(), None)];
     for (why, epoch) in [("the current key cannot be asked for", Err("HTTP 502".to_string())), ("the key the server holds does not read", Ok(Some(b"not a key payload".to_vec())))] {
         let mut server = Recorder::new(epoch, Ok(roster.clone()), false);
         assert!(matches!(remove_member(&mut server, &ben_seed, &gid, &cy), Err(RemoveError::NoKey(_))), "{why}: no one is removed");
@@ -505,8 +510,8 @@ fn the_creators_rekey_never_seals_to_someone_this_device_removed() {
     let (ben_seed, ben) = person(84);
     let (ann_seed, ann) = person(85);
     let (cy_seed, cy) = person(86);
-    let (gid, _) = group_v1(&ben_seed, "Climbers");
-    let roster = vec![(ben.clone(), Some(kyber(&ben_seed))), (ann.clone(), Some(kyber(&ann_seed))), (cy.clone(), Some(kyber(&cy_seed)))];
+    let (gid, _) = group_v1(ben_seed.secret(), "Climbers");
+    let roster = vec![(ben.clone(), Some(kyber(ben_seed.secret()))), (ann.clone(), Some(kyber(ann_seed.secret()))), (cy.clone(), Some(kyber(cy_seed.secret())))];
 
     let mut server = Recorder::new(Ok(None), Ok(roster.clone()), false);
     remove_member(&mut server, &ben_seed, &gid, &cy).expect("removed");
@@ -523,7 +528,7 @@ fn the_creators_rekey_never_seals_to_someone_this_device_removed() {
 
     // A key that cannot be made removes no one, and leaves no one on the list.
     let (dee_seed, dee) = person(87);
-    let mut refusing = Recorder::new(Ok(None), Ok(vec![(ben.clone(), Some(kyber(&ben_seed))), (dee.clone(), Some(kyber(&dee_seed)))]), true);
+    let mut refusing = Recorder::new(Ok(None), Ok(vec![(ben.clone(), Some(kyber(ben_seed.secret()))), (dee.clone(), Some(kyber(dee_seed.secret())))]), true);
     assert!(remove_member(&mut refusing, &ben_seed, &gid, &dee).is_err());
     assert!(!crate::net::group_remove::removed_here(&gid).contains(&dee), "a failed removal takes them back off");
 }
@@ -633,14 +638,14 @@ fn a_shared_history_groups_fresh_key_never_reuses_a_number() {
     let (gid, json) = api_v2::sign_submission(&ben_seed, builder).unwrap();
     let group = served(&gid, &json);
     // The current key, epoch 3, sealed to Ann only: Ben, the creator, cannot open his copy.
-    let only_ann = [crate::net::group_e2ee::GroupMemberKey { fp: fp(&ann), kyber_pub_b64: kyber(&ann_seed) }];
+    let only_ann = [crate::net::group_e2ee::GroupMemberKey { fp: fp(&ann), kyber_pub_b64: kyber(ann_seed.secret()) }];
     let current = crate::net::group_e2ee::build_group_epoch_key_v1(&gid, 3, &random_epoch_key(), &only_ann).unwrap();
     let (_, current_json) = api_v2::sign_submission(&ben_seed, current).unwrap();
     let current_b64 = serde_json::from_str::<Value>(&current_json).unwrap()["payload_b64"].as_str().unwrap().to_string();
     let members = serde_json::json!({ "members": [
-        { "pubkey": ben, "key_card": card(&ben_seed) },
-        { "pubkey": ann, "key_card": card(&ann_seed) },
-        { "pubkey": cy, "key_card": card(&cy_seed) },
+        { "pubkey": ben, "key_card": card(ben_seed.secret()) },
+        { "pubkey": ann, "key_card": card(ann_seed.secret()) },
+        { "pubkey": cy, "key_card": card(cy_seed.secret()) },
     ] });
 
     let (url, posted) = group_server(group.clone(), Some(current_b64), members.clone());
@@ -650,7 +655,7 @@ fn a_shared_history_groups_fresh_key_never_reuses_a_number() {
     let sent = posted.recv_timeout(std::time::Duration::from_secs(10)).expect("the new key is posted");
     let sealed = parse_group_epoch_key_payload(&api_v2::verify_submission_json(&sent).expect("signed").payload).unwrap();
     assert_eq!(sealed.epoch, 4, "posted under the next number");
-    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&cy_seed).unwrap();
+    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(cy_seed.secret()).unwrap();
     assert_eq!(open_epoch_key(&sealed, &fp(&cy), &cy_kp).unwrap(), (4, key), "and Cy can open it");
 
     let (url, posted) = group_server(group, Some(B64.encode(b"not a key payload")), members);
@@ -672,13 +677,13 @@ fn someone_removed_then_let_back_in_is_sealed_to_again() {
     let (ben_seed, ben) = person(91);
     let (ann_seed, ann) = person(92);
     let (cy_seed, cy) = person(93);
-    let (gid, group) = group_v1(&ben_seed, "Rowers");
+    let (gid, group) = group_v1(ben_seed.secret(), "Rowers");
     let listing = |who: &[(&[u8], &str)]| {
         let members: Vec<Value> = who.iter().map(|(s, k)| serde_json::json!({ "pubkey": k, "key_card": card(s) })).collect();
         serde_json::json!({ "members": members })
     };
-    let (b, a, c) = ((ben_seed.as_slice(), ben.as_str()), (ann_seed.as_slice(), ann.as_str()), (cy_seed.as_slice(), cy.as_str()));
-    let roster = vec![(ben.clone(), Some(kyber(&ben_seed))), (ann.clone(), Some(kyber(&ann_seed))), (cy.clone(), Some(kyber(&cy_seed)))];
+    let (b, a, c) = ((ben_seed.secret().as_slice(), ben.as_str()), (ann_seed.secret().as_slice(), ann.as_str()), (cy_seed.secret().as_slice(), cy.as_str()));
+    let roster = vec![(ben.clone(), Some(kyber(ben_seed.secret()))), (ann.clone(), Some(kyber(ann_seed.secret()))), (cy.clone(), Some(kyber(cy_seed.secret())))];
 
     let mut server = Recorder::new(Ok(None), Ok(roster.clone()), false);
     remove_member(&mut server, &ben_seed, &gid, &cy).expect("removed");
@@ -705,7 +710,7 @@ fn someone_removed_then_let_back_in_is_sealed_to_again() {
     assert_eq!((epoch, added), (2, 1), "the next key, for the one member without it");
     let sent = posted.recv_timeout(std::time::Duration::from_secs(10)).expect("the new key is posted");
     let sealed = parse_group_epoch_key_payload(&api_v2::verify_submission_json(&sent).expect("signed").payload).unwrap();
-    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&cy_seed).unwrap();
+    let cy_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(cy_seed.secret()).unwrap();
     assert_eq!(open_epoch_key(&sealed, &fp(&cy), &cy_kp).unwrap(), (2, key), "and she can open it");
     assert!(!crate::net::group_remove::removed_here(&gid).contains(&cy), "she is off the list");
 }

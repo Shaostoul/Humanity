@@ -14,7 +14,12 @@ use std::sync::mpsc::Receiver;
 #[path = "org_chat_tests.rs"]
 mod chat;
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -28,7 +33,7 @@ fn kyber(seed: &[u8]) -> String {
 fn app(seed: &[u8], me: &str, others: &[(&[u8], &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.private_key_bytes = Some(seed.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     for (s, k) in others {
         gs.peer_kyber_keys.insert(k.to_string(), kyber(s));
     }
@@ -76,40 +81,40 @@ fn state(gs: &mut GuiState, org: &str) -> humanity_protocol::org::OrgState {
 #[test]
 fn a_change_delivered_by_sealed_dm_is_applied_by_the_other_members_app() {
     let ((sa, ka), (sb, kb)) = (identity(41), identity(42));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
     let b_key = hex::decode(&kb).unwrap();
     let (inv, refused) = a.orgs_page.sign(&sa, &org, Act::Invite { who: b_key.clone(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
     assert_eq!(refused, None);
     let inv = inv.object_id().unwrap().to_hex();
 
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "the invitation reaches B");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "the invitation reaches B");
     assert!(b.orgs_page.objects(&org).len() >= 2, "B's app keeps the invitation");
     // A change while the invitation is open: not in the invitation's chain, so B gets it only with the
     // whole log the inviter sends after B joins.
     a.orgs_page.sign(&sa, &org, Act::Settings { name: None, about: Some("Saturday cans, Kitsap".into()), directory: None }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let (_, refused) = b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv }).unwrap();
     assert_eq!(refused, None);
 
-    assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "the acceptance reaches A");
+    assert!(deliver(&mut b, &sent_b, &mut a, &ka, sa.secret()) >= 1, "the acceptance reaches A");
     assert!(state(&mut a, &org).member(&b_key).is_some(), "A's app applied B's acceptance");
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     assert_eq!(b.orgs_page.objects(&org).len(), a.orgs_page.objects(&org).len(), "B holds the whole log");
 
     a.orgs_page.sign(&sa, &org, Act::Settings { name: Some("Cart crew of Kitsap".into()), about: None, directory: None }).unwrap();
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1);
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1);
     let (sa_state, sb_state) = (state(&mut a, &org), state(&mut b, &org));
     assert_eq!(sb_state.name, "Cart crew of Kitsap", "A's change applied in B's app");
     assert_eq!(sb_state.held, 0, "nothing waits in B's app");
     assert_eq!(sa_state.log, sb_state.log, "both apps fold the same log");
 
     a.orgs_page.sign(&sa, &org, Act::Remove { who: b_key.clone() }).unwrap();
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "the removal reaches B");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "the removal reaches B");
     assert!(state(&mut b, &org).member(&b_key).is_none(), "B's app knows B was removed");
     a.orgs_page.sign(&sa, &org, Act::Settings { name: Some("Cans".into()), about: None, directory: None }).unwrap();
-    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, &sb), 0, "nothing after the removal reaches B");
+    assert_eq!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()), 0, "nothing after the removal reaches B");
 }
 
 /// A forged change is refused: a note whose entry's signature was broken on the way is merged as
@@ -121,19 +126,19 @@ fn a_change_delivered_by_sealed_dm_is_applied_by_the_other_members_app() {
 #[test]
 fn a_forged_or_strangers_change_is_never_applied() {
     let ((sa, ka), (sb, kb), (ss, ks)) = (identity(51), identity(52), identity(59));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Club", "", Directory::Members).unwrap();
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let before = state(&mut b, &org);
 
     // A real change by A with its signature broken, delivered to B in A's own note.
     let heads = state(&mut a, &org).heads;
-    let kp_a = DilithiumKeypair::from_seed(&derive_dilithium_seed(&sa));
+    let kp_a = DilithiumKeypair::from_seed(&derive_dilithium_seed(sa.secret()));
     let mut forged = humanity_protocol::org::build_entry(&kp_a, &org, &Act::Remove { who: hex::decode(&kb).unwrap() }, &heads, now_ms()).unwrap();
     forged.signature[7] ^= 0xff;
     let text = crate::gui::org_mail::note_texts(&org, &[forged]).remove(0);
@@ -144,7 +149,7 @@ fn a_forged_or_strangers_change_is_never_applied() {
     assert_eq!(after.log, before.log);
 
     // A stranger's own signed change, sealed to B: not merged.
-    let kp_s = DilithiumKeypair::from_seed(&derive_dilithium_seed(&ss));
+    let kp_s = DilithiumKeypair::from_seed(&derive_dilithium_seed(ss.secret()));
     let theirs = humanity_protocol::org::build_entry(&kp_s, &org, &Act::Leave, &heads, now_ms()).unwrap();
     let n = b.orgs_page.objects(&org).len();
     let text = crate::gui::org_mail::note_texts(&org, &[theirs]).remove(0);
@@ -162,11 +167,11 @@ fn a_forged_or_strangers_change_is_never_applied() {
 #[test]
 fn a_note_whose_answer_was_skipped_goes_again_after_a_resync_and_is_kept_once() {
     let ((sa, ka), (sb, kb)) = (identity(61), identity(62));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, _sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, _sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
     a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "set up: the invitation reaches B");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "set up: the invitation reaches B");
     assert!(!a.orgs_page.mail.sent.is_empty() && a.orgs_page.outbox_len() == 0, "set up: on its way, its answer not come");
     let kept = b.orgs_page.objects(&org).len();
 
@@ -175,7 +180,7 @@ fn a_note_whose_answer_was_skipped_goes_again_after_a_resync_and_is_kept_once() 
     crate::engine::put_answer::unanswered_now(&mut a);
     assert!(a.orgs_page.mail.sent.is_empty(), "no answer is awaited any more");
     assert!(a.orgs_page.outbox_len() >= 1, "the note waits to go again");
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "and goes again");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "and goes again");
     assert_eq!(b.orgs_page.objects(&org).len(), kept, "B's app keeps it once");
 }
 
@@ -199,7 +204,7 @@ fn passes_of_members(org: &str, to: &str, n: u8) -> Vec<crate::gui::org_door::No
     (0..n)
         .map(|i| {
             let (seed, issuer) = identity(100 + i);
-            crate::gui::org_door::NotePass { from: Some(issuer.clone()), to: Some(to.to_string()), pass: org_pass(&seed, &issuer, to, org) }
+            crate::gui::org_door::NotePass { from: Some(issuer.clone()), to: Some(to.to_string()), pass: org_pass(seed.secret(), &issuer, to, org) }
         })
         .collect()
 }
@@ -221,16 +226,16 @@ fn opened(sent: &Receiver<String>, to: &str, to_seed: &[u8]) -> Vec<(usize, Valu
 
 /// A founds an organisation and signs `n` changes; A holds B's pass (so its notes to B go through
 /// the door, each frame carrying it) on relay day DAY. The ids of the changes.
-fn founded_with_changes(a: &mut GuiState, sa: &[u8], ka: &str, sb: &[u8], kb: &str, n: usize) -> (String, Vec<String>) {
-    let org = a.orgs_page.found(sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
+fn founded_with_changes(a: &mut GuiState, sa: &crate::net::keys::IdentityKeys, ka: &str, sb: &crate::net::keys::IdentityKeys, kb: &str, n: usize) -> (String, Vec<String>) {
+    let org = a.orgs_page.found(&crate::net::keys::IdentityKeys::from_seed((sa).secret()).unwrap(), "Cart crew", "Saturday cans", Directory::Members).expect("founds");
     let ids = (0..n)
         .map(|i| {
-            let (o, _) = a.orgs_page.sign(sa, &org, Act::Listing { name: format!("A {i}"), level: humanity_protocol::org::Listing::Members }).unwrap();
+            let (o, _) = a.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed((sa).secret()).unwrap(), &org, Act::Listing { name: format!("A {i}"), level: humanity_protocol::org::Listing::Members }).unwrap();
             o.object_id().unwrap().to_hex()
         })
         .collect();
     a.orgs_page.door_live.today = Some(DAY);
-    let held = org_pass(sb, kb, ka, &org);
+    let held = org_pass((sb).secret(), kb, ka, &org);
     assert_eq!(a.orgs_page.door_edit(|r| r.keep_held(&org, kb, ka, &held, DAY)), Some(true), "set up: A holds B's pass");
     (org, ids)
 }
@@ -246,7 +251,7 @@ fn founded_with_changes(a: &mut GuiState, sa: &[u8], ka: &str, sb: &[u8], kb: &s
 #[test]
 fn no_frame_passes_the_limit_however_many_passes_wait() {
     let ((sa, ka), (sb, kb)) = (identity(71), identity(72));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 7);
     let _ = sent_a.try_iter().count();
     let send_all = |a: &mut GuiState, item: OutItem| {
@@ -255,7 +260,7 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
         for _ in 0..30 {
             a.pass_pacer = Default::default();
             pump(a, std::time::Instant::now());
-            frames.extend(opened(&sent_a, &kb, &sb));
+            frames.extend(opened(&sent_a, &kb, sb.secret()));
             if a.orgs_page.outbox_len() == 0 {
                 break;
             }
@@ -297,13 +302,13 @@ fn no_frame_passes_the_limit_however_many_passes_wait() {
 #[test]
 fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
     let ((sa, ka), (sb, kb)) = (identity(73), identity(74));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb);
     let good = a.peer_kyber_keys.insert(kb.clone(), "not a key".into()).unwrap();
     a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, ..OutItem::default() }]);
     pump(&mut a, std::time::Instant::now());
-    assert_eq!(opened(&sent_a, &kb, &sb).len(), 0, "nothing could go");
+    assert_eq!(opened(&sent_a, &kb, sb.secret()).len(), 0, "nothing could go");
     let waiting: usize = (0..a.orgs_page.outbox_len()).filter_map(|i| a.orgs_page.outbox_item(i)).filter(|it| it.to == kb).map(|it| it.passes.len()).sum();
     assert_eq!(waiting, 12, "the delivery waits, passes and all");
     a.peer_kyber_keys.insert(kb.clone(), good);
@@ -311,7 +316,7 @@ fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
     for _ in 0..10 {
         a.pass_pacer = Default::default();
         pump(&mut a, std::time::Instant::now());
-        arrived += opened(&sent_a, &kb, &sb).iter().map(|(_, _, t)| crate::gui::org_door::passes_of(t).len()).sum::<usize>();
+        arrived += opened(&sent_a, &kb, sb.secret()).iter().map(|(_, _, t)| crate::gui::org_door::passes_of(t).len()).sum::<usize>();
     }
     assert_eq!(arrived, 12, "and goes once it can");
 }
@@ -324,7 +329,7 @@ fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
 #[test]
 fn a_dropped_connection_sends_the_unanswered_notes_again() {
     let ((sa, ka), (sb, kb)) = (identity(75), identity(76));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb)[..3].to_vec();
     a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, ..OutItem::default() }]);
@@ -332,7 +337,7 @@ fn a_dropped_connection_sends_the_unanswered_notes_again() {
         a.pass_pacer = Default::default();
         pump(&mut a, std::time::Instant::now());
     }
-    assert!(!opened(&sent_a, &kb, &sb).is_empty() && !a.orgs_page.mail.sent.is_empty(), "set up: sent, no answer yet");
+    assert!(!opened(&sent_a, &kb, sb.secret()).is_empty() && !a.orgs_page.mail.sent.is_empty(), "set up: sent, no answer yet");
     a.ws_client.as_mut().unwrap().disconnect();
     pump(&mut a, std::time::Instant::now());
     assert!(a.orgs_page.mail.sent.is_empty(), "no answer is awaited from a closed connection");
@@ -344,7 +349,7 @@ fn a_dropped_connection_sends_the_unanswered_notes_again() {
     for _ in 0..4 {
         a.pass_pacer = Default::default();
         pump(&mut a, std::time::Instant::now());
-        arrived += opened(&sent_again, &kb, &sb).iter().map(|(_, _, t)| crate::gui::org_door::passes_of(t).len()).sum::<usize>();
+        arrived += opened(&sent_again, &kb, sb.secret()).iter().map(|(_, _, t)| crate::gui::org_door::passes_of(t).len()).sum::<usize>();
     }
     assert_eq!(arrived, 3, "and goes on the next connection");
 }
@@ -361,13 +366,13 @@ fn a_dropped_connection_sends_the_unanswered_notes_again() {
 fn a_refused_door_note_does_not_go_round_by_the_ordinary_way() {
     use crate::net::put_answers::Answer;
     let ((sa, ka), (sb, kb)) = (identity(77), identity(78));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 1);
     let send = |a: &mut GuiState, ids: &[String], passes: Vec<crate::gui::org_door::NotePass>| -> String {
         a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids: ids.to_vec(), passes, ..OutItem::default() }]);
         a.pass_pacer = Default::default();
         pump(a, std::time::Instant::now());
-        let frames = opened(&sent_a, &kb, &sb);
+        let frames = opened(&sent_a, &kb, sb.secret());
         frames.last().expect("a note went").1["ref"].as_str().unwrap().to_string()
     };
     let r = send(&mut a, &ids, forwarded_passes(&org, &kb)[..2].to_vec());
@@ -393,19 +398,19 @@ fn a_refused_door_note_does_not_go_round_by_the_ordinary_way() {
 #[test]
 fn a_switched_off_members_note_by_the_ordinary_path_is_not_taken() {
     let ((sa, ka), (sb, kb)) = (identity(81), identity(82));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     assert!(state(&mut a, &org).member(&hex::decode(&kb).unwrap()).is_some(), "set up: B is a member");
     a.orgs_page.door_edit(|r| r.set_switch(&org, &kb, true, &[]));
     let n = a.orgs_page.objects(&org).len();
     b.orgs_page.sign(&sb, &org, Act::Listing { name: "Bea".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "set up: B's note reached A's app");
+    assert!(deliver(&mut b, &sent_b, &mut a, &ka, sa.secret()) >= 1, "set up: B's note reached A's app");
     assert_eq!(a.orgs_page.objects(&org).len(), n, "a switched-off member's note by the ordinary path is not taken");
 }
 
@@ -415,7 +420,7 @@ fn a_switched_off_members_note_by_the_ordinary_path_is_not_taken() {
 struct Node {
     gs: GuiState,
     sent: Receiver<String>,
-    seed: Vec<u8>,
+    seed: crate::net::keys::IdentityKeys,
     key: String,
     online: bool,
     puts: Option<u32>,
@@ -470,7 +475,7 @@ fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(u
                         Some(item) => {
                             HANDED.with(|h| {
                                 if let Some(seen) = h.borrow_mut().as_mut() {
-                                    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&nodes[j].seed).unwrap();
+                                    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed((&nodes[j].seed).secret()).unwrap();
                                     let inner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, &content).unwrap()).unwrap();
                                     seen.push((i, j, inner.text));
                                 }
@@ -492,7 +497,7 @@ fn relay_round(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(u
     for (j, item) in now {
         let n = &mut nodes[j];
         if !crate::engine::org_door::door_item(&mut n.gs, &item) {
-            let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&n.seed).unwrap();
+            let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(n.seed.secret()).unwrap();
             let inner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, item["content"].as_str().unwrap()).unwrap()).unwrap();
             assert!(screens_dm(&mut n.gs, &inner));
         }
@@ -513,11 +518,11 @@ fn settle(nodes: &mut [Node], friends: &[(usize, usize)], held: &mut Vec<(usize,
 
 /// The apps of a join test: each signed in, holding the others' key cards, on one server (a pass
 /// names its audience), on relay day DAY.
-fn nodes_for(ids: &[(Vec<u8>, String)]) -> Vec<Node> {
+fn nodes_for(ids: &[(crate::net::keys::IdentityKeys, String)]) -> Vec<Node> {
     ids.iter()
         .map(|(seed, key)| {
-            let others: Vec<(&[u8], &str)> = ids.iter().filter(|(_, k)| k != key).map(|(s, k)| (s.as_slice(), k.as_str())).collect();
-            let (mut gs, sent) = app(seed, key, &others);
+            let others: Vec<(&[u8], &str)> = ids.iter().filter(|(_, k)| k != key).map(|(s, k)| (s.secret().as_slice(), k.as_str())).collect();
+            let (mut gs, sent) = app((seed).secret(), key, &others);
             gs.server_url = "https://door-join.example".into();
             gs.orgs_page.door_live.today = Some(DAY);
             Node { gs, sent, seed: seed.clone(), key: key.clone(), online: true, puts: None }
@@ -542,19 +547,19 @@ fn nodes_for(ids: &[(Vec<u8>, String)]) -> Vec<Node> {
 /// [1, 3])".
 #[test]
 fn the_join_end_to_end_with_the_inviter_going_offline() {
-    let ids: Vec<(Vec<u8>, String)> = (91..96).map(identity).collect();
+    let ids: Vec<(crate::net::keys::IdentityKeys, String)> = (91..96).map(identity).collect();
     let mut nodes = nodes_for(&ids);
     let (ana, mo, mae, max, nel) = (0, 1, 2, 3, 4);
     // Ana knows each of them; the others know only Ana.
     let friends = [(ana, mo), (ana, mae), (ana, max), (ana, nel)];
     let mut held = Vec::new();
     let key_of = |n: &[Node], i: usize| hex::decode(&n[i].key).unwrap();
-    let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
+    let org = nodes[ana].gs.orgs_page.found(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), "Cart crew", "Saturday cans", Directory::Members).expect("founds");
     let invite = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
         let k = key_of(nodes, who);
-        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
         settle(nodes, &friends, held, 20, DAY);
-        let (_, refused) = nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        let (_, refused) = nodes[who].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[who].0.secret()).unwrap(), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
         assert_eq!(refused, None, "the acceptance applies in its own app");
     };
     for who in [mo, mae, max] {
@@ -600,8 +605,8 @@ fn the_join_end_to_end_with_the_inviter_going_offline() {
     for &m in &members {
         assert!(holds(&nodes, nel, m, day) && holds(&nodes, m, nel, day), "Nel and member {m} hold each other's passes with Ana offline (first to answer {first}, stranded {stranded:?})");
     }
-    nodes[mo].gs.orgs_page.sign(&ids[mo].0, &org, Act::Listing { name: "Mo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    nodes[nel].gs.orgs_page.sign(&ids[nel].0, &org, Act::Listing { name: "Nel".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
+    nodes[mo].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[mo].0.secret()).unwrap(), &org, Act::Listing { name: "Mo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
+    nodes[nel].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[nel].0.secret()).unwrap(), &org, Act::Listing { name: "Nel".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
     settle(&mut nodes, &friends, &mut held, 30, day);
     let listed = |nodes: &mut Vec<Node>, at: usize, name: &str| state(&mut nodes[at].gs, &org).members.values().any(|m| m.name.as_deref() == Some(name));
     assert!(listed(&mut nodes, nel, "Mo"), "Mo's change reaches Nel with Ana offline");
@@ -621,10 +626,10 @@ fn scratch(name: &str) -> std::path::PathBuf {
 /// bytes with its 3,904-character key and its signature) and invites Nel; Nel accepts and the
 /// acceptance reaches Ana's app, whose store is kept in files. Returns both apps, Ana's socket, the
 /// organisation and the scratch folder.
-fn join_with_a_history(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, GuiState, String, (Vec<u8>, String), (Vec<u8>, String), std::path::PathBuf) {
+fn join_with_a_history(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, GuiState, String, (crate::net::keys::IdentityKeys, String), (crate::net::keys::IdentityKeys, String), std::path::PathBuf) {
     let ((sa, ka), (sn, kn)) = (identity(n.0), identity(n.1));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sn, &kn)]);
-    let (mut nel, sent_n) = app(&sn, &kn, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sn.secret(), &kn)]);
+    let (mut nel, sent_n) = app(sn.secret(), &kn, &[(sa.secret(), &ka)]);
     let dir = scratch(name);
     a.orgs_page.store_on_disk(&ka, &sa, dir.join("ana.orgs"));
     let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
@@ -632,9 +637,9 @@ fn join_with_a_history(name: &str, n: (u8, u8)) -> (GuiState, Receiver<String>, 
         a.orgs_page.sign(&sa, &org, Act::Settings { name: None, about: Some(format!("Saturday cans, week {i}: {}", "at the corner of Fifth and Main, by the old bank. ".repeat(9))), directory: None }).unwrap();
     }
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kn).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    deliver(&mut a, &sent_a, &mut nel, &kn, sn.secret());
     nel.orgs_page.sign(&sn, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    assert!(deliver(&mut nel, &sent_n, &mut a, &ka, &sa) >= 1, "set up: the acceptance reaches Ana");
+    assert!(deliver(&mut nel, &sent_n, &mut a, &ka, sa.secret()) >= 1, "set up: the acceptance reaches Ana");
     assert!(state(&mut a, &org).member(&hex::decode(&kn).unwrap()).is_some(), "set up: Ana's app applied it");
     (a, sent_a, nel, org, (sa, ka), (sn, kn), dir)
 }
@@ -654,7 +659,7 @@ fn a_join_waits_as_one_stream_item_and_the_pump_writes_nothing_as_it_goes() {
     assert_eq!(to_nel.len(), 1, "the join waits as one stream item");
     a.orgs_page.flush_store();
     let before = a.orgs_page.store_bytes_written();
-    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, sn.secret());
     assert!(notes >= 3, "set up: the history went in several notes ({notes})");
     assert_eq!(nel.orgs_page.objects(&org).len(), a.orgs_page.objects(&org).len(), "Nel holds the whole history");
     assert_eq!(a.orgs_page.store_bytes_written() - before, 0, "the pump wrote nothing while the join streamed");
@@ -674,7 +679,7 @@ fn a_joins_history_goes_in_notes_full_by_bytes() {
     let (mut a, sent_a, mut nel, org, _, (sn, kn), dir) = join_with_a_history("chunks", (123, 124));
     let all = a.orgs_page.objects(&org).to_vec();
     let full = crate::gui::org_mail::pack_notes(&org, &all, &[]).len();
-    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, &sn);
+    let notes = deliver(&mut a, &sent_a, &mut nel, &kn, sn.secret());
     assert_eq!(nel.orgs_page.objects(&org).len(), all.len(), "Nel holds the whole history");
     assert!(notes <= full + 1, "the history goes in notes full by bytes: {notes} notes for {full} notes' worth");
     let _ = std::fs::remove_dir_all(&dir);
@@ -690,7 +695,7 @@ fn a_joins_history_goes_in_notes_full_by_bytes() {
 fn a_note_refused_for_another_reason_puts_its_passes_back() {
     use crate::net::put_answers::Answer;
     let ((sa, ka), (sb, kb)) = (identity(131), identity(132));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
     let fw = crate::gui::org_door::NotePass { from: Some("cd".repeat(976)), to: None, pass: "{\"v\":1}".into() };
     let send_one = |a: &mut GuiState| {
@@ -721,13 +726,13 @@ fn a_note_refused_for_another_reason_puts_its_passes_back() {
 fn the_reserve_is_reckoned_from_the_relays_count_for_the_key() {
     const MIB: u64 = 1024 * 1024;
     let ((sa, ka), (sb, kb)) = (identity(141), identity(142));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let (accept, _) = b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     let history = OutItem { org: org.clone(), to: kb.clone(), ids: vec![accept.object_id().unwrap().to_hex()], ..OutItem::default() };
     crate::engine::org_door::note_today(&mut a, &serde_json::json!({ "type": "dm_batch", "today": DAY, "door_day_mib": 256, "door_spent": 10 * MIB }));
     assert!(!crate::engine::org_door::waits_for_reserve(&a, &history), "set up: 10 MiB spent, histories go");
@@ -750,18 +755,18 @@ fn the_reserve_is_reckoned_from_the_relays_count_for_the_key() {
 #[test]
 fn only_the_device_that_signed_the_invitation_streams_the_join() {
     let ((sa, ka), (sn, kn)) = (identity(151), identity(152));
-    let (mut a1, sent_a1) = app(&sa, &ka, &[(&sn, &kn)]);
-    let (mut a2, _sent_a2) = app(&sa, &ka, &[(&sn, &kn)]);
-    let (mut nel, sent_n) = app(&sn, &kn, &[(&sa, &ka)]);
+    let (mut a1, sent_a1) = app(sa.secret(), &ka, &[(sn.secret(), &kn)]);
+    let (mut a2, _sent_a2) = app(sa.secret(), &ka, &[(sn.secret(), &kn)]);
+    let (mut nel, sent_n) = app(sn.secret(), &kn, &[(sa.secret(), &ka)]);
     let org = a1.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
     let (inv, _) = a1.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kn).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
     a2.orgs_page.add(&org, a1.orgs_page.objects(&org).to_vec()); // Ana's other device holds the copy
-    deliver(&mut a1, &sent_a1, &mut nel, &kn, &sn);
+    deliver(&mut a1, &sent_a1, &mut nel, &kn, sn.secret());
     nel.orgs_page.sign(&sn, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
     // Nel's notes, handed to both of Ana's devices.
     nel.pass_pacer = Default::default();
     pump(&mut nel, std::time::Instant::now());
-    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&sa).unwrap();
+    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sa.secret()).unwrap();
     for put in sent_n.try_iter().map(|f| serde_json::from_str::<Value>(&f).unwrap()).filter(|v| v["type"] == "dm_put" && v["to"] == ka.as_str()) {
         let inner: DmInner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, put["content"].as_str().unwrap()).unwrap()).unwrap();
         assert!(screens_dm(&mut a1, &inner));
@@ -780,25 +785,25 @@ fn only_the_device_that_signed_the_invitation_streams_the_join() {
 #[test]
 fn send_my_pass_again_reaches_a_member_who_lost_it() {
     let ((sa, ka), (sb, kb)) = (identity(161), identity(162));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     a.server_url = "https://door-join.example".into();
     a.orgs_page.door_live.today = Some(DAY);
     b.orgs_page.door_live.today = Some(DAY);
     b.server_url = "https://door-join.example".into();
     let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     crate::engine::org_door::on_rows(&mut a, &serde_json::json!({ "type": "cert_rows", "today": DAY, "rows": [] }));
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let holds = |b: &GuiState| b.orgs_page.door().is_some_and(|r| r.held_for(&org, &ka, DAY).is_some());
     assert!(holds(&b), "set up: Bo holds Ana's pass");
     b.orgs_page.door_edit(|r| r.held.clear()); // the restored install
     assert!(!holds(&b), "set up: lost");
     crate::engine::org_door::send_pass_again(&mut a, &org, &kb);
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "a note goes at once");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "a note goes at once");
     assert!(holds(&b), "Bo holds Ana's pass again");
 }
 
@@ -813,14 +818,14 @@ fn an_event_made_in_one_apps_calendar_shows_in_the_other_members_calendar() {
     use crate::gui::{calendar_mine, calendar_month, calendar_orgs};
     use humanity_protocol::calendar as rules;
     let ((sa, ka), (sb, kb)) = (identity(71), identity(72));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Allotment", "", Directory::Members).expect("founds");
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
 
     let dig = humanity_protocol::org::OrgEvent {
         id: "d1".repeat(16),
@@ -837,7 +842,7 @@ fn an_event_made_in_one_apps_calendar_shows_in_the_other_members_calendar() {
         cancelled: false,
     };
     calendar_orgs::sign_event(&mut a, &org, dig.clone()).expect("signed in A's Calendar");
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "the event reaches B");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "the event reaches B");
 
     let on_21st = |gs: &mut GuiState| {
         calendar_mine::sync(gs);
@@ -848,7 +853,7 @@ fn an_event_made_in_one_apps_calendar_shows_in_the_other_members_calendar() {
     };
     assert_eq!(on_21st(&mut b), vec![("Dig day".to_string(), "Allotment".to_string(), false, false)], "in B's Calendar, read-only for B");
     calendar_orgs::set_cancelled(&mut a, &org, &dig.id, true).expect("called off");
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1);
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1);
     assert_eq!(on_21st(&mut b), vec![("Dig day".to_string(), "Allotment".to_string(), false, true)], "called off in B's Calendar too");
 }
 
@@ -864,15 +869,15 @@ fn answers_go_between_two_apps_and_show_on_the_event_card() {
     use crate::gui::calendar_orgs;
     use humanity_protocol::org_answers::Say;
     let ((sa, ka), (sb, kb)) = (identity(75), identity(76));
-    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
-    let (mut b, sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
+    let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
     let org = a.orgs_page.found(&sa, "Choir", "", Directory::Members).expect("founds");
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     b.orgs_page.sign(&sb, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
     b.orgs_page.sign(&sb, &org, Act::Listing { name: "Bo".into(), level: humanity_protocol::org::Listing::Members }).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let rehearsal = humanity_protocol::org::OrgEvent {
         id: "c4".repeat(16),
         title: "Rehearsal".into(),
@@ -888,29 +893,29 @@ fn answers_go_between_two_apps_and_show_on_the_event_card() {
         cancelled: false,
     };
     calendar_orgs::sign_event(&mut a, &org, rehearsal.clone()).expect("signed in Ana's Calendar");
-    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "set up: the rehearsal reaches Bo");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, sb.secret()) >= 1, "set up: the rehearsal reaches Bo");
     let card = |gs: &mut GuiState, n: u64| {
         calendar_orgs::calendars(gs); // folds what changed, as the Calendar does each frame
         calendar_orgs::card_answers(gs, &org, &rehearsal.id, n).expect("a member's card shows the answers")
     };
     calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::Yes).expect("Bo answers on the card");
     assert_eq!(card(&mut b, 2).mine, Some(Say::Yes), "Bo's own card shows his answer at once");
-    assert!(deliver(&mut b, &sent_b, &mut a, &ka, &sa) >= 1, "the answer goes to Ana");
+    assert!(deliver(&mut b, &sent_b, &mut a, &ka, sa.secret()) >= 1, "the answer goes to Ana");
     let at_ana = card(&mut a, 2);
     assert_eq!((at_ana.tally.yes, at_ana.tally.maybe, at_ana.tally.no), (1, 0, 0), "Ana's card counts Bo's answer");
     assert_eq!(calendar_orgs::who_lines(&at_ana.tally), vec!["Bo: Going".to_string()], "and names him");
     assert_eq!(card(&mut a, 3).tally, Default::default(), "another rehearsal has no answer");
     calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::No).unwrap();
-    deliver(&mut b, &sent_b, &mut a, &ka, &sa);
+    deliver(&mut b, &sent_b, &mut a, &ka, sa.secret());
     let at_ana = card(&mut a, 2);
     assert_eq!((at_ana.tally.yes, at_ana.tally.no), (0, 1), "Bo's later answer takes the place of the first");
     calendar_orgs::answer(&mut a, &org, &rehearsal.id, 2, Say::Maybe).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     let at_bo = card(&mut b, 2);
     assert_eq!((at_bo.tally.yes, at_bo.tally.maybe, at_bo.tally.no, at_bo.mine), (0, 1, 1, Some(Say::No)), "Bo's card counts both");
     // Called off: the card shows no answers, and none can be given.
     calendar_orgs::set_cancelled(&mut a, &org, &rehearsal.id, true).unwrap();
-    deliver(&mut a, &sent_a, &mut b, &kb, &sb);
+    deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());
     calendar_orgs::calendars(&mut b);
     assert!(calendar_orgs::card_answers(&b, &org, &rehearsal.id, 2).is_none(), "a called-off event shows no answers");
     assert!(calendar_orgs::answer(&mut b, &org, &rehearsal.id, 2, Say::Yes).is_err(), "and takes none");
@@ -930,18 +935,18 @@ fn a_newcomer_gets_answers_for_coming_events_with_no_extra_note() {
     use crate::gui::calendar_orgs;
     use humanity_protocol::calendar as rules;
     use humanity_protocol::org_answers::{of_note, Say};
-    let ids: Vec<(Vec<u8>, String)> = (171..174).map(identity).collect();
+    let ids: Vec<(crate::net::keys::IdentityKeys, String)> = (171..174).map(identity).collect();
     let mut nodes = nodes_for(&ids);
     let (ana, mo, nel) = (0, 1, 2);
     let friends = [(ana, mo), (ana, nel)];
     let mut held = Vec::new();
     let key_of = |n: &[Node], i: usize| hex::decode(&n[i].key).unwrap();
-    let org = nodes[ana].gs.orgs_page.found(&ids[ana].0, "Choir", "", Directory::Members).expect("founds");
+    let org = nodes[ana].gs.orgs_page.found(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), "Choir", "", Directory::Members).expect("founds");
     let join = |nodes: &mut Vec<Node>, held: &mut Vec<(usize, Value)>, who: usize| {
         let k = key_of(nodes, who);
-        let (inv, _) = nodes[ana].gs.orgs_page.sign(&ids[ana].0, &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+        let (inv, _) = nodes[ana].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[ana].0.secret()).unwrap(), &org, Act::Invite { who: k, role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
         settle(nodes, &friends, held, 20, DAY);
-        let (_, refused) = nodes[who].gs.orgs_page.sign(&ids[who].0, &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        let (_, refused) = nodes[who].gs.orgs_page.sign(&crate::net::keys::IdentityKeys::from_seed(ids[who].0.secret()).unwrap(), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
         assert_eq!(refused, None);
         settle(nodes, &friends, held, 40, DAY);
     };
