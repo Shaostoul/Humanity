@@ -312,7 +312,7 @@ pub fn hold_renderer(r: &mut crate::renderer::Renderer) {
     r.local_shadows.pin = Some(String::new());
 }
 
-/// The one line run.log carries, and `debug/low_impact.json`, the confirmation spawnGame waits
+/// The one line game.log carries, and `debug/low_impact.json`, the confirmation spawnGame waits
 /// for (scripts/lib/game-launch.js). Called once at boot, after the config is read.
 pub fn write_confirmation() {
     let (Some(spec), Some(overlay)) = (spec(), overlay()) else { return };

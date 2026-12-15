@@ -1,6 +1,6 @@
 // The judge of `just verify-tray` (scripts/verify-tray.js): the hidden-window chain of
 // notifications rung 2, part 2 (docs/design/notifications.md, "The tray"), from what the game
-// answered in debug/tray_done.json and wrote in run.log. Pure, so scripts/tests/tray-judge.test.js
+// answered in debug/tray_done.json and wrote in game.log. Pure, so scripts/tests/tray-judge.test.js
 // holds it to a good run and to one broken link at a time.
 //
 // THE CHAIN, each link a check:
@@ -13,7 +13,7 @@
 //   shows_again        the icon brought the window back and frames came again
 //   quit_hidden_saves  the tray's Quit, while hidden, saved and shut down cleanly
 //   taskkill_hidden    `taskkill` without /F, while hidden, closed it gracefully (saved), not forced
-//   no_panics          no PANIC in either boot's run.log
+//   no_panics          no PANIC in either boot's game.log
 
 "use strict";
 
@@ -28,12 +28,12 @@ const has = (text, needle) => typeof text === "string" && text.includes(needle);
 
 /// Judge one run. `run`:
 ///   first          tray_done after boot and world entry
-///   hide           { done: tray_done of the voice_close, log: run.log written during it }
+///   hide           { done: tray_done of the voice_close, log: game.log written during it }
 ///   hidden_later   tray_done HIDDEN_WAIT_MS after hiding
 ///   shown          tray_done after the icon, a moment later
-///   quit           { exited: bool, log: run.log since the Quit }
-///   taskkill       { exited_gracefully: bool, log: run.log of the second boot since the taskkill }
-///   panics         PANIC lines in both boots' run.log
+///   quit           { exited: bool, log: game.log since the Quit }
+///   taskkill       { exited_gracefully: bool, log: game.log of the second boot since the taskkill }
+///   panics         PANIC lines in both boots' game.log
 /// Returns { ok, checks: [{ id, ok, why }] }.
 function judgeTray(run) {
   const checks = [];

@@ -654,7 +654,7 @@ pub const NO_SHIP_SENTENCE: &str =
 /// naming an empty ship with it (`game_join_denied`, reason "no_ship_named"). Round 4 of the
 /// 1b review: both cases used to read "this server has a different ship from yours".
 pub const OWN_SHIP_SENTENCE: &str =
-    "Not joining the shared world: your own ship did not load, so there is nowhere aboard for you to stand; restart the app, and if it happens again the reason is in logs/run.log.";
+    "Not joining the shared world: your own ship did not load, so there is nowhere aboard for you to stand; restart the app, and if it happens again the reason is in logs/game.log.";
 
 /// The sentence a player reads when their account on the server was erased while they stood
 /// in its shared world (`game_join_denied`, reason "account_erased", sent privately by the
@@ -1761,7 +1761,7 @@ impl ShipStructure {
         if path.exists() {
             return Self::load(&path).ok_or_else(|| {
                 format!(
-                    "{} did not load; it was moved aside as ship_structure.invalid-<time>.ron (see logs/run.log)",
+                    "{} did not load; it was moved aside as ship_structure.invalid-<time>.ron (see logs/game.log)",
                     path.display()
                 )
             });
@@ -4221,7 +4221,7 @@ mod plot_handout_tests {
     ///
     /// Seen red 2026-10-03 on the a504c5cd9 `ShipPlots::load` (no fallback): "a relay with a
     /// broken ship file keeps the built-in ship: Err(\"...ship_structure.ron did not load; it
-    /// was moved aside as ship_structure.invalid-<time>.ron (see logs/run.log)\")".
+    /// was moved aside as ship_structure.invalid-<time>.ron (see logs/game.log)\")".
     #[test]
     fn a_relay_whose_ship_file_does_not_load_keeps_the_built_in_ship() {
         let dir = humanity_core::test_temp::path("bad_ship");

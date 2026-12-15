@@ -55,7 +55,7 @@ And 144 more items, 254 references (`node scripts/crate-cards.js --interface hum
 - **Verify every renderer, pipeline, bind-group or shader change by booting the release exe and
   entering the world: `just verify-runtime`.** Static checks missed both an unbootable device-limit
   rejection (v0.782 to v0.784) and a world-entry panic (ten releases). When the operator reports a
-  boot failure, read `%APPDATA%/HumanityOS/logs/run.log` and `crash.log` first. Source:
+  boot failure, read `%APPDATA%/HumanityOS/logs/game.log` and `game-crash.log` first. Source:
   [renderer.md](../ai/renderer.md), "Verify by booting and entering the world".
 - **The PBR megashader is six class entries, one per pipeline, and no `fs_main`.** A heavyweight
   branch gets its own `override` switch, lives in one class entry, is off in every pipeline that

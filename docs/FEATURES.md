@@ -1474,6 +1474,30 @@ instance a script started (`HUMANITY_TRAY=1` asks for one).
 - Dev: `debug/tray_request.json` / `tray_done.json` (close, a menu line, the icon, a notice's click,
   a made-up notice)
 
+### One launch, two programs: the base service starts the game (base service rung 1 piece 1a, 2026-12-15)
+A plain launch of HumanityOS (a double-click, the Start menu, `just play`) is a short program that
+asks the person's base service to start the game, starting the base service first when none runs,
+and ends. The base service (`HumanityOS --background`) starts the game as a program of its own
+(`HumanityOS --play`), passing on how the launch was made (a person's double-click comes forward, a
+script's launch stays behind) and the launch's priority, while it drops to below normal itself. The
+game connects back over the local pipe as it starts, so a second launch brings the running game
+forward instead of opening a second one. A base service a plain launch started ends when the game
+ends; after an update a launch stops an old base service with no game running and starts its own,
+or brings forward the old one's running game. When the base service cannot take the game, the
+launch runs it in its own process, as before, so a launch always opens it. The game's logs are now
+`game.log`, `game.prev.log` and `game-crash.log`, beside the base service's `base.log`. Rigs start
+the game directly with `--play` in their sandbox. The game still holds its key and connections
+(the design's pieces 1b to 1f move them).
+- Native: `src/main.rs` (the plain launch and `--play`), `src/base/cli.rs` `play`, `src/base/mod.rs`
+  (`spawn_game`, the game's slot and line, `not_allowed`, below-normal priority),
+  `src/engine/base_line.rs` (the game's side), `src/engine/launch_focus.rs` (`HUMANITY_LAUNCH_SHOW`),
+  `crates/humanity-protocol/src/pipe.rs` (Play, the line, the stable subset across versions),
+  `src/net/local_pipe.rs` (`check_peer`, `Client::reach`)
+- Dev: `node scripts/measure-footprint.js --launch` (the proof: launch, second launch, close);
+  `scripts/lib/machine-guard.js` `isBaseRun` (the base service is no game);
+  `scripts/lib/game-launch.js` adds `--play`
+- Design: `docs/design/base-service.md`, section 8, rung 1
+
 ### A click on a notice opens its conversation; the in-world banner and the taskbar flash (rung 2 part 2, 2026-10-31)
 A click on the operating system's notice opens its conversation (and the window) through the
 in-app list's own path. Each notice carries a token naming nothing (this run's id and a number,
@@ -3895,14 +3919,14 @@ A person sends a cleaned copy of the app's own logs (the logs folder, `src/log_f
 inside the app's folder) to someone who is helping them, from inside the app, with no cable and no
 terminal. Before this the only way to get a phone's log was a USB cable and Android's developer tools.
 - What can go, each a box with its size and how much of it goes: "Since you opened the app"
-  (`run.log`, on), "The time before this one" (`run.prev.log`, on when it is there) and "Crash record"
-  (the end of `crash.log`, on when it holds any). Each start moves the last run's `run.log` to
-  `run.prev.log` (one generation, replaced at the next start) before it begins a new one, so after a
+  (`game.log`, on), "The time before this one" (`game.prev.log`, on when it is there) and "Crash record"
+  (the end of `game-crash.log`, on when it holds any). Each start moves the last run's `game.log` to
+  `game.prev.log` (one generation, replaced at the next start) before it begins a new one, so after a
   crash and a relaunch the crashed run, its panic at its end, goes without the person having to know
-  to choose it. Until 2026-12-05 every start emptied `run.log` and `crash.log` was never sent, so the
+  to choose it. Until 2026-12-05 every start emptied `game.log` and `game-crash.log` was never sent, so the
   log of a crash was gone by the time the app was open to send it.
 - Sent as ONE file: a first line saying what it is, then each chosen part under a line of = signs
-  naming it and its file (`===== Crash record (crash.log) =====`), with a line where its earlier lines
+  naming it and its file (`===== Crash record (game-crash.log) =====`), with a line where its earlier lines
   were left out. 256 KB at most in all, the crash record at most 64 KB of it; the parts share the room
   (a short part leaves the rest to the others), each scrubbed first and then cut at the start of a
   line, so the copy never passes the cap.
@@ -3931,7 +3955,7 @@ terminal. Before this the only way to get a phone's log was a USB cable and Andr
   the last), `chat/attach_send_tests.rs` `bytes_for_a_dm_go_sealed_under_their_name`, and the phone
   sweep's held scene `send_log_panel`.
 - Native: `src/gui/pages/send_log.rs`, `src/gui/pages/send_log/scrub.rs`, `src/log_files.rs` (the
-  file names, the folder, the move to `run.prev.log` at each start, and since 2026-12-15 the logger and
+  file names, the folder, the move to `game.prev.log` at each start, and since 2026-12-15 the logger and
   the panic hook themselves, `init`, which lib.rs `init_logging` calls; the base service writes
   base.log, base.prev.log and base-crash.log through the same `init`)
 - Web: none, on purpose. The website has no log files (a browser tab writes none, and its console
@@ -4017,9 +4041,9 @@ PBR-lite rendering with depth buffer, materials, instanced rendering.
 
 ### Startup: the clouds compile in the background (v0.1517.0)
 The two pipelines that bake the volumetric cloud march (the cloud shell's transparent PSO and the near-field screen march) were the two slowest compiles of the twenty, and the boot waited for them alone. They now compile on a background thread started beside the other eighteen, one step above normal priority, and are installed on the first frame after they finish (`Pipeline::poll_clouds`, called from the frame loop). Until then the frame draws no clouds: `transparent_for(Cloud)` and `cloud_screen_pipeline()` answer `None`, the draw loops skip the cloud shell, and the near-field cloud passes and the composite do not run. A shader hot reload still builds them inline (the A/B rig captures on its log line) and supersedes a background build still running (`renderer::deferred_build`, tested both ways round, seen red). No cache: nothing is kept between boots.
-- Measured on `scripts/boot-timing.js`, 3 boots per arm on the same quiet machine the same day (2026-10-19, i7-8700K + RTX 4070, DX12/DXC): to playable median 13.3 s for the v0.1516.0 archive (12.9 to 13.4), 8.7 s with this (8.6 to 8.9); `pipeline_new` 8.3 s to 2.9 s. The clouds compile in 8.3 s and land a median 2.2 s after playable on an autopilot entry that skips the menu; the boot timer reports them as BACKGROUND spans (`cloud_psos_compile`, `clouds_ready_after_open`), never as part of the time to playable. `[Pipelines] clouds ready after N s, in the background` in run.log says when.
+- Measured on `scripts/boot-timing.js`, 3 boots per arm on the same quiet machine the same day (2026-10-19, i7-8700K + RTX 4070, DX12/DXC): to playable median 13.3 s for the v0.1516.0 archive (12.9 to 13.4), 8.7 s with this (8.6 to 8.9); `pipeline_new` 8.3 s to 2.9 s. The clouds compile in 8.3 s and land a median 2.2 s after playable on an autopilot entry that skips the menu; the boot timer reports them as BACKGROUND spans (`cloud_psos_compile`, `clouds_ready_after_open`), never as part of the time to playable. `[Pipelines] clouds ready after N s, in the background` in game.log says when.
 - `scripts/probe-sweep.js` waits for that line before its first capture.
-- Every PSO compile runs on a thread with a 64 MiB stack (a reservation), and none on the main thread. An exe with no `dxcompiler.dll` + `dxil.dll` beside it compiles with FXC, and FXC overflows its thread stack on the Cloud Transparent PSO about 8.4 minutes in whatever the size (64 MiB and 1 GiB both, 2026-10-18), which aborts the process; so an FXC run builds everything else (the world in about 3 minutes) and leaves the clouds OFF, saying so once in run.log. `HUMANITY_FXC_CLOUDS=1` tries the cloud pair under FXC anyway (dev knob).
+- Every PSO compile runs on a thread with a 64 MiB stack (a reservation), and none on the main thread. An exe with no `dxcompiler.dll` + `dxil.dll` beside it compiles with FXC, and FXC overflows its thread stack on the Cloud Transparent PSO about 8.4 minutes in whatever the size (64 MiB and 1 GiB both, 2026-10-18), which aborts the process; so an FXC run builds everything else (the world in about 3 minutes) and leaves the clouds OFF, saying so once in game.log. `HUMANITY_FXC_CLOUDS=1` tries the cloud pair under FXC anyway (dev knob).
 - Native: `src/renderer/pipeline.rs` (`CloudPsos`, `spawn_cloud_build`, `poll_clouds`), `src/renderer/deferred_build.rs`, `src/renderer/celestial.rs`, `src/renderer/scene_draw.rs`, `crates/humanity-core/src/boot_timing.rs` (background spans)
 
 ### Startup: the planet surfaces are prebuilt at boot (v0.1517.0)
@@ -4866,7 +4890,7 @@ Every file the game's registries are read from (items, recipes, plants, skills, 
 - Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
-Saving the home's design (`data/homes/<kind>.ron`), the ship file (`data/blueprints/ship_structure.ron`) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, run.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
+Saving the home's design (`data/homes/<kind>.ron`), the ship file (`data/blueprints/ship_structure.ron`) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
 - Native: `src/engine/home_reload.rs` (+ `_tests.rs`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::parse`, `ShipStructure::parse_ship_file`), `src/engine/hot_reload_gates.rs`, `src/engine/verbs.rs` (`reload_data` reads the home too), `src/engine/mcp/` (watch mode, `tools::WATCH_TOOLS`), `src/gui/pages/dev.rs` (`draw_watch_card`)
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
@@ -6633,7 +6657,7 @@ A text-command console, the discoverable act surface for both a human and an AI.
 - Native: `src/gui/pages/construction.rs` (`exec_construction_command`, `CONSOLE_VERBS`)
 - Dev IPC (2026-10-21): the showcase verb `{"console":"<line>"}` runs one line on the live home for
   that session only, never arming the autosave that writes the data files in the Dev mode
-  (`src/engine/ipc.rs` `console_this_session`); its answer is the run.log's `Showcase: console` line.
+  (`src/engine/ipc.rs` `console_this_session`); its answer is the game.log's `Showcase: console` line.
   `just verify-falls` places and removes its deck with it.
 
 ### Live Home JSON Introspection (AI read surface) (v0.576)
@@ -7208,7 +7232,7 @@ holds on there (it used to drop you); stepping away from it is a fall.
   the body); and checks world entry hands the body no landing. The dev IPC's body probe (`src/engine/body_probe.rs`): health and
   wounds in the recorder's home session vitals, health on every recorded frame, a `falls`
   block (landings handed to the body, the last speed, the mode), the showcase `illness`
-  verb, and a `[Falls]` run.log line per landing
+  verb, and a `[Falls]` game.log line per landing
 
 ### Enchantments Database (v0.90.0)
 91 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech, each reaching only the items it can physically apply to (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
@@ -7611,8 +7635,8 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
 
 ### Crash-Safe Logging (v0.601)
 A file logger that tees every log line to disk (flushed per line) plus a panic hook, so a windowed exe
-that crashes leaves the cause on disk even with no console. Truncated `run.log` per launch + an appended
-persistent `crash.log`, under `%APPDATA%/HumanityOS/logs` (Windows) / `~/.local/share/HumanityOS/logs`
+that crashes leaves the cause on disk even with no console. Truncated `game.log` per launch + an appended
+persistent `game-crash.log`, under `%APPDATA%/HumanityOS/logs` (Windows) / `~/.local/share/HumanityOS/logs`
 (Linux).
 - Native: `src/log_files.rs` (`init`, the `std::panic::set_hook` panic hook, `log_dir`; moved from
   `src/lib.rs` on 2026-12-15 so the base service sets up its own logs the same way), called by lib.rs

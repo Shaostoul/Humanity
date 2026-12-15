@@ -1,10 +1,15 @@
 //! HumanityOS — One binary to rule them all.
 //!
 //! Modes:
-//!   Default (native feature):  Full desktop app (renderer + relay + game)
+//!   Default (native feature):  A plain launch: hands the game to the person's base service,
+//!                              starting it first when none runs (rung 1 piece 1a), and ends; runs
+//!                              the game in this process only when the base service cannot take it
+//!   --play:                    The game itself (renderer + world + the whole app), as the base
+//!                              service starts it; a rig starts it this way too, on its own
 //!   --headless:                Server-only mode (relay, no GPU)
 //!   --sim soak | ladder:       The homestead's systems stepped with no window or GPU (native)
-//!   --background:              The base service: the key, the local pipe, tool windows (desktop)
+//!   --background [--for-game]: The base service: the key, the local pipe, tool windows (desktop);
+//!                              --for-game: a plain launch started it, so it ends with the game
 //!   --open <page>:             Ask the base service for a tool window, starting it if needed
 //!   --close <page>:            Close that tool window
 //!   --base-stop | --base-check [N] | --base-selftest:  the base service's other commands
@@ -49,7 +54,7 @@ fn main() {
     {
         use humanity_engine::base;
         if args.iter().any(|a| a == "--background") {
-            std::process::exit(base::run_background());
+            std::process::exit(base::run_background(args.iter().any(|a| a == "--for-game")));
         }
         if args.iter().any(|a| a == "--base-selftest") {
             std::process::exit(base::selftest());
@@ -66,18 +71,7 @@ fn main() {
         }
         if let Some(i) = args.iter().position(|a| a == "--open") {
             let page = args.get(i + 1).cloned().unwrap_or_default();
-            // The window appears as this launch would: a person's launch brings it forward, a
-            // script's never takes the focus, and a developer's rig hides it from the screen
-            // (engine/launch_focus.rs, engine/rig_window.rs decide, as for the app's own window).
-            use humanity_protocol::pipe::Show;
-            let show = if !humanity_engine::engine::launch_focus::launch_in_background() {
-                Show::Focus
-            } else if humanity_engine::engine::rig_window::hide_from_screen() {
-                Show::Hidden
-            } else {
-                Show::Behind
-            };
-            std::process::exit(base::cli::open(&page, show));
+            std::process::exit(base::cli::open(&page, launch_show()));
         }
     }
 
@@ -193,13 +187,33 @@ fn main() {
             std::process::exit(1);
         }
     } else {
-        // Full desktop mode: renderer + relay + game
         #[cfg(feature = "native")]
         {
-            // Check if a newer version exists and delegate to it
-            if let Some(newer) = find_newer_exe() {
-                launch_and_exit(&newer);
+            // A PLAIN LAUNCH (rung 1 piece 1a, docs/design/base-service.md): first hand off to a newer
+            // local build if there is one, then hand the game to the person's base service, which
+            // starts it as its own program (or brings the running one forward), and end. The game
+            // runs in this process only when the base service cannot take it, so a launch always
+            // opens it. `--play` is the game itself, as the base service (or a rig) starts it; it
+            // never hands off, since whoever started it chose this exe.
+            let play = args.iter().any(|a| a == "--play");
+            #[cfg(not(target_os = "android"))]
+            {
+                if !play {
+                    if let Some(newer) = find_newer_exe() {
+                        launch_and_exit(&newer);
+                    }
+                    match humanity_engine::base::cli::play(launch_show()) {
+                        Ok(_) => std::process::exit(0),
+                        Err(why) => {
+                            let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
+                            humanity_engine::run_here(&why);
+                            return;
+                        }
+                    }
+                }
             }
+            #[cfg(target_os = "android")]
+            let _ = play;
             // A developer's quiet boot no launcher recorded writes its boot-ledger line on the way
             // out (engine/boot_ledger.rs; a person's own launch writes nothing).
             let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
@@ -211,6 +225,23 @@ fn main() {
             eprintln!("For server-only mode: HumanityOS --headless");
             std::process::exit(1);
         }
+    }
+}
+
+/// How this launch was made, for the window it asks for: a person's launch brings it forward, a
+/// script's never takes the focus, and a developer's rig hides it from the screen
+/// (engine/launch_focus.rs and engine/rig_window.rs decide, as for the game's own window). Read here,
+/// in the short program a person or a script started, because its parent is the one that tells them
+/// apart; the base service passes it on to the game it starts.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+fn launch_show() -> humanity_protocol::pipe::Show {
+    use humanity_protocol::pipe::Show;
+    if !humanity_engine::engine::launch_focus::launch_in_background() {
+        Show::Focus
+    } else if humanity_engine::engine::rig_window::hide_from_screen() {
+        Show::Hidden
+    } else {
+        Show::Behind
     }
 }
 

@@ -44,7 +44,7 @@ impl FakeGame {
         let dir = humanity_core::test_temp::dir("mcp_game");
         std::fs::create_dir_all(dir.join("debug")).unwrap();
         std::fs::create_dir_all(dir.join("logs")).unwrap();
-        std::fs::write(dir.join("logs").join("run.log"), "[t INFO  boot] ===== HumanityOS starting =====\n").unwrap();
+        std::fs::write(dir.join("logs").join("game.log"), "[t INFO  boot] ===== HumanityOS starting =====\n").unwrap();
         Arc::new(FakeGame { dir, requests: Mutex::new(Vec::new()), server_local: true, answer })
     }
     fn debug(&self, name: &str) -> PathBuf {
@@ -52,7 +52,7 @@ impl FakeGame {
     }
     fn log(&self, line: &str) {
         use std::io::Write;
-        let mut f = std::fs::OpenOptions::new().append(true).open(self.dir.join("logs").join("run.log")).unwrap();
+        let mut f = std::fs::OpenOptions::new().append(true).open(self.dir.join("logs").join("game.log")).unwrap();
         writeln!(f, "{line}").unwrap();
     }
     fn sent(&self) -> Vec<(String, Value)> {
@@ -70,11 +70,11 @@ impl GameLink for FakeGame {
     fn game_dir(&self) -> PathBuf {
         self.dir.to_path_buf()
     }
-    fn run_log(&self) -> Option<PathBuf> {
-        Some(self.dir.join("logs").join("run.log"))
+    fn game_log(&self) -> Option<PathBuf> {
+        Some(self.dir.join("logs").join("game.log"))
     }
     fn crash_log(&self) -> Option<PathBuf> {
-        Some(self.dir.join("logs").join("crash.log"))
+        Some(self.dir.join("logs").join("game-crash.log"))
     }
     fn frame_costs(&self) -> Value {
         json!({ "frame_ms": 16.6, "gpu_timing": "timestamps", "gpu_ms": { "gpu.celestial": 3.5, "gpu.scene": 7.25 } })

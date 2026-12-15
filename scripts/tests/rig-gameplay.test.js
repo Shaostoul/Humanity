@@ -13,7 +13,7 @@
 // (src/engine/bg_connections.rs). Four rig sandboxes held united-humanity.us there, and a
 // verify-screens run on 2026-10-05 identified on the LIVE server with a rig identity, read the
 // live #general and its 56 users, and tried to join the live shared world
-// (.probe-rig/screens/logs/run.log). The pin clears every saved server, points the rig at its
+// (.probe-rig/screens/logs/game.log). The pin clears every saved server, points the rig at its
 // own throwaway relay or at a dead loopback port, and spawnGame refuses a config that still
 // names a server off this computer.
 //

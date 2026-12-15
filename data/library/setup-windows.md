@@ -182,7 +182,7 @@ when you work in a git worktree, and copy the pair to where the app runs (`just 
 for you).
 
 **What you should see:** after your first run ([first-build-and-run.md](/library#first-build-and-run)),
-`run.log` says `DX12 shader compiler: DXC (...)`, not `FXC`.
+`game.log` says `DX12 shader compiler: DXC (...)`, not `FXC`.
 
 ## Step 10 (optional). The git hooks
 
@@ -230,7 +230,7 @@ that touches it. Until it is fixed, `git commit --no-verify` gets past it for su
 - **A build sits still printing build-slot lines.** It is waiting for memory (above). Close
   something heavy, or let it wait.
 - **The app takes minutes to start, or the sky has no clouds.** The DXC pair is missing (step 9);
-  `run.log` says `FXC`.
+  `game.log` says `FXC`.
 - **The disk is filling.** `cargo clean` deletes `target/`. It never loses work, only build output,
   and the next build is a full one. It also deletes the sandbox data that `just launch-bg` keeps in
   `target/dev-data`.

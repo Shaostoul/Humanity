@@ -11,7 +11,7 @@
 //! * the home: an edit's rebuild is 23 to 100 ms (stutter survey 2, 2026-10-31), and this one,
 //!   which also draws every machine body and model afresh, measured 301 to 637 ms, median 526 ms,
 //!   of which the machines 283 to 594 ms (19 rebuilds, home-racks-noon with the switch off,
-//!   2026-11-13, run.log's "Homestead rebuilt" lines). So it runs on a schedule, once every
+//!   2026-11-13, game.log's "Homestead rebuilt" lines). So it runs on a schedule, once every
 //!   [`HOME_REUSE_OFF_REBUILD_S`] while aboard (`home_rebuild_due`, `frame`);
 //! * the garden: a whole garden is about 400 ms of the worker and 3 million vertices to upload, so
 //!   a full rebuild starts once the last has finished and [`GARDEN_REUSE_OFF_REBUILD_S`] after it

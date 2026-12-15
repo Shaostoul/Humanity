@@ -198,7 +198,7 @@ game.**
 ## If something goes wrong
 
 1. **Look at the log.** The game writes a note when it cannot read a file.
-   Open `run.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs` folder
+   Open `game.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs` folder
    beside the app, if you keep everything beside it) and search for
    `failed to parse rooms.ron`. The line says where the mistake is.
 2. **The game will not crash from a broken file.** If it cannot read

@@ -488,7 +488,7 @@ fn run_connection(
 
     log::info!("WsClient: connected to {}", url);
     humanity_core::debug::push_debug(format!("WS connected to {}", url));
-    // Which TLS the connection agreed, in run.log (2026-12-06, docs/reference/cryptography.md, the
+    // Which TLS the connection agreed, in game.log (2026-12-06, docs/reference/cryptography.md, the
     // Transport row): `Some(X25519MLKEM768)` is the hybrid post-quantum key exchange, which both
     // project servers accept; `Some(X25519)` is a server without ML-KEM.
     if let tungstenite::stream::MaybeTlsStream::Rustls(s) = socket.get_ref() {

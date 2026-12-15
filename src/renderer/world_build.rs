@@ -428,7 +428,7 @@ pub enum Poll {
     Building,
     /// Built, in this long on the worker.
     Built(Box<Renderer>, Duration),
-    /// The worker died (a panic, already in run.log): nothing will come.
+    /// The worker died (a panic, already in game.log): nothing will come.
     Died,
 }
 
@@ -546,7 +546,7 @@ fn timed_pass<T>(name: &str, f: impl FnOnce() -> T) -> T {
     r
 }
 
-/// A pass's thread's result; its panic, already in run.log, ends the build the way it did on the
+/// A pass's thread's result; its panic, already in game.log, ends the build the way it did on the
 /// worker.
 #[cfg(any(feature = "native", feature = "wasm"))]
 fn joined<T>(h: std::thread::ScopedJoinHandle<'_, T>, what: &str) -> T {

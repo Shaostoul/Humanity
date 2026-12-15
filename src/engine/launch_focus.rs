@@ -21,12 +21,20 @@
 //!   2. HUMANITY_NO_FOCUS set, or no_focus.txt beside the exe -> background.
 //!      Kept from v0.1079 so probe rigs and portable sandboxes stay
 //!      explicitly quiet even if parent detection ever misfires.
-//!   3. Parent process is explorer.exe -> foreground. A real double-click
+//!   3. HUMANITY_LAUNCH_SHOW set (rung 1 piece 1a, 2026-12-15) -> as it says.
+//!      Only the base service sets it, for the game it starts: the game's
+//!      parent is then the base service, which step 5 would read as a script,
+//!      so the plain launch that asked for the game (a short program whose
+//!      own parent this policy read, src/base/cli.rs `play`) sends its own
+//!      decision with the request, and the base service passes it on
+//!      (`humanity_protocol::pipe::LAUNCH_SHOW_ENV`). It never says more than
+//!      the launch itself was entitled to: a script's launch reads "behind".
+//!   4. Parent process is explorer.exe -> foreground. A real double-click
 //!      or taskbar pin is the one launch path a human drives directly;
 //!      agents always arrive via bash/node/powershell/cmd/cargo instead.
 //!      This is also what keeps the downloaded exe working for real users:
 //!      they double-click, they get a focused window, no setup needed.
-//!   4. Anything else -> BACKGROUND. This line is the inversion.
+//!   5. Anything else -> BACKGROUND. This line is the inversion.
 //!
 //! Non-Windows, or the process-snapshot API failing: fall back to the old
 //! rule (foreground unless step 2 said background), so nothing regresses
@@ -87,6 +95,10 @@ pub fn launch_in_background() -> bool {
         if quiet_asked() {
             log::info!("focus: HUMANITY_NO_FOCUS/marker -> background");
             return true;
+        }
+        if let Some(forward) = std::env::var(humanity_protocol::pipe::LAUNCH_SHOW_ENV).ok().and_then(|v| humanity_protocol::pipe::launch_show_forward(&v)) {
+            log::info!("focus: started by the base service for a launch that was {} -> {}", if forward { "a person's" } else { "a script's" }, if forward { "foreground" } else { "background" });
+            return !forward;
         }
         decide_from_parent()
     })

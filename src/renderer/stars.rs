@@ -228,7 +228,7 @@ impl StarRenderer {
         // Build the packed vertex list. At the ultra tier this is ~25M x 12 B
         // = ~300 MB in one Vec (acceptable peak; the packed struct IS the
         // upload format, so there is no second staging copy on the CPU side).
-        // Timed + logged so catalog-size regressions show up in run.log.
+        // Timed + logged so catalog-size regressions show up in game.log.
         let t_build = std::time::Instant::now();
         let mut vertices = catalog.skybox_vertices();
         let build_ms = t_build.elapsed().as_millis();
@@ -1765,7 +1765,7 @@ pub struct StarCatalog {
 impl StarCatalog {
     /// Load the catalog from `data_dir`: stars.bin first (the shipped
     /// format), stars.csv as a fallback. Logs the parse duration so the
-    /// startup win stays measurable in run.log.
+    /// startup win stays measurable in game.log.
     ///
     /// The CSV fallback survives the pre-launch no-compat rule for one
     /// reason: stars.csv has no embedded copy (34 MB is far too big to bake

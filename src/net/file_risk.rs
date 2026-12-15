@@ -130,7 +130,7 @@ pub struct Caution {
 const FILE: &str = "safety/file_risks.json";
 
 /// The list, read once: the data folder's copy (so it can be changed without a new build, like the
-/// app's other data), else the copy built into the app, which says so in run.log. Neither readable
+/// app's other data), else the copy built into the app, which says so in game.log. Neither readable
 /// (never, while the tests hold the built-in copy well formed): an empty list, so nothing is said.
 fn data() -> &'static Data {
     static DATA: OnceLock<Data> = OnceLock::new();

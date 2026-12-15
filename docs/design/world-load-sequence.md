@@ -227,8 +227,8 @@ next start; the in-app build editor's edits are live. What reloads live across t
 
 ## 6. Where it can fail, and what the log says
 
-The log is `%APPDATA%/HumanityOS/logs/run.log` (the previous run's is `run.prev.log`; a panic also
-writes `crash.log`).
+The log is `%APPDATA%/HumanityOS/logs/game.log` (the previous run's is `game.prev.log`; a panic also
+writes `game-crash.log`).
 
 | Failure | What happens | Log line |
 |---|---|---|

@@ -246,7 +246,7 @@ fn the_navmesh_rebuilds_when_furniture_moves_and_not_otherwise() {
 ///
 /// Red first (2026-11-13), the region as engine/crowd_walk.rs first had it, taking in where each
 /// walker stood: `assertion left == right failed: the region moved as the walkers walked, at 0.03 s`
-/// (the rig's run.log said it too: 141 builds in 10 s).
+/// (the rig's game.log said it too: 141 builds in 10 s).
 #[test]
 fn the_crowds_region_holds_while_its_walkers_walk() {
     let (walls, furniture) = furnished();

@@ -78,7 +78,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/`, `stuff/` (what you own, sealed), `synced/` (synced folders' state and kept copies) | `storage::PERSON_DIRS` (`storage.rs:568`) |
 | `saves/` | beside the exe when Portable, else the OS folder | `persistence::saves_dir` (`crates/humanity-systems/src/persistence.rs:553`) |
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |
-| `logs/` (`run.log`, `run.prev.log`, `crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |
+| `logs/` (`game.log`, `game.prev.log`, `game-crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |
 | `ai/` (the AI engine and models the person chose) | beside the exe when Portable, else the OS folder | `src/ai/paths.rs` `ai_root` |
 | `updates/`, `kept-edits/` | beside the data folder | `updater::updates_folder_for`, `data_sync::KEPT_EDITS_DIR` |
 

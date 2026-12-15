@@ -9,12 +9,12 @@
 //!
 //! WHAT CAN GO (2026-12-05). Three parts, each a box the person can tick, each saying how long it is
 //! and how much of it goes (`Part`):
-//! - "Since you opened the app": this run's log, run.log. On when the panel opens.
-//! - "The time before this one": the run before, run.prev.log (each start moves the last run.log
+//! - "Since you opened the app": this run's log, game.log. On when the panel opens.
+//! - "The time before this one": the run before, game.prev.log (each start moves the last game.log
 //!   there, log_files.rs `init`). On when it is there. This is the crash case: a person whose app
 //!   closed by itself opens it again to send the log, and what went wrong is in this one. Until
-//!   2026-12-05 there was only run.log, emptied at every start, so that log was already gone.
-//! - "Crash record": the end of crash.log, every panic appended across runs. On when it holds any.
+//!   2026-12-05 there was only game.log, emptied at every start, so that log was already gone.
+//! - "Crash record": the end of game-crash.log, every panic appended across runs. On when it holds any.
 //!
 //! They go as ONE file: a first line saying what it is, then each part under a line of = signs that
 //! names it and its file (`send_log.section`), with a line saying so where earlier lines were left

@@ -14,10 +14,30 @@
 //! allocated, so a broken or hostile peer cannot make the other side reserve gigabytes.
 //!
 //! THE CONVERSATION. A connection opens with [`ToBase::Hello`] carrying the sender's version. The
-//! base service answers [`FromBase::Welcome`] when the versions match and [`FromBase::Refused`] when
-//! they do not, then closes: one file keeps both programs the same version (the design, rung 0), so
-//! a mismatch means an update happened under a running base service, and nothing is guessed across
-//! versions. After the welcome, each request gets exactly one answer, in order.
+//! base service answers [`FromBase::Welcome`] when the versions match; after the welcome, each
+//! request gets exactly one answer, in order.
+//!
+//! ACROSS VERSIONS (rung 1, piece 1a). One file keeps both programs the same version, so another
+//! version at the hello means an update replaced the exe under a running base service. The base
+//! service then answers [`FromBase::OtherVersion`] (its version, and whether its game runs) and takes
+//! exactly ONE more request, only one of [`ToBase::Play`], [`ToBase::Stop`] or [`ToBase::Ping`],
+//! then closes. That is how a launch of the new version reaches an old base service: with no game
+//! running it asks it to stop and starts its own; with a game running it asks Play, which brings that
+//! game forward (the update applies when the person closes it). These five messages and their
+//! answers ([`FromBase::Playing`], [`FromBase::Stopping`], [`FromBase::Pong`]) are THE STABLE SUBSET:
+//! every version must read them the same way, so change their shape only together with a way to
+//! reach the bases already running (before v1.0 nothing else here is kept for older versions).
+//!
+//! WHO MAY ASK WHAT. Every program at the other end is this person's (the pipe admits only their
+//! account). Play, Stop and Ping are harmless and answered for any of their programs, including
+//! another copy or version of HumanityOS; signing (the pipe check) and the game's line only for this
+//! very program file (src/base/mod.rs decides, from the peer the server half checked).
+//!
+//! THE GAME'S LINE (piece 1a). The base service starts the game (`HumanityOS --play`) and the game
+//! connects back as it starts. Its line is a long poll: the game asks [`ToBase::GameEvents`] and the
+//! answer waits until the base service has something for it ([`FromBase::Focus`]: a second launch
+//! wants the game in front), then the game asks again. So the pipe stays one answer per request, and
+//! neither side polls.
 //!
 //! THE PIPE CHECK (rung 0's "one signed round trip"). A program sends 32 random bytes
 //! ([`ToBase::SignCheck`]); the base service adds 32 of its own and signs [`pipe_check_preimage`]:
@@ -59,6 +79,13 @@ pub enum ToBase {
     Stop,
     /// Sign the pipe check over this nonce (the module notes).
     SignCheck { nonce: String },
+    /// Start the game, or bring it forward when it runs (a plain launch, the tray's Play). In the
+    /// stable subset (the module notes). `show`: how the launch was made, which the game it starts
+    /// follows (a person's double-click comes forward, a script's launch stays behind).
+    Play { show: Show },
+    /// The game's line (the module notes): the next thing the base service asks of the game, waited
+    /// for. `pid`: the game's own process, which must be the one the base service started.
+    GameEvents { pid: u32 },
 }
 
 /// How a tool window appears. The program that asks decides, because it knows how it was started:
@@ -74,6 +101,32 @@ pub enum Show {
     Behind,
     /// Kept off the screen (no taskbar button, not in Alt+Tab) and still drawn: a rig's window.
     Hidden,
+}
+
+/// The environment variable the base service sets for the game it starts (piece 1a): how the launch
+/// that asked for it was made, `focus` or `behind`. The game decides whether to come forward from its
+/// parent process (Explorer means a person's double-click; src/engine/launch_focus.rs); started by
+/// the base service, its parent is the base service, which it would read as a script, so the launch's
+/// own decision travels with it instead.
+pub const LAUNCH_SHOW_ENV: &str = "HUMANITY_LAUNCH_SHOW";
+
+/// The value of [`LAUNCH_SHOW_ENV`] for a launch shown as `show` (a hidden rig's launch is quiet by its
+/// own environment, which the game inherits, so it reads as behind here).
+pub fn launch_show_value(show: Show) -> &'static str {
+    match show {
+        Show::Focus => "focus",
+        Show::Behind | Show::Hidden => "behind",
+    }
+}
+
+/// Read [`LAUNCH_SHOW_ENV`]'s value: `Some(true)` to come forward, `Some(false)` to open behind, `None`
+/// for anything else (not set, or not ours: the game's own test decides).
+pub fn launch_show_forward(value: &str) -> Option<bool> {
+    match value {
+        "focus" => Some(true),
+        "behind" => Some(false),
+        _ => None,
+    }
 }
 
 /// What the base service answers.
@@ -98,6 +151,14 @@ pub enum FromBase {
     /// The pipe check, signed: the base service's nonce, the identity's public key and the
     /// signature over [`pipe_check_preimage`], all in hex.
     Signed { base_nonce: String, public_key: String, signature: String },
+    /// The answer to a hello from another version (the module notes): this base service's version
+    /// and process, and whether its game runs. One request of the stable subset may follow.
+    OtherVersion { version: String, pid: u32, game: bool },
+    /// The answer to [`ToBase::Play`]: the game's process, and whether this request started it
+    /// (false: it was already running or starting, and is brought forward).
+    Playing { pid: u32, started: bool },
+    /// On the game's line: bring the game's window forward (a second launch, the tray's Play).
+    Focus,
 }
 
 /// Write one frame: the length, then the message's JSON.
@@ -160,6 +221,8 @@ mod tests {
             ToBase::Open { page: "chat".into(), show: Show::Behind },
             ToBase::Close { page: "chat".into() },
             ToBase::SignCheck { nonce: "ab".repeat(32) },
+            ToBase::Play { show: Show::Focus },
+            ToBase::GameEvents { pid: 42 },
             ToBase::Stop,
         ];
         let mut buf = Vec::new();
@@ -182,6 +245,9 @@ mod tests {
             FromBase::Stopping,
             FromBase::Locked,
             FromBase::Signed { base_nonce: "cd".repeat(32), public_key: "ef".into(), signature: "01".into() },
+            FromBase::OtherVersion { version: "1.2.2".into(), pid: 7, game: true },
+            FromBase::Playing { pid: 8, started: true },
+            FromBase::Focus,
         ];
         let mut buf = Vec::new();
         for m in &answers {
@@ -201,6 +267,25 @@ mod tests {
         write_frame(&mut buf, &ToBase::Open { page: "chat".into(), show: Show::Hidden }).unwrap();
         assert_eq!(u32::from_le_bytes(buf[..4].try_into().unwrap()) as usize, buf.len() - 4);
         assert_eq!(std::str::from_utf8(&buf[4..]).unwrap(), r#"{"t":"open","page":"chat","show":"hidden"}"#);
+    }
+
+    /// The stable subset's wire shape (the module notes): a launch of one version and a base service
+    /// of another must read these exactly the same way, so their JSON is pinned here. A change that
+    /// fails this test reaches every base service already running: change it only with a way to
+    /// reach them.
+    #[test]
+    fn the_stable_subset_keeps_its_shape() {
+        let json = |m: &ToBase| serde_json::to_string(m).unwrap();
+        assert_eq!(json(&ToBase::Hello { version: "1.2.3".into() }), r#"{"t":"hello","version":"1.2.3"}"#);
+        assert_eq!(json(&ToBase::Play { show: Show::Focus }), r#"{"t":"play","show":"focus"}"#);
+        assert_eq!(json(&ToBase::Stop), r#"{"t":"stop"}"#);
+        assert_eq!(json(&ToBase::Ping), r#"{"t":"ping"}"#);
+        let back = |m: &FromBase| serde_json::to_string(m).unwrap();
+        assert_eq!(back(&FromBase::Welcome { version: "1.2.3".into(), pid: 1 }), r#"{"t":"welcome","version":"1.2.3","pid":1}"#);
+        assert_eq!(back(&FromBase::OtherVersion { version: "1.2.2".into(), pid: 1, game: true }), r#"{"t":"other_version","version":"1.2.2","pid":1,"game":true}"#);
+        assert_eq!(back(&FromBase::Playing { pid: 2, started: false }), r#"{"t":"playing","pid":2,"started":false}"#);
+        assert_eq!(back(&FromBase::Stopping), r#"{"t":"stopping"}"#);
+        assert_eq!(back(&FromBase::Pong { pid: 1, up_ms: 5 }), r#"{"t":"pong","pid":1,"up_ms":5}"#);
     }
 
     /// A length over the limit is refused before anything is allocated; a body cut short, or one that
@@ -239,6 +324,17 @@ mod tests {
         assert_ne!(p, pipe_check_preimage(&a, &a));
         assert!(!p.starts_with(crate::signed_request::REQUEST_DOMAIN));
         assert!(!p.starts_with(crate::signed_request::IDENTIFY_DOMAIN));
+    }
+
+    /// How a launch was made reaches the game it starts, and reads back the same; anything else is
+    /// no answer, so the game's own test decides.
+    #[test]
+    fn the_launch_show_reads_back() {
+        assert_eq!(launch_show_forward(launch_show_value(Show::Focus)), Some(true));
+        assert_eq!(launch_show_forward(launch_show_value(Show::Behind)), Some(false));
+        assert_eq!(launch_show_forward(launch_show_value(Show::Hidden)), Some(false));
+        assert_eq!(launch_show_forward(""), None);
+        assert_eq!(launch_show_forward("FOCUS"), None);
     }
 
     /// Only exactly 64 lowercase hex characters are a nonce.

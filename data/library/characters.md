@@ -152,7 +152,7 @@ watch, which makes this a good file to experiment with.
 
 **If you break it,** for example a missing bracket or comma, there is no built-in copy to fall back
 on: every person turns into a box figure until the file reads again, and only the game's log,
-`run.log`, says why, in a line starting `Characters: the character data did not load`. Settings >
+`game.log`, says why, in a line starting `Characters: the character data did not load`. Settings >
 Data does not list it. Fix the file and save, and the people come back. The log is in
 `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
 folder.

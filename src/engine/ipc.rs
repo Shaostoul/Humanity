@@ -182,7 +182,7 @@ pub(crate) fn counter_press(raw: Option<&str>) -> bool {
 
 // The last home verb the showcase poll carried out (`pairing`, `choose_start`, `meal`, `water`)
 // and what came of it, for the probe's `home_session.last_verb`: a rig reads why a verb did
-// nothing without reading run.log. Thread-local: the poll and the probe run on the main thread.
+// nothing without reading game.log. Thread-local: the poll and the probe run on the main thread.
 thread_local! {
     // reuse: not a reuse: a record of what the last verb did, for the probe to report.
     static LAST_HOME_VERB: std::cell::RefCell<Option<serde_json::Value>> = const { std::cell::RefCell::new(None) };
@@ -720,7 +720,7 @@ fn request_may_exist(path: &std::path::Path, now: std::time::Instant) -> bool {
 ///
 /// None, too, for every dropped FILE in a game that is not a developer's sandbox (engine/ipc_gate.rs,
 /// BUG-524): a person's own game never runs a request some other program put in its folder. The
-/// file is left where it is and run.log says why once (`ignore_file_request`). A request the dev
+/// file is left where it is and game.log says why once (`ignore_file_request`). A request the dev
 /// MCP endpoint hands in is not a file and is taken before the gate: the endpoint has its own.
 pub(crate) fn take_request_text(path: &std::path::Path) -> Option<String> {
     take_request_text_at(path, std::time::Instant::now())
@@ -796,13 +796,13 @@ pub(crate) fn take_request_text_at(path: &std::path::Path, now: std::time::Insta
 }
 
 thread_local! {
-    /// The request files a refusing game has named in run.log (`ignore_file_request`), so each
+    /// The request files a refusing game has named in game.log (`ignore_file_request`), so each
     /// is named once. Bounded by the readers the game polls (a name nobody polls is never asked).
     static IGNORED_SAID: std::cell::RefCell<std::collections::HashSet<std::path::PathBuf>> =
         std::cell::RefCell::new(std::collections::HashSet::new());
 }
 
-/// A game that does not run dropped files (engine/ipc_gate.rs) found one: say once in run.log
+/// A game that does not run dropped files (engine/ipc_gate.rs) found one: say once in game.log
 /// which file and why, and leave it where it is (it may be meant for another game started from
 /// the same folder). True when this call said it. Looks for the file the same cheap way a taking
 /// game does (the folder's watcher), and not at all once that file has been named.
@@ -2249,7 +2249,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         // `cloud_profile` above: silently landing on OFF would run the prod
         // arm while the sweep manifest says the cell was the fix arm (a gate
         // that cannot fail). The bit stays off and the log says so; the 1 Hz
-        // `[CloudProfile] ... top_bound=` line in run.log records the arm.
+        // `[CloudProfile] ... top_bound=` line in game.log records the arm.
         let t = t.trim();
         let on = t == "1";
         if !on && t != "0" {
@@ -5571,7 +5571,7 @@ mod station_park_tests {
     use super::*;
     use glam::DVec3;
 
-    /// Where the home station was on the BUG-132 run (the position run.log
+    /// Where the home station was on the BUG-132 run (the position game.log
     /// printed, near enough), and a ship frame on Earth's surface where
     /// probe-sweep's warm-up had left the camera (lat 23, lon 13, 50 m).
     fn station() -> DVec3 {
@@ -6017,7 +6017,7 @@ mod request_take_tests {
         assert_eq!(take_screenshot_request(&shot, t1 + REQUEST_EMPTY_GRACE), Some((ScreenshotSize::Window, None)));
     }
 
-    /// A REFUSING GAME NAMES EACH IGNORED FILE ONCE (2026-12-12, BUG-524): run.log says which file
+    /// A REFUSING GAME NAMES EACH IGNORED FILE ONCE (2026-12-12, BUG-524): game.log says which file
     /// was ignored and why the first time it is seen, and then never again for that file, so a
     /// script polling a person's game does not fill the log. Nothing is said for a file that is not
     /// there. Seen red with the "said" set removed: "and never again for the same file".

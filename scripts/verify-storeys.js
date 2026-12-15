@@ -84,7 +84,7 @@
 // screenshots need the picture: a headless run turns to each shot's pose as the windowed run does
 // (so every leg starts where it would) and the judge marks the three SKIP. No GPU, so it neither
 // waits for nor blocks a game (machine-guard.js isSimRun), and it runs below normal priority. The
-// game's log is the run's run.log. --data DIR works as above (the folder is passed with --data, so
+// game's log is the run's game.log. --data DIR works as above (the folder is passed with --data, so
 // no rig folder outside the tree is needed). --compare <windowed manifest> <headless manifest>
 // judges both and lists every check whose verdict differs, and each leg's end point apart.
 //
@@ -148,7 +148,7 @@ const HEADLESS = args.includes("--headless");
 // run PASSED 75/75. So a sandbox run boots from a folder outside any source tree, and every run
 // records the data folder the game says it used (`data_dir`), which the judge checks.
 // A headless run passes its data folder by name (--data), so it never needs a folder outside the
-// tree; it gets a rig folder of its own to run in (its working folder, its run.log).
+// tree; it gets a rig folder of its own to run in (its working folder, its game.log).
 const RIG = HEADLESS
   ? path.join(REPO, ".probe-rig", "storeys-headless")
   : SANDBOX
@@ -156,7 +156,7 @@ const RIG = HEADLESS
     : path.join(REPO, ".probe-rig", "storeys");
 const RUNS = path.join(REPO, ".probe-rig", "storeys", "runs");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 
 /** The walk's speed, m/s (renderer/camera.rs WALK_SPEED_MPS): how long forward is held for a
  *  distance. The route corrects itself from where each hold actually ended. */
@@ -347,7 +347,7 @@ async function waitBoot(timeoutMs, game) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return;
     }
     if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
@@ -425,7 +425,7 @@ const OUT = path.join(RUNS, `${stamp}${HEADLESS ? "-headless" : ""}${SANDBOX ? "
 /** The data folder the game says it reads (lib.rs `find_data_dir`'s log line), and that folder
  *  resolved through any junction, next to the one this run meant: the tree's data/, or --data's.
  *  Waits up to `waitMs` for the line: with the DXC compiler the cloud bake that ends `waitBoot`
- *  can finish BEFORE the data folder is found (the second red run, 2026-10-21, read run.log too
+ *  can finish BEFORE the data folder is found (the second red run, 2026-10-21, read game.log too
  *  early and recorded no folder at all). */
 async function dataDirUsed(waitMs = 60000) {
   const t0 = Date.now();
@@ -755,7 +755,7 @@ async function main() {
   manifest.low_impact = HEADLESS ? null : RN.manifestRecord(BOOT_PLAN, game.low_impact && game.low_impact.confirmed);
   save();
   try {
-    fs.copyFileSync(LOG, path.join(OUT, "run.log"));
+    fs.copyFileSync(LOG, path.join(OUT, "game.log"));
   } catch {}
   if (KEEP_OPEN && !HEADLESS) log(`left running (--keep-open): ${PLAT.killCommand(pid)} to close it`);
   else kill();
@@ -764,7 +764,7 @@ async function main() {
   if (manifest.builtin_data.length) log(GL.builtinDataRefusal(manifest.builtin_data));
   if (!HEADLESS) for (const l of RN.verdictLines(manifest.low_impact)) log(l);
   const result = printVerdict(manifest, manifest.error ? `(the run stopped early: ${manifest.error}) ` : "RESULT: ");
-  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, the screenshots, run.log)`);
+  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, the screenshots, game.log)`);
   process.exit(result.ok && !manifest.error ? 0 : 2);
 }
 

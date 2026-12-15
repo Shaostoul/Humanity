@@ -133,7 +133,7 @@ that language through your system's settings.
 In the app: if Settings, Data lists your file under "Not used this run", the app could not read
 it (usually a missing comma or quote) and used its built-in words. This works for the five
 languages the app ships. A broken file of a **new** language is only skipped, with a line in the
-app's log (`run.log`), and the language is missing from the list.
+app's log (`game.log`), and the language is missing from the list.
 
 In the source code, the project's checks look at every word file:
 

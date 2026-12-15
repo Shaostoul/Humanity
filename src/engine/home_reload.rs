@@ -179,7 +179,7 @@ pub(crate) fn read_saved(
                     // `serde(skip)`), so it is compared on its own: a catalog edit is a change.
                     Some(home) if live_machines.is_some_and(|now| same(&home, now) && same(&home.catalog, &now.catalog)) => {}
                     Some(home) => machines = Some(home),
-                    None => problems.push((household.clone(), "did not load (see run.log)".to_string())),
+                    None => problems.push((household.clone(), "did not load (see game.log)".to_string())),
                 }
             }
         }

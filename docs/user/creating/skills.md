@@ -217,7 +217,7 @@ which files change while the game runs.
 - **Look in Settings > Data's Data folder box.** When a file cannot be read as the game starts, the
   game uses the copy built into the program for that run, and Settings > Data lists the file under
   "Not used this run, because this version cannot read them", with the reason. The game's log,
-  `run.log`, has the same line, starting with `[built-in data copy] data/skills/skills.csv` (or the
+  `game.log`, has the same line, starting with `[built-in data copy] data/skills/skills.csv` (or the
   file concerned). The log is in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the
   game if you keep the game in one folder.
 - **The skill shows `skills.basketry.name` instead of a name:** the words are missing or misspelt

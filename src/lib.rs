@@ -121,7 +121,7 @@ pub mod notifications;
 #[cfg(feature = "native")]
 pub mod links;
 
-// The log files (2026-12-05): run.log, the run before it (run.prev.log) and crash.log, and their
+// The log files (2026-12-05): game.log, the run before it (game.prev.log) and game-crash.log, and their
 // folder. lib.rs `init_logging` writes them; "Send my log" (gui/pages/send_log.rs) reads them.
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
@@ -295,8 +295,8 @@ mod native_app {
 
 
 
-    /// The log files and the panic hook, once per process: the app's run.log, run.prev.log and
-    /// crash.log (log_files.rs `init`, which holds their story; the base service writes its own).
+    /// The log files and the panic hook, once per process: the app's game.log, game.prev.log and
+    /// game-crash.log (log_files.rs `init`, which holds their story; the base service writes its own).
     pub(crate) fn init_logging() {
         crate::log_files::init(crate::log_files::APP_LOGS);
     }
@@ -306,7 +306,22 @@ mod native_app {
     pub fn run() {
         init_logging();
         // Built with the tray's wake-up and, on Windows, the outside-close hook (engine/tray_window.rs).
-        run_on(crate::engine::tray_window::event_loop());
+        let event_loop = crate::engine::tray_window::event_loop();
+        // The line to the base service that started this game, if one did (engine/base_line.rs). A
+        // phone is one program (the design's "Before rung 1", item 7): no base service there.
+        #[cfg(not(target_os = "android"))]
+        crate::engine::base_line::start();
+        run_on(event_loop);
+    }
+
+    /// [`run`] for a plain launch that could not hand the game to the base service (src/base/cli.rs
+    /// `play`, rung 1 piece 1a): says why in the game's log first, then runs the game in this process,
+    /// as every launch did before the split, so a launch always opens the game.
+    #[cfg(not(target_os = "android"))]
+    pub fn run_here(why: &str) {
+        init_logging();
+        log::warn!("[Launch] the base service could not take the game ({why}): running the game in this process instead");
+        run();
     }
 
     /// The phone's [`run`]: the event loop is built on the activity Android handed android_main
@@ -1191,6 +1206,13 @@ mod native_app {
 #[cfg(feature = "native")]
 pub fn run() {
     native_app::run();
+}
+
+/// Run the game in this process after a plain launch could not hand it to the base service, saying
+/// why in its log first (`native_app::run_here`).
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub fn run_here(why: &str) {
+    native_app::run_here(why);
 }
 
 /// Run the app on a phone, from android_main (src/android.rs).

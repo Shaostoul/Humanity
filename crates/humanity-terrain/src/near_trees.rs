@@ -856,7 +856,7 @@ pub fn near_tree_instances_at_density(
     }
     // Gate diagnostics (operator field report 2026-07-25: every recompute
     // returned 0 while cards rendered): count WHY candidates die so the
-    // run.log names the guilty gate instead of just "0 trees".
+    // game.log names the guilty gate instead of just "0 trees".
     let mut n_total = 0u32;
     let mut n_out = 0u32;
     let mut n_elev = 0u32;

@@ -142,7 +142,7 @@ boot, so in play the felt gravity from the drive is always 0 and nobody is harme
 Shipped: `truck_pickup_0` (8 m/s), `rover_0` (6 m/s), `car_nova_1975_0` (12 m/s, the starter).
 The file is read once at startup (`src/engine/registries.rs:229`, through
 `embedded_data::load_data_or_embedded`; a file that cannot be read falls back to the built-in
-copy and says so in `run.log`), so a change needs a restart. Adding a vehicle is a row here plus
+copy and says so in `game.log`), so a change needs a restart. Adding a vehicle is a row here plus
 its two `items.csv` rows and, optionally, a recipe: the step-by-step guide is
 [docs/user/creating/vehicle.md](../user/creating/vehicle.md). The relay reads the same file to
 know each vehicle's speed (`src/relay/handlers/move_check.rs:446`).

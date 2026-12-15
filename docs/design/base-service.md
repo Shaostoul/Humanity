@@ -1,7 +1,9 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
 **Status: planned 2026-12-13; the preparation in section 8 done 2026-12-14 to 12-15 (seams 1 to 3,
-preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built").** The operator, 2026-12-13: "Sounds like a good idea,
+preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built"); rung 1 planned in
+seven pieces and piece 1a, one launch and two programs, built and measured the same day (section 8,
+"1a, built").** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -283,7 +285,7 @@ Each of these is decided here, so rung 1 starts on solid ground:
    service owns `config.json`, `identity.json` and the person's other settings files, and the game owns
    `saves/` and its world files. The game changes a setting by asking the base service over the pipe,
    which writes it and tells every window. Each program writes its own log, named for it: `base.log`
-   and `game.log`, each with its `.prev.log` and its crash log (today's `run.log` and `crash.log` are
+   and `game.log`, each with its `.prev.log` and its crash log (today's `game.log` and `game-crash.log` are
    renamed in rung 1, with everything that reads them: CLAUDE.md, the incident playbook, the MCP link).
 2. **A signing policy, because the game can still ask.** Keeping the key out of the game stops a bad mod
    from copying it, but the game can ask the base service to sign. Today about 46 places in the desktop
@@ -619,6 +621,107 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    sign-in switch and tray option, the messages, mentions and calls duty, and the game started as
    `--play`, connected through the base service, never holding the key. The desktop twin of the phone's
    rung A4.
+
+   **Rung 1 in pieces (planned 2026-12-15, checked against the code that day).** Too large for one
+   change, so it lands as seven pieces, each one working and pushed before the next, and each keeping
+   the app as usable as the day before. The order is set by what each piece needs: the tray's Mute
+   writes a setting, so the one writer of `config.json` comes before the tray; the duty needs the
+   identity open, so the unlock rules come before the duty; and closing the game keeps notices coming
+   only once the duty runs in the base service, so today's "Closing the window keeps HumanityOS
+   running in the tray" retires in the same piece as the duty and the tray.
+
+   - **1a. One launch, two programs.** `HumanityOS --play` is the game, today's app. A plain launch
+     (a double-click, the Start menu, `just play`) asks the person's base service to start the game,
+     starting the base service first when none runs, and ends. The base service starts the game as
+     its own process and keeps a line to it over the pipe (the game connects back as it starts), so a
+     second launch brings the running game forward instead of opening a second one. A base service a
+     plain launch started ends when the game ends and no tool window is open (keeping it running is
+     piece 1e's setting); one started with `--background` by itself keeps running. After an update
+     replaced the exe, a launch meets a base service of the old version: with no game running it asks
+     it to stop and starts its own; with a game running it brings that game forward (the update applies
+     when the person closes it). The game's logs become `game.log`, `game.prev.log` and
+     `game-crash.log`, with everything that reads them. The guards count games, not program names: a
+     base service and the short commands that talk to it are no game on the graphics card. Every rig,
+     `just launch-bg` and the dev tools' `game_boot` start the game directly with `--play`, in their
+     sandbox with no base service, until piece 1f needs one. The game still holds the key here.
+
+     **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/main.rs`
+     and `src/base/cli.rs` `play`; the base service starts the game in `src/base/mod.rs` `spawn_game`
+     and keeps its slot (`GameSlot`: the game's process id and its line's queue); the game's side is
+     `src/engine/base_line.rs`, which never names `src/base/` (the crate plan), only the pipe's
+     messages. Decisions the plan left open, made in the building:
+     - *Who may ask what.* The account is the wall: each end checks the other process runs as this
+       account (`local_pipe::check_peer`, giving `Peer { pid, same_program }`). Play, Stop, Ping,
+       Open and Close come from any of the person's programs (a second copy of HumanityOS, an older
+       version after an update); a signature (`SignCheck`) and the game's line (`GameEvents`) only
+       from this same program, and the line only for the game this base service started, by process
+       id. `Client::connect` still insists on the same program and version; `Client::reach` takes any
+       of the person's programs and says which version answered. Windows checks the account
+       (`EqualSid`) and the program (its file); Linux the account and the program (`SO_PEERCRED`,
+       `/proc/<pid>/exe`); macOS and the BSDs only the account (`getpeereid` names no process), so
+       "same program" is assumed there: a known gap, beside the `0700` folder that already keeps
+       every other account out.
+     - *Across versions.* Another version is answered `OtherVersion` (its version, its process, and
+       whether a game runs), then one request of the stable subset (Hello, Play, Stop, Ping and their
+       answers, their JSON pinned by `the_stable_subset_keeps_its_shape`), then the line closes. The
+       launch stops an older base service with no game (up to 10 s) and starts its own; with a game
+       running, or a newer base service, it asks that one to Play.
+     - *The game's line* is a long poll: `ToBase::GameEvents` answered when the base service has
+       something (`FromBase::Focus` at this piece), so neither side ticks.
+     - *Focus.* A plain launch passes how it was made to the game as `HUMANITY_LAUNCH_SHOW` (focus or
+       behind; `launch_focus.rs` reads it after the quiet markers and before the parent process,
+       which for a base-started game would always read as a script), removes `HUMANITY_TAKE_FOCUS`
+       from the game's environment (`tests/focus_optin_lint.rs` allows the removal), and calls
+       `AllowSetForegroundWindow(ASFW_ANY)` so the right to come forward travels with it.
+     - *Priority (rule 8).* On Windows the base service drops itself to below normal and starts the
+       game with the launch's own class, so the game is not slowed by its parent. Linux and macOS
+       lower nothing yet (a niced parent cannot hand a child back the normal priority): a known gap.
+     - *Ending.* A base service started with `--for-game` ends when its game ends and no tool window
+       is open, and gives up 120 s after its start if no launch asked Play.
+     - *A launch never fails to open the game:* when no base service can take it, the launch runs the
+       game in its own process, as before, and says why in game.log.
+
+     **Measured in the rig** (`node scripts/measure-footprint.js --launch`, the release build of
+     v0.1589.11, 2026-12-15): the plain launch ended after 1.0 s, leaving one base service
+     (`--background --for-game`) and one game (`--play`), which connected back 14 ms after it started
+     and drew its first frame 2.4 s later. Beside the running game the base service held 22 MB (11 MB
+     private) and used no processor; the game at its Title screen held 440 MB and 216 MB of video
+     memory, as today's program did (prep D: 437 MB and 216 MB), so the split costs the game nothing.
+     A second launch ended after 0.8 s and started no second game; the game, closed as a person
+     closes it, ended in 0.8 s, and its base service 0.8 s after that, by itself. `--base-selftest`
+     passes its new step (another version gets one request). Not covered by the rig, which never takes
+     the screen: the running game coming forward on a person's second launch (the line's `Focus` is
+     unit-tested; drawing it forward is today's `tray_window::show`).
+   - **1b. One writer of `config.json`: the base service.** The game's settings store
+     (`save_settings`, `save_settings_soon`) sends what changed over the pipe, as a merge patch
+     (RFC 7396) between what it last sent and its settings now, so a change made elsewhere meanwhile
+     (the tray's Mute) is never undone by a whole-file write; the base service applies it, writes the
+     file in order and tells the game and every tool window, which take the change. A game started with
+     `--play` alone (a rig) writes its own, as today, until piece 1f.
+   - **1c. The unlock rules.** The base service opens the identity the way the person chose: from the
+     keychain for "Remember on this device"; for Quick PIN and Always ask it starts locked, and a small
+     tool window asks for the PIN or the passphrase. Locking wipes the key from memory. Unlocked until
+     sign-out or restart by default, with the shorter choices offered (the operator's answer 4).
+   - **1d. The messages, mentions and calls duty.** The base service runs the connections to the
+     person's servers while no game runs (from piece 1f, always, with the game connected through it),
+     event-driven (a socket's frame wakes its loop; no tick), and shows the notices; a click on one opens
+     the conversation in a Chat tool window. `data/base/duties.toml` lists the duty.
+   - **1e. The tray, the sign-in choice, and Project Universe.** The tray icon is the base service's
+     (Play Project Universe, Mute everything, Quit HumanityOS); the game shows none. "Keep HumanityOS
+     running in the background" replaces "Closing the window keeps HumanityOS running in the tray", in
+     the Settings section "When I sign in" (section 4), with the start-at-sign-in choice writing
+     `--background` to the sign-in entry. A crashed game: the tray offers to start it again, the crash
+     log one click away; after two failed starts, Start with the simplest settings and Report this
+     crash. Where no tray can be shown, it says so and ends with the game. The game's window title, the
+     tray, the Title screen and the Crafting page's line say Project Universe (the operator's answer 5).
+   - **1f. The game through the base service, never holding the key.** The game's server link
+     (`WsClient`) travels over the pipe to the base service, which passes on the servers' messages
+     already opened; the game's key holder becomes a client of the base service, which signs what the
+     game asks under the signing policy (item 2 above), weighty signatures confirmed in its own small
+     window. Rigs boot a sandboxed base service with their game.
+   - **1g. Calls in the base service, and the proof.** Calls and push-to-talk move into the base
+     service; the rig of item 9 above ends the game abruptly and checks that the tray, a chat window
+     and a call carry on; `measure-footprint` measures the base service, a tool window and the game.
 2. **Tool windows, Chat first:** a tool window drawing the Chat page alone, with its memory and graphics
    cost measured against the game. Then the `light` flag across `navigation.json` and the tray's
    Open list, one page at a time.
@@ -729,6 +832,12 @@ later (CLAUDE.md: fix the doc in the same change):
   `tests.rs`); the pipe: `crates/humanity-protocol/src/pipe.rs` (the messages) and `src/net/local_pipe.rs`
   (the address and the client); its card, `docs/crates/humanity-base.md`; its logs, `src/log_files.rs`
   `BASE_LOGS`; its measurement, `node scripts/measure-footprint.js --base`.
+- One launch, two programs (rung 1 piece 1a): the plain launch, `src/main.rs` and `src/base/cli.rs`
+  `play`; the game started and its line, `src/base/mod.rs` (`spawn_game`, `GameSlot`, `game_events`,
+  `not_allowed`, `mod priority`); the game's side, `src/engine/base_line.rs`; how the launch was made,
+  `src/engine/launch_focus.rs` (`HUMANITY_LAUNCH_SHOW`); who may ask what, `src/net/local_pipe.rs`
+  (`check_peer`, `Peer`, `Client::reach`); the proof, `node scripts/measure-footprint.js --launch`; the
+  game's logs, `src/log_files.rs` `APP_LOGS` (`game.log`, `game.prev.log`, `game-crash.log`).
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
 - The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.

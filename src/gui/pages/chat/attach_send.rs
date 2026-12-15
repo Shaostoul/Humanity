@@ -902,7 +902,7 @@ pub(crate) fn upload_with_poster_keep(server_url: &str, token: &str, filename: &
 /// What a failed upload says to the person: the server's own words when it refused (its body:
 /// "File too large ... your limit on this server is N MB", "Your role isn't allowed ..."), or that
 /// the server could not be reached. Never the upload token: ureq 2's error text held the whole
-/// address, `?token=` and all, and these words reach the screen and run.log (`hide_token`); ureq 3's
+/// address, `?token=` and all, and these words reach the screen and game.log (`hide_token`); ureq 3's
 /// does not, and the words are still cleaned of any.
 pub(crate) fn upload_error_words(e: crate::net::http::Failed) -> String {
     let words = match e {

@@ -144,7 +144,7 @@ streamed terrain) is untouched. The full mechanism is
   folders above it, or in the working folder (`find_shaders_dir`, `shader_loader.rs:434`). A
   checkout's `target/release/HumanityOS.exe` finds the repo's copy, and so does a rig (its `assets/`
   is a junction to the checkout). An install without shader sources simply has no hot reload. Look
-  for `[HotReload] armed: polling part mtimes under ...` in `run.log`.
+  for `[HotReload] armed: polling part mtimes under ...` in `game.log`.
 - **How it detects a change.** Once a second at most, `Renderer::poll_shader_reload`
   (`src/renderer/mod.rs:2172`, called each frame from `src/engine/frame_dev_ipc.rs:20` once the
   world's renderer exists) compares the newest part's modification time with the last one seen. It

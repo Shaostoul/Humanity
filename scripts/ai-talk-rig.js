@@ -22,7 +22,7 @@
 // One booted HumanityOS at a time (CLAUDE.md): the rig waits while another runs (its own or another
 // agent's), never closes one, and is a TIMING rig (scripts/lib/rig-needs.js): its frame numbers mean
 // nothing in low impact, so it waits for the operator's GPU-heavy programs instead.
-// Evidence: .probe-rig/ai-talk/runs/<stamp>/manifest.json and run.log. Exit 1 refused, 2 a check failed.
+// Evidence: .probe-rig/ai-talk/runs/<stamp>/manifest.json and game.log. Exit 1 refused, 2 a check failed.
 
 "use strict";
 
@@ -53,7 +53,7 @@ const CREW = opt("--crew", "Helm Officer Vex");
 const RIG = path.join(REPO, ".probe-rig", "ai-talk");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const SRC = opt("--src", "E:\\HumanityOS\\ai-src");
 const ENGINE_JSON = path.join(REPO, "target", "ai-engine", "package", "engine.json");
 /** Where each model's source file is (the catalog recipe's sources, scripts/ai-catalog-recipe.json). */
@@ -194,7 +194,7 @@ async function waitBoot(game, timeoutMs) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
     const txt = logText();
-    if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+    if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
     if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return;
     if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
     await sleep(1000);
@@ -339,7 +339,7 @@ async function main() {
     // A data file the game fell back to its built-in copy of (the rig's data/ is the tree's): the
     // card's own data (talk.ron, crew.ron, the prompt, the filter) note it when they do.
     run.builtin_data = GL.builtinDataLines(logText());
-    if (fs.existsSync(LOG)) fs.copyFileSync(LOG, path.join(OUT, "run.log"));
+    if (fs.existsSync(LOG)) fs.copyFileSync(LOG, path.join(OUT, "game.log"));
     // Graceful first (it saves), forced only if it is still there (CLAUDE.md).
     if (game && !game.exited()) {
       game.expectExit();
@@ -356,7 +356,7 @@ async function main() {
   console.log("-".repeat(100));
   const problems = [];
   if (run.error) problems.push(run.error);
-  if (run.panics) problems.push(`${run.panics} PANIC line(s) in run.log`);
+  if (run.panics) problems.push(`${run.panics} PANIC line(s) in game.log`);
   if (run.builtin_data && run.builtin_data.length) problems.push(`the game used built-in copies of data files: ${run.builtin_data.join("; ")}`);
   for (const b of run.brains) {
     const s = b.summary, f = b.frame_cost || {};

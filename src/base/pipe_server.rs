@@ -12,15 +12,19 @@
 //!
 //! Each connection is one conversation ([`converse`]): the hello and its version check first, then
 //! one answer per request, in order, until the program closes the pipe or asks the base service to
-//! stop. What a request does is the caller's [`Handler`] (src/base/mod.rs).
+//! stop. A program of another version gets one request of the stable subset and no more
+//! (`humanity_protocol::pipe`, "Across versions"). What a request does, and whether this peer may ask
+//! it, is the caller's [`Handler`] (src/base/mod.rs), told who is asking ([`Peer`]).
 
-use crate::net::local_pipe::Address;
+use crate::net::local_pipe::{Address, Peer};
 use humanity_protocol::pipe::{self, FromBase, ToBase};
 use std::io::{self, Read, Write};
 use std::sync::Arc;
 
-/// What the base service does with one request after the hello, on that connection's thread.
-pub type Handler = Arc<dyn Fn(ToBase) -> FromBase + Send + Sync>;
+/// What the base service does with one request, on that connection's thread, told which program of
+/// the person's asks. A hello from another version reaches it too, as [`ToBase::Hello`], and its
+/// answer should be [`FromBase::OtherVersion`] (which knows whether a game runs).
+pub type Handler = Arc<dyn Fn(ToBase, &Peer) -> FromBase + Send + Sync>;
 
 /// Why the address could not be claimed.
 #[derive(Debug)]
@@ -50,7 +54,7 @@ impl Listener {
 
 /// One connection's conversation (the module notes). Returns when the program closes the pipe, a
 /// frame is broken, or the program asked the base service to stop.
-pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handler) {
+pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handler, peer: Peer) {
     match pipe::read_frame::<_, ToBase>(stream) {
         Ok(ToBase::Hello { version: theirs }) if theirs == version => {
             if pipe::write_frame(stream, &FromBase::Welcome { version: version.to_string(), pid: std::process::id() }).is_err() {
@@ -58,8 +62,17 @@ pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handle
             }
         }
         Ok(ToBase::Hello { version: theirs }) => {
-            log::warn!("[Base] a program of version {theirs} connected; this base service is {version}: refused");
-            let _ = pipe::write_frame(stream, &FromBase::Refused { why: format!("this base service is version {version}, the program {theirs}") });
+            log::info!("[Base] a program of version {theirs} connected (this base service is {version}): one request of the stable subset");
+            let answer = handler(ToBase::Hello { version: theirs }, &peer);
+            if pipe::write_frame(stream, &answer).is_err() {
+                return;
+            }
+            let answer = match pipe::read_frame::<_, ToBase>(stream) {
+                Ok(request @ (ToBase::Play { .. } | ToBase::Stop | ToBase::Ping)) => handler(request, &peer),
+                Ok(other) => FromBase::Refused { why: format!("across versions only play, stop and ping are answered, not {other:?}") },
+                Err(_) => return,
+            };
+            let _ = pipe::write_frame(stream, &answer);
             return;
         }
         Ok(other) => {
@@ -86,7 +99,7 @@ pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handle
             continue;
         }
         let stopping = matches!(request, ToBase::Stop);
-        let answer = handler(request);
+        let answer = handler(request, &peer);
         if pipe::write_frame(stream, &answer).is_err() || stopping {
             return;
         }
@@ -97,7 +110,7 @@ pub fn converse<S: Read + Write>(stream: &mut S, version: &str, handler: &Handle
 mod platform {
     //! Windows: the named pipe, created with a security descriptor that admits only this account.
     use super::{converse, BindError, Handler};
-    use crate::net::local_pipe::{current_user_sid, verify_peer_process, Address};
+    use crate::net::local_pipe::{check_peer, current_user_sid, Address};
     use humanity_protocol::pipe::{self, FromBase};
     use std::io;
     use std::os::windows::io::FromRawHandle;
@@ -197,12 +210,13 @@ mod platform {
         let pid_ok = unsafe { GetNamedPipeClientProcessId(instance, &mut pid) }.is_ok();
         // SAFETY: the handle is this connection's own pipe instance; the file takes it and closes it.
         let mut file = unsafe { std::fs::File::from_raw_handle(instance.0) };
-        let checked = if pid_ok { verify_peer_process(pid) } else { Err("its process could not be read".to_string()) };
-        if let Err(why) = checked {
-            log::warn!("[Base] refused a connection from process {pid}: {why}");
-            let _ = pipe::write_frame(&mut file, &FromBase::Refused { why: "only this person's HumanityOS may connect".into() });
-        } else {
-            converse(&mut file, version, handler);
+        let checked = if pid_ok { check_peer(pid) } else { Err("its process could not be read".to_string()) };
+        match checked {
+            Err(why) => {
+                log::warn!("[Base] refused a connection from process {pid}: {why}");
+                let _ = pipe::write_frame(&mut file, &FromBase::Refused { why: "only this person's programs may connect".into() });
+            }
+            Ok(peer) => converse(&mut file, version, handler, peer),
         }
         // Wait until the program has read every answer before the handle closes (a closed instance
         // discards what is unread): FlushFileBuffers, which std calls sync_all.
@@ -240,7 +254,8 @@ mod platform {
 mod platform {
     //! Linux and macOS: the socket file in the account's own folder (src/net/local_pipe.rs).
     use super::{converse, BindError, Handler};
-    use crate::net::local_pipe::Address;
+    use crate::net::local_pipe::{check_peer, Address};
+    use humanity_protocol::pipe::{self, FromBase};
     use std::io;
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::{UnixListener, UnixStream};
@@ -276,7 +291,13 @@ mod platform {
                 match stream {
                     Ok(mut stream) => {
                         let handler = handler.clone();
-                        let spawned = std::thread::Builder::new().name("base-pipe-client".into()).spawn(move || converse(&mut stream, version, &handler));
+                        let spawned = std::thread::Builder::new().name("base-pipe-client".into()).spawn(move || match check_peer(&stream) {
+                            Ok(peer) => converse(&mut stream, version, &handler, peer),
+                            Err(why) => {
+                                log::warn!("[Base] refused a connection: {why}");
+                                let _ = pipe::write_frame(&mut stream, &FromBase::Refused { why: "only this person's programs may connect".into() });
+                            }
+                        });
                         if let Err(e) = spawned {
                             log::error!("[Base] a connection's thread could not start: {e}");
                         }

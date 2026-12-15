@@ -41,7 +41,7 @@ fn repo() -> &'static Path {
 ///   here at measured + 3%). That was the named next extraction below; a new field goes in its area's
 ///   file, never back into `GuiState`.
 /// - 2026-12-15: `src/lib.rs` 1_310 -> 1_245. The logger and the panic hook (`LogTee`, the env_logger
-///   set-up, run.log and crash.log) moved into `src/log_files.rs` `init`, so the base service sets up its
+///   set-up, game.log and game-crash.log) moved into `src/log_files.rs` `init`, so the base service sets up its
 ///   own base.log the same way without reaching lib.rs, which the crate plan files under the engine
 ///   (docs/design/base-service.md, rung 0; 1_208 lines left that day).
 /// - 2026-12-08: `gui/mod.rs` 4_800 -> 4_380. Voice messages added a `GuiState` field and took the

@@ -496,7 +496,7 @@ pub(crate) fn download_bytes(url: &str, max_bytes: usize) -> Result<Vec<u8>, Str
 /// [`download_bytes`] with one request header (`header`: its name and value), which is how a
 /// members-only Media picture is fetched: the session's upload token rides in a header, never in
 /// the address. Every error is said without any upload token in it ([`hide_token`]): ureq 2's own
-/// error text held the whole address, and these words reach the screen and run.log.
+/// error text held the whole address, and these words reach the screen and game.log.
 pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
     let shown = hide_token(url);
     let mut req = crate::net::http::get(url).within(std::time::Duration::from_secs(20));
@@ -563,7 +563,7 @@ pub(crate) fn download_to(url: &str, max_bytes: u64, out: &mut dyn std::io::Writ
 /// space, quote or bracket) becomes "(hidden)". The second guard behind sending the token in a
 /// header (the 2026-10-11 review of the Media page): an upload still carries it in its address
 /// (`/api/upload?token=`), and ureq 2 wrote the whole address into its error words, which reach
-/// the screen and run.log (ureq 3 does not; the address is still shown in words of our own). A token is this session's key to upload as this person. A Media
+/// the screen and game.log (ureq 3 does not; the address is still shown in words of our own). A token is this session's key to upload as this person. A Media
 /// ticket (`ticket=`, round 3's R3-8: ten minutes' access to one members-only file) is hidden the
 /// same way, since its address is all anyone needs to fetch that file.
 pub(crate) fn hide_token(text: &str) -> String {

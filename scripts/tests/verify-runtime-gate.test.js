@@ -15,7 +15,8 @@
 // passes it, and the machine guard's process list is faked (a cargo.exe that the test takes away
 // when it chooses). The first test's exe is node itself with the stamp appended, which Windows
 // runs as node: a NODE_OPTIONS preload makes it sit still, as a game that hangs in its boot
-// would, so the gate's clock can be seen to start with it and to run out on it. The other tests'
+// would, so the gate's clock can be seen to start with it and to run out on it (HOS_TEST_STAND_IN_GAME:
+// node refuses the game's `--play` that spawnGame adds, so this stand-in is started without it). The other tests'
 // exe is not a program at all, so the sweep stops where it would start the game (nothing boots).
 // Every run has its own rig folder and lock file under this test's temp folder.
 //
@@ -204,7 +205,7 @@ test("the gate's clock starts with the game: a machine wait longer than the gate
   const r = await runGate(["--exe", exe, "--timeout-min", "0.05", "--wait-min", "1"], {
     procs: GAME,
     // Forward slashes: NODE_OPTIONS reads a backslash inside quotes as an escape.
-    env: { NODE_OPTIONS: `--require "${hang.replace(/\\/g, "/")}"`, HOS_TEST_FAKE_GAME_STARTED: started },
+    env: { NODE_OPTIONS: `--require "${hang.replace(/\\/g, "/")}"`, HOS_TEST_FAKE_GAME_STARTED: started, HOS_TEST_STAND_IN_GAME: "1" },
     onOut: (out, { list, t0 }) => {
       if (waitingAt == null && /pre-boot: WAITING/.test(out)) {
         waitingAt = Date.now() - t0;

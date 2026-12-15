@@ -75,6 +75,23 @@ measures timings.
 paragraph. The exact-name `tasklist //FI` filter in its first lines misses the archive the
 operator launches, so it is superseded.
 
+*Two programs from one exe (2026-12-15, docs/design/base-service.md rung 1 piece 1a):* a plain
+launch (a double-click, `just play`, `just launch`) is a short program that hands the game to the
+person's **base service** (`HumanityOS --background`) and ends; the base service starts the game as
+`HumanityOS --play`. So `tasklist` can show two HumanityOS processes for one game. **The base
+service is no game:** no world, no GPU until a tool window opens, about 21 MB. Leave it running and
+close only the game; the guards (`scripts/lib/machine-guard.js` `isBaseRun`) count only games.
+Tell them apart by command line:
+
+```
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name LIKE '%HumanityOS%'\" | Select ProcessId,CommandLine"
+```
+
+A base service a plain launch started (`--background --for-game`) ends by itself when its game
+ends. **Every rig, `just launch-bg` and the MCP's `game_boot` start the game itself with `--play`**
+(`scripts/lib/game-launch.js` `spawnGame` adds it), in their sandbox where no base service runs, so a
+rig's game holds its own key and connections as the whole app did before the split.
+
 ## The operator's share of his PC
 
 **The operator keeps a share of his PC (2026-10-22): "1 CPU core and 1 GPU core to whatever I
@@ -298,6 +315,6 @@ same without the bump, for putting a build in the operator's hands; a rig needs 
 
 ## Seeing the live 3D game
 
-**Seeing the live 3D game (not just egui pages).** `just snapshots`/`just snapshot <name>` above render 2D egui UI headlessly, useful for pages, but they can't show the actual running 3D scene (lighting, placed geometry, the mothership). For that, drop `debug/screenshot_request.json` (any content) into the working folder of a game a rig or `just launch-bg` started (the repo root, for `just launch-bg` run there) while it runs. **Never at the operator's own game** (`just play`, `just launch`, the taskbar exe, which also run from the repo root): since 2026-12-12 a game runs dropped request files only when its launcher set `HUMANITY_DEV_IPC=1` and its files are a sandbox, so his game ignores them and says so once in its run.log (BUG-524, `src/engine/ipc_gate.rs`, [dev-ipc.md](../design/dev-ipc.md) "Who may drop files"). In a game that runs them, the render loop notices it within one frame (an EMPTY file a quarter second later, in case its text is still being written: `REQUEST_EMPTY_GRACE` in `src/engine/ipc.rs`, shared by every dev request), writes a real capture of the current viewport to `debug/screenshot_N.png` (N monotonic per session), deletes the request file, and writes `debug/screenshot_done.json` as `{"ok":true,"path":...}` or `{"ok":false,"error":...}` if the backend's swapchain doesn't support the capture. Read the PNG with the Read tool like any other image. (v0.639) A request of `{"find": "<text>"}` also gets back where THAT captured frame drew the text (the done file's `find`: `found`, `text`, `rect_px`, `pos_px`, in window pixels; `src/engine/capture_find.rs`, 2026-11-21): a window capture waits 16 settled frames (1 to 3 s on a busy machine), so a separate ui `find` before or after it is about other frames, and a rig judging something in the picture by a drawn label's place asks the capture itself.
+**Seeing the live 3D game (not just egui pages).** `just snapshots`/`just snapshot <name>` above render 2D egui UI headlessly, useful for pages, but they can't show the actual running 3D scene (lighting, placed geometry, the mothership). For that, drop `debug/screenshot_request.json` (any content) into the working folder of a game a rig or `just launch-bg` started (the repo root, for `just launch-bg` run there) while it runs. **Never at the operator's own game** (`just play`, `just launch`, the taskbar exe, which also run from the repo root): since 2026-12-12 a game runs dropped request files only when its launcher set `HUMANITY_DEV_IPC=1` and its files are a sandbox, so his game ignores them and says so once in its game.log (BUG-524, `src/engine/ipc_gate.rs`, [dev-ipc.md](../design/dev-ipc.md) "Who may drop files"). In a game that runs them, the render loop notices it within one frame (an EMPTY file a quarter second later, in case its text is still being written: `REQUEST_EMPTY_GRACE` in `src/engine/ipc.rs`, shared by every dev request), writes a real capture of the current viewport to `debug/screenshot_N.png` (N monotonic per session), deletes the request file, and writes `debug/screenshot_done.json` as `{"ok":true,"path":...}` or `{"ok":false,"error":...}` if the backend's swapchain doesn't support the capture. Read the PNG with the Read tool like any other image. (v0.639) A request of `{"find": "<text>"}` also gets back where THAT captured frame drew the text (the done file's `find`: `found`, `text`, `rect_px`, `pos_px`, in window pixels; `src/engine/capture_find.rs`, 2026-11-21): a window capture waits 16 settled frames (1 to 3 s on a busy machine), so a separate ui `find` before or after it is about other frames, and a rig judging something in the picture by a drawn label's place asks the capture itself.
 
 **Or drive it as tools (the dev MCP, 2026-10-22).** `scripts/mcp-server.js` gives an MCP client (Claude Code, through the project's `.mcp.json`) the same IPC as tools: `game_boot` boots a rig sandbox with the endpoint on, then `game_screenshot` returns the picture inline with its PNG path, and `game_player_state`, `game_camera`, `game_showcase`, `game_logs` and the rest read and move the game; each is a thin call into the same request funnel the file drops use. `just mcp-smoke --boot --close` proves it end to end. Guide and safety rules: `docs/ai/mcp.md`.

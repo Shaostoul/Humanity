@@ -68,7 +68,7 @@
 // judged, and the game starts through lib/game-launch.js spawnGame, which checks
 // that copy again right before it spawns, sets HUMANITY_NO_HANDOFF=1 so it runs
 // that copy and never hands itself to a newer v*_HumanityOS.exe, and reports (and
-// stops) a hand-off an older build makes anyway. A run whose run.log says a data
+// stops) a hand-off an older build makes anyway. A run whose game.log says a data
 // file was served from the copy built into the exe is refused (BUILT-IN DATA).
 
 const fs = require("fs");
@@ -84,7 +84,7 @@ const RN = require("./lib/rig-needs.js");
 const DXC = require("./lib/dxc-dlls.js");
 // The freshness gate and the boot-copy check (BUG-133).
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
-// Starting the game, and what a run.log must not say (BUG-133).
+// Starting the game, and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 
@@ -110,7 +110,7 @@ const EARLY = opt("--early", null) === null ? null : Number(opt("--early", "0"))
 
 const RIG = path.join(REPO, ".probe-rig", "home-photos");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 // --vantages PATH reads another pose list of the same shape (trying out new
 // poses without touching the shipped list).
 const VANTAGES = path.resolve(opt("--vantages", path.join(__dirname, "home-vantages.json")));
@@ -228,7 +228,7 @@ async function waitBoot(timeoutMs, game = null) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
     }
     // An exit before boot finishes, said as one (naming a hand-off if the game made one).

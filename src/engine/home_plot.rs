@@ -584,7 +584,7 @@ fn plain_plot_id(id: &str) -> &str {
 /// `give_up_plot_if_asked`), so the sentence says that too (the review of increment 5, finding 7).
 fn cannot_place_sentence(id: &str) -> String {
     format!(
-        "Not joining the shared world: your home could not be placed on the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/run.log.",
+        "Not joining the shared world: your home could not be placed on the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/game.log.",
         plain_plot_id(id)
     )
 }
@@ -593,7 +593,7 @@ fn cannot_place_sentence(id: &str) -> String {
 /// and what the server kept on it comes down with it (as [`cannot_place_sentence`]).
 fn does_not_fit_sentence(id: &str) -> String {
     format!(
-        "Not joining the shared world: your home does not fit the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/run.log says which part did not fit.",
+        "Not joining the shared world: your home does not fit the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/game.log says which part did not fit.",
         plain_plot_id(id)
     )
 }
@@ -2411,7 +2411,7 @@ mod tests {
     /// Seen red 2026-10-05 on inc5-integration (d6c327c62): "the sentence never says what stood on
     /// the plot was taken down: Not joining the shared world: your home does not fit the plot this
     /// server gave you (p2), so the plot went back to the server; change your home's design to fit
-    /// this ship's plots and reconnect, and logs/run.log says which part did not fit."
+    /// this ship's plots and reconnect, and logs/game.log says which part did not fit."
     #[test]
     fn a_plot_given_back_says_what_stood_on_it_was_taken_down() {
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();

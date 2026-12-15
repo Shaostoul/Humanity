@@ -164,7 +164,7 @@ fn the_domain_strings_are_distinct_and_versioned() {
 }
 
 /// A SECRET IS NEVER PRINTED: Debug shows the type's name only, so a stray `{:?}` in a log line
-/// cannot write a key into run.log (BUG-179 wrote file keys into it until 2026-10-10).
+/// cannot write a key into game.log (BUG-179 wrote file keys into it until 2026-10-10).
 ///
 /// Seen red 2026-11-29 with `#[derive(Debug)]` in place of the hand-written Debug: "no key bytes in
 /// a Debug line" failed.

@@ -1,4 +1,4 @@
-// The start's two times, read from a run.log (2026-11-20, the desktop's pages-first start;
+// The start's two times, read from a game.log (2026-11-20, the desktop's pages-first start;
 // engine/world_prep.rs): when the PAGES were first drawn and when the 3D WORLD was ready, which
 // since that day are separate moments (the world is prepared beside the pages after the first
 // frame), plus how long a Play pressed before it was ready waited, and how long loading the world
@@ -7,7 +7,7 @@
 
 "use strict";
 
-/** { first_page_frame_ms, pages_only, world_ready_ms, world_prep_ms, play_waited_ms, world_load_ms } from a run.log's
+/** { first_page_frame_ms, pages_only, world_ready_ms, world_prep_ms, play_waited_ms, world_load_ms } from a game.log's
  *  text, each null when its line is not there (an older build, a run that ended first). */
 function parseStartup(text) {
   const t = String(text || "");

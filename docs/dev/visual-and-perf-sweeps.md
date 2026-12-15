@@ -75,7 +75,7 @@ signed archive in C:\Humanity; the sweep then fails with "handed itself off to
 ..." and stops the handed-off process (scripts/lib/game-launch.js), rather than
 measuring a binary it never checked.
 
-**BUILT-IN DATA** fails a sweep (and every other rig) whose run.log says a
+**BUILT-IN DATA** fails a sweep (and every other rig) whose game.log says a
 loader served the copy of a data file built into the exe, because the tree's
 file was missing or did not parse. The line names the file and why; fix the
 file (`just validate-data`) and run again. Such a run is not about this tree: a

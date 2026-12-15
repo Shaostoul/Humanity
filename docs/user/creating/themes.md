@@ -111,7 +111,7 @@ and after them the sizes, spacing and fonts. Every one of them can also be chang
 - **A misspelt name is ignored** without a word, so the colour you meant to change stays as it was.
 - **A broken file is ignored whole.** If the app cannot read `theme.ron` (a missing bracket, a
   deleted line it needs), it starts with its built-in colours instead (the very dark grey look
-  above), and only the log says so: open `run.log` (modding-basics.md, section 4) and search for
+  above), and only the log says so: open `game.log` (modding-basics.md, section 4) and search for
   `Failed to parse theme`. The line names the problem and its place in the file.
 
 ## The website's colours are separate
@@ -152,7 +152,7 @@ known fault, found on 2026-12-11.
 4. Is the name spelt exactly as in the file?
 
 **The app opened with dark grey backgrounds instead of my colours.** The file did not read, and the
-app used its built-in colours. Search `run.log` for `Failed to parse theme`, or put your copy back.
+app used its built-in colours. Search `game.log` for `Failed to parse theme`, or put your copy back.
 
 **Save Theme said "Theme saved" but my colours were gone the next day.** You are in Per-user mode
 (above). There is no way to keep a theme there yet.

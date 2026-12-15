@@ -140,7 +140,7 @@ nothing yet.
 5. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
 
 **All my speeds went back to the old ones.** If `game.csv` as a whole cannot be read (a broken line,
-say), the game uses its own built-in copy of the file. That shows only in the log (`run.log`, search
+say), the game uses its own built-in copy of the file. That shows only in the log (`game.log`, search
 for `game.csv`), not in Settings > Data. Look for a missing or extra comma.
 
 **I am faster in my own home than on a server.** Expected: the server checks speed against its own

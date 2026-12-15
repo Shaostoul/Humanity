@@ -212,7 +212,7 @@ impl EngineState {
             crate::engine::low_impact::lay_over_config(crate::config::AppConfig::from_gui_state(&gui_state))
                 .apply_to_gui_state(&mut gui_state);
         }
-        // The proof a rig waits for (debug/low_impact.json) and the run.log line. A no-op in
+        // The proof a rig waits for (debug/low_impact.json) and the game.log line. A no-op in
         // a normal game.
         if opts.services { crate::engine::low_impact::write_confirmation(); }
         gui_state.player.save_slot = boot_slot;

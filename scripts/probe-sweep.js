@@ -34,7 +34,7 @@
 //   stops the handed-off process and reports it. When the pre-boot machine wait
 //   actually waited, the gate runs again after it: what we waited for may have
 //   been a build of this very exe, which would otherwise fail the copy check.
-//   A run whose run.log says a data file was served from the copy built into
+//   A run whose game.log says a data file was served from the copy built into
 //   the exe (a tree file missing or not parsing) is refused: BUILT-IN DATA.
 //
 // Before booting the sweep waits for other HumanityOS instances (the one-GPU
@@ -132,7 +132,7 @@ const { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin } = require("./lib/showca
 // The freshness gate and the boot-copy check (BUG-133), through their one
 // runner so --allow-other-build reaches the gate and comes back as a record.
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
-// Starting the game, and what a run.log must not say (BUG-133).
+// Starting the game, and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const BL = require("./lib/boot-ledger.js");
 const WSt = require("./lib/window-state.js");
@@ -263,7 +263,7 @@ const stamp = new Date()
 const OUT = path.resolve(opt("--out", path.join(RIG, "sweeps", stamp)));
 
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The freshness gate's result (set first thing in main(), before the rig is
 // touched) and, when --allow-other-build let another build through, its record.
@@ -469,7 +469,7 @@ async function waitBoot(timeoutMs, game = null) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("probe PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("probe PANIC during boot (see game.log)");
       // The first frame (2026-11-20): a pages-first start bakes the clouds only once the world is
       // entered, which the autopilot below does; its answer waits for the world itself to load.
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
@@ -496,7 +496,7 @@ async function waitCloudsReady(timeoutMs) {
     const txt = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : "";
     const m = txt.match(/\[Pipelines\] clouds ready after ([\d.]+) s/);
     if (m) return { waited_s: (Date.now() - t0) / 1000, deferred: true, ready_after_s: Number(m[1]) };
-    if (/PANIC/.test(txt)) throw new Error("probe PANIC while the cloud PSOs compiled (see run.log)");
+    if (/PANIC/.test(txt)) throw new Error("probe PANIC while the cloud PSOs compiled (see game.log)");
     await sleep(500);
   }
   return { waited_s: (Date.now() - t0) / 1000, deferred: true, timed_out: true };
@@ -1535,7 +1535,7 @@ async function main() {
           rec.error = `WRONG CAPTURE WIDTH: ${rec.capture_w}x${rec.capture_h}, expected ${expectW} wide`;
           log(`  !! ${rec.id}: WRONG CAPTURE WIDTH ${rec.capture_w}x${rec.capture_h} (expected ${expectW} wide).`);
           log(`  !! Resolution-dependent gates (backlit canopy, crown gap, canopy overdraw) CANNOT be`);
-          log(`  !! baselined from this capture. Check that the window maximized: run.log should carry`);
+          log(`  !! baselined from this capture. Check that the window maximized: game.log should carry`);
           log(`  !! "focus: ... maximized-without-activating to the work area". Pass --width ${rec.capture_w} to accept it.`);
         } else {
           rec.ok = true;
@@ -1701,7 +1701,7 @@ async function main() {
     boot_check: BOOT_CHECK,
     low_impact: RN.recordFromRig(BOOT_PLAN, RIG),
     panics,
-    // Lines of run.log where a loader served the copy built into the exe
+    // Lines of game.log where a loader served the copy built into the exe
     // instead of the tree's data file; any at all fails the sweep.
     builtin_data: builtinData,
     // DXC or FXC, by the game's own test (the pair beside the rig's exe;

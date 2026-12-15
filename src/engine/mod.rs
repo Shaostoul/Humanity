@@ -253,6 +253,10 @@ pub mod tray;
 /// Closing to the tray: the hidden window that draws nothing and reads its sockets a few times a
 /// second, showing it again, and the event loop's wake-up and outside-close hooks (rung 2 part 2).
 pub mod tray_window;
+/// The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a): connected as
+/// the game starts, it brings the game forward when a second launch asks for it.
+#[cfg(not(target_os = "android"))]
+pub(crate) mod base_line;
 /// The app going to the background and coming back: Android's drawing surface dropped on
 /// `suspended` and made again on the next `resumed` (Android rung A1, docs/design/platforms.md);
 /// since 2026-12-04 also the activity going for good, which ends the process (BUG-463).

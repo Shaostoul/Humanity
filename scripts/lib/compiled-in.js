@@ -44,7 +44,7 @@
 //       names the file, which is how the analysis knows the disk read is about THAT
 //       file and not some other one (a `Path::new("portable.txt").exists()` in the
 //       same fn is not a disk read of the data file), and it is what the rigs look
-//       for in run.log (scripts/lib/game-launch.js builtinDataLines): a disk copy
+//       for in game.log (scripts/lib/game-launch.js builtinDataLines): a disk copy
 //       that fails to parse makes the loader serve the old built-in copy, which a
 //       rebuild would not have, so a run that logs the line is refused.
 // A read that is not disk-first is an EMBEDDED-ONLY read: on that path the game runs

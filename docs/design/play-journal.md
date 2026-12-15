@@ -17,7 +17,7 @@ as cleanup (CLAUDE.md, "Forever development").*
 
 When the operator plays and something goes wrong (a fall through a floor, a frame that stalls, a
 message that never arrives, a page that will not open), the report today is his words and a
-screenshot, and the session that fixes it has to rebuild the moment from `run.log`. The game
+screenshot, and the session that fixes it has to rebuild the moment from `game.log`. The game
 already knows much of what happened: it logs warnings, it measures every frame, it sees every
 network frame and every world event. The play journal keeps those, by kind, small and local, and
 lets him press one key to say "this moment": the game writes a mark and takes a screenshot, and a

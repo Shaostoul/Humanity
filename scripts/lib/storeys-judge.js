@@ -1111,11 +1111,11 @@ function judgeStoreys(run) {
     "data_dir",
     ddOk,
     !dd || !dd.logged
-      ? "the run recorded no data folder from run.log: whether the game read the data it meant is unknown"
+      ? "the run recorded no data folder from game.log: whether the game read the data it meant is unknown"
       : `the game read ${dd.logged} (${dd.how}${sameDir(dd.real, dd.logged) ? "" : `, that is ${dd.real}`}); this run meant ${dd.expected}` +
           (ddOk ? "" : ": it walked other data than it meant (lib.rs find_data_dir prefers a source tree's data/ to the folder beside the exe)")
   );
-  check("panics", num(run.panics) === 0, `${num(run.panics)} PANIC line(s) in run.log`);
+  check("panics", num(run.panics) === 0, `${num(run.panics)} PANIC line(s) in game.log`);
   const builtin = Array.isArray(run.builtin_data) ? run.builtin_data : [];
   check("no_builtin_data", builtin.length === 0, builtin.length ? `served from the copy built into the exe: ${builtin.slice(0, 3).join(" | ")}` : "every data file read from the tree");
   return { checks, ok: checks.every((c) => c.ok), observed };

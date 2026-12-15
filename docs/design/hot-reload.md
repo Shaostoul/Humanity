@@ -107,7 +107,7 @@ reload, so the two can never read different files. How a reload goes:
    finished decides and swaps (`finish`). A press or a save while one runs waits for it, then gets its
    own. Only the dev verb (its answer is the outcome) and the world opening (the world needs the
    registries) wait for the load. A loader that panics on the worker is a refusal (the panic hook still
-   writes it to crash.log), not a crash. The report also names each file whose copy in the data folder
+   writes it to game-crash.log), not a crash. The report also names each file whose copy in the data folder
    did not read in full: every fall back to the built-in copy (`note_builtin_copy`), every partial read
    of a file the exe has no copy of, every mod quest file that does not parse (`note_refused`).
 5. **Decide.** A CHANGED file that did not read refuses the whole reload: nothing is swapped, and its old
@@ -271,7 +271,7 @@ or its file is not watched. Person's state never goes in `load_data_registries`:
   `pbr_parts_mtime`, `find_shaders_dir`.
 - Environment: `HUMANITY_SHADERS_FROM_DISK=1` (boot from the on-disk parts),
   `HUMANITY_NO_REUSE=1` (every reuse off).
-- Log lines to look for in `run.log`: `FileWatcher: watching <dir>`, `Hot-reload: <path>`,
+- Log lines to look for in `game.log`: `FileWatcher: watching <dir>`, `Hot-reload: <path>`,
   `Cache invalidated: game.csv`, `[HotReload] armed`, `[HotReload] megashader reassembled + N PSOs
   rebuilt`, `[HotReload] ... REJECTED (old pipelines kept)`, `Data reload: read again after <files>
   changed: N registries swapped in (X ms)`, `Data reload: refused, nothing swapped, ...`.

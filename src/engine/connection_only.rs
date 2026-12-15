@@ -24,7 +24,7 @@
 //! a time. No run starts after that in the process: the windowed app's end ends the process
 //! (engine/app_lifecycle.rs), and winit could not start a window in it twice.
 //!
-//! The thread catches its own panic: the panic hook has written it to run.log and crash.log, and
+//! The thread catches its own panic: the panic hook has written it to game.log and game-crash.log, and
 //! the caller is told ([`Ended::Panicked`]) so a notification never claims a connection that died.
 //!
 //! Only a phone starts it (src/android.rs); a desktop build compiles it for its tests.
@@ -46,7 +46,7 @@ const TICK: Duration = crate::engine::tray_window::TICK;
 pub(crate) enum Ended {
     /// The identity did not open without the person, so there is nothing to connect with.
     Locked,
-    /// The run panicked (written to run.log and crash.log by the panic hook).
+    /// The run panicked (written to game.log and game-crash.log by the panic hook).
     Panicked,
 }
 

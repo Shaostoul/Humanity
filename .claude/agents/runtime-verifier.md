@@ -47,7 +47,7 @@ If you must boot manually instead of via the rig:
 ```bash
 just launch-bg &      # the freshness gate, then the exe with no focus and no hand-off
 # wait ~10s, then:
-grep -i panic "$APPDATA/HumanityOS/logs/run.log"
+grep -i panic "$APPDATA/HumanityOS/logs/game.log"
 taskkill //PID <pid>
 ```
 
@@ -61,7 +61,7 @@ operator's raw-input mouse-look mid-game, root-caused 2026-07-27) and
 
 - **Report the actual output**, not a summary of it. Paste the panic, the fps, the
   exit code. "It booted fine" is not a result.
-- **Zero panics is the pass condition.** `run.log` and `crash.log` always carry the
+- **Zero panics is the pass condition.** `game.log` and `game-crash.log` always carry the
   cause; the panic hook writes them before dying. Read them FIRST when anything fails.
 - **A red build may not be the change under test.** Several sessions share this
   checkout. Check which files the errors point at before concluding.

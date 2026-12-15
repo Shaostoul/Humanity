@@ -28,7 +28,7 @@ drive the live 3D game (2D egui pages have `just snapshots` instead).
 **Only in a developer's sandbox (2026-12-12, BUG-524):** a game runs these files only when
 its launcher set `HUMANITY_DEV_IPC=1` and its files are a sandbox (`portable.txt`, or a data
 folder named by `HUMANITY_DATA_DIR`). Every rig (`spawnGame`) and `just launch-bg` set both; a
-person's own game, the operator's included, ignores the files and says so once in run.log
+person's own game, the operator's included, ignores the files and says so once in game.log
 (`src/engine/ipc_gate.rs`, `docs/design/dev-ipc.md`, "Who may drop files").
 
 | Drop this | What happens | Answer |
@@ -290,10 +290,10 @@ broadcast copy (`stream_capture.rs`) and the one-time billboard bake.
 
 ## Log-line telemetry
 
-Logs land in `%APPDATA%/HumanityOS/logs/run.log` (portable: `logs/` next to
-the exe). The panic hook always writes the cause to run.log/crash.log, read
-them FIRST on any boot failure. The launch before this one is `run.prev.log`
-beside them (each start moves run.log there first, `src/log_files.rs`).
+Logs land in `%APPDATA%/HumanityOS/logs/game.log` (portable: `logs/` next to
+the exe). The panic hook always writes the cause to game.log/game-crash.log, read
+them FIRST on any boot failure. The launch before this one is `game.prev.log`
+beside them (each start moves game.log there first, `src/log_files.rs`).
 
 - **`[ChunkDiag]`** (`src/lib.rs`) - the terrain streaming heartbeat: draw
   count, max depth, budget saturation, build requests, cache size, resident

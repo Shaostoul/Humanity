@@ -88,7 +88,7 @@ const RIGS = Object.freeze({
   "verify-tray": {
     kind: "behaviour",
     lowImpact: "1",
-    why: "whether closing into the tray hid the window, left voice, stopped frames and quit saved: tray_done.json and run.log, no picture; it sets HUMANITY_TRAY=1 and never HUMANITY_TRAY_CLICKS, so beside the operator's own game it serves no clicks on his notices",
+    why: "whether closing into the tray hid the window, left voice, stopped frames and quit saved: tray_done.json and game.log, no picture; it sets HUMANITY_TRAY=1 and never HUMANITY_TRAY_CLICKS, so beside the operator's own game it serves no clicks on his notices",
   },
   "second-player": {
     kind: "no-game",

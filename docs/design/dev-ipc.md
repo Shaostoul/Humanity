@@ -35,7 +35,7 @@ Every reader takes its file through `ipc::take_request_text(path)` (`src/engine/
 1. **The MCP's door first:** `engine::mcp::take_injected(path)` returns a request the endpoint
    handed in for that path, if any (one atomic load when the endpoint is off).
 2. **The file gate** (`engine/ipc_gate.rs`, 2026-12-12): a game that is not a developer's sandbox
-   takes no file at all; it leaves the file where it is and says once in run.log why
+   takes no file at all; it leaves the file where it is and says once in game.log why
    (`ipc::ignore_file_request`). "Who may drop files" below.
 3. **The folder's watcher:** `RequestWatch` (a `notify` watcher on `debug/`, made on the first
    read) names the files created or changed there; a reader whose file was not named asks the file
@@ -101,7 +101,7 @@ where a list of the acting kinds would leave that reader open until someone noti
 `just probe-sweep` (rigs), `just launch-bg`, `just snapshot` (lib tests: no game, no files), the
 MCP endpoint in a rig, and the Dev page's watch mode in the person's own game, whose requests come
 through the endpoint's door, not files. A game booted by hand without the launcher ignores files
-(run.log says so); set `HUMANITY_DEV_IPC=1` and a sandbox data folder, or use `just launch-bg`.
+(game.log says so); set `HUMANITY_DEV_IPC=1` and a sandbox data folder, or use `just launch-bg`.
 
 ### The 14 request kinds
 
@@ -112,7 +112,7 @@ offer it.
 | Request (`debug/...`) | Handler | Stage | Answer | MCP |
 |---|---|---|---|---|
 | `screenshot_request.json` | `ipc::poll_screenshot_request` | 37 `frame_tail` | `screenshot_done.json` and the PNG; width and height ask for an offscreen render | `game_screenshot` |
-| `showcase_request.json` | `ipc::poll_showcase_request` | 39 (every frame) | `Showcase:` lines in run.log; the map verbs also `map_done.json` | `game_showcase`, `game_console`, `game_open_page`, `game_map` |
+| `showcase_request.json` | `ipc::poll_showcase_request` | 39 (every frame) | `Showcase:` lines in game.log; the map verbs also `map_done.json` | `game_showcase`, `game_console`, `game_open_page`, `game_map` |
 | `camera_request.json` | `ipc::poll_camera_request` | 30 `frame_dev_ipc` | `camera_done.json` (a station park answers a frame or two late, once the station stage has carried the camera through the clock change it asked for, BUG-132) | `game_camera` |
 | `autopilot_request.json` | `ipc::poll_autopilot_request` | 30 | `autopilot_done.json` (zero-click world entry) | no (`game_boot` enters through the rig) |
 | `remote_players_request.json` | `ipc::poll_remote_players_request` | 30 | `remote_players_done.json`: the recorder's frames (the player, other players, the home's systems) | `game_player_state`, `game_home_state`, `game_request` |

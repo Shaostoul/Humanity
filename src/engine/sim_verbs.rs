@@ -26,7 +26,7 @@
 //!
 //! The first line out, before any line is read, says the engine is in the world: `{"ok":true,
 //! "hello":...}` with the data folder, the step and the verbs the table holds. The log goes to
-//! stderr, the windowed log's lines (a rig keeps it as the run's run.log: its PANIC count, its
+//! stderr, the windowed log's lines (a rig keeps it as the run's game.log: its PANIC count, its
 //! built-in data lines and its "Data directory" line read as a windowed run's do).
 //!
 //! Safety, as `--sim walk`: saves go to a scratch folder removed afterwards, no config is read or

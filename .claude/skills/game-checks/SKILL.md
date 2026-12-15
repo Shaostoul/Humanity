@@ -40,7 +40,7 @@ operator.
 
 ## Reading the results
 
-- A boot problem: `%APPDATA%/HumanityOS/logs/run.log` and `crash.log` first; the panic hook
+- A boot problem: `%APPDATA%/HumanityOS/logs/game.log` and `game-crash.log` first; the panic hook
   always writes the cause there.
 - Screenshots are PNGs: open them with the Read tool and look. A check whose only evidence is its
   own setup code proves nothing; make a new gate fail on purpose once before trusting it.

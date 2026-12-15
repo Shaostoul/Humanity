@@ -1386,7 +1386,7 @@ impl Pipeline {
             Polled::Lost => {
                 // The build thread died before sending: a PSO compile
                 // panicked there (the panic hook has already written it to
-                // run.log). Say so in the pipeline log's own words, because
+                // game.log). Say so in the pipeline log's own words, because
                 // the visible symptom is only "there are no clouds".
                 log::error!(
                     "[Pipelines] the background cloud build ended without a result (a cloud PSO \
@@ -2477,7 +2477,7 @@ enum CloudsWhen {
     Inline,
     /// Not at all: this process compiles shaders with FXC, which cannot
     /// compile the cloud march (see `fxc_clouds_requested`). The frame
-    /// draws no clouds for the whole run, and says so once in run.log.
+    /// draws no clouds for the whole run, and says so once in game.log.
     Never,
 }
 

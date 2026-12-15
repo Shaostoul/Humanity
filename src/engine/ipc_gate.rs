@@ -43,7 +43,7 @@
 //! choice. So the watch mode keeps working in a game that ignores every dropped file.
 //!
 //! What an ignored request does: nothing. The file is left where it is (it may be meant for
-//! another game started from the same folder), and run.log says once per request file why it was
+//! another game started from the same folder), and game.log says once per request file why it was
 //! not run (engine/ipc.rs `ignore_file_request`).
 
 /// The developer's switch for the file channel. Set by `spawnGame` and `just launch-bg`.
@@ -62,7 +62,7 @@ pub(crate) enum FileRequests {
 }
 
 impl FileRequests {
-    /// Why a dropped request is not run, for run.log; None when it is.
+    /// Why a dropped request is not run, for game.log; None when it is.
     pub(crate) fn refusal(self) -> Option<&'static str> {
         match self {
             FileRequests::Answered => None,
@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(decide(Some("yes"), true, false), FileRequests::Answered);
     }
 
-    /// Every refusal names the switch, so the person reading run.log knows what would change it.
+    /// Every refusal names the switch, so the person reading game.log knows what would change it.
     #[test]
     fn every_refusal_names_the_switch() {
         for r in [FileRequests::NoSwitch, FileRequests::PersonsFolder] {

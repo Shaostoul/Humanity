@@ -1,5 +1,5 @@
 // scripts/lib/startup-times.js: the start's two times (the pages' first frame, the world ready)
-// read apart from a run.log, as boot-timing.js reports them since the desktop's pages-first start
+// read apart from a game.log, as boot-timing.js reports them since the desktop's pages-first start
 // (2026-11-20). Seen red: with the ready line's pattern changed to look for "world is ready in", the
 // first test failed (world_ready_ms null against 11872), so it reads the engine's real line.
 

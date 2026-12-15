@@ -43,7 +43,7 @@ same loop serves a person in Notepad, the build editor (which writes the same fi
    the walls you walk into, the lights, the rooms, the machines and their live entities, the doors,
    the hull and the pipes. The player stays where they stand. A toast says which files it read.
 4. A file that does not read, or a design that no longer fits its plot, is refused: nothing
-   changes, the home stays as it was, and the toast and run.log name the file and why (the parse
+   changes, the home stays as it was, and the toast and game.log name the file and why (the parse
    error carries its line and column).
 5. An AI checks its work three ways: the game's own answer (`game_reload_data` returns the home's
    sentence beside the registries'), the home as built (`game_home_state`: `debug/home_snapshot.json`,

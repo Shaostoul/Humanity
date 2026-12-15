@@ -125,7 +125,7 @@ pub fn note_model_memory(textures: u64, meshes: u64, divisor: u32, took: std::ti
     MEASURED_TEXTURES.store(textures, Ordering::Relaxed);
     MEASURED_MESHES.store(meshes, Ordering::Relaxed);
     MEASURED_DIVISOR.store(divisor as u64, Ordering::Relaxed);
-    // One line per body build (not per frame), so a rig's run.log carries the figures the Settings
+    // One line per body build (not per frame), so a rig's game.log carries the figures the Settings
     // page shows, and a budget check (docs/design/simready-props.md, section 9) can read them and
     // the build's time without opening the page.
     let mib = |b: u64| b as f64 / 1_048_576.0;

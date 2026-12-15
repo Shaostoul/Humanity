@@ -78,7 +78,7 @@ const BOOTS = ONLY ? ONLY.split(",").map((b) => b.trim()).filter(Boolean) : ALL_
 const RIG = path.join(REPO, ".probe-rig", "phone-start");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 /** The pages the phone boot visits (gui/dispatch.rs page ids), each a chance for a stray reach. */
 const PAGES = ["chat", "settings", "play", "apps", "files", "library", "tasks", "profile", "music", "maps", "watch", "dev"];
 
@@ -162,7 +162,7 @@ async function waitFor(re, game, timeoutMs, what) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
     const txt = logText();
-    if (/PANIC/.test(txt)) throw new Error(`PANIC while waiting for ${what} (see run.log)`);
+    if (/PANIC/.test(txt)) throw new Error(`PANIC while waiting for ${what} (see game.log)`);
     const m = txt.match(re);
     if (m) return m;
     if (game.exited()) throw new Error(`before ${what}, ${game.describe()}`);

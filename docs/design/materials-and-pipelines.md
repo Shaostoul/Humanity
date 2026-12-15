@@ -324,7 +324,7 @@ loaded dynamically, v0.865), otherwise **FXC** (the older one, named explicitly 
 load some other `dxcompiler.dll` from the search path, a copy the project never chose and whose
 licence is not its to rely on). FXC spent 17 to 21 s of every start on the megashader and cannot compile the
 cloud march at all (its thread overflowed a 64 MiB and a 1 GiB stack, BUG-204), so an FXC run builds
-the other 18 pipelines and leaves the clouds off, saying so in `run.log`
+the other 18 pipelines and leaves the clouds off, saying so in `game.log`
 (`HUMANITY_FXC_CLOUDS=1` tries anyway). Release zips carry DXC; `scripts/dxc-beside-exe.js` puts it
 beside `target/release` for `just launch-bg`, and `scripts/tests/dxc-dlls.test.js` checks it. The
 licence terms for shipping it are in
@@ -397,7 +397,7 @@ Windows asks only for DirectX 12; other systems try Vulkan or Metal, then OpenGL
   shipped type space"); types 25 to 27 ship and fall to Surface by default, untested by that table.
 - **Hot reload misses the skinned pipelines,** and an edit made before a start is ignored without
   `HUMANITY_SHADERS_FROM_DISK=1`.
-- **Under FXC the clouds are off with no word on screen,** only a `run.log` line; CLAUDE.md's
+- **Under FXC the clouds are off with no word on screen,** only a `game.log` line; CLAUDE.md's
   hardware notice rule asks for a message where the person meets it.
 - **Stale comments in the code** a newcomer will meet: the `PSO_REGISTRY` doc says "Thirteen rows"
   and `RebuiltPipelines` "the thirteen" (16 today); `MaterialUniforms.params2` says only the cloud

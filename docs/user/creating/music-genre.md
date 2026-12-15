@@ -97,7 +97,7 @@ Music after the next of those; restarting the game is the sure way.
 **If the music stops.** The music files are read as one set, so a genre file the app cannot read (a
 missing bracket or comma, words where a number belongs) stops all of the composed music from loading,
 not only yours, and so do two genres with the same `id`. The music already playing carries on, but
-after a restart there is none until the file is fixed or moved out of the folder. The log (`run.log`
+after a restart there is none until the file is fixed or moved out of the folder. The log (`game.log`
 in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the app if you keep everything beside
 it) has a line starting `[Music] the music data did not load, so no music plays:` that names the file
 and the place in it.

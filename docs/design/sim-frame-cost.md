@@ -55,7 +55,7 @@ per-crop conditions.
   Timed CPU stages sum to 15.68 ms, so **19.0 ms is untimed**. GPU passes sum to 14.25 ms and
   `cpu.present_wait` is 0.22 ms: **the limit is the CPU main thread**, and over half of it has no
   timer.
-- The rig's homestead has **1,981 crops** (`[Showcase] auto-seeded 1981 crops` in run.log), so
+- The rig's homestead has **1,981 crops** (`[Showcase] auto-seeded 1981 crops` in game.log), so
   FarmingSystem's 3.51 ms is 1.77 us per crop per frame.
 - Chunked terrain was not running at this vantage (its stages had decayed to ~0).
 

@@ -84,7 +84,7 @@ that had not finished building.
 Note that `perf_floor_fps` never gates anything: `scripts/probe-sweep.js:224`
 records it into the manifest and `rec.ok` is set true regardless. The floor is
 advisory. A real steady-state gate would wait for `[PatchBatch]` to stop
-changing in `run.log` instead of sleeping a fixed `settle_s`
+changing in `game.log` instead of sleeping a fixed `settle_s`
 (`scripts/probe-sweep.js:236` is a plain sleep), which is a rig change and is
 NOT part of this increment.
 
@@ -271,7 +271,7 @@ claim was itself refuted by log decomposition, don't resurrect either version).
 The `[Bake] tree-card atlas ready (6 stems, 0.9s)` timer at `src/lib.rs:9509`
 starts BEFORE the glTF parse loop (`:9473` vs `bake_tree_atlas` at `:9507`);
 the source comment at `:9469` even says "~1-2 s parse+bake". Decomposed from
-two independent run.logs: the ENTIRE 6-tile bake window is 105-140 ms, so the
+two independent game.logs: the ENTIRE 6-tile bake window is 105-140 ms, so the
 real per-tile bake is <= 17-23 ms. 24 tiles adds ~0.4-0.55 s of bake, not 3 s.
 
 The DOMINANT cost in the world-entry freeze is a REDUNDANT SECOND PARSE of the
@@ -511,7 +511,7 @@ another domain's concurrent edit.
 and at `ground-storm-inslab`. Every card past the 3D-model ring shows a crown
 outline with sky visible through its edge.
 
-(b) `[PatchArena]` "vertex arena full" warnings GONE from `run.log`, and
+(b) `[PatchArena]` "vertex arena full" warnings GONE from `game.log`, and
 `[PatchBatch]` classic-fallback at 0, at the operator's max-quality rig config
 (terrain_split_px 2, terrain_patch_budget 12288).
 

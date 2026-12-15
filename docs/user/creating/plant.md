@@ -141,7 +141,7 @@ list, and says so in two places:
 
 - In the app: **Settings > Data**, under "Not used this run", lists
   `plants.csv` with the reason.
-- In its log: the log is `run.log` in `%APPDATA%\HumanityOS\logs` (or in the
+- In its log: the log is `game.log` in `%APPDATA%\HumanityOS\logs` (or in the
   `logs` folder beside the game, if you keep everything beside it). Look for
   the line containing `[built-in data copy] data/plants.csv`. It names the
   line number and the column the game could not read.

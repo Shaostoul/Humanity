@@ -1748,7 +1748,7 @@ system's fonts on a background thread. Measured 2026-12-08 on the operator's PC,
 the base (eacdb577e) and of this work booted one after the other, six times each, on a quiet
 machine, each exe a copy under a name of its own:
 
-- the font setup itself (run.log, from the theme's line to the glossary's): 20 to 22 ms before,
+- the font setup itself (game.log, from the theme's line to the glossary's): 20 to 22 ms before,
   3 to 8 ms after;
 - "[Boot] first frame drawn": median 750 ms (733 to 771) before, 764 ms (721 to 797) after. The
   work after the fonts and before the first frame took 24 to 55 ms longer in five of the six boots

@@ -33,7 +33,7 @@ function scratch(name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `make-clips-${name}-`));
   fs.mkdirSync(path.join(dir, "debug"), { recursive: true });
   fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
-  fs.writeFileSync(path.join(dir, "logs", "run.log"), "");
+  fs.writeFileSync(path.join(dir, "logs", "game.log"), "");
   MC.useRigDirs(dir);
   return dir;
 }
@@ -44,7 +44,7 @@ function fakeGame(dir, onCancel) {
   const cancel = path.join(dir, "debug", "record_cancel.json");
   const g = {
     log: (msg) =>
-      fs.appendFileSync(path.join(dir, "logs", "run.log"), `[2026-10-02T12:00:00.000Z INFO  humanity_engine::engine::movie] ${msg}\n`),
+      fs.appendFileSync(path.join(dir, "logs", "game.log"), `[2026-10-02T12:00:00.000Z INFO  humanity_engine::engine::movie] ${msg}\n`),
     done: (v) => fs.writeFileSync(path.join(dir, "debug", "record_done.json"), JSON.stringify(v)),
     stopped: (frame) => g.log(stoppedTpl[1].replace("{}", String(frame))),
     nothingToStop: () => g.log(nothingLine[1]),

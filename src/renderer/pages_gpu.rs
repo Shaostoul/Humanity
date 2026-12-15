@@ -76,7 +76,7 @@ impl PagesGpu {
     ) -> Result<Self, Vec<gpu_choice::Tried>> {
         // [BootPhase] sub-spans: renderer_init is the single largest boot
         // phase (6.7 s measured 2026-08-14); these marks attribute it so
-        // optimization targets are data, not guesses. Grep run.log for
+        // optimization targets are data, not guesses. Grep game.log for
         // "[BootPhase]" after any boot.
         let t_phase = std::time::Instant::now();
         #[cfg(not(target_arch = "wasm32"))]

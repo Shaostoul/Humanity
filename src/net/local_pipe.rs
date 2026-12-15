@@ -19,14 +19,29 @@
 //! - Windows: a named pipe, `\\.\pipe\HumanityOS-base-<hash>`. The server creates it with a
 //!   security descriptor that lets only this account in, refuses clients from other computers
 //!   (`PIPE_REJECT_REMOTE_CLIENTS`), and claims the name with `FILE_FLAG_FIRST_PIPE_INSTANCE`. Each
-//!   side then checks the process at the other end ([`verify_peer_process`]): it must run as this
-//!   same account AND be this same HumanityOS.exe. The client also opens the pipe at the
-//!   IDENTIFICATION level, so a server that is not ours can learn who connected but never act as
-//!   them (Microsoft's guidance against pipe squatting).
+//!   side then checks the process at the other end ([`check_peer`]): it must run as this same
+//!   account, or the connection is refused; and whether it is this very HumanityOS.exe is noted
+//!   ([`Peer::same_program`]), because what it may ask depends on it (below). The client also opens
+//!   the pipe at the IDENTIFICATION level, so a server that is not ours can learn who connected but
+//!   never act as them (Microsoft's guidance against pipe squatting).
 //! - Linux and macOS: a socket file in a folder only this account can open (`0700`, owned by it):
 //!   `$XDG_RUNTIME_DIR/humanityos/` when the system gives one (it is the person's own, made by the
 //!   system at sign-in), else `humanityos-<uid>/` in the temporary folder, refused if another account
-//!   owns it or anyone else may enter it. The socket itself is `0600`.
+//!   owns it or anyone else may enter it. The socket itself is `0600`. Since rung 1 each side also
+//!   reads the peer's account from the socket (Linux `SO_PEERCRED`, macOS `getpeereid`) and refuses
+//!   another; on Linux whether it is this very program is read from `/proc/<pid>/exe`. macOS has no
+//!   such check here yet: there a peer of this account counts as this program (a known gap; macOS is
+//!   not built today).
+//!
+//! THIS PROGRAM OR ANOTHER OF THIS PERSON'S (rung 1, piece 1a, 2026-12-15). Rung 0 refused any
+//! program but this very file. That broke the everyday case of an update: the new exe (another file,
+//! or the same path rewritten) could not even ask the old base service to stop. So the account is the
+//! wall, and the program file decides only what may be asked: Play, Stop and Ping (harmless: any
+//! program of this person's could end the base service or start the game anyway) from any of their
+//! programs; signing and the game's line only from this very file. [`Client::connect`] still insists
+//! the base service is this very program, since what it is told (from rung 1 the person's messages and
+//! settings) must come from ours; [`Client::reach`] accepts any of the person's, for a launch's Play
+//! or Stop.
 //!
 //! What this does not protect against, said plainly (the design's "What the split protects against"):
 //! a program already running as the same person can read every program's memory and can run
@@ -66,6 +81,16 @@ fn short_hash(text: &str) -> String {
     hex::encode(&digest[..8])
 }
 
+/// The program at the other end of a pipe, checked: it runs as this person's account (a peer of
+/// another account is refused before this exists).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Peer {
+    /// Its process (0 when the system cannot say, macOS).
+    pub pid: u32,
+    /// It is this very program file (the module notes: what it may ask depends on it).
+    pub same_program: bool,
+}
+
 /// A connection to the base service, past its hello: each [`Client::ask`] is one request and its
 /// one answer.
 pub struct Client {
@@ -74,17 +99,44 @@ pub struct Client {
     pub base_pid: u32,
 }
 
+/// What [`Client::reach`] found.
+pub enum Reached {
+    /// A base service of this version welcomed us.
+    Welcome(Client),
+    /// A base service of another version (an update replaced the exe under it): it takes one request
+    /// of the stable subset, Play, Stop or Ping (`humanity_protocol::pipe`, "Across versions").
+    OtherVersion { client: Client, version: String, game: bool },
+}
+
 impl Client {
     /// Connect to the base service at `addr`, check it is this person's and this program's, and say
     /// hello with `version` (the caller's `CARGO_PKG_VERSION`). `NotFound` when no base service runs
     /// there; `PermissionDenied` when something answers that is not ours; `InvalidData` with the
     /// base service's reason when it refuses (another version).
     pub fn connect(addr: &Address, version: &str) -> io::Result<Client> {
-        let mut stream = platform::connect(addr)?;
+        let (stream, peer) = platform::connect(addr)?;
+        if !peer.same_program {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, format!("the pipe's server (process {}) is another program of this person's, not this one", peer.pid)));
+        }
+        match Self::hello(stream, version)? {
+            Reached::Welcome(c) => Ok(c),
+            Reached::OtherVersion { version: theirs, .. } => Err(io::Error::new(io::ErrorKind::InvalidData, format!("the base service is version {theirs}, this program {version}"))),
+        }
+    }
+
+    /// Reach the base service at `addr` for a launch's Play or Stop: any program of this person's
+    /// account, of this version or another (the module notes). `NotFound` when none runs there.
+    pub fn reach(addr: &Address, version: &str) -> io::Result<Reached> {
+        let (stream, _peer) = platform::connect(addr)?;
+        Self::hello(stream, version)
+    }
+
+    fn hello(mut stream: platform::Stream, version: &str) -> io::Result<Reached> {
         pipe::write_frame(&mut stream, &ToBase::Hello { version: version.to_string() })?;
         match pipe::read_frame::<_, FromBase>(&mut stream)? {
-            FromBase::Welcome { version: theirs, pid } if theirs == version => Ok(Client { stream, base_pid: pid }),
-            FromBase::Welcome { version: theirs, .. } => Err(io::Error::new(io::ErrorKind::InvalidData, format!("the base service is version {theirs}, this program {version}"))),
+            FromBase::Welcome { version: theirs, pid } if theirs == version => Ok(Reached::Welcome(Client { stream, base_pid: pid })),
+            FromBase::Welcome { version: theirs, .. } => Err(io::Error::new(io::ErrorKind::InvalidData, format!("the base service welcomed version {version} as {theirs}"))),
+            FromBase::OtherVersion { version: theirs, pid, game } => Ok(Reached::OtherVersion { client: Client { stream, base_pid: pid }, version: theirs, game }),
             FromBase::Refused { why } => Err(io::Error::new(io::ErrorKind::InvalidData, format!("the base service refused: {why}"))),
             other => Err(io::Error::new(io::ErrorKind::InvalidData, format!("the base service answered the hello with {other:?}"))),
         }
@@ -97,14 +149,22 @@ impl Client {
     }
 }
 
-pub use platform::verify_peer_process;
+pub use platform::{check_peer, Stream};
 #[cfg(windows)]
 pub use platform::current_user_sid;
+
+/// Whether version `a` is older than `b`, read as dotted numbers (`0.1589.11` < `0.1589.12`); a part
+/// that is not a number counts as 0. A launch uses it to decide whether a base service of another
+/// version is the old one, to be replaced, or a newer one, to be used.
+pub fn older_version(a: &str, b: &str) -> bool {
+    let parts = |v: &str| v.split('.').map(|p| p.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    parts(a) < parts(b)
+}
 
 #[cfg(windows)]
 mod platform {
     //! Windows: a named pipe, opened through std's file API at the IDENTIFICATION level.
-    use super::{short_hash, Address};
+    use super::{short_hash, Address, Peer};
     use std::io;
     use std::os::windows::fs::OpenOptionsExt;
     use std::os::windows::io::AsRawHandle;
@@ -131,7 +191,7 @@ mod platform {
         Ok(Address { path: PathBuf::from(format!(r"\\.\pipe\HumanityOS-base-{}", short_hash(&format!("{sid}\n{folder}")))) })
     }
 
-    pub fn connect(addr: &Address) -> io::Result<Stream> {
+    pub fn connect(addr: &Address) -> io::Result<(Stream, Peer)> {
         // A few tries while the pipe is busy, each waiting on the system for a free instance (never a
         // sleep loop of our own): a busy pipe means the server is between two connections.
         for _ in 0..5 {
@@ -139,8 +199,8 @@ mod platform {
                 Ok(file) => {
                     let mut pid = 0u32;
                     unsafe { GetNamedPipeServerProcessId(HANDLE(file.as_raw_handle()), &mut pid) }.map_err(win_io)?;
-                    verify_peer_process(pid).map_err(|why| io::Error::new(io::ErrorKind::PermissionDenied, format!("the pipe's server is not this person's HumanityOS: {why}")))?;
-                    return Ok(file);
+                    let peer = check_peer(pid).map_err(|why| io::Error::new(io::ErrorKind::PermissionDenied, format!("the pipe's server is not this person's: {why}")))?;
+                    return Ok((file, peer));
                 }
                 Err(e) if e.raw_os_error() == Some(ERROR_FILE_NOT_FOUND) => return Err(io::Error::new(io::ErrorKind::NotFound, "no base service runs for this person and folder")),
                 Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) => {
@@ -167,22 +227,23 @@ mod platform {
         out
     }
 
-    /// Check the process at the other end of a pipe: it runs as this same account AND is this same
-    /// program (the module notes). `Err` says which check failed, for the log.
-    pub fn verify_peer_process(pid: u32) -> Result<(), String> {
+    /// Check the process at the other end of a pipe (the module notes): it must run as this same
+    /// account (`Err`, which says why, for the log); and whether it is this very program file.
+    pub fn check_peer(pid: u32) -> Result<Peer, String> {
         if pid == std::process::id() {
-            return Ok(()); // both halves in one process: the self-test and the tests
+            return Ok(Peer { pid, same_program: true }); // both halves in one process: the self-test and the tests
         }
         let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.map_err(|e| format!("process {pid} could not be opened ({e})"))?;
         let result = (|| {
-            let theirs = image_path(process).map_err(|e| format!("process {pid}'s program could not be read ({e})"))?;
-            let ours = std::env::current_exe().map_err(|e| format!("this program's path could not be read ({e})"))?;
-            if !same_file(&theirs, &ours) {
-                return Err(format!("process {pid} is {}, not this program ({})", theirs.display(), ours.display()));
-            }
             let their_user = token_user(process).map_err(|e| format!("process {pid}'s account could not be read ({e})"))?;
             let our_user = token_user(unsafe { GetCurrentProcess() }).map_err(|e| format!("this program's account could not be read ({e})"))?;
-            unsafe { EqualSid(their_user.sid(), our_user.sid()) }.map_err(|_| format!("process {pid} runs as another account"))
+            unsafe { EqualSid(their_user.sid(), our_user.sid()) }.map_err(|_| format!("process {pid} runs as another account"))?;
+            // A program whose path cannot be read is not this one (erring towards fewer rights).
+            let same_program = match (image_path(process), std::env::current_exe()) {
+                (Ok(theirs), Ok(ours)) => same_file(&theirs, &ours),
+                _ => false,
+            };
+            Ok(Peer { pid, same_program })
         })();
         unsafe {
             let _ = CloseHandle(process);
@@ -238,7 +299,7 @@ mod platform {
 #[cfg(unix)]
 mod platform {
     //! Linux and macOS: a socket file in a folder only this account can open (the module notes).
-    use super::{short_hash, Address};
+    use super::{short_hash, Address, Peer};
     use std::io;
     use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
     use std::path::PathBuf;
@@ -270,19 +331,58 @@ mod platform {
         Ok(dir)
     }
 
-    pub fn connect(addr: &Address) -> io::Result<Stream> {
-        match Stream::connect(&addr.path) {
-            Ok(s) => Ok(s),
-            Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => Err(io::Error::new(io::ErrorKind::NotFound, "no base service runs for this person and folder")),
-            Err(e) => Err(e),
-        }
+    pub fn connect(addr: &Address) -> io::Result<(Stream, Peer)> {
+        let stream = match Stream::connect(&addr.path) {
+            Ok(s) => s,
+            Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => return Err(io::Error::new(io::ErrorKind::NotFound, "no base service runs for this person and folder")),
+            Err(e) => return Err(e),
+        };
+        let peer = check_peer(&stream).map_err(|why| io::Error::new(io::ErrorKind::PermissionDenied, format!("the socket's server is not this person's: {why}")))?;
+        Ok((stream, peer))
     }
 
-    /// On Linux and macOS the folder's permissions are the check (only this account can reach the
-    /// socket); the process at the other end is not examined yet. Rung 1 adds the peer's account
-    /// (SO_PEERCRED, getpeereid) beside it.
-    pub fn verify_peer_process(_pid: u32) -> Result<(), String> {
-        Ok(())
+    /// Check the process at the other end of a connected socket (the module notes): it must run as
+    /// this same account, read from the socket itself (Linux `SO_PEERCRED`, macOS `getpeereid`); and
+    /// on Linux whether it is this very program (`/proc/<pid>/exe`). macOS counts a peer of this
+    /// account as this program (a known gap, the module notes).
+    pub fn check_peer(stream: &Stream) -> Result<Peer, String> {
+        use std::os::unix::io::AsRawFd;
+        // SAFETY: getuid has no preconditions and cannot fail.
+        let ours = unsafe { libc::getuid() };
+        #[cfg(target_os = "linux")]
+        {
+            let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
+            let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+            // SAFETY: the fd is the stream's open socket; cred and len are valid for the call.
+            let rc = unsafe { libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, &mut cred as *mut libc::ucred as *mut libc::c_void, &mut len) };
+            if rc != 0 {
+                return Err(format!("the peer's account could not be read ({})", io::Error::last_os_error()));
+            }
+            if cred.uid != ours {
+                return Err(format!("process {} runs as another account", cred.pid));
+            }
+            let pid = cred.pid as u32;
+            if pid == std::process::id() {
+                return Ok(Peer { pid, same_program: true });
+            }
+            let canon = |p: &std::path::Path| std::fs::canonicalize(p).ok();
+            let theirs = canon(&PathBuf::from(format!("/proc/{pid}/exe")));
+            let mine = std::env::current_exe().ok().and_then(|p| canon(&p));
+            return Ok(Peer { pid, same_program: theirs.is_some() && theirs == mine });
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let mut uid: libc::uid_t = 0;
+            let mut gid: libc::gid_t = 0;
+            // SAFETY: the fd is the stream's open socket; uid and gid are valid for the call.
+            if unsafe { libc::getpeereid(stream.as_raw_fd(), &mut uid, &mut gid) } != 0 {
+                return Err(format!("the peer's account could not be read ({})", io::Error::last_os_error()));
+            }
+            if uid != ours {
+                return Err("the peer runs as another account".into());
+            }
+            return Ok(Peer { pid: 0, same_program: true });
+        }
     }
 }
 
@@ -304,6 +404,16 @@ mod tests {
         assert!(!name.contains("local_pipe_address"), "the folder is hashed, never spelled out: {name}");
         #[cfg(windows)]
         assert!(name.starts_with(r"\\.\pipe\HumanityOS-base-"), "{name}");
+    }
+
+    /// Versions compare as numbers, part by part, so `0.1589.9` is older than `0.1589.12`.
+    #[test]
+    fn versions_compare_as_numbers() {
+        assert!(older_version("0.1589.9", "0.1589.12"));
+        assert!(older_version("0.1589.12", "0.1590.0"));
+        assert!(!older_version("0.1589.12", "0.1589.12"));
+        assert!(!older_version("0.1590.0", "0.1589.99"));
+        assert!(older_version("0.1589", "0.1589.1"), "a shorter version of the same parts is older");
     }
 
     /// With nothing listening, a client is told plainly that no base service runs.

@@ -60,7 +60,7 @@ const TIMEOUT_MS = Number(opt("--timeout-min", "12")) * 60 * 1000;
 const RIG = path.join(REPO, ".probe-rig", "tray");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 /// How long the rig waits with the window hidden before it asks whether frames stopped.
 const HIDDEN_WAIT_MS = 3000;
 
@@ -166,7 +166,7 @@ async function waitBoot(game, timeoutMs) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
     const txt = logText();
-    if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+    if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
     if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return;
     if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
     await sleep(1000);

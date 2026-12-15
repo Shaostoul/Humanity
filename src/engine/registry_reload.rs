@@ -349,7 +349,7 @@ impl RegistryReload {
         let (data, report, took_ms) = match built {
             Ok(built) => built,
             Err(panic) => {
-                // A loader panicked (the panic hook wrote it to crash.log): refused like a file
+                // A loader panicked (the panic hook wrote it to game-crash.log): refused like a file
                 // that did not read, nothing swapped, no mark moved, so the next save tries again.
                 let why = panic
                     .downcast_ref::<&str>()

@@ -51,7 +51,7 @@ program is the one. If you chose "My user folder" when the game first started, t
   with the reason (often a line number). The game used its own built-in copy of that file instead,
   so a mistake never breaks the game.
 - **Settings > Controls** shows any problem with a key file, line by line.
-- **The log**, `run.log`, in `%APPDATA%\HumanityOS\logs` on Windows (or a `logs` folder next to the
+- **The log**, `game.log`, in `%APPDATA%\HumanityOS\logs` on Windows (or a `logs` folder next to the
   program in portable mode), says `Hot-reload: <file>` when the game saw you save a file, and names
   every file it could not read.
 

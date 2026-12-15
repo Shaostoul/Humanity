@@ -19,6 +19,8 @@ const ALLOWED: &[&str] = &[
     "src/engine/launch_focus.rs",    // the policy itself
     "src/lib.rs",                    // call-site comment
     "src/updater.rs",                // restart script propagates current state
+    "src/base/mod.rs",               // REMOVES it from the game it starts (rung 1 piece 1a, 2026-12-15):
+                                     // the launch's choice goes as HUMANITY_LAUNCH_SHOW instead
     "CLAUDE.md",                     // documents the rule
     "tests/focus_optin_lint.rs",     // this lint
 ];

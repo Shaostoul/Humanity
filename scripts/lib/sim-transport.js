@@ -13,7 +13,7 @@
 //
 // No window and no GPU: the machine guard does not count a `--sim` run as a game (machine-guard.js
 // isSimRun), and the run is put below normal priority, inside the share of the PC the operator
-// keeps (CLAUDE.md). The game's log (stderr) goes to `logFile`, the run's run.log.
+// keeps (CLAUDE.md). The game's log (stderr) goes to `logFile`, the run's game.log.
 
 "use strict";
 

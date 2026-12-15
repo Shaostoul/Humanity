@@ -920,7 +920,7 @@ notices grouped per conversation in the notification centre.
   `just snapshot notification_panel` (its panel open); since part 2 `just snapshot notice_banner`
   (the in-world banner under the compass), and `notification_settings` shows the two tray switches.
 - A real notice cannot be snapshotted: Settings > Notifications > Show a test notification is how
-  a person (and the operator) checks one, and a failure is logged to `run.log` with Windows'
+  a person (and the operator) checks one, and a failure is logged to `game.log` with Windows'
   error code.
 - Rung 2, part 2: the tray's menu, tooltip and picture, a notice's click token and what it opens,
   the cues, the launch attribute's escaping and Linux's action arguments
@@ -929,7 +929,7 @@ notices grouped per conversation in the notification centre.
   frame loop saving, the tray's Quit included (`engine/quit.rs`); the website's notice click
   (`notify-list-web.test.js`, test 8). A real tray, a real click and a real flash cannot be
   driven by a test: a rig boots the game with `HUMANITY_TRAY=1` and drives
-  `debug/tray_request.json`, reading `run.log`'s `tray:`, `window:` and `notifications:` lines;
+  `debug/tray_request.json`, reading `game.log`'s `tray:`, `window:` and `notifications:` lines;
   a person checks them by hand (Settings > Notifications, then close the window, right-click
   the icon beside the clock, click a notice).
 - Rung 3 (2026-11-01): the shared cases grew to 98 (tasks, calls, the always-allow list, game
@@ -949,7 +949,7 @@ notices grouped per conversation in the notification centre.
 - `just verify-tray` (since the critic's review, 2026-10-31): the hidden-window chain in the
   running game, two boots, judged link by link (scripts/lib/tray-judge.js; `node --test
   scripts/tests/tray-judge.test.js`, in `just rig-tests`, breaks each link alone).
-- What the rigs showed on 2026-10-31 (four boots of the release exe with `HUMANITY_TRAY=1`, run.log
+- What the rigs showed on 2026-10-31 (four boots of the release exe with `HUMANITY_TRAY=1`, game.log
   and `tray_done.json` read): the icon made and the activator served; a made-up mention through
   THE rule stopped at `not_loaded` (no server in the sandbox), and past it with `force` it made a
   real toast, the dot and "Notices: 1 not opened yet"; the per-user registration gained

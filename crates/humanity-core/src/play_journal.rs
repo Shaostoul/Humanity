@@ -9,7 +9,7 @@
 //! - Kinds: `data/dev/journal_kinds.json` (each kind's words, for the bridge and the Dev page).
 //!   Rung 1 records `log` (every warning and error line, from the logger), `panic` and `mark`.
 //! - Never in it: the words of a message, a key, a token, a recovery phrase, a file's contents.
-//!   A `log` event is the same line `run.log` already holds, nothing more.
+//!   A `log` event is the same line `game.log` already holds, nothing more.
 //! - Capped: a kind's file holds at most `KIND_CAP_BYTES`; past that the oldest half is dropped.
 //!   The last `MARKS_KEPT` marks' pictures are kept.
 //! - Cost: recording pushes onto a queue under a mutex, only when something happens; the writer
@@ -155,7 +155,7 @@ pub fn log_event(line: &str) -> Option<(&str, &str, &str)> {
 }
 
 /// The logger's feed (src/log_files.rs `LogTee`, the app's logs only): each warning or error line it writes becomes a `log`
-/// event, the same words run.log holds.
+/// event, the same words game.log holds.
 pub fn note_log_bytes(buf: &[u8]) {
     if DIR.get().is_none() {
         return;

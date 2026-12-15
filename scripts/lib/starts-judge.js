@@ -864,14 +864,14 @@ function judgeStarts(run, evidence = {}) {
     );
   }
   const panics = num(m.panics);
-  add("panics", panics === 0, Number.isFinite(panics) ? `${panics} PANIC line(s) in run.log` : "not recorded: run.log's PANIC lines");
+  add("panics", panics === 0, Number.isFinite(panics) ? `${panics} PANIC line(s) in game.log` : "not recorded: game.log's PANIC lines");
   add(
     "no_builtin_data",
     Array.isArray(m.builtin_data) && m.builtin_data.length === 0,
     !Array.isArray(m.builtin_data)
       ? "not recorded: which data files came from the copy built into the exe"
       : m.builtin_data.length
-        ? `${m.builtin_data.length} line(s) in run.log/relay.log serving a built-in copy: ${String(m.builtin_data[0]).replace(/^.*?\[built-in data copy\]\s*/, "")}`
+        ? `${m.builtin_data.length} line(s) in game.log/relay.log serving a built-in copy: ${String(m.builtin_data[0]).replace(/^.*?\[built-in data copy\]\s*/, "")}`
         : "every data file came from the tree's data/ (no built-in copy served), in the game and the relay",
   );
   return { pass: checks.every((c) => c.ok), checks };

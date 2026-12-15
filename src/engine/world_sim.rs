@@ -117,7 +117,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // a file that cannot be used is quarantined (renamed, never overwritten)
             // and the default loads -- silently, this read as "all my saves are gone".
             gui.build.construction_save_note = format!(
-                "The ship did not load ({why}); the default home is showing instead. Your files were kept. See logs/run.log."
+                "The ship did not load ({why}); the default home is showing instead. Your files were kept. See logs/game.log."
             );
             log::error!("load_world: the ship did not assemble ({why}); the legacy default home is showing instead");
             let layout = humanity_ship::fibonacci::load_layout_or_fallback();

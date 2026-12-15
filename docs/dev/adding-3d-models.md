@@ -189,7 +189,7 @@ rips, no unlicensed "free" models.
    boot it through a rig or `just launch-bg`, drop `debug/screenshot_request.json`,
    read the PNG; a game started any other way ignores dropped request files,
    BUG-524). Check
-   `%APPDATA%/HumanityOS/logs/run.log` for loader warnings; a bad model falls
+   `%APPDATA%/HumanityOS/logs/game.log` for loader warnings; a bad model falls
    back to the primitive shape rather than blanking the object.
 
 ## Doc drift, closed (2026-12-11)

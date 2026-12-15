@@ -281,7 +281,7 @@ fn answer_request(window: &winit::window::Window, text: &str) -> serde_json::Val
     }
 }
 
-/// One run.log line with what the window reports after its show, and a warning when a boot meant
+/// One game.log line with what the window reports after its show, and a warning when a boot meant
 /// to be hidden is not (scripts/lib/window-state.js checks the same from outside the game).
 #[cfg(target_os = "windows")]
 pub fn log_state(hwnd: isize, meant_hidden: bool) {

@@ -142,7 +142,7 @@ If a file has a mistake in it, the game does not crash.
   so the game keeps what it had." and the reason). **Settings > Data**, under "Live
   data files", says the same until you fix the file and save it again.
 - **When the game starts**, it writes a note in its log and keeps loading
-  everything else. The log is `run.log` in `%APPDATA%\HumanityOS\logs` (or in
+  everything else. The log is `game.log` in `%APPDATA%\HumanityOS\logs` (or in
   the `logs` folder beside the app, if you keep everything beside it). A quest
   file of your own that it cannot read is skipped, and the log line starts with
   "Quest file" and names your file. One of the game's own quest files that it
@@ -165,7 +165,7 @@ another of the game's lists (`src/engine/registry_reload.rs`).
 - **First, look at Settings > Data, "Live data files".** It says whether the
   game read your save again, or names the file it did not read and why. Press
   **Reload data files now** to make it check.
-- **Your quest does not show up.** Open `run.log` (above) and search for
+- **Your quest does not show up.** Open `game.log` (above) and search for
   "Quest file". The line names your file and the place it could not read. Most
   problems are a missing comma, a missing quote, an unmatched parenthesis, or a
   field name the game does not know (such as the old `prerequisite`, which is
