@@ -589,7 +589,7 @@ pub(crate) fn publish_planet_tuner_readout(state: &mut EngineState) {
     if state.gui_state.active_page != crate::gui::GuiPage::Dev {
         return;
     }
-    let t = &mut state.gui_state.planet_tuner;
+    let t = &mut state.gui_state.world_dev.planet_tuner;
     let Some(body_id) = state.frame_lock_body.clone() else {
         t.readout.locked = false;
         return;
@@ -843,9 +843,9 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
     let (yaw, pitch) = humanity_core::dev_travel::look_angles(fwd_world);
     state.camera.yaw = yaw;
     state.camera.pitch = pitch;
-    state.gui_state.cheat_fly_mode = true;
+    state.gui_state.world_dev.cheat_fly_mode = true;
     state.controller.fly_mode = true;
-    state.gui_state.cheat_travel_away = true;
+    state.gui_state.world_dev.cheat_travel_away = true;
     if let Some((bid, body_rel_earth, rot)) = lock {
         state.frame_lock_anchor =
             humanity_core::dev_travel::frame_lock_capture(body_rel_earth, rot, vantage);

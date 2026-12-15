@@ -1860,7 +1860,7 @@ impl AppConfig {
             notifications: state.settings.notifications.clone(),
             screen_media: state.settings.screen_media.clone(),
             ffmpeg_path: state.settings.ffmpeg_path.clone(),
-            cloud_res_div: state.cloud_dev_res_div.clamp(1, 4),
+            cloud_res_div: state.world_dev.cloud_dev_res_div.clamp(1, 4),
             track_station: state.settings.track_station,
             maps_open_where_left: state.settings.maps_open_where_left,
             ai_talk_mode: state.settings.ai_talk_mode.clone(),
@@ -2222,7 +2222,7 @@ impl AppConfig {
         state.settings.ffmpeg_path = self.ffmpeg_path.clone();
         // The cloud resolution rides GuiState directly (the F10 page and the
         // renderer read cloud_dev_res_div); the config is its persistence.
-        state.cloud_dev_res_div = self.cloud_res_div.clamp(1, 4);
+        state.world_dev.cloud_dev_res_div = self.cloud_res_div.clamp(1, 4);
         state.settings.track_station = self.track_station;
         state.settings.maps_open_where_left = self.maps_open_where_left;
         state.settings.ai_talk_mode = self.ai_talk_mode.clone();

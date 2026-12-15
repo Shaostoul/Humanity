@@ -105,11 +105,11 @@ fn near(a: f32, b: f32) -> bool {
 fn a_press_goes_through_the_diagnostics_readouts() {
     let mut b = Bench::new();
     let mut state = GuiState::default();
-    state.show_perf_overlay = true;
-    state.show_network_overlay = true;
-    state.show_system_overlay = true;
-    state.fps = 58.0;
-    state.frame_times = vec![14.0, 17.5, 40.0, 16.0];
+    state.world_dev.show_perf_overlay = true;
+    state.world_dev.show_network_overlay = true;
+    state.world_dev.show_system_overlay = true;
+    state.world_dev.fps = 58.0;
+    state.world_dev.frame_times = vec![14.0, 17.5, 40.0, 16.0];
     let (rect, clicked) = b.press_under(egui::Id::unique("diagnostics_overlay"), &mut |ctx, theme| crate::gui::pages::diagnostics::draw(ctx, theme, &state));
     assert!(near(rect.right(), W - 8.0) && near(rect.top(), 44.0), "the readouts stand in the top-right corner: {rect:?}");
     assert!(clicked, "the press landed on the button under the F2/F3/F4 readouts: {clicked}");

@@ -158,19 +158,19 @@ fn draw_fly_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: Op
             return;
         }
         with_hint(ui, "cheats.fly_hint", |ui| {
-            widgets::toggle(ui, theme, t("cheats.fly"), &mut state.cheat_fly_mode)
+            widgets::toggle(ui, theme, t("cheats.fly"), &mut state.world_dev.cheat_fly_mode)
         });
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("cheats.fly_speed")).color(theme.text_secondary()));
             with_hint(ui, "cheats.fly_speed_hint", |ui| {
                 widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.cheat_fly_speed_mult, 1.0..=1.0e9)
+                    egui::Slider::new(&mut state.world_dev.cheat_fly_speed_mult, 1.0..=1.0e9)
                         .logarithmic(true)
                         .custom_formatter(|v, _| humanity_core::dev_travel::format_multiplier(v as f32)),
                 )
             });
             if widgets::touch::small_button(ui, t("cheats.fly_speed_reset")).hint("cheats.fly_speed_reset_hint").clicked() {
-                state.cheat_fly_speed_mult = 1.0;
+                state.world_dev.cheat_fly_speed_mult = 1.0;
             }
         });
         note(ui, theme, t("cheats.fly_speed_note"));
@@ -210,7 +210,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
         // Teleport targets: home first, then the bodies the sky draws.
         ui.label(RichText::new(t("cheats.teleport_heading")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
-            let home = ui.add_enabled(state.cheat_travel_away, egui::Button::new(t("cheats.return_home")));
+            let home = ui.add_enabled(state.world_dev.cheat_travel_away, egui::Button::new(t("cheats.return_home")));
             if home.hint("cheats.return_home_hint").clicked() {
                 state.acting.pending_cheat_teleport = Some("home".to_string());
             }
@@ -240,7 +240,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
                 }
             }
         });
-        if state.cheat_travel_away {
+        if state.world_dev.cheat_travel_away {
             ui.label(RichText::new(t("cheats.away")).size(theme.font_size_small).color(theme.text_secondary()));
         }
 
@@ -339,7 +339,7 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         note(ui, theme, t("cheats.stock_intro"));
         let mut said: Option<&'static str> = None;
         if cheat_button(ui, theme, why, "cheats_stock_materials", t("cheats.stock_materials"), "cheats.stock_materials_hint") {
-            state.cheat_stock_materials = true;
+            state.world_dev.cheat_stock_materials = true;
             said = Some("cheats.stocking_materials");
         }
         let seeds = starter_seeds(state);
@@ -350,7 +350,7 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         }
         let grow_why = why.or(state.homes.crops.is_empty().then(|| t("cheats.grow_all_none")));
         if cheat_button(ui, theme, grow_why, "cheats_grow_all", t("cheats.grow_all"), "cheats.grow_all_hint") {
-            state.cheat_grow_crops = true;
+            state.world_dev.cheat_grow_crops = true;
             said = Some("cheats.growing");
         }
         if cheat_button(ui, theme, why, "cheats_max_skills", t("cheats.max_skills"), "cheats.max_skills_hint") {
@@ -405,7 +405,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         }
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new(tf("cheats.creature_count", &[("n", &state.cheat_creature_count.to_string())]))
+                RichText::new(tf("cheats.creature_count", &[("n", &state.world_dev.cheat_creature_count.to_string())]))
                     .size(theme.font_size_body)
                     .strong()
                     .color(theme.text_primary()),
@@ -418,7 +418,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         });
         ui.add_space(theme.spacing_xs);
         with_hint(ui, "cheats.search_hint", |ui| {
-            widgets::search_bar(ui, theme, &mut state.cheat_spawn_filter, t("cheats.search_placeholder"))
+            widgets::search_bar(ui, theme, &mut state.world_dev.cheat_spawn_filter, t("cheats.search_placeholder"))
         });
         ui.add_space(theme.spacing_xs);
 
@@ -427,7 +427,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             ui.label(RichText::new(t("cheats.no_species")).size(theme.font_size_small).color(theme.warning()));
             return;
         }
-        let filter = state.cheat_spawn_filter.to_lowercase();
+        let filter = state.world_dev.cheat_spawn_filter.to_lowercase();
         let mut spawn: Option<String> = None;
         // The list scrolls inside the card, so the page's own scroll still reaches what is under it.
         let reduce = state.settings.reduce_motion;
@@ -474,12 +474,12 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
 /// frame; Despawn removes it; Close or Esc returns to gameplay. Answers the operator's "I can't walk
 /// up to them in FPS mode ... to edit them".
 pub fn draw_creature_editor(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.cheat_edit_target.is_none() {
+    if state.world_dev.cheat_edit_target.is_none() {
         return;
     }
     let mut close = false;
     let mut despawn = false;
-    let hmax = state.cheat_edit_health_max.max(1.0);
+    let hmax = state.world_dev.cheat_edit_health_max.max(1.0);
 
     // In the world, a panel stands where a page's floats do (layer 40, gui/layers.rs).
     crate::gui::layers::area(ctx, egui::Id::unique("cheat_creature_editor"), crate::gui::layers::Layer::PageFloat)
@@ -489,35 +489,35 @@ pub fn draw_creature_editor(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
                 ui.set_width(300.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.title")).strong().color(theme.accent()));
-                    if !state.cheat_edit_species.is_empty() {
-                        note(ui, theme, &state.cheat_edit_species);
+                    if !state.world_dev.cheat_edit_species.is_empty() {
+                        note(ui, theme, &state.world_dev.cheat_edit_species);
                     }
                 });
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.name")).color(theme.text_secondary()));
-                    ui.text_edit_singleline(&mut state.cheat_edit_name).hint("cheats.editor.name_hint");
+                    ui.text_edit_singleline(&mut state.world_dev.cheat_edit_name).hint("cheats.editor.name_hint");
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.health")).color(theme.text_secondary()));
                     with_hint(ui, "cheats.editor.health_hint", |ui| {
-                        widgets::slider(ui, theme, egui::Slider::new(&mut state.cheat_edit_health, 0.0..=hmax))
+                        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.cheat_edit_health, 0.0..=hmax))
                     });
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.health_max")).color(theme.text_secondary()));
-                    ui.add(egui::DragValue::new(&mut state.cheat_edit_health_max).speed(1.0)).hint("cheats.editor.health_max_hint");
+                    ui.add(egui::DragValue::new(&mut state.world_dev.cheat_edit_health_max).speed(1.0)).hint("cheats.editor.health_max_hint");
                 });
-                ui.checkbox(&mut state.cheat_edit_hostile, t("cheats.editor.hostile")).hint("cheats.editor.hostile_hint");
+                ui.checkbox(&mut state.world_dev.cheat_edit_hostile, t("cheats.editor.hostile")).hint("cheats.editor.hostile_hint");
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.size")).color(theme.text_secondary()));
                     with_hint(ui, "cheats.editor.size_hint", |ui| {
-                        widgets::slider(ui, theme, egui::Slider::new(&mut state.cheat_edit_scale, 0.1..=3.0))
+                        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.cheat_edit_scale, 0.1..=3.0))
                     });
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("cheats.editor.tint")).color(theme.text_secondary()));
-                    ui.color_edit_button_rgb(&mut state.cheat_edit_tint).hint("cheats.editor.tint_hint");
+                    ui.color_edit_button_rgb(&mut state.world_dev.cheat_edit_tint).hint("cheats.editor.tint_hint");
                 });
                 ui.separator();
                 ui.horizontal(|ui| {
@@ -539,7 +539,7 @@ pub fn draw_creature_editor(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         state.acting.pending_cheat_edit_despawn = true;
     }
     if close {
-        state.cheat_edit_target = None;
+        state.world_dev.cheat_edit_target = None;
     }
 }
 

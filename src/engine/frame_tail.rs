@@ -23,7 +23,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // GUI-triggered capture (Testing page buttons, v0.810): the
     // same engine path as the file protocol, minus the JSON
     // round-trip. (0,0) = window-size swapchain grab.
-    if let Some(size) = state.gui_state.screenshot_capture_request.take() {
+    if let Some(size) = state.gui_state.world_dev.screenshot_capture_request.take() {
         let size = match size {
             (0, 0) => ScreenshotSize::Window,
             (w, h) => ScreenshotSize::Custom(w, h),

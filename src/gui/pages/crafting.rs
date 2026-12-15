@@ -849,7 +849,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     }
     // Expected grade of a hand-made durable good (2026-09-26): the band the
     // crafter's skill lands in, give or take the random spread.
-    if recipe.graded && !state.quality_levels.levels.is_empty() {
+    if recipe.graded && !state.world_dev.quality_levels.levels.is_empty() {
         use humanity_systems::crafting::quality::{score, skill_factor};
         let (lvl, max) = recipe
             .skill_required
@@ -857,7 +857,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             .and_then(|s| state.player.skills.iter().find(|k| &k.id == s))
             .map_or((1, 1), |k| (k.level, k.mastery_level));
         let f = skill_factor(lvl, max);
-        let q = &state.quality_levels;
+        let q = &state.world_dev.quality_levels;
         let lo = q.name(q.grade_for(score(f, 0.0))).unwrap_or("?").to_string();
         let hi = q.name(q.grade_for(score(f, 0.999))).unwrap_or("?").to_string();
         let text = if lo == hi {

@@ -10,10 +10,10 @@ pub(crate) fn run(state: &mut EngineState) {
     // Update FPS counter -- from raw_dt, NOT the sim-clamped dt,
     // or everything slower than 10 fps reads exactly 10 fps (P2).
     humanity_core::frame_costs::span("cpu.span.hud_voice");
-    state.gui_state.fps = if raw_dt > 0.0 { 1.0 / raw_dt } else { 0.0 };
+    state.gui_state.world_dev.fps = if raw_dt > 0.0 { 1.0 / raw_dt } else { 0.0 };
     // Frame-time ring buffer for the F2 performance overlay sparkline.
     {
-        let ft = &mut state.gui_state.frame_times;
+        let ft = &mut state.gui_state.world_dev.frame_times;
         ft.push(raw_dt * 1000.0);
         if ft.len() > 120 {
             let excess = ft.len() - 120;
@@ -23,16 +23,16 @@ pub(crate) fn run(state: &mut EngineState) {
     // Sample EngineState diagnostics for the F2/F4 overlays, but ONLY
     // while the relevant overlay is open so the syscall/entity-walk
     // cost nothing when hidden. (v0.482)
-    if state.gui_state.show_perf_overlay || state.gui_state.show_system_overlay {
-        state.gui_state.diag_uptime_secs = state.start_time.elapsed().as_secs();
+    if state.gui_state.world_dev.show_perf_overlay || state.gui_state.world_dev.show_system_overlay {
+        state.gui_state.world_dev.diag_uptime_secs = state.start_time.elapsed().as_secs();
     }
-    if state.gui_state.show_perf_overlay {
-        state.gui_state.diag_entity_count = state.game_world.world.iter().count();
-        state.gui_state.diag_light_count = gpu!(state).renderer.world().map_or(0, |r| r.light_count());
+    if state.gui_state.world_dev.show_perf_overlay {
+        state.gui_state.world_dev.diag_entity_count = state.game_world.world.iter().count();
+        state.gui_state.world_dev.diag_light_count = gpu!(state).renderer.world().map_or(0, |r| r.light_count());
     }
-    if state.gui_state.show_system_overlay {
+    if state.gui_state.world_dev.show_system_overlay {
         if let Some(u) = memory_stats::memory_stats() {
-            state.gui_state.diag_mem_mb = u.physical_mem as f32 / 1_048_576.0;
+            state.gui_state.world_dev.diag_mem_mb = u.physical_mem as f32 / 1_048_576.0;
         }
     }
     // Settings audio "Test microphone" toggle: keep the mic loopback

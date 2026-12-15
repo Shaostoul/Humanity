@@ -29,9 +29,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // Data's "Reload data files now" (engine/registry_reload.rs). That button reads the home's files
     // too (below), once: when this poll takes the request (one made while the registries are still
     // loading waits for them, and so does the home).
-    let asked = state.gui_state.data_reload.requested;
+    let asked = state.gui_state.world_dev.data_reload.requested;
     crate::engine::registry_reload::poll(state, &changes);
-    let by_hand = asked && !state.gui_state.data_reload.requested;
+    let by_hand = asked && !state.gui_state.world_dev.data_reload.requested;
     // The home (hot reload rung 3, 2026-12-12): a save to its design, the ship file or the
     // household's machines rebuilds it around the player once it settles, or is refused with its
     // words (engine/home_reload.rs).

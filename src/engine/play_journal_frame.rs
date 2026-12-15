@@ -20,7 +20,7 @@ const ROOM_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
 /// where the player is, and, for a mark by hand, say so on screen. Called at the end of the frame,
 /// beside the other captures (lib.rs).
 pub(crate) fn take_mark(state: &mut crate::engine::state::EngineState, frame_texture: &wgpu::Texture) {
-    let Some(ask) = state.gui_state.play_mark_request.take() else {
+    let Some(ask) = state.gui_state.world_dev.play_mark_request.take() else {
         return;
     };
     let now = state.egui_ctx.input(|i| i.time);
@@ -87,8 +87,8 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
     } else {
         None
     };
-    let frame_ms = gs.frame_times.last().map(|&ms| {
-        let usual = if gs.frame_times.is_empty() { ms } else { gs.frame_times.iter().sum::<f32>() / gs.frame_times.len() as f32 };
+    let frame_ms = gs.world_dev.frame_times.last().map(|&ms| {
+        let usual = if gs.world_dev.frame_times.is_empty() { ms } else { gs.world_dev.frame_times.iter().sum::<f32>() / gs.world_dev.frame_times.len() as f32 };
         (ms, usual)
     });
     let now = Now {

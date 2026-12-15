@@ -23,7 +23,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // GI master switch (v0.571): when OFF, zero the sun + fill so only LOCAL placed
     // lights illuminate -- the operator's "turn off global illumination and still
     // see" test. Default ON restores the normal sun (2.5) + the cool fill (0.6).
-    let gi = state.gui_state.gi_enabled;
+    let gi = state.gui_state.world_dev.gi_enabled;
     // Construction-editor sun override (operator: the real astronomical sun is
     // tied to Earth's slow orbital drift + a ship position that never rotates, so
     // a bad real-world sun angle can leave a build permanently hard to see with no

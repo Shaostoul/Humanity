@@ -49,7 +49,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     ui.label(RichText::new(t("data_reload.title")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("data_reload.desc"));
-    let reload = &state.data_reload;
+    let reload = &state.world_dev.data_reload;
     let count = reload.watched;
     if reload.saves_noticed {
         small(ui, theme, &tf("data_reload.watching", &[("count", &count)]), theme.text_secondary());
@@ -73,7 +73,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     }
     ui.add_space(theme.spacing_xs);
     if widgets::Button::secondary(t("data_reload.button")).hint("data_reload.button_hint").show(ui, theme) {
-        state.data_reload.requested = true;
+        state.world_dev.data_reload.requested = true;
     }
 }
 

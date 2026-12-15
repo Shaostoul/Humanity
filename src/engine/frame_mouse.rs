@@ -273,13 +273,13 @@ pub(crate) fn wheel(state: &mut EngineState, delta: winit::event::MouseScrollDel
         // cheat_fly_mode is forced off when dev tooling is off
         // (Dev play mode + cheats switch, task #50), so this
         // path is inert for normal players.
-        if state.gui_state.cheat_fly_mode
+        if state.gui_state.world_dev.cheat_fly_mode
             && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson
         {
-            let exp = (state.gui_state.cheat_fly_speed_mult.max(1.0).log10()
+            let exp = (state.gui_state.world_dev.cheat_fly_speed_mult.max(1.0).log10()
                 + scroll)
                 .clamp(0.0, 9.0);
-            state.gui_state.cheat_fly_speed_mult = 10f32.powf(exp);
+            state.gui_state.world_dev.cheat_fly_speed_mult = 10f32.powf(exp);
         } else {
             state.controller.process_scroll(scroll);
         }

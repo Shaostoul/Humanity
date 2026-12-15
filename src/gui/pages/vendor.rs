@@ -86,9 +86,9 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         state.acting.vendor_goods.iter().find(|g| g.id == it.item_id).map(|g| {
                             // Food's grade byte is a dish's state, never a craft grade (cooking rung 1).
                             let grade = humanity_systems::cooking::craft_grade(&it.item_id, it.quality);
-                            let m = state.quality_levels.price_multiplier(grade);
+                            let m = state.world_dev.quality_levels.price_multiplier(grade);
                             let price = humanity_systems::economy::parts::graded_pay(g.sell_price, g.parts_price, m).unwrap_or(0);
-                            let name = match state.quality_levels.name(grade) {
+                            let name = match state.world_dev.quality_levels.name(grade) {
                                 Some(grade) => format!("{} ({grade})", it.name),
                                 None => it.name.clone(),
                             };
@@ -113,7 +113,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         );
                     }
                     for (id, name, qty, price, grade) in &sellable {
-                        let sellable_grade = state.quality_levels.price_multiplier(*grade) > 0.0;
+                        let sellable_grade = state.world_dev.quality_levels.price_multiplier(*grade) > 0.0;
                         ui.horizontal(|ui| {
                             ui.label(
                                 RichText::new(format!("{name} x{qty}"))

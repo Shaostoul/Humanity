@@ -75,7 +75,7 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
         assert!(drawn(&ctx, &mut theme, &mut state, label), "{label:?} is drawn while unavailable, never hidden");
     }
     click(&ctx, &mut theme, &mut state, t("cheats.stock_materials"));
-    assert!(!state.cheat_stock_materials, "a greyed Stock all materials does nothing");
+    assert!(!state.world_dev.cheat_stock_materials, "a greyed Stock all materials does nothing");
     assert!(
         find_text_in_shapes(&settled(&ctx, &mut theme, &mut state).shapes, &normal).is_some_and(|f| f.matches >= 2),
         "pressed, it opens to say why (the mode card says it too)"
@@ -94,14 +94,14 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
 
     // Each cheat does what it says.
     click_switch(&ctx, &mut theme, &mut state, t("cheats.fly"));
-    assert!(state.cheat_fly_mode, "Fly mode turns flying on");
+    assert!(state.world_dev.cheat_fly_mode, "Fly mode turns flying on");
     click(&ctx, &mut theme, &mut state, t("cheats.stock_materials"));
-    assert!(state.cheat_stock_materials, "Stock all materials asks for the stock");
+    assert!(state.world_dev.cheat_stock_materials, "Stock all materials asks for the stock");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.stocking_materials")), "and says what it asked for");
     click(&ctx, &mut theme, &mut state, t("cheats.max_skills"));
     assert!(state.acting.pending_cheat_max_skills, "Every skill to Master asks for it");
     click(&ctx, &mut theme, &mut state, t("cheats.grow_all"));
-    assert!(!state.cheat_grow_crops, "with nothing planted, Grow all stays greyed");
+    assert!(!state.world_dev.cheat_grow_crops, "with nothing planted, Grow all stays greyed");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.grow_all_none")), "and opens to say so");
     click(&ctx, &mut theme, &mut state, t("cheats.despawn_all"));
     assert!(state.acting.pending_cheat_despawn, "Despawn all asks for it");

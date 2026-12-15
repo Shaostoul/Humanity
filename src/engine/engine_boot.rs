@@ -159,7 +159,7 @@ impl EngineState {
         crate::engine::registries::seed_registry_state(&mut data_store);
         crate::engine::registry_reload::mirror(&data_store, &mut gui_state);
         let registry_reload = crate::engine::registry_reload::RegistryReload::new(&data_dir, &data_report);
-        gui_state.data_reload.watched = registry_reload.watched();
+        gui_state.world_dev.data_reload.watched = registry_reload.watched();
         opts.boot_timer.since("eager_data_registries", t_boot);
         // The star sky and the planet surfaces are prebuilt on their own threads by
         // engine/world_prep.rs (moved from here on 2026-11-20): with the rest of the world, beside the
@@ -168,10 +168,10 @@ impl EngineState {
         // The starter vehicles of a brand-new home (engine/sim_boot.rs).
         crate::engine::sim_boot::starter_vehicles(&mut game_world, &data_store);
         gui_state.market_categories = crate::gui::load_market_categories(&data_dir);
-        gui_state.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
-        gui_state.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
+        gui_state.world_dev.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
+        gui_state.world_dev.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
         gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);
-        gui_state.studio_streaming_config = crate::gui::load_studio_streaming_config(&data_dir);
+        gui_state.world_dev.studio_streaming_config = crate::gui::load_studio_streaming_config(&data_dir);
         gui_state.governance.donate_faq = crate::gui::load_donate_faq(&data_dir);
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);
         gui_state.governance.donate_charities = crate::gui::load_donate_charities(&data_dir);
@@ -185,20 +185,20 @@ impl EngineState {
         // Note: TaskPageState reads data/tasks/default_projects.json (`load_default_task_projects`)
         // on its first lazy-init (it's a thread-local in pages/tasks.rs).
         // Populate the live studio state from the loaded presets.
-        gui_state.studio.sources = gui_state
-            .studio_source_presets
+        gui_state.world_dev.studio.sources = gui_state
+            .world_dev.studio_source_presets
             .iter()
             .map(crate::gui::studio_source_from_preset)
             .collect();
-        gui_state.studio.scenes = gui_state
-            .studio_scene_presets
+        gui_state.world_dev.studio.scenes = gui_state
+            .world_dev.studio_scene_presets
             .iter()
             .map(crate::gui::studio_scene_from_preset)
             .collect();
         // Prime the Program/Preview split: both panes start on scene 0, with
         // program holding a frozen copy of the just-loaded source arrangement
         // so the Program pane renders sensibly before the first manual Cut.
-        gui_state.studio.cut_to_program();
+        gui_state.world_dev.studio.cut_to_program();
         // Load persistent config and apply to GUI state. Fresh installs
         // (no config.json yet) SKIP the apply so GuiState keeps its
         // designed defaults -- AppConfig's derived Default is all-zeroes

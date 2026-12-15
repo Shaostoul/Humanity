@@ -158,8 +158,8 @@ impl Walk {
         self.state.camera.position = w;
         self.state.camera.yaw = yaw;
         self.state.camera.pitch = 0.0;
-        self.state.gui_state.cheat_fly_mode = false;
-        self.state.gui_state.cheat_hover = false;
+        self.state.gui_state.world_dev.cheat_fly_mode = false;
+        self.state.gui_state.world_dev.cheat_hover = false;
         self.state.controller.fly_mode = false;
     }
 

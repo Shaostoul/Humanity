@@ -3286,7 +3286,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
         let ok = match k.as_str() {
             "cloud_quality" => { if let Some(x) = v.as_str() { s.cloud_quality = x.to_string(); true } else { false } }
             "bounced_light_detail" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::bounced_light_detail::is_detail_level(x)) { s.bounced_light_detail = x.to_string(); true } else { false } }
-            "cloud_res_div" => { if let Some(x) = v.as_u64() { state.cloud_dev_res_div = (x as u32).clamp(1, 4); true } else { false } }
+            "cloud_res_div" => { if let Some(x) = v.as_u64() { state.world_dev.cloud_dev_res_div = (x as u32).clamp(1, 4); true } else { false } }
             "planet_detail" => { if let Some(x) = b(v) { s.planet_detail = x; true } else { false } }
             "planet_chunked" => { if let Some(x) = b(v) { s.planet_chunked = x; true } else { false } }
             "planet_surface_detail" => { if let Some(x) = b(v) { s.planet_surface_detail = x; true } else { false } }

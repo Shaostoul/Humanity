@@ -1442,7 +1442,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // Permanent dev tooling.
     if grab("stock").as_deref() == Some("1") {
         if state.gui_state.cheats_active(&state.theme) {
-            state.gui_state.cheat_stock_materials = true;
+            state.gui_state.world_dev.cheat_stock_materials = true;
             log::info!("Showcase: stock -> a stack of every recipe input into the pack");
         } else {
             log::warn!("Showcase: stock refused: like the Cheats page's button, it is the Dev mode's, with the cheats switch on");
@@ -1689,7 +1689,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(d) = grab("map_diag").and_then(|t| t.parse::<f32>().ok()) {
         // 0..12: channels 10/11/12 are the far rung's profile share / level /
         // fraction (increment 4); the F10 panel clamps to the same range.
-        state.gui_state.cloud_dev_map_diag = (d as i32).clamp(0, 12);
+        state.gui_state.world_dev.cloud_dev_map_diag = (d as i32).clamp(0, 12);
     }
     // {"cloud_clock":"120"} freezes the cloud advection clock at that many
     // seconds; "-1" returns it live. The clock is app-start-relative, so
@@ -1697,7 +1697,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // fields and no cross-build A/B means anything (measured 2026-09-01:
     // 20% of pixels differed by >40 levels between two runs of one build).
     if let Some(c) = grab("cloud_clock").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_clock_pin = c;
+        state.gui_state.world_dev.cloud_dev_clock_pin = c;
     }
     // {"aurora":"0"} skips the fullscreen emission pass (the aurora) and
     // nothing else; "1" restores it. A measuring instrument: a fixture and its
@@ -2050,126 +2050,126 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"cloud_chord_foot":"1"} restores the pre-v0.1268 chord-frozen
     // detail scale, so one run can capture both sides of that change.
     if let Some(t) = grab("cloud_chord_foot") {
-        state.gui_state.cloud_dev_chord_foot = t == "1";
+        state.gui_state.world_dev.cloud_dev_chord_foot = t == "1";
     }
     // {"cloud_world_shape":"1"} evaluates the shape fields at a fixed
     // world level of detail instead of one keyed on camera distance.
     if let Some(t) = grab("cloud_world_shape") {
-        state.gui_state.cloud_dev_world_shape_lod = t == "1";
+        state.gui_state.world_dev.cloud_dev_world_shape_lod = t == "1";
     }
     // {"cloud_ring_cure":"0"} disables the mip ring cure. It defaults ON
     // and is deliberately NOT tied to cloud_dither any more.
     if let Some(t) = grab("cloud_ring_cure") {
-        state.gui_state.cloud_dev_ring_cure_off = t == "0";
+        state.gui_state.world_dev.cloud_dev_ring_cure_off = t == "0";
     }
     // {"cloud_uniform_step":"1"} / {"cloud_wide_edge":"1"}: the v0.1271
     // estimator experiments (distance-only step; radiative-width edge).
     if let Some(t) = grab("cloud_uniform_step") {
-        state.gui_state.cloud_dev_uniform_step = t == "1";
+        state.gui_state.world_dev.cloud_dev_uniform_step = t == "1";
     }
     if let Some(t) = grab("cloud_wide_edge") {
-        state.gui_state.cloud_dev_wide_edge = t == "1";
+        state.gui_state.world_dev.cloud_dev_wide_edge = t == "1";
     }
     // {"cloud_edge_mul":"40"} / {"cloud_rind_wide":"600"}: runtime values
     // for the wide-edge experiment (0 = shader constants).
     if let Some(m) = grab("cloud_edge_mul").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_edge_mul = m;
+        state.gui_state.world_dev.cloud_dev_edge_mul = m;
     }
     if let Some(m) = grab("cloud_rind_wide").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_rind_wide_m = m;
+        state.gui_state.world_dev.cloud_dev_rind_wide_m = m;
     }
     // {"cloud_step_m":"60"}: fixed march step in metres (needs
     // cloud_uniform_step=1); 0 = off. The estimator-bias test.
     if let Some(m) = grab("cloud_step_m").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_step_m = m;
+        state.gui_state.world_dev.cloud_dev_step_m = m;
     }
     // {"cloud_shear":"0.577"}: uniform eastward lean, metres per metre of
     // height above the deck base (the prism-wall discriminator); 0 = off.
     if let Some(m) = grab("cloud_shear").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_shear = m;
+        state.gui_state.world_dev.cloud_dev_shear = m;
     }
     // {"cloud_hv_km":"2.0"}: height-varying warp amplitude in km (0 = default).
     if let Some(m) = grab("cloud_hv_km").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_hv_km = m;
+        state.gui_state.world_dev.cloud_dev_hv_km = m;
     }
     // {"cloud_sigma_mul":"3"}: extinction multiplier (0 = off).
     if let Some(m) = grab("cloud_sigma_mul").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_sigma_mul = m;
+        state.gui_state.world_dev.cloud_dev_sigma_mul = m;
     }
     // {"cloud_est":"1"}: the sample-anchored march; {"cloud_warp_bl":"1"}:
     // warp band-limited to its own tile + rind/4 refine (v0.1272).
     if let Some(t) = grab("cloud_est") {
-        state.gui_state.cloud_dev_est = t == "1";
+        state.gui_state.world_dev.cloud_dev_est = t == "1";
     }
     if let Some(t) = grab("cloud_warp_bl") {
-        state.gui_state.cloud_dev_warp_bl = t == "1";
+        state.gui_state.world_dev.cloud_dev_warp_bl = t == "1";
     }
     // {"cloud_norm_floor":"1"}: carve normaliser floor (design 2A).
     if let Some(t) = grab("cloud_norm_floor") {
-        state.gui_state.cloud_dev_norm_floor = t == "1";
+        state.gui_state.world_dev.cloud_dev_norm_floor = t == "1";
     }
     // {"cloud_iso_step":"1"}: isotropic near step + bounded far angle term.
     if let Some(t) = grab("cloud_iso_step") {
-        state.gui_state.cloud_dev_iso_step = t == "1";
+        state.gui_state.world_dev.cloud_dev_iso_step = t == "1";
     }
     // {"cloud_thin_deck":"1"}: band height x0.3 (the prism-wall test).
     if let Some(t) = grab("cloud_thin_deck") {
-        state.gui_state.cloud_dev_thin_deck = t == "1";
+        state.gui_state.world_dev.cloud_dev_thin_deck = t == "1";
     }
     // {"cloud_hv_warp":"1"}: height-varying domain warp on the noise body.
     if let Some(t) = grab("cloud_hv_warp") {
-        state.gui_state.cloud_dev_hv_warp = t == "1";
+        state.gui_state.world_dev.cloud_dev_hv_warp = t == "1";
     }
     // Component bisect (v0.1279): {"cloud_no_detail":"1"} etc. turn ONE
     // noise-path density term off.
-    if let Some(t) = grab("cloud_no_detail") { state.gui_state.cloud_dev_no_detail = t == "1"; }
-    if let Some(t) = grab("cloud_no_puff") { state.gui_state.cloud_dev_no_puff = t == "1"; }
-    if let Some(t) = grab("cloud_no_cell") { state.gui_state.cloud_dev_no_cell = t == "1"; }
-    if let Some(t) = grab("cloud_no_fray") { state.gui_state.cloud_dev_no_fray = t == "1"; }
+    if let Some(t) = grab("cloud_no_detail") { state.gui_state.world_dev.cloud_dev_no_detail = t == "1"; }
+    if let Some(t) = grab("cloud_no_puff") { state.gui_state.world_dev.cloud_dev_no_puff = t == "1"; }
+    if let Some(t) = grab("cloud_no_cell") { state.gui_state.world_dev.cloud_dev_no_cell = t == "1"; }
+    if let Some(t) = grab("cloud_no_fray") { state.gui_state.world_dev.cloud_dev_no_fray = t == "1"; }
     if let Some(t) = grab("cloud_no_bdrop") {
-        state.gui_state.cloud_dev_no_bdrop = t == "1";
+        state.gui_state.world_dev.cloud_dev_no_bdrop = t == "1";
     }
     // {"cloud_sharp_base":"1"}: base envelope 0.5% of the band instead of 3%.
     if let Some(t) = grab("cloud_sharp_base") {
-        state.gui_state.cloud_dev_sharp_base = t == "1";
+        state.gui_state.world_dev.cloud_dev_sharp_base = t == "1";
     }
     // {"cloud_relief_fade":"1"}: relief AO weighted by eye transmittance.
     if let Some(t) = grab("cloud_relief_fade") {
-        state.gui_state.cloud_dev_relief_fade = t == "1";
+        state.gui_state.world_dev.cloud_dev_relief_fade = t == "1";
     }
     // {"cloud_deep_rung":"1"}: skip the first three sun rungs for deep samples.
     if let Some(t) = grab("cloud_deep_rung") {
-        state.gui_state.cloud_dev_deep_rung = t == "1";
+        state.gui_state.world_dev.cloud_dev_deep_rung = t == "1";
     }
     // {"cloud_checker":"1"}: synthetic 0.5 km checker density, the projection test.
     if let Some(t) = grab("cloud_checker") {
-        state.gui_state.cloud_dev_checker = t == "1";
+        state.gui_state.world_dev.cloud_dev_checker = t == "1";
     }
     // {"cloud_ms":"1"}: increment A, the in-cloud light; {"cloud_ms_gain":"1.5"}.
     if let Some(t) = grab("cloud_ms") {
-        state.gui_state.cloud_dev_ms = t == "1";
+        state.gui_state.world_dev.cloud_dev_ms = t == "1";
     }
     // {"cloud_int_sat":"1"}: increment C, interior saturation of the built bodies.
     if let Some(m) = grab("cloud_int_sat").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_int_sat = m.clamp(0.0, 1.0);
+        state.gui_state.world_dev.cloud_dev_int_sat = m.clamp(0.0, 1.0);
     }
     // {"cloud_step_eco":"1"}: perf increment 2, step economy strength 0..1.
     if let Some(m) = grab("cloud_step_eco").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_step_eco = m.clamp(0.0, 1.0);
+        state.gui_state.world_dev.cloud_dev_step_eco = m.clamp(0.0, 1.0);
     }
     // {"cloud_body_cache":"1"}: perf increment 3, the per-ray body cluster cache.
     if let Some(t) = grab("cloud_body_cache") {
-        state.gui_state.cloud_dev_body_cache = t == "1";
+        state.gui_state.world_dev.cloud_dev_body_cache = t == "1";
     }
     // {"cloud_field":"1"}: increment B 2.1, the three-octave domain warp.
     if let Some(t) = grab("cloud_field") {
-        state.gui_state.cloud_dev_field = t == "1";
+        state.gui_state.world_dev.cloud_dev_field = t == "1";
     }
     // {"cloud_light":"1"}: performance plan increment 1, the sun-shadow
     // cache (planet-fixed slice atlas, one tap per sample); "0" = the
     // 12-rung ladder per pixel, the A/B twin.
     if let Some(t) = grab("cloud_light") {
-        state.gui_state.cloud_dev_light = t == "1";
+        state.gui_state.world_dev.cloud_dev_light = t == "1";
     }
     // {"cloud_profile":"0|1|hard|ref|L0".."L5"}: performance plan increment
     // 4, the far rung (the planet-fixed cloud PROFILE read beyond the
@@ -2196,7 +2196,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 0
             }
         };
-        state.gui_state.cloud_dev_profile_knob = knob;
+        state.gui_state.world_dev.cloud_dev_profile_knob = knob;
     }
     // {"cloud_top_bound":"0|1"}: D3 (2026-09-06), the built-body TOP BOUND
     // dev bit (flags-pad bit 12 of light2_color.w). "1" = the march finds
@@ -2219,10 +2219,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         if !on && t != "0" {
             log::warn!("[showcase] cloud_top_bound: unknown value {t:?} (want 0|1), staying off");
         }
-        state.gui_state.cloud_dev_top_bound = on;
+        state.gui_state.world_dev.cloud_dev_top_bound = on;
     }
     if let Some(m) = grab("cloud_ms_gain").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.cloud_dev_ms_gain = m;
+        state.gui_state.world_dev.cloud_dev_ms_gain = m;
     }
     // {"cloud_temporal":"0"} disables the resolve's temporal accumulation
     // OUTRIGHT (every frame runs the snap path: raw march + spatial
@@ -2231,7 +2231,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // that "warps the clouds like a black hole"). Works LIVE on a running
     // instance via debug/showcase_request.json. Dev forensics, permanent.
     if let Some(t) = grab("cloud_temporal") {
-        state.gui_state.cloud_dev_temporal_off = t == "0";
+        state.gui_state.world_dev.cloud_dev_temporal_off = t == "0";
     }
     // {"cloud_dither":"0"} disables the frozen spatial dither (depth
     // jitter + lod dither) LIVE: smooth cotton interiors, but agate
@@ -2239,7 +2239,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // dithered default (stable fine grain on sheets). The operator's
     // taste toggle until the mip-response calibration lands.
     if let Some(t) = grab("cloud_dither") {
-        state.gui_state.cloud_dev_dither_off = t == "0";
+        state.gui_state.world_dev.cloud_dev_dither_off = t == "0";
     }
     // {"scene_format":"display"|"hdr"}: the HDR scene target's increment-3
     // A/B switch (renderer/scene_format_ab.rs). "display" rebuilds the scene
@@ -2332,15 +2332,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"cloud_res":"4|2|1"} sets the cloud march resolution divisor
     // (4 = quarter, the historical default; 1 = full screen resolution).
     if let Some(r) = grab("cloud_res").and_then(|t| t.parse::<u32>().ok()) {
-        state.gui_state.cloud_dev_res_div = r.clamp(1, 4);
+        state.gui_state.world_dev.cloud_dev_res_div = r.clamp(1, 4);
     }
     // {"cloud_shape":"0"} renders the pre-v0.1256 isotropic ball cluster.
     if let Some(t) = grab("cloud_shape") {
-        state.gui_state.cloud_dev_shape_off = t == "0";
+        state.gui_state.world_dev.cloud_dev_shape_off = t == "0";
     }
     // {"cloud_discard":"1"} paints the composite's discard reasons.
     if let Some(t) = grab("cloud_discard") {
-        state.gui_state.cloud_dev_discard_diag = t == "1";
+        state.gui_state.world_dev.cloud_dev_discard_diag = t == "1";
     }
     if let Some(sea) = grab("sea") {
         state.sea_state_override = if sea == "auto" {
@@ -2556,26 +2556,26 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
     use std::sync::atomic::Ordering;
 
     // --- 1. Start / stop, requested by the Studio page.
-    match state.gui_state.studio.broadcast_request.take() {
+    match state.gui_state.world_dev.studio.broadcast_request.take() {
         Some(true) => {
             let Some(keys) = state.gui_state.identity.identity_keys.clone() else {
-                state.gui_state.studio.broadcast_error =
+                state.gui_state.world_dev.studio.broadcast_error =
                     "No identity loaded. Sign in first, then go live.".to_string();
-                state.gui_state.studio.is_live = false;
+                state.gui_state.world_dev.studio.is_live = false;
                 return;
             };
             if !gpu!(state).renderer.supports_frame_capture() {
-                state.gui_state.studio.broadcast_error =
+                state.gui_state.world_dev.studio.broadcast_error =
                     "This graphics backend cannot capture the window, so there is nothing to \
                      broadcast."
                         .to_string();
-                state.gui_state.studio.is_live = false;
+                state.gui_state.world_dev.studio.is_live = false;
                 return;
             }
             // Step F's recovery-phrase guard on the stream title, which the server shows to everyone.
-            if crate::engine::warnings::holds_own_phrase(&state.gui_state, &[&state.gui_state.studio.stream_key]) {
-                state.gui_state.studio.broadcast_error = crate::net::warnings::GUARD_LINE.to_string();
-                state.gui_state.studio.is_live = false;
+            if crate::engine::warnings::holds_own_phrase(&state.gui_state, &[&state.gui_state.world_dev.studio.stream_key]) {
+                state.gui_state.world_dev.studio.broadcast_error = crate::net::warnings::GUARD_LINE.to_string();
+                state.gui_state.world_dev.studio.is_live = false;
                 return;
             }
 
@@ -2583,7 +2583,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
             // publisher wants the plain origin.
             let server = state
                 .gui_state
-                .studio
+                .world_dev.studio
                 .stream_server_url
                 .trim_end_matches('/')
                 .trim_end_matches("/ws")
@@ -2594,31 +2594,31 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
             // prefix-matching a fixed list (the old match silently mapped 1080p,
             // 1440p, and 4K all to 720). See LiveConfig::height_from_resolution.
             let target_height = crate::net::live::LiveConfig::height_from_resolution(
-                &state.gui_state.studio.stream_resolution,
+                &state.gui_state.world_dev.studio.stream_resolution,
             );
             // MJPEG has no rate controller: you set image quality and the bitrate
             // falls out of it. So map the operator's kbps target onto a JPEG
             // quality, clamped to a sane band (below ~45 it looks like a fax, above
             // ~92 the file size explodes for no visible gain). A real rate
             // controller comes with the H.264 encoder.
-            let quality = (40 + state.gui_state.studio.stream_bitrate / 120).clamp(45, 92) as u8;
+            let quality = (40 + state.gui_state.world_dev.studio.stream_bitrate / 120).clamp(45, 92) as u8;
             let cfg = LiveConfig {
                 server,
-                title: state.gui_state.studio.stream_key.clone(),
+                title: state.gui_state.world_dev.studio.stream_key.clone(),
                 // Empty = the relay binds the default #live-<name> room. A
                 // picker at Go Live is the next rung of the studio-watch plan.
                 chat: String::new(),
                 target_height,
                 quality,
-                fps: state.gui_state.studio.stream_fps.clamp(5, 30),
+                fps: state.gui_state.world_dev.studio.stream_fps.clamp(5, 30),
             };
             state.live_publisher = Some(LivePublisher::start(cfg, &keys));
         }
         Some(false) => {
             // Dropping the publisher signals its worker to close the socket.
             state.live_publisher = None;
-            state.gui_state.studio.broadcast_live = false;
-            state.gui_state.studio.broadcast_url.clear();
+            state.gui_state.world_dev.studio.broadcast_live = false;
+            state.gui_state.world_dev.studio.broadcast_url.clear();
         }
         None => {}
     }
@@ -2647,7 +2647,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
     // --- 4. Mirror real counters into the page.
     let stats = pubr.stats();
     let frames_sent = stats.sent.load(Ordering::Relaxed);
-    let studio = &mut state.gui_state.studio;
+    let studio = &mut state.gui_state.world_dev.studio;
     // ON AIR means bytes are actually reaching the relay, which the badge and its
     // tooltip promise. The socket being connected is NOT that: the relay accepts
     // the publisher before the first frame is captured, so gate ON AIR on at least
@@ -2669,22 +2669,22 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
             if !id.is_empty() {
                 let base = state
                     .gui_state
-                    .studio
+                    .world_dev.studio
                     .stream_server_url
                     .trim_end_matches('/')
                     .trim_end_matches("/ws")
                     .replace("wss://", "https://")
                     .replace("ws://", "http://");
-                state.gui_state.studio.broadcast_url = format!("{base}/watch?s={id}");
+                state.gui_state.world_dev.studio.broadcast_url = format!("{base}/watch?s={id}");
             }
         }
     }
 
     // A publisher that died must not leave the UI claiming to be on air.
-    if !state.gui_state.studio.broadcast_error.is_empty() {
+    if !state.gui_state.world_dev.studio.broadcast_error.is_empty() {
         state.live_publisher = None;
-        state.gui_state.studio.broadcast_live = false;
-        state.gui_state.studio.is_live = false;
+        state.gui_state.world_dev.studio.broadcast_live = false;
+        state.gui_state.world_dev.studio.is_live = false;
     }
 }
 
@@ -2725,13 +2725,13 @@ pub(crate) fn execute_screenshot_capture(
     // visually. Note the hi-res offscreen capture itself is excluded
     // from the average (it happens after these frames were timed).
     if let Some(obj) = done.as_object_mut() {
-        let ft = &state.gui_state.frame_times;
+        let ft = &state.gui_state.world_dev.frame_times;
         let avg_ms = if ft.is_empty() {
             0.0
         } else {
             ft.iter().sum::<f32>() / ft.len() as f32
         };
-        obj.insert("fps".to_string(), serde_json::json!(state.gui_state.fps));
+        obj.insert("fps".to_string(), serde_json::json!(state.gui_state.world_dev.fps));
         obj.insert("frame_ms_avg".to_string(), serde_json::json!(avg_ms));
         // Where the camera was when THIS picture was taken, in the home's
         // own coordinates, and whether it was riding the station (BUG-132).
@@ -2798,7 +2798,7 @@ pub(crate) fn execute_screenshot_capture(
         );
         let _ = std::fs::write("debug/cloud_ref_dump.json", dump);
     }
-    state.gui_state.screenshot_last_result = Some(match &result {
+    state.gui_state.world_dev.screenshot_last_result = Some(match &result {
         Ok(None) => format!("Saved {out_path} (window size)"),
         Ok(Some((w, h))) => format!("Saved {out_path} ({w}x{h})"),
         Err(e) => format!("Capture failed: {e}"),
@@ -3972,7 +3972,7 @@ pub(crate) fn poll_ui_request(state: &mut EngineState) {
         // Optional "label" (a rig's vantage id) and "picture" (default true); a rig sends
         // {"action": "mark", "label": "<vantage>", "picture": false} (rung 4).
         "mark" => {
-            state.gui_state.play_mark_request = Some(humanity_core::play_journal::MarkAsk {
+            state.gui_state.world_dev.play_mark_request = Some(humanity_core::play_journal::MarkAsk {
                 label: v.get("label").and_then(|l| l.as_str()).unwrap_or("").chars().take(80).collect(),
                 picture: v.get("picture").and_then(|p| p.as_bool()).unwrap_or(true),
             });
@@ -4050,8 +4050,8 @@ pub(crate) fn complete_ui_request(state: &mut EngineState) {
         "cursor_want_free": crate::engine::input::cursor_want_free(state),
         "background_no_cursor": state.background_no_cursor,
         "cloud_dev_sidebar_expanded": gui.cloud_dev_sidebar_expanded(),
-        "show_cloud_dev_panel": gui.show_cloud_dev_panel,
-        "cloud_dev_collapsed": gui.cloud_dev_collapsed,
+        "show_cloud_dev_panel": gui.world_dev.show_cloud_dev_panel,
+        "cloud_dev_collapsed": gui.world_dev.cloud_dev_collapsed,
         "active_page": format!("{:?}", gui.active_page),
         "world_loaded": state.world_loaded,
         "wants_pointer_input": state.egui_ctx.egui_wants_pointer_input(),
@@ -4463,7 +4463,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
                 t.position = position;
             }
         }
-        state.gui_state.cheat_fly_mode = true;
+        state.gui_state.world_dev.cheat_fly_mode = true;
         state.controller.fly_mode = true;
         // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
         // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
@@ -4473,9 +4473,9 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // capture in the cloud arc was taken below its requested altitude (5.9 km
         // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
         // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-        state.gui_state.cheat_hover = true;
+        state.gui_state.world_dev.cheat_hover = true;
         state.surface_vr = 0.0;
-        state.gui_state.cheat_travel_away = false;
+        state.gui_state.world_dev.cheat_travel_away = false;
         state.probe_hold = Some((state.camera.position, state.clock.elapsed_s));
         // camera_done is NOT written here. `position`, `yaw_pitch`,
         // `requested`, `station_ride` and `error_m` are filled in by
@@ -4728,7 +4728,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         let (yaw, pitch) = humanity_core::dev_travel::look_angles(aim);
         state.camera.yaw = yaw;
         state.camera.pitch = pitch;
-        state.gui_state.cheat_fly_mode = true;
+        state.gui_state.world_dev.cheat_fly_mode = true;
         state.controller.fly_mode = true;
         // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
         // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
@@ -4738,9 +4738,9 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // capture in the cloud arc was taken below its requested altitude (5.9 km
         // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
         // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-        state.gui_state.cheat_hover = true;
+        state.gui_state.world_dev.cheat_hover = true;
         state.surface_vr = 0.0;
-        state.gui_state.cheat_travel_away = true;
+        state.gui_state.world_dev.cheat_travel_away = true;
         {
             let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
             let cam_local = glam::DVec3::new(
@@ -4797,7 +4797,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     let (yaw, pitch) = humanity_core::dev_travel::look_angles(aim);
     state.camera.yaw = yaw;
     state.camera.pitch = pitch;
-    state.gui_state.cheat_fly_mode = true;
+    state.gui_state.world_dev.cheat_fly_mode = true;
     state.controller.fly_mode = true;
     // GRAVITY OFF, exactly as F9 does it (v0.1269, operator catch). The
     // PHYSICS reads gui_state.cheat_hover - MoveMode::from_dev_flight(cheat_hover)
@@ -4807,9 +4807,9 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     // capture in the cloud arc was taken below its requested altitude (5.9 km
     // requested, 5.7 captured; 3.4 requested, 3.2 captured) and every rig HUD
     // read WALK. surface_vr is zeroed so no inherited fall velocity carries in.
-    state.gui_state.cheat_hover = true;
+    state.gui_state.world_dev.cheat_hover = true;
     state.surface_vr = 0.0;
-    state.gui_state.cheat_travel_away = true;
+    state.gui_state.world_dev.cheat_travel_away = true;
     // Frame-lock (v0.819): ride this body's rotating/orbiting frame so its
     // surface holds still instead of spinning past at tens of km/s. Capture
     // the anchor at the current spin from where the camera ends up.

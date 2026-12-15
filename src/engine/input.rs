@@ -23,10 +23,10 @@ use crate::gui::{GuiPage, GuiState};
 /// up the menu so I don't have to hold alt".)
 pub fn toggle_cloud_dev_panel(gui: &mut GuiState) {
     if gui.cloud_dev_sidebar_expanded() {
-        gui.show_cloud_dev_panel = false;
+        gui.world_dev.show_cloud_dev_panel = false;
     } else {
-        gui.show_cloud_dev_panel = true;
-        gui.cloud_dev_collapsed = false;
+        gui.world_dev.show_cloud_dev_panel = true;
+        gui.world_dev.cloud_dev_collapsed = false;
     }
 }
 
@@ -43,7 +43,7 @@ pub fn toggle_cloud_dev_panel(gui: &mut GuiState) {
 /// to its usual meaning (the menu).
 pub fn escape_closes_cloud_dev(gui: &mut GuiState) -> bool {
     if gui.cloud_dev_sidebar_expanded() {
-        gui.show_cloud_dev_panel = false;
+        gui.world_dev.show_cloud_dev_panel = false;
         true
     } else {
         false
@@ -130,50 +130,50 @@ pub(crate) fn apply_game_action(
 pub fn cloud_dev_flag(gui: &GuiState, name: &str) -> Option<serde_json::Value> {
     use serde_json::json;
     Some(match name {
-        "show_cloud_dev_panel" => json!(gui.show_cloud_dev_panel),
-        "cloud_dev_collapsed" => json!(gui.cloud_dev_collapsed),
-        "cloud_dev_dither_off" => json!(gui.cloud_dev_dither_off),
-        "cloud_dev_temporal_off" => json!(gui.cloud_dev_temporal_off),
-        "cloud_dev_map_diag" => json!(gui.cloud_dev_map_diag),
-        "cloud_dev_clock_pin" => json!(gui.cloud_dev_clock_pin),
-        "cloud_dev_chord_foot" => json!(gui.cloud_dev_chord_foot),
-        "cloud_dev_world_shape_lod" => json!(gui.cloud_dev_world_shape_lod),
-        "cloud_dev_ring_cure_off" => json!(gui.cloud_dev_ring_cure_off),
-        "cloud_dev_uniform_step" => json!(gui.cloud_dev_uniform_step),
-        "cloud_dev_wide_edge" => json!(gui.cloud_dev_wide_edge),
-        "cloud_dev_edge_mul" => json!(gui.cloud_dev_edge_mul),
-        "cloud_dev_rind_wide_m" => json!(gui.cloud_dev_rind_wide_m),
-        "cloud_dev_step_m" => json!(gui.cloud_dev_step_m),
-        "cloud_dev_shear" => json!(gui.cloud_dev_shear),
-        "cloud_dev_hv_km" => json!(gui.cloud_dev_hv_km),
-        "cloud_dev_sigma_mul" => json!(gui.cloud_dev_sigma_mul),
-        "cloud_dev_est" => json!(gui.cloud_dev_est),
-        "cloud_dev_warp_bl" => json!(gui.cloud_dev_warp_bl),
-        "cloud_dev_norm_floor" => json!(gui.cloud_dev_norm_floor),
-        "cloud_dev_iso_step" => json!(gui.cloud_dev_iso_step),
-        "cloud_dev_thin_deck" => json!(gui.cloud_dev_thin_deck),
-        "cloud_dev_hv_warp" => json!(gui.cloud_dev_hv_warp),
-        "cloud_dev_no_detail" => json!(gui.cloud_dev_no_detail),
-        "cloud_dev_no_puff" => json!(gui.cloud_dev_no_puff),
-        "cloud_dev_no_cell" => json!(gui.cloud_dev_no_cell),
-        "cloud_dev_no_fray" => json!(gui.cloud_dev_no_fray),
-        "cloud_dev_no_bdrop" => json!(gui.cloud_dev_no_bdrop),
-        "cloud_dev_sharp_base" => json!(gui.cloud_dev_sharp_base),
-        "cloud_dev_relief_fade" => json!(gui.cloud_dev_relief_fade),
-        "cloud_dev_deep_rung" => json!(gui.cloud_dev_deep_rung),
-        "cloud_dev_checker" => json!(gui.cloud_dev_checker),
-        "cloud_dev_ms" => json!(gui.cloud_dev_ms),
-        "cloud_dev_field" => json!(gui.cloud_dev_field),
-        "cloud_dev_body_cache" => json!(gui.cloud_dev_body_cache),
-        "cloud_dev_step_eco" => json!(gui.cloud_dev_step_eco),
-        "cloud_dev_light" => json!(gui.cloud_dev_light),
-        "cloud_dev_profile_knob" => json!(gui.cloud_dev_profile_knob),
-        "cloud_dev_top_bound" => json!(gui.cloud_dev_top_bound),
-        "cloud_dev_ms_gain" => json!(gui.cloud_dev_ms_gain),
-        "cloud_dev_int_sat" => json!(gui.cloud_dev_int_sat),
-        "cloud_dev_res_div" => json!(gui.cloud_dev_res_div),
-        "cloud_dev_shape_off" => json!(gui.cloud_dev_shape_off),
-        "cloud_dev_discard_diag" => json!(gui.cloud_dev_discard_diag),
+        "show_cloud_dev_panel" => json!(gui.world_dev.show_cloud_dev_panel),
+        "cloud_dev_collapsed" => json!(gui.world_dev.cloud_dev_collapsed),
+        "cloud_dev_dither_off" => json!(gui.world_dev.cloud_dev_dither_off),
+        "cloud_dev_temporal_off" => json!(gui.world_dev.cloud_dev_temporal_off),
+        "cloud_dev_map_diag" => json!(gui.world_dev.cloud_dev_map_diag),
+        "cloud_dev_clock_pin" => json!(gui.world_dev.cloud_dev_clock_pin),
+        "cloud_dev_chord_foot" => json!(gui.world_dev.cloud_dev_chord_foot),
+        "cloud_dev_world_shape_lod" => json!(gui.world_dev.cloud_dev_world_shape_lod),
+        "cloud_dev_ring_cure_off" => json!(gui.world_dev.cloud_dev_ring_cure_off),
+        "cloud_dev_uniform_step" => json!(gui.world_dev.cloud_dev_uniform_step),
+        "cloud_dev_wide_edge" => json!(gui.world_dev.cloud_dev_wide_edge),
+        "cloud_dev_edge_mul" => json!(gui.world_dev.cloud_dev_edge_mul),
+        "cloud_dev_rind_wide_m" => json!(gui.world_dev.cloud_dev_rind_wide_m),
+        "cloud_dev_step_m" => json!(gui.world_dev.cloud_dev_step_m),
+        "cloud_dev_shear" => json!(gui.world_dev.cloud_dev_shear),
+        "cloud_dev_hv_km" => json!(gui.world_dev.cloud_dev_hv_km),
+        "cloud_dev_sigma_mul" => json!(gui.world_dev.cloud_dev_sigma_mul),
+        "cloud_dev_est" => json!(gui.world_dev.cloud_dev_est),
+        "cloud_dev_warp_bl" => json!(gui.world_dev.cloud_dev_warp_bl),
+        "cloud_dev_norm_floor" => json!(gui.world_dev.cloud_dev_norm_floor),
+        "cloud_dev_iso_step" => json!(gui.world_dev.cloud_dev_iso_step),
+        "cloud_dev_thin_deck" => json!(gui.world_dev.cloud_dev_thin_deck),
+        "cloud_dev_hv_warp" => json!(gui.world_dev.cloud_dev_hv_warp),
+        "cloud_dev_no_detail" => json!(gui.world_dev.cloud_dev_no_detail),
+        "cloud_dev_no_puff" => json!(gui.world_dev.cloud_dev_no_puff),
+        "cloud_dev_no_cell" => json!(gui.world_dev.cloud_dev_no_cell),
+        "cloud_dev_no_fray" => json!(gui.world_dev.cloud_dev_no_fray),
+        "cloud_dev_no_bdrop" => json!(gui.world_dev.cloud_dev_no_bdrop),
+        "cloud_dev_sharp_base" => json!(gui.world_dev.cloud_dev_sharp_base),
+        "cloud_dev_relief_fade" => json!(gui.world_dev.cloud_dev_relief_fade),
+        "cloud_dev_deep_rung" => json!(gui.world_dev.cloud_dev_deep_rung),
+        "cloud_dev_checker" => json!(gui.world_dev.cloud_dev_checker),
+        "cloud_dev_ms" => json!(gui.world_dev.cloud_dev_ms),
+        "cloud_dev_field" => json!(gui.world_dev.cloud_dev_field),
+        "cloud_dev_body_cache" => json!(gui.world_dev.cloud_dev_body_cache),
+        "cloud_dev_step_eco" => json!(gui.world_dev.cloud_dev_step_eco),
+        "cloud_dev_light" => json!(gui.world_dev.cloud_dev_light),
+        "cloud_dev_profile_knob" => json!(gui.world_dev.cloud_dev_profile_knob),
+        "cloud_dev_top_bound" => json!(gui.world_dev.cloud_dev_top_bound),
+        "cloud_dev_ms_gain" => json!(gui.world_dev.cloud_dev_ms_gain),
+        "cloud_dev_int_sat" => json!(gui.world_dev.cloud_dev_int_sat),
+        "cloud_dev_res_div" => json!(gui.world_dev.cloud_dev_res_div),
+        "cloud_dev_shape_off" => json!(gui.world_dev.cloud_dev_shape_off),
+        "cloud_dev_discard_diag" => json!(gui.world_dev.cloud_dev_discard_diag),
         _ => return None,
     })
 }
@@ -184,20 +184,20 @@ mod tests {
 
     fn closed() -> GuiState {
         let mut g = GuiState::default();
-        g.show_cloud_dev_panel = false;
-        g.cloud_dev_collapsed = false;
+        g.world_dev.show_cloud_dev_panel = false;
+        g.world_dev.cloud_dev_collapsed = false;
         g
     }
     fn expanded() -> GuiState {
         let mut g = GuiState::default();
-        g.show_cloud_dev_panel = true;
-        g.cloud_dev_collapsed = false;
+        g.world_dev.show_cloud_dev_panel = true;
+        g.world_dev.cloud_dev_collapsed = false;
         g
     }
     fn collapsed() -> GuiState {
         let mut g = GuiState::default();
-        g.show_cloud_dev_panel = true;
-        g.cloud_dev_collapsed = true;
+        g.world_dev.show_cloud_dev_panel = true;
+        g.world_dev.cloud_dev_collapsed = true;
         g
     }
 
@@ -205,7 +205,7 @@ mod tests {
     fn f10_opens_a_closed_sidebar_expanded() {
         let mut g = closed();
         toggle_cloud_dev_panel(&mut g);
-        assert!(g.show_cloud_dev_panel && !g.cloud_dev_collapsed);
+        assert!(g.world_dev.show_cloud_dev_panel && !g.world_dev.cloud_dev_collapsed);
         assert!(g.cloud_dev_sidebar_expanded());
     }
 
@@ -213,7 +213,7 @@ mod tests {
     fn f10_closes_an_expanded_sidebar() {
         let mut g = expanded();
         toggle_cloud_dev_panel(&mut g);
-        assert!(!g.show_cloud_dev_panel);
+        assert!(!g.world_dev.show_cloud_dev_panel);
         assert!(!g.cloud_dev_sidebar_expanded());
     }
 
@@ -223,14 +223,14 @@ mod tests {
         // be the way back to the expanded state, never a close.
         let mut g = collapsed();
         toggle_cloud_dev_panel(&mut g);
-        assert!(g.show_cloud_dev_panel && !g.cloud_dev_collapsed);
+        assert!(g.world_dev.show_cloud_dev_panel && !g.world_dev.cloud_dev_collapsed);
     }
 
     #[test]
     fn escape_closes_only_an_expanded_sidebar_and_says_so() {
         let mut g = expanded();
         assert!(escape_closes_cloud_dev(&mut g), "Escape must report that it closed something");
-        assert!(!g.show_cloud_dev_panel);
+        assert!(!g.world_dev.show_cloud_dev_panel);
         // A second Escape has nothing to close: the caller falls through to
         // the menu cascade, exactly as before the sidebar existed.
         assert!(!escape_closes_cloud_dev(&mut g));
@@ -240,10 +240,10 @@ mod tests {
     fn escape_ignores_a_closed_or_collapsed_sidebar() {
         let mut g = closed();
         assert!(!escape_closes_cloud_dev(&mut g));
-        assert!(!g.show_cloud_dev_panel);
+        assert!(!g.world_dev.show_cloud_dev_panel);
         let mut g = collapsed();
         assert!(!escape_closes_cloud_dev(&mut g), "collapsed = the cursor is grabbed already; Escape means the menu");
-        assert!(g.show_cloud_dev_panel && g.cloud_dev_collapsed, "Escape must not touch a collapsed sidebar");
+        assert!(g.world_dev.show_cloud_dev_panel && g.world_dev.cloud_dev_collapsed, "Escape must not touch a collapsed sidebar");
     }
 
     #[test]

@@ -127,13 +127,13 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Program = live output (success-colored), Preview = staged/editing (accent).
         // Clicking a scene only STAGES it into preview; "Cut to Program" in the
         // center panel is what makes it live. A scene can be both at once.
-        let program_idx = state.studio.program_scene_index;
-        let preview_idx = state.studio.preview_scene_index;
-        let is_live = state.studio.is_live;
+        let program_idx = state.world_dev.studio.program_scene_index;
+        let preview_idx = state.world_dev.studio.preview_scene_index;
+        let is_live = state.world_dev.studio.is_live;
         let mut clicked_scene: Option<usize> = None;
         let mut delete_scene: Option<usize> = None;
 
-        for (i, scene) in state.studio.scenes.iter().enumerate() {
+        for (i, scene) in state.world_dev.studio.scenes.iter().enumerate() {
             let in_program = i == program_idx;
             let in_preview = i == preview_idx;
             let bg = if in_preview {
@@ -205,16 +205,16 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if let Some(idx) = clicked_scene {
             // Stage into PREVIEW (applies the scene's source visibility to the
             // preview working set); program is untouched by design.
-            state.studio.select_preview_scene(idx);
+            state.world_dev.studio.select_preview_scene(idx);
         }
 
         if let Some(idx) = delete_scene {
-            state.studio.delete_scene(idx);
+            state.world_dev.studio.delete_scene(idx);
         }
 
         ui.add_space(theme.section_gap);
         if widgets::secondary_button(ui, theme, "+ New Scene") {
-            state.studio.add_custom_scene();
+            state.world_dev.studio.add_custom_scene();
         }
 
         ui.add_space(theme.card_padding);
@@ -235,11 +235,11 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         ui.add_space(theme.section_gap);
 
-        let mut selected = state.studio.selected_source_index;
-        let source_count = state.studio.sources.len();
+        let mut selected = state.world_dev.studio.selected_source_index;
+        let source_count = state.world_dev.studio.sources.len();
 
         for i in 0..source_count {
-            let src = &state.studio.sources[i];
+            let src = &state.world_dev.studio.sources[i];
             let is_selected = selected == Some(i);
             let bg = if is_selected {
                 with_alpha(theme.accent(), 25)
@@ -268,7 +268,7 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         // Visibility checkbox
                         let mut vis = visible;
                         if ui.checkbox(&mut vis, "").changed() {
-                            state.studio.sources[i].visible = vis;
+                            state.world_dev.studio.sources[i].visible = vis;
                         }
                         // Type icon + name (clickable to select)
                         let label = format!("{} {}", type_icon, name);
@@ -287,7 +287,7 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     });
                 });
         }
-        state.studio.selected_source_index = selected;
+        state.world_dev.studio.selected_source_index = selected;
 
         // Z-order up/down buttons for selected source
         if let Some(sel) = selected {
@@ -295,14 +295,14 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.horizontal(|ui| {
                 if sel > 0 {
                     if crate::gui::widgets::touch::small_button(ui, RichText::new("Up").size(theme.font_size_small)).clicked() {
-                        state.studio.sources.swap(sel, sel - 1);
-                        state.studio.selected_source_index = Some(sel - 1);
+                        state.world_dev.studio.sources.swap(sel, sel - 1);
+                        state.world_dev.studio.selected_source_index = Some(sel - 1);
                     }
                 }
-                if sel + 1 < state.studio.sources.len() {
+                if sel + 1 < state.world_dev.studio.sources.len() {
                     if crate::gui::widgets::touch::small_button(ui, RichText::new("Down").size(theme.font_size_small)).clicked() {
-                        state.studio.sources.swap(sel, sel + 1);
-                        state.studio.selected_source_index = Some(sel + 1);
+                        state.world_dev.studio.sources.swap(sel, sel + 1);
+                        state.world_dev.studio.selected_source_index = Some(sel + 1);
                     }
                 }
             });
@@ -310,8 +310,8 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(theme.section_gap);
         if widgets::secondary_button(ui, theme, "+ Add Source") {
-            let idx = state.studio.sources.len() as u32;
-            state.studio.sources.push(crate::gui::StudioSource {
+            let idx = state.world_dev.studio.sources.len() as u32;
+            state.world_dev.studio.sources.push(crate::gui::StudioSource {
                 name: format!("Source {}", idx + 1),
                 source_type: crate::gui::StudioSourceType::Text("New Source".to_string()),
                 visible: true,
@@ -431,7 +431,7 @@ fn pane_label(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, program_side: 
          Cut to Program to put it on air.";
     ui.horizontal(|ui| {
         if program_side {
-            if state.studio.is_live {
+            if state.world_dev.studio.is_live {
                 ui.label(RichText::new("LIVE").size(theme.font_size_body).color(theme.success()).strong())
                     .on_hover_text(PROGRAM_TIP);
             } else {
@@ -441,9 +441,9 @@ fn pane_label(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, program_side: 
                 .on_hover_text(PROGRAM_TIP);
             }
             let scene_name = state
-                .studio
+                .world_dev.studio
                 .scenes
-                .get(state.studio.program_scene_index)
+                .get(state.world_dev.studio.program_scene_index)
                 .map(|s| s.name.as_str())
                 .unwrap_or("");
             ui.label(RichText::new(scene_name).size(theme.font_size_small).color(theme.text_muted()))
@@ -452,9 +452,9 @@ fn pane_label(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, program_side: 
             ui.label(RichText::new("PREVIEW").size(theme.font_size_body).color(theme.accent()).strong())
                 .on_hover_text(PREVIEW_TIP);
             let scene_name = state
-                .studio
+                .world_dev.studio
                 .scenes
-                .get(state.studio.preview_scene_index)
+                .get(state.world_dev.studio.preview_scene_index)
                 .map(|s| s.name.as_str())
                 .unwrap_or("");
             ui.label(RichText::new(scene_name).size(theme.font_size_small).color(theme.text_muted()))
@@ -476,7 +476,7 @@ const CANVAS_FRAME_STROKE: f32 = 1.0;
 /// bandwidth. Every number here is measured, not estimated -- a stream that has
 /// silently died must never look like one that is running.
 fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.studio.broadcast_error.is_empty() {
+    if !state.world_dev.studio.broadcast_error.is_empty() {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new("Broadcast failed")
@@ -485,7 +485,7 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                     .strong(),
             );
             ui.label(
-                RichText::new(state.studio.broadcast_error.clone())
+                RichText::new(state.world_dev.studio.broadcast_error.clone())
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
@@ -493,8 +493,8 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         return;
     }
 
-    if !state.studio.broadcast_live {
-        if state.studio.is_live {
+    if !state.world_dev.studio.broadcast_live {
+        if state.world_dev.studio.is_live {
             ui.label(
                 RichText::new("Connecting to the relay...")
                     .size(theme.font_size_small)
@@ -508,7 +508,7 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         // Viewers -- the number a streamer actually cares about.
         ui.label(RichText::new("Watching").size(theme.font_size_small).color(theme.text_muted()));
         ui.label(
-            RichText::new(state.studio.broadcast_viewers.to_string())
+            RichText::new(state.world_dev.studio.broadcast_viewers.to_string())
                 .size(theme.font_size_small)
                 .color(theme.accent())
                 .strong(),
@@ -519,7 +519,7 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 
         ui.label(RichText::new("Bitrate").size(theme.font_size_small).color(theme.text_muted()));
         ui.label(
-            RichText::new(format!("{} kbps", state.studio.broadcast_kbps))
+            RichText::new(format!("{} kbps", state.world_dev.studio.broadcast_kbps))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         )
@@ -531,14 +531,14 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         ui.separator();
 
         ui.label(RichText::new("Frames").size(theme.font_size_small).color(theme.text_muted()));
-        let dropped = state.studio.broadcast_dropped;
-        let frame_color = if dropped > state.studio.broadcast_frames / 4 {
+        let dropped = state.world_dev.studio.broadcast_dropped;
+        let frame_color = if dropped > state.world_dev.studio.broadcast_frames / 4 {
             theme.warning()
         } else {
             theme.text_secondary()
         };
         ui.label(
-            RichText::new(format!("{} sent, {} dropped", state.studio.broadcast_frames, dropped))
+            RichText::new(format!("{} sent, {} dropped", state.world_dev.studio.broadcast_frames, dropped))
                 .size(theme.font_size_small)
                 .color(frame_color),
         )
@@ -548,11 +548,11 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         );
     });
 
-    if !state.studio.broadcast_url.is_empty() {
+    if !state.world_dev.studio.broadcast_url.is_empty() {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Watch at").size(theme.font_size_small).color(theme.text_muted()));
             ui.label(
-                RichText::new(state.studio.broadcast_url.clone())
+                RichText::new(state.world_dev.studio.broadcast_url.clone())
                     .size(theme.font_size_small)
                     .color(theme.accent()),
             );
@@ -560,7 +560,7 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 .tooltip("Copy the public watch link so you can share it.")
                 .show(ui, theme)
             {
-                ui.ctx().copy_text(state.studio.broadcast_url.clone());
+                ui.ctx().copy_text(state.world_dev.studio.broadcast_url.clone());
             }
         });
     }
@@ -569,13 +569,13 @@ fn draw_broadcast_status(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // ── Stream status header ──
     ui.horizontal(|ui| {
-        if state.studio.is_live {
+        if state.world_dev.studio.is_live {
             // ON AIR means bytes are actually reaching the relay. LIVE without ON AIR
             // means the session is running locally but nothing is being broadcast --
             // the distinction has to be visible, or a failed stream looks like a
             // working one.
             let (badge, badge_color, badge_tip): (&str, egui::Color32, &str) =
-                if state.studio.broadcast_live {
+                if state.world_dev.studio.broadcast_live {
                     (
                         "ON AIR",
                         theme.success(),
@@ -594,7 +594,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .on_hover_text(badge_tip);
             // Uptime: time since Go Live was pressed. Labeled, so it is not mistaken
             // for a countdown or a viewer count.
-            let elapsed = ui.ctx().input(|i| i.time) - state.studio.live_start_time;
+            let elapsed = ui.ctx().input(|i| i.time) - state.world_dev.studio.live_start_time;
             let secs = elapsed as u64;
             let h = secs / 3600;
             let m = (secs % 3600) / 60;
@@ -606,13 +606,13 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .color(theme.success()),
             )
             .on_hover_text("Time since you pressed Go Live. Stop resets it to zero.");
-            if state.studio.is_paused {
+            if state.world_dev.studio.is_paused {
                 ui.label(
                     RichText::new("PAUSED").size(theme.font_size_small).color(theme.warning()).strong(),
                 )
                 .on_hover_text("Session is held. The uptime clock keeps running. Press Resume to carry on.");
             }
-            if state.studio.is_afk {
+            if state.world_dev.studio.is_afk {
                 ui.label(
                     RichText::new("AWAY").size(theme.font_size_small).color(theme.studio_afk()).strong(),
                 )
@@ -687,9 +687,9 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 draw_scene_canvas(
                     ui,
                     theme,
-                    &state.studio.program_sources,
+                    &state.world_dev.studio.program_sources,
                     canvas_size,
-                    state.studio.is_live,
+                    state.world_dev.studio.is_live,
                     program_empty_msg,
                 );
             });
@@ -699,7 +699,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 draw_scene_canvas(
                     ui,
                     theme,
-                    &state.studio.sources,
+                    &state.world_dev.studio.sources,
                     canvas_size,
                     false,
                     preview_empty_msg,
@@ -709,7 +709,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     } else {
         // Narrow: one canvas with a Program/Preview toggle in the label row.
         ui.horizontal(|ui| {
-            let on_program = state.studio.focused_pane == crate::gui::StudioPane::Program;
+            let on_program = state.world_dev.studio.focused_pane == crate::gui::StudioPane::Program;
             if ui
                 .selectable_label(
                     on_program,
@@ -718,7 +718,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .on_hover_text("Show the live output side")
                 .clicked()
             {
-                state.studio.focused_pane = crate::gui::StudioPane::Program;
+                state.world_dev.studio.focused_pane = crate::gui::StudioPane::Program;
             }
             if ui
                 .selectable_label(
@@ -728,25 +728,25 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .on_hover_text("Show the staged side you are editing")
                 .clicked()
             {
-                state.studio.focused_pane = crate::gui::StudioPane::Preview;
+                state.world_dev.studio.focused_pane = crate::gui::StudioPane::Preview;
             }
-            pane_label(ui, theme, state, state.studio.focused_pane == crate::gui::StudioPane::Program);
+            pane_label(ui, theme, state, state.world_dev.studio.focused_pane == crate::gui::StudioPane::Program);
         });
-        let on_program = state.studio.focused_pane == crate::gui::StudioPane::Program;
+        let on_program = state.world_dev.studio.focused_pane == crate::gui::StudioPane::Program;
         if on_program {
             draw_scene_canvas(
                 ui,
                 theme,
-                &state.studio.program_sources,
+                &state.world_dev.studio.program_sources,
                 letterbox_16_9(avail.x, canvas_height),
-                state.studio.is_live,
+                state.world_dev.studio.is_live,
                 program_empty_msg,
             );
         } else {
             draw_scene_canvas(
                 ui,
                 theme,
-                &state.studio.sources,
+                &state.world_dev.studio.sources,
                 letterbox_16_9(avail.x, canvas_height),
                 false,
                 preview_empty_msg,
@@ -763,7 +763,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !ui.ctx().egui_wants_keyboard_input()
         && ui.ctx().input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::Enter))
     {
-        state.studio.cut_to_program();
+        state.world_dev.studio.cut_to_program();
     }
 
     // Wrapped, so what does not fit a narrow screen goes on to the next line: on a phone held upright
@@ -784,7 +784,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             )
             .show(ui, theme)
         {
-            state.studio.cut_to_program();
+            state.world_dev.studio.cut_to_program();
         }
         widgets::help_modal::help_button(ui, theme, "studio-program-preview", &mut state.active_help_topic);
 
@@ -796,9 +796,9 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // not. Go Live asks the engine to start the REAL publisher (v0.855
         // pipeline); ON AIR vs LIVE below distinguishes relay-accepted broadcast
         // from a session the relay has not (yet) accepted.
-        if state.studio.is_live {
+        if state.world_dev.studio.is_live {
             // Indicator only — clicking does nothing (use Stop to end stream).
-            let (label, tip): (&str, &str) = if state.studio.broadcast_live {
+            let (label, tip): (&str, &str) = if state.world_dev.studio.broadcast_live {
                 (
                     "ON AIR",
                     "You are broadcasting. Viewers can watch right now at the link below. \
@@ -821,29 +821,29 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             )
             .show(ui, theme)
         {
-            state.studio.is_live = true;
-            state.studio.is_paused = false;
-            state.studio.live_start_time = ui.ctx().input(|i| i.time);
-            state.studio.broadcast_error.clear();
+            state.world_dev.studio.is_live = true;
+            state.world_dev.studio.is_paused = false;
+            state.world_dev.studio.live_start_time = ui.ctx().input(|i| i.time);
+            state.world_dev.studio.broadcast_error.clear();
             // The engine loop owns the publisher (it sits next to the renderer); the
             // page can only ask. It picks this up on the next frame.
-            state.studio.broadcast_request = Some(true);
+            state.world_dev.studio.broadcast_request = Some(true);
         }
 
         // Pause / Resume — Secondary that flips to accent fill via .active() when paused.
-        let pause_label = if state.studio.is_paused { "Resume" } else { "Pause" };
-        let pause_tip: &str = if state.studio.is_paused {
+        let pause_label = if state.world_dev.studio.is_paused { "Resume" } else { "Pause" };
+        let pause_tip: &str = if state.world_dev.studio.is_paused {
             "Resume the session and clear the PAUSED marker."
         } else {
             "Hold the session for a short break. The uptime clock keeps running. Rehearsal only, \
              so this sets a status marker rather than pausing a real broadcast."
         };
         if widgets::Button::secondary(pause_label)
-            .active(state.studio.is_paused)
+            .active(state.world_dev.studio.is_paused)
             .tooltip(pause_tip)
             .show(ui, theme)
         {
-            state.studio.is_paused = !state.studio.is_paused;
+            state.world_dev.studio.is_paused = !state.world_dev.studio.is_paused;
         }
 
         // Stop — Danger variant.
@@ -854,10 +854,10 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             )
             .show(ui, theme)
         {
-            state.studio.is_live = false;
-            state.studio.is_paused = false;
-            state.studio.is_afk = false;
-            state.studio.broadcast_request = Some(false);
+            state.world_dev.studio.is_live = false;
+            state.world_dev.studio.is_paused = false;
+            state.world_dev.studio.is_afk = false;
+            state.world_dev.studio.broadcast_request = Some(false);
         }
 
         ui.add_space(theme.panel_margin);
@@ -866,7 +866,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         // AFK toggle — Secondary that flips to accent when active.
         if widgets::Button::secondary("AFK")
-            .active(state.studio.is_afk)
+            .active(state.world_dev.studio.is_afk)
             .tooltip(
                 "AFK means Away From Keyboard. One press marks you away, holds the session, AND \
                  cuts the BRB scene straight to Program, so the audience side flips to your \
@@ -874,25 +874,25 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             )
             .show(ui, theme)
         {
-            state.studio.is_afk = !state.studio.is_afk;
-            if state.studio.is_afk {
-                state.studio.afk_start_time = ui.ctx().input(|i| i.time);
-                state.studio.is_paused = true;
-                if let Some(brb_idx) = state.studio.scenes.iter().position(|s| s.name == "BRB") {
+            state.world_dev.studio.is_afk = !state.world_dev.studio.is_afk;
+            if state.world_dev.studio.is_afk {
+                state.world_dev.studio.afk_start_time = ui.ctx().input(|i| i.time);
+                state.world_dev.studio.is_paused = true;
+                if let Some(brb_idx) = state.world_dev.studio.scenes.iter().position(|s| s.name == "BRB") {
                     // AFK is itself the deliberate action (OBS-hotkey style): stage
                     // BRB and cut it straight to program so the audience-facing side
                     // flips to BRB in the same click.
-                    state.studio.select_preview_scene(brb_idx);
-                    state.studio.cut_to_program();
+                    state.world_dev.studio.select_preview_scene(brb_idx);
+                    state.world_dev.studio.cut_to_program();
                 }
             } else {
-                state.studio.is_paused = false;
+                state.world_dev.studio.is_paused = false;
             }
         }
 
         // BRB — same toggle state as AFK, different label.
         if widgets::Button::secondary("BRB")
-            .active(state.studio.is_afk)
+            .active(state.world_dev.studio.is_afk)
             .tooltip(
                 "BRB means Be Right Back. Marks you away and holds the session, but leaves the \
                  current scene on Program. Use AFK instead if you also want the BRB scene cut to \
@@ -900,18 +900,18 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             )
             .show(ui, theme)
         {
-            state.studio.is_afk = !state.studio.is_afk;
-            if state.studio.is_afk {
-                state.studio.afk_start_time = ui.ctx().input(|i| i.time);
-                state.studio.is_paused = true;
+            state.world_dev.studio.is_afk = !state.world_dev.studio.is_afk;
+            if state.world_dev.studio.is_afk {
+                state.world_dev.studio.afk_start_time = ui.ctx().input(|i| i.time);
+                state.world_dev.studio.is_paused = true;
             } else {
-                state.studio.is_paused = false;
+                state.world_dev.studio.is_paused = false;
             }
         }
 
         // AFK timer display
-        if state.studio.is_afk {
-            let elapsed = ui.ctx().input(|i| i.time) - state.studio.afk_start_time;
+        if state.world_dev.studio.is_afk {
+            let elapsed = ui.ctx().input(|i| i.time) - state.world_dev.studio.afk_start_time;
             let secs = elapsed as u64;
             let h = secs / 3600;
             let m = (secs % 3600) / 60;
@@ -967,13 +967,13 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // is_live, right beside the honest ON AIR readout: the two labels
         // contradicted each other for every real broadcast.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if state.studio.broadcast_live {
+            if state.world_dev.studio.broadcast_live {
                 ui.label(
                     RichText::new(format!(
                         "On air: {} watching, {} kbps, {} dropped",
-                        state.studio.broadcast_viewers,
-                        state.studio.broadcast_kbps,
-                        state.studio.broadcast_dropped,
+                        state.world_dev.studio.broadcast_viewers,
+                        state.world_dev.studio.broadcast_kbps,
+                        state.world_dev.studio.broadcast_dropped,
                     ))
                     .size(theme.font_size_small)
                     .color(theme.success()),
@@ -982,8 +982,8 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     "Live counters mirrored from the publisher each frame. The watch link is in \
                      the status line below.",
                 );
-            } else if state.studio.is_live {
-                let (label, tip): (String, String) = if state.studio.broadcast_error.is_empty() {
+            } else if state.world_dev.studio.is_live {
+                let (label, tip): (String, String) = if state.world_dev.studio.broadcast_error.is_empty() {
                     (
                         "Connecting to relay...".to_string(),
                         "Go Live was pressed and the publisher is dialing the relay. If this \
@@ -993,12 +993,12 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     )
                 } else {
                     (
-                        format!("Broadcast failed: {}", state.studio.broadcast_error),
+                        format!("Broadcast failed: {}", state.world_dev.studio.broadcast_error),
                         "The publisher reported an error. Fix it and press Go Live again."
                             .to_string(),
                     )
                 };
-                let color = if state.studio.broadcast_error.is_empty() {
+                let color = if state.world_dev.studio.broadcast_error.is_empty() {
                     theme.warning()
                 } else {
                     theme.danger()
@@ -1143,9 +1143,9 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         ui.add_space(theme.section_gap);
 
-        if let Some(sel) = state.studio.selected_source_index {
-            if sel < state.studio.sources.len() {
-                let src = &mut state.studio.sources[sel];
+        if let Some(sel) = state.world_dev.studio.selected_source_index {
+            if sel < state.world_dev.studio.sources.len() {
+                let src = &mut state.world_dev.studio.sources[sel];
 
                 ui.label(
                     RichText::new(&src.name)
@@ -1193,11 +1193,11 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
                 // Remove source button
                 if widgets::danger_button(ui, theme, "Remove Source") {
-                    state.studio.sources.remove(sel);
-                    state.studio.selected_source_index = None;
+                    state.world_dev.studio.sources.remove(sel);
+                    state.world_dev.studio.selected_source_index = None;
                 }
             } else {
-                state.studio.selected_source_index = None;
+                state.world_dev.studio.selected_source_index = None;
                 ui.label(
                     RichText::new("No source selected")
                         .size(theme.font_size_small)
@@ -1240,16 +1240,16 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                  involved. The other platforms are placeholders and do not send anything yet.",
             );
         egui::ComboBox::from_id_salt("studio_platform")
-            .selected_text(&state.studio.stream_platform)
+            .selected_text(&state.world_dev.studio.stream_platform)
             .width(190.0)
             .show_ui(ui, |ui| {
-                for p in &state.studio_streaming_config.platforms {
-                    ui.selectable_value(&mut state.studio.stream_platform, p.clone(), p);
+                for p in &state.world_dev.studio_streaming_config.platforms {
+                    ui.selectable_value(&mut state.world_dev.studio.stream_platform, p.clone(), p);
                 }
             });
 
         // Stream key (hidden for HumanityOS)
-        if state.studio.stream_platform != "HumanityOS Server" {
+        if state.world_dev.studio.stream_platform != "HumanityOS Server" {
             ui.add_space(theme.section_gap);
             ui.label(
                 RichText::new("Not broadcasting yet")
@@ -1263,14 +1263,14 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.section_gap);
             ui.label(RichText::new("Stream Key").size(theme.font_size_small).color(theme.text_secondary()));
             // The Show / Hide eye beside it (widgets/secret_field.rs, 2026-11-22).
-            widgets::secret_field::SecretField::new("studio.stream_key", &mut state.studio.stream_key)
+            widgets::secret_field::SecretField::new("studio.stream_key", &mut state.world_dev.studio.stream_key)
                 .desired_width(230.0)
                 .hint_text("Enter stream key...")
                 .show(ui, theme);
         }
 
         // Server URL (for HumanityOS)
-        if state.studio.stream_platform == "HumanityOS Server" {
+        if state.world_dev.studio.stream_platform == "HumanityOS Server" {
             ui.add_space(theme.section_gap);
             ui.label(RichText::new("Server URL").size(theme.font_size_small).color(theme.text_secondary()))
                 .on_hover_text(
@@ -1279,7 +1279,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                      is no stream key to keep secret.",
                 );
             ui.add(
-                egui::TextEdit::singleline(&mut state.studio.stream_server_url)
+                egui::TextEdit::singleline(&mut state.world_dev.studio.stream_server_url)
                     .desired_width(190.0)
                     .hint_text("wss://..."),
             );
@@ -1287,7 +1287,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.section_gap);
             ui.label(RichText::new("Stream title").size(theme.font_size_small).color(theme.text_secondary()));
             ui.add(
-                egui::TextEdit::singleline(&mut state.studio.stream_key)
+                egui::TextEdit::singleline(&mut state.world_dev.studio.stream_key)
                     .desired_width(190.0)
                     .hint_text("What are you streaming?"),
             )
@@ -1302,11 +1302,11 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             widgets::help_modal::help_button(ui, theme, "studio-stream-settings", &mut state.active_help_topic);
         });
         egui::ComboBox::from_id_salt("studio_resolution")
-            .selected_text(&state.studio.stream_resolution)
+            .selected_text(&state.world_dev.studio.stream_resolution)
             .width(190.0)
             .show_ui(ui, |ui| {
-                for r in &state.studio_streaming_config.resolutions {
-                    ui.selectable_value(&mut state.studio.stream_resolution, r.clone(), r);
+                for r in &state.world_dev.studio_streaming_config.resolutions {
+                    ui.selectable_value(&mut state.world_dev.studio.stream_resolution, r.clone(), r);
                 }
             });
 
@@ -1317,7 +1317,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // it; a real rate controller arrives with the H.264 encoder. Claiming a hard
         // cap we do not enforce would be a lie the viewer's buffering would expose.
         ui.label(RichText::new("Quality target (kbps)").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::slider(ui, theme, egui::Slider::new(&mut state.studio.stream_bitrate, 1000..=10000).step_by(100.0).show_value(true))
+        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.stream_bitrate, 1000..=10000).step_by(100.0).show_value(true))
             .on_hover_text(
                 "Higher means a sharper picture and more bandwidth, for you AND for the server, \
                  which pays this again for every viewer. This is a target rather than a hard \
@@ -1330,11 +1330,11 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // FPS
         ui.label(RichText::new("FPS").size(theme.font_size_small).color(theme.text_secondary()));
         egui::ComboBox::from_id_salt("studio_fps")
-            .selected_text(format!("{}", state.studio.stream_fps))
+            .selected_text(format!("{}", state.world_dev.studio.stream_fps))
             .width(190.0)
             .show_ui(ui, |ui| {
-                for &f in &state.studio_streaming_config.fps {
-                    ui.selectable_value(&mut state.studio.stream_fps, f, format!("{}", f));
+                for &f in &state.world_dev.studio_streaming_config.fps {
+                    ui.selectable_value(&mut state.world_dev.studio.stream_fps, f, format!("{}", f));
                 }
             });
 
@@ -1355,7 +1355,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.label(RichText::new("Channel").size(theme.font_size_small).color(theme.text_secondary()));
         ui.add(
-            egui::TextEdit::singleline(&mut state.studio.chat_overlay_channel)
+            egui::TextEdit::singleline(&mut state.world_dev.studio.chat_overlay_channel)
                 .desired_width(190.0)
                 .hint_text("global"),
         );
@@ -1363,33 +1363,33 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.section_gap);
 
         ui.label(RichText::new("Font Size").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::slider(ui, theme, egui::Slider::new(&mut state.studio.chat_overlay_font_size, 8.0..=32.0).step_by(1.0).show_value(true));
+        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.chat_overlay_font_size, 8.0..=32.0).step_by(1.0).show_value(true));
 
         ui.add_space(theme.section_gap);
 
         ui.label(RichText::new("Position").size(theme.font_size_small).color(theme.text_secondary()));
         egui::ComboBox::from_id_salt("studio_chat_pos")
-            .selected_text(&state.studio.chat_overlay_position)
+            .selected_text(&state.world_dev.studio.chat_overlay_position)
             .width(190.0)
             .show_ui(ui, |ui| {
-                for pos in &state.studio_streaming_config.chat_positions {
-                    ui.selectable_value(&mut state.studio.chat_overlay_position, pos.clone(), pos);
+                for pos in &state.world_dev.studio_streaming_config.chat_positions {
+                    ui.selectable_value(&mut state.world_dev.studio.chat_overlay_position, pos.clone(), pos);
                 }
             });
 
         ui.add_space(theme.section_gap);
 
         ui.label(RichText::new("Opacity").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::slider(ui, theme, egui::Slider::new(&mut state.studio.chat_overlay_opacity, 0.0..=1.0).step_by(0.05).show_value(true));
+        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.chat_overlay_opacity, 0.0..=1.0).step_by(0.05).show_value(true));
 
         ui.add_space(theme.section_gap);
 
         ui.label(RichText::new("Max Messages").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::slider(ui, theme, egui::Slider::new(&mut state.studio.chat_overlay_max_messages, 1..=50).show_value(true));
+        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.chat_overlay_max_messages, 1..=50).show_value(true));
 
         ui.add_space(theme.section_gap);
 
         ui.label(RichText::new("Background Opacity").size(theme.font_size_small).color(theme.text_secondary()));
-        widgets::slider(ui, theme, egui::Slider::new(&mut state.studio.chat_overlay_bg_opacity, 0.0..=1.0).step_by(0.05).show_value(true));
+        widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.chat_overlay_bg_opacity, 0.0..=1.0).step_by(0.05).show_value(true));
     });
 }

@@ -302,7 +302,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     // This kind's own sound (rung 3); the rule already said whether a sound plays at all.
     let sound_id = local.sound_of(file, &c.kind).map(str::to_string);
     // Broadcasting (Studio's Go Live): the frame goes to viewers, so no banner (clicks::cues).
-    let broadcasting = state.live_publisher.is_some() || state.gui_state.studio.is_live;
+    let broadcasting = state.live_publisher.is_some() || state.gui_state.world_dev.studio.is_live;
     let window = n::clicks::Window { focused: state.window_focused, hidden: state.tray.hidden, in_world: hud_showing(state), broadcasting };
     let cues = n::clicks::cues(window);
     let is_call = c.kind == "call";

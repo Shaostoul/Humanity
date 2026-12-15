@@ -189,7 +189,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
         room_info.iter().map(|r| (r.center, r.dimensions)),
     );
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
+    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.world_dev.gi_enabled);
 
     // The box around every room, whose air each place breathes and where aboard ends (built by
     // the sim side, survival_env.rs `ship_spaces`).

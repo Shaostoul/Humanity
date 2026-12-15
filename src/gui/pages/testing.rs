@@ -112,13 +112,13 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.add_space(theme.spacing_sm);
             ui.horizontal_wrapped(|ui| {
                 if widgets::Button::secondary("Window").show(ui, theme) {
-                    state.screenshot_capture_request = Some((0, 0));
+                    state.world_dev.screenshot_capture_request = Some((0, 0));
                 }
                 if widgets::Button::secondary("4K (3840x2160)").show(ui, theme) {
-                    state.screenshot_capture_request = Some((3840, 2160));
+                    state.world_dev.screenshot_capture_request = Some((3840, 2160));
                 }
                 if widgets::Button::secondary("8K (7680x4320)").show(ui, theme) {
-                    state.screenshot_capture_request = Some((7680, 4320));
+                    state.world_dev.screenshot_capture_request = Some((7680, 4320));
                 }
             });
             ui.add_space(theme.spacing_sm);
@@ -129,32 +129,32 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                         .color(theme.text_muted()),
                 );
                 ui.add(
-                    egui::TextEdit::singleline(&mut state.screenshot_custom_width)
+                    egui::TextEdit::singleline(&mut state.world_dev.screenshot_custom_width)
                         .desired_width(64.0)
                         .hint_text("width"),
                 );
                 ui.label(RichText::new("x").color(theme.text_muted()));
                 ui.add(
-                    egui::TextEdit::singleline(&mut state.screenshot_custom_height)
+                    egui::TextEdit::singleline(&mut state.world_dev.screenshot_custom_height)
                         .desired_width(64.0)
                         .hint_text("height"),
                 );
                 if widgets::Button::primary("Capture").show(ui, theme) {
-                    let w = state.screenshot_custom_width.trim().parse::<u32>();
-                    let h = state.screenshot_custom_height.trim().parse::<u32>();
+                    let w = state.world_dev.screenshot_custom_width.trim().parse::<u32>();
+                    let h = state.world_dev.screenshot_custom_height.trim().parse::<u32>();
                     match (w, h) {
                         (Ok(w), Ok(h)) if w > 0 && h > 0 => {
-                            state.screenshot_capture_request = Some((w, h));
+                            state.world_dev.screenshot_capture_request = Some((w, h));
                         }
                         _ => {
-                            state.screenshot_last_result = Some(
+                            state.world_dev.screenshot_last_result = Some(
                                 "Enter a positive whole number for width and height".to_string(),
                             );
                         }
                     }
                 }
             });
-            if let Some(msg) = &state.screenshot_last_result {
+            if let Some(msg) = &state.world_dev.screenshot_last_result {
                 ui.add_space(theme.spacing_xs);
                 let ok = msg.starts_with("Saved");
                 ui.label(

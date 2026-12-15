@@ -259,8 +259,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 return;
             }
 
-            let locked = state.planet_tuner.readout.locked;
-            let has_def = state.planet_tuner.readout.has_def;
+            let locked = state.world_dev.planet_tuner.readout.locked;
+            let has_def = state.world_dev.planet_tuner.readout.has_def;
             if !locked {
                 widgets::card(ui, theme, |ui| {
                     ui.label(
@@ -312,7 +312,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// The live numbers card: what the simulation says about HERE, right now.
 fn draw_readout(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    let r = &state.planet_tuner.readout;
+    let r = &state.world_dev.planet_tuner.readout;
     // Pressure + magnetic field live in the cosmos catalog, not PlanetDef;
     // the scout's pattern: read them straight from the page.
     let catalog = humanity_core::cosmos::find_body(&r.body_id);
@@ -364,12 +364,12 @@ fn draw_readout(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 
 fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let accent = theme.accent();
-    let body_id = state.planet_tuner.readout.body_id.clone();
+    let body_id = state.world_dev.planet_tuner.readout.body_id.clone();
     // Split-borrow dance: take working out, edit, put back.
-    let Some(mut working) = state.planet_tuner.working.take() else {
+    let Some(mut working) = state.world_dev.planet_tuner.working.take() else {
         return;
     };
-    let current = state.planet_tuner.current.clone();
+    let current = state.world_dev.planet_tuner.current.clone();
 
     widgets::subsection_header(ui, theme, accent, "Physics", "");
     widgets::settings_row(ui, theme, "Surface gravity (m/s\u{00b2})", |ui| {
@@ -518,7 +518,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
          the surface.",
     );
     ui.add(
-        egui::TextEdit::multiline(&mut state.planet_tuner.curve_text)
+        egui::TextEdit::multiline(&mut state.world_dev.planet_tuner.curve_text)
             .desired_rows(4)
             .desired_width(f32::INFINITY)
             .font(egui::TextStyle::Monospace),
@@ -527,15 +527,15 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .button(RichText::new("Apply gravity curve").size(theme.font_size_small))
         .clicked()
     {
-        let value = state.planet_tuner.curve_text.trim().to_string();
+        let value = state.world_dev.planet_tuner.curve_text.trim().to_string();
         match write_fields(&body_id, &[("gravity_curve", value)]) {
             Ok(_) => {
-                state.planet_tuner.status = "Gravity curve saved; planet reloading.".to_string();
-                state.planet_tuner.status_is_error = false;
+                state.world_dev.planet_tuner.status = "Gravity curve saved; planet reloading.".to_string();
+                state.world_dev.planet_tuner.status_is_error = false;
             }
             Err(e) => {
-                state.planet_tuner.status = format!("Curve rejected: {e}");
-                state.planet_tuner.status_is_error = true;
+                state.world_dev.planet_tuner.status = format!("Curve rejected: {e}");
+                state.world_dev.planet_tuner.status_is_error = true;
             }
         }
     }
@@ -556,13 +556,13 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if save.clicked() {
             match write_fields(&body_id, &dirty) {
                 Ok(n) => {
-                    state.planet_tuner.status =
+                    state.world_dev.planet_tuner.status =
                         format!("{n} field(s) saved; the planet is rebuilding.");
-                    state.planet_tuner.status_is_error = false;
+                    state.world_dev.planet_tuner.status_is_error = false;
                 }
                 Err(e) => {
-                    state.planet_tuner.status = format!("Save failed: {e}");
-                    state.planet_tuner.status_is_error = true;
+                    state.world_dev.planet_tuner.status = format!("Save failed: {e}");
+                    state.world_dev.planet_tuner.status_is_error = true;
                 }
             }
         }
@@ -572,26 +572,26 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         {
             if let Some(c) = current.as_ref() {
                 working = c.clone();
-                state.planet_tuner.curve_text = fmt_curve(&c.gravity_curve);
+                state.world_dev.planet_tuner.curve_text = fmt_curve(&c.gravity_curve);
             }
-            state.planet_tuner.status = "Edits discarded; showing the file's values.".to_string();
-            state.planet_tuner.status_is_error = false;
+            state.world_dev.planet_tuner.status = "Edits discarded; showing the file's values.".to_string();
+            state.world_dev.planet_tuner.status_is_error = false;
         }
     });
-    if !state.planet_tuner.status.is_empty() {
-        let color = if state.planet_tuner.status_is_error {
+    if !state.world_dev.planet_tuner.status.is_empty() {
+        let color = if state.world_dev.planet_tuner.status_is_error {
             theme.danger()
         } else {
             theme.success()
         };
         ui.label(
-            RichText::new(&state.planet_tuner.status)
+            RichText::new(&state.world_dev.planet_tuner.status)
                 .size(theme.font_size_small)
                 .color(color),
         );
     }
 
-    state.planet_tuner.working = Some(working);
+    state.world_dev.planet_tuner.working = Some(working);
 }
 
 #[cfg(test)]

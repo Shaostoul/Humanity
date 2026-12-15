@@ -158,8 +158,8 @@ impl Verb {
                 Some(format!("reload_data -> {registries} || home: {home}"))
             }
             Verb::OnFoot => {
-                state.gui_state.cheat_fly_mode = false;
-                state.gui_state.cheat_hover = false;
+                state.gui_state.world_dev.cheat_fly_mode = false;
+                state.gui_state.world_dev.cheat_hover = false;
                 state.controller.fly_mode = false;
                 Some("walk -> fly mode off, on foot".into())
             }

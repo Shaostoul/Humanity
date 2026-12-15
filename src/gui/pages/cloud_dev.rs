@@ -232,12 +232,12 @@ fn collapse_tab(ui: &mut egui::Ui, theme: &Theme, rect: egui::Rect, expanded: bo
 /// whenever the dev sidebar is open; overlaying is the right trade for a
 /// dev tool the operator uses in the world, not on the menu pages.
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
-    if !state.show_cloud_dev_panel {
+    if !state.world_dev.show_cloud_dev_panel {
         return false;
     }
     let frame = egui::Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0);
     let mut changed = false;
-    let expanded = !state.cloud_dev_collapsed;
+    let expanded = !state.world_dev.cloud_dev_collapsed;
     if expanded {
         ctx.root_ui(|root| egui::Panel::left("cloud_dev_panel")
             .frame(frame)
@@ -296,10 +296,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             .show(root, |ui| {
                 let rect = ui.max_rect();
                 match collapse_tab(ui, theme, rect, expanded) {
-                    TabAction::Toggle => state.cloud_dev_collapsed = expanded,
+                    TabAction::Toggle => state.world_dev.cloud_dev_collapsed = expanded,
                     // Same as F10 on an expanded sidebar: the cursor re-grabs
                     // through reconcile_cursor once the expanded term drops.
-                    TabAction::Close => state.show_cloud_dev_panel = false,
+                    TabAction::Close => state.world_dev.show_cloud_dev_panel = false,
                     TabAction::None => {}
                 }
             }));
@@ -340,7 +340,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     ui.label(RichText::new("Look").strong().color(theme.accent()));
     // Dither: the static-vs-agate trade, the operator's live choice
     // until the mip-response calibration retires both (v0.1254.3).
-    let mut dither_on = !state.cloud_dev_dither_off;
+    let mut dither_on = !state.world_dev.cloud_dev_dither_off;
     test_mark(ui, theme, "Depth dither (off = smoother clouds, agate arcs on overcast)", &tests);
     if ui
         .checkbox(
@@ -349,10 +349,10 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_dither_off = !dither_on;
+        state.world_dev.cloud_dev_dither_off = !dither_on;
         changed = true;
     }
-    let mut temporal_on = !state.cloud_dev_temporal_off;
+    let mut temporal_on = !state.world_dev.cloud_dev_temporal_off;
     test_mark(ui, theme, "Temporal accumulation (off = raw march, sharp per-frame noise)", &tests);
     if ui
         .checkbox(
@@ -361,11 +361,11 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_temporal_off = !temporal_on;
+        state.world_dev.cloud_dev_temporal_off = !temporal_on;
         changed = true;
     }
 
-    let mut shape_on = !state.cloud_dev_shape_off;
+    let mut shape_on = !state.world_dev.cloud_dev_shape_off;
     test_mark(ui, theme, "Cloud shape frame (off = old round balls, for comparison)", &tests);
     if ui
         .checkbox(
@@ -374,7 +374,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_shape_off = !shape_on;
+        state.world_dev.cloud_dev_shape_off = !shape_on;
         changed = true;
     }
 
@@ -383,13 +383,13 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // build rendered different cloud fields (20% of pixels differing
     // by >40 levels). Freezing it makes a capture a function of the
     // build alone, which is what an A/B needs to mean anything.
-    let mut frozen = state.cloud_dev_clock_pin >= 0.0;
+    let mut frozen = state.world_dev.cloud_dev_clock_pin >= 0.0;
     test_mark(ui, theme, "Freeze cloud drift (for before/after comparisons)", &tests);
     if ui
         .checkbox(&mut frozen, "Freeze cloud drift (for before/after comparisons)")
         .changed()
     {
-        state.cloud_dev_clock_pin = if frozen { 120.0 } else { -1.0 };
+        state.world_dev.cloud_dev_clock_pin = if frozen { 120.0 } else { -1.0 };
         changed = true;
     }
 
@@ -405,7 +405,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // which used to switch both. Measured at 9.2 km, clock pinned:
     // direct-sun radial energy 23.97 with the cure on, 28.11 with it
     // off, against a 0.7 noise floor.
-    let mut cure = !state.cloud_dev_ring_cure_off;
+    let mut cure = !state.world_dev.cloud_dev_ring_cure_off;
     test_mark(ui, theme, "Per-pixel mip dither (default OFF: measured never better, worse inside the deck)", &tests);
     if ui
         .checkbox(
@@ -414,7 +414,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_ring_cure_off = !cure;
+        state.world_dev.cloud_dev_ring_cure_off = !cure;
         changed = true;
     }
 
@@ -427,20 +427,20 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // the eye should see bright fog-white: the interior was ~10x too
     // dark because every ambient term was a transmittance and the sun
     // ladder resolved the shadows of the lobes around the eye.
-    let mut msb = state.cloud_dev_ms;
+    let mut msb = state.world_dev.cloud_dev_ms;
     test_mark(ui, theme, "In-cloud light (Eddington source: changes the LIGHT only, coverage is identical; fog-white interiors, no lobe shadows through the eye)", &tests);
     if ui
         .checkbox(&mut msb, "In-cloud light (Eddington source: changes the LIGHT only, coverage is identical; fog-white interiors, no lobe shadows through the eye)")
         .changed()
     {
-        state.cloud_dev_ms = msb;
+        state.world_dev.cloud_dev_ms = msb;
         changed = true;
     }
-    if state.cloud_dev_ms {
-        let mut g = if state.cloud_dev_ms_gain > 0.0 { state.cloud_dev_ms_gain } else { 1.0 };
+    if state.world_dev.cloud_dev_ms {
+        let mut g = if state.world_dev.cloud_dev_ms_gain > 0.0 { state.world_dev.cloud_dev_ms_gain } else { 1.0 };
         test_mark(ui, theme, "in-scatter gain", &tests);
         if dev_slider(ui, theme, &mut g, 0.2..=3.0, "in-scatter gain") {
-            state.cloud_dev_ms_gain = g;
+            state.world_dev.cloud_dev_ms_gain = g;
             changed = true;
         }
     }
@@ -449,38 +449,38 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // base fraction over the top third, +-42% turbulence); 1 = LWC
     // peaking at the top, opaque within tens of metres, and the
     // in-cloud light fed the body's own column.
-    let mut sat = state.cloud_dev_int_sat;
+    let mut sat = state.world_dev.cloud_dev_int_sat;
     test_mark(ui, theme, "interior saturation (built bodies)", &tests);
     if dev_slider(ui, theme, &mut sat, 0.0..=1.0, "interior saturation (built bodies)") {
-        state.cloud_dev_int_sat = sat;
+        state.world_dev.cloud_dev_int_sat = sat;
         changed = true;
     }
     // Perf increment 3 (v0.1287): keep each cell's built lobe cluster
     // for the whole ray instead of rebuilding it at every sample.
     // Perf increment 2 (v0.1288): far rays stop taking 22 m steps and
     // opaque rays relax their step; 0 = off, 1 = full.
-    let mut eco = state.cloud_dev_step_eco;
+    let mut eco = state.world_dev.cloud_dev_step_eco;
     test_mark(ui, theme, "step economy (footprint floors + deep relaxation)", &tests);
     if dev_slider(ui, theme, &mut eco, 0.0..=1.0, "step economy (footprint floors + deep relaxation)") {
-        state.cloud_dev_step_eco = eco;
+        state.world_dev.cloud_dev_step_eco = eco;
         changed = true;
     }
-    let mut bc = state.cloud_dev_body_cache;
+    let mut bc = state.world_dev.cloud_dev_body_cache;
     test_mark(ui, theme, "Body cluster cache (per ray; off = rebuild the lobes at every sample, for A/B)", &tests);
     if ui
         .checkbox(&mut bc, "Body cluster cache (per ray; off = rebuild the lobes at every sample, for A/B)")
         .changed()
     {
-        state.cloud_dev_body_cache = bc;
+        state.world_dev.cloud_dev_body_cache = bc;
         changed = true;
     }
-    let mut fld = state.cloud_dev_field;
+    let mut fld = state.world_dev.cloud_dev_field;
     test_mark(ui, theme, "Field walls (three-octave warp: sinuous walls, turbulent 100-500 m band)", &tests);
     if ui
         .checkbox(&mut fld, "Field walls (three-octave warp: sinuous walls, turbulent 100-500 m band)")
         .changed()
     {
-        state.cloud_dev_field = fld;
+        state.world_dev.cloud_dev_field = fld;
         changed = true;
     }
     // Performance plan increment 1 (v0.1286): the sun optical depth
@@ -490,13 +490,13 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // IS the A/B: flip it and the picture must not change while
     // the frame time does. The "Sun source" bisect channel below
     // paints which window each pixel read from.
-    let mut lcb = state.cloud_dev_light;
+    let mut lcb = state.world_dev.cloud_dev_light;
     test_mark(ui, theme, "Sun shadow cache (off = 12-rung ladder per pixel, for A/B)", &tests);
     if ui
         .checkbox(&mut lcb, "Sun shadow cache (off = 12-rung ladder per pixel, for A/B)")
         .changed()
     {
-        state.cloud_dev_light = lcb;
+        state.world_dev.cloud_dev_light = lcb;
         changed = true;
     }
     // Performance plan increment 4, the far rung: beyond the footprint band
@@ -508,17 +508,17 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // prove-red hard switch), Ref (the slow reference bake), L0..L5 (one
     // level forced on every sample). Channels 10/11/12 below paint the
     // share, the level and the fraction.
-    let knob = state.cloud_dev_profile_knob;
+    let knob = state.world_dev.cloud_dev_profile_knob;
     let mut pfb = knob != 0;
     test_mark(ui, theme, "Cloud profile, the far rung (off = point-sampled bodies at every footprint, for A/B)", &tests);
     if ui
         .checkbox(&mut pfb, "Cloud profile, the far rung (off = point-sampled bodies at every footprint, for A/B)")
         .changed()
     {
-        state.cloud_dev_profile_knob = if pfb { 1 } else { 0 };
+        state.world_dev.cloud_dev_profile_knob = if pfb { 1 } else { 0 };
         changed = true;
     }
-    if state.cloud_dev_profile_knob != 0 {
+    if state.world_dev.cloud_dev_profile_knob != 0 {
         // (knob, label): the knob VALUE is what the shader's CLOUD_FR_KNOB_*
         // codes read (1 on, 8 hard, 9 ref, 2..7 = level 0..5 forced).
         let modes: [(i32, &str); 9] = [
@@ -532,7 +532,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
             (6, "L4"),
             (7, "L5"),
         ];
-        let mut pick = state.cloud_dev_profile_knob;
+        let mut pick = state.world_dev.cloud_dev_profile_knob;
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new("Profile level")
@@ -553,8 +553,8 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
                     }
                 });
         });
-        if pick != state.cloud_dev_profile_knob {
-            state.cloud_dev_profile_knob = pick;
+        if pick != state.world_dev.cloud_dev_profile_knob {
+            state.world_dev.cloud_dev_profile_knob = pick;
             changed = true;
         }
     }
@@ -568,152 +568,152 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // from-above SDF bound and caps the in-cloud step floor at a quarter
     // of the found cloud's height. Off = today's comb, the A/B twin; the
     // rig gates it on prof-vert-250/60-r1 {prod, ref, fix}.
-    let mut tbb = state.cloud_dev_top_bound;
+    let mut tbb = state.world_dev.cloud_dev_top_bound;
     test_mark(ui, theme, "Built-body top bound (D3: the march finds thin built clouds from above; off = today's 928 m comb, for A/B)", &tests);
     if ui
         .checkbox(&mut tbb, "Built-body top bound (D3: the march finds thin built clouds from above; off = today's 928 m comb, for A/B)")
         .changed()
     {
-        state.cloud_dev_top_bound = tbb;
+        state.world_dev.cloud_dev_top_bound = tbb;
         changed = true;
     }
     // v0.1272: the two fixes the estimator assessment designed.
-    let mut estb = state.cloud_dev_est;
+    let mut estb = state.world_dev.cloud_dev_est;
     test_mark(ui, theme, "Sample-anchored march (default ON since v0.1272; off = the OLD under-counting march for A/B only: see-through, misses whole bodies, glittery)", &tests);
     if ui
         .checkbox(&mut estb, "Sample-anchored march (default ON since v0.1272; off = the OLD under-counting march for A/B only: see-through, misses whole bodies, glittery)")
         .changed()
     {
-        state.cloud_dev_est = estb;
+        state.world_dev.cloud_dev_est = estb;
         changed = true;
     }
-    let mut wbl = state.cloud_dev_warp_bl;
+    let mut wbl = state.world_dev.cloud_dev_warp_bl;
     test_mark(ui, theme, "Warp band-limited to its own tile (default ON since v0.1272; off = 3-20 m silhouette hash)", &tests);
     if ui
         .checkbox(&mut wbl, "Warp band-limited to its own tile (default ON since v0.1272; off = 3-20 m silhouette hash)")
         .changed()
     {
-        state.cloud_dev_warp_bl = wbl;
+        state.world_dev.cloud_dev_warp_bl = wbl;
         changed = true;
     }
     // The lean (v0.1275): if the fan is the prism walls, its
     // convergence point moves off straight-down as this rises.
-    let mut sh = state.cloud_dev_shear;
+    let mut sh = state.world_dev.cloud_dev_shear;
     test_mark(ui, theme, "cloud lean (m per m of height; 0 = off)", &tests);
     if dev_slider(ui, theme, &mut sh, 0.0..=1.0, "cloud lean (m per m of height; 0 = off)") {
-        state.cloud_dev_shear = sh;
+        state.world_dev.cloud_dev_shear = sh;
         changed = true;
     }
     // Component bisect (v0.1279): one density term off at a time.
     ui.label(RichText::new("Density component bisect (each turns ONE term off)").size(theme.font_size_small).color(theme.text_secondary()));
     for (label, flag) in [
-        ("detail erosion off", &mut state.cloud_dev_no_detail),
-        ("puff erosion off", &mut state.cloud_dev_no_puff),
-        ("cell split off", &mut state.cloud_dev_no_cell),
-        ("fray off", &mut state.cloud_dev_no_fray),
-        ("base drop off", &mut state.cloud_dev_no_bdrop),
-        ("sharp base (0.5% of band, not 3%)", &mut state.cloud_dev_sharp_base),
-        ("interior relief fade (no lobe shading deep inside cloud)", &mut state.cloud_dev_relief_fade),
-        ("coarse sun ladder deep inside (skip rungs under 200 m)", &mut state.cloud_dev_deep_rung),
-        ("SYNTHETIC CHECKER density (projection test: must render as a grid)", &mut state.cloud_dev_checker),
+        ("detail erosion off", &mut state.world_dev.cloud_dev_no_detail),
+        ("puff erosion off", &mut state.world_dev.cloud_dev_no_puff),
+        ("cell split off", &mut state.world_dev.cloud_dev_no_cell),
+        ("fray off", &mut state.world_dev.cloud_dev_no_fray),
+        ("base drop off", &mut state.world_dev.cloud_dev_no_bdrop),
+        ("sharp base (0.5% of band, not 3%)", &mut state.world_dev.cloud_dev_sharp_base),
+        ("interior relief fade (no lobe shading deep inside cloud)", &mut state.world_dev.cloud_dev_relief_fade),
+        ("coarse sun ladder deep inside (skip rungs under 200 m)", &mut state.world_dev.cloud_dev_deep_rung),
+        ("SYNTHETIC CHECKER density (projection test: must render as a grid)", &mut state.world_dev.cloud_dev_checker),
     ] {
         if ui.checkbox(flag, label).changed() {
             changed = true;
         }
     }
-    let mut hvw = state.cloud_dev_hv_warp;
+    let mut hvw = state.world_dev.cloud_dev_hv_warp;
     test_mark(ui, theme, "Height-varying cloud walls (the prism-wall fix: walls wander with altitude)", &tests);
     if ui
         .checkbox(&mut hvw, "Height-varying cloud walls (the prism-wall fix: walls wander with altitude)")
         .changed()
     {
-        state.cloud_dev_hv_warp = hvw;
+        state.world_dev.cloud_dev_hv_warp = hvw;
         changed = true;
     }
-    if state.cloud_dev_hv_warp {
-        let mut hk = if state.cloud_dev_hv_km > 0.0 { state.cloud_dev_hv_km } else { 0.5 };
+    if state.world_dev.cloud_dev_hv_warp {
+        let mut hk = if state.world_dev.cloud_dev_hv_km > 0.0 { state.world_dev.cloud_dev_hv_km } else { 0.5 };
         test_mark(ui, theme, "wall wander km per 1.3 km of height", &tests);
         if dev_slider(ui, theme, &mut hk, 0.1..=5.0, "wall wander km per 1.3 km of height") {
-            state.cloud_dev_hv_km = hk;
+            state.world_dev.cloud_dev_hv_km = hk;
             changed = true;
         }
     }
-    let mut sm = state.cloud_dev_sigma_mul;
+    let mut sm = state.world_dev.cloud_dev_sigma_mul;
     test_mark(ui, theme, "extinction x (0 = off; the transparency test)", &tests);
     if dev_slider(ui, theme, &mut sm, 0.0..=10.0, "extinction x (0 = off; the transparency test)") {
-        state.cloud_dev_sigma_mul = sm;
+        state.world_dev.cloud_dev_sigma_mul = sm;
         changed = true;
     }
-    let mut thin = state.cloud_dev_thin_deck;
+    let mut thin = state.world_dev.cloud_dev_thin_deck;
     test_mark(ui, theme, "Thin deck (band height x0.3: the prism-wall test for the rosette)", &tests);
     if ui
         .checkbox(&mut thin, "Thin deck (band height x0.3: the prism-wall test for the rosette)")
         .changed()
     {
-        state.cloud_dev_thin_deck = thin;
+        state.world_dev.cloud_dev_thin_deck = thin;
         changed = true;
     }
-    let mut iso = state.cloud_dev_iso_step;
+    let mut iso = state.world_dev.cloud_dev_iso_step;
     test_mark(ui, theme, "Isotropic near step (no verticality or chord term inside 27 km)", &tests);
     if ui
         .checkbox(&mut iso, "Isotropic near step (no verticality or chord term inside 27 km)")
         .changed()
     {
-        state.cloud_dev_iso_step = iso;
+        state.world_dev.cloud_dev_iso_step = iso;
         changed = true;
     }
-    let mut nfl = state.cloud_dev_norm_floor;
+    let mut nfl = state.world_dev.cloud_dev_norm_floor;
     test_mark(ui, theme, "Carve normaliser floor (low-coverage stencil becomes a 450 m ramp)", &tests);
     if ui
         .checkbox(&mut nfl, "Carve normaliser floor (low-coverage stencil becomes a 450 m ramp)")
         .changed()
     {
-        state.cloud_dev_norm_floor = nfl;
+        state.world_dev.cloud_dev_norm_floor = nfl;
         changed = true;
     }
-    let mut ustep = state.cloud_dev_uniform_step;
+    let mut ustep = state.world_dev.cloud_dev_uniform_step;
     test_mark(ui, theme, "Uniform march step (distance-only; no verticality term)", &tests);
     if ui
         .checkbox(&mut ustep, "Uniform march step (distance-only; no verticality term)")
         .changed()
     {
-        state.cloud_dev_uniform_step = ustep;
+        state.world_dev.cloud_dev_uniform_step = ustep;
         changed = true;
     }
-    if state.cloud_dev_uniform_step {
-        let mut sm = state.cloud_dev_step_m;
+    if state.world_dev.cloud_dev_uniform_step {
+        let mut sm = state.world_dev.cloud_dev_step_m;
         test_mark(ui, theme, "fixed step m (0 = off)", &tests);
         if dev_slider(ui, theme, &mut sm, 0.0..=600.0, "fixed step m (0 = off)") {
-            state.cloud_dev_step_m = sm;
+            state.world_dev.cloud_dev_step_m = sm;
             changed = true;
         }
     }
-    let mut wedge = state.cloud_dev_wide_edge;
+    let mut wedge = state.world_dev.cloud_dev_wide_edge;
     test_mark(ui, theme, "Wide cloud edge (~300 m ramp, radiative smoothing scale)", &tests);
     if ui
         .checkbox(&mut wedge, "Wide cloud edge (~300 m ramp, radiative smoothing scale)")
         .changed()
     {
-        state.cloud_dev_wide_edge = wedge;
+        state.world_dev.cloud_dev_wide_edge = wedge;
         changed = true;
     }
 
-    if state.cloud_dev_wide_edge {
-        let mut m = if state.cloud_dev_edge_mul > 0.0 { state.cloud_dev_edge_mul } else { 20.0 };
+    if state.world_dev.cloud_dev_wide_edge {
+        let mut m = if state.world_dev.cloud_dev_edge_mul > 0.0 { state.world_dev.cloud_dev_edge_mul } else { 20.0 };
         test_mark(ui, theme, "edge width x (hinge)", &tests);
         if dev_slider(ui, theme, &mut m, 1.0..=200.0, "edge width x (hinge)") {
-            state.cloud_dev_edge_mul = m;
+            state.world_dev.cloud_dev_edge_mul = m;
             changed = true;
         }
-        let mut r = if state.cloud_dev_rind_wide_m > 0.0 { state.cloud_dev_rind_wide_m } else { 300.0 };
+        let mut r = if state.world_dev.cloud_dev_rind_wide_m > 0.0 { state.world_dev.cloud_dev_rind_wide_m } else { 300.0 };
         test_mark(ui, theme, "body rind m", &tests);
         if dev_slider(ui, theme, &mut r, 90.0..=1500.0, "body rind m") {
-            state.cloud_dev_rind_wide_m = r;
+            state.world_dev.cloud_dev_rind_wide_m = r;
             changed = true;
         }
     }
 
-    let mut wsl = state.cloud_dev_world_shape_lod;
+    let mut wsl = state.world_dev.cloud_dev_world_shape_lod;
     test_mark(ui, theme, "World-anchored cloud shape (shape detail stops following camera distance)", &tests);
     if ui
         .checkbox(
@@ -722,11 +722,11 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_world_shape_lod = wsl;
+        state.world_dev.cloud_dev_world_shape_lod = wsl;
         changed = true;
     }
 
-    let mut chord = state.cloud_dev_chord_foot;
+    let mut chord = state.world_dev.cloud_dev_chord_foot;
     test_mark(ui, theme, "Old chord detail scale (on = pre-v0.1268, sun rosette returns)", &tests);
     if ui
         .checkbox(
@@ -735,7 +735,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         )
         .changed()
     {
-        state.cloud_dev_chord_foot = chord;
+        state.world_dev.cloud_dev_chord_foot = chord;
         changed = true;
     }
 
@@ -765,7 +765,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     );
     let res_opts: [(u32, &str); 3] =
         [(4, "Quarter"), (2, "Half"), (1, "Full")];
-    let mut res = state.cloud_dev_res_div.clamp(1, 4);
+    let mut res = state.world_dev.cloud_dev_res_div.clamp(1, 4);
     ui.horizontal(|ui| {
         for (div, name) in res_opts {
             if ui.selectable_label(res == div, name).clicked() {
@@ -773,8 +773,8 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
             }
         }
     });
-    if res != state.cloud_dev_res_div {
-        state.cloud_dev_res_div = res;
+    if res != state.world_dev.cloud_dev_res_div {
+        state.world_dev.cloud_dev_res_div = res;
         // Persisted since v0.1285 (config cloud_res_div): the choice
         // survives a restart, so play and the rig read the same cost.
         state.settings_dirty = true;
@@ -801,13 +801,13 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // edit script aborted before the UI insert, so the operator had
     // the flag with no way to reach it. GUI-first means the button
     // ships in the same commit as the flag, every time.
-    let mut dsc = state.cloud_dev_discard_diag;
+    let mut dsc = state.world_dev.cloud_dev_discard_diag;
     test_mark(ui, theme, "Discard reasons (why a pixel's cloud was killed)", &tests);
     if ui
         .checkbox(&mut dsc, "Discard reasons (why a pixel's cloud was killed)")
         .changed()
     {
-        state.cloud_dev_discard_diag = dsc;
+        state.world_dev.cloud_dev_discard_diag = dsc;
         changed = true;
     }
     ui.label(
@@ -850,7 +850,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         (11, "Profile level"),
         (12, "Profile fraction"),
     ];
-    let mut pick = state.cloud_dev_map_diag.clamp(0, 12);
+    let mut pick = state.world_dev.cloud_dev_map_diag.clamp(0, 12);
     ui.horizontal_wrapped(|ui| {
         for (value, name) in names.iter() {
             if ui.selectable_label(pick == *value, *name).clicked() {
@@ -858,8 +858,8 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
             }
         }
     });
-    if pick != state.cloud_dev_map_diag {
-        state.cloud_dev_map_diag = pick;
+    if pick != state.world_dev.cloud_dev_map_diag {
+        state.world_dev.cloud_dev_map_diag = pick;
         changed = true;
     }
     if pick >= 4 && pick <= 5 {
@@ -943,8 +943,8 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.show_cloud_dev_panel = true;
-        state.cloud_dev_collapsed = false;
+        state.world_dev.show_cloud_dev_panel = true;
+        state.world_dev.cloud_dev_collapsed = false;
         // What reconcile_cursor mirrors while the sidebar is expanded.
         state.cursor_free = true;
         state.world.show_hud = true;
@@ -967,7 +967,7 @@ mod tests {
         }
         let pos = found.rect.center();
 
-        let before = state.cloud_dev_dither_off;
+        let before = state.world_dev.cloud_dev_dither_off;
         let m = egui::Modifiers::default();
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(pos)], with_hud);
         // egui itself reports the pointer over an area here in BOTH
@@ -993,7 +993,7 @@ mod tests {
             vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }],
             with_hud,
         );
-        (before, state.cloud_dev_dither_off)
+        (before, state.world_dev.cloud_dev_dither_off)
     }
 
     /// The panel by itself: a click on a checkbox flips the flag it binds.

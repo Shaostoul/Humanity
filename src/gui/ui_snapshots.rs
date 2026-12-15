@@ -2634,8 +2634,8 @@ fn snapshot_cloud_dev() {
     // are all in the capture; 1400 tall shows the scroll bar clipping the
     // long switch list rather than the list running off the canvas.
     render_page_png("cloud_dev", 720, 1400, |ctx, theme, state| {
-        state.show_cloud_dev_panel = true;
-        state.cloud_dev_collapsed = false;
+        state.world_dev.show_cloud_dev_panel = true;
+        state.world_dev.cloud_dev_collapsed = false;
         crate::gui::pages::cloud_dev::draw(ctx, theme, state);
     });
 }
@@ -2647,8 +2647,8 @@ fn snapshot_cloud_dev_collapsed() {
     // strip with the expand arrow should remain at the left screen edge.
     // Short canvas: there is nothing below the arrow to review.
     render_page_png("cloud_dev_collapsed", 320, 240, |ctx, theme, state| {
-        state.show_cloud_dev_panel = true;
-        state.cloud_dev_collapsed = true;
+        state.world_dev.show_cloud_dev_panel = true;
+        state.world_dev.cloud_dev_collapsed = true;
         // The tab is only drawn while the cursor is free (a grabbed cursor
         // must find no click target at the screen edge); the headless
         // harness has no cursor, so say it is free, as it would be on a
@@ -5693,7 +5693,7 @@ fn snapshot_planet_tuner() {
             )"#,
         )
         .expect("snapshot def parses");
-        let t = &mut state.planet_tuner;
+        let t = &mut state.world_dev.planet_tuner;
         t.readout.locked = true;
         t.readout.body_id = "mars".into();
         t.readout.body_name = "Mars".into();
@@ -7301,23 +7301,23 @@ fn snapshot_performance_narrow() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_studio() {
     render_page_png("studio", 1280, 900, |ctx, theme, state| {
-        if state.studio.scenes.is_empty() {
+        if state.world_dev.studio.scenes.is_empty() {
             let data = std::path::Path::new("data");
-            state.studio.sources = crate::gui::load_studio_sources(data)
+            state.world_dev.studio.sources = crate::gui::load_studio_sources(data)
                 .iter()
                 .map(crate::gui::studio_source_from_preset)
                 .collect();
-            state.studio.scenes = crate::gui::load_studio_scenes(data)
+            state.world_dev.studio.scenes = crate::gui::load_studio_scenes(data)
                 .iter()
                 .map(crate::gui::studio_scene_from_preset)
                 .collect();
-            state.studio_streaming_config = crate::gui::load_studio_streaming_config(data);
+            state.world_dev.studio_streaming_config = crate::gui::load_studio_streaming_config(data);
             // Cut "Main" live, then stage a different scene into preview.
-            state.studio.cut_to_program();
-            if let Some(idx) = state.studio.scenes.iter().position(|s| s.name == "Screen Share") {
-                state.studio.select_preview_scene(idx);
+            state.world_dev.studio.cut_to_program();
+            if let Some(idx) = state.world_dev.studio.scenes.iter().position(|s| s.name == "Screen Share") {
+                state.world_dev.studio.select_preview_scene(idx);
             }
-            state.studio.is_live = true;
+            state.world_dev.studio.is_live = true;
         }
         crate::gui::pages::studio::draw(ctx, theme, state);
     });

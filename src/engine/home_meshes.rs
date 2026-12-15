@@ -439,7 +439,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // Refresh lights + sealed bounds from the new room_info (height edits move them).
     let auto_lights = auto_room_lights(state.gui_state.build.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.gi_enabled);
+    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.world_dev.gi_enabled);
     state.homestead_bounds = room_info.iter().fold(None, |acc, r| {
         let rmin = r.center - r.dimensions * 0.5;
         let rmax = r.center + r.dimensions * 0.5;
@@ -548,7 +548,7 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     state.wall_colliders = humanity_ship::wall_collision::ship_wall_segments(ship);
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
     let auto = auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
-    state.room_lights = home_lights(Some(ship), auto, state.gui_state.gi_enabled);
+    state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
     if !swap_door_placements(&mut state.door_panels, placements) {
         // A different door count means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);

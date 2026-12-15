@@ -812,7 +812,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         // Helper gizmos: quiet the bounds/range overlays on machines/structures/roads/conduits + the wall wireframe.
                         ui.checkbox(&mut state.build.construction_show_helpers, RichText::new("Helper gizmos (bounds / wireframe / nodes)").size(theme.font_size_small).color(theme.text_primary()));
                         // GI master switch: off = only LOCAL placed lights illuminate. Rebuilds room_lights.
-                        if ui.checkbox(&mut state.gi_enabled, RichText::new("Sun / global light (off = local lights only)").size(theme.font_size_small).color(theme.text_primary())).changed() {
+                        if ui.checkbox(&mut state.world_dev.gi_enabled, RichText::new("Sun / global light (off = local lights only)").size(theme.font_size_small).color(theme.text_primary())).changed() {
                             state.build.construction_structure_dirty = true;
                         }
                         // Sun-position override (operator: the real astronomical sun tracks Earth's

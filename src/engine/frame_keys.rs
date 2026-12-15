@@ -135,7 +135,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 && pressed
                 && state.gui_state.world_people.npc_talk_target.is_some()
                 && !state.gui_state.chat.chat_input_active
-                && state.gui_state.cheat_edit_target.is_none()
+                && state.gui_state.world_dev.cheat_edit_target.is_none()
             {
                 state.gui_state.npc_talk_advance();
             }
@@ -214,15 +214,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Diagnostics dev-HUD overlays (v0.482): F2 perf, F3 network,
         // F4 system as shipped. Toggle on press; stack in the top-right corner.
         if pressed && does(GA::PerfOverlay) {
-            state.gui_state.show_perf_overlay = !state.gui_state.show_perf_overlay;
+            state.gui_state.world_dev.show_perf_overlay = !state.gui_state.world_dev.show_perf_overlay;
             return;
         }
         if pressed && does(GA::NetworkOverlay) {
-            state.gui_state.show_network_overlay = !state.gui_state.show_network_overlay;
+            state.gui_state.world_dev.show_network_overlay = !state.gui_state.world_dev.show_network_overlay;
             return;
         }
         if pressed && does(GA::SystemOverlay) {
-            state.gui_state.show_system_overlay = !state.gui_state.show_system_overlay;
+            state.gui_state.world_dev.show_system_overlay = !state.gui_state.world_dev.show_system_overlay;
             return;
         }
         // The debug console (F12 as shipped): the latest log lines over everything. Toggled here
@@ -276,7 +276,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // numbered mark with this frame's picture, taken at the end of the frame
         // (engine/play_journal_frame.rs `take_mark`, docs/design/play-journal.md).
         if pressed && does(GA::PlayMark) {
-            state.gui_state.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand());
+            state.gui_state.world_dev.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand());
             return;
         }
         // F9 (v0.1109, operator request): toggle DEV FLIGHT
@@ -292,9 +292,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // force it back off anyway; refusing here says why).
         if pressed && does(GA::FlyMode) {
             if state.gui_state.cheats_active(&state.theme) {
-                let on = !state.gui_state.cheat_hover;
-                state.gui_state.cheat_hover = on;
-                state.gui_state.cheat_fly_mode = on;
+                let on = !state.gui_state.world_dev.cheat_hover;
+                state.gui_state.world_dev.cheat_hover = on;
+                state.gui_state.world_dev.cheat_fly_mode = on;
                 state.controller.fly_mode = on; // effective this frame
                 // Leaving flight starts a FRESH fall rather
                 // than inheriting whatever the last airborne
@@ -733,8 +733,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.cheats_active(&state.theme)
         {
             if let Some(ent) = state.targeted_livestock {
-                state.gui_state.cheat_edit_target = Some(u64::from(ent.to_bits()));
-                state.gui_state.cheat_edit_snapshot_pending = true;
+                state.gui_state.world_dev.cheat_edit_target = Some(u64::from(ent.to_bits()));
+                state.gui_state.world_dev.cheat_edit_snapshot_pending = true;
                 state.controller.stop_movement();
                 state.data_store.insert("input_state", InputState::default());
             }

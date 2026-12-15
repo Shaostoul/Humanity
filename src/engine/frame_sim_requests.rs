@@ -52,8 +52,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     if crate::gui::pages::medbay::take_asked() {
         humanity_systems::medbay::request(data);
     }
-    if gui.cheat_stock_materials {
-        gui.cheat_stock_materials = false;
+    if gui.world_dev.cheat_stock_materials {
+        gui.world_dev.cheat_stock_materials = false;
         if let Some(slot) = data
             .get::<std::sync::Mutex<bool>>("cheat_stock_materials")
         {
@@ -165,8 +165,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    if gui.cheat_grow_crops {
-        gui.cheat_grow_crops = false;
+    if gui.world_dev.cheat_grow_crops {
+        gui.world_dev.cheat_grow_crops = false;
         if let Some(slot) =
             data.get::<std::sync::Mutex<bool>>("cheat_grow_crops")
         {

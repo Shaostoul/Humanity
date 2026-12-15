@@ -3077,7 +3077,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut stash_to: Option<String> = None;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.quality_levels, &state.item_registry);
+                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.world_dev.quality_levels, &state.item_registry);
                             // Stash the whole stack OUT of the live backpack into a
                             // container (the backpack <-> container half of transfer).
                             if !containers.is_empty() {
@@ -3137,7 +3137,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut take_to_backpack = false;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &synth, None, &state.quality_levels, &state.item_registry);
+                            draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.item_registry);
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal(|ui| {
                                 ui.label(

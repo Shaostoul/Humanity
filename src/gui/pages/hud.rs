@@ -294,7 +294,7 @@ pub fn draw(
                 painter,
                 Pos2::new(screen.right() - 16.0, 16.0),
                 Align2::RIGHT_TOP,
-                &format!("{:.0} FPS", state.fps),
+                &format!("{:.0} FPS", state.world_dev.fps),
                 12.0,
                 theme.text_muted(),
             );
@@ -479,11 +479,11 @@ pub fn draw(
             // Travel leave behind read WALK).
             let on_surface = state.world.surface_altitude_m.is_some();
             if let Some((label, warn)) = movement_line(
-                state.cheat_fly_mode,
-                state.cheat_hover,
-                state.cheat_fly_speed_mult,
+                state.world_dev.cheat_fly_mode,
+                state.world_dev.cheat_hover,
+                state.world_dev.cheat_fly_speed_mult,
                 on_surface,
-                state.cheat_travel_away,
+                state.world_dev.cheat_travel_away,
             ) {
                 // Plain walking is the NORMAL state, so it reads as secondary
                 // text; anything that changes how the player moves keeps the
@@ -503,7 +503,7 @@ pub fn draw(
             // compass, for a few seconds (widgets/notice_banner.rs) ──
             // Never while broadcasting (Studio's Go Live sends what the window paints): a banner
             // that was already up when the broadcast began stops at once.
-            if let Some(b) = state.updates.notify.banner.as_ref().filter(|_| !state.studio.is_live) {
+            if let Some(b) = state.updates.notify.banner.as_ref().filter(|_| !state.world_dev.studio.is_live) {
                 crate::gui::widgets::notice_banner::paint(painter, theme, screen, b, b.opacity());
             }
 
@@ -2944,19 +2944,19 @@ mod marker_and_mode_tests {
         let mut state = GuiState::default();
         state.world.surface_altitude_m = Some(0.0);
         // What Land and Travel set (lib.rs): fly mode on, hover untouched.
-        state.cheat_fly_mode = true;
-        state.cheat_hover = false;
+        state.world_dev.cheat_fly_mode = true;
+        state.world_dev.cheat_hover = false;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - gravity on [F9 to hover]"),
             "fly mode on (Land, Travel)"
         );
         // Both off: walking for real.
-        state.cheat_fly_mode = false;
+        state.world_dev.cheat_fly_mode = false;
         assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 [F9 to fly]"), "walking");
         // F9: hover, both bits on.
-        state.cheat_fly_mode = true;
-        state.cheat_hover = true;
+        state.world_dev.cheat_fly_mode = true;
+        state.world_dev.cheat_hover = true;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - hover, no gravity [F9 to walk]"),

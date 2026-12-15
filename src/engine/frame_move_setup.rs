@@ -71,9 +71,9 @@ pub(crate) fn run(state: &mut EngineState) {
     // game_leave, so nobody ever sees a frozen ghost avatar and
     // the relay's position sync is never fought.
     if !state.gui_state.cheats_active(&state.theme) {
-        state.gui_state.cheat_fly_mode = false;
+        state.gui_state.world_dev.cheat_fly_mode = false;
     }
-    if state.gui_state.cheat_fly_mode
+    if state.gui_state.world_dev.cheat_fly_mode
         && state.gui_state.world_people.copresence_active
         && !state.gui_state.world_people.copresence_solo
     {
@@ -81,8 +81,8 @@ pub(crate) fn run(state: &mut EngineState) {
         state.cheat_travel_stepped_out = true;
         log::info!("Dev travel: fly mode engaged in the shared world -- stepping out");
     }
-    state.controller.fly_mode = state.gui_state.cheat_fly_mode;
+    state.controller.fly_mode = state.gui_state.world_dev.cheat_fly_mode;
     state.controller.fly_speed_mult =
-        state.gui_state.cheat_fly_speed_mult.clamp(1.0, 1.0e9);
+        state.gui_state.world_dev.cheat_fly_speed_mult.clamp(1.0, 1.0e9);
 
 }

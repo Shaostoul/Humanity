@@ -101,7 +101,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     state.camera.yaw,
                     state.camera.pitch,
                 ));
-                state.gui_state.cheat_travel_away = true;
+                state.gui_state.world_dev.cheat_travel_away = true;
             }
             let step = (state.controller.speed as f64)
                 * (state.controller.fly_speed_mult as f64)

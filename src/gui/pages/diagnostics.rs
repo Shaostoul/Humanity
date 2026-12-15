@@ -26,22 +26,22 @@ pub const ID: &str = "diagnostics_overlay";
 
 /// Draw whichever overlays are toggled on, stacked in the top-right corner.
 pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
-    if !state.show_perf_overlay && !state.show_network_overlay && !state.show_system_overlay {
+    if !state.world_dev.show_perf_overlay && !state.world_dev.show_network_overlay && !state.world_dev.show_system_overlay {
         return;
     }
     let frame = egui::Frame::popup(&ctx.global_style()).fill(theme.bg_panel()).inner_margin(10.0);
     let mut card = PaintedCard::new(frame).width(168.0);
-    if state.show_perf_overlay {
+    if state.world_dev.show_perf_overlay {
         card = perf(card, theme, state);
     }
-    if state.show_network_overlay {
-        if state.show_perf_overlay {
+    if state.world_dev.show_network_overlay {
+        if state.world_dev.show_perf_overlay {
             card = card.space(theme.spacing_sm);
         }
         card = network(card, theme, state);
     }
-    if state.show_system_overlay {
-        if state.show_perf_overlay || state.show_network_overlay {
+    if state.world_dev.show_system_overlay {
+        if state.world_dev.show_perf_overlay || state.world_dev.show_network_overlay {
             card = card.space(theme.spacing_sm);
         }
         card = system(card, theme, state);
@@ -65,16 +65,16 @@ fn row<'a>(card: PaintedCard<'a>, theme: &Theme, label: &str, value: String) -> 
 }
 
 fn perf<'a>(card: PaintedCard<'a>, theme: &'a Theme, state: &'a GuiState) -> PaintedCard<'a> {
-    let fps = state.fps;
+    let fps = state.world_dev.fps;
     let frame_ms = if fps > 0.0 { 1000.0 / fps } else { 0.0 };
     let mut card = header(card, theme, t("diagnostics.performance"), "F2");
     card = row(card, theme, t("diagnostics.fps"), format!("{fps:.0}"));
     card = row(card, theme, t("diagnostics.frame"), format!("{frame_ms:.1} ms"));
-    card = card.block(Vec2::new(148.0, 34.0), move |p, rect| paint_frame_graph(p, rect, theme, &state.frame_times));
-    card = row(card, theme, t("diagnostics.entities"), state.diag_entity_count.to_string());
+    card = card.block(Vec2::new(148.0, 34.0), move |p, rect| paint_frame_graph(p, rect, theme, &state.world_dev.frame_times));
+    card = row(card, theme, t("diagnostics.entities"), state.world_dev.diag_entity_count.to_string());
     // Live GPU light count (v0.782): lights are uncapped now, so this + FPS is
     // how you find your GPU's real ceiling empirically.
-    card = row(card, theme, t("diagnostics.lights"), state.diag_light_count.to_string());
+    card = row(card, theme, t("diagnostics.lights"), state.world_dev.diag_light_count.to_string());
     // Gravity actually applied this frame (v0.1120, artificial-planet arc):
     // makes gravity_curve tuning visible live while walking a world. Only
     // shown in a surface band; the ship interior and free flight have their
@@ -173,8 +173,8 @@ fn network<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> Painte
 
 fn system<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> PaintedCard<'a> {
     let mut card = header(card, theme, t("diagnostics.system"), "F4");
-    card = row(card, theme, t("diagnostics.ram"), format!("{:.0} MB", state.diag_mem_mb));
-    card = row(card, theme, t("diagnostics.uptime"), fmt_uptime(state.diag_uptime_secs));
+    card = row(card, theme, t("diagnostics.ram"), format!("{:.0} MB", state.world_dev.diag_mem_mb));
+    card = row(card, theme, t("diagnostics.uptime"), fmt_uptime(state.world_dev.diag_uptime_secs));
     row(card, theme, t("diagnostics.version"), format!("v{}", env!("CARGO_PKG_VERSION")))
 }
 
