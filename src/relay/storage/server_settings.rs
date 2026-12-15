@@ -184,10 +184,6 @@ pub struct ServerSettings {
     /// Each person's share of the Media budget in MB (default 512).
     #[serde(default = "default_media_per_person_mb")]
     pub media_per_person_mb: i64,
-    /// The public gets thumbnails and lighter previews, members the originals and downloads
-    /// (default on). Stored and editable now; increment 2 of the Media design makes the previews.
-    #[serde(default = "default_media_public_previews_only")]
-    pub media_public_previews_only: bool,
     /// The line Server Settings shows under the Media page's public/members switch
     /// ([`MEDIA_MEMBERS_NOTE`]): sent with the settings so both apps show the relay's words, never
     /// stored, and never read from a client.
@@ -235,7 +231,6 @@ fn default_erased_accounts_cap() -> i64 { 100_000 }
 fn default_media_visibility() -> String { "public".to_string() }
 fn default_media_budget_mb() -> i64 { 2048 }
 fn default_media_per_person_mb() -> i64 { 512 }
-fn default_media_public_previews_only() -> bool { true }
 fn media_members_note() -> String { MEDIA_MEMBERS_NOTE.to_string() }
 
 /// What "members" means on the Media page, for the line under its public/members switch in
@@ -345,7 +340,6 @@ impl Default for ServerSettings {
             media_visibility: default_media_visibility(),
             media_budget_mb: default_media_budget_mb(),
             media_per_person_mb: default_media_per_person_mb(),
-            media_public_previews_only: default_media_public_previews_only(),
             media_members_note: media_members_note(),
             gameplay_rules: super::GameplayRules::default(),
             funding_figures: super::FundingFigures::default(),
@@ -415,7 +409,7 @@ impl Storage {
                         COALESCE(erased_accounts_cap, 100000),
                         world_time_scale,
                         fleet_supply_mode,
-                        media_visibility, media_budget_mb, media_per_person_mb, media_public_previews_only,
+                        media_visibility, media_budget_mb, media_per_person_mb,
                         gameplay_preset, gameplay_levels, funding_figures,
                         org_mail_ttl_days, door_day_mib
                  FROM server_settings WHERE id = 1",
@@ -470,12 +464,11 @@ impl Storage {
                             .to_string(),
                         media_budget_mb: row.get::<_, i64>(34)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
                         media_per_person_mb: row.get::<_, i64>(35)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
-                        media_public_previews_only: row.get::<_, i64>(36)? != 0,
                         media_members_note: media_members_note(),
-                        gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(37)?, &row.get::<_, String>(38)?),
-                        funding_figures: super::FundingFigures::from_column(&row.get::<_, String>(39)?),
-                        org_mail_ttl_days: row.get::<_, i64>(40)?.clamp(1, 365),
-                        door_day_mib: row.get::<_, i64>(41)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
+                        gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(36)?, &row.get::<_, String>(37)?),
+                        funding_figures: super::FundingFigures::from_column(&row.get::<_, String>(38)?),
+                        org_mail_ttl_days: row.get::<_, i64>(39)?.clamp(1, 365),
+                        door_day_mib: row.get::<_, i64>(40)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                     })
                 },
             ) {
@@ -537,12 +530,11 @@ impl Storage {
                     media_visibility                = ?34,
                     media_budget_mb                 = ?35,
                     media_per_person_mb             = ?36,
-                    media_public_previews_only      = ?37,
-                    gameplay_preset                 = ?38,
-                    gameplay_levels                 = ?39,
-                    funding_figures                 = ?40,
-                    org_mail_ttl_days               = ?41,
-                    door_day_mib                    = ?42,
+                    gameplay_preset                 = ?37,
+                    gameplay_levels                 = ?38,
+                    funding_figures                 = ?39,
+                    org_mail_ttl_days               = ?40,
+                    door_day_mib                    = ?41,
                     updated_at               = ?15,
                     updated_by               = ?16
                  WHERE id = 1",
@@ -585,7 +577,6 @@ impl Storage {
                     media_visibility_of(&s.media_visibility).unwrap_or("members"),
                     s.media_budget_mb.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
                     s.media_per_person_mb.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
-                    s.media_public_previews_only as i32,
                     s.gameplay_rules.preset,
                     s.gameplay_rules.levels_column(),
                     s.funding_figures.column(),
@@ -804,11 +795,11 @@ mod tests {
         let mut levels = std::collections::BTreeMap::new();
         levels.insert("body_heat".to_string(), "off".to_string());
         updated.gameplay_rules = crate::relay::storage::GameplayRules::custom(levels.clone());
-        updated.media_public_previews_only = false; // the column just before them
+        updated.media_per_person_mb = 300; // the column just before them
         assert!(db.set_server_settings(&updated, "admin_key").expect("set"));
         let got = db.get_server_settings().expect("get2");
         assert_eq!((got.gameplay_rules.preset.as_str(), &got.gameplay_rules.levels), ("custom", &levels), "Custom's levels persist");
-        assert!(!got.media_public_previews_only, "no positional-index bleed");
+        assert_eq!(got.media_per_person_mb, 300, "no positional-index bleed");
         updated.gameplay_rules = crate::relay::storage::GameplayRules::preset("realistic").unwrap();
         assert!(db.set_server_settings(&updated, "admin_key").expect("set"));
         assert_eq!(db.get_server_settings().unwrap().gameplay_rules.preset, "realistic");
@@ -906,8 +897,8 @@ mod tests {
         assert_eq!((back.erased_accounts_ttl_days, back.erased_accounts_cap), (30, 100_000));
     }
 
-    /// The four Media page settings (2026-10-11, docs/design/files-showcase.md) default to a
-    /// public page, a 2,048 MB budget, a 512 MB share each and previews only for the public, the
+    /// The three Media page settings (2026-10-11, docs/design/files-showcase.md) default to a
+    /// public page, a 2,048 MB budget and a 512 MB share each, the
     /// same in the schema and in `ServerSettings::default()`; they round-trip through the
     /// positional set/get SQL without bleeding into each other; a visibility that is neither
     /// "public" nor "members" reads as public; and an older relay's settings without them read
@@ -921,34 +912,32 @@ mod tests {
         let s = db.get_server_settings().expect("get");
         let d = ServerSettings::default();
         for (stored, coded) in [(&s, "the schema"), (&d, "ServerSettings::default()")] {
-            let got = (stored.media_visibility.as_str(), stored.media_budget_mb, stored.media_per_person_mb, stored.media_public_previews_only);
-            assert_eq!(got, ("public", 2048, 512, true), "the Media defaults in {coded}");
+            let got = (stored.media_visibility.as_str(), stored.media_budget_mb, stored.media_per_person_mb);
+            assert_eq!(got, ("public", 2048, 512), "the Media defaults in {coded}");
         }
         let mut updated = s.clone();
         updated.media_visibility = "members".into();
         updated.media_budget_mb = 4096;
         updated.media_per_person_mb = 300;
-        updated.media_public_previews_only = false;
         assert!(db.set_server_settings(&updated, "admin_key").expect("set"));
         let got = db.get_server_settings().expect("get2");
         assert_eq!(got.media_visibility, "members");
         assert_eq!(got.media_budget_mb, 4096, "the budget round-trips");
         assert_eq!(got.media_per_person_mb, 300, "the share round-trips");
-        assert!(!got.media_public_previews_only);
         assert_eq!(got.fleet_supply_mode, "unlimited", "no positional-index bleed into the neighbour");
         db.with_conn(|c| c.execute("UPDATE server_settings SET media_visibility = 'friends'", [])).unwrap();
         assert_eq!(db.get_server_settings().unwrap().media_visibility, "members", "a stored value that is no visibility reads as members only (F7)");
         let mut v = serde_json::to_value(&got).unwrap();
-        for f in ["media_visibility", "media_budget_mb", "media_per_person_mb", "media_public_previews_only"] {
+        for f in ["media_visibility", "media_budget_mb", "media_per_person_mb"] {
             v.as_object_mut().unwrap().remove(f);
         }
-        let back: ServerSettings = serde_json::from_value(v).expect("reads without the four fields");
-        assert_eq!((back.media_visibility.as_str(), back.media_budget_mb, back.media_public_previews_only), ("public", 2048, true));
+        let back: ServerSettings = serde_json::from_value(v).expect("reads without the three fields");
+        assert_eq!((back.media_visibility.as_str(), back.media_budget_mb, back.media_per_person_mb), ("public", 2048, 512));
         assert_eq!(media_visibility_of(" Members "), Some("members"));
         assert_eq!(media_visibility_of("friends"), None);
     }
 
-    /// A server whose database predates the Media page (the live table without the four columns,
+    /// A server whose database predates the Media page (the live table without the three columns,
     /// the BUG-046 shape) opens, gains them at their defaults, and keeps what its owner had set.
     ///
     /// Seen red 2026-10-11 with the Media ALTER loop in storage/mod.rs switched off:
@@ -969,7 +958,6 @@ mod tests {
                 "ALTER TABLE server_settings DROP COLUMN media_visibility;
                  ALTER TABLE server_settings DROP COLUMN media_budget_mb;
                  ALTER TABLE server_settings DROP COLUMN media_per_person_mb;
-                 ALTER TABLE server_settings DROP COLUMN media_public_previews_only;
                  DROP TABLE media_picks; DROP TABLE media_items;
                  DROP TABLE media_categories; DROP TABLE media_category_suggestions;",
             )
@@ -977,7 +965,7 @@ mod tests {
         }
         let db = Storage::open(&path).expect("reopen must not fail");
         let got = db.get_server_settings().expect("get_server_settings after the upgrade");
-        assert_eq!((got.media_visibility.as_str(), got.media_budget_mb, got.media_per_person_mb, got.media_public_previews_only), ("public", 2048, 512, true));
+        assert_eq!((got.media_visibility.as_str(), got.media_budget_mb, got.media_per_person_mb), ("public", 2048, 512));
         assert_eq!(got.max_total_upload_mb, 777, "the owner's settings are kept");
         let names: Vec<String> = db.media_categories().expect("the Media tables are made").into_iter().map(|c| c.name).collect();
         assert_eq!(names, vec!["General".to_string()], "an older server starts its Files page with General");

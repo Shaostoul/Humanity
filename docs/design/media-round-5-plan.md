@@ -934,7 +934,7 @@ Size: the largest lane, about 1,300 lines with tests. If it runs long, the same 
 
 ## 8. Adjacent, noted, not in scope
 
-- **Public visitors get previews only** is still not enforced. `/uploads/` serves originals to anyone, as before; the download route follows it the day previews exist.
+- **Public visitors get previews only** is still not enforced. `/uploads/` serves originals to anyone, as before; the download route follows it the day previews exist. (2026-12-15: the tick and its stored setting were removed until then, BUG-525.)
 - **The website still has no Roles editor** (rounds 2 and 3).
 - **Links in chat.** The desktop app does not open a `/media/<id>` link inside the Media page.
 - **The web chat's sidebar** names the server by `location.host || 'united-humanity.us'` (chat-ui.js:2052).

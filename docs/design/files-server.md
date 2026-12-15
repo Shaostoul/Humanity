@@ -4,8 +4,9 @@
 2026-10-19) and resumable uploads on 2026-10-11, its follow-ups and round 3 and 4 fixes the same
 week, round 5 (items of up to 20 files, licences, counters, each item's own page) on 2026-10-12,
 "Report a copyright problem" and the public takedown log on 2026-10-13, video posters on
-2026-11-06, members-only room files on 2026-11-07 (BUG-282). One setting is stored but has no
-effect yet (`media_public_previews_only`, section 6). Pieces and swarms for big files are a
+2026-11-06, members-only room files on 2026-11-07 (BUG-282). A setting that promised public
+visitors previews only, and enforced nothing, was removed on 2026-12-15 (BUG-525, section 6).
+Checked against the code 2026-12-15 for that setting. Pieces and swarms for big files are a
 direction, mostly unbuilt (section 7).
 **Code:** routes `src/relay/files.rs`, `files_edit.rs`, `files_ticket.rs`, `files_takedown.rs`,
 `files_counts.rs`, `files_page.rs`, `files_licences.rs`, `files_wire.rs`, `resumable.rs`,
@@ -179,7 +180,7 @@ section 2.3.
   built-in roles are seeded with their own values in `storage/mod.rs`.
 - **Server settings** (`storage/server_settings.rs`): `media_visibility` (`public` or `members`),
   `media_budget_mb` (2,048), `media_per_person_mb` (512), `max_total_upload_mb` (500, chat files),
-  `media_public_previews_only` (stored only), `dm_mailbox_ttl_days` (30).
+  `dm_mailbox_ttl_days` (30).
 
 ## 4. Interfaces
 
@@ -215,9 +216,12 @@ section 2.3.
 
 ## 6. Limits and known gaps
 
-- **`media_public_previews_only` has no effect.** It is stored and editable in Server Settings
-  (default on), but no serving code reads it: its own comment says "increment 2 of the Media design
-  makes the previews", and nothing makes them yet.
+- **Public visitors get the originals.** Whoever a page is public to gets each file whole from
+  `/uploads/`; there are no smaller copies to give them instead. A "Public visitors get previews
+  only" tick (`media_public_previews_only`, on by default) promised otherwise while no serving
+  code read it; the tick and its stored setting were removed from both apps and the relay on
+  2026-12-15 (BUG-525). Previews for the public wait on the smaller copies planned as increment 4
+  in docs/design/files-showcase.md ("Increments", and B3 under "Increment 2 follow-ups").
 - **The type lists are code**: `ALLOWED_TYPES`, `ALLOWED_EXTENSIONS` and `BLOCKED_EXTENSIONS` in
   `upload_rules.rs` are constants, so a server's operator cannot change what is accepted without a
   rebuild. Suggestion (mine): move them to a data file under the "Moddable with a text editor" rule.

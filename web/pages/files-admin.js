@@ -10,8 +10,9 @@
 // It holds:
 // - Who sees the Files page (Public / Members only), with the relay's own
 //   sentence about what a member is under it (the settings' `media_members_note`);
-//   the Media budget and each person's share in MB; "Public visitors get
-//   previews only". These four are server settings: they are read from
+//   the Media budget and each person's share in MB ("Public visitors get
+//   previews only" was taken out on 2026-12-15, BUG-525: it was on by default
+//   while nothing enforced it). These three are server settings: they are read from
 //   `server_settings_state` and saved with `server_settings_update` over the
 //   page's signed-in socket (/shared/relay-session.js), the frame the relay's
 //   handlers/server_settings_update.rs takes from admins. A save ends at the
@@ -110,7 +111,6 @@
       media_visibility: frame.media_visibility,
       media_budget_mb: mb(frame.media_budget_mb),
       media_per_person_mb: mb(frame.media_per_person_mb),
-      media_public_previews_only: !!frame.media_public_previews_only,
     };
   }
 
@@ -186,7 +186,6 @@
         media_visibility: s.media_visibility === 'members' ? 'members' : 'public',
         media_budget_mb: Number(s.media_budget_mb) || 1,
         media_per_person_mb: Number(s.media_per_person_mb) || 1,
-        media_public_previews_only: s.media_public_previews_only !== false,
       };
     }
     function renderSettings() {
@@ -211,8 +210,6 @@
       budget.addEventListener('input', () => { d.media_budget_mb = Math.round(Number(budget.value)); dirty(); });
       const share = h('input', { type: 'number', id: 'files-admin-share', className: 'files-input files-input-number', min: 1, value: String(d.media_per_person_mb) });
       share.addEventListener('input', () => { d.media_per_person_mb = Math.round(Number(share.value)); dirty(); });
-      const previews = h('input', { type: 'checkbox', id: 'files-admin-previews', checked: !!d.media_public_previews_only });
-      previews.addEventListener('change', () => { d.media_public_previews_only = !!previews.checked; dirty(); });
       const save = h('button', { type: 'button', id: 'files-admin-save', className: 'files-btn files-btn-primary', text: st.saving ? 'Saving...' : 'Save', disabled: !!st.saving });
       save.addEventListener('click', saveSettings);
       // (A missing line is left out: append() would write a null as the word "null".)
@@ -226,7 +223,6 @@
           : null,
         h('label', { className: 'files-field' }, ['File space (MB)', budget]),
         h('label', { className: 'files-field' }, ["Each person's share (MB)", share]),
-        h('label', { className: 'files-check' }, [previews, ' Public visitors get previews only']),
         h('div', { className: 'files-form-buttons' }, [save]),
       ].filter(Boolean));
       const m = msg('files-admin-settings-msg', st.settingsMsg, st.settingsWarn);
@@ -240,7 +236,6 @@
         media_visibility: d.media_visibility,
         media_budget_mb: Math.max(1, Number(d.media_budget_mb) || 1),
         media_per_person_mb: Math.max(1, Number(d.media_per_person_mb) || 1),
-        media_public_previews_only: !!d.media_public_previews_only,
       };
       if (!session || !session.send(frame)) {
         st.settingsMsg = ADMIN_WORDS.notSaved;

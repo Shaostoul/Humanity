@@ -58,7 +58,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         erased_accounts_ttl_days, erased_accounts_cap,
         world_time_scale,
         fleet_supply_mode,
-        media_visibility, media_budget_mb, media_per_person_mb, media_public_previews_only,
+        media_visibility, media_budget_mb, media_per_person_mb,
         gameplay_rules,
         funding_figures,
     } = upd else { return };
@@ -195,7 +195,6 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         use crate::relay::storage::MEDIA_MB_RANGE as MB;
         if let Some(v) = media_budget_mb { current.media_budget_mb = v.clamp(MB.0, MB.1); }
         if let Some(v) = media_per_person_mb { current.media_per_person_mb = v.clamp(MB.0, MB.1); }
-        if let Some(v) = media_public_previews_only { current.media_public_previews_only = v; }
         // The shared world's gameplay rules (2026-11-21): a preset the file lists or Custom;
         // anything else changes nothing (storage/gameplay_rules.rs `checked`).
         if let Some(r) = gameplay_rules.and_then(crate::relay::storage::GameplayRules::checked) {
@@ -295,7 +294,7 @@ mod tests {
         let state = std::sync::Arc::new(RelayState::new(Storage::open_temp("media_settings_update")));
         state.db.set_role("op", "admin").unwrap();
         let frame = |v: serde_json::Value| serde_json::from_value::<crate::relay::relay::RelayMessage>(v).expect("the frame parses");
-        let update = serde_json::json!({ "type": "server_settings_update", "media_visibility": "members", "media_budget_mb": 4096, "media_per_person_mb": 0, "media_public_previews_only": false });
+        let update = serde_json::json!({ "type": "server_settings_update", "media_visibility": "members", "media_budget_mb": 4096, "media_per_person_mb": 0 });
 
         super::handle(&state, "member", frame(update.clone())).await;
         let s = state.db.get_server_settings().unwrap();
@@ -306,7 +305,6 @@ mod tests {
         assert_eq!(s.media_visibility, "members");
         assert_eq!(s.media_budget_mb, 4096, "the admin set the budget");
         assert_eq!(s.media_per_person_mb, 1, "a share below 1 MB is held to 1 MB");
-        assert!(!s.media_public_previews_only);
 
         super::handle(&state, "op", frame(serde_json::json!({ "type": "server_settings_update", "media_visibility": "everyone" }))).await;
         assert_eq!(state.db.get_server_settings().unwrap().media_visibility, "members", "not a visibility: nothing changed");

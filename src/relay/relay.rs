@@ -1125,15 +1125,13 @@ pub enum RelayMessage {
         #[serde(default)]
         fleet_supply_mode: Option<String>,
         /// The Media page (2026-10-11, relay/files.rs): "public" or "members", its budget and
-        /// each person's share in MB, and whether the public gets previews only.
+        /// each person's share in MB.
         #[serde(default)]
         media_visibility: Option<String>,
         #[serde(default)]
         media_budget_mb: Option<i64>,
         #[serde(default)]
         media_per_person_mb: Option<i64>,
-        #[serde(default)]
-        media_public_previews_only: Option<bool>,
         /// The shared world's gameplay rules (2026-11-21, handlers/gameplay_rules.rs).
         #[serde(default)]
         gameplay_rules: Option<super::storage::GameplayRules>,

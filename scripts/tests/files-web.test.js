@@ -465,18 +465,16 @@ test("9. the admins' section: settings with the members sentence, the meter, the
   assert.equal(text(byId(doc, "files-admin-members-note")), "Members are everyone signed in to this server. To keep it to people you let in, turn on lockdown.", "the relay's sentence under the switch");
   assert.equal(byId(doc, "files-admin-budget").value, "2048");
   assert.equal(byId(doc, "files-admin-share").value, "512");
-  assert.equal(byId(doc, "files-admin-previews").checked, true);
+  assert.equal(byId(doc, "files-admin-previews"), null, "no previews tick (BUG-525: nothing enforced it)");
   byId(doc, "files-admin-vis-members").checked = true;
   byId(doc, "files-admin-vis-members").dispatch("change");
   byId(doc, "files-admin-budget").value = "51200";
   byId(doc, "files-admin-budget").dispatch("input");
-  byId(doc, "files-admin-previews").checked = false;
-  byId(doc, "files-admin-previews").dispatch("change");
   byId(doc, "files-admin-save").click();
   assert.deepEqual(session.sent.at(-1), {
-    type: "server_settings_update", media_visibility: "members", media_budget_mb: 51200, media_per_person_mb: 512, media_public_previews_only: false,
-  }, "the four settings in one server_settings_update");
-  session.state.settings = Object.assign({}, session.state.settings, { media_visibility: "members", media_budget_mb: 51200, media_public_previews_only: false });
+    type: "server_settings_update", media_visibility: "members", media_budget_mb: 51200, media_per_person_mb: 512,
+  }, "the three settings in one server_settings_update");
+  session.state.settings = Object.assign({}, session.state.settings, { media_visibility: "members", media_budget_mb: 51200 });
   session.emit({ type: "frame", msg: { type: "server_settings_state", settings: session.state.settings } });
   assert.equal(text(byId(doc, "files-admin-settings-msg")), "Saved.");
   // The meter.

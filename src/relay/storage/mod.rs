@@ -1461,7 +1461,6 @@ impl Storage {
                 media_visibility          TEXT    NOT NULL DEFAULT 'public',
                 media_budget_mb           INTEGER NOT NULL DEFAULT 2048,
                 media_per_person_mb       INTEGER NOT NULL DEFAULT 512,
-                media_public_previews_only INTEGER NOT NULL DEFAULT 1,
                 gameplay_preset           TEXT    NOT NULL DEFAULT 'forgiving',
                 gameplay_levels           TEXT    NOT NULL DEFAULT '{}',
                 funding_figures           TEXT    NOT NULL DEFAULT '',
@@ -1612,15 +1611,16 @@ impl Storage {
         }
 
         // Guarded ALTERs (the Media page, 2026-10-11; docs/design/files-showcase.md): who sees it,
-        // its storage budget, each person's share of it, and whether the public gets previews
-        // only. No index or trigger reads these columns (BUG-046); each DEFAULT is the CREATE
+        // its storage budget and each person's share of it. (A fourth, whether the public got
+        // previews only, was taken out on 2026-12-15, BUG-525: nothing enforced it. A database made
+        // before then keeps the column, unread and unwritten.) No index or trigger reads these
+        // columns (BUG-046); each DEFAULT is the CREATE
         // TABLE's, and `ServerSettings::default()` matches it (storage/server_settings.rs
         // `media_settings_default_and_round_trip`).
         for (column, add) in [
             ("media_visibility", "ALTER TABLE server_settings ADD COLUMN media_visibility TEXT NOT NULL DEFAULT 'public';"),
             ("media_budget_mb", "ALTER TABLE server_settings ADD COLUMN media_budget_mb INTEGER NOT NULL DEFAULT 2048;"),
             ("media_per_person_mb", "ALTER TABLE server_settings ADD COLUMN media_per_person_mb INTEGER NOT NULL DEFAULT 512;"),
-            ("media_public_previews_only", "ALTER TABLE server_settings ADD COLUMN media_public_previews_only INTEGER NOT NULL DEFAULT 1;"),
             // A server's gameplay rules (2026-11-21, storage/gameplay_rules.rs): Forgiving until an
             // admin picks another in Server Settings > ADMIN > Gameplay rules.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),

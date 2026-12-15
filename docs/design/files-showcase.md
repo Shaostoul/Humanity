@@ -194,7 +194,8 @@ over a later-added column goes after the ALTER block, CLAUDE.md BUG-046):
 Server settings (the existing settings row and its update frame, both apps' Server Settings
 editors): `media_visibility` (`public` or `members`, default `public`), `media_budget_mb` (default
 2048), `media_per_person_mb` (default 512), `media_public_previews_only` (default true: the public
-gets thumbnails and previews, members the originals; increment 2 makes the previews).
+gets thumbnails and previews, members the originals; increment 2 makes the previews). (The last was
+never enforced and was removed on 2026-12-15, BUG-525: the previews wait on increment 4.)
 
 Upload: `POST /api/upload?media=1` stores like a shared file (exempt from the keep-N FIFO, never
 from the size limits), but does not enter the Shared Files list until it is published as Media.
@@ -313,7 +314,7 @@ the nav, the page-parity lint satisfied). Shared Files stays as it is; the Media
 
 **Admins (Server Settings, a Media section, both apps).** Visibility (Public / Members only) with
 the F3 sentence under it; Media budget and each person's share (MB); "Public visitors get
-previews only"; the category list (add, rename, reorder, remove; General stays); suggestions
+previews only" (removed 2026-12-15, BUG-525: nothing enforced it); the category list (add, rename, reorder, remove; General stays); suggestions
 waiting (Accept / Decline, the suggester named); and the **meter**: "12.4 GB of 50 GB used", a
 bar, and the prune lists (largest, oldest, least viewed, waiting to be published) each with
 Remove.
