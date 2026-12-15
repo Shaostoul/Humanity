@@ -338,7 +338,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if dm_cog_clicked {
         state.chat.dm_settings_popup_open = !state.chat.dm_settings_popup_open;
         // First time this popup opens this session, fetch the real prefs from the server
-        // (relay + web already support this fully -- see GuiState::notif_dm_enabled doc
+        // (relay + web already support this fully -- see GuiState.chat.notif_dm_enabled doc
         // comment) so the toggle below reflects reality instead of the client-side default.
         if state.chat.dm_settings_popup_open && !state.chat.notif_prefs_loaded {
             if let Some(ref client) = state.chat.ws_client {

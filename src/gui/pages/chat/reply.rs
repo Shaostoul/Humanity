@@ -2,7 +2,7 @@
 //! docs/design/blocking-and-safe-mode.md): what a reply carries, and where it may go.
 //!
 //! THE LEAK THIS CLOSES. Reply is offered on every row, direct messages and groups included. The
-//! reply target (`GuiState::chat_reply_to`) used to survive a change of conversation, and a send
+//! reply target (`GuiState.chat.chat_reply_to`) used to survive a change of conversation, and a send
 //! in a PUBLIC channel attached `reply_to.content`: the first 80 bytes of the message replied to.
 //! So replying to a private message, moving to a public channel and sending put the start of the
 //! private text into a public room, readable by everyone on the server and kept in its history.

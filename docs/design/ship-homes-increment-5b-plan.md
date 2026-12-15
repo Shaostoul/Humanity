@@ -123,7 +123,7 @@ Date: 2026-10-12. Read against main at 401d21114 (v0.1487.1). Sources: docs/desi
 - **Website.** The desktop's controls are mirrored in web/chat/crypto.js:904-914. The website swallows notes in web/chat/chat-social.js `ingestDmControl` :1022-1035, called from web/chat/app.js:1089 (live `dm_new`) and :1164 (mailbox `dm_batch`), after `blockScreenDm` and before `reachScreenDm`. An unknown `[[hum:...]]` text falls through to `hosDmStore.insert` and is shown as a message. app/web/ is regenerated from web/ by scripts/bundle-web.js.
 
 ### 1.5 Friends on the desktop
-- **Friendship is a mutual follow** in the DM store (`following` and `followers` sets, dm_store.rs:68-73, `is_friend` :455-457), mirrored into `GuiState::chat_friends`. That mirror is filtered to members online on this server (src/gui/mod.rs:711-714; `refresh_social_mirrors` dm.rs:887-903).
+- **Friendship is a mutual follow** in the DM store (`following` and `followers` sets, dm_store.rs:68-73, `is_friend` :455-457), mirrored into `GuiState.chat.chat_friends`. That mirror is filtered to members online on this server (src/gui/mod.rs:711-714; `refresh_social_mirrors` dm.rs:887-903).
 - **Names** come from `dm_display_name` dm.rs:70-87.
 - **A DM can be sealed** only to someone whose Kyber key the app has seen (`peer_kyber_keys`, filled from the member list, frame_ws_poll.rs:313-317, :348-351).
 - **Contact requests.** src/engine/reach.rs: `contact_request_in` :195-232, `accept_request` :355-378, which stores their pass, follows back and sends ours.
@@ -204,7 +204,7 @@ pub enum GivenState { OnItsWay { reference: String }, Taken, Unconfirmed, Refuse
 - **Pruning:** `prune_permits(now_s, ended_kept_days)` drops rows ended more than `ended_kept_days` (30) ago. It runs on every save that touches permits.
 - **Server identity changes:** `set_pass_server` clears both lists with the passes, because they name the old identity.
 - **On restart:** an `OnItsWay` row whose send is no longer in memory reads as `Unconfirmed`.
-- **Session state** (never saved) lives in a new `GuiState::household: net::household::Household`:
+- **Session state** (never saved) lives in a new `GuiState.homes.household: net::household::Household`:
   - `my_plot: Option<String>`: the plot this session's welcome gave, else None;
   - `verdicts: BTreeMap<PermitKey{from, plot, expiry}, Verdict{Checking | Works | Refused(Why) | Later}>`, with the time each was asked;
   - `usable: BTreeSet<String>`, `walkable: BTreeSet<String>`, `lit: Option<String>`;

@@ -60,13 +60,13 @@ when this version can read all of it, else the copy built into the exe, with one
 comments, columns are matched by the header). `Recipe::parse_ingredients` (`:64`) reads
 `item:qty|item:qty`; a missing quantity is 1. An empty `station_required` means "by hand".
 
-The Crafting page keeps its own list, `GuiState::craft_recipes`, read by
+The Crafting page keeps its own list, `GuiState.acting.craft_recipes`, read by
 `load_crafting_recipes` (`src/gui/loaders.rs:1129`) from the same file once at startup
 (`engine_boot.rs:148`); see section 6.
 
 ### 2.2 A hand craft, step by step
 
-The page's Craft button sets `GuiState::pending_craft_recipe`; once a frame
+The page's Craft button sets `GuiState.acting.pending_craft_recipe`; once a frame
 `frame_sim_requests::carry` (`src/engine/frame_sim_requests.rs:21`) moves it into the DataStore slot
 `craft_request` (one recipe per frame). `CraftingSystem::tick` (`crafting/mod.rs:883`) finds the
 player (the first entity with an `Inventory` and `Controllable`), queues the request, and checks it

@@ -58,7 +58,7 @@
 //!   `advance`), so a lost answer note never leaves the row waiting.
 //!
 //! The runtime state (connections, progress) is [`Transfers`], kept in the chat's file state
-//! (`GuiState::files_flow.transfers`); what lasts is the DM store's record of each transfer.
+//! (`GuiState.tools.files_flow.transfers`); what lasts is the DM store's record of each transfer.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -189,7 +189,7 @@ pub struct Prepared {
     pub hashes: FileHashes,
 }
 
-/// The chat's transfers on this device (`GuiState::files_flow.transfers`).
+/// The chat's transfers on this device (`GuiState.tools.files_flow.transfers`).
 #[derive(Default)]
 pub struct Transfers {
     /// By the other person's key.

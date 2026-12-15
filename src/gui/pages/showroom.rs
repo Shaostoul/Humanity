@@ -813,7 +813,7 @@ fn draw_server_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: 
 
 /// The connected server's card, "where you live here" (ship homes increment 6, 3.9): the server
 /// is asked where you live on it (`where_you_live::ask_where_you_live`) once each time the picker opens,
-/// and its `game_home` answer (`GuiState::home_answer`) is shown by `where_you_live::draw_server`:
+/// and its `game_home` answer (`GuiState.homes.home_answer`) is shown by `where_you_live::draw_server`:
 /// "Where you live here: a Cabin, c2.", or "You have no home on this server yet." with the choice,
 /// each start's free count and a Choose button. Choose asks the server for that home
 /// (`where_you_live::choose_on_server`, with the household picked on the card, which it reads from

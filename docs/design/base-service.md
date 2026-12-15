@@ -1,7 +1,7 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
-**Status: planned 2026-12-13; the preparation in section 8 under way since 2026-12-14 (seams 1 to 3,
-prep C, D and E done, prep B sorted on paper; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
+**Status: planned 2026-12-13; the preparation in section 8 under way since 2026-12-14 (seams 1 to 3
+and preps B to E done; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -365,7 +365,7 @@ them. Each is a plain refactor that ships on its own and is tested before anythi
    and the pages take it, while humanity-base sits above them and may not be named by them (a first
    draft put it in `src/base/`, and the crate check refused the module). `src/base/` starts at
    rung 0 with what is the base service's alone. `GuiState::private_key_bytes`
-   (raw bytes that about 60 files read and copied) became `GuiState::identity_keys`, and every
+   (raw bytes that about 60 files read and copied) became `GuiState.identity.identity_keys`, and every
    caller, about 125 files with their tests, now asks the holder by name: `sign_chat`,
    `sign_request`, `identify_response`, `sign_object(kind, ..)`, `sign_bytes(kind, ..)`,
    `with_signing_key(kind, ..)`, `dm_keypair`, `file_key(domain)`, `public_key`. Each signature
@@ -417,39 +417,49 @@ to 3011), holding every page's state and the world's HUD together. It is split i
 or shared, so a tool window can hold only what its page needs. A refactor worth doing anyway (CLAUDE.md:
 the planned pass against needless nesting).
 
-**Sorted on paper 2026-12-15 (checked against the code that day):** all 873 fields of `GuiState`
-(`src/gui/mod.rs`, lines 495 to 3018), each in exactly one area (checked field by field). The
-struct's own section comments are no guide: they have drifted (the one headed "voice input prefs"
-holds 118 fields of many kinds), so the sort goes by what each field is, mostly by its name's first
-word, with the exceptions named. 407 fields are the base service's, 416 the game's, 50 shared.
+**Carved 2026-12-15 (checked against the code that day):** `GuiState` (`src/gui/mod.rs`) now holds
+one field per area, each a struct of its own in `src/gui/areas/<area>.rs`, and code reaches a field
+as `state.<area>.<field>` (`state.chat.chat_messages`, `state.shell.active_page`,
+`state.prefs.settings`). Every one of the 875 fields moved VERBATIM, with its doc comment and its
+default value; no field was renamed and no logic changed. Each area was one commit, its edits made
+at the compiler's own error spans ("no field `x` on type `GuiState`") by a script, and each passed
+the native check (0 warnings), the relay check and the lints before it was pushed. A new field goes
+in the area its page belongs to; a new area only when none fits.
 
-| Area | Program | Fields | What defines it |
+The sort follows each field's doc comment, mostly by its name's first word. Its struct section
+comments were no guide (the one headed "voice input prefs" held 118 fields of many kinds). Carving
+corrected the paper sort in eight places: `history` is Back and Forward, not chat history
+(to the shell); `server_drag` reorders the chat's server rows (to chat); `pending_puts` and
+`pending_clipboard_paste` are chat's (DM sends awaiting the server's answer, an image pasted into
+chat); the toast and notice queues are the shell's; `pending_theme_save` and `credits` (licence
+attributions both programs show) are shared settings; the Music page and its Dev card are a tool
+page; the scanner (a person's My code, moving an account) is identity's; the star catalog's
+download is the game's, beside the Milky Way glow's (both are the sky's, and their docs said "same
+plumbing"); and the one-field wall-screens area folded into the world's, since a struct for one
+field is needless nesting. 409 fields are the base service's, 412 the game's, 54 shared.
+
+| Area (`GuiState.<field>`, file) | Program | Fields | What defines it |
 |---|---|---|---|
-| Identity, unlocking, keys | Base service | 40 | `passphrase_*`, `pin_*`, `identity_*`, `account_*`, the auto-unlock and key-card fields, `recovery` |
-| Chat, messages, groups, organisations | Base service | 127 | `chat_*`, `p2p_*`, `ws_*`, `dm_*`, `notif_*`, the group and channel dialogs (`show_add_server_modal` and the like), blocking and reach, reports, uploads |
-| Calls and voice | Base service | 25 | `voice_*`, `call_*`, the microphone test, `webrtc` |
-| Profile and people | Base service | 41 | `profile_*` (the person's own profile, not the character), `own_profile`, privacy tiers |
-| Servers: settings, admin, relay control, host node, backups | Base service | 44 | `server_*`, `relay_*`, `vps_*`, `game_bans` and `game_admin_*` (issued to the server from a tool page), `system_health*` |
-| Governance, laws, civilization, donations | Base service | 41 | `governance_*`, `laws_*`, `civ_*`, `donate_*` |
-| Market, listings, trades, wallet | Base service | 29 | `listing_*`, `wallet_*`, `trades`, reviews |
-| Tool pages | Base service | 53 | Tasks, Calendar, Notes, Calculator, Files, Websites, Library, How-to, the Maps page's data, Stuff, Watch (`watch_*`), Testing (`qa_*`) |
-| Updates, downloads, notices | Base service | 7 | `updater`, `notify`, the star catalog download |
-| The world mirrored each frame | Game | 71 | the block the engine writes every frame: vitals, inventory, `game_time`, `weather_*`, `power_*`, `water_*`, `air_*`, `station_*`, `time_*`, the HUD's `show_hud`, `show_roof`, `show_hull` |
-| Building, the construction editor | Game | 107 | `construction_*`, `machine_*`, `showroom_*`, build placing, conduits, rails, `ship_structure` |
-| Acting in the world | Game | 63 | `pending_*` (requests the frame takes), crafting, abilities, vendors, equipment |
-| People, creatures, talk in the world | Game | 22 | `npc_*`, `copresence_*`, `livestock_*`, `talk`, `ai_watch` |
-| Homes, gardens, farming, mining, vehicles | Game | 39 | `home_*`, `own_home`, `garden_*`, crops, drones, vehicles, `fleet` |
-| Characters, the Play picker, saves, skills, quests | Game | 27 | `launcher_*`, `characters`, appearance and outfit, `save_slot`, `skills`, `quests` |
-| Dev and cheats for the world | Game | 86 | `cloud_*` (the F10 sidebar), `cheat_*`, `diag_*`, `screenshot_*`, `studio_*`, the planet tuner, the world's dev overlays |
-| The world's wall screens | Game | 1 | `screen_settings_open` |
-| Navigation, the page shell, help | Shared | 27 | `active_page`, `nav_*`, history, help, toasts, onboarding, the in-game chat strip's mode |
-| Settings, controls, sound, the data registries | Shared | 23 | `settings`, `keybind_*`, `audio_*`, `keymaps`, the taxonomies both programs read |
+| Identity, unlocking, keys (`identity`) | Base service | 41 | `passphrase_*`, `pin_*`, `identity_*`, `account_*`, the auto-unlock and key-card fields, `recovery`, the scanner |
+| Chat, messages, groups, organisations (`chat`) | Base service | 131 | `chat_*`, `p2p_*`, `ws_*`, `dm_*`, `notif_*`, the group and channel dialogs, blocking and reach, reports, uploads, the pass sends |
+| Calls and voice (`calls`) | Base service | 25 | `voice_*`, `call_*`, the microphone test, `webrtc` |
+| Profile and people (`profile`) | Base service | 41 | `profile_*` (the person's own profile, not the character), `own_profile`, privacy tiers |
+| Servers: settings, admin, relay control, host node, backups (`servers`) | Base service | 43 | `server_*`, `relay_*`, `vps_*`, `game_bans` and `game_admin_*` (issued to the server from a tool page), `system_health*` |
+| Governance, laws, civilization, donations (`governance`) | Base service | 41 | `governance_*`, `laws_*`, `civ_*`, `donate_*` |
+| Market, listings, trades, wallet (`market`) | Base service | 29 | `listing_*`, `wallet_*`, `trades`, reviews |
+| Tool pages (`tools`) | Base service | 55 | Tasks, Calendar, Notes, Calculator, Files, Websites, Library, How-to, the Maps page's data, Stuff, Watch (`watch_*`), Music, Testing (`qa_*`) |
+| Updates and notices (`updates`) | Base service | 3 | `updater`, the update toast, `notify` |
+| The world mirrored each frame (`world`) | Game | 76 | the block the engine writes every frame: vitals, inventory, `game_time`, `weather_*`, `power_*`, `water_*`, `air_*`, `station_*`, `time_*`, the HUD's `show_*`, the sky's downloads, the wall screens' settings |
+| Building, the construction editor (`build`) | Game | 107 | `construction_*`, `machine_*`, `showroom_*`, build placing, conduits, rails, `ship_structure` |
+| Acting in the world (`acting`) | Game | 58 | `pending_*` (requests the frame takes), crafting, abilities, vendors, equipment |
+| People, creatures, talk in the world (`world_people`) | Game | 22 | `npc_*`, `copresence_*`, `livestock_*`, `talk`, `ai_watch` |
+| Homes, gardens, farming, mining, vehicles (`homes`) | Game | 39 | `home_*`, `garden_*`, crops, drones, vehicles, `fleet` |
+| Characters, the Play picker, saves, skills, quests (`player`) | Game | 26 | `launcher_*`, `characters`, appearance and outfit, `save_slot`, `skills`, `quests` |
+| Dev and cheats for the world (`world_dev`) | Game | 84 | `cloud_dev_*` (the F10 sidebar), `cheat_*`, `diag_*`, `screenshot_*`, `studio_*`, the planet tuner, the world's dev overlays |
+| Navigation, the page shell, help (`shell`) | Shared | 30 | `active_page`, `history`, `nav_*`, help, toasts and notices, onboarding, the in-game chat strip's mode |
+| Settings, controls, sound, the data both read (`prefs`) | Shared | 24 | `settings`, `keybind_*`, `audio_*`, `keymaps`, the theme's save, the credits, the taxonomies both programs read |
 
-The carve itself moves each area into a struct of its own (`GuiState { chat: ChatState, .. }`), one
-area per commit, while `just lanes` shows nobody mid-edit in `src/gui/mod.rs`: the GUI session works
-there most days, so the code waits for a quiet hour and the paper sort is the plan it follows. A
-page that reads a game area is not `light` (section 4).
-
+A page that reads a game area is not `light` (section 4).
 **Prep C: sort `src/engine/`'s files** into the base service's, the game's and both, as a list in this
 document, so rung 1's move is one mechanical commit (files moved, no logic changed).
 

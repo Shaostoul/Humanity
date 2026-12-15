@@ -54,7 +54,7 @@ pub struct CardControls {
     pub controls: Controls,
 }
 
-/// The actions' state on the GUI (`GuiState::home_acts`).
+/// The actions' state on the GUI (`GuiState.homes.home_acts`).
 #[derive(Debug, Clone, Default)]
 pub struct HomeActs {
     /// Presses waiting for the judge (drained once a step).

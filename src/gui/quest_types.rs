@@ -2,7 +2,7 @@
 //! gained its chain, its id and its rewards for the chain window, and that file was at its size
 //! budget). `pub use quest_types::*` in the parent keeps the `crate::gui::GuiQuest` spelling.
 //!
-//! The constructors are the quest mirror's (lib.rs builds `GuiState::quests` from the ECS
+//! The constructors are the quest mirror's (lib.rs builds `GuiState.player.quests` from the ECS
 //! QuestTracker every frame): they live here, beside the type, so lib.rs stays the frame's
 //! wiring and not its arithmetic.
 

@@ -119,7 +119,7 @@ static WATCH_MODE: AtomicBool = AtomicBool::new(false);
 static WATCH_ON: AtomicBool = AtomicBool::new(false);
 /// The game is in a shared world, as of the last frame (watch mode refuses every call then).
 static JOINED: AtomicBool = AtomicBool::new(false);
-/// What the watch switch did, as the Dev page says it (`words`, into `GuiState::ai_watch_status`).
+/// What the watch switch did, as the Dev page says it (`words`, into `GuiState.world_people.ai_watch_status`).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WatchStatus {
     /// Serving, at this address.

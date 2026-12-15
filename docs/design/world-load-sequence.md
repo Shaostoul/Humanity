@@ -203,7 +203,7 @@ next start; the in-app build editor's edits are live. What reloads live across t
   `ready_to_enter`, `after_first_frame`, `at_boot`; `play::enter_world`; the dev autopilot's entry,
   which answers once the world has loaded (`world_prep::WorldPrep::autopilot_done`, `engine/ipc.rs`).
 - **State:** `EngineState::world_loaded`, `world_prep`, `star_preload_rx`, `planet_defs_preload_rx`,
-  `gpu_dirty`, `station_spawn_snap`, `boot_plot`, `fps_spawn`; `GuiState::active_page`,
+  `gpu_dirty`, `station_spawn_snap`, `boot_plot`, `fps_spawn`; `GuiState.shell.active_page`,
   `launcher_open_select`, `ship_structure`, `home_machines`, `construction_save_note`.
 - **Settings:** Settings > Graphics > "Prepare the 3D world"; environment `HUMANITY_WORLD_PREP`,
   `HUMANITY_PAGES_FIRST`, `HUMANITY_STAR_TIER`.

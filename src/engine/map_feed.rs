@@ -5,7 +5,7 @@
 //! module it could not see where the ship or the player was: it drew "You ·
 //! Home" at Earth's centre. Now, once a frame, right after the station block
 //! in lib.rs has placed the ship, `publish` copies what that block and the
-//! frame before it already computed into `GuiState::maps.me` (`MapSelf`): the
+//! frame before it already computed into `GuiState.tools.maps.me` (`MapSelf`): the
 //! ship's pose, its velocity, Earth's spin, the Sun, whether you are aboard
 //! and where, and the clocks.
 //!

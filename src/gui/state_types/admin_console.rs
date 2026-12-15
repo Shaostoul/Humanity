@@ -1,4 +1,4 @@
-//! The admin console's state (`GuiState::admin_console`, 2026-10-22): Server Settings > ADMIN's
+//! The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings > ADMIN's
 //! Alert channels, Federation and Every admin action panels, and the admin log, all drawn from
 //! what the connected server answers through its action registry (src/relay/admin/,
 //! docs/design/in-app-ops.md). The views are kept as the JSON the server sent, so a field the

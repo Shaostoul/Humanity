@@ -656,7 +656,7 @@ pub fn fetch_card(base: &str, key: &str) -> Result<Option<Value>, String> {
     }
 }
 
-/// What the owner's UI keeps (`GuiState::reports.owner`): the claim, the chosen member and their
+/// What the owner's UI keeps (`GuiState.chat.reports.owner`): the claim, the chosen member and their
 /// card check, the change in flight and its job.
 #[derive(Debug, Default)]
 pub struct OwnerUi {

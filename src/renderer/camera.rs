@@ -997,7 +997,7 @@ impl CameraController {
 
     /// Apply a resolved game ACTION (2026-08-12, rebindable controls).
     /// lib.rs resolves the physical key against the user's keymap
-    /// (`GuiState::keybinds`) and forwards the action, so rebinding
+    /// (`GuiState.prefs.keybinds`) and forwards the action, so rebinding
     /// forward from W to ArrowUp moves the camera without this file ever
     /// seeing a key code. Replaces the winit `process_keyboard` that
     /// hardcoded W/A/S/D/F/V/M/O/Q/E here.

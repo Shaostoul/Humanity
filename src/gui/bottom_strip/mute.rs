@@ -20,7 +20,7 @@
 //! THE CHOICES are data, `data/gui/wip_mute.json` (the website reads the same file): each is this
 //! session or a number of seconds, with its words by key.
 //!
-//! KEPT on this device only: `GuiState::wip_mute`, and config.json's `wip_mute` for a day or a week.
+//! KEPT on this device only: `GuiState.calls.wip_mute`, and config.json's `wip_mute` for a day or a week.
 //! It is a choice the person made, kept as a setting, not a cache. Settings > Notifications > Muted
 //! always says whether the bar is muted and until when, with Show it again ([`settings_row`]).
 //!

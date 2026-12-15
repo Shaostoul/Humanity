@@ -976,7 +976,7 @@ tiers (2026-10-03: the full list, Homestead default), the expiring erase marker
     temporary bridges were deleted (5aac163bb, 2026-10-21).
   - **DONE 2026-10-20: Maps increment 0** (docs/design/maps-zoom-to-anything.md section 6):
     src/gui/pages/cosmos.rs is src/gui/pages/maps/, one file per view, its state one
-    `GuiState::maps`; the three Maps snapshots rendered byte-identical.
+    `GuiState.tools.maps`; the three Maps snapshots rendered byte-identical.
   - **DONE 2026-10-21: Maps increment 1** (v0.1536.0): the page opens on your ship at ~1.5 ship
     lengths with Earth behind it and follows it (Stop following, Back to me, the Home key, an "Open
     where I left it" toggle); the real world drawn behind the symbols from the map's own camera
@@ -2359,10 +2359,10 @@ legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Prep s
 operator, on the code homes and humanity-base: "I like this. Let's start that."): seam 1, the key holder
 (`src/net/keys.rs`, `tests/key_holder_lint.rs`), seam 2, one settings store (`GuiState::save_settings`),
 seam 3, one server link (`WsClient`, `tests/server_link_lint.rs`), prep C (`src/engine/` sorted into the
-base service's, the game's and both, listed in the design) and prep E (the `base` lane) landed, and
-prep B's sort of `GuiState`'s 873 fields is on paper; prep D measured today's program (`just
-measure-footprint`: hidden after playing it still holds 1.2 GB of RAM and 2.9 GB of video memory).
-Next: prep B's carve (when `src/gui/mod.rs` is quiet), then rung 0. Hardware stays designed only.
+base service's, the game's and both, listed in the design) and prep E (the `base` lane) landed;
+prep B carved `GuiState`'s 875 fields into 18 areas (`src/gui/areas/`, one commit each: 409 the base
+service's, 412 the game's, 54 shared); prep D measured today's program (`just measure-footprint`:
+hidden after playing it still holds 1.2 GB of RAM and 2.9 GB of video memory). Next: rung 0. Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

@@ -15,7 +15,7 @@
 //!     `surface_move::carry_gated_radial`),
 //!   * publishes the local gravity for the inventory system's `encumbered`
 //!     flag (`encumbrance::LOCAL_G_KEY`), and
-//!   * publishes the whole state as `GuiState::carry`, which the Inventory
+//!   * publishes the whole state as `GuiState.world.carry`, which the Inventory
 //!     page's Weight tile and the HUD's overload line read.
 //!
 //! Lives here, not in lib.rs, for the monolith ratchet: lib.rs only calls it.

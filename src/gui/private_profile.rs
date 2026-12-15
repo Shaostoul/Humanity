@@ -96,7 +96,7 @@ body_fields! {
     "pants_size" => profile_pants_size,
 }
 
-/// What the app keeps about the private sections' file (`GuiState::private_profile`).
+/// What the app keeps about the private sections' file (`GuiState.profile.private_profile`).
 #[derive(Default)]
 pub struct Keep {
     /// The identity (public key hex) whose file the sections hold, once read.

@@ -29,11 +29,15 @@ new page is added. It is the map a newcomer needs before opening the 245 KB `src
 
 ### 2.1 One state struct: `GuiState`
 
-`GuiState` (`src/gui/mod.rs:532`) holds everything every page reads or writes: the page on screen
-(`active_page`), the history, the chat's servers and messages, the inventory mirror, the Settings
-values (`settings: SettingsState`, in `src/gui/settings_state.rs`), each page's own sub-state (for
-example `music_page`, `orgs_page`, `planet_tuner`), and the data the loaders read at start. Its
-`Default` (`src/gui/mod.rs:3263`) starts on `GuiPage::Title`. The engine owns one `GuiState` inside
+`GuiState` (`src/gui/mod.rs`) holds everything every page reads or writes, in 18 areas, each a
+struct of its own in `src/gui/areas/` and each the base service's, the game's or shared
+(base-service.md, prep B, which has the table): the page on screen and the history
+(`state.shell.active_page`, `state.shell.history`), the chat's servers and messages (`state.chat`),
+the inventory mirror (`state.world`), the Settings values (`state.prefs.settings`, a `SettingsState`
+in `src/gui/settings_state.rs`), each page's own sub-state (for example `state.tools.music_page`,
+`state.chat.orgs_page`, `state.world_dev.planet_tuner`), and the data the loaders read at start. A
+new field goes in the area its page belongs to. Its `Default` starts on `GuiPage::Title`.
+**Checked against the code 2026-12-15** (prep B's carve). The engine owns one `GuiState` inside
 `EngineState` and hands `&mut` to every draw call; nothing else holds GUI state between frames
 except egui's own memory.
 
@@ -80,7 +84,7 @@ phone layout tests, the Menu's tests).
 
 Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_run.rs:8`). In order:
 
-1. The debug log is drained into `GuiState::debug_log` (capped at 500 lines); the Garden data is
+1. The debug log is drained into `GuiState.shell.debug_log` (capped at 500 lines); the Garden data is
    built only on a frame that draws Inventory; the home view only for Your home or Play.
 2. Before the pass: the Font Size setting is applied as egui's zoom (`gui::font_size::before_frame`,
    which also handles Ctrl and + / - / 0), the visible area is set (on a phone, the window less
@@ -105,7 +109,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
      cloud panels, the map credit, toasts (`widgets::draw_toasts`), the first-minutes tour, the
      sign-in puzzle card and the F12 debug console;
    - last, `gui::layers::arrange(ctx)` puts every floating layer in the one order (2.6), and
-     `GuiState::decision_open` records whether a popup asking for a decision is up.
+     `GuiState.shell.decision_open` records whether a popup asking for a decision is up.
 4. After the pass, a quit asked for during it (`quit_requested`) saves and exits, outside the
    closure because the save needs the whole state.
 

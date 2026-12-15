@@ -9,7 +9,7 @@
 //!
 //! The limit is the one the server tells me: `my_limits` on sign-in and whenever my role or its
 //! definition changes (relay handlers/broadcast.rs `send_line_limit`), or the limit a refusal
-//! names. Each server's is kept under its address (`GuiState::chat_line_limits`), so a parked
+//! names. Each server's is kept under its address (`GuiState.chat.chat_line_limits`), so a parked
 //! server's limit is still right when the Commons sends through it.
 
 use egui::{Color32, RichText, Vec2};

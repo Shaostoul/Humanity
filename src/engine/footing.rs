@@ -98,7 +98,7 @@ pub fn car_of<'c>(cars: &'c ElevatorCars, zone: &str, piece: &str) -> Option<&'c
 }
 
 /// Everything the floor under a body aboard is read from, gathered once a frame (lib.rs):
-/// the rooms (`GuiState::room_bounds`), the ship (its zones' floor slabs and placed structures),
+/// the rooms (`GuiState.world.room_bounds`), the ship (its zones' floor slabs and placed structures),
 /// the elevator cars, and the finished pieces built aboard, each a world box
 /// (`engine::build_place::built_piece_boxes`).
 #[derive(Clone, Copy)]

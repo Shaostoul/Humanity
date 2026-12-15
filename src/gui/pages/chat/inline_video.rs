@@ -178,7 +178,7 @@ struct Still {
 #[cfg(test)]
 pub(crate) type FetchForTest = std::sync::Arc<dyn Fn(&str) -> Result<PathBuf, String> + Send + Sync>;
 
-/// The chat's videos (`GuiState::chat_video`): the players of the rows on screen, at most one of them
+/// The chat's videos (`GuiState.chat.chat_video`): the players of the rows on screen, at most one of them
 /// playing, the stills and words of the ones that went, and the one in Full window.
 pub(crate) struct ChatVideos {
     live: HashMap<String, Live>,

@@ -2,7 +2,7 @@
 //!
 //! The active server lives in GuiState's legacy `ws_*` / `chat_*` fields and
 //! is driven by the full router in lib.rs. Every OTHER saved server lives in
-//! `GuiState::connections` (see `ServerConnection`), and THIS pump keeps
+//! `GuiState.chat.connections` (see `ServerConnection`), and THIS pump keeps
 //! those links alive: it dials saved servers that have no connection yet,
 //! answers their identify challenges, stores incoming chat / federated chat
 //! / DMs into the per-connection buffers (so unpark restores a current

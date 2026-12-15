@@ -249,7 +249,7 @@ pub enum DeathNote {
     Left { items: u32, place_words: String, landing: Landing },
 }
 
-/// The death screen's and the crosshair's share of the GUI (`GuiState::death_pack`).
+/// The death screen's and the crosshair's share of the GUI (`GuiState.world.death_pack`).
 #[derive(Debug, Clone, Default)]
 pub struct DeathPackHud {
     /// What the death screen says about the backpack: set when the death is surfaced, None

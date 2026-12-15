@@ -191,7 +191,7 @@ world the level is the server's ([server-rules.md](server-rules.md)).
 - **Out:** `player_notices`, skills practice and quest events (from the E collect), water drawn from
   the tank entities, items taken from `home_stock`.
 - **Save:** `WorldSave::herd`, `herd_care`, `herd_lost` (`crates/humanity-systems/src/persistence.rs`).
-- **GUI:** `GuiState::herd` (`Vec<HerdRow>`), `livestock_notice`; the Your home page's view
+- **GUI:** `GuiState.world_people.herd` (`Vec<HerdRow>`), `livestock_notice`; the Your home page's view
   (`home_view::HomeView`) carries the same rows.
 - **Combat:** a farm animal has `Health` and a `LootTable`, so F can kill it; its slot goes on the lost
   list with the cause "killed" ([creatures-and-combat.md](creatures-and-combat.md)).

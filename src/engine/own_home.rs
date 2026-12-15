@@ -85,7 +85,7 @@ pub(crate) fn overlay_machines(home: &mut MachineHome, own: Option<&SavedHome>) 
 pub(crate) enum Kept {
     /// The shared data files (the Dev mode); the line the editor shows.
     DataFiles(String),
-    /// The character's own home (`GuiState::own_home`); the caller writes the save.
+    /// The character's own home (`GuiState.world.own_home`); the caller writes the save.
     Save(String),
 }
 

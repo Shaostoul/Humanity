@@ -926,7 +926,7 @@ pub fn fresh_asteroids(world: &mut hecs::World, data_dir: &std::path::Path) {
 
 /// The places a home of the start `start` holds at the start: the start's storage file under data/
 /// (`Start::storage`, data/places/seed.json for a homestead, data/places/cabin_seed.json for a cabin),
-/// the spine the Inventory's containers are drawn on (`GuiState::places`). None for a start with no
+/// the spine the Inventory's containers are drawn on (`GuiState.homes.places`). None for a start with no
 /// storage, or when its file cannot be read (logged).
 pub fn start_places(data_dir: &std::path::Path, start: &str) -> Vec<crate::gui::Place> {
     #[derive(serde::Deserialize)]
@@ -1002,7 +1002,7 @@ pub fn identity_only_save(existing: Option<WorldSave>, world: &hecs::World) -> W
 /// Extract + write the active offline home to disk. Logs on failure. `placed` is the
 /// organize-layer container pool (GuiState-owned, not in the ECS world), persisted
 /// alongside the world-derived save so container contents + transfers survive a restart.
-/// `own_home` is the character's own home (`GuiState::own_home`, engine/own_home.rs): written
+/// `own_home` is the character's own home (`GuiState.world.own_home`, engine/own_home.rs): written
 /// into a save that keeps progress as it is given, None for a character living in the default
 /// home. A save that keeps only the character leaves the save's own home as it was on disk.
 pub fn save_active_home(
@@ -1131,7 +1131,7 @@ pub(crate) fn save_home_at(
 
 /// The save to load into the running world now, taken once: the live save a snapshot restore just
 /// put back (by its path, so a server's save is found too), else the save the character picker
-/// asked for by name (`GuiState::launcher_pending_load`, among the saves at the top of the saves
+/// asked for by name (`GuiState.player.launcher_pending_load`, among the saves at the top of the saves
 /// folder). The caller applies it with `apply_onto_running_world` once the world is loaded (lib.rs).
 /// A restored file that cannot be read is logged and lets the saves go on (holding them for a load
 /// that can never happen would stop saving for the session).

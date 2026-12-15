@@ -38,7 +38,7 @@ pub enum TopBar {
     Corners,
 }
 
-/// The top menu's saved choices (`GuiState::nav`).
+/// The top menu's saved choices (`GuiState.shell.nav`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NavPrefs {
     pub display: NavDisplayMode,

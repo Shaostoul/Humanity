@@ -161,7 +161,7 @@ fn the_secret_stays_inside_the_key_holder() {
         }
         let Ok(text) = fs::read_to_string(f) else { continue };
         if text.lines().any(|l| l.split("//").next().unwrap_or("").contains("private_key_bytes")) {
-            wrong.push(format!("{rel}: private_key_bytes is gone; the unlocked identity is GuiState::identity_keys"));
+            wrong.push(format!("{rel}: private_key_bytes is gone; the unlocked identity is GuiState.identity.identity_keys"));
         }
         if is_test_file(&rel) {
             continue;

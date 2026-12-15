@@ -3,7 +3,7 @@
 //! (2026-11-09, character animation rung 2a) as one cluster, so the GUI state's monolith does not
 //! grow with each rung (tests/file_size_ratchet.rs).
 
-/// `GuiState::characters`.
+/// `GuiState.player.characters`.
 #[derive(Debug, Clone)]
 pub struct CharactersGui {
     /// The bodies a character can be drawn with (data/characters/characters.ron's choice ids,

@@ -446,7 +446,7 @@ the plan above:
   button through each one.
 - Notices wait while a popup asks for a decision (BUG-316): the world's words (`world_notice`)
   are held while the privacy choice, the passphrase at start or the death screen is open
-  (`layers::deciding`, read once a frame into `GuiState::decision_open`), and the same words are
+  (`layers::deciding`, read once a frame into `GuiState.shell.decision_open`), and the same words are
   never stacked twice.
 - The F12 debug console (`crates/humanity-core/src/debug.rs`) stays in egui's Foreground over
   everything, on purpose; the lint reads `src/` only.
@@ -750,7 +750,7 @@ One press does the first of these that applies:
   a place inside one; `How` is `Beside`, `From` or `Replace` (a place the app opens by itself: the
   first screen, the Profile alias). `back`, `forward`, `back_out` (Escape's rule 2), `escape` (rules
   2 to 5), and the world's `enter_world` and `leave_world` and the title screen's `show_title`,
-  which are never steps. `GuiState::history` holds the steps (at most 100, in memory only).
+  which are never steps. `GuiState.shell.history` holds the steps (at most 100, in memory only).
 - **The writes moved:** the 40 direct assignments to `active_page` in 18 files went onto those
   functions, and the 32 `push_nav_to` calls became `go(page, How::From)`; `nav_back_stack`,
   `push_nav_to`, `pop_nav_back`, `clear_nav_back` and `last_page` are gone. Each direct write that

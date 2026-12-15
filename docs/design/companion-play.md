@@ -580,7 +580,7 @@ ones the server will send in rung 6; only where the view comes from changes late
   and life support), home storage totals, AutoRefine machines with their status lines, the drone,
   and "Needs you in the world". It brings each grow area up to now before reading it, as every
   reader of a crop does (farm-clock rung 2). Times are game-time instants; like machines fold.
-- The engine fills `GuiState::home_view` when the home's version changes, at most once a second,
+- The engine fills `GuiState.homes.home_view` when the home's version changes, at most once a second,
   and only while the page or the Play hub is showing: versioned reuse that obeys the reuse switch.
 - `src/gui/pages/your_home.rs` and `GuiPage::YourHome`: one column under 600 points, two above;
   a tint section per domain with its state in words; reusing `home_loops.rs` and `herd.rs` rather
@@ -641,7 +641,7 @@ Built as above, with these differences, each because the plan met the code:
   words move to keys (PRIORITIES TIER 0 NOW item 3).
 - **Machine names come from the household's catalog on the device.** The machine catalog is not in
   the DataStore, so the view carries each machine's type key and the page names it from
-  `GuiState::home_machines` (as the Garden titles its grow areas, `machine_crop_groups`). A phone in
+  `GuiState.homes.home_machines` (as the Garden titles its grow areas, `machine_crop_groups`). A phone in
   rung 6 names them from the shipped data/machines/ files.
 - **On a phone the page shows a notice, not a home**, because this rung reads the world on the
   device and the 3D world does not run on a phone (the operator's 2026-11-28 instruction for this
@@ -650,7 +650,7 @@ Built as above, with these differences, each because the plan met the code:
   its loops" section, drawn from the household's design on this computer (`homes::loop_figures`,
   shared with the Homes page), not from the view; it moves wholly here in rung 10.
 - `src/gui/mod.rs` stood at 4,793 of its 4,800 lines when the rung began (not 4,786); the variant is
-  one line, `GuiState::home_view` three, so it is at 4,797. The navigation tidy pass had merged, so
+  one line, `GuiState.homes.home_view` three, so it is at 4,797. The navigation tidy pass had merged, so
   the Play row's item went in at once, first in the row.
 
 **Measured** (2026-11-28, the shipped family homestead entered with no GPU, its first tower
@@ -674,7 +674,7 @@ compiles it): five target-state actions (`Act::Makes`, a machine's recipe and ke
 (`Reason::key`, under `home_actions.*` in en.json), and the host's state for actions (`Host`: the
 owner, the version a change is recorded at, the answers kept for resends, each target's last change,
 each sender's bucket, the person's settings). On the desktop the engine queues every press
-(`GuiState::home_acts`, src/gui/home_acts.rs) and judges them once a step (src/engine/home_acts.rs,
+(`GuiState.homes.home_acts`, src/gui/home_acts.rs) and judges them once a step (src/engine/home_acts.rs,
 before the systems tick, in the step the soak runs too). The walk-up card's Auto-build, the Mining
 panel's Launch and its Keep mining box (and Stop), and Your home's controls all send through it.
 Since the review of the same day, nothing else writes those settings onto a machine: until then

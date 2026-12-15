@@ -101,7 +101,7 @@ pub(crate) enum Gate {
 
 /// What the gate looks at. `pose` is in ship metres (the home frame's), as the ghost has it.
 pub(crate) struct GateInput<'a> {
-    /// In a server's shared world (`GuiState::copresence_active`).
+    /// In a server's shared world (`GuiState.world_people.copresence_active`).
     pub joined: bool,
     /// The ship's structure is this session's to edit: the Dev mode, and only offline
     /// (`config::ship_editing_for`). Read only offline; in a shared world nobody is exempt.

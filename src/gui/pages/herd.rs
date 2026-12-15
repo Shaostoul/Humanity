@@ -1,6 +1,6 @@
 //! Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it
 //! is (fed, watered, hungry, sick) and what it needs a day, in plain words. The rows come from
-//! `systems::animal_care::herd_rows`, which lib.rs puts in `GuiState::herd` each frame; the
+//! `systems::animal_care::herd_rows`, which lib.rs puts in `GuiState.world_people.herd` each frame; the
 //! card is hidden when the home keeps no animals that need care.
 //!
 //! Two ways to see them (operator, 2026-10-30: "a multiview list ... Like an excel spreadsheet

@@ -117,7 +117,7 @@ Read before designing (all checked 2026-11-01 on main at `0d9526099`):
 painted over the 3D view (health, hotbar, crosshair, compass, frame rate, weather, the survival
 rows, the quest line, room and lift cards, the death screen, and the labels it projects onto
 machines and people), drawn by egui as one full-screen, paint-only area that the main loop in
-`src/lib.rs` shows when no page is open and `GuiState::show_hud` is on. **It is part of the GUI**,
+`src/lib.rs` shows when no page is open and `GuiState.world.show_hud` is on. **It is part of the GUI**,
 the `gui` module, which the crate split puts in `humanity-gui`.
 
 **Nothing owns the rest of what is HUD-like.** The constellation figures, orbit rings and the

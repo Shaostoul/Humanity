@@ -31,7 +31,7 @@
 //! through a door, until the person moves on to another page; the app's other pages keep their rule
 //! (no music unless Settings > Music turns it on there). A sound not wanted for [`LET_GO_S`] is let go.
 //!
-//! The danger knob: `GuiState::music_dev.intensity` (the Dev page's slider, the `music_intensity`
+//! The danger knob: `GuiState.tools.music_dev.intensity` (the Dev page's slider, the `music_intensity`
 //! showcase verb) and `breach` (the hum's alarm). Game systems (a meteor storm, an invasion) will
 //! raise the same intensity; until then the knob is how a person or a rig reaches it.
 

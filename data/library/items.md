@@ -220,5 +220,5 @@ For the curious: the game reads `items.csv` through `ItemRegistry::from_csv` in
 `crates/humanity-systems/src/inventory/mod.rs`, called from `load_data_registries` in
 `src/engine/registries.rs` at start and again after each save of one of the game's lists
 (`src/engine/registry_reload.rs`). The Inventory page's card shows the same item list, the copy the
-last read made (`GuiState::item_registry`). The rule that anything there can be more than one of
+last read made (`GuiState.prefs.item_registry`). The rule that anything there can be more than one of
 lives in a data file is in [infinite-of-x.md](/library#infinite-of-x).

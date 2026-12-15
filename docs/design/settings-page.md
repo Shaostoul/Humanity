@@ -40,7 +40,7 @@ place most of those controls land.
 - **The content**, one long scroll holding the sections one after another, each in a faint band of
   its colour with its title. `jump_to_section` holds the chosen section at the top for 30 frames
   while the page settles (BUG-450, fixed 2026-12-01), letting go at the person's first touch or
-  wheel. The section whose heading has passed the top becomes `state.settings.category`, which
+  wheel. The section whose heading has passed the top becomes `state.prefs.settings.category`, which
   lights its sidebar entry.
 
 On a window narrower than `widgets::window_fit::SMALL` (a phone held upright) the sidebar becomes a
@@ -77,9 +77,9 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 ### 2.3 Where a setting lives while the app runs
 
 Every value the page edits is a field of `SettingsState` (src/gui/settings_state.rs, moved out of
-gui/mod.rs on 2026-12-08), kept as `GuiState::settings`, next to `SettingsCategory`. A control
-binds `&mut state.settings.<field>` and, when the change must be applied or saved, sets
-`state.settings_dirty = true`.
+gui/mod.rs on 2026-12-08), kept as `GuiState.prefs.settings`, next to `SettingsCategory`. A control
+binds `&mut state.prefs.settings.<field>` and, when the change must be applied or saved, sets
+`state.prefs.settings_dirty = true`.
 
 ### 2.4 How a setting is saved and loaded
 
@@ -171,7 +171,7 @@ The section list itself (`SECTIONS`) and each section's controls are code.
 
 - **Reached from** the navigation entry `settings` (`data/gui/navigation.json`), `GuiPage::Settings`,
   any `Place::settings(cat)` (a How-to step, a notice, another page's "set it in Settings" link,
-  which sets `state.settings.scroll_to_section`).
+  which sets `state.prefs.settings.scroll_to_section`).
 - **Applied by** `src/engine/frame_tail.rs` (the settings_dirty block) and by readers across the app
   (the renderer, the audio, the chat, the net client).
 - **Calls other pages' sections**: `pages::privacy`, `pages::safety`, `pages::safety_protected`,

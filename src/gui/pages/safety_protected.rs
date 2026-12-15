@@ -18,7 +18,7 @@
 //! words test (net/protected_tests.rs) also reads this file's string literals and holds them to
 //! the preset's `avoid_words`.
 //!
-//! Persistence: the setup's state is `GuiState::protected.setup`, saved through `settings_dirty`
+//! Persistence: the setup's state is `GuiState.chat.protected.setup`, saved through `settings_dirty`
 //! with the other settings but into its own file (net/protected_store.rs); the PINs and
 //! phrases typed here are cleared as soon as they are checked or made into a verifier.
 

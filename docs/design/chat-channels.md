@@ -150,7 +150,7 @@ strip or a server's cog lands in the room that server was left in (until now: #l
 **Servers other than the current one start folded.** Every server lists at least #local now, so at
 dozens of servers (the operator is on 36 Discord servers) the list would grow by several rows a
 server. A server the person never folded or opened is folded unless it is the one the app is on; what
-they choose is kept per server (`GuiState::chat_server_folds`, saved as `server_folds` in the
+they choose is kept per server (`GuiState.chat.chat_server_folds`, saved as `server_folds` in the
 config: renamed outright from `collapsed_servers`, whose saved folds are dropped). The website shows
 one server's rooms (its own) and lists the others under Federation as one line each, with no rooms
 under them, so it already follows the same rules; its server name folds the list
@@ -227,7 +227,7 @@ and anything holding `=` (`#dm=<key>`, a device link) are not channel words.
 |---|---|
 | A person signed in on the website | The chat waits for the server's channel list, then opens the channel. The address keeps showing the channel open, and every switch replaces it (`history.replaceState`, `syncChatAddress` in `web/chat/app.js`, the one place navigation rung 5 turns into steps, `docs/design/navigation.md` 10.3). An edited address switches channel; a link in a message to this server's own chat switches in place. |
 | A visitor with no key | `/chat` sends them to `/chat/read` with the hash kept. A channel anyone may read opens its tab. For any other, the read view asks `GET /api/messages`: 401 and its level says "#x is for people with a name on this server" (or verified people), with Choose a name to join in, which carries the channel through the welcome step to the chat (`sessionStorage` `hos_chat_link`, read once); 404 says there is no such channel. No tab opens and nothing is drawn in either case. |
-| The desktop app, a link clicked anywhere in its window | A link to the server the app is on, or to a saved server, opens the channel on the Chat page (a saved server is switched to first, as its room row does; one being dialled keeps the link until its channel list comes, `GuiState::chat_link_pending`). A link to a server not saved here opens the browser, as before: the app does not dial a server because a message pointed at it. In the world the channel changes and the app does not take the player out of it. |
+| The desktop app, a link clicked anywhere in its window | A link to the server the app is on, or to a saved server, opens the channel on the Chat page (a saved server is switched to first, as its room row does; one being dialled keeps the link until its channel list comes, `GuiState.chat.chat_link_pending`). A link to a server not saved here opens the browser, as before: the app does not dial a server because a message pointed at it. In the world the channel changes and the app does not take the player out of it. |
 
 **A link naming no channel there says so** ("There is no channel #x on this server.") and opens no
 other channel in its place: the website's chat and the desktop app stay in the channel they were

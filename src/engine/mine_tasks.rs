@@ -15,7 +15,7 @@
 //!   never stored or shown as a message. One from me to me is merged in; one from anyone else is
 //!   dropped unread (anyone can seal mail to my key, only my seed signs as me).
 //!
-//! The server's board is a separate list (`GuiState::board_tasks`); its `task_list` never touches
+//! The server's board is a separate list (`GuiState.tools.board_tasks`); its `task_list` never touches
 //! these (pages/tasks.rs `take_board_list`).
 
 use crate::gui::{GuiState, TaskPriority, TaskStatus};

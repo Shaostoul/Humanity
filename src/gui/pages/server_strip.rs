@@ -10,10 +10,10 @@
 //! same words (web/shared/server-strip.js, lane 1F): the name is the one the server gives at
 //! `/api/server-info` (its `name`), and with no name it is the host alone. The desktop app asks
 //! for that name once per server, only once it is signed in there, and keeps it beside the
-//! launcher's (`GuiState::server_info_cache`); until it has it, the name this person saved the
+//! launcher's (`GuiState.servers.server_info_cache`); until it has it, the name this person saved the
 //! server under stands in, unless that is just its host, which the strip already shows.
 //!
-//! SWITCH lists this person's saved servers (`GuiState::chat_servers`, decision 6: the website,
+//! SWITCH lists this person's saved servers (`GuiState.chat.chat_servers`, decision 6: the website,
 //! which keeps nothing across sites, lists the servers its server is linked with instead), each
 //! with its dot. Picking one does what clicking that server's row in Chat does, through the one
 //! switch they share (`GuiState::switch_to_server`, gui/connections.rs): this server is parked

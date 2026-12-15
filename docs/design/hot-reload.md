@@ -260,8 +260,8 @@ or its file is not watched. Person's state never goes in `load_data_registries`:
 - The dev verb `{"reload_data":"1"}` (`engine/verbs.rs`, both transports; first in the verb order),
   answered "Showcase: reload_data -> <sentence>"; the MCP tool `game_reload_data` returns that
   sentence ([docs/ai/mcp.md](../ai/mcp.md)).
-- `GuiState::data_reload` (`DataReloadState`: the button's request, the watched count, the last
-  reload) and `GuiState::item_registry`.
+- `GuiState.world_dev.data_reload` (`DataReloadState`: the button's request, the watched count, the last
+  reload) and `GuiState.prefs.item_registry`.
 - `AssetManager::invalidate(relative_path)`.
 - The rebuild functions the gates call: `net_route::reload_planet_defs`, `home_meshes::rebuild_hull`,
   `home_meshes::rebuild_plant_meshes`, `navigation::reload`, `profile_links::reload`,

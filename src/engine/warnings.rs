@@ -13,7 +13,7 @@
 //!
 //! THE GUARD (10g): before anything this person wrote is sent, `guard_stops` checks it against
 //! their own recovery phrase, derived here from the seed the app already holds in memory
-//! (`GuiState::identity_keys` through `IdentityKeys::recovery_phrase`, the derivation the
+//! (`GuiState.identity.identity_keys` through `IdentityKeys::recovery_phrase`, the derivation the
 //! Settings page and onboarding use to show it). The
 //! phrase is never kept: it is derived for the check and dropped. A locked identity (no seed in
 //! memory) cannot be checked, so the send goes as before and nothing is said.

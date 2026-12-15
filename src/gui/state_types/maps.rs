@@ -5,7 +5,7 @@
 //! These were twenty `cosmos_*` fields on `GuiState` (the page was
 //! `gui/pages/cosmos.rs`, v0.203.0 onward) until Maps increment 0
 //! (2026-10-20, docs/design/maps-zoom-to-anything.md) moved them here as one
-//! `GuiState::maps`, under the page's own name. None of them is saved in
+//! `GuiState.tools.maps`, under the page's own name. None of them is saved in
 //! config.json, so nothing on disk changed name.
 //!
 //! Maps increment 1 (2026-10-21) added what the engine says about where you
@@ -200,7 +200,7 @@ pub struct MapSymbology {
     pub ms: f32,
 }
 
-/// Everything the Maps page keeps between frames (`GuiState::maps`).
+/// Everything the Maps page keeps between frames (`GuiState.tools.maps`).
 pub struct MapsState {
     /// Which view the page is currently rendering.
     pub view: MapView,

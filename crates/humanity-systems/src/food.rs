@@ -260,7 +260,7 @@ impl FoodData {
 /// The DataStore slot (an `f64` in a `Mutex`) where the FoodSystem counts the aging owed to
 /// the food in home storage (2026-10-04, first-hour audit S6): game seconds at room
 /// temperature, the home air's zone applied. The stored items are the GUI's pool
-/// (`GuiState::placed_items`), so the frame puts it on them after the tick
+/// (`GuiState.build.placed_items`), so the frame puts it on them after the tick
 /// (`engine::stock_piles::age_home_storage`, which also registers the slot).
 pub const STORAGE_AGING_KEY: &str = "food_storage_aging_s";
 

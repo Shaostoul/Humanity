@@ -107,7 +107,7 @@ reads and reconnects like a shown one:
 
 The active server lives in `GuiState`'s `ws_client`, `ws_status` and `chat_*` fields
 (`src/gui/mod.rs:727`). Every other saved server is a `ServerConnection` in
-`GuiState::connections`, each with its own `WsClient`. The background pump dials saved servers
+`GuiState.chat.connections`, each with its own `WsClient`. The background pump dials saved servers
 that have no socket, answers their challenges, stores incoming chat, federated chat and DMs in
 per-connection buffers (so switching back shows a current picture), marks unread, and redials with
 the same backoff. It is deliberately a compact router: admin state, tasks, listings, trades and

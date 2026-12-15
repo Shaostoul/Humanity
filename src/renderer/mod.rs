@@ -760,7 +760,7 @@ pub struct Renderer {
     /// sun-shadow CACHE. On = the march reads rungs 2..11 of the sun
     /// ladder from the planet-fixed slice atlas baked by the Cloud Light
     /// Bake Pass; off = the full 12-rung ladder per pixel (the A/B twin).
-    /// Mirrored from GuiState::cloud_dev_light by lib.rs.
+    /// Mirrored from GuiState.world_dev.cloud_dev_light by lib.rs.
     pub cloud_light: bool,
     /// reuse: site: the atlas + planning state (`ensure_cloud_light`); with the switch off it is
     /// re-anchored and baked whole every frame (`cloud_temporal::CloudLightState::plan`).
@@ -772,7 +772,7 @@ pub struct Renderer {
     /// light2_color.z): 0 = off (the point-sampled field, bit-identical,
     /// the A/B twin), 1 = on (automatic level by footprint), 2..7 = level
     /// 0..5 forced, 8 = hard switch (the prove-red), 9 = the reference
-    /// bake. Mirrored from GuiState::cloud_dev_profile_knob by lib.rs.
+    /// bake. Mirrored from GuiState.world_dev.cloud_dev_profile_knob by lib.rs.
     pub cloud_profile_knob: i32,
     /// D3 dev bit (2026-09-06; flags-pad bit 12 of light2_color.w, see
     /// `cloud_temporal::CLOUD_FR_FLAG_TOP_BOUND`): the BUILT-BODY TOP
@@ -782,7 +782,7 @@ pub struct Renderer {
     /// found cloud's height. Off (default) = today's comb, the A/B twin.
     /// Independent of the profile knob and of the atlas: the pad carries
     /// it every frame, atlas or not. Mirrored from
-    /// GuiState::cloud_dev_top_bound by lib.rs; showcase key
+    /// GuiState.world_dev.cloud_dev_top_bound by lib.rs; showcase key
     /// `cloud_top_bound`.
     pub cloud_top_bound: bool,
     /// reuse: site: the profile atlas, its views / groups and planning state (`ensure_cloud_profile`);

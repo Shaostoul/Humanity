@@ -117,7 +117,7 @@ const STAMPED: [&str; 12] = [
 /// build, instead of kept by area while the farm's change numbers, the data's stamps and the clock
 /// say nothing they read moved (`systems::farming::versions`).
 pub(crate) struct Rows {
-    /// The grow areas, in the order their rows stand in `GuiState::crops`: the areas with crops by
+    /// The grow areas, in the order their rows stand in `GuiState.homes.crops`: the areas with crops by
     /// their tag (no tag first), each area's crops by entity id, then the emptied beds that still
     /// show a weeds or row-cover line, by name. Not the world's own order, which moves whenever a
     /// crop gains or loses a component (the critic's F1, `build`).

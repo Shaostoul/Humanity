@@ -431,7 +431,7 @@ impl TimeSystem {
     /// Compute sun direction from hour of day.
     /// Sun rises at 6, peaks at 12, sets at 18, below horizon at night.
     /// `pub` (not private): reused directly by the construction editor's manual
-    /// sun-override (`GuiState::construction_sun_override`, src/lib.rs) since
+    /// sun-override (`GuiState.build.construction_sun_override`, src/lib.rs) since
     /// the real astronomical sun direction is tied to a ship position that
     /// never rotates -- this hour-based model is the only way to get a
     /// deliberately different lighting angle for editing.

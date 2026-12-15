@@ -1,7 +1,7 @@
 //! Organisations, rung 2 (docs/design/organisations.md, 2026-11-15): the desktop's half of
 //! delivery, which touches the sockets. The rules (the note, who gets what, what is taken) are
 //! src/gui/org_mail.rs; the logs and the deliveries waiting are kept by src/gui/orgs_store.rs
-//! inside the Organisations page (`GuiState::orgs_page`).
+//! inside the Organisations page (`GuiState.chat.orgs_page`).
 //!
 //! - The page queues a delivery when this device signs a change (`OrgsPage::sign`), saved at once.
 //! - [`pump`], every frame (frame_ws_poll.rs, beside the passes' pacer): while connected and once

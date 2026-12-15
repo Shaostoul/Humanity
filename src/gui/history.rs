@@ -110,7 +110,7 @@ struct Step {
     from: bool,
 }
 
-/// The steps and the position (section 10.2), held in `GuiState::history`.
+/// The steps and the position (section 10.2), held in `GuiState.shell.history`.
 #[derive(Debug, Default)]
 pub struct History {
     steps: Vec<Step>,

@@ -130,7 +130,7 @@ and Forward, the chat footer fold) ask `Keybinds::egui_pressed` (`bindings.rs:61
 
 `src/gui/pages/settings_controls.rs::draw_keys` lists every action by group, with its words and hint,
 a primary and a second key cell, a reset per action and Reset all. Clicking a cell arms a capture
-(`GuiState::keybind_capture`); the next key press becomes that binding
+(`GuiState.prefs.keybind_capture`); the next key press becomes that binding
 (`engine/keybind_capture.rs::handle_keybind_capture`):
 
 - the Back key (the `menu_back` action, Escape as shipped) cancels;

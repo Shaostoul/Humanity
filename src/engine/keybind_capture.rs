@@ -1,7 +1,7 @@
 //! Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from
 //! lib.rs's raw winit keyboard arm per the monolith ratchet.
 //!
-//! While a bind cell is armed (`GuiState::keybind_capture` is Some: a cell on
+//! While a bind cell is armed (`GuiState.prefs.keybind_capture` is Some: a cell on
 //! the Controls page, or Settings > Audio's push key), the next key press
 //! becomes that bind:
 //!   - the Back key (the keymap's menu_back, Esc as shipped) cancels,

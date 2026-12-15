@@ -288,7 +288,7 @@ None gets a zone_filler.ron entry (they hold real furniture or nothing).
 - **Air:** a home whose start has `own_air: false` is no `HomeAir` space (ship_space.rs): it breathes the ship's air, as a berth on the ship's ventilation does.
 
 ### 3.8 The mess hall serves
-- **The counter's card.** lib.rs beside :14086-14100 sets `GuiState::machine_card_meal` from `engine::mess_hall::card_offers_meal(machines, selected)` (true for a `serving_counter` row). hud.rs (beside :1813-1823) draws, under the card:
+- **The counter's card.** lib.rs beside :14086-14100 sets `GuiState.build.machine_card_meal` from `engine::mess_hall::card_offers_meal(machines, selected)` (true for a `serving_counter` row). hud.rs (beside :1813-1823) draws, under the card:
   - [Take a meal] with its line: in a server's world "Free crew meals, one a meal time; each is a line in your fleet ledger (Inventory > The fleet)."; elsewhere "Free crew meals from the ship's stores, one a meal time, counted on this computer."
   - [Fill your bottles] with "Drinking water from the ship, free." and the count it filled.
 - **Take a meal** (`engine::mess_hall::take_meal(state) -> String`):

@@ -106,7 +106,7 @@ pub struct HeldList {
     pub owner_log: Vec<super::owner::OwnerLogLine>,
 }
 
-/// What the desktop app keeps for hide and keep (`GuiState::reports.held`).
+/// What the desktop app keeps for hide and keep (`GuiState.chat.reports.held`).
 #[derive(Debug, Default)]
 pub struct HeldUi {
     /// The list the server last sent.

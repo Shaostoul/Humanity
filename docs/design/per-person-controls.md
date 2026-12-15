@@ -245,7 +245,7 @@ Native first (`src/gui/pages/chat/modals.rs` `draw_user_modal`, the section draw
 
 ## 7. The card with no name (fixed with rung 1)
 
-**Cause.** The card draws `GuiState::chat_user_modal_name`, which only its opener sets, and one
+**Cause.** The card draws `GuiState.chat.chat_user_modal_name`, which only its opener sets, and one
 opener did not: a direct message's right-click "View Profile" (`gui/pages/chat/left_panel.rs`) set
 the key and left the name as it was, empty at the start of a run (the operator's screenshot: a "?"
 avatar, no name) or the name of whoever's card was opened last (a wrong name). **Fix (BUG-244).**

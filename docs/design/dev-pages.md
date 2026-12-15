@@ -40,7 +40,7 @@ way is made click-through, not removed (`diagnostics.rs`, 2026-11-15).
 The top menu's Dev category (`data/gui/navigation.json`, id `dev`) lists: Bugs, Testing,
 Performance, Planet Tuner, Claude, Journal, AI, and on the website only Ops and Widgets. Bugs and
 Testing are pages of their own (`GuiPage::BugReport`, `GuiPage::Testing`); the other five are
-parts of the one Dev page, opened by setting `GuiState::active_dev_section` to an id of
+parts of the one Dev page, opened by setting `GuiState.shell.active_dev_section` to an id of
 `dev_tab::SECTIONS` (`dev`, `performance`, `planet_tuner`, `claude`, `journal`, `ai`;
 `gui/navigation.rs` refuses a part not listed there). The Dev button itself opens `FIRST_SECTION`,
 the developer's tools.
@@ -125,7 +125,7 @@ marks them `desktop_only`).
 
 ## 4. Interfaces
 
-- **Requests to the engine**: `GuiState::pending_cheat_spawn`, `pending_cheat_teleport`, `dev_fly_*`,
+- **Requests to the engine**: `GuiState.acting.pending_cheat_spawn`, `pending_cheat_teleport`, `dev_fly_*`,
   the renderer's cloud flags (F10), the weather state (F11).
 - **Readouts from the engine**: `PlanetTunerReadout` (`engine::frame_lock::publish_planet_tuner_readout`),
   `MusicDev::readout` (`engine/music.rs`), `humanity_core::frame_costs` (Performance), the diagnostics

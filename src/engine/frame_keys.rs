@@ -25,7 +25,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
 
         // EVERY KEY GOES THROUGH THE KEYMAP (2026-12-08). A key is named by its KeyCode debug
         // name ("KeyW", "Space", "F2": W3C key codes, the names data/keybinds.toml uses) and
-        // resolved through GuiState::keybinds, data/keybinds.toml's defaults with the person's own
+        // resolved through GuiState.prefs.keybinds, data/keybinds.toml's defaults with the person's own
         // key file over them, so a key changed on Settings > Controls or in Notepad works on the
         // next press. No key is compared here by name: the only KeyCodes below are the three
         // modifier trackers, which say what is HELD with a key rather than what a key does.

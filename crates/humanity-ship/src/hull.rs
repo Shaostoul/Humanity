@@ -22,7 +22,7 @@
 //! Render wiring lives in `lib.rs`: `rebuild_hull` uploads `generate_hull`'s single plating
 //! bucket into one mesh/material slot (`EngineState::homestead_hull`, reused across rebuilds
 //! like every homestead slot) and the render loop draws it in the opaque pass, gated by
-//! `GuiState::show_hull` (H key + the Settings toggle, mirroring the show_roof pattern).
+//! `GuiState.world.show_hull` (H key + the Settings toggle, mirroring the show_roof pattern).
 
 use humanity_core::vertex::Vertex;
 use crate::ship_structure::{CorridorAxis, ShipStructure};

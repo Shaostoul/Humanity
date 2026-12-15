@@ -23,7 +23,7 @@
 //! to a shared world steps you out of it first (engine/frame_bridges.rs), and the page says so.
 //!
 //! The switch saves itself: the page asks for the theme file to be written at the frame's end
-//! (`GuiState::pending_theme_save`, engine/frame_tail.rs), never from inside the page, so a test
+//! (`GuiState.prefs.pending_theme_save`, engine/frame_tail.rs), never from inside the page, so a test
 //! that clicks it never writes the data folder.
 
 use egui::{RichText, ScrollArea};
@@ -376,7 +376,7 @@ pub struct GuiSpecies {
 }
 
 /// The spawnable species, sorted by name: the creature registry's own rows, the ones the spawn
-/// itself reads, so the list and the spawn never drift. The list is `GuiState::creature_species`,
+/// itself reads, so the list and the spawn never drift. The list is `GuiState.world_people.creature_species`,
 /// set from this by every load and reload of the registries (engine/registry_reload.rs `mirror`),
 /// so a species a live edit adds is listed the moment it can be spawned. (Until 2026-12-12 the page
 /// read creatures.csv itself, once a run, so such a species was spawnable but never listed.)

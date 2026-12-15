@@ -1,5 +1,5 @@
 //! THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28;
-//! docs/design/companion-play.md section 11): `GuiState::home_view`, which the Your home page draws
+//! docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws
 //! and the Play hub's Your home card summarises, built from the world running on this computer by
 //! `humanity_systems::home_view::build`, the same builder a server runs for a phone in rung 6.
 //!
@@ -40,7 +40,7 @@ pub(crate) const REBUILD_S: f32 = 1.0;
 
 /// When the view was last built (the main thread's `KEPT`).
 #[derive(Default)]
-/// reuse: site: the home's view (`GuiState::home_view`): rebuilt at most once a second while Your
+/// reuse: site: the home's view (`GuiState.homes.home_view`): rebuilt at most once a second while Your
 /// home or the Play hub shows; with the switch off, on every frame either is drawn.
 pub(crate) struct Kept {
     built_at: Option<Instant>,

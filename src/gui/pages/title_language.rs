@@ -30,7 +30,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
 
-/// This step's number in `GuiState::onboarding_step`: where a new `GuiState` starts.
+/// This step's number in `GuiState.shell.onboarding_step`: where a new `GuiState` starts.
 pub(crate) const STEP: u8 = 5;
 /// The welcome step's, which Continue goes on to.
 const WELCOME: u8 = 0;

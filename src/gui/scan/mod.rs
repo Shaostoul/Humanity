@@ -128,7 +128,7 @@ impl Worker {
     }
 }
 
-/// The scanner's state, in `GuiState::scan`.
+/// The scanner's state, in `GuiState.identity.scan`.
 #[derive(Default)]
 pub struct Scanner {
     /// What the open scanner is for; `None` while closed.

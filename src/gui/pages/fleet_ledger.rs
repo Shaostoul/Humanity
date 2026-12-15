@@ -174,7 +174,7 @@ impl FleetTotals {
     }
 }
 
-/// Everything the fleet panel and the admin section hold (GuiState::fleet).
+/// Everything the fleet panel and the admin section hold (GuiState.homes.fleet).
 #[derive(Debug, Clone, Default)]
 pub struct FleetView {
     /// The player's ledger as last received from the server they are connected to.

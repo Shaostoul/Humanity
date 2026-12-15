@@ -155,7 +155,7 @@ pub struct CarryInput {
 }
 
 /// The load, the limit where the player stands, and what it does to them.
-/// Published to the GUI each frame as `GuiState::carry`.
+/// Published to the GUI each frame as `GuiState.world.carry`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CarryState {
     pub input: CarryInput,

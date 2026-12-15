@@ -67,7 +67,7 @@ const ECHO_WAIT: Duration = Duration::from_secs(15);
 /// The Profile page's note for a save the server did not take.
 pub(crate) const NOT_TAKEN: &str = "Not saved: the server turned it down (the chat says why).";
 
-/// Everything this app keeps about the person's own profile (`GuiState::own_profile`).
+/// Everything this app keeps about the person's own profile (`GuiState.profile.own_profile`).
 #[derive(Default)]
 pub struct OwnProfile {
     /// Each server's own complete copy, by normalised server address.

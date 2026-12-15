@@ -7,7 +7,8 @@ files live and how a save is written are in [settings-page.md](../design/setting
 [graphics-settings.md](../design/graphics-settings.md). This guide is the step-by-step for adding
 one.
 
-**Checked against the code 2026-12-11.**
+**Checked against the code 2026-12-11; the paths again 2026-12-15** (the settings now live in `GuiState`'s
+shared settings area, `state.prefs.settings`: base-service.md, prep B).
 
 ## The model to open beside this guide
 
@@ -49,7 +50,7 @@ every choice is a new field:
 ## Step 1. The live value: a field on `SettingsState`
 
 Every value the page edits is a field of `SettingsState` (`src/gui/settings_state.rs`), kept as
-`GuiState::settings`. Add the field with a doc comment saying where it is on the page, the date and
+`GuiState.prefs.settings`. Add the field with a doc comment saying where it is on the page, the date and
 what it does, and its value in `SettingsState`'s `Default`:
 
 ```rust
@@ -79,10 +80,10 @@ pub map_packs_on_wifi: bool,
 
 ## Step 3. The save leg and the load leg
 
-- **Save:** one line in `AppConfig::from_gui_state`, `map_packs_on_wifi: state.settings.map_packs_on_wifi,`
+- **Save:** one line in `AppConfig::from_gui_state`, `map_packs_on_wifi: state.prefs.settings.map_packs_on_wifi,`
   (`.clone()` for a `String`).
 - **Load:** one line in `AppConfig::apply_to_gui_state`,
-  `state.settings.map_packs_on_wifi = self.map_packs_on_wifi;`.
+  `state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;`.
 - **A value read from a data file is checked as it loads.** Garment textures keeps a level id from
   `data/gui/garment_textures.json`; its load leg (`src/config.rs:2038-2043`) takes the id only if
   `garment_textures::is_level` knows it, and otherwise logs one line and uses the default. That is
@@ -96,12 +97,12 @@ Draw it in `src/gui/pages/settings.rs` or in a section file under `src/gui/pages
 (`pub(crate) mod map_packs;`) and called inside Settings > Data at `settings.rs:3955`. Its shape:
 
 ```rust
-let mut on_wifi = state.settings.map_packs_on_wifi;           // a working copy
+let mut on_wifi = state.prefs.settings.map_packs_on_wifi;           // a working copy
 // ... widgets::toggle(ui, theme, t("map_packs.on_wifi_setting"), &mut on_wifi);
 // ... widgets::setting_hint(ui, theme, hint, t("map_packs.on_wifi_setting_hint"));
-if on_wifi != state.settings.map_packs_on_wifi {
-    state.settings.map_packs_on_wifi = on_wifi;
-    state.settings_dirty = true;                               // without this, nothing is saved
+if on_wifi != state.prefs.settings.map_packs_on_wifi {
+    state.prefs.settings.map_packs_on_wifi = on_wifi;
+    state.prefs.settings_dirty = true;                               // without this, nothing is saved
 }
 ```
 
@@ -121,11 +122,11 @@ it to the `settings_dirty` block in `frame_tail.rs` beside the others.
 ## Step 6. The persistence lint, and its hand-kept list
 
 `tests/settings_persistence_lint.rs` reads the Settings files for every
-`&mut state.settings.<field>` binding and every `state.settings.<field> = ..` assignment, and fails
+`&mut state.prefs.settings.<field>` binding and every `state.prefs.settings.<field> = ..` assignment, and fails
 unless each such field is:
 
 1. a field on `AppConfig` (`pub <field>:`);
-2. written by `from_gui_state` (the text `<field>: state.settings.<field>`);
+2. written by `from_gui_state` (the text `<field>: state.prefs.settings.<field>`);
 3. assigned somewhere in `config.rs`'s production code, its tests left out.
 
 **Trap: its list of files is kept by hand.** It reads only the files in `SETTINGS_FILES`. A control

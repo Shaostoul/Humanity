@@ -57,7 +57,7 @@ server cannot tell a note from a message.
 ### 2.2 Sending one message
 
 1. The sender's app reads the recipient's Kyber768 key from a checked, pinned key card (desktop
-   `GuiState::peer_kyber_keys`, filled only by `src/engine/key_cards.rs`; website `hosKeyCards.ensure`
+   `GuiState.identity.peer_kyber_keys`, filled only by `src/engine/key_cards.rs`; website `hosKeyCards.ensure`
    in `web/chat/chat-key-cards.js`). No card, no message: the app says why and keeps the draft. There
    is no unencrypted fallback anywhere.
 2. It builds the inner payload, signs it and pads it to the next size bucket (section 3), so the

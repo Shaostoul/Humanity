@@ -59,7 +59,7 @@ pub enum Sort {
     Quickest,
 }
 
-/// The page's state (GuiState::how_to).
+/// The page's state (GuiState.tools.how_to).
 pub struct HowToState {
     /// Everything loaded, once loaded.
     pub lib: Option<Arc<Library>>,

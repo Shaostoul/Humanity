@@ -8,7 +8,7 @@
 //! Play). Today a home's parts are spread over Inventory (Garden, Mining), the Homes page (Animals,
 //! the loops), the walk-up cards and the HUD; this is the one place they all show.
 //!
-//! WHAT IT DRAWS: the home's view, `GuiState::home_view` (humanity_systems::home_view, built by
+//! WHAT IT DRAWS: the home's view, `GuiState.homes.home_view` (humanity_systems::home_view, built by
 //! engine/home_view.rs from the world on this computer, at most once a second while this page or
 //! the Play hub shows). The top line says how the home is, where the view comes from and whether
 //! the world is running or held; "Needs you in the world" sits right under it (the hand jobs, each

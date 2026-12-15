@@ -332,7 +332,7 @@ pub(crate) struct JoinGate {
     pub refused_here: bool,
     /// The 3D world has loaded (`EngineState::world_loaded`).
     pub world_loaded: bool,
-    /// The ship assembled (`GuiState::ship_structure`).
+    /// The ship assembled (`GuiState.build.ship_structure`).
     pub has_ship: bool,
     /// The live save is this server's own (ship homes increment 6, `save_slot::slot_ready`): a
     /// switch of server waits for `save_slot::follow` to take up that server's save, so the join

@@ -65,7 +65,7 @@ pub(crate) enum Step {
 /// question late: a later allow still lets the call through (`tick` looks in every step).
 const QUESTION_WAIT: f64 = 5.0;
 
-/// The gate's state, in `GuiState::call_gate`.
+/// The gate's state, in `GuiState.calls.call_gate`.
 #[derive(Debug, Default)]
 pub struct CallGate {
     /// The call the card is about; `None` while no card is open.

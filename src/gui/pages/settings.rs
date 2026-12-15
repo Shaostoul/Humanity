@@ -620,7 +620,7 @@ fn section_accent(cat: SettingsCategory, theme: &Theme) -> Color32 {
 /// The sentence Settings > Account shows before the erase button about what the server keeps
 /// after it (BUG-135; the relay's storage/erased_accounts.rs `erase_memory_sentence`, the same
 /// words the web and the erase receipt use), or None when the active server has not sent its
-/// number of days (`GuiState::erase_memory_days`): a relay too old to have the setting
+/// number of days (`GuiState.identity.erase_memory_days`): a relay too old to have the setting
 /// remembers nothing, and the page must not promise that it does (review finding 6).
 pub(crate) fn erase_memory_note(days: Option<i64>) -> Option<String> {
     days.filter(|d| *d > 0).map(crate::relay::storage::erased_accounts::erase_memory_sentence)

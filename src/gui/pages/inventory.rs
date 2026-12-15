@@ -19,7 +19,7 @@ struct InventoryPageState {
     // The carried weight and volume are NOT page state (BUG-136): this page
     // kept its own, a fixed 50 kg limit and sums made once on the first draw,
     // so a backpack never raised the limit and nothing picked up later moved
-    // the tiles. Both now read `GuiState::carry`, the inventory system's own
+    // the tiles. Both now read `GuiState.world.carry`, the inventory system's own
     // numbers published each frame by `engine::carry_load`.
 }
 
@@ -428,7 +428,7 @@ fn garden_medium_editor(
     });
 }
 
-// An item's details come from the game's own item registry (`GuiState::item_registry`, the
+// An item's details come from the game's own item registry (`GuiState.prefs.item_registry`, the
 // DataStore's "item_registry" as the last load or reload built it), 2026-12-11. Until then this page
 // read items.csv itself, once a run, by splitting lines on commas: an edit never reached the card
 // and a description holding a comma (quoted in the CSV) cut its row short.
@@ -3409,7 +3409,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         state.homes.garden_pests.clear_pending = Some(bits);
     }
     // (The drone manifest is built + launched in the per-asteroid mining modal, which
-    // sends the trip to the one judge, `GuiState::home_acts`, companion play rung 2.)
+    // sends the trip to the one judge, `GuiState.homes.home_acts`, companion play rung 2.)
     // Bridge the Short rest button to FoodSystem (a ten-minute nap).
     if action_rest {
         state.acting.pending_rest = true;

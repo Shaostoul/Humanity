@@ -53,14 +53,14 @@ use super::*;
 mod garden;
 pub use garden::*;
 
-// The Maps page's state (`GuiState::maps`), in state_types/maps.rs since Maps
+// The Maps page's state (`GuiState.tools.maps`), in state_types/maps.rs since Maps
 // increment 0 (2026-10-20). Native only: it names the page's own types.
 #[cfg(feature = "native")]
 mod maps;
 #[cfg(feature = "native")]
 pub use maps::*;
 
-// The admin console's state (`GuiState::admin_console`, 2026-10-22): Server Settings > ADMIN's
+// The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings > ADMIN's
 // panels built on the server's action registry. Native only.
 #[cfg(feature = "native")]
 mod admin_console;
@@ -161,7 +161,7 @@ pub enum TaskStatus {
 }
 
 /// A task as the Tasks page draws it: one of the person's own (gui/mine_tasks.rs) or one of a
-/// server's board (`GuiState::board_tasks`). Both kinds use this shape; they are kept in separate
+/// server's board (`GuiState.tools.board_tasks`). Both kinds use this shape; they are kept in separate
 /// lists and never merged (docs/design/tasks.md, BUG-217).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -619,7 +619,7 @@ pub struct GuiRecipe {
     pub craft_time_sec: f32,
     pub station_required: String,
     /// Canonical skill id required to craft (None = none), for the #8b tech-unlock
-    /// gate display. The player's level comes from `GuiState::skills`.
+    /// gate display. The player's level comes from `GuiState.player.skills`.
     pub skill_required: Option<String>,
     /// Minimum level of `skill_required` (0 = none).
     pub skill_level: u32,

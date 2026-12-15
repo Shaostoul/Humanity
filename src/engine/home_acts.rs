@@ -1,6 +1,6 @@
 //! THE HOME'S ACTIONS, JUDGED ON THIS COMPUTER (companion play rung 2, 2026-11-29;
 //! docs/design/companion-play.md sections 4.3 and 4.4): once a step, before the systems tick, every
-//! press the walk-up card, the Mining panel and the Your home page queued (`GuiState::home_acts`) goes
+//! press the walk-up card, the Mining panel and the Your home page queued (`GuiState.homes.home_acts`) goes
 //! to the one judge, `humanity_systems::home_actions::act`, with this computer's host (registered in
 //! sim_boot), and its answer goes back to the surface it came from. In rung 6 the server's host judges
 //! a phone's press with the same function; on the desktop the host is the person's own.

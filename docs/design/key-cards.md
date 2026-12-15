@@ -89,7 +89,7 @@ What a server keeps (`key_card::keep_rule`, one row per person, `key_cards` tabl
 
 An app seals to a person ONLY with a key from a card it checked itself: the right shape, signed by
 the person's own key, naming that very person. Every seal reads one place: the desktop app's
-`GuiState::peer_kyber_keys` (filled only by `engine/key_cards.rs`), the website's
+`GuiState.identity.peer_kyber_keys` (filled only by `engine/key_cards.rs`), the website's
 `getPeerEcdhPublic` (answered only by `chat-key-cards.js`). No list's key is ever used.
 
 Pinning, the same rule in both apps (`key_card::compare`, `key-card.js compare`):

@@ -21,7 +21,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint};
 use crate::gui::GuiState;
 
-/// This step's number in `GuiState::onboarding_step`.
+/// This step's number in `GuiState.shell.onboarding_step`.
 pub(crate) const STEP: u8 = 4;
 /// The ready step's.
 const READY: u8 = 3;

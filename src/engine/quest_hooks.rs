@@ -9,7 +9,7 @@
 //!    opening, not once per frame, so a progress counter does not grow for as
 //!    long as the page stays open.
 //!    Guides and how-tos opened (2026-11-20, E3): the Library page and the
-//!    How-to page note each one the player opens (`GuiState::quest_learned`,
+//!    How-to page note each one the player opens (`GuiState.player.quest_learned`,
 //!    `HowToState::opened`), and here each becomes one `learn_<page>` event.
 //!    Both run in `report`, on the sim's step (`frame_sim::bridges_slice`), so
 //!    the headless soak's routine counts a view or a reading the way a

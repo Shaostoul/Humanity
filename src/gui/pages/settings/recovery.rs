@@ -91,7 +91,7 @@ impl<T> Job<T> {
     }
 }
 
-/// The section's state (`GuiState::recovery`). Nothing here is saved: a request for help lives
+/// The section's state (`GuiState.identity.recovery`). Nothing here is saved: a request for help lives
 /// in memory only, on purpose (closing the app means asking again with a new code).
 #[derive(Default)]
 pub struct RecoveryState {

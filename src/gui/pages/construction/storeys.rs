@@ -19,7 +19,7 @@ use humanity_ship::storey_edits::{
     EditStorey, SlabDraw,
 };
 
-/// What the storey tools remember between frames (`GuiState::construction_storeys`). None of it is
+/// What the storey tools remember between frames (`GuiState.build.construction_storeys`). None of it is
 /// a setting: like the zone being edited, it is where the editor is looking, and it starts again
 /// at the ground storey of the next editing session's home if that home has fewer storeys.
 #[derive(Debug, Clone, Default)]

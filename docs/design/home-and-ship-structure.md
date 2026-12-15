@@ -256,7 +256,7 @@ files; Normal and Creative keep the home in the character's save and write no da
   `build_home`, `home_meshes::rebuild_homestead`, `rebuild_hull`, `rebuild_door_panels`,
   `own_home::keep_editor_edits`, `home_plot::apply_welcome_home` (moves the home to the plot a relay
   names).
-- **State:** `GuiState::ship_structure` (the assembled ship), `construction_zone`,
+- **State:** `GuiState.build.ship_structure` (the assembled ship), `construction_zone`,
   `construction_structure_dirty`, `room_bounds`; `EngineState::wall_colliders`, `sight_colliders`,
   `door_panels`, `homestead_bounds`, `ship_air`, `aboard_bounds`, `room_lights`.
 - **The relay:** builds its world from the ship file (`src/relay/handlers/ship_world.rs`: every zone and

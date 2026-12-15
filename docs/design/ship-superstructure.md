@@ -147,7 +147,7 @@ being its 3rd door and the commons' entrance its 1st:
 > everything else standing on the top plating). One mesh+material slot
 > (`EngineState::homestead_hull`, hull material from the shared wall palette) uploaded by
 > `rebuild_hull` at world load AND inside `rebuild_homestead`, so every zone/corridor edit
-> regrows the hull next frame. Gated by `GuiState::show_hull` (default ON; H key + a Settings
+> regrows the hull next frame. Gated by `GuiState.world.show_hull` (default ON; H key + a Settings
 > toggle beside Show roof). Purely visual: no exterior collision, interiors untouched.
 > Follow-up seams: curved lofts, per-station materials, hull windows, bay doors, profile
 > hot-reload (the profile is cached per session), an in-app profile editor.

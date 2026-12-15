@@ -15,7 +15,7 @@ const HITCH_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
 /// How often the room the player is in is looked up.
 const ROOM_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
 
-/// A mark was asked for (`GuiState::play_mark_request`: F8, the Dev page, or a rig through the
+/// A mark was asked for (`GuiState.world_dev.play_mark_request`: F8, the Dev page, or a rig through the
 /// dev IPC): number it, save this frame as its picture when asked, record it with its label and
 /// where the player is, and, for a mark by hand, say so on screen. Called at the end of the frame,
 /// beside the other captures (lib.rs).

@@ -279,7 +279,7 @@ pub(super) fn open_direct(state: &mut GuiState, job: AttachJob, direct: Direct) 
 /// How long a look may take before the step shows "Checking..." (a quick one shows nothing).
 const QUIET_LOOK: std::time::Duration = std::time::Duration::from_millis(600);
 
-/// The chat's file state (`GuiState::files_flow`): the attach step, the people whose
+/// The chat's file state (`GuiState.tools.files_flow`): the attach step, the people whose
 /// `accepts_files` this app asked their server for, and this person's own profile as their server
 /// holds it (for publishing their own choice without wiping anything; files_settings.rs).
 #[derive(Default)]

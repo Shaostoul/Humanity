@@ -45,7 +45,7 @@ pub(crate) enum ActKind {
     /// The Quests page's Accept on quest `what` (2026-11-20, the survival quests' soak).
     Accept,
     /// A view coming on screen: `what` "vitals" is the Inventory page's Status section (the
-    /// page marks it, `GuiState::views_on_screen`).
+    /// page marks it, `GuiState.world.views_on_screen`).
     View,
     /// Opening a guide, as the page notes it: `what` "library:<file stem>" (the Library page)
     /// or "how_to:<id>" (the How-to page's open).

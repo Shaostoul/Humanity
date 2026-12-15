@@ -608,7 +608,7 @@ pub struct ReportDialog {
     pub group: Option<super::group_report::GroupTarget>,
 }
 
-/// Step D's part of the app state (`GuiState::reports`).
+/// Step D's part of the app state (`GuiState.chat.reports`).
 #[derive(Debug, Default)]
 pub struct ReportUi {
     /// The reasons, loaded the first time a dialog opens.

@@ -2,7 +2,7 @@
 //! 2026-10-09): what the call UI says when a call or voice room cannot go through the server.
 //! The 1:1 call bar (modals.rs `draw_call_bar`) shows the line under its controls; a voice room
 //! has no bar of its own, so while one cannot connect a small bar like the call bar carries the
-//! line, with a Dismiss. The state behind both is `GuiState::call_relay`
+//! line, with a Dismiss. The state behind both is `GuiState.calls.call_relay`
 //! (src/net/call_relay.rs), kept by src/engine/call_relay.rs.
 //!
 //! Takes `use super::*` like the page's other children.

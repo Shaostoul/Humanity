@@ -1651,7 +1651,7 @@ pub(crate) const ATTACH_EXTS: &[&str] = &[
 const SHARE_EXTS: &[&str] = &["blend", "stl", "obj", "gltf", "glb"];
 
 /// The limit on a file, private or public, until the server says the person's own
-/// (`GuiState::upload_limits`, from its peer list, for that server and identity; the relay's
+/// (`GuiState.chat.upload_limits`, from its peer list, for that server and identity; the relay's
 /// default private limit is this same 6 MB). chat/attach_send.rs `limit_for`.
 pub(crate) const ATTACH_MAX_BYTES: u64 = 6 * 1024 * 1024;
 

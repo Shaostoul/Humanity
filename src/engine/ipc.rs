@@ -196,7 +196,7 @@ fn note_home_verb(verb: &str, value: &str, ok: bool, said: &str) {
 }
 
 /// What a showcase `hull` pin asks for: "0" hides the ship's hull, "1" shows it (the H key's
-/// toggle, `GuiState::show_hull`). None for anything else, so a typo leaves the hull as it is.
+/// toggle, `GuiState.world.show_hull`). None for anything else, so a typo leaves the hull as it is.
 pub(crate) fn hull_pin(raw: &str) -> Option<bool> {
     match raw.trim() {
         "0" => Some(false),
@@ -206,7 +206,7 @@ pub(crate) fn hull_pin(raw: &str) -> Option<bool> {
 }
 
 /// What a showcase `hud` verb asks for: "0" hides the HUD and its crosshair
-/// dot (`GuiState::show_hud`, the same switch the movie mode's `hide_hud`
+/// dot (`GuiState.world.show_hud`, the same switch the movie mode's `hide_hud`
 /// turns), "1" shows them. None for anything else, so a typo leaves the HUD as
 /// it is.
 pub(crate) fn showcase_hud(raw: &str) -> Option<bool> {
@@ -1764,7 +1764,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         );
     }
     // {"hull":"0"} hides the ship's hull and "1" shows it again (2026-10-05): what the H key and
-    // Settings > Graphics > "Show hull (H)" do (`GuiState::show_hull`, never saved), so a rig sees
+    // Settings > Graphics > "Show hull (H)" do (`GuiState.world.show_hull`, never saved), so a rig sees
     // the ship the way a player who pressed H does. The hull's plating covers every plot but the
     // home's own (its glass roof cuts a hole), so the homes along First Street are only in view
     // with it hidden (the ship-first-street vantage). Sticky until "1": the rigs send "1" before

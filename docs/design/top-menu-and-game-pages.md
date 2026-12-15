@@ -220,7 +220,7 @@ means "go, with the last character and world", and Characters means "pick".
   only the top-level saves; the server saves are not listed anywhere a person can see.
 - *Where you live.* `where_you_live.rs`: the live save's start and household (Settings > Gameplay,
   the Home page's line), a server's answer (`game_home`: your plot there, or the kinds of home free).
-- *Servers you are in.* `GuiState::chat_servers` (the saved list, kept in config.json since
+- *Servers you are in.* `GuiState.chat.chat_servers` (the saved list, kept in config.json since
   2026-08-14) and `connections` (one live socket per saved server, `engine/bg_connections.rs`); the
   chat sidebar's Servers section; the picker's Open Net card (the live row plus the saved ones);
   each server's `/api/server-info` (name, description, members, online, in the world, channels,

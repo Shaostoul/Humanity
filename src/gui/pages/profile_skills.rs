@@ -5,7 +5,7 @@
 //! its named stage in words ("Baking: Novice, level 2"), what the person can do at the stages they
 //! have reached ("I can ..."), what the next stage asks, and a bar from this stage to the next. The
 //! numbers stay underneath; the words lead (the ELI5 mandate). Every word is a key of
-//! data/i18n/en.json; the rows come from `GuiState::skills`, which src/engine/skills_mirror.rs fills
+//! data/i18n/en.json; the rows come from `GuiState.player.skills`, which src/engine/skills_mirror.rs fills
 //! from the SkillRegistry on the frames that draw them. The web mirror is the Skills tab of
 //! web/pages/profile.html.
 
@@ -190,7 +190,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) -> Option
         ui.label(RichText::new(t("skills_page.enter_world")).size(theme.font_size_body).color(theme.text_muted()));
         return None;
     }
-    // GuiState::skills is sorted by family order, then name: each run of one family is a group.
+    // GuiState.player.skills is sorted by family order, then name: each run of one family is a group.
     let mut open = None;
     let mut start = 0;
     while start < state.player.skills.len() {

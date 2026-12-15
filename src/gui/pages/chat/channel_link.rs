@@ -28,7 +28,7 @@
 //!   as on the website. With no identity unlocked the browser opens it as before (the app cannot
 //!   show a chat it is not signed in to).
 //! - A link to a server whose channel list has not come yet (a saved server dialled just now)
-//!   waits for it (`GuiState::chat_link_pending`, read by `open_pending` when the list arrives,
+//!   waits for it (`GuiState.chat.chat_link_pending`, read by `open_pending` when the list arrives,
 //!   engine/frame_ws_poll.rs); a word naming no channel there says so, and nothing else opens.
 
 use humanity_core::i18n::{t, tf};

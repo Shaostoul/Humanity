@@ -908,7 +908,7 @@ pub(crate) fn on_frame(
         }
         // (legacy group_list arm removed 2026-08-23; groups are P2P E2EE)
         Some("notification_prefs_data") => {
-            // See GuiState::notif_dm_enabled doc comment: the relay + web
+            // See GuiState.chat.notif_dm_enabled doc comment: the relay + web
             // client already fully support this, the native client just
             // never asked for or read it until now.
             let prefs = parse_notification_prefs(&val);

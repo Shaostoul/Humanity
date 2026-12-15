@@ -2282,7 +2282,7 @@ mod tests {
     }
 
     /// BUG-136, THE TILE ITSELF: the Inventory page's Weight tile draws the
-    /// inventory system's limit (`GuiState::carry`), with the worn pack's
+    /// inventory system's limit (`GuiState.world.carry`), with the worn pack's
     /// bonus and the gravity where the player stands, and the line under the
     /// tiles says where the limit comes from. The original bug lived in
     /// exactly this wiring: the page kept its own fixed 50 kg while the

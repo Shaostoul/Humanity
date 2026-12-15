@@ -25,7 +25,7 @@
 //! `reach_set` and everything else is local. It needs a live connection (offline it says so and
 //! stays off), and it is never sent again on a reconnect. Nothing else is sent, no flag is set
 //! anywhere a server can see, and nothing about it is written into the self-sync notes or any
-//! export: the state is `GuiState::protected.setup`, saved only in its own file beside
+//! export: the state is `GuiState.chat.protected.setup`, saved only in its own file beside
 //! config.json (net/protected_store.rs).
 //!
 //! It never asks the operating system for anyone's age (10h, and the California finding).

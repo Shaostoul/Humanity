@@ -2,7 +2,7 @@
 //!
 //! Uses a global ring buffer so any code can call `push_debug()` to log a
 //! timestamped message. The GUI drains this buffer each frame into
-//! `GuiState::debug_log` for rendering.
+//! `GuiState.shell.debug_log` for rendering.
 
 use std::sync::Mutex;
 
@@ -37,7 +37,7 @@ pub fn push_debug(msg: impl Into<String>) {
 /// Drain all pending debug messages from the global buffer.
 ///
 /// Called once per frame by the render loop to transfer messages into
-/// `GuiState::debug_log` for the overlay to display.
+/// `GuiState.shell.debug_log` for the overlay to display.
 pub fn drain_debug_log() -> Vec<String> {
     if let Ok(mut log) = DEBUG_LOG.lock() {
         std::mem::take(&mut *log)

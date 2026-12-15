@@ -383,7 +383,7 @@ pub struct SettingsState {
     /// own config.json and every test rig set Dev explicitly.
     pub play_mode: crate::config::PlayMode,
     // Wallet: no Settings fields - the live selector state is
-    // GuiState::wallet_network (shared by the Wallet page and Settings >
+    // GuiState.market.wallet_network (shared by the Wallet page and Settings >
     // Wallet; v0.980 removed the dead duplicates nothing read).
     // Privacy (the "Profile Visible to Others" `profile_visible` was removed 2026-11-03, BUG-235:
     // nothing read it)

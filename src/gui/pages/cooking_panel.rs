@@ -6,7 +6,7 @@
 //! Realistic only with a food thermometer in the backpack: the gear-gated rule's plain toggle is
 //! the Guided level). The model is the system's own (`humanity_systems::cooking`); this card only
 //! asks it, so the preview and the craft cannot disagree. The choice rides beside the craft
-//! request (`GuiState::pending_cook_choice`) and the crafting system takes it when the craft starts.
+//! request (`GuiState.acting.pending_cook_choice`) and the crafting system takes it when the craft starts.
 //!
 //! Nothing runs while the card is not drawn; drawn, it evaluates one closed form per frame.
 

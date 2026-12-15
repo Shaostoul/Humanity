@@ -83,7 +83,7 @@ pub(crate) fn death_screen_lines(
 ///
 /// THE LORE AND WHERE TO WAKE (2026-11-21, docs/design/game-setting-and-intro.md 2.2 and 5.6,
 /// rung 2): the words follow the game's story ("Your body died. You did not.", asleep on the
-/// lifeline), and under them the places this player may wake (`GuiState::wake`, filled by
+/// lifeline), and under them the places this player may wake (`GuiState.homes.wake`, filled by
 /// engine/wake.rs), their usual place first; a press wakes them there. With no respawner theirs
 /// to use, one button wakes them at their front door, as before. Words by key, each button with
 /// its hint.
@@ -1471,11 +1471,11 @@ pub(crate) fn marker_distance(dist_m: f64) -> String {
 /// the warning colour; None for no line (BUG-149, 2026-10-04).
 ///
 /// Two dev bits decide how the player moves, and the line must read both.
-/// `fly_mode` (`GuiState::cheat_fly_mode`) is what the camera controller
+/// `fly_mode` (`GuiState.world_dev.cheat_fly_mode`) is what the camera controller
 /// follows: lib.rs copies it into `CameraController::fly_mode` every frame,
 /// and with it on, walls and built pieces stop no one, there are no
 /// footsteps, the weather does not reach the body and the speed gear is not
-/// capped. `hover` (`GuiState::cheat_hover`, F9) is the no-gravity law on a
+/// capped. `hover` (`GuiState.world_dev.cheat_hover`, F9) is the no-gravity law on a
 /// planet (`surface_move::MoveMode`). F9 sets both. The Dev page's Land and
 /// Travel, and every dev teleport, set only `fly_mode`, which leaves the
 /// player under gravity but flying, and this line used to read the hover bit
@@ -2000,7 +2000,7 @@ fn draw_machine_card_body(painter: &egui::Painter, theme: &Theme, card: Rect, la
 /// `.interactable(false)` and takes `&GuiState`, so this selector is its own
 /// interactable Area with `&mut` — the pick, like the keep target, the switch
 /// and the thermostat under it, goes to the one judge
-/// (`GuiState::home_acts`, companion play rung 2), which applies it to the
+/// (`GuiState.homes.home_acts`, companion play rung 2), which applies it to the
 /// machine. Options are same-station recipes.csv rows (published per frame by
 /// engine/frame_cards.rs).
 pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {

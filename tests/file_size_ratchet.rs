@@ -35,6 +35,11 @@ fn repo() -> &'static Path {
 /// commit message.
 ///
 /// RATCHET CLICKS (newest first):
+/// - 2026-12-15: `gui/mod.rs` 4_380 -> 1_079, base-service prep B (docs/design/base-service.md): all
+///   875 `GuiState` fields carved VERBATIM into 18 areas, one struct each in `gui/areas/`, one commit
+///   each (the ratchet asked at 3_888, 2_909, 2_179 and 1_599 along the way; 1_048 lines left, set
+///   here at measured + 3%). That was the named next extraction below; a new field goes in its area's
+///   file, never back into `GuiState`.
 /// - 2026-12-08: `gui/mod.rs` 4_800 -> 4_380. Voice messages added a `GuiState` field and took the
 ///   file 4 lines over, so the Settings page's state (`SettingsCategory`, `SettingsState`, its
 ///   `Default` and the three helpers that `Default` calls, which had stayed behind as serde
@@ -117,7 +122,7 @@ fn repo() -> &'static Path {
 ///   to come (the camera, the ship from its meshes, decks, search) land in new
 ///   files beside these rather than regrowing one monolith. The page's twenty
 ///   `cosmos_*` fields left `gui/mod.rs` (4_749 -> 4_657) for one
-///   `GuiState::maps` in `gui/state_types/maps.rs`.
+///   `GuiState.tools.maps` in `gui/state_types/maps.rs`.
 /// - 2026-10-12: `relay/handlers/profile.rs` joins at 650 (BUG-191 Wave 0,
 ///   docs/design/bug-191-profile-copies-plan.md). The two profile handlers
 ///   (374 lines) moved out of `msg_handlers.rs` (4_653 -> 4_273, seven lines
@@ -193,7 +198,8 @@ fn repo() -> &'static Path {
 ///       drawn for the in-world monitor and could go with it or after it.
 ///     - `gui/mod.rs`: `GuiState` (2_305), `impl GuiState` and
 ///       `impl Default for GuiState` (910) into `gui/state.rs` - half of what
-///       is left, and one thing. MIND THE GATE: `src/engine/input.rs` scans
+///       is left, and one thing. DONE 2026-12-15 another way: the fields went
+///       into 18 area structs in `gui/areas/` (base-service.md, prep B). MIND THE GATE: `src/engine/input.rs` scans
 ///       `src/gui/mod.rs`'s SOURCE TEXT for every `cloud_dev_*` field and
 ///       asserts it finds more than 40, so that scan must be pointed at the new
 ///       file in the SAME commit or it reports a wiring break that is really a
@@ -490,7 +496,7 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/gui/pages/chat/modals.rs", 1_550),
     ("src/gui/pages/chat/p2p_groups.rs", 800),
     ("src/gui/pages/chat/right_panel.rs", 600),
-    ("src/gui/mod.rs", 1_599),
+    ("src/gui/mod.rs", 1_079),
     ("src/gui/state_types.rs", 1_850),
     ("src/gui/pages/maps/mod.rs", 355),
     ("src/gui/pages/maps/system_view.rs", 790),

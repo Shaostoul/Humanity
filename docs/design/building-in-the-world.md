@@ -40,7 +40,7 @@ server's shared world.
 ### The loop, step by step
 
 1. **Choose a piece.** The Crafting page lists the blueprints; Build sets
-   `GuiState::pending_build` (`src/gui/pages/crafting.rs:492`) and `build_place::frame` puts the
+   `GuiState.acting.pending_build` (`src/gui/pages/crafting.rs:492`) and `build_place::frame` puts the
    blueprint in hand (`BuildPlacing`). A building ability does the same from its cast: the
    Campfire ability's `builds` column names the `campfire` blueprint, and the engine publishes
    the cast spot in `abilities::BUILD_SPOT_SLOT` (`build_place::publish_cast_spot`).

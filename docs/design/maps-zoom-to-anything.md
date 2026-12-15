@@ -136,7 +136,7 @@ CARTO's CDN at run time while the native Planet view reads installed region file
 | Surface maps | `crates/humanity-terrain/src/osm_region.rs`, `crates/humanity-terrain/src/map_ground.rs`, `data/maps/packs/` (the home packs: Silverdale and Seattle Center; whole-Earth maps rung 2), `src/engine/map_meshes.rs` |
 | Stars and the Milky Way | `src/renderer/stars.rs` (HYG catalog, galaxy glow), `data/stars-map.bin` |
 | Labels that never overlap | `src/gui/widgets/label_placer.rs` (+ `web/shared/label-placer.js`) |
-| A marker in the world | `GuiState::target_markers` (drawn by the HUD) |
+| A marker in the world | `GuiState.world.target_markers` (drawn by the HUD) |
 | Rig and screenshots with the page open | IPC `{"page":"maps"}` (`src/engine/ipc.rs:792`); the swapchain capture runs after the egui pass (`src/lib.rs:15919`, 15965) |
 
 ## 3. How others do it (researched 2026-10-20; methods only, no assets or code)
@@ -808,7 +808,7 @@ Built as planned above, with these differences, each for a stated reason.
   followed as you walk, turning with the ship as `Me` does) 90 m out at 60 degrees down;
   "Whole" goes back to the ship. "Back to me" and Home go to you on the level shown. A level
   is not shown from farther than the picker shows (the whole ship is the view again).
-- **Rooms, names, you.** The rooms on a level are the HUD's own (`GuiState::room_bounds`,
+- **Rooms, names, you.** The rooms on a level are the HUD's own (`GuiState.world.room_bounds`,
   whose floor is on the level by `levels::level_at`), filled in their room type's colour
   (`default_color` in `data/rooms.ron`, now parsed and joined onto `RoomBounds::fill`;
   `map_room_fill` for a room with no type) at `map_room_fill_alpha`, outlined in

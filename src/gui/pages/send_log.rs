@@ -24,7 +24,7 @@
 //! looks). Its button opens the panel in place, never a window over the page: it explains the log
 //! in plain words, lists the parts with their sizes, says how big the copy is, shows the exact text
 //! under "Look at it first", and "Send to..." lists the person's direct-message conversations
-//! (`GuiState::chat_dms`, the list the chat's own left panel draws).
+//! (`GuiState.chat.chat_dms`, the list the chat's own left panel draws).
 //!
 //! PRIVACY, which is the point of the design:
 //! - Every part is scrubbed on this device by the same scrubber (send_log/scrub.rs says what goes

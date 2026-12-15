@@ -311,12 +311,12 @@ LiveViewer`, which keeps only the NEWEST decoded frame and hands it to one
 caller through `take_latest`.
 
 That last fact is the rule: **each screen owns its own viewer**. The Watch
-page's `GuiState::watch_viewer` is one shared slot, and a shared viewer
+page's `GuiState.tools.watch_viewer` is one shared slot, and a shared viewer
 would split its frames between consumers, so two walls on one stream would
 each show every other frame, or nothing when the Watch page is open. The
 rung-1 critic flagged exactly that. `LiveProvider` therefore starts its own
 `LiveViewer` on its first framed tick, against the configured server
-(`GuiState::server_url`, the same way `pages::watch::start_watching`
+(`GuiState.servers.server_url`, the same way `pages::watch::start_watching`
 does), and drops it with the surface (a dropped viewer stops its thread).
 Two walls showing one stream cost two sockets, and each gets every frame.
 
@@ -355,7 +355,7 @@ den on 2026-09-18, reading:
 
 > Could not connect: URL error: No host name in the URL Trying again shortly.
 
-Nobody was signed in, so `GuiState::server_url` was empty, so the composed
+Nobody was signed in, so `GuiState.servers.server_url` was empty, so the composed
 address was `/ws/live/sub/shaostoul`, which has no host name. The screen
 retried that address forever. A URL with no host can never work, so the
 answer is not a better error message, it is not building the URL:

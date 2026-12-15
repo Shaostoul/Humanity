@@ -79,7 +79,7 @@ pub(crate) struct Line {
     shown_at: Option<f64>,
 }
 
-/// Every voice message's state in the app (`GuiState::voice_notes`).
+/// Every voice message's state in the app (`GuiState.calls.voice_notes`).
 #[derive(Default)]
 pub struct VoiceNotes {
     pub(crate) active: Option<Active>,

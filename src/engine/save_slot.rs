@@ -737,7 +737,7 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
 // ── The server's game_home answers ───────────────────────────────────────────────────────────────
 
 /// The server's `game_home` answer (3.7, engine/net_route.rs): kept for the picker's server card
-/// and the probe (`GuiState::home_answer`, `take_answer`). A choice made (`chose`, with the plot
+/// and the probe (`GuiState.homes.home_answer`, `take_answer`). A choice made (`chose`, with the plot
 /// now held) goes into the server's save (`took_home`); and a choice made while standing in the
 /// world as a guest steps out and joins again, so the next welcome gives the plot (the relay hands
 /// out plots only at a join). True when it was one.

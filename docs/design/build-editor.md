@@ -217,7 +217,7 @@ read what is being built.
 
 ## 3. How a blueprint in hand works
 
-1. Build on the Crafting page puts the blueprint in hand (`GuiState::build_placing`).
+1. Build on the Crafting page puts the blueprint in hand (`GuiState.build.build_placing`).
    `build_place.rs:298` `frame` runs each frame: it asks for the ghost's pose and writes the hint.
 2. **Where:** aboard, in the home frame on the deck; on a planet, in the build site the player
    stands in (`planet_build.rs:341` `ghost`, `construction::site::PlanetSite`). Open space, a

@@ -49,7 +49,7 @@ pub(crate) struct WaitingLine {
     pub frame: String,
 }
 
-/// What waits and what is on its way (`GuiState::chat_outbox`). The direct messages themselves
+/// What waits and what is on its way (`GuiState.chat.chat_outbox`). The direct messages themselves
 /// wait in the DM store; this holds which of them went on the connection now open.
 #[derive(Debug, Default)]
 pub struct ChatOutbox {

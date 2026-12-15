@@ -183,7 +183,7 @@ fn demo_state() -> GuiState {
     }
     s.world.inventory_items = items;
     // The Weight and Volume tiles read the inventory system's numbers
-    // (`GuiState::carry`, BUG-136), which the game publishes each frame; the
+    // (`GuiState.world.carry`, BUG-136), which the game publishes each frame; the
     // fixture publishes what the items above add up to in data/items.csv's
     // weight_kg and volume_l columns (30.7 kg, 11.85 L; the bell pepper
     // seeds have no row there, so they count as nothing) against the 50 kg,

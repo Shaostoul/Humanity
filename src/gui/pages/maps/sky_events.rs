@@ -1,6 +1,6 @@
 //! Sky events for the Maps page: the conjunctions and solar eclipses in the
 //! sky from Earth right now, the forward scan for the next ones (cached in
-//! `GuiState::maps`, never run every frame), and the point on Earth an
+//! `GuiState.tools.maps`, never run every frame), and the point on Earth an
 //! eclipse is overhead.
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 

@@ -1,5 +1,5 @@
 //! The Maps page: one page, four views (Planet, Solar System, Galaxy, Night
-//! Sky), drawn by `draw` from `GuiState::maps` (`gui/state_types/maps.rs`).
+//! Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`).
 //!
 //! It was `gui/pages/cosmos.rs` (v0.203.0, Phase 3 of the cosmos architecture)
 //! until 2026-10-20, when Maps increment 0 (docs/design/maps-zoom-to-anything.md)

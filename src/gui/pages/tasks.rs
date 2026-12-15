@@ -8,12 +8,12 @@
 //!
 //! THE KINDS (docs/design/tasks.md, 2026-11-02, fixing BUG-217). A switch at the
 //! top shows one kind at a time, with a line saying who can see it:
-//! - **My tasks** (`GuiState::mine_tasks`, gui/mine_tasks.rs): kept on this
+//! - **My tasks** (`GuiState.homes.mine_tasks`, gui/mine_tasks.rs): kept on this
 //!   device encrypted with a key from the recovery phrase and carried to my other
 //!   devices as sealed notes to myself (engine/mine_tasks.rs). No server can read
 //!   them. New task, the suggested cards' Add to my tasks, Edit and Delete work
 //!   here. They open once the identity is unlocked.
-//! - **This server's board** (`GuiState::board_tasks`): what the server's
+//! - **This server's board** (`GuiState.tools.board_tasks`): what the server's
 //!   `task_list` sent ([`take_board_list`]), public to its members. Read-only on
 //!   the desktop for now (rung 5 of the plan); it never touches My tasks. Until
 //!   2026-11-02 there was one list, the server's list replaced it on every
@@ -29,7 +29,7 @@
 //! dedicated right bar separate from the tasklist?"
 //!
 //! - A step's box ticks it. The ticks are kept exactly where they always were:
-//!   `GuiState::onboarding_quest_progress`, keyed "chain:step", written to
+//!   `GuiState.shell.onboarding_quest_progress`, keyed "chain:step", written to
 //!   config.json the moment a box changes (the website keeps the same keys in
 //!   localStorage, `humanity_quest_progress`).
 //! - A step's title opens it: its words, Go there (the page it names) and, when

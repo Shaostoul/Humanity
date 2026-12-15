@@ -47,7 +47,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    from `data/recipes.csv`, or the assembled vehicle comes straight out of the vehicle assembler
    machine (below).
 2. **Deploy.** The Inventory page shows Deploy on a kit (`src/gui/pages/inventory.rs:1009`). It
-   sets `GuiState::pending_deploy_kit`, bridged into the `deploy_kit_request` channel
+   sets `GuiState.acting.pending_deploy_kit`, bridged into the `deploy_kit_request` channel
    (`src/engine/frame_sim_requests.rs:102`). `VehicleSystem::handle_deploy` looks the kit up in
    the registry first (an unknown kit costs nothing), takes the kit from the backpack (Creative
    deploys free), and spawns the vehicle 6 m in front of the camera at floor level, facing where
@@ -178,7 +178,7 @@ description of the game.
 - **Components** (`humanity_core::ecs::components`): `Vehicle`, `VehicleSeat`, `VehicleRoute`,
   `Velocity`, `Name`; `EnvironmentContext::g_load`.
 - **Engine state:** `EngineState::driving_vehicle`, `targeted_vehicle`, `follow_vehicle`,
-  `flight`, `flight_data`; `GuiState::pending_deploy_kit`, `pending_summon_vehicle`,
+  `flight`, `flight_data`; `GuiState.acting.pending_deploy_kit`, `pending_summon_vehicle`,
   `pending_follow_vehicle`, `vehicles` (the Inventory list), `vehicle_prompt`.
 - **Systems:** `VehicleSystem` is registered in `src/engine/sim_boot.rs:401`; the crafting system
   spawns factory vehicles; the save writes and restores them.

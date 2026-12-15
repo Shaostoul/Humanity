@@ -1,7 +1,7 @@
 //! Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card,
 //! asking servers for other people's, checking every one, pinning, and the change notice.
 //!
-//! THE ONE RULE: `GuiState::peer_kyber_keys` holds only keys from key cards this app checked
+//! THE ONE RULE: `GuiState.identity.peer_kyber_keys` holds only keys from key cards this app checked
 //! itself (signed by the person's own identity key, naming that person) and pinned
 //! (net/key_pins.rs), never a key a server merely said. Every seal to a person reads that map
 //! (engine/dm.rs `control_puts`, the Chat page's DM send, household permits, file passes, reports
@@ -39,7 +39,7 @@ const FRAMES_PER_PUMP: usize = 4;
 /// How long an answer to a request this app sent is taken; later, the card is dropped (W1).
 const ANSWER_WINDOW: Duration = Duration::from_secs(5 * 60);
 
-/// The app's key-card bookkeeping (in `GuiState::key_cards`).
+/// The app's key-card bookkeeping (in `GuiState.identity.key_cards`).
 #[derive(Default)]
 pub struct KeyCardsState {
     /// This identity's pins (net/key_pins.rs), loaded with the identity.

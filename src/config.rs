@@ -218,7 +218,7 @@ pub fn ship_editing_allowed(mode: PlayMode, in_shared_world: bool) -> bool {
 }
 
 /// `ship_editing_allowed` for this session as it stands: its play mode, and whether it is in a
-/// shared world (`GuiState::copresence_active`, set from the join until the session leaves).
+/// shared world (`GuiState.world_people.copresence_active`, set from the join until the session leaves).
 pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
     ship_editing_allowed(gui.prefs.settings.play_mode, gui.world_people.copresence_active)
 }

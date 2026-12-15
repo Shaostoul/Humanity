@@ -90,9 +90,9 @@ pub mod server_rules;
 pub mod world_prep_choice;
 pub mod layers;
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
-/// The characters' bodies and animation as the pages see them (`GuiState::characters`).
+/// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
 pub mod characters;
-/// The talk card: walk up to a crew member and press E (embeddable-ai.md rung 3, `GuiState::talk`).
+/// The talk card: walk up to a crew member and press E (embeddable-ai.md rung 3, `GuiState.world_people.talk`).
 #[cfg(feature = "native")]
 pub mod talk;
 #[cfg(feature = "native")]

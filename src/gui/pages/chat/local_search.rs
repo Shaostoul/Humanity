@@ -159,7 +159,7 @@ pub(crate) enum Blocked {
     NotOpen,
 }
 
-/// The search dialog's own state (`GuiState::chat_local_search`).
+/// The search dialog's own state (`GuiState.chat.chat_local_search`).
 #[derive(Default)]
 pub(crate) struct LocalSearch {
     pub scope: Scope,

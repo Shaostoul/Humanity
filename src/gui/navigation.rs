@@ -511,7 +511,7 @@ pub struct Menu {
 
 impl Menu {
     /// Where the page on screen sits in the rows: its category, and the item when it is not the
-    /// category's own page. `dev_section` is the Dev page's open part (`GuiState::active_dev_section`):
+    /// category's own page. `dev_section` is the Dev page's open part (`GuiState.shell.active_dev_section`):
     /// the Dev page's parts are items of the Dev row, and any other part is the Dev page itself.
     /// None for a page the rows leave out (the title screen, Relay Control from the chat's sidebar).
     pub fn place_of(&self, page: GuiPage, dev_section: &str) -> Option<(usize, Option<usize>)> {

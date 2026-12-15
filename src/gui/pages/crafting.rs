@@ -944,7 +944,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     }
 }
 
-/// Player's current level in a skill (from the live `GuiState::skills` synced from
+/// Player's current level in a skill (from the live `GuiState.player.skills` synced from
 /// the ECS PlayerSkills), 0 if the skill isn't tracked yet (no XP earned).
 fn player_skill_level(state: &GuiState, skill_id: &str) -> u32 {
     state

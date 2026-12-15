@@ -5,7 +5,7 @@
 //! section 16.1, question 9, the operator: "Yes."): the side list it had went, and the top menu's
 //! second row under Dev lists Bugs, Testing, Performance, Planet Tuner, Claude and Journal
 //! (data/gui/navigation.json). Bugs and Testing are pages of their own (BugReport, Testing); the
-//! other four are this page's parts, which the row opens by setting `GuiState::active_dev_section`.
+//! other four are this page's parts, which the row opens by setting `GuiState.shell.active_dev_section`.
 //! The Dev button itself opens the developer's tools (`FIRST_SECTION`, dev.rs: the creature
 //! spawner and friends). A part the row does not name is never shown.
 //!
@@ -34,7 +34,7 @@ use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use super::{dev, dev_agents, dev_ai, dev_journal, performance, planet_tuner};
 
-/// The Dev page's parts: (id, what it is). The id is what `GuiState::active_dev_section` holds and
+/// The Dev page's parts: (id, what it is). The id is what `GuiState.shell.active_dev_section` holds and
 /// what a Dev row item's `section` names in data/gui/navigation.json (gui/navigation.rs refuses a
 /// part not listed here).
 pub const SECTIONS: &[(&str, &str)] = &[

@@ -2434,6 +2434,11 @@
         "Law tests that compare pages only cannot see a state seizure: test owner, keeper and members too.",
         "Releasing a page held by a quiet member through pages above it is a trap both ways: counted on any supported page above, a keeper's side page removing everyone but one sock forges finality; counted only on pages on the book, it is not monotone."
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "decision": "Base service prep B carved: GuiState's 875 fields moved VERBATIM into 18 area structs (src/gui/areas/: identity, chat, calls, profile, servers, governance, market, tools, updates are the base service's, 409 fields; world, build, acting, world_people, homes, player, world_dev the game's, 412; shell and prefs shared, 54), one commit each (4d3ebca03 to 798df743f), code reaching them as state.<area>.<field>. Made by scratchpad scripts: carve.js moves an area's fields, doc comments and defaults; fixrefs.js inserts the area at every compiler E0609 span until the native check is clean; area.sh then runs the warnings ratchet, the lints, the relay check, proves every changed file holds only the carve's edits, commits by path and pushes. Follow-ups pushed: eleven source-reading unit tests looked for old spellings (2b7a77683), the Android-only attach code (f22f1f818), and the docs (202 GuiState::<field> mentions now GuiState.<area>.<field>; the settings guide; the ratchet at 1_079).",
+      "why": "Prep B lets a tool window hold only what its page needs. Lessons for the next mechanical refactor: (1) the compiler only sees the target it builds, so code gated to Android (or Linux, macOS) needs its own pass; a scan of every region gated away from Windows found exactly the APK build's 11 errors. (2) Unit tests that read source text (\"is wired into\") look for exact spellings, and only the full lib run finds them; CI runs no lib tests, so run it before calling such a change done. (3) A macro taking field names (private_profile.rs body_fields!) and destructuring patterns (music.rs, shared_files.rs) need hand fixes; the driver stops on them. (4) The paper sort was corrected in eight places on contact with each field's doc comment (history is navigation; the star catalog is the sky's; and so on): read the doc, not the name."
     }
   ],
   "active_scopes_to_avoid": [

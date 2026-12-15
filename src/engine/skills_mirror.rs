@@ -1,11 +1,11 @@
-//! The skill rows the pages read (`GuiState::skills`): built only on a frame that draws a page
+//! The skill rows the pages read (`GuiState.player.skills`): built only on a frame that draws a page
 //! reading them, and on such a frame only when what they are made from moved (2026-11-21).
 //!
-//! WHY. frame_mirrors.rs cleared `GuiState::skills` on EVERY world frame and built a `GuiSkill`
+//! WHY. frame_mirrors.rs cleared `GuiState.player.skills` on EVERY world frame and built a `GuiSkill`
 //! row for each of the 90 skills (its name looked up in the person's language, its stages, its
 //! "I can" lists cloned), then sorted them, whether or not anything showed them. The work was real
 //! every frame, and under load the v0.1568.0 startup check saw `cpu.span.mirror_skills` at 504 ms
-//! in one page frame. The rows have two readers, found by reading every use of `GuiState::skills`
+//! in one page frame. The rows have two readers, found by reading every use of `GuiState.player.skills`
 //! (2026-11-21):
 //!
 //! - the skill sheet: the Skills section of the Profile page (gui/pages/profile.rs `draw_skills`,
@@ -53,7 +53,7 @@ use crate::gui::{GuiPage, GuiSkill};
 /// they are built on every frame that draws one of those pages, instead of kept while the key of
 /// what they are made from (the player's skills, the registry's stamp, the language) holds.
 pub(crate) struct Kept {
-    /// The key the rows in `GuiState::skills` were last built under; None: never built.
+    /// The key the rows in `GuiState.player.skills` were last built under; None: never built.
     key: Option<u64>,
     /// Builds so far (what the tests count).
     pub(crate) builds: u64,
@@ -65,7 +65,7 @@ thread_local! {
 
 /// The skill sheet (the Profile page's Skills section) is drawn this frame: the Profile page on the
 /// main screen (`main`, the open page) or on a wall screen framed last tick (`framed`), open on the
-/// "skills" part (`profile_part`, the page's open part, `GuiState::active_profile_section`). Both
+/// "skills" part (`profile_part`, the page's open part, `GuiState.profile.active_profile_section`). Both
 /// draw the one Profile page against the one `GuiState`, so they show the same part. (Until
 /// 2026-11-27 a `Profile` alias drew its own section on a wall screen beside the `Real` page.)
 pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {

@@ -895,7 +895,7 @@ fn slot_title(slot: &str, species_name: &str) -> String {
 }
 
 /// Every cared-for animal, and every herd animal that died, as the Home page's Animals card
-/// shows them (lib.rs puts these in `GuiState::herd` each frame). Herd animals first, in slot
+/// shows them (lib.rs puts these in `GuiState.world_people.herd` each frame). Herd animals first, in slot
 /// order; empty with no care data.
 pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
     let Some(cd) = data.get::<CareData>(DATA_KEY) else { return Vec::new() };

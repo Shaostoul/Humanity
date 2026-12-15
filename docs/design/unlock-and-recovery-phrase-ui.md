@@ -46,7 +46,7 @@ The vault itself (how the key is sealed with the passphrase) is described in
 - **Kept copies**: an action that empties the file or puts a DIFFERENT identity in it first keeps
   the old one as `identity.kept-<n>.json` (the newest three). A passphrase change keeps no copy (a
   passphrase changed because it leaked must not stay on disk under the old one).
-- **In memory**: once unlocked, the 32-byte seed lives in the key holder, `GuiState::identity_keys`
+- **In memory**: once unlocked, the 32-byte seed lives in the key holder, `GuiState.identity.identity_keys`
   (`IdentityKeys`, src/net/keys.rs, since 2026-12-14), which signs, opens and derives by name and
   wipes the bytes when its last copy drops; the app derives the chat identity, the message key and
   the wallet through it (`state.apply_pq_identity()`). Only the code that stores the key reads the

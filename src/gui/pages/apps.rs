@@ -275,7 +275,7 @@ pub enum Picked {
     Tool(usize),
 }
 
-/// The page's state, kept in `GuiState::apps`.
+/// The page's state, kept in `GuiState.tools.apps`.
 #[derive(Default)]
 pub struct AppsState {
     /// The games (Steam, Epic, GOG) and what the person added.

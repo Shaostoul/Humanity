@@ -58,7 +58,7 @@ pub struct EditLink {
     pub stream: bool,
 }
 
-/// The Profile page's links (`GuiState::profile_links`): the list, the "I'm live" time, and the add
+/// The Profile page's links (`GuiState.profile.profile_links`): the list, the "I'm live" time, and the add
 /// row's site, box and refusal.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LinksEditor {

@@ -12,7 +12,7 @@
 //!   fallbacks).
 //! - [`card`]: drawing it (hud.rs `draw_npc_talk_card` hands over to it).
 //!
-//! The card's own state lives in `GuiState::talk` ([`TalkCard`]); the relay's name, chore line, dialog
+//! The card's own state lives in `GuiState.world_people.talk` ([`TalkCard`]); the relay's name, chore line, dialog
 //! and greetings stay in the `npc_talk_*` fields they always had. Choices that change the game do it
 //! the way every page does, through an intent the frame settles: a task through
 //! `pending_accept_quest`, trade through `vendor_open`, the way through [`Guide`], which the frame
@@ -81,7 +81,7 @@ pub struct Guide {
     pub mark: Option<(glam::Vec3, f64)>,
 }
 
-/// The card's state (`GuiState::talk`).
+/// The card's state (`GuiState.world_people.talk`).
 #[derive(Default)]
 pub struct TalkCard {
     pub name: String,

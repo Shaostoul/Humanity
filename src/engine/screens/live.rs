@@ -4,7 +4,7 @@
 //! name in lower case (that is how the relay keys a stream and how the
 //! Watch page's directory lists it).
 //!
-//! EACH SCREEN OWNS ITS VIEWER. `GuiState::watch_viewer` (the Watch page's
+//! EACH SCREEN OWNS ITS VIEWER. `GuiState.tools.watch_viewer` (the Watch page's
 //! viewer) keeps only the newest decoded frame and `take_latest` hands it to
 //! ONE caller; if two screens (or a screen and the Watch page) shared that
 //! viewer, every frame would go to whichever consumer polled first and the
@@ -28,7 +28,7 @@
 //! id, last error), and it answers two things at once: the words, and
 //! whether to connect. The second matters because of a real wall the
 //! operator hit (2026-09-18, photographed in the screens den): with nobody
-//! signed in, `GuiState::server_url` is empty, so the composed address is
+//! signed in, `GuiState.servers.server_url` is empty, so the composed address is
 //! `/ws/live/sub/<id>`, which has NO HOST NAME. The screen showed
 //! "Could not connect: URL error: No host name in the URL Trying again
 //! shortly." and retried that forever. A URL with no host cannot ever work,

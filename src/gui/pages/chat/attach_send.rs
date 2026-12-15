@@ -45,7 +45,7 @@ pub(crate) enum Destination {
 }
 
 impl Destination {
-    /// The destination of the chat view `channel` (`GuiState::chat_active_channel`).
+    /// The destination of the chat view `channel` (`GuiState.chat.chat_active_channel`).
     pub(crate) fn of(channel: &str) -> Self {
         if channel.starts_with("dm:") {
             Self::DirectMessage
@@ -167,7 +167,7 @@ impl Limits {
     }
 }
 
-/// The upload limits a server told this person (`GuiState::upload_limits`), with the server and
+/// The upload limits a server told this person (`GuiState.chat.upload_limits`), with the server and
 /// the identity they were told to, so they never outlive either (round 3 of
 /// docs/design/files-showcase.md, the review's finding 10: the private-file limit of one server
 /// was kept after a switch to another, or after a restore from a recovery phrase).

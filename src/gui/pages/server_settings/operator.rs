@@ -70,7 +70,7 @@ pub struct Served {
     pub keeps: Keeps,
 }
 
-/// What the section holds between frames (`GuiState::admin_console.operator`; a new server drops
+/// What the section holds between frames (`GuiState.servers.admin_console.operator`; a new server drops
 /// it with the rest of the console's views).
 #[derive(Default)]
 pub struct OperatorPanel {

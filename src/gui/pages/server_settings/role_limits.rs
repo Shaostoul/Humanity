@@ -19,7 +19,7 @@
 //!
 //! Every role save sends the whole role, these six included (the relay keeps the stored value of
 //! a limit a save leaves out, and gives a new role the careful defaults). The edits
-//! live in the same working copy as the roles table's (`GuiState::roles_drafts`), so a Save in
+//! live in the same working copy as the roles table's (`GuiState.chat.roles_drafts`), so a Save in
 //! either sends both.
 
 use egui::RichText;

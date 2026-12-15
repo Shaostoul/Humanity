@@ -331,7 +331,7 @@ pub struct PermitPut {
     pub at: std::time::Instant,
 }
 
-/// The household's state this session, never saved (`GuiState::household`): which plot the
+/// The household's state this session, never saved (`GuiState.homes.household`): which plot the
 /// server gave me, what it said of each permit I hold, which plots are open to me, and the sends
 /// on their way. A server switch or leaving the shared world clears it.
 #[derive(Debug, Clone, Default)]

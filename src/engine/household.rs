@@ -11,7 +11,7 @@
 //! once the server answers `dm_put_ok` (10l, [`on_answer`]); only then does the self-copy go to my
 //! own mailbox, so my other devices never list a permit the friend never got. A refusal or 30
 //! seconds of silence says so on the row ([`expire`]), and no self-copy goes. These sends are
-//! held in `GuiState::household`, never in `pending_puts`, so they never hold up the pass sweep.
+//! held in `GuiState.homes.household`, never in `pending_puts`, so they never hold up the pass sweep.
 //!
 //! ONE PERMIT PER FRIEND AND PLOT. When the server took a new permit (a renewal, or Give again
 //! after no answer), every older permit to that friend for that plot that might still stand is

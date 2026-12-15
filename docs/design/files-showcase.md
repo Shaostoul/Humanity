@@ -1388,7 +1388,7 @@ once against a deliberate break, recorded at the test.
   (attach_send_tests.rs `a_picked_file_is_read_by_the_worker_and_kept_to_one_copy`: red for each
   of the three.)
 - **Review 9.** `chunk_max` is held to 64 MiB (`upload_waits::piece_size`).
-- **Review 10.** The two limits became `GuiState::upload_limits`, which carries the server and
+- **Review 10.** The two limits became `GuiState.chat.upload_limits`, which carries the server and
   identity they were told to; anywhere else they read as not said (6 MB), and a peer list from
   another server or person starts them again (`the_limits_belong_to_one_server_and_one_identity`).
   The Files page reads its room limit the same way (`chat::room_limit_here`).

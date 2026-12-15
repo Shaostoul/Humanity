@@ -3,7 +3,7 @@
 //! Every key the game reads is listed here by its group, each action's words and hint from
 //! data/i18n/en.json (`controls.action.<id>`), its keys from the live keymap: data/keybinds.toml's
 //! defaults with the person's own keybinds.toml over them. A change here writes ONLY that file of
-//! theirs (`GuiState::keybinds_dirty`, written by the frame's tail through
+//! theirs (`GuiState.prefs.keybinds_dirty`, written by the frame's tail through
 //! `config::keybinds_file::save_if_changed`); config.json holds no key.
 //!
 //! Operator, 2026-12-08: "Can we not make all bindings rebindable in a human readable format
