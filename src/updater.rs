@@ -338,7 +338,7 @@ type HoldGate = fn(&str) -> hold::Read;
 /// hold" and the test passed, a slow or refused one read Unreachable and nothing was staged, and six
 /// tests failed together under a busy run. Tests never leave the computer; one that checks holds sets
 /// its own gate, as hold_tests.rs does.
-#[cfg(all(feature = "native", test))]
+#[cfg(all(test, feature = "native"))]
 fn no_hold_in_tests(_tag: &str) -> hold::Read {
     hold::Read::NoHold
 }
