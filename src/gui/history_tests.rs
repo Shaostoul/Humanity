@@ -153,19 +153,19 @@ fn a_settings_section_is_a_step() {
 #[test]
 fn a_chat_channel_is_a_step() {
     let mut s = GuiState::default();
-    s.chat_active_channel = "global".into();
+    s.chat.chat_active_channel = "global".into();
     s.go(GuiPage::Chat, How::Beside);
     s.note_place();
-    s.chat_active_channel = "feedback".into(); // a row clicked
-    s.history_fetched = true;
+    s.chat.chat_active_channel = "feedback".into(); // a row clicked
+    s.chat.history_fetched = true;
     s.note_place();
     assert_eq!(s.history.len(), 2, "a channel clicked is a step");
     assert!(s.back());
-    assert_eq!(s.chat_active_channel, "global");
-    assert!(!s.history_fetched, "the room's messages are asked for again");
+    assert_eq!(s.chat.chat_active_channel, "global");
+    assert!(!s.chat.history_fetched, "the room's messages are asked for again");
     s.note_place();
     assert_eq!(s.history.len(), 2, "going back is not a new step");
-    assert!(s.forward() && s.chat_active_channel == "feedback");
+    assert!(s.forward() && s.chat.chat_active_channel == "feedback");
 }
 
 /// A Files place chosen is a step.
@@ -286,10 +286,10 @@ fn escape_backs_out_of_a_page_opened_from_another() {
     assert_eq!(s.active_page, GuiPage::Chat, "Escape in the world brings back the page left");
     // A visit opened from another page, with a step inside it: Escape leaves the whole visit.
     let mut s = on(&[GuiPage::Settings]);
-    s.chat_active_channel = "global".into();
+    s.chat.chat_active_channel = "global".into();
     s.go(GuiPage::Chat, How::From);
     s.note_place(); // the frame after: the page settled on #global
-    s.chat_active_channel = "feedback".into();
+    s.chat.chat_active_channel = "feedback".into();
     s.note_place();
     s.escape();
     assert_eq!(s.active_page, GuiPage::Settings, "the page the visit was opened from");

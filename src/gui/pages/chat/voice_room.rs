@@ -29,7 +29,7 @@ pub(crate) fn set_voice_room(state: &mut GuiState, room_id: &str, joining: bool)
 
 /// Join or leave room `room_id`, past every gate (`set_voice_room` asks them).
 pub(crate) fn apply_voice_room(state: &mut GuiState, room_id: &str, joining: bool) {
-    let (ch_name, ch_id) = match state.chat_channels.iter_mut().find(|c| c.id == room_id) {
+    let (ch_name, ch_id) = match state.chat.chat_channels.iter_mut().find(|c| c.id == room_id) {
         Some(ch) => {
             ch.voice_joined = joining;
             (ch.name.clone(), ch.id.clone())
@@ -50,7 +50,7 @@ pub(crate) fn apply_voice_room(state: &mut GuiState, room_id: &str, joining: boo
     } else {
         state.calls.voice_active_room = None;
     }
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({
                 "type": "voice_room",
@@ -92,7 +92,7 @@ pub(crate) fn leave_all_voice(state: &mut GuiState) -> LeftVoice {
         if state.calls.voice_active_room.take().is_some() {
             // A room no longer in this server's list (`set_voice_room` finds no row): the leave
             // is still said, so the server takes this person out of it.
-            if let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
+            if let Some(client) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
                 client.send(&serde_json::json!({ "type": "voice_room", "action": "leave", "room_id": room }).to_string());
             }
         }

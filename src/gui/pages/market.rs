@@ -168,9 +168,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // after connect pulls the live list via listing_browse; the lib.rs WS
     // dispatch keeps it current from listing_new/updated/deleted broadcasts.
     // Dropping the connection clears the flag so a reconnect re-syncs.
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if connected && !state.market.listings_synced {
-        if let Some(ws) = &state.ws_client {
+        if let Some(ws) = &state.chat.ws_client {
             ws.send(&serde_json::json!({"type": "listing_browse"}).to_string());
         }
         state.market.listings_synced = true;
@@ -450,7 +450,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         if crate::engine::warnings::holds_own_phrase(state, &[&state.market.review_comment_draft]) {
                                             state.market.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
                                         } else if connected {
-                                            if let Some(ws) = &state.ws_client {
+                                            if let Some(ws) = &state.chat.ws_client {
                                                 ws.send(
                                                     &serde_json::json!({
                                                         "type": "review_create",
@@ -472,7 +472,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         });
                         if let Some(rid) = delete_review_id {
-                            if let Some(ws) = &state.ws_client {
+                            if let Some(ws) = &state.chat.ws_client {
                                 ws.send(
                                     &serde_json::json!({
                                         "type": "review_delete",
@@ -540,8 +540,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         state,
                                         &listing.seller_key,
                                     );
-                                    if state.chat_input.trim().is_empty() {
-                                        state.chat_input =
+                                    if state.chat.chat_input.trim().is_empty() {
+                                        state.chat.chat_input =
                                             tf("market.message_prefill", &[("title", &listing.title)]);
                                     }
                                     state.go(crate::gui::GuiPage::Chat, crate::gui::How::From);
@@ -594,7 +594,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint("market.refresh_listings_hint")
                                 .show(ui, theme)
                         {
-                            if let Some(ws) = &state.ws_client {
+                            if let Some(ws) = &state.chat.ws_client {
                                 ws.send(&serde_json::json!({"type": "listing_browse"}).to_string());
                             }
                         }
@@ -705,7 +705,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         "category": if state.market.listing_new_category.is_empty() { "Other" } else { state.market.listing_new_category.as_str() },
                                         "price": state.market.listing_new_price.trim(),
                                     });
-                                    if let Some(ws) = &state.ws_client {
+                                    if let Some(ws) = &state.chat.ws_client {
                                         ws.send(&msg.to_string());
                                     }
                                     state.market.listing_status = t("market.publishing").to_string();
@@ -837,7 +837,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // enforces ownership and broadcasts listing_deleted, which removes it
     // from our list - no local removal here, the round-trip is the truth.
     if let Some(id) = delete_listing_id {
-        if let Some(ws) = &state.ws_client {
+        if let Some(ws) = &state.chat.ws_client {
             ws.send(&serde_json::json!({"type": "listing_delete", "id": id}).to_string());
         }
         state.market.listing_status = t("market.deleting_listing").to_string();

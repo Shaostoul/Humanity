@@ -37,16 +37,16 @@ fn when(ms: i64) -> String {
 /// Claim ownership, for everyone signed in, only while this server has no owner. After a claim
 /// that worked, the server's words stay in its place.
 pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let o = &state.reports.owner;
+    let o = &state.chat.reports.owner;
     if o.claim_ok && !o.claim_words.is_empty() {
         ui.vertical_centered(|ui| {
             ui.set_max_width(super::SECTION_MAX_WIDTH);
-            widgets::alert(ui, theme, widgets::AlertKind::Success, &state.reports.owner.claim_words);
+            widgets::alert(ui, theme, widgets::AlertKind::Success, &state.chat.reports.owner.claim_words);
         });
         ui.add_space(theme.spacing_md);
         return;
     }
-    if o.has_owner != Some(false) || !state.ws_identified {
+    if o.has_owner != Some(false) || !state.chat.ws_identified {
         return;
     }
     widgets::tinted_section(ui, theme, t("owner.claim_title"), theme.warning(), super::SECTION_MAX_WIDTH, |ui, theme| {
@@ -55,7 +55,7 @@ pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         ui.add_space(theme.spacing_sm);
         ui.horizontal_wrapped(|ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut state.reports.owner.code)
+                egui::TextEdit::singleline(&mut state.chat.reports.owner.code)
                     .desired_width(280.0)
                     .char_limit(64)
                     .id(egui::Id::unique("owner_claim_code"))
@@ -66,9 +66,9 @@ pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 crate::engine::owner::claim(state);
             }
         });
-        if !state.reports.owner.claim_words.is_empty() {
+        if !state.chat.reports.owner.claim_words.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(&state.reports.owner.claim_words).color(theme.text_secondary()));
+            ui.label(RichText::new(&state.chat.reports.owner.claim_words).color(theme.text_secondary()));
         }
     });
     ui.add_space(theme.spacing_lg);
@@ -85,12 +85,12 @@ pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// fingerprint is drawn here (H1 (a)): a person's own is shown only in Settings > Account.
 pub(crate) fn draw_check(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     crate::engine::owner::poll(state);
-    let o = &state.reports.owner;
+    let o = &state.chat.reports.owner;
     if o.check.is_none() && o.check_words.is_empty() {
         return;
     }
     widgets::tinted_section(ui, theme, t("owner.check_title"), theme.warning(), super::SECTION_MAX_WIDTH, |ui, theme| {
-        if let Some(c) = state.reports.owner.check.clone() {
+        if let Some(c) = state.chat.reports.owner.check.clone() {
             let owner_name = crate::net::owner::shown_name(&c.owner_name);
             let intro = match c.action.as_str() {
                 "owner_handover" => tf("owner.check_handover", &[("owner", &owner_name)]),
@@ -105,7 +105,7 @@ pub(crate) fn draw_check(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
             }
             widgets::body_hint(ui, theme, t("owner.check_how"));
             ui.add_space(theme.spacing_sm);
-            if state.reports.owner.check_job.is_none() {
+            if state.chat.reports.owner.check_job.is_none() {
                 ui.horizontal_wrapped(|ui| {
                     if widgets::Button::primary(t("owner.check_accept")).hint("owner.check_accept_hint").show(ui, theme) {
                         crate::engine::owner::start_check(state, c.clone());
@@ -116,9 +116,9 @@ pub(crate) fn draw_check(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 });
             }
         }
-        if !state.reports.owner.check_words.is_empty() {
+        if !state.chat.reports.owner.check_words.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(&state.reports.owner.check_words).color(theme.text_secondary()));
+            ui.label(RichText::new(&state.chat.reports.owner.check_words).color(theme.text_secondary()));
         }
     });
     ui.add_space(theme.spacing_lg);
@@ -136,18 +136,18 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     ui.add_space(theme.spacing_sm);
     widgets::subsection_label(ui, theme, t("owner.title"));
     widgets::body_hint(ui, theme, t("owner.intro"));
-    let successor = state.reports.held.list.as_ref().and_then(|l| l.successor.clone());
-    successor_line(ui, theme, state.reports.held.list.as_ref());
+    let successor = state.chat.reports.held.list.as_ref().and_then(|l| l.successor.clone());
+    successor_line(ui, theme, state.chat.reports.held.list.as_ref());
     widgets::body_hint(ui, theme, t("owner.successor_explain"));
     // A mismatch's warning is drawn by the picker, as a warning, beside the member it is about.
-    let warned = state.reports.owner.picked.as_ref().is_some_and(|(k, n)| crate::engine::owner::is_refused(state, k) && state.reports.owner.status == crate::engine::owner::mismatch_words(n));
-    if !state.reports.owner.status.is_empty() && !warned {
-        ui.label(RichText::new(&state.reports.owner.status).color(theme.text_secondary()));
+    let warned = state.chat.reports.owner.picked.as_ref().is_some_and(|(k, n)| crate::engine::owner::is_refused(state, k) && state.chat.reports.owner.status == crate::engine::owner::mismatch_words(n));
+    if !state.chat.reports.owner.status.is_empty() && !warned {
+        ui.label(RichText::new(&state.chat.reports.owner.status).color(theme.text_secondary()));
     }
     ui.add_space(theme.spacing_sm);
 
-    if state.reports.owner.pending.is_some() {
-        if let Some(p) = state.reports.owner.progress.filter(|p| p.parts > 0) {
+    if state.chat.reports.owner.pending.is_some() {
+        if let Some(p) = state.chat.reports.owner.progress.filter(|p| p.parts > 0) {
             ui.add(egui::ProgressBar::new(p.parts_done as f32 / p.parts as f32).desired_width(360.0).fill(theme.accent()).show_percentage());
         }
         if widgets::Button::secondary(t("owner.cancel")).hint("owner.cancel_hint").show(ui, theme) {
@@ -161,7 +161,7 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     // Each field keeps its name above it, since the words inside go once something is typed.
     ui.label(RichText::new(t("owner.confirm")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add(
-        egui::TextEdit::singleline(&mut state.reports.owner.confirm)
+        egui::TextEdit::singleline(&mut state.chat.reports.owner.confirm)
             .desired_width(360.0)
             .char_limit(120)
             .id(egui::Id::unique("owner_confirm"))
@@ -170,7 +170,7 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     .hint("owner.confirm_hint");
     ui.label(RichText::new(t("owner.reason")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add(
-        egui::TextEdit::singleline(&mut state.reports.owner.reason)
+        egui::TextEdit::singleline(&mut state.chat.reports.owner.reason)
             .desired_width(f32::INFINITY)
             .char_limit(500)
             .id(egui::Id::unique("owner_reason"))
@@ -205,16 +205,16 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// the warning instead of the field.
 fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add(
-        egui::TextEdit::singleline(&mut state.reports.owner.search)
+        egui::TextEdit::singleline(&mut state.chat.reports.owner.search)
             .desired_width(280.0)
             .char_limit(120)
             .id(egui::Id::unique("owner_find"))
             .hint_text(t("owner.find")),
     )
     .hint("owner.find_hint");
-    let needle = state.reports.owner.search.trim().to_lowercase();
+    let needle = state.chat.reports.owner.search.trim().to_lowercase();
     let members: Vec<(String, String)> = state
-        .chat_users
+        .chat.chat_users
         .iter()
         .filter(|u| u.public_key != state.profile.profile_public_key && !u.public_key.is_empty())
         .filter(|u| needle.is_empty() || u.name.to_lowercase().contains(&needle))
@@ -224,7 +224,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if members.is_empty() {
         widgets::body_hint(ui, theme, t("owner.no_members"));
     }
-    let picked = state.reports.owner.picked.as_ref().map(|(k, _)| k.clone());
+    let picked = state.chat.reports.owner.picked.as_ref().map(|(k, _)| k.clone());
     ui.horizontal_wrapped(|ui| {
         for (key, name) in &members {
             let shown = crate::net::owner::shown_name(name);
@@ -233,7 +233,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
-    let Some((key, name)) = state.reports.owner.picked.clone() else { return };
+    let Some((key, name)) = state.chat.reports.owner.picked.clone() else { return };
     let name = crate::net::owner::shown_name(&name);
     crate::gui::widgets::emoji::label(ui, RichText::new(tf("owner.chosen", &[("name", &name)])).color(theme.text_primary()).strong());
     if crate::engine::owner::is_refused(state, &key) {
@@ -243,14 +243,14 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Four positions asked every time, for every key: no friend, pin or earlier confirmation is
         // an exemption (the fourth review's findings 1 and 5). Only the POSITIONS: the person reads
         // their own groups from their own screen (the fifth review's H1).
-        let [a, b, c, d] = state.reports.owner.asked.map(humanity_protocol::key_card::asked_words).unwrap_or_default();
+        let [a, b, c, d] = state.chat.reports.owner.asked.map(humanity_protocol::key_card::asked_words).unwrap_or_default();
         let at: [(&str, &dyn std::fmt::Display); 5] = [("name", &name), ("a", &a), ("b", &b), ("c", &c), ("d", &d)];
         ui.label(RichText::new(tf("owner.fp_compare", &at)).size(theme.font_size_small).color(theme.warning()));
         ui.label(RichText::new(tf("owner.fp_confirm", &at)).size(theme.font_size_small).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
             let typed = ui
                 .add(
-                    egui::TextEdit::singleline(&mut state.reports.owner.fp_confirm)
+                    egui::TextEdit::singleline(&mut state.chat.reports.owner.fp_confirm)
                         .desired_width(220.0)
                         .char_limit(24)
                         .id(egui::Id::unique("owner_fp_confirm"))
@@ -258,19 +258,19 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 )
                 .hint("owner.fp_confirm_hint");
             if typed.changed() {
-                state.reports.owner.fp_ok = None;
+                state.chat.reports.owner.fp_ok = None;
             }
             if widgets::Button::secondary(t("owner.fp_check")).hint("owner.fp_check_hint").show(ui, theme) {
                 crate::engine::owner::check_groups_now(state);
             }
         });
         // The listed key's whole fingerprint, only now the groups typed matched it.
-        if state.reports.owner.fp_ok.as_deref() == Some(key.as_str()) {
+        if state.chat.reports.owner.fp_ok.as_deref() == Some(key.as_str()) {
             let fp = humanity_protocol::key_card::fingerprint(&key);
             crate::gui::widgets::emoji::label(ui, RichText::new(tf("owner.fp_matched", &[("name", &name), ("fp", &fp)])).size(theme.font_size_small).color(theme.success()));
         }
     }
-    let (words, color) = match state.reports.owner.card.as_ref() {
+    let (words, color) = match state.chat.reports.owner.card.as_ref() {
         None => (tf("owner.card_checking", &[("name", &name)]), theme.text_muted()),
         Some(CardCheck::Good { at, .. }) => (tf("owner.card_ok", &[("name", &name), ("when", &when(*at as i64))]), theme.success()),
         Some(other) => (crate::net::owner::card_words(other, &name).unwrap_or_default(), theme.warning()),

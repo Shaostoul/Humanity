@@ -54,7 +54,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     if matches!(&answer, Answer::Refused(_, reason) if reason == "rate") {
         use crate::relay::relay::{NEW_ACCOUNT_DELAY_SECS, NEW_ACCOUNT_WINDOW_SECS};
         let per_sec = f64::from(crate::net::put_pacer::PUTS_PER_CONTROL) / (NEW_ACCOUNT_DELAY_SECS as f64 + 0.5);
-        gs.pass_pacer.slow_down(per_sec, std::time::Duration::from_secs(NEW_ACCOUNT_WINDOW_SECS));
+        gs.chat.pass_pacer.slow_down(per_sec, std::time::Duration::from_secs(NEW_ACCOUNT_WINDOW_SECS));
     }
     // A household permit's send (ship homes 5b) is held apart from the passes' and settled there.
     if crate::engine::household::on_answer(gs, &answer) {
@@ -70,7 +70,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     }
     // An answer after the 30 seconds finds nothing: that send already counts as not taken, and
     // the pass it carried stays among the unanswered, to be withdrawn with the others.
-    let Some(put) = gs.pending_puts.take(answer.reference()) else { return true };
+    let Some(put) = gs.chat.pending_puts.take(answer.reference()) else { return true };
     match answer {
         Answer::Taken(_) => taken(gs, put),
         Answer::Refused(_, reason) => not_taken(gs, put, Some(&reason)),
@@ -96,7 +96,7 @@ pub(crate) fn unanswered_now(gs: &mut GuiState) {
 /// A household permit's too (ship homes 5b): its row says unconfirmed.
 pub(crate) fn expire(gs: &mut GuiState, now: std::time::Instant) {
     crate::engine::household::expire(gs, now);
-    for put in gs.pending_puts.expired(now) {
+    for put in gs.chat.pending_puts.expired(now) {
         not_taken(gs, put, None);
     }
 }
@@ -104,8 +104,8 @@ pub(crate) fn expire(gs: &mut GuiState, now: std::time::Instant) {
 /// The server took it: record the pass, withdraw what a re-issue replaces and any older pass to
 /// them whose answer never came, send our self-copy.
 fn taken(gs: &mut GuiState, put: PendingPut) {
-    let on_its_way = gs.pending_puts.serials_to(&put.peer);
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let on_its_way = gs.chat.pending_puts.serials_to(&put.peer);
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let serial = put.pass.serial.clone();
     // False when it was withdrawn while on its way (a tick taken away, an unfollow, a block, our
     // other device's re-issue): it is not brought back as given, and nobody else hears of it.
@@ -128,12 +128,12 @@ fn taken(gs: &mut GuiState, put: PendingPut) {
     // sweep runs again at the server's pace (engine/dm.rs `pace_owed_passes`).
     let behind = store.owed_passes().contains(&put.peer);
     if behind {
-        gs.pass_pacer.held = true;
+        gs.chat.pass_pacer.held = true;
     }
     if !recorded {
         return;
     }
-    if let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         client.send(&put.self_copy.to_string());
     }
     crate::engine::dm::send_pending_withdrawals(gs);
@@ -145,7 +145,7 @@ fn taken(gs: &mut GuiState, put: PendingPut) {
 /// stays among the unanswered.
 fn not_taken(gs: &mut GuiState, put: PendingPut, reason: Option<&str>) {
     if reason.is_some() {
-        if let Some(store) = gs.dm_store.as_mut() {
+        if let Some(store) = gs.chat.dm_store.as_mut() {
             store.pass_refused(&put.peer, &put.pass.serial);
             store.save();
         }
@@ -154,13 +154,13 @@ fn not_taken(gs: &mut GuiState, put: PendingPut, reason: Option<&str>) {
     // on its own again this run (engine/dm.rs `left_alone`). The conversation's notice
     // (`reach_refused`) says so once; resending used to repeat it on every member list.
     if reason == Some("reach") && matches!(put.held, Held::Pass { .. }) {
-        gs.reach.pass_refused.insert(put.peer.clone());
+        gs.chat.reach.pass_refused.insert(put.peer.clone());
     }
-    let sent_line = gs.reach.refused.get(&put.peer) == Some(&crate::net::reach::Refusal::RequestSent);
+    let sent_line = gs.chat.reach.refused.get(&put.peer) == Some(&crate::net::reach::Refusal::RequestSent);
     // Turned away by their settings: `reach_refused` says so in the conversation already.
     if put.held == Held::Request && reason != Some("reach") && sent_line {
-        gs.reach.refused.insert(put.peer.clone(), crate::net::reach::Refusal::Refused);
-        gs.reach.status = REQUEST_NOT_CONFIRMED.to_string();
+        gs.chat.reach.refused.insert(put.peer.clone(), crate::net::reach::Refusal::Refused);
+        gs.chat.reach.status = REQUEST_NOT_CONFIRMED.to_string();
     }
 }
 

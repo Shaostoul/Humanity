@@ -65,7 +65,7 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     let shown = server_said.unwrap_or_default();
 
     // Where the rows' values came from, and whether a change is still on its way.
-    let note = match state.reach.asked {
+    let note = match state.chat.reach.asked {
         Some((_, at)) if at.elapsed() < crate::engine::reach::REACH_ANSWER_WAIT => {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
             Some("Saving: waiting for the server to confirm.")
@@ -77,8 +77,8 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     if let Some(note) = note {
         ui.label(RichText::new(note).size(theme.font_size_small).color(theme.warning()));
     }
-    if !state.reach.status.is_empty() {
-        ui.label(RichText::new(&state.reach.status).size(theme.font_size_small).color(theme.warning()));
+    if !state.chat.reach.status.is_empty() {
+        ui.label(RichText::new(&state.chat.reach.status).size(theme.font_size_small).color(theme.warning()));
     }
     ui.add_space(theme.spacing_sm);
 
@@ -202,7 +202,7 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
 /// frees the row). The ticks stay live meanwhile: a change of mind made offline is kept with its
 /// time and is simply what the sweep sends.
 pub(crate) fn chosen_rows(state: &GuiState) -> Vec<(String, String, FriendTicks, bool)> {
-    let Some(store) = state.dm_store.as_ref() else { return Vec::new() };
+    let Some(store) = state.chat.dm_store.as_ref() else { return Vec::new() };
     let owed = store.owed_passes();
     let mut friends: Vec<(String, String, FriendTicks, bool)> = store
         .people_to_choose()
@@ -231,7 +231,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
          you trade requests. Changing a tick re-issues the pass they hold from you, so the server \
          goes by it at once. Unticking everything does not end a friendship.",
     );
-    if state.dm_store.is_none() {
+    if state.chat.dm_store.is_none() {
         return;
     }
     let friends = chosen_rows(state);
@@ -292,7 +292,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
 /// The Requests list: each request's name only, with Accept and Ignore. Shared by Settings >
 /// Safety and the chat page's left rail, so the two never drift.
 pub(crate) fn draw_requests_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let requests = state.dm_store.as_ref().map(|s| s.requests().to_vec()).unwrap_or_default();
+    let requests = state.chat.dm_store.as_ref().map(|s| s.requests().to_vec()).unwrap_or_default();
     // Step G: while the protected setup is on, Accept says it needs the PIN (10h).
     let accept = super::safety_protected::accept_label(state);
     if requests.is_empty() {
@@ -356,8 +356,8 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         crate::engine::block::ensure_block_list(state);
-        let entries = state.block_list.as_ref().map(|l| l.entries()).unwrap_or_default();
-        if state.block_list.is_none() {
+        let entries = state.chat.block_list.as_ref().map(|l| l.entries()).unwrap_or_default();
+        if state.chat.block_list.is_none() {
             widgets::body_hint(ui, theme, "Unlock your identity to see the people you blocked.");
         } else if entries.is_empty() {
             widgets::body_hint(ui, theme, "Nobody. Block someone from a message's menu, their profile, a DM or a contact request.");

@@ -122,7 +122,7 @@ fn trusted_people_are_chosen_from_friends() {
     }
     store.set_follower(&ann, true);
     store.set_follower(&cy, true);
-    state.dm_store = Some(store);
+    state.chat.dm_store = Some(store);
     state.identity.peer_kyber_keys.insert(ann.clone(), "a-key".into());
     let list = friends(&state);
     let keys: Vec<&str> = list.iter().map(|f| f.key.as_str()).collect();

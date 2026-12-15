@@ -83,7 +83,7 @@ pub(crate) fn in_conversation<'a>(
 /// line. The same rule as the rows, so the line and the last row are always the same message.
 pub(crate) fn newest<'a>(state: &'a GuiState, active_channel: &str) -> Option<&'a ChatMessage> {
     let linked = commons_room_of(active_channel).map(|room| commons_carriers(state, room));
-    in_conversation(&state.chat_messages, &state.connections, linked.as_ref(), active_channel)
+    in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), active_channel)
         .into_iter()
         .rev()
         .find(|m| !crate::engine::block::hides_message(state, m))
@@ -118,7 +118,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     attach_mobile_data::refresh(state, std::time::Instant::now());
 
     let linked = commons_room_of(active_channel).map(|room| commons_carriers(state, room));
-    let filtered = in_conversation(&state.chat_messages, &state.connections, linked.as_ref(), active_channel);
+    let filtered = in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), active_channel);
     // Step C: a post by someone we blocked is not drawn, in any channel, group or DM.
     let filtered: Vec<&ChatMessage> = filtered.into_iter().filter(|m| !crate::engine::block::hides_message(state, m)).collect();
     let filtered = match last {
@@ -133,7 +133,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // P2P group: distinguish "no key yet" from "no
                 // messages yet" so the user knows what to do.
                 let gid = &active_channel["p2pgroup:".len()..];
-                let gname = state.p2p_groups.iter()
+                let gname = state.chat.p2p_groups.iter()
                     .find(|g| g.group_id == gid)
                     .map(|g| g.name.clone())
                     .unwrap_or_else(|| gid.to_string());
@@ -143,9 +143,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         .color(theme.text_primary()),
                 );
                 ui.add_space(8.0);
-                let words = if state.p2p_group_loading {
+                let words = if state.chat.p2p_group_loading {
                     humanity_core::i18n::t("chat.rows.group_loading")
-                } else if state.p2p_group_chat_epoch_key.is_none() {
+                } else if state.chat.p2p_group_chat_epoch_key.is_none() {
                     humanity_core::i18n::t_marked("chat.rows.group_no_key")
                 } else {
                     humanity_core::i18n::t_marked("chat.rows.group_empty")
@@ -247,8 +247,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         let row_bg = if sender_parity { bg_even } else { bg_odd };
         let icon_color = name_color(&msg.sender_name);
         let icon_letter = msg.sender_name.chars().next().unwrap_or('?');
-        let channeling = state.chat_user_modal_open
-            && msg.sender_key == state.chat_user_modal_key;
+        let channeling = state.chat.chat_user_modal_open
+            && msg.sender_key == state.chat.chat_user_modal_key;
         // A private file (10k): a FILE_MARKER carries an encrypted
         // file's address and key, never text. It has no words of its
         // own; chat/attach_view.rs draws it under the row.
@@ -333,7 +333,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
         // Inline editor for this message (only on user's own messages
         // matching chat_edit_target). Otherwise render the regular row.
-        let is_editing = state.chat_edit_target
+        let is_editing = state.chat.chat_edit_target
             .as_ref()
             .map(|(ts, _)| *ts == msg.timestamp_ms && msg.sender_key == state.profile.profile_public_key)
             .unwrap_or(false);
@@ -353,7 +353,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         let mut thorn_rect_for_msg: egui::Rect = egui::Rect::NOTHING;
         if is_editing {
             // Render an editable row in place of the message text.
-            if let Some((_, ref mut draft)) = state.chat_edit_target {
+            if let Some((_, ref mut draft)) = state.chat.chat_edit_target {
                 ui.horizontal(|ui| {
                     ui.add_space(40.0);
                     // Emoji as the pack's pictures, as in the message itself (emoji.md rung 5).
@@ -405,7 +405,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         let after_lower = after.to_lowercase();
                         let mut best: Option<&crate::gui::ChatUser> = None;
                         let mut best_len = 0usize;
-                        for u in &state.chat_users {
+                        for u in &state.chat.chat_users {
                             if u.name.is_empty() { continue; }
                             let nl = u.name.to_lowercase();
                             if after_lower.starts_with(&nl) {
@@ -456,9 +456,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 if let Some((nm, key)) = mention_targets.get(idx) {
                     // Field by field (the message list holds a borrow of `state`), as
                     // modals.rs `open_profile` sets them.
-                    state.chat_user_modal_open = true;
-                    state.chat_user_modal_name = nm.clone();
-                    state.chat_user_modal_key = key.clone();
+                    state.chat.chat_user_modal_open = true;
+                    state.chat.chat_user_modal_name = nm.clone();
+                    state.chat.chat_user_modal_key = key.clone();
                 }
             }
             // Click on a link → OS default browser (same pattern
@@ -482,7 +482,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // the channeling RGB cycle while the popup is open
             // for this message (visual feedback that the Þ is
             // "live"; operator feedback 2026-05-12).
-            let popup_active_for_this = state.chat_open_popup_ts == Some(msg.timestamp_ms);
+            let popup_active_for_this = state.chat.chat_open_popup_ts == Some(msg.timestamp_ms);
             if pill_rect_for_msg != egui::Rect::NOTHING {
                 thorn_rect_for_msg = paint_timestamp_pill(
                     ui,
@@ -498,9 +498,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 );
             }
             if row_resp.userbox_clicked(ui.ctx()) {
-                state.chat_user_modal_open = true;
-                state.chat_user_modal_name = msg.sender_name.clone();
-                state.chat_user_modal_key = msg.sender_key.clone();
+                state.chat.chat_user_modal_open = true;
+                state.chat.chat_user_modal_name = msg.sender_name.clone();
+                state.chat.chat_user_modal_key = msg.sender_key.clone();
             }
 
             // Right-click context menu — same actions as the inline
@@ -514,7 +514,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // Falls back to "" when not yet populated (pre-list
             // frames) — the Delete entry just won't render those
             // frames; harmless.
-            let my_role = state.chat_users.iter()
+            let my_role = state.chat.chat_users.iter()
                 .find(|u| u.public_key == state.profile.profile_public_key)
                 .map(|u| u.role.clone())
                 .unwrap_or_default();
@@ -531,7 +531,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // ↩ U+21A9 is in the Arrows block which IS in the
                 // loaded font — safe to keep.
                 if msg.timestamp_ms > 0 && ui.button(humanity_core::i18n::t("chat.quote_reply")).hint("chat.rows.quote_reply_hint").clicked() {
-                    pending_reply = Some(reply::context_for(msg, &state.chat_active_channel, msg.timestamp_ms));
+                    pending_reply = Some(reply::context_for(msg, &state.chat.chat_active_channel, msg.timestamp_ms));
                 }
                 if msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("chat.pin_message")).hint("chat.rows.pin_message_hint").clicked() {
                     pending_pins.push((
@@ -636,7 +636,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // pack's pictures since 2026-11-20 (widgets/emoji/button.rs), a little wider than the
             // estimate's glyphs, and a pointer on ∞ past the estimate closed the popup.
             let est_popup_rect = match ui.ctx().memory(|m| m.area_rect(egui::Id::unique(("pill_expand", target_ts)))) {
-                Some(drawn) if state.chat_open_popup_ts == Some(target_ts) => est_popup_rect.union(drawn),
+                Some(drawn) if state.chat.chat_open_popup_ts == Some(target_ts) => est_popup_rect.union(drawn),
                 _ => est_popup_rect,
             };
             // Sticky hover gate: open if cursor is over THE PILL
@@ -652,12 +652,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // gate the popup opens when the cursor is over a
             // modal that happens to sit above a message's pill
             // region — blocking the modal's own buttons.
-            let modal_blocking = state.chat_user_modal_open
-                || state.show_create_group_modal
-                || state.show_join_group_modal
-                || state.image_viewer_url.is_some()
-                || state.chat_model_view.is_some()
-                || state.chat_video.window_open();
+            let modal_blocking = state.chat.chat_user_modal_open
+                || state.chat.show_create_group_modal
+                || state.chat.show_join_group_modal
+                || state.chat.image_viewer_url.is_some()
+                || state.chat.chat_model_view.is_some()
+                || state.chat.chat_video.window_open();
             // Þ-only hover detection — does NOT use the wider
             // est_popup_rect because that overlaps the message
             // text on the same line (operator feedback
@@ -683,7 +683,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // Operator feedback 2026-05-12, "the problem now
             // is that I can't move the mouse off of the Þ
             // without the reaction pill disappearing."
-            let popup_already_open_for_msg = state.chat_open_popup_ts == Some(target_ts);
+            let popup_already_open_for_msg = state.chat.chat_open_popup_ts == Some(target_ts);
             let popup_hovered = !modal_blocking
                 && popup_already_open_for_msg
                 && pointer.map(|p| {
@@ -694,9 +694,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // Update the open-popup tracker. Open on first Þ
             // hover; clear when cursor leaves both Þ AND popup.
             if thorn_hovered {
-                state.chat_open_popup_ts = Some(target_ts);
+                state.chat.chat_open_popup_ts = Some(target_ts);
             } else if popup_already_open_for_msg && !combined_hovered {
-                state.chat_open_popup_ts = None;
+                state.chat.chat_open_popup_ts = None;
             }
 
             if combined_hovered {
@@ -758,7 +758,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                                             .min_size(Vec2::new(26.0, 22.0))
                                             .corner_radius(CornerRadius::same(4))
                                     ).on_hover_text(humanity_core::i18n::t("chat.reply")).clicked() {
-                                        pending_reply = Some(reply::context_for(msg, &state.chat_active_channel, target_ts));
+                                        pending_reply = Some(reply::context_for(msg, &state.chat.chat_active_channel, target_ts));
                                     }
                                     if !is_private_channel(&msg.channel) && ui.add(
                                         egui::Button::new(RichText::new(humanity_core::i18n::t("chat.pin")).size(theme.font_size_small).color(chan))
@@ -861,18 +861,18 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 let route = crate::gui::widgets::image_cache::route_image(&raw_url, &server_url);
                 let url = route.url().to_string();
                 if let crate::gui::widgets::image_cache::ImageRoute::AskFirst { host, .. } = &route {
-                    if !state.image_cache.is_allowed(&url) {
+                    if !state.chat.image_cache.is_allowed(&url) {
                         if draw_click_to_load(ui, theme, row_bg, THUMB_INDENT, host) {
-                            state.image_cache.allow(&url);
+                            state.chat.image_cache.allow(&url);
                         }
                         continue;
                     }
                 }
-                if attach_mobile_data::pictures_wait(state) && attach_mobile_data::room_picture_waits(ui, theme, &mut state.tools.files_flow.mobile, &mut state.image_cache, row_bg, THUMB_INDENT, &url) {
+                if attach_mobile_data::pictures_wait(state) && attach_mobile_data::room_picture_waits(ui, theme, &mut state.tools.files_flow.mobile, &mut state.chat.image_cache, row_bg, THUMB_INDENT, &url) {
                     continue;
                 }
-                state.image_cache.request(&url);
-                let status = state.image_cache.status(&url);
+                state.chat.image_cache.request(&url);
+                let status = state.chat.image_cache.status(&url);
 
                 match status {
                     crate::gui::widgets::image_cache::ImageStatus::Ready { width, height } => {
@@ -885,7 +885,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         );
                         let resp = resp.hint("chat.rows.picture_hint");
                         ui.painter().rect_filled(row_rect, 0.0, row_bg);
-                        if let Some(tex) = state.image_cache.get_texture(&url) {
+                        if let Some(tex) = state.chat.image_cache.get_texture(&url) {
                             let img_rect = egui::Rect::from_min_size(
                                 egui::pos2(row_rect.left() + THUMB_INDENT, row_rect.top() + 2.0),
                                 Vec2::new(THUMB_W, thumb_h),
@@ -909,7 +909,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                         }
                         if resp.clicked() {
-                            state.image_viewer_url = Some(url.clone());
+                            state.chat.image_viewer_url = Some(url.clone());
                         }
                     }
                     crate::gui::widgets::image_cache::ImageStatus::Fetching
@@ -948,14 +948,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             }
         }
         // Public files and Media items: a card each (chat/public_files.rs, files/chat_card.rs).
-        public_files::draw_all(ui, theme, &mut state.image_cache, &mut state.chat_model_view, &mut state.chat_video, &state.settings.ffmpeg_path, &posted.files, &msg.server, &state.servers.server_url, row_bg);
+        public_files::draw_all(ui, theme, &mut state.chat.image_cache, &mut state.chat.chat_model_view, &mut state.chat.chat_video, &state.settings.ffmpeg_path, &posted.files, &msg.server, &state.servers.server_url, row_bg);
         let (cards, needs) = crate::gui::pages::files::chat_card::views(state, &msg.sender_key, msg.timestamp_ms, &posted.items);
         state.tools.files.card_acts.extend(needs);
         crate::gui::pages::files::chat_card::draw_all(ui, theme, &cards, row_bg, &mut state.tools.files.card_acts);
         // A private file (10k): its picture inline, or a card with Save; a voice message, its player.
         if let Some(ref att) = enc_att {
             let plan = attach_view::plan(state, msg, att);
-            super::voice_note::draw_attachment(ui, theme, &mut state.calls.voice_notes, &mut state.image_cache, &mut state.image_viewer_url, msg, att, &plan, row_bg);
+            super::voice_note::draw_attachment(ui, theme, &mut state.calls.voice_notes, &mut state.chat.image_cache, &mut state.chat.image_viewer_url, msg, att, &plan, row_bg);
         }
         if let Some(inv) = invite.as_ref().filter(|_| !pictures_hidden) {
             let mine = msg.sender_key == state.profile.profile_public_key;
@@ -967,7 +967,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         crate::gui::fonts::say_unshown_scripts(ui, theme, &display_text, row_bg);
         // Step F: the warnings and the stranger link line under a received DM or group message.
         if let Some(act) = warnings::draw_under_message(ui, theme, state, msg, &link_targets) {
-            warnings::apply(&mut state.warnings, act); // "Got it" or Open, for the session
+            warnings::apply(&mut state.chat.warnings, act); // "Got it" or Open, for the session
         }
         // The server has this message of mine: its quiet mark, beside its time (chat/outbox.rs).
         if outbox::shows_mark(msg, &state.profile.profile_public_key) && pill_rect_for_msg != egui::Rect::NOTHING {
@@ -979,7 +979,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 pending_send_again = Some(words);
             }
         }
-        local_search::mark_row(ui, theme, &mut state.chat_local_search, msg, row_top);
+        local_search::mark_row(ui, theme, &mut state.chat.chat_local_search, msg, row_top);
     }
 
     ui.add_space(8.0);
@@ -997,7 +997,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
     // Edit and send again: the refused line's words back in the box, ready to shorten.
     if let Some(words) = pending_send_again.take() {
-        state.chat_input = words;
+        state.chat.chat_input = words;
         ui.ctx().memory_mut(|m| m.request_focus(egui::Id::unique(composer::INPUT_ID)));
     }
     if let Some(inv) = pending_join.take() {
@@ -1006,23 +1006,23 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
     // Apply pending reply selection (set chat composing context).
     if let Some(ctx) = pending_reply.take() {
-        state.chat_reply_to = Some(ctx);
+        state.chat.chat_reply_to = Some(ctx);
     }
 
     // Apply pending edit-target click (open the inline editor for this message).
     if let Some((ts, draft)) = pending_edit.take() {
-        state.chat_edit_target = Some((ts, draft));
+        state.chat.chat_edit_target = Some((ts, draft));
     }
 
     // Apply pending edit cancel (clear the inline editor).
     if pending_edit_cancel {
-        state.chat_edit_target = None;
+        state.chat.chat_edit_target = None;
     }
 
     // Apply pending edit save (send the WS edit message + clear edit target). An edit
     // holding the recovery phrase is stopped (step F) and its editor stays open.
     // Never in a DM or a P2P group (BUG-178): the edit would carry its private text to the server.
-    if is_private_channel(&state.chat_active_channel) {
+    if is_private_channel(&state.chat.chat_active_channel) {
         pending_edit_save = None;
         pending_pins.clear();
         pending_reactions.clear();
@@ -1032,26 +1032,26 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // or the claim help shows (the second review, W5), and the message stays as it was.
     let pending_edit_save = pending_edit_save.filter(|(_, c)| !crate::engine::owner::typed_claim(state, c));
     if let Some((ts, new_content)) = pending_edit_save.filter(|(_, c)| !crate::engine::warnings::guard_stops(state, &[c])) {
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 let msg = serde_json::json!({
                     "type": "edit",
                     "from": state.profile.profile_public_key,
                     "timestamp": ts,
                     "new_content": new_content.clone(),
-                    "channel": state.chat_active_channel,
+                    "channel": state.chat.chat_active_channel,
                 });
                 client.send(&msg.to_string());
             }
         }
         // Optimistic local update so the UI shows the new text immediately.
-        for m in state.chat_messages.iter_mut() {
+        for m in state.chat.chat_messages.iter_mut() {
             if m.sender_key == state.profile.profile_public_key && m.timestamp_ms == ts {
                 m.content = new_content;
                 break;
             }
         }
-        state.chat_edit_target = None;
+        state.chat.chat_edit_target = None;
     }
 
     for key in pending_blocks {
@@ -1069,7 +1069,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // (own / admin / mod), so we don't gate locally beyond
     // hiding the menu entry for the non-eligible cases.
     for (from_key, ts) in pending_deletes {
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 let r = serde_json::json!({
                     "type": "delete",
@@ -1083,7 +1083,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
     // Send pending pin requests via WebSocket.
     for (from_key, from_name, content, ts) in pending_pins {
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 let r = serde_json::json!({
                     "type": "pin_request",
@@ -1091,7 +1091,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     "from_name": from_name,
                     "content": content,
                     "timestamp": ts,
-                    "channel": state.chat_active_channel,
+                    "channel": state.chat.chat_active_channel,
                 });
                 client.send(&r.to_string());
             }
@@ -1100,7 +1100,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
 
     // Apply any pending reaction sends collected during render.
     for (target_from, target_ts, emoji) in pending_reactions {
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 let from_name = if !state.profile.user_name.is_empty() {
                     state.profile.user_name.clone()
@@ -1114,7 +1114,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     "emoji": emoji,
                     "from": state.profile.profile_public_key,
                     "from_name": from_name,
-                    "channel": state.chat_active_channel,
+                    "channel": state.chat.chat_active_channel,
                 });
                 client.send(&r.to_string());
             }

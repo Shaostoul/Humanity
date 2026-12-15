@@ -227,7 +227,7 @@ impl LocalSearch {
 
 /// Why the private messages cannot be searched now, if they cannot.
 pub(crate) fn blocked(state: &GuiState) -> Option<Blocked> {
-    if state.dm_store.is_some() {
+    if state.chat.dm_store.is_some() {
         return None;
     }
     Some(if state.identity.identity_keys.is_none() { Blocked::Locked } else { Blocked::NotOpen })
@@ -255,22 +255,22 @@ fn reads_list(scope: Scope, channel: &str) -> bool {
 /// scope and the accents choice in `state.chat_local_search`), working for at most `budget`.
 /// Returns true while it is still reading (the caller asks for another frame).
 pub(crate) fn tick(state: &mut GuiState, words: &str, budget: Duration, now: Instant) -> bool {
-    let ls = &state.chat_local_search;
+    let ls = &state.chat.chat_local_search;
     let scope = ls.scope;
     if scope == Scope::Server || words.trim().is_empty() {
-        state.chat_local_search.job = None;
-        state.chat_local_search.found = None;
+        state.chat.chat_local_search.job = None;
+        state.chat.chat_local_search.found = None;
         return false;
     }
-    let channel = state.chat_active_channel.clone();
-    let store = if reads_store(scope, &channel) { state.dm_store.as_ref().map(|s| s.version()) } else { None };
+    let channel = state.chat.chat_active_channel.clone();
+    let store = if reads_store(scope, &channel) { state.chat.dm_store.as_ref().map(|s| s.version()) } else { None };
     let want = Tag { words: words.to_string(), keep_accents: ls.keep_accents, scope, channel, store };
     let over_list = reads_list(scope, &want.channel);
 
     // A search under way for this very question goes on; one for another question stops.
-    let mut job = state.chat_local_search.job.take().filter(|j| j.tag == want);
+    let mut job = state.chat.chat_local_search.job.take().filter(|j| j.tag == want);
     if job.is_none() {
-        let found = state.chat_local_search.found.as_ref();
+        let found = state.chat.chat_local_search.found.as_ref();
         if !search_due(found.map(|f| (&f.tag, f.at)), &want, over_list, now, humanity_core::reuse::enabled()) {
             return false;
         }
@@ -280,11 +280,11 @@ pub(crate) fn tick(state: &mut GuiState, words: &str, budget: Duration, now: Ins
         job = start(state, want, again);
     }
     let Some(mut job) = job else {
-        state.chat_local_search.found = None;
+        state.chat.chat_local_search.found = None;
         return false;
     };
     let done = run(&mut job, state, budget);
-    let ls = &mut state.chat_local_search;
+    let ls = &mut state.chat.chat_local_search;
     if done {
         ls.found = Some(Found { tag: job.tag, hits: job.hits, total: job.total, at: now });
         false
@@ -311,7 +311,7 @@ fn start(state: &GuiState, tag: Tag, again: bool) -> Option<Job> {
         }
         Scope::Private => {
             // Newest conversation first, so the newest results come in first.
-            if let Some(store) = state.dm_store.as_ref() {
+            if let Some(store) = state.chat.dm_store.as_ref() {
                 places.extend(store.conversations().into_iter().map(|c| Place::Dm(c.peer)));
             }
             places.push(Place::Scratch);
@@ -329,7 +329,7 @@ fn start(state: &GuiState, tag: Tag, again: bool) -> Option<Job> {
 /// lines left out), read once when a search starts: already-unlocked words, a few hundred at most.
 fn open_lines(state: &GuiState, channel: &str) -> Vec<Line> {
     let linked = super::commons_room_of(channel).map(|room| super::commons_carriers(state, room));
-    super::rows::in_conversation(&state.chat_messages, &state.connections, linked.as_ref(), channel)
+    super::rows::in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), channel)
         .into_iter()
         .filter(|m| m.origin.voice().is_none())
         .map(|m| Line { sender_key: m.sender_key.clone(), sender_name: m.sender_name.clone(), text: m.content.clone(), ts_ms: m.timestamp_ms })
@@ -353,8 +353,8 @@ fn read(job: &mut Job, state: &GuiState, lines: &[Line], budget: Duration) -> bo
     while job.place_at < job.places.len() {
         let place = job.places[job.place_at].clone();
         let len = match &place {
-            Place::Dm(peer) => state.dm_store.as_ref().map(|s| s.conversation(peer).len()).unwrap_or(0),
-            Place::Scratch => state.dm_store.as_ref().map(|s| s.scratch_notes().len()).unwrap_or(0),
+            Place::Dm(peer) => state.chat.dm_store.as_ref().map(|s| s.conversation(peer).len()).unwrap_or(0),
+            Place::Scratch => state.chat.dm_store.as_ref().map(|s| s.scratch_notes().len()).unwrap_or(0),
             Place::Open(_) => lines.len(),
         };
         while job.back < len {
@@ -363,11 +363,11 @@ fn read(job: &mut Job, state: &GuiState, lines: &[Line], budget: Duration) -> bo
             seen += 1;
             let (sender, name, text, ts) = match &place {
                 Place::Dm(peer) => {
-                    let Some(m) = state.dm_store.as_ref().and_then(|s| s.conversation(peer).get(i)) else { continue };
+                    let Some(m) = state.chat.dm_store.as_ref().and_then(|s| s.conversation(peer).get(i)) else { continue };
                     (m.from.as_str(), None, m.text.as_str(), m.ts)
                 }
                 Place::Scratch => {
-                    let Some(n) = state.dm_store.as_ref().and_then(|s| s.scratch_notes().get(i)) else { continue };
+                    let Some(n) = state.chat.dm_store.as_ref().and_then(|s| s.scratch_notes().get(i)) else { continue };
                     (me, None, n.text.as_str(), n.ts)
                 }
                 Place::Open(_) => {
@@ -446,7 +446,7 @@ pub(crate) fn place_name(state: &GuiState, place: &Place) -> String {
         Place::Dm(peer) => crate::engine::dm::dm_display_name(state, peer),
         Place::Scratch => t("chat_find.scratch_pad").to_string(),
         Place::Open(channel) => match channel.strip_prefix("p2pgroup:") {
-            Some(gid) => state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| t("chat_find.group").to_string()),
+            Some(gid) => state.chat.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| t("chat_find.group").to_string()),
             None => format!("#{channel}"),
         },
     }
@@ -456,19 +456,19 @@ pub(crate) fn place_name(state: &GuiState, place: &Place) -> String {
 /// the store, as its row in the list does), the dialog closed, and the row waited for.
 pub(crate) fn open(state: &mut GuiState, hit: &Hit, now: Instant) {
     let channel = hit.place.channel();
-    if state.chat_active_channel != channel {
+    if state.chat.chat_active_channel != channel {
         match &hit.place {
             Place::Dm(peer) => super::open_dm_conversation(state, peer),
             Place::Scratch => {
-                state.chat_active_channel = channel;
+                state.chat.chat_active_channel = channel;
                 crate::engine::dm::load_scratchpad(state);
             }
             // The open list's own conversation: still the one open, or it was left.
-            Place::Open(c) => state.chat_active_channel = c.clone(),
+            Place::Open(c) => state.chat.chat_active_channel = c.clone(),
         }
     }
-    state.chat_local_search.jump_to(hit, now);
-    state.chat_search_open = false;
+    state.chat.chat_local_search.jump_to(hit, now);
+    state.chat.chat_search_open = false;
 }
 
 /// The message list's hook, called once per row drawn (rows.rs): the chosen result's row, from

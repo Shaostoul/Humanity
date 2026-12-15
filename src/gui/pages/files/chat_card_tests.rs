@@ -67,7 +67,7 @@ fn a_strangers_dm_keeps_its_media_link_held_until_opened() {
     let posted = crate::gui::pages::chat::public_files::Posted::of(&state, &msg, false);
     assert!(posted.items.is_empty(), "no card while the link is held: {:?}", posted.items);
     assert_eq!(posted.words_of(&msg.content), "look /files/7", "the address stays, to be held");
-    state.warnings.links_opened.insert(crate::engine::warnings::message_key(&msg));
+    state.chat.warnings.links_opened.insert(crate::engine::warnings::message_key(&msg));
     let posted = crate::gui::pages::chat::public_files::Posted::of(&state, &msg, false);
     assert_eq!(posted.items, vec![7], "opened: its card");
 }
@@ -119,7 +119,7 @@ fn a_files_name_is_shown_as_it_is_and_saved_with_its_ending() {
 fn with_item() -> GuiState {
     let mut state = GuiState::default();
     state.servers.server_url = SERVER.into();
-    state.connected_server_url = SERVER.into();
+    state.chat.connected_server_url = SERVER.into();
     crate::gui::pages::files::sync_server(&mut state);
     state.tools.files.cards.insert(7, CardState::Ready(rich_item(("ann", "Ann"))));
     state
@@ -198,11 +198,11 @@ fn a_message_holding_an_items_address_shows_its_card() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = with_item();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     // A verified poster: below Verified a line's links and files are plain words since 2026-11-02
     // (docs/design/chat-access.md; chat/access_tests.rs holds that).
-    state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann".into(), role: "verified".into(), status: String::new() });
-    state.chat_messages.push(crate::gui::ChatMessage {
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann".into(), role: "verified".into(), status: String::new() });
+    state.chat.chat_messages.push(crate::gui::ChatMessage {
         sender_name: "Ann".into(),
         sender_key: "ann".into(),
         content: "http://127.0.0.1:9/files/7".into(),
@@ -242,11 +242,11 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     store.set_following("ann", true);
     store.set_follower("ann", true);
     store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
-    state.dm_store = Some(store);
+    state.chat.dm_store = Some(store);
     assert!(crate::engine::protected::ensure_preset(&mut state), "the preset loads");
-    let preset = state.protected.preset.clone().unwrap();
+    let preset = state.chat.protected.preset.clone().unwrap();
     let pin = crate::net::protected::PinVerifier::with_salt("7391", &[3u8; 16], 1_000);
-    state.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, &me, vec!["ann".into()]);
+    state.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, &me, vec!["ann".into()]);
     let picture = Item { kind: "picture".into(), stored: "7_dusk.png".into(), url: "/uploads/7_dusk.png".into(), ..rich_item(("ann", "Ann")) };
     state.tools.files.cards.insert(7, CardState::Ready(picture));
     state.tools.files.cards_open.insert(key_of("ann", 1000, 7));
@@ -257,5 +257,5 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let (from_zed, acts) = views(&state, "zed", 1000, &[7]);
     assert!(matches!(&from_zed[0].picture, Picture::Hidden(line) if *line == preset.picture_hidden_line), "a stranger's link to a friend's picture is left out: {:?}", from_zed[0].picture);
     assert!(!acts.iter().any(|a| matches!(a, Act::Picture(_))), "and never fetched");
-    state.dm_store.as_ref().unwrap().remove_file_for_test();
+    state.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }

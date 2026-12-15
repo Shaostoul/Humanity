@@ -92,7 +92,7 @@ fn draw_custom(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, chosen: &
 /// Send `server_settings_update` with only the rules (the other settings are left as they are).
 /// False when there is no open connection to send it on.
 fn send(state: &GuiState, rules: &GameplayRules) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
             client.send(&update_frame(rules).to_string());
             true

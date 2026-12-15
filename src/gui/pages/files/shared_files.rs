@@ -173,7 +173,7 @@ fn delete_shared_blocking(
 /// regardless of what the button shows.
 fn admin_here(state: &GuiState) -> bool {
     let me = &state.profile.profile_public_key;
-    state.chat_users.iter().find(|u| &u.public_key == me).is_some_and(|u| crate::net::roles::is_admin_role(&u.role))
+    state.chat.chat_users.iter().find(|u| &u.public_key == me).is_some_and(|u| crate::net::roles::is_admin_role(&u.role))
 }
 
 fn start_refresh(server: String) -> std::sync::mpsc::Receiver<ListResult> {
@@ -435,7 +435,7 @@ fn draw_file_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     let bg = theme.bg_card();
     // A third of the way down, as the other places' middle panes show a file.
     ui.add_space((ui.available_height() * 0.3 - theme.spacing_lg).max(0.0));
-    let crate::gui::GuiState { image_cache, chat_model_view, chat_video, settings, .. } = state;
+    let crate::gui::GuiState { chat: crate::gui::areas::chat::ChatArea { image_cache, chat_model_view, chat_video, .. }, settings, .. } = state;
     crate::gui::pages::chat::public_files::draw(ui, theme, image_cache, chat_model_view, chat_video, &settings.ffmpeg_path, &card, bg);
 }
 
@@ -560,11 +560,11 @@ mod tests {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = "me".into();
         let me = |role: &str| crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() };
-        gs.chat_users.push(me("owner"));
+        gs.chat.chat_users.push(me("owner"));
         assert!(admin_here(&gs), "the owner removes any shared file");
-        gs.chat_users[0] = me("admin");
+        gs.chat.chat_users[0] = me("admin");
         assert!(admin_here(&gs), "as an admin does");
-        gs.chat_users[0] = me("mod");
+        gs.chat.chat_users[0] = me("mod");
         assert!(!admin_here(&gs), "the control: a moderator removes only their own");
     }
 

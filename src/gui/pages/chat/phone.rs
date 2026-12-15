@@ -148,7 +148,7 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
         // The People list in place of the conversation (chat/people.rs), until its Close.
         super::people::draw_sheet(ctx, theme, state);
     } else if rooms {
-        let open_before = state.chat_active_channel.clone();
+        let open_before = state.chat.chat_active_channel.clone();
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ROOM_TAPPED), false));
         ctx.root_ui(|root| egui::Panel::top("chat_phone_close")
             .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(theme.spacing_xs))
@@ -164,7 +164,7 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
             }));
         // Picking a room opens it, a different one or the one already open.
         let tapped = ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(ROOM_TAPPED))).unwrap_or(false);
-        if tapped || state.chat_active_channel != open_before {
+        if tapped || state.chat.chat_active_channel != open_before {
             rooms = false;
         }
     } else {

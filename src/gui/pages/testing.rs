@@ -206,7 +206,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let tasks = state.tools.qa_test_tasks.clone();
 
     // Snapshot active channel for outgoing chat, profile_public_key, user_name.
-    let active_channel = state.chat_active_channel.clone();
+    let active_channel = state.chat.chat_active_channel.clone();
     let from_key = state.profile.profile_public_key.clone();
     let from_name = if state.profile.user_name.is_empty() { "QA".to_string() } else { state.profile.user_name.clone() };
 
@@ -338,7 +338,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     for (task_id, body) in pending_sends {
         let is_issue = body.starts_with("[QA ⚠]");
         // Send chat message to active channel.
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 let ts = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)

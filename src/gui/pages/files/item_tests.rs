@@ -79,7 +79,7 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     sync_server(&mut state);
     state.tools.files.requested = true;
     super::super::apply_list(&mut state.tools.files, answer, false);
-    state.upload_token = Some((base.to_string(), token.to_string()));
+    state.chat.upload_token = Some((base.to_string(), token.to_string()));
     state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(token.as_bytes()).to_hex(), 16).to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     // Files go up exactly as they are here: what the cleaning does is not what these test.
@@ -389,9 +389,9 @@ fn an_admin_sees_the_licence_but_cannot_change_it() {
     let (ctx, theme) = ctx_and_theme();
     let item = Item { project_use: true, ..rich_item(("k2", "Ann")) };
     let mut state = page_on(SERVER, answer_of(vec![item.clone()]), "tok");
-    state.chat_users.push(crate::gui::ChatUser { name: "Mod".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Mod".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
     assert!(!may_edit(&state, &item), "a moderator edits nothing");
-    state.chat_users[0].role = "admin".into();
+    state.chat.chat_users[0].role = "admin".into();
     assert!(may_edit(&state, &item), "an admin may edit the words");
     edit::open_edit(&mut state, &item);
     let out = settled(&ctx, &theme, &mut state);

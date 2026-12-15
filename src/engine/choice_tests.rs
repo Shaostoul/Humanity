@@ -58,7 +58,7 @@ fn order(frames: &[Value], me: &str, seed: &[u8]) -> Vec<String> {
 /// The last page of this device's mailbox was read: the sweep that waited for it runs (N7), with a
 /// fresh budget so the pace never decides the test.
 fn mailbox_read(gs: &mut GuiState) {
-    gs.pass_pacer = Default::default();
+    gs.chat.pass_pacer = Default::default();
     crate::engine::dm::on_mailbox_read(gs);
 }
 
@@ -80,21 +80,21 @@ fn a_tick_sends_its_note_first_then_the_withdrawal_and_the_pass() {
     let (seed, me) = identity(150);
     let ben = identity(151);
     let (mut a, sent) = app(seed.secret(), &me, "n1-order", &[ben.clone()]);
-    a.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, default_pass("a0"));
+    a.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, default_pass("a0"));
 
     crate::engine::reach::set_tick(&mut a, &ben.1, ReachKind::Message, false);
     let out = frames(&sent);
     assert_eq!(order(&out, &me, seed.secret()), ["note", "withdraw", "theirs"], "the note first, then the withdrawal, then the new pass");
-    let at = a.dm_store.as_ref().unwrap().choice(&ben.1).map(|c| c.at).unwrap();
+    let at = a.chat.dm_store.as_ref().unwrap().choice(&ben.1).map(|c| c.at).unwrap();
     assert_eq!(notes_in(&out, &me, seed.secret()), [(ChoiceNote::new(&ben.1, "trade"), at)], "the note says the new choice, signed with its time");
     let sealed = open(&puts_to(&out, &me)[0], seed.secret());
     assert_eq!((sealed.from.as_str(), sealed.to.as_str()), (me.as_str(), me.as_str()), "from me, to me only");
     assert_eq!(sealed.text, format!("[[hum:choice:v1]]{}/trade", ben.1));
     assert_eq!(pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret()).may, "trade");
 
-    a.dm_store.as_mut().unwrap().set_ticks(&ben.1, ticks(true, false, true)); // a later choice here
+    a.chat.dm_store.as_mut().unwrap().set_ticks(&ben.1, ticks(true, false, true)); // a later choice here
     crate::engine::dm::ingest_dm(&mut a, &sealed);
-    assert_eq!(a.dm_store.as_ref().unwrap().ticks(&ben.1), ticks(true, false, true), "its echo changes nothing");
+    assert_eq!(a.chat.dm_store.as_ref().unwrap().ticks(&ben.1), ticks(true, false, true), "its echo changes nothing");
     tidy(&a);
 }
 
@@ -112,15 +112,15 @@ fn a_choice_made_offline_waits_and_goes_first_on_the_next_connection() {
     let (ben, cy) = (identity(153), identity(154));
     let (mut a, sent) = app(seed.secret(), &me, "n1-offline", &[ben.clone(), cy.clone()]);
     let (b0, c0) = (default_pass("b0"), default_pass("c0"));
-    a.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
-    a.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, c0);
+    a.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
+    a.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, c0);
 
-    let link = a.ws_client.take();
+    let link = a.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut a, &ben.1, ReachKind::Message, false);
     crate::engine::reach::set_tick(&mut a, &ben.1, ReachKind::Trade, false);
     crate::engine::reach::set_tick(&mut a, &cy.1, ReachKind::Call, true);
     assert!(frames(&sent).is_empty(), "nothing goes while not connected");
-    let store = a.dm_store.as_ref().unwrap();
+    let store = a.chat.dm_store.as_ref().unwrap();
     let waiting: Vec<(String, String, u64)> = store.pending_choices().iter().map(|p| (p.peer.clone(), p.may.clone(), p.at)).collect();
     let at = |k: &str| store.choice(k).map(|c| c.at).unwrap();
     let cy_may = intended_may_wire(ticks(true, true, true));
@@ -129,17 +129,17 @@ fn a_choice_made_offline_waits_and_goes_first_on_the_next_connection() {
 
     store.save();
     let server = crate::gui::pages::chat::norm_server_url(&a.servers.server_url);
-    a.dm_store = Some(DmStore::load(&seed, &me, &server));
-    assert_eq!(a.dm_store.as_ref().unwrap().pending_choices().len(), 2, "kept across a restart");
+    a.chat.dm_store = Some(DmStore::load(&seed, &me, &server));
+    assert_eq!(a.chat.dm_store.as_ref().unwrap().pending_choices().len(), 2, "kept across a restart");
 
-    a.ws_client = link;
-    a.dm_fetch.done = false; // a new connection, its mailbox not read yet
+    a.chat.ws_client = link;
+    a.chat.dm_fetch.done = false; // a new connection, its mailbox not read yet
     sweep(&mut a);
     assert!(frames(&sent).is_empty(), "nothing before the mailbox was read (N7)");
     mailbox_read(&mut a);
     let out = frames(&sent);
     assert_eq!(order(&out, &me, seed.secret()), ["note", "note", "withdraw", "theirs", "theirs"], "the notes first, then the withdrawal, then the passes");
-    let store = a.dm_store.as_ref().unwrap();
+    let store = a.chat.dm_store.as_ref().unwrap();
     assert_eq!(
         notes_in(&out, &me, seed.secret()),
         [(ChoiceNote::new(&ben.1, "invite"), store.choice(&ben.1).unwrap().at), (ChoiceNote::new(&cy.1, &cy_may), store.choice(&cy.1).unwrap().at)]
@@ -164,7 +164,7 @@ fn a_note_is_applied_once_the_newer_winning_and_never_shown() {
     let (ben, eve, cy) = (identity(156), identity(157), identity(158));
     let (mut b, _sent) = app(seed.secret(), &me, "n2", &[ben.clone()]);
     let base = 1_760_000_000_000u64;
-    let may = |b: &GuiState, k: &str| b.dm_store.as_ref().unwrap().intended_may_wire(k);
+    let may = |b: &GuiState, k: &str| b.chat.dm_store.as_ref().unwrap().intended_may_wire(k);
 
     assert!(!crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &ben.1, "trade", base + 2)), "a note is never a message");
     assert_eq!(may(&b, &ben.1), "trade", "it is applied");
@@ -176,19 +176,19 @@ fn a_note_is_applied_once_the_newer_winning_and_never_shown() {
     assert_eq!(may(&b, &ben.1), "message", "at an equal time the larger may wins");
 
     let p = SentPass { serial: "c1".repeat(16), may: "message".into() };
-    b.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p.clone());
+    b.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p.clone());
     confirmed(&mut b, &p.serial); // my other device withdrew it: Ben is marked
-    assert!(b.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1));
+    assert!(b.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1));
     crate::engine::dm::ingest_dm(&mut b, &tie);
-    assert!(b.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "delivered again it changes nothing, not even the mark");
+    assert!(b.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "delivered again it changes nothing, not even the mark");
     crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &ben.1, "trade", base + 4));
-    assert!(!b.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "a new note about him clears the mark (N6)");
+    assert!(!b.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "a new note about him clears the mark (N6)");
 
     let forged = parse_verify_inner(&build_signed_inner(&eve.0, &eve.1, &me, base + 9, &ChoiceNote::new(&ben.1, "call").text()).unwrap()).unwrap();
     assert!(!crate::engine::dm::ingest_dm(&mut b, &forged));
     let mine_to_eve = parse_verify_inner(&build_signed_inner(&seed, &me, &eve.1, base + 9, &ChoiceNote::new(&ben.1, "call").text()).unwrap()).unwrap();
     assert!(!crate::engine::dm::ingest_dm(&mut b, &mine_to_eve));
-    let store = b.dm_store.as_ref().unwrap();
+    let store = b.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.intended_may_wire(&ben.1), "trade", "a note from anyone else is dropped unread");
     assert!(store.conversation(&eve.1).is_empty() && store.requests().is_empty(), "not stored, and not a request");
 
@@ -200,7 +200,7 @@ fn a_note_is_applied_once_the_newer_winning_and_never_shown() {
     let bad = note(seed.secret(), &me, &ben.1, "trade", base + 11);
     let bad = DmInner { text: format!("[[hum:choice:v1]]{} /trade", ben.1), ..bad };
     assert!(!crate::engine::dm::ingest_dm(&mut b, &bad), "a malformed note is never shown");
-    let store = b.dm_store.as_ref().unwrap();
+    let store = b.chat.dm_store.as_ref().unwrap();
     // Cy's choice is the Block's clear (the empty may since 10o O6), which the note did not replace.
     assert_eq!((store.choice(&cy.1).map(|c| c.may.as_str()), store.choice(&me)), (Some(crate::net::dm_store::CLEARED), None), "one about someone I blocked, or naming me, changes nothing");
     assert!(store.conversation(&me).is_empty(), "and no note is ever stored as a message");
@@ -222,21 +222,21 @@ fn a_choice_from_my_other_device_takes_back_at_once_and_the_sweep_carries_it() {
     let (ben, cy, dee) = (identity(163), identity(164), identity(165));
     let (mut b, sent) = app(seed.secret(), &me, "n4", &[ben.clone(), cy.clone(), dee.clone()]);
     let b0 = default_pass("d0");
-    b.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
+    b.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
     crate::engine::reach::set_tick(&mut b, &cy.1, ReachKind::Call, true);
     let to_cy = puts_to(&frames(&sent), &cy.1);
     let c1 = pass_in(&to_cy[0], cy.0.secret());
-    let now = b.dm_store.as_ref().unwrap().choice(&cy.1).unwrap().at;
+    let now = b.chat.dm_store.as_ref().unwrap().choice(&cy.1).unwrap().at;
 
     crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &ben.1, "trade", now + 1));
     crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &cy.1, &defaults(), now + 1));
     let out = frames(&sent);
-    let store = b.dm_store.as_ref().unwrap();
+    let store = b.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ben.1).is_empty() && store.pending_withdrawals().contains(&b0.serial), "Ben's default pass is taken back at once");
     assert!(store.pending_withdrawals().contains(&c1.serial), "and Cy's calling pass, still on its way");
     assert!(revoked(&out).contains(&b0.serial) && puts_to(&out, &ben.1).is_empty(), "the withdrawal goes now, and nothing is minted on the note's arrival");
     answer(&mut b, &to_cy[0], true, "");
-    assert!(b.dm_store.as_ref().unwrap().passes_sent_to(&cy.1).is_empty(), "Cy's late answer records nothing");
+    assert!(b.chat.dm_store.as_ref().unwrap().passes_sent_to(&cy.1).is_empty(), "Cy's late answer records nothing");
 
     sweep(&mut b);
     let out = frames(&sent);
@@ -262,20 +262,20 @@ fn the_sweep_waits_until_the_mailbox_was_read() {
     let (ben, cy, dee) = (identity(167), identity(168), identity(169));
     let (mut b, sent) = app(seed.secret(), &me, "n7", &[ben.clone(), dee.clone()]);
     b.identity.peer_kyber_keys.insert(cy.1.clone(), kyber(cy.0.secret()));
-    b.dm_store.as_mut().unwrap().set_following(&cy.1, true);
-    let link = b.ws_client.take();
+    b.chat.dm_store.as_mut().unwrap().set_following(&cy.1, true);
+    let link = b.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut b, &dee.1, ReachKind::Call, true); // made offline
-    b.ws_client = link;
-    b.dm_fetch.done = false;
+    b.chat.ws_client = link;
+    b.chat.dm_fetch.done = false;
 
     sweep(&mut b);
     let back = DmInner { from: cy.1.clone(), to: me.clone(), ts: 5, text: CTL_FOLLOW.into(), sig_b64: "cy-follows".into(), cert: None };
     crate::engine::dm::ingest_dm(&mut b, &back);
-    b.pass_pacer.held = true;
+    b.chat.pass_pacer.held = true;
     crate::engine::dm::pace_owed_passes(&mut b, Instant::now());
     assert!(frames(&sent).is_empty(), "nothing before the mailbox was read");
 
-    let other = b.dm_store.as_ref().unwrap().choice(&dee.1).unwrap().at;
+    let other = b.chat.dm_store.as_ref().unwrap().choice(&dee.1).unwrap().at;
     crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &ben.1, "call,trade", other));
     mailbox_read(&mut b);
     let out = frames(&sent);
@@ -307,21 +307,21 @@ fn my_own_contact_requests_echo_follows_the_echo_rule() {
     let device = |tag: &str| app(seed.secret(), &me, tag, &[]).0;
 
     let mut withdrawing = device("req-withdrawing");
-    withdrawing.dm_store.as_mut().unwrap().withdraw_serial(&sent.serial);
+    withdrawing.chat.dm_store.as_mut().unwrap().withdraw_serial(&sent.serial);
     crate::engine::dm::ingest_dm(&mut withdrawing, &echo);
-    let store = withdrawing.dm_store.as_ref().unwrap();
+    let store = withdrawing.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ann.1).is_empty() && !store.is_following(&ann.1), "a device withdrawing it takes nothing back, not even the follow");
 
     let mut less = device("req-less");
-    less.dm_store.as_mut().unwrap().apply_choice(&ann.1, "trade", 1_760_000_000_000);
+    less.chat.dm_store.as_mut().unwrap().apply_choice(&ann.1, "trade", 1_760_000_000_000);
     crate::engine::dm::ingest_dm(&mut less, &echo);
-    let store = less.dm_store.as_ref().unwrap();
+    let store = less.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ann.1).is_empty() && store.pending_withdrawals().contains(&sent.serial), "one allowing more than the choice is withdrawn at once");
     assert!(store.is_following(&ann.1), "asking is still following");
 
     let mut plain = device("req-plain");
     crate::engine::dm::ingest_dm(&mut plain, &echo);
-    assert_eq!(plain.dm_store.as_ref().unwrap().passes_sent_to(&ann.1), [sent], "with no choice for her, it is recorded");
+    assert_eq!(plain.chat.dm_store.as_ref().unwrap().passes_sent_to(&ann.1), [sent], "with no choice for her, it is recorded");
     for d in [&phone, &withdrawing, &less, &plain] {
         tidy(d);
     }
@@ -346,12 +346,12 @@ fn sequence_an_untick_made_offline_and_the_other_device_opened_later() {
     let (mut laptop, laptop_sent) = app(seed.secret(), &me, "s1-laptop", &[ben.clone()]);
     let p0 = default_pass("e0");
     for d in [&mut desk, &mut laptop] {
-        d.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
+        d.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
     }
 
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut desk, &ben.1, ReachKind::Message, false);
-    desk.ws_client = link;
+    desk.chat.ws_client = link;
     sweep(&mut desk);
     let out = frames(&desk_sent);
     assert_eq!(order(&out, &me, seed.secret()), ["note", "withdraw", "theirs"]);
@@ -359,10 +359,10 @@ fn sequence_an_untick_made_offline_and_the_other_device_opened_later() {
     answer(&mut desk, &puts_to(&out, &ben.1)[0], true, "");
     let mailbox: Vec<Value> = out.into_iter().chain(frames(&desk_sent)).collect();
 
-    laptop.dm_fetch.done = false;
+    laptop.chat.dm_fetch.done = false;
     deliver(&mut laptop, &mailbox, &me, seed.secret());
     mailbox_read(&mut laptop);
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.ticks(&ben.1), ticks(false, false, true), "the laptop shows the untick");
     assert_eq!(store.passes_sent_to(&ben.1), [p1], "records the new pass");
     assert!(store.pending_withdrawals().contains(&p0.serial), "takes back the old one");
@@ -388,13 +388,13 @@ fn sequence_an_untick_whose_pass_is_refused_with_the_other_device_online_then_of
     let (mut laptop, laptop_sent) = app(seed.secret(), &me, "s2-laptop", &[ben.clone()]);
     let p0 = default_pass("f0");
     for d in [&mut desk, &mut laptop] {
-        d.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
+        d.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
     }
 
     crate::engine::reach::set_tick(&mut desk, &ben.1, ReachKind::Message, false);
     let out = frames(&desk_sent);
     deliver(&mut laptop, &out, &me, seed.secret()); // live: the note
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ben.1).is_empty() && store.pending_withdrawals().contains(&p0.serial), "the laptop takes P0 back at once");
     assert_eq!(store.ticks(&ben.1), ticks(false, false, true));
 
@@ -404,19 +404,19 @@ fn sequence_an_untick_whose_pass_is_refused_with_the_other_device_online_then_of
     let from_laptop = puts_to(&frames(&laptop_sent), &ben.1);
     assert_eq!(pass_in(&from_laptop[0], ben.0.secret()).may, "trade", "the laptop's pass carries the choice, never the defaults");
 
-    let link = laptop.ws_client.take(); // offline
+    let link = laptop.chat.ws_client.take(); // offline
     sweep(&mut desk);
     let again = puts_to(&frames(&desk_sent), &ben.1);
     let p1 = pass_in(&again[0], ben.0.secret());
     assert_eq!(p1.may, "trade");
     answer(&mut desk, &again[0], true, "");
     let mailbox = frames(&desk_sent);
-    laptop.ws_client = link;
-    laptop.dm_fetch.done = false;
-    laptop.pending_puts = Default::default(); // its own put's answer was lost while offline
+    laptop.chat.ws_client = link;
+    laptop.chat.dm_fetch.done = false;
+    laptop.chat.pending_puts = Default::default(); // its own put's answer was lost while offline
     deliver(&mut laptop, &mailbox, &me, seed.secret());
     mailbox_read(&mut laptop);
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ben.1).contains(&p1), "back online, the laptop records the desk's pass");
     assert_eq!(store.ticks(&ben.1), ticks(false, false, true), "and still has the untick");
     let after = frames(&laptop_sent);
@@ -440,7 +440,7 @@ fn sequence_an_older_echo_read_after_a_newer_one() {
     let (mut laptop, laptop_sent) = app(seed.secret(), &me, "s3-laptop", &[ben.clone()]);
     let p0 = default_pass("90");
     for d in [&mut desk, &mut laptop] {
-        d.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
+        d.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
     }
 
     let mut steps: Vec<Vec<Value>> = Vec::new();
@@ -457,10 +457,10 @@ fn sequence_an_older_echo_read_after_a_newer_one() {
     let (n1, e1) = (mine(&steps[0])[0].clone(), mine(&steps[0])[1].clone());
     let (n2, e2) = (mine(&steps[1])[0].clone(), mine(&steps[1])[1].clone());
 
-    laptop.dm_fetch.done = false;
+    laptop.chat.dm_fetch.done = false;
     deliver(&mut laptop, &[n2, n1, e2, e1], &me, seed.secret());
     mailbox_read(&mut laptop);
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.ticks(&ben.1), FriendTicks::default(), "the laptop keeps the newer choice");
     assert!(store.passes_sent_to(&ben.1).contains(&p2) && !store.passes_sent_to(&ben.1).contains(&p1), "records P2, never P1");
     assert!(store.pending_withdrawals().contains(&p1.serial), "and withdraws P1 at once");
@@ -489,39 +489,39 @@ fn sequence_an_unfollow_made_offline() {
     let (seed, me) = identity(176);
     let (ben, cy) = (identity(177), identity(159));
     let (mut desk, desk_sent) = app(seed.secret(), &me, "s4-desk", &[ben.clone(), cy.clone()]);
-    desk.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, default_pass("c4"));
+    desk.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, default_pass("c4"));
     let (mut laptop, laptop_sent) = app(seed.secret(), &me, "s4-laptop", &[ben.clone()]);
     let p0 = SentPass { serial: "70".repeat(16), may: "call,trade".into() };
     for d in [&mut desk, &mut laptop] {
-        let store = d.dm_store.as_mut().unwrap();
+        let store = d.chat.dm_store.as_mut().unwrap();
         store.record_pass_sent(&ben.1, p0.clone());
         store.apply_choice(&ben.1, "call,trade", 1_760_000_000_000);
     }
 
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::dm::set_follow(&mut desk, &ben.1, false);
     assert!(frames(&desk_sent).is_empty(), "nothing goes while not connected");
-    let store = desk.dm_store.as_ref().unwrap();
+    let store = desk.chat.dm_store.as_ref().unwrap();
     let waiting = store.pending_unfollows().to_vec();
     assert_eq!(waiting.iter().map(|u| u.peer.as_str()).collect::<Vec<_>>(), [ben.1.as_str()], "the Unfollow waits");
     assert!(store.pending_withdrawals().contains(&p0.serial) && store.ticks(&ben.1) == FriendTicks::default(), "its pass taken back and its choice cleared here");
     assert_eq!(store.choice(&ben.1).map(|c| c.at), Some(waiting[0].at), "cleared as of the Unfollow's own signed time");
     store.save();
-    desk.dm_store = Some(DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&desk.servers.server_url)));
-    assert_eq!(desk.dm_store.as_ref().unwrap().pending_unfollows(), waiting.as_slice(), "kept across a restart");
+    desk.chat.dm_store = Some(DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&desk.servers.server_url)));
+    assert_eq!(desk.chat.dm_store.as_ref().unwrap().pending_unfollows(), waiting.as_slice(), "kept across a restart");
 
-    desk.ws_client = link;
+    desk.chat.ws_client = link;
     sweep(&mut desk);
     let out = frames(&desk_sent);
     assert_eq!(order(&out, &me, seed.secret()), ["theirs", "ours", "withdraw"], "both copies, then the withdrawal");
     let to_ben = open(&puts_to(&out, &ben.1)[0], ben.0.secret());
     assert_eq!((to_ben.text.as_str(), to_ben.ts), (CTL_UNFOLLOW, waiting[0].at), "signed with the time of the Unfollow");
-    assert!(desk.dm_store.as_ref().unwrap().pending_unfollows().is_empty());
+    assert!(desk.chat.dm_store.as_ref().unwrap().pending_unfollows().is_empty());
 
-    laptop.dm_fetch.done = false;
+    laptop.chat.dm_fetch.done = false;
     deliver(&mut laptop, &out, &me, seed.secret());
     mailbox_read(&mut laptop);
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert!(!store.is_following(&ben.1), "the laptop stops following Ben");
     assert!(store.passes_sent_to(&ben.1).is_empty() && store.pending_withdrawals().contains(&p0.serial), "takes back his pass");
     assert_eq!(store.ticks(&ben.1), FriendTicks::default(), "clears its choice");
@@ -529,17 +529,17 @@ fn sequence_an_unfollow_made_offline() {
     assert!(puts_to(&frames(&laptop_sent), &ben.1).is_empty(), "and gives him nothing");
     // A choice made after that Unfollow, on a third device that had not heard of it yet, still wins.
     crate::engine::dm::ingest_dm(&mut laptop, &note(seed.secret(), &me, &ben.1, "trade", waiting[0].at + 1));
-    assert_eq!(laptop.dm_store.as_ref().unwrap().intended_may_wire(&ben.1), "trade", "a choice made after the Unfollow still wins");
+    assert_eq!(laptop.chat.dm_store.as_ref().unwrap().intended_may_wire(&ben.1), "trade", "a choice made after the Unfollow still wins");
 
     // An Unfollow still waiting when the person blocks them is never sent: nothing ever goes to a
     // blocked person (10d), and the block's own note tells my other devices.
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::dm::set_follow(&mut desk, &cy.1, false);
     crate::engine::block::block(&mut desk, &cy.1);
-    desk.ws_client = link;
+    desk.chat.ws_client = link;
     sweep(&mut desk);
     assert!(puts_to(&frames(&desk_sent), &cy.1).is_empty(), "an Unfollow waiting when they were blocked is never sent to them");
-    assert!(desk.dm_store.as_ref().unwrap().pending_unfollows().is_empty(), "and does not wait any more");
+    assert!(desk.chat.dm_store.as_ref().unwrap().pending_unfollows().is_empty(), "and does not wait any more");
     tidy(&desk);
     tidy(&laptop);
 }
@@ -561,12 +561,12 @@ fn sequence_a_tick_on_a_marked_friend() {
     let (ben, cy, fay) = (identity(179), identity(180), identity(181));
     let (mut laptop, sent) = app(seed.secret(), &me, "s5", &[ben.clone(), cy.clone()]);
     laptop.identity.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
-    laptop.dm_store.as_mut().unwrap().set_following(&fay.1, true);
+    laptop.chat.dm_store.as_mut().unwrap().set_following(&fay.1, true);
     for (who, s) in [(&ben, "b5"), (&cy, "c5"), (&fay, "f5")] {
-        laptop.dm_store.as_mut().unwrap().record_pass_sent(&who.1, default_pass(s));
+        laptop.chat.dm_store.as_mut().unwrap().record_pass_sent(&who.1, default_pass(s));
         confirmed(&mut laptop, &s.repeat(16));
     }
-    assert!([&ben, &cy, &fay].iter().all(|w| laptop.dm_store.as_ref().unwrap().changed_elsewhere(&w.1)), "all three marked");
+    assert!([&ben, &cy, &fay].iter().all(|w| laptop.chat.dm_store.as_ref().unwrap().changed_elsewhere(&w.1)), "all three marked");
 
     let rows = crate::gui::pages::safety::chosen_rows(&laptop);
     let row = |k: &str| rows.iter().find(|(key, ..)| key == k).cloned();
@@ -575,7 +575,7 @@ fn sequence_a_tick_on_a_marked_friend() {
 
     crate::engine::reach::set_tick(&mut laptop, &ben.1, ReachKind::Trade, true);
     let out = frames(&sent);
-    let store = laptop.dm_store.as_ref().unwrap();
+    let store = laptop.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.intended_may_wire(&ben.1), "trade", "a tick gives exactly trades");
     assert_eq!(notes_in(&out, &me, seed.secret()).first().map(|(n, _)| n.may.clone()), Some("trade".to_string()), "and says so to my other devices");
     assert_eq!(pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret()).may, "trade", "in a pass allowing just that");
@@ -583,7 +583,7 @@ fn sequence_a_tick_on_a_marked_friend() {
 
     let at = store.choice(&ben.1).unwrap().at;
     crate::engine::dm::ingest_dm(&mut laptop, &note(seed.secret(), &me, &cy.1, "call,trade", at));
-    assert!(!laptop.dm_store.as_ref().unwrap().changed_elsewhere(&cy.1), "a note about Cy frees him");
+    assert!(!laptop.chat.dm_store.as_ref().unwrap().changed_elsewhere(&cy.1), "a note about Cy frees him");
     sweep(&mut laptop);
     assert_eq!(pass_in(&puts_to(&frames(&sent), &cy.1)[0], cy.0.secret()).may, "call,trade", "and the sweep gives him the note's choice");
     tidy(&laptop);

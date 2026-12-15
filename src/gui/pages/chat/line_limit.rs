@@ -50,9 +50,9 @@ pub(crate) fn measured(channel: &str) -> bool {
 /// The server a line typed in the open view goes to, by normalized address: the Commons carrier
 /// when the active server does not carry the room (`super::commons_route`, the send's own route).
 fn target_server(state: &GuiState) -> String {
-    if let Some(room) = super::commons_room_of(&state.chat_active_channel) {
+    if let Some(room) = super::commons_room_of(&state.chat.chat_active_channel) {
         if let (_, Some(ci)) = super::commons_route(state, room) {
-            return state.connections[ci].url.clone();
+            return state.chat.connections[ci].url.clone();
         }
     }
     super::norm_server_url(&state.servers.server_url)
@@ -61,13 +61,13 @@ fn target_server(state: &GuiState) -> String {
 /// The longest line I may post in the open view, or None where no limit applies. Before a server
 /// has said (an older relay), the same guess the website makes: 10,000 for an admin, else 2,000.
 pub(crate) fn limit_here(state: &GuiState) -> Option<usize> {
-    if !measured(&state.chat_active_channel) {
+    if !measured(&state.chat.chat_active_channel) {
         return None;
     }
-    if let Some(n) = state.chat_line_limits.get(&target_server(state)) {
+    if let Some(n) = state.chat.chat_line_limits.get(&target_server(state)) {
         return Some(*n);
     }
-    let admin = state.chat_users.iter().any(|u| u.public_key == state.profile.profile_public_key && crate::net::roles::is_admin_role(&u.role));
+    let admin = state.chat.chat_users.iter().any(|u| u.public_key == state.profile.profile_public_key && crate::net::roles::is_admin_role(&u.role));
     Some(if admin { 10_000 } else { 2_000 })
 }
 
@@ -87,7 +87,7 @@ pub(crate) fn counter(len: usize, limit: usize, theme: &Theme) -> Option<(String
 /// A server told me my limit (`my_limits`) or named it in a refusal: kept under its address.
 fn learn(state: &mut GuiState, server: &str, limit: Option<u64>) {
     if let Some(n) = limit.filter(|n| *n > 0) {
-        state.chat_line_limits.insert(server.to_string(), n as usize);
+        state.chat.chat_line_limits.insert(server.to_string(), n as usize);
     }
 }
 
@@ -114,8 +114,8 @@ pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json:
     }
     let me = state.profile.profile_public_key.clone();
     let messages = match parked {
-        Some(ci) => &mut state.connections[ci].messages,
-        None => &mut state.chat_messages,
+        Some(ci) => &mut state.chat.connections[ci].messages,
+        None => &mut state.chat.chat_messages,
     };
     if let Some(m) = messages.iter_mut().find(|m| m.sender_key == me && m.timestamp_ms == ts) {
         m.send_state = LineSend::NotSent { reason, limit: limit.map(|n| n as usize) };
@@ -191,7 +191,7 @@ mod tests {
     fn room_state(server: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.servers.server_url = server.to_string();
-        gs.chat_active_channel = "global".to_string();
+        gs.chat.chat_active_channel = "global".to_string();
         gs.profile.profile_public_key = "me".to_string();
         gs
     }
@@ -204,7 +204,7 @@ mod tests {
         on_my_limits(&mut gs, &server, &serde_json::json!({ "type": "my_limits", "max_chars": 280 }));
         assert_eq!(limit_here(&gs), Some(280));
         for private in ["dm:abc", "group:g1", "p2pgroup:p1", "scratchpad"] {
-            gs.chat_active_channel = private.to_string();
+            gs.chat.chat_active_channel = private.to_string();
             assert_eq!(limit_here(&gs), None, "{private} is not measured");
         }
     }
@@ -216,9 +216,9 @@ mod tests {
     fn the_owner_gets_the_admins_guess_before_the_server_says() {
         let mut gs = room_state("wss://public.guide/ws");
         let me = |role: &str| crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() };
-        gs.chat_users.push(me("owner"));
+        gs.chat.chat_users.push(me("owner"));
         assert_eq!(limit_here(&gs), Some(10_000), "the owner's guess is the admins'");
-        gs.chat_users[0] = me("verified");
+        gs.chat.chat_users[0] = me("verified");
         assert_eq!(limit_here(&gs), Some(2_000), "the control: anyone else's is 2,000");
     }
 
@@ -227,16 +227,16 @@ mod tests {
         let mut gs = room_state("wss://public.guide/ws");
         let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
         for ts in [1_000, 2_000] {
-            gs.chat_messages.push(ChatMessage { sender_key: "me".into(), content: format!("line {ts}"), timestamp_ms: ts, send_state: LineSend::Sending, ..Default::default() });
+            gs.chat.chat_messages.push(ChatMessage { sender_key: "me".into(), content: format!("line {ts}"), timestamp_ms: ts, send_state: LineSend::Sending, ..Default::default() });
         }
         on_refused(&mut gs, &server, &serde_json::json!({ "type": "chat_refused", "timestamp": 1_000, "reason": "too_long", "limit": 280 }), None);
-        assert_eq!(gs.chat_messages[0].send_state, LineSend::NotSent { reason: "too_long".into(), limit: Some(280) });
-        assert_eq!(gs.chat_line_limits.get(&server), Some(&280), "the limit a refusal names is learned");
-        assert_eq!(status_words(&gs.chat_messages[0], 1_500).as_deref(), Some("Not sent: longer than your limit of 280 characters."));
+        assert_eq!(gs.chat.chat_messages[0].send_state, LineSend::NotSent { reason: "too_long".into(), limit: Some(280) });
+        assert_eq!(gs.chat.chat_line_limits.get(&server), Some(&280), "the limit a refusal names is learned");
+        assert_eq!(status_words(&gs.chat.chat_messages[0], 1_500).as_deref(), Some("Not sent: longer than your limit of 280 characters."));
         // The other line came back from the server.
-        confirm(&mut gs.chat_messages, "me", 2_000);
-        assert_eq!(gs.chat_messages[1].send_state, LineSend::Posted);
-        assert_eq!(status_words(&gs.chat_messages[1], 2_500), None);
+        confirm(&mut gs.chat.chat_messages, "me", 2_000);
+        assert_eq!(gs.chat.chat_messages[1].send_state, LineSend::Posted);
+        assert_eq!(status_words(&gs.chat.chat_messages[1], 2_500), None);
     }
 
     #[test]

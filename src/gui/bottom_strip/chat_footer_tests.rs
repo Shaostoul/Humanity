@@ -28,11 +28,11 @@ fn state_on(page: GuiPage, mode: Mode) -> GuiState {
     let mut s = GuiState::default();
     s.onboarding_complete = true;
     s.active_page = page;
-    s.connected_server_url = "https://chat.example.test".into();
-    s.chat_active_channel = "global".into();
-    s.chat_footer.mode = mode;
+    s.chat.connected_server_url = "https://chat.example.test".into();
+    s.chat.chat_active_channel = "global".into();
+    s.chat.chat_footer.mode = mode;
     s.keymaps = crate::gui::pages::keymap::load_keymaps(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
-    s.chat_messages = vec![line("Ada", "the seeds are in", 1_000), line("Grace", "the tomatoes are ripe", 2_000)];
+    s.chat.chat_messages = vec![line("Ada", "the seeds are in", 1_000), line("Grace", "the tomatoes are ripe", 2_000)];
     s
 }
 
@@ -104,7 +104,7 @@ fn the_footer_is_drawn_on_a_page_and_not_on_chat_or_in_the_world() {
 
     let (ctx, theme) = ctx_theme();
     let mut signed_out = state_on(GuiPage::Library, Mode::Folded);
-    signed_out.connected_server_url.clear();
+    signed_out.chat.connected_server_url.clear();
     assert!((settle(&ctx, &theme, &mut signed_out).strip_h - warning).abs() < 0.5, "not signed in to a server: no footer");
 }
 
@@ -144,7 +144,7 @@ fn unfolded_the_box_is_on_screen_above_the_warning_and_with_it_muted() {
             let (ctx, theme) = ctx_theme();
             let warning = if muted { 0.0 } else { warning_only(&ctx, &theme) };
             let mut s = state_on(GuiPage::Library, Mode::Unfolded);
-            s.chat_footer.height = height;
+            s.chat.chat_footer.height = height;
             if muted {
                 s.calls.wip_mute = Some(bottom_strip::WipMute { until: Some(NOW + 3_600), version: "0.0.0-test".into() });
             }
@@ -177,8 +177,8 @@ fn a_line_typed_in_the_footer_goes_out_through_the_chat_pages_send_path() {
     let (ctx, theme) = ctx_theme();
     let mut s = state_on(GuiPage::Library, Mode::Unfolded);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    s.ws_client = Some(client);
-    s.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
+    s.chat.ws_client = Some(client);
+    s.chat.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
     settle(&ctx, &theme, &mut s);
     let box_at = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).expect("the composer is drawn").rect.center();
     let m = egui::Modifiers::default();
@@ -186,17 +186,17 @@ fn a_line_typed_in_the_footer_goes_out_through_the_chat_pages_send_path() {
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerButton { pos: box_at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerButton { pos: box_at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     frame(&ctx, &theme, &mut s, vec![egui::Event::Text("hello from the Library".into())]);
-    assert_eq!(s.chat_input, "hello from the Library", "the footer's box writes the Chat page's draft");
+    assert_eq!(s.chat.chat_input, "hello from the Library", "the footer's box writes the Chat page's draft");
     let enter = egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: m };
     frame(&ctx, &theme, &mut s, vec![enter]);
     let frames: Vec<String> = sent.try_iter().collect();
     let line = frames.iter().find(|f| f.contains("hello from the Library")).unwrap_or_else(|| panic!("the line left on the socket: {frames:?}"));
     let v: serde_json::Value = serde_json::from_str(line).expect("a JSON frame");
     assert_eq!(v["channel"], "global", "into the channel the Chat page has open: {line}");
-    let copy = s.chat_messages.iter().find(|m| m.content == "hello from the Library").expect("its copy is in the conversation");
+    let copy = s.chat.chat_messages.iter().find(|m| m.content == "hello from the Library").expect("its copy is in the conversation");
     assert_eq!(copy.channel, "global");
     assert_eq!(copy.send_state, crate::gui::pages::chat::line_limit::LineSend::Sending, "followed until the server's copy comes back");
-    assert!(s.chat_input.is_empty(), "and the draft is empty, here and on the Chat page");
+    assert!(s.chat.chat_input.is_empty(), "and the draft is empty, here and on the Chat page");
 }
 
 /// THE SAME DRAFT IN BOTH VIEWS: a sentence started on the Chat page is in the footer's box on the
@@ -208,11 +208,11 @@ fn a_line_typed_in_the_footer_goes_out_through_the_chat_pages_send_path() {
 fn the_draft_is_the_same_on_the_chat_page_and_in_the_footer() {
     let (ctx, theme) = ctx_theme();
     let mut s = state_on(GuiPage::Library, Mode::Unfolded);
-    s.chat_input = "half a sentence".into();
+    s.chat.chat_input = "half a sentence".into();
     let f = settle(&ctx, &theme, &mut s);
     assert!(drawn_text(&f.out, "half a sentence").is_some(), "the Chat page's draft is in the footer's box");
     s.go(GuiPage::Chat, crate::gui::How::From);
-    assert_eq!(s.chat_input, "half a sentence");
+    assert_eq!(s.chat.chat_input, "half a sentence");
 }
 
 /// OFF DRAWS NOTHING AND TAKES NO ROOM, also with the warning muted (the window's whole height is
@@ -237,7 +237,7 @@ fn off_draws_nothing_and_takes_no_room() {
     assert_eq!(f.page_bottom, SCREEN.y, "the page has the whole window");
     let alt_c = egui::Event::Key { key: egui::Key::C, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::ALT };
     frame(&ctx, &theme, &mut muted, vec![alt_c]);
-    assert_eq!(muted.chat_footer.mode, Mode::Off, "the key folds and unfolds; it does not turn the footer on");
+    assert_eq!(muted.chat.chat_footer.mode, Mode::Off, "the key folds and unfolds; it does not turn the footer on");
 }
 
 /// THE KEY FROM THE KEYMAP FOLDS AND UNFOLDS IT, and Show more and Show less do the same.
@@ -251,9 +251,9 @@ fn the_keymaps_key_and_the_links_fold_and_unfold_it() {
     settle(&ctx, &theme, &mut s);
     let alt_c = || egui::Event::Key { key: egui::Key::C, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::ALT };
     frame(&ctx, &theme, &mut s, vec![alt_c()]);
-    assert_eq!(s.chat_footer.mode, Mode::Unfolded, "Alt+C unfolds it");
+    assert_eq!(s.chat.chat_footer.mode, Mode::Unfolded, "Alt+C unfolds it");
     frame(&ctx, &theme, &mut s, vec![alt_c()]);
-    assert_eq!(s.chat_footer.mode, Mode::Folded, "and folds it again");
+    assert_eq!(s.chat.chat_footer.mode, Mode::Folded, "and folds it again");
 
     let f = settle(&ctx, &theme, &mut s);
     let at = drawn_text(&f.out, t("chat_footer.unfold")).expect("Show more is on the folded line").center();
@@ -261,7 +261,7 @@ fn the_keymaps_key_and_the_links_fold_and_unfold_it() {
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerMoved(at)]);
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-    assert_eq!(s.chat_footer.mode, Mode::Unfolded, "Show more unfolds it");
+    assert_eq!(s.chat.chat_footer.mode, Mode::Unfolded, "Show more unfolds it");
 }
 
 /// THE TOP EDGE RESIZES IT, WITHIN ITS RANGE, AND THE HEIGHT IS KEPT: dragged up 60 points the
@@ -289,7 +289,7 @@ fn the_top_edge_resizes_it_within_its_range() {
     };
     let h = drag(&mut s, -60.0);
     assert!((h - (DEFAULT_HEIGHT + 60.0)).abs() < 1.0, "dragged up 60: {h}");
-    assert!((s.chat_footer.height - h).abs() < 1.0, "and kept: {}", s.chat_footer.height);
+    assert!((s.chat.chat_footer.height - h).abs() < 1.0, "and kept: {}", s.chat.chat_footer.height);
     let h = drag(&mut s, -400.0);
     assert!((h - SCREEN.y * MAX_SHARE).abs() < 1.0, "no taller than 40% of the window: {h}");
     let h = drag(&mut s, 400.0);
@@ -329,15 +329,15 @@ fn the_unread_count_reads_the_chat_pages_marks() {
     let mut s = state_on(GuiPage::Library, Mode::Folded);
     assert_eq!(unread_count(&s), 0);
     let room = |id: &str, unread: bool| crate::gui::ChatChannel { id: id.into(), name: id.into(), unread, ..Default::default() };
-    s.chat_channels = vec![room("global", false), room("garden", true), room("tools", true)];
-    s.chat_dms = vec![crate::gui::ChatDm { user_name: "Ada".into(), user_key: "k".into(), last_message: String::new(), timestamp: String::new(), unread: true }];
+    s.chat.chat_channels = vec![room("global", false), room("garden", true), room("tools", true)];
+    s.chat.chat_dms = vec![crate::gui::ChatDm { user_name: "Ada".into(), user_key: "k".into(), last_message: String::new(), timestamp: String::new(), unread: true }];
     let mut other = crate::gui::ServerConnection::default();
     other.url = "https://other.example.test".into();
     other.channels = vec![room("news", true)];
     let mut here = crate::gui::ServerConnection::default();
-    here.url = s.connected_server_url.clone();
+    here.url = s.chat.connected_server_url.clone();
     here.channels = vec![room("garden", true)];
-    s.connections = vec![other, here];
+    s.chat.connections = vec![other, here];
     assert_eq!(unread_count(&s), 4);
 }
 

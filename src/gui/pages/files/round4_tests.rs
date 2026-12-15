@@ -61,7 +61,7 @@ fn the_empty_piece_never_reads_the_file() {
 fn carry_on_finishes_from_the_servers_copy_whatever_the_local_file() {
     let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
-    state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     let path = humanity_core::test_temp::file("media_r4_gone", "webm");
     let bytes: Vec<u8> = (0..20_000u32).map(|i| (i % 241) as u8).collect();
     std::fs::write(&path, &bytes).unwrap();
@@ -138,7 +138,7 @@ fn a_cancel_while_the_server_stores_the_finish_is_asked_again() {
 fn a_cancel_the_server_did_not_confirm_is_said_and_kept() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     let fake = Fake::new(8192);
     waits_an_hour(&fake);
     let (_f, form) = picked("r4_refused", 20_000, "Refused");
@@ -166,7 +166,7 @@ fn a_cancel_the_server_did_not_confirm_is_said_and_kept() {
 fn cancelling_an_upload_that_is_up_needs_no_signature() {
     let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
-    state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     assert!(state.identity.identity_keys.is_none(), "no identity unlocked: no signature");
     let fake = Fake::new(8192);
     let (_f, form) = picked("r4_up", 10_000, "Up");
@@ -202,7 +202,7 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
     state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((base, TOKEN.to_string()));
+    state.chat.upload_token = Some((base, TOKEN.to_string()));
     let mine = serde_json::json!({ "used_bytes": 0, "share_bytes": 1 << 30, "waiting": [],
         "uploads_in_progress": [{ "id": "s1", "filename": "Holiday.mp4", "size": 4 << 20, "offset": 1 << 20, "touched_at": 1 }] });
     state.tools.files.mine = Some(api::parse_mine(&mine));
@@ -244,7 +244,7 @@ fn publishing_upload(ctx: &egui::Context, base: &str, tag: &str) -> (GuiState, u
     state.servers.server_url = base.to_string();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((base.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((base.to_string(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (f, form) = picked(tag, 10_000, "Taken back");
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");
@@ -320,8 +320,8 @@ fn a_publish_with_no_signature_to_take_it_off_says_so() {
 fn typing_a_server_address_never_abandons_uploads() {
     let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
-    state.connected_server_url = SERVER.to_string();
-    state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    state.chat.connected_server_url = SERVER.to_string();
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     let fake = Fake::new(8192);
     waits_an_hour(&fake);
     let (_f, form) = picked("r4_typing", 20_000, "Typing");
@@ -338,7 +338,7 @@ fn typing_a_server_address_never_abandons_uploads() {
     assert_eq!(server_here(&state), crate::gui::pages::chat::norm_server_url(SERVER), "the page follows the connected server");
     assert!(signed_in_here(&state), "whose token still counts");
     // Connect pressed for the typed address: the connection is to another server now.
-    state.connected_server_url = "https://another.example".to_string();
+    state.chat.connected_server_url = "https://another.example".to_string();
     assert!(sync_server(&mut state), "a connection to another server moves the page");
     assert!(state.tools.files.uploads.is_empty());
 }
@@ -403,7 +403,7 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
     state.servers.server_url = base.to_string();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((base.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((base.to_string(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (_f, mut form) = picked("r5_more", 10_000, "With pictures");
     let extra = humanity_core::test_temp::dir("r5_more_extra");

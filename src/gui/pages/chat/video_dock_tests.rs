@@ -28,7 +28,7 @@ fn dock_rect(chat: &Chat) -> egui::Rect {
 /// screen by eighty newer lines: frames until it is docked. Returns the chat and A's address.
 fn docked(test: &str, w: f32, h: f32) -> (Chat, String) {
     let mut chat = Chat::new(test, &[&format!("watch {A}")], w, h);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
     let a = Chat::url(A);
     for _ in 0..3 {
         chat.frame(Vec::new());
@@ -36,20 +36,20 @@ fn docked(test: &str, w: f32, h: f32) -> (Chat, String) {
     // Play, as its picture or its Play button does (a press is the inline tests' business; here the
     // screen may be too short at Font Size 200% for the picture's middle to be on it).
     let ffmpeg = chat.state.settings.ffmpeg_path.clone();
-    chat.state.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(A)) && s.chat_video.shows_picture(&Chat::url(A)));
+    chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.shows_picture(&Chat::url(A)));
     assert!(held, "it plays in its row: {:?}", texts_of(&out));
     for i in 0..80 {
         chat.post(&format!("a newer line, number {i}, that pushes the video up and out of view"));
     }
-    chat.state.chat_video.rewind_for_test(&a);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.dock.is_some());
-    assert!(held, "its row pushed off the screen, it goes into the dock: {:?} (where: {:?})", texts_of(&out), chat.state.chat_video.where_is(&a));
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_some());
+    assert!(held, "its row pushed off the screen, it goes into the dock: {:?} (where: {:?})", texts_of(&out), chat.state.chat.chat_video.where_is(&a));
     // Drawn: open, or as the tab where the room is too small for a picture (the clip is two seconds
     // long, so it starts again before the dock's first frames are looked at).
-    chat.state.chat_video.rewind_for_test(&a);
+    chat.state.chat.chat_video.rewind_for_test(&a);
     let (out, held) = chat.frames_until(|_, texts| texts.iter().any(|x| x == t_go_to() || x == t("chat_video_dock.tab_playing")));
-    assert!(held, "the dock is drawn, open or as its tab, its video playing: {:?} (where: {:?})", texts_of(&out), chat.state.chat_video.where_is(&a));
+    assert!(held, "the dock is drawn, open or as its tab, its video playing: {:?} (where: {:?})", texts_of(&out), chat.state.chat.chat_video.where_is(&a));
     (chat, a)
 }
 
@@ -68,15 +68,15 @@ fn t_go_to() -> &'static str {
 #[test]
 fn a_playing_video_scrolled_out_goes_into_the_dock_and_plays_on() {
     let (mut chat, a) = docked("chat_video_dock_takes", 1600.0, 1000.0);
-    let copy = chat.state.chat_video.temp_copy(&a).expect("it plays from its temporary copy");
+    let copy = chat.state.chat.chat_video.temp_copy(&a).expect("it plays from its temporary copy");
     assert!(copy.ends_with("copy-0.video") && copy.exists(), "the first fetch's copy: {copy:?}");
-    let before = chat.state.chat_video.player(&a).map(|p| p.position_s()).unwrap();
+    let before = chat.state.chat.chat_video.player(&a).map(|p| p.position_s()).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(150));
     let out = chat.frame(Vec::new());
-    assert!(chat.state.chat_video.is_playing(&a), "it plays on in the dock");
-    assert_eq!(chat.state.chat_video.fetches, 1, "nothing fetched again");
-    assert_eq!(chat.state.chat_video.temp_copy(&a), Some(copy), "the same player, from the same copy");
-    let after = chat.state.chat_video.player(&a).map(|p| p.position_s()).unwrap();
+    assert!(chat.state.chat.chat_video.is_playing(&a), "it plays on in the dock");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1, "nothing fetched again");
+    assert_eq!(chat.state.chat.chat_video.temp_copy(&a), Some(copy), "the same player, from the same copy");
+    let after = chat.state.chat.chat_video.player(&a).map(|p| p.position_s()).unwrap();
     assert!(after > before, "its clock carried on, not started again: {before} then {after}");
     let texts = texts_of(&out);
     for w in [t("chat_video_dock.from_here").replace("{{channel}}", "#global").as_str(), t("chat_video_dock.minimize"), t("common.close"), t("chat_video.pause"), t("chat_video.mute"), t_go_to()] {
@@ -84,7 +84,7 @@ fn a_playing_video_scrolled_out_goes_into_the_dock_and_plays_on() {
     }
     let dock = dock_rect(&chat);
     assert!(pictures_of(&out).iter().any(|(_, r)| dock.contains_rect(*r) && r.width() > 100.0), "its picture is drawn in the dock {dock:?}");
-    let list = chat.state.chat_video.last_list_rect().expect("the chat page noted its list");
+    let list = chat.state.chat.chat_video.last_list_rect().expect("the chat page noted its list");
     assert!(list.contains_rect(dock), "inside the message list {list:?}: {dock:?}");
     assert!((dock.top() - list.top()) < 20.0 && (list.right() - dock.right()) < 20.0, "at its top right corner: list {list:?}, dock {dock:?}");
 }
@@ -103,18 +103,18 @@ fn minimize_keeps_it_playing_and_shows_the_tab() {
     let minimize = words_at(&out, t("chat_video_dock.minimize")).expect("Minimize is drawn");
     chat.click(minimize.center());
     chat.frame(Vec::new()); // the tab's first frame is egui's sizing pass, drawn unseen
-    chat.state.chat_video.rewind_for_test(&a);
-    let before = chat.state.chat_video.player(&a).map(|p| p.position_s()).unwrap_or(0.0);
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let before = chat.state.chat.chat_video.player(&a).map(|p| p.position_s()).unwrap_or(0.0);
     std::thread::sleep(std::time::Duration::from_millis(150));
     let out = chat.frame(Vec::new());
     let texts = texts_of(&out);
     assert!(texts.iter().any(|x| x == t("chat_video_dock.tab_playing")), "minimized, the tab shows: {texts:?}");
     assert!(!texts.iter().any(|x| x == t_go_to()), "and not the dock: {texts:?}");
-    assert!(chat.state.chat_video.is_playing(&a), "it plays on, minimized");
-    let after = chat.state.chat_video.player(&a).map(|p| p.position_s()).unwrap_or(0.0);
+    assert!(chat.state.chat.chat_video.is_playing(&a), "it plays on, minimized");
+    let after = chat.state.chat.chat_video.player(&a).map(|p| p.position_s()).unwrap_or(0.0);
     assert!(after > before, "its clock moves: {before} then {after}");
     let tab = chat.ctx.memory(|m| m.area_rect(egui::Id::unique(TAB_ID))).expect("the tab was drawn");
-    let list = chat.state.chat_video.last_list_rect().unwrap();
+    let list = chat.state.chat.chat_video.last_list_rect().unwrap();
     assert!(list.contains_rect(tab) && (list.right() - tab.right()) < 20.0, "the tab is on the list's right edge: {tab:?} in {list:?}");
     chat.click(tab.center());
     let out = chat.frame(Vec::new());
@@ -130,14 +130,14 @@ fn minimize_keeps_it_playing_and_shows_the_tab() {
 #[test]
 fn close_stops_it_and_the_row_keeps_its_still() {
     let (mut chat, a) = docked("chat_video_dock_close", 1600.0, 1000.0);
-    let copy = chat.state.chat_video.temp_copy(&a).unwrap();
+    let copy = chat.state.chat.chat_video.temp_copy(&a).unwrap();
     let out = chat.frame(Vec::new());
     let close = words_at(&out, t("common.close")).expect("Close is drawn");
     chat.click(close.center());
-    assert!(chat.state.chat_video.dock.is_none(), "the dock is closed");
-    assert!(!chat.state.chat_video.has_player(&a), "its player goes");
+    assert!(chat.state.chat.chat_video.dock.is_none(), "the dock is closed");
+    assert!(!chat.state.chat.chat_video.has_player(&a), "its player goes");
     assert!(!copy.exists(), "and its temporary copy");
-    assert!(chat.state.chat_video.still_texture(&a).is_some(), "its row keeps a still of its picture");
+    assert!(chat.state.chat.chat_video.still_texture(&a).is_some(), "its row keeps a still of its picture");
     let texts = texts_of(&chat.frame(Vec::new()));
     assert!(!texts.iter().any(|x| x == t_go_to() || x == t("chat_video_dock.tab_playing")), "nothing of the dock is drawn: {texts:?}");
 }
@@ -156,16 +156,16 @@ fn close_stops_it_and_the_row_keeps_its_still() {
 #[test]
 fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
     let (mut chat, a) = docked("chat_video_dock_back", 1600.0, 1000.0);
-    let copy = chat.state.chat_video.temp_copy(&a).unwrap();
+    let copy = chat.state.chat.chat_video.temp_copy(&a).unwrap();
     // The row on screen again.
-    chat.state.chat_messages.truncate(1);
-    chat.state.chat_video.rewind_for_test(&a);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.dock.is_none());
+    chat.state.chat.chat_messages.truncate(1);
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_none());
     assert!(held, "its row back on screen, the dock closes: {:?}", texts_of(&out));
     let out = chat.frame(Vec::new());
-    assert!(chat.state.chat_video.is_playing(&a), "it plays on in its row");
-    assert_eq!(chat.state.chat_video.temp_copy(&a), Some(copy.clone()), "the same player");
-    let picture = chat.state.chat_video.pictures[&a];
+    assert!(chat.state.chat.chat_video.is_playing(&a), "it plays on in its row");
+    assert_eq!(chat.state.chat.chat_video.temp_copy(&a), Some(copy.clone()), "the same player");
+    let picture = chat.state.chat.chat_video.pictures[&a];
     assert!(pictures_of(&out).iter().any(|(_, r)| r.intersects(picture) && r.width() > 100.0), "its picture is in its row again");
     assert!(!texts_of(&out).iter().any(|x| x == t_go_to()), "no dock");
 
@@ -173,8 +173,8 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
     for i in 0..80 {
         chat.post(&format!("another newer line, number {i}, that pushes the video away again"));
     }
-    chat.state.chat_video.rewind_for_test(&a);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.dock.is_some());
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_some());
     assert!(held, "docked again");
     chat.state.active_page = crate::gui::GuiPage::Library;
     let mut out = chat.frame_page(Vec::new());
@@ -182,7 +182,7 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
         out = chat.frame_page(Vec::new());
     }
     assert!(texts_of(&out).iter().any(|x| x == t_go_to()), "the dock follows to another page: {:?}", texts_of(&out));
-    assert!(chat.state.chat_video.is_playing(&a), "and plays on there");
+    assert!(chat.state.chat.chat_video.is_playing(&a), "and plays on there");
     let go = words_at(&out, t_go_to()).unwrap();
     chat.frame_page(vec![egui::Event::PointerMoved(go.center())]);
     let m = egui::Modifiers::default();
@@ -191,16 +191,16 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
         egui::Event::PointerButton { pos: go.center(), button: egui::PointerButton::Primary, pressed: false, modifiers: m },
     ]);
     assert_eq!(chat.state.active_page, crate::gui::GuiPage::Chat, "Go to message opens the Chat page");
-    chat.state.chat_video.rewind_for_test(&a);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.dock.is_none() && s.chat_video.is_playing(&Chat::url(A)));
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.is_none() && s.chat.chat_video.is_playing(&Chat::url(A)));
     assert!(held, "Go to message scrolls its row into view and the video comes back: {:?}", texts_of(&out));
     let out = chat.frame(Vec::new());
-    let picture = chat.state.chat_video.pictures[&a];
-    let list = chat.state.chat_video.last_list_rect().unwrap();
+    let picture = chat.state.chat.chat_video.pictures[&a];
+    let list = chat.state.chat.chat_video.last_list_rect().unwrap();
     assert!(list.intersects(picture), "its row is in view: {picture:?} in {list:?}");
     assert!(pictures_of(&out).iter().any(|(_, r)| r.intersects(picture) && r.width() > 100.0), "its picture is in its row");
-    assert_eq!(chat.state.chat_video.fetches, 1, "nothing fetched again");
-    assert_eq!(chat.state.chat_video.temp_copy(&a), Some(copy), "the same player");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1, "nothing fetched again");
+    assert_eq!(chat.state.chat.chat_video.temp_copy(&a), Some(copy), "the same player");
 }
 
 /// STARTING ANOTHER VIDEO PLAYS IT INLINE, PAUSES THE DOCKED ONE AND CLOSES THE DOCK (the
@@ -213,7 +213,7 @@ fn scrolling_back_returns_it_inline_and_go_to_message_brings_it_back() {
 #[test]
 fn starting_another_video_plays_it_inline_and_closes_the_dock() {
     let mut chat = Chat::new("chat_video_dock_another", &[&format!("watch {A}")], 1600.0, 1000.0);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
     let (a, b) = (Chat::url(A), Chat::url(B));
     for _ in 0..3 {
         chat.frame(Vec::new());
@@ -221,29 +221,29 @@ fn starting_another_video_plays_it_inline_and_closes_the_dock() {
     chat.press_picture(&a);
     // Its first picture waited for, so its row has a still to keep (on 2026-11-06, in the full
     // suite, "A's row keeps its still" failed once and passed alone: no picture had come yet).
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(A)) && s.chat_video.shows_picture(&Chat::url(A)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.shows_picture(&Chat::url(A)));
     assert!(held, "A plays, its first picture shown");
     for i in 0..80 {
         chat.post(&format!("a newer line, number {i}, that pushes the video up and out of view"));
     }
     chat.post(&format!("and another video {B}"));
-    chat.state.chat_video.rewind_for_test(&a);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.dock.as_ref().is_some_and(|d| d.url == Chat::url(A)));
+    chat.state.chat.chat_video.rewind_for_test(&a);
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.dock.as_ref().is_some_and(|d| d.url == Chat::url(A)));
     assert!(held, "A is docked");
     for _ in 0..2 {
         chat.frame(Vec::new());
     }
     chat.press_picture(&b);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(B)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(B)));
     assert!(held, "B plays in its row");
     for _ in 0..3 {
         chat.frame(Vec::new());
     }
-    assert!(chat.state.chat_video.dock.is_none(), "the dock closes");
-    assert!(!chat.state.chat_video.is_playing(&a), "A is paused");
-    assert!(!chat.state.chat_video.has_player(&a), "A's player goes, as a paused row's does");
-    assert!(chat.state.chat_video.still_texture(&a).is_some(), "A's row keeps its still");
-    assert_eq!(chat.state.chat_video.playing(), Some(b.as_str()), "only B plays");
+    assert!(chat.state.chat.chat_video.dock.is_none(), "the dock closes");
+    assert!(!chat.state.chat.chat_video.is_playing(&a), "A is paused");
+    assert!(!chat.state.chat.chat_video.has_player(&a), "A's player goes, as a paused row's does");
+    assert!(chat.state.chat.chat_video.still_texture(&a).is_some(), "A's row keeps its still");
+    assert_eq!(chat.state.chat.chat_video.playing(), Some(b.as_str()), "only B plays");
 }
 
 /// THE DOCK NEVER COVERS THE MESSAGE BOX OR THE CHANNEL HEADER, at 1280x720 and 2560x1440 and Font
@@ -272,7 +272,7 @@ fn the_dock_never_covers_the_message_box_or_the_header() {
             let open = texts.iter().any(|x| x == t_go_to());
             let tab = texts.iter().any(|x| x == t("chat_video_dock.tab_playing") || x == t("chat_video_dock.tab_paused"));
             let drawn = if open { dock_rect(&chat) } else { chat.ctx.memory(|m| m.area_rect(egui::Id::unique(TAB_ID))).unwrap_or(egui::Rect::NOTHING) };
-            let list = chat.state.chat_video.last_list_rect().unwrap_or(egui::Rect::NOTHING);
+            let list = chat.state.chat.chat_video.last_list_rect().unwrap_or(egui::Rect::NOTHING);
             let composer = chat.ctx.read_response(egui::Id::unique("chat_composer_input")).map(|r| r.rect).unwrap_or(egui::Rect::NOTHING);
             let header = words_at(&out, "# global").unwrap_or(egui::Rect::NOTHING);
             let name = format!("{w}x{h} at {percent}%: list {list:?}, drawn {drawn:?} (open {open}, tab {tab}), box {composer:?}, header {header:?}");
@@ -322,7 +322,7 @@ fn on_another_page_the_dock_keeps_clear_of_the_pages_controls() {
     chat.state.active_page = crate::gui::GuiPage::Library;
     let mut out = chat.frame_page(Vec::new());
     for _ in 0..4 {
-        chat.state.chat_video.rewind_for_test(&a);
+        chat.state.chat.chat_video.rewind_for_test(&a);
         out = chat.frame_page(Vec::new());
     }
     let button = words_at(&out, "A page's own button").expect("the stand-in page's button");
@@ -344,7 +344,7 @@ fn on_another_page_the_dock_keeps_clear_of_the_pages_controls() {
 #[test]
 fn one_chat_video_at_a_time_across_the_app_and_the_wall_screens() {
     let (mut chat, a) = docked("chat_video_dock_across_sets", 1600.0, 1000.0);
-    assert!(chat.state.chat_video.is_playing(&a), "the app's video plays in the dock");
+    assert!(chat.state.chat.chat_video.is_playing(&a), "the app's video plays in the dock");
     // A wall screen's chat (its own set), drawing the same chat; its row pressed.
     let mut wall = Wall::new(fetch_copies(fixture(), chat.dir.to_path_buf()));
     let mut other = Chat::new("chat_video_dock_across_sets_wall", &[&format!("on the wall {A}")], 1280.0, 720.0);
@@ -356,17 +356,17 @@ fn one_chat_video_at_a_time_across_the_app_and_the_wall_screens() {
     let (texts, held) = wall.frames_until(&mut other.state, |core, _| core.chat_videos().is_playing(&Chat::url(A)));
     assert!(held, "the wall's video plays: {texts:?}");
     chat.frame(Vec::new());
-    assert!(!chat.state.chat_video.is_playing(&a), "the app's video pauses once the wall's starts");
-    assert!(chat.state.chat_video.dock.is_none(), "and its dock closes");
+    assert!(!chat.state.chat.chat_video.is_playing(&a), "the app's video pauses once the wall's starts");
+    assert!(chat.state.chat.chat_video.dock.is_none(), "and its dock closes");
 
     // The app's started again (its row brought back and pressed): the wall's pauses, the wall not
     // drawn again, by the main loop's call for every wall screen.
-    chat.state.chat_messages.truncate(1);
+    chat.state.chat.chat_messages.truncate(1);
     for _ in 0..3 {
         chat.frame(Vec::new());
     }
     chat.press_picture(&a);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(A)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)));
     assert!(held, "the app's video plays again");
     assert!(wall.core.chat_videos().is_playing(&a), "the wall's still plays until it gives way");
     wall.core.yield_chat_video();
@@ -380,7 +380,7 @@ fn one_chat_video_at_a_time_across_the_app_and_the_wall_screens() {
     let (texts, held) = wall.frames_until(&mut other.state, |core, _| core.chat_videos().window_open() && core.chat_videos().is_playing(&Chat::url(A)));
     assert!(held, "the wall's Full window plays the video: {texts:?}");
     chat.frame(Vec::new());
-    assert!(!chat.state.chat_video.is_playing(&a), "the app's video pauses once the wall's Full window plays");
+    assert!(!chat.state.chat.chat_video.is_playing(&a), "the app's video pauses once the wall's Full window plays");
 }
 
 // ── Is the dock in the picture? (2026-11-07) ──
@@ -419,9 +419,9 @@ pub(crate) fn app_frame_parts(ctx: &egui::Context, theme: &mut Theme, state: &mu
             crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
         }
     }
-    state.image_cache.poll(ctx);
+    state.chat.image_cache.poll(ctx);
     draw_video_dock(ctx, theme, state);
-    crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat_video);
+    crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
 }
 
 /// The bottom strip's top as the last test frame drew it.
@@ -561,7 +561,7 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     let frames = |chat: &mut Chat, n: usize| -> egui::FullOutput {
         let mut out = run(chat, &|_, _| {});
         for _ in 1..n {
-            chat.state.chat_video.rewind_for_test(&Chat::url(A));
+            chat.state.chat.chat_video.rewind_for_test(&Chat::url(A));
             out = run(chat, &|_, _| {});
         }
         out
@@ -571,14 +571,14 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     // The Chat page, drawn as the app draws it (the menu, the strip, the dispatch table).
     let out = frames(&mut chat, 3);
     let rect = dock_painted(&chat.ctx, &out, &theme, Shown::Open).unwrap_or_else(|why| panic!("on the Chat page: {why}"));
-    let list = chat.state.chat_video.last_list_rect().expect("the Chat page noted its list");
+    let list = chat.state.chat.chat_video.last_list_rect().expect("the Chat page noted its list");
     assert!(list.contains_rect(rect) && rect.top() - list.top() < 20.0 && list.right() - rect.right() < 20.0, "at the list's top right: {rect:?} in {list:?}");
 
     // Folded: the tab.
-    chat.state.chat_video.dock.as_mut().unwrap().minimized = true;
+    chat.state.chat.chat_video.dock.as_mut().unwrap().minimized = true;
     let out = frames(&mut chat, 3);
     dock_painted(&chat.ctx, &out, &theme, Shown::Tab).unwrap_or_else(|why| panic!("folded, on the Chat page: {why}"));
-    chat.state.chat_video.dock.as_mut().unwrap().minimized = false;
+    chat.state.chat.chat_video.dock.as_mut().unwrap().minimized = false;
 
     // Another page: the Library, the dock standing on the bottom strip at the right edge.
     chat.state.active_page = GuiPage::Library;
@@ -586,7 +586,7 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     let rect = dock_painted(&chat.ctx, &out, &theme, Shown::Open).unwrap_or_else(|why| panic!("on the Library page: {why}"));
     let top = strip_top(&chat.ctx);
     assert!(rect.bottom() <= top + 0.5 && chat.screen.x - rect.right() < 24.0, "standing on the strip (its top at {top}) at the right edge: {rect:?}");
-    assert!(chat.state.chat_video.is_playing(&a), "and playing there");
+    assert!(chat.state.chat.chat_video.is_playing(&a), "and playing there");
 
     // The checker can fail: an opaque box painted over the dock, nearer than it, is reported. (Two
     // frames at least: an Area's first is egui's sizing pass, drawn unseen; fourteen, so its fade-in
@@ -616,19 +616,19 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
 #[test]
 fn a_dock_made_on_the_first_frame_stays() {
     let mut chat = Chat::new("chat_video_dock_first_frame", &[&format!("watch {A}")], 1600.0, 1000.0);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
     chat.state.active_page = GuiPage::Library;
     let a = Chat::url(A);
     let ffmpeg = chat.state.settings.ffmpeg_path.clone();
-    chat.state.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
-    assert!(chat.state.chat_video.wait_for_picture_or_words(&a, &chat.ctx.clone()), "the fixture shows a picture");
+    chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
+    assert!(chat.state.chat.chat_video.wait_for_picture_or_words(&a, &chat.ctx.clone()), "the fixture shows a picture");
     let origin = origin_here(&chat.state);
-    chat.state.chat_video.dock_for_test(&a, origin);
+    chat.state.chat.chat_video.dock_for_test(&a, origin);
     let mut out = chat.frame_page(Vec::new());
     for _ in 0..3 {
-        chat.state.chat_video.rewind_for_test(&a);
+        chat.state.chat.chat_video.rewind_for_test(&a);
         out = chat.frame_page(Vec::new());
     }
-    assert!(chat.state.chat_video.dock.is_some(), "a dock made on frame 0 stays");
+    assert!(chat.state.chat.chat_video.dock.is_some(), "a dock made on frame 0 stays");
     assert!(texts_of(&out).iter().any(|x| x == t_go_to()), "a dock made on frame 0 is drawn: {:?}", texts_of(&out));
 }

@@ -53,27 +53,27 @@ fn app(who: &(crate::net::keys::IdentityKeys, String), p: &People, tag: &str, cr
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.servers.server_url = format!("wss://{tag}-{nanos}.example");
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
-    gs.dm_store = Some(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, &server));
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, tag));
-    gs.reports.reasons = crate::net::report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
-    gs.p2p_groups = vec![P2pGroupInfo {
+    gs.chat.dm_store = Some(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, &server));
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, tag));
+    gs.chat.reports.reasons = crate::net::report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
+    gs.chat.p2p_groups = vec![P2pGroupInfo {
         group_id: G.into(),
         name: "Hikers".into(),
         members: vec![p.ann.1.clone(), p.ben.1.clone(), p.cy.1.clone()],
         is_creator: creator,
     }];
-    gs.p2p_groups_last_fetch = Some(Instant::now());
+    gs.chat.p2p_groups_last_fetch = Some(Instant::now());
     for (name, key) in [("Ann", &p.ann.1), ("Ben", &p.ben.1), ("Cy", &p.cy.1)] {
-        gs.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.clone(), role: String::new(), status: "online".into() });
+        gs.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.clone(), role: String::new(), status: "online".into() });
     }
     gs
 }
 
 fn done(gs: &GuiState) {
-    if let Some(s) = gs.dm_store.as_ref() {
+    if let Some(s) = gs.chat.dm_store.as_ref() {
         s.remove_file_for_test();
     }
-    if let Some(b) = gs.block_list.as_ref() {
+    if let Some(b) = gs.chat.block_list.as_ref() {
         b.remove_file_for_test();
     }
 }
@@ -92,7 +92,7 @@ fn group_msg(from: &str, name: &str, ts: u64, text: &str) -> crate::gui::ChatMes
 }
 
 fn group_part(gs: &GuiState) -> GroupTarget {
-    gs.reports.dialog.as_ref().and_then(|d| d.group.clone()).expect("a group message's dialog")
+    gs.chat.reports.dialog.as_ref().and_then(|d| d.group.clone()).expect("a group message's dialog")
 }
 
 /// THE DIALOG'S CHOICES: a group message's Report names the message by its signed-object id,
@@ -105,7 +105,7 @@ fn group_part(gs: &GuiState) -> GroupTarget {
 fn a_group_messages_report_finds_the_creator_and_offers_the_creator_first() {
     let p = people(101);
     let mut gs = app(&p.ann, &p, "gr-dialog", false);
-    gs.reports.group.creators.insert(G.into(), p.ben.1.clone()); // found earlier this session
+    gs.chat.reports.group.creators.insert(G.into(), p.ben.1.clone()); // found earlier this session
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
     let g = group_part(&gs);
     assert_eq!(g.item, Some(gr::Item { id: OBJ.into(), from: p.cy.1.clone(), ts: 1_000, text: "you are all idiots".into() }), "the message, by its signed-object id");
@@ -114,17 +114,17 @@ fn a_group_messages_report_finds_the_creator_and_offers_the_creator_first() {
     assert_eq!((c.choices, g.destination(&p.ann.1, &p.cy.1)), (Dest::ALL.to_vec(), Some(Dest::Creator)), "all three, the creator by default");
 
     // Not known yet: the dialog waits, then settles on what the lookup said.
-    gs.reports.group.creators.clear();
+    gs.chat.reports.group.creators.clear();
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
     assert!(group_part(&gs).finding && group_part(&gs).destination(&p.ann.1, &p.cy.1).is_none(), "Send waits while finding");
     creator_found(&mut gs, G, Some(p.ben.1.clone()));
     assert_eq!(group_part(&gs).destination(&p.ann.1, &p.cy.1), Some(Dest::Creator));
-    assert_eq!(gs.reports.group.creators.get(G), Some(&p.ben.1), "remembered: a group's creator never changes");
+    assert_eq!(gs.chat.reports.group.creators.get(G), Some(&p.ben.1), "remembered: a group's creator never changes");
     creator_found(&mut gs, G, None);
     assert_eq!(group_part(&gs).choices(&p.ann.1, &p.cy.1).line, Some(gr::CREATOR_UNKNOWN), "cannot be found out: only the admins");
 
     // The person reported created the group.
-    gs.reports.group.creators.insert(G.into(), p.ben.1.clone());
+    gs.chat.reports.group.creators.insert(G.into(), p.ben.1.clone());
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.ben.1, "Ben", 2_000, "rules"));
     assert_eq!(group_part(&gs).choices(&p.ann.1, &p.ben.1).line, Some(gr::THEY_CREATED));
     done(&gs);
@@ -157,10 +157,10 @@ fn open(put: &Value, seed: &[u8]) -> DmInner {
 fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     let p = people(111);
     let mut gs = app(&p.ann, &p, "gr-send", false);
-    gs.reports.group.creators.insert(G.into(), p.ben.1.clone());
+    gs.chat.reports.group.creators.insert(G.into(), p.ben.1.clone());
     gs.identity.peer_kyber_keys.insert(p.ben.1.clone(), kyber_of(p.ben.0.secret()));
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
-    let d = gs.reports.dialog.as_mut().unwrap();
+    let d = gs.chat.reports.dialog.as_mut().unwrap();
     d.reason = "harassment".into();
     d.note = "  please look  ".into();
 
@@ -185,20 +185,20 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     assert!(dm_pq::DmPqKeypair::from_bip39_seed(p.ann.0.secret()).ok().and_then(|me| dm_pq::open_v2(&me, put["content"].as_str().unwrap()).ok()).is_none(), "sealed to Ben alone");
 
     // Both: both built. The admins alone: report_v2 only.
-    gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
+    gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
     let both = prepare(&gs, 5_000).unwrap();
     let frame: Value = serde_json::from_str(both.to_admins.as_deref().expect("and to the admins")).unwrap();
     assert!(both.to_creator.is_some() && frame["type"] == "report_v2" && frame["context"] == "group", "both");
-    gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Admins);
+    gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Admins);
     let admins = prepare(&gs, 5_000).unwrap();
     assert!(admins.to_creator.is_none() && admins.to_admins.is_some(), "the admins alone");
 
     // No DM key for Ben yet: nothing is built, not even the admins' half of Both.
-    gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
+    gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
     gs.identity.peer_kyber_keys.clear();
     assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::CANNOT_SEAL), "never half a report");
     // While the creator is being found, nothing goes.
-    gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().finding = true;
+    gs.chat.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().finding = true;
     assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::STILL_FINDING));
     done(&gs);
 }
@@ -216,13 +216,13 @@ fn a_refusal_within_a_minute_says_the_report_did_not_get_through() {
     assert_eq!(gs.pending_notices.last().map(String::as_str), Some(gr::SENT_LINE), "Report sent to the group's creator.");
     crate::engine::reach::on_frame(&mut gs, &refusal);
     assert_eq!(gs.pending_notices.last().map(String::as_str), Some(gr::REFUSED_LINE), "the report did not reach the creator");
-    assert!(!gs.reach.refused.contains_key(&p.ben.1), "and no contact request is offered for it");
+    assert!(!gs.chat.reach.refused.contains_key(&p.ben.1), "and no contact request is offered for it");
     crate::engine::reach::on_frame(&mut gs, &refusal);
-    assert!(gs.reach.refused.contains_key(&p.ben.1), "a second refusal is an ordinary one");
-    gs.reach.refused.clear();
-    gs.reports.group.sent.insert(p.ben.1.clone(), Instant::now().checked_sub(Duration::from_secs(61)).unwrap());
+    assert!(gs.chat.reach.refused.contains_key(&p.ben.1), "a second refusal is an ordinary one");
+    gs.chat.reach.refused.clear();
+    gs.chat.reports.group.sent.insert(p.ben.1.clone(), Instant::now().checked_sub(Duration::from_secs(61)).unwrap());
     crate::engine::reach::on_frame(&mut gs, &refusal);
-    assert!(gs.reach.refused.contains_key(&p.ben.1), "and so is one more than a minute later");
+    assert!(gs.chat.reach.refused.contains_key(&p.ben.1), "and so is one more than a minute later");
     done(&gs);
 }
 
@@ -248,7 +248,7 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     let mut gs = app(&p.ben, &p, "gr-arrive", true);
     let inner = arriving(&p, &report_about(&p, G), 7_000);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner), "never shown as a message");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.requests().is_empty(), "not a request, although Ann is not my friend");
     assert!(store.conversation(&p.ann.1).is_empty(), "never stored as a message");
     let waiting = store.pending_group_reports().to_vec();
@@ -256,9 +256,9 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
 
     // Its check: kept, said once.
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
-    let kept = gr::resolve(&p.ben.1, &waiting[0], &gs.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
+    let kept = gr::resolve(&p.ben.1, &waiting[0], &gs.chat.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
     apply_check(&mut gs, "wss://another.example", &waiting[0].id, CheckOutcome::Kept(kept.clone()));
-    assert_eq!(gs.dm_store.as_ref().unwrap().pending_group_reports().len(), 1, "an answer for another server changes nothing here");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().len(), 1, "an answer for another server changes nothing here");
     apply_check(&mut gs, &server, &waiting[0].id, CheckOutcome::Kept(kept));
     assert_eq!(
         gs.pending_notices.last().map(String::as_str),
@@ -266,16 +266,16 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     );
     assert_eq!(count_for(&gs, G), 1, "a count of 1 on the group");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner), "handed over again: still never a message");
-    assert!(gs.dm_store.as_ref().unwrap().pending_group_reports().is_empty(), "and kept once, not waiting again");
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().is_empty(), "and kept once, not waiting again");
 
     // One about a group Ben does not hold: dropped by its check, and nothing said.
     let other = arriving(&p, &report_about(&p, &"cd".repeat(32)), 8_000);
     crate::engine::dm::ingest_dm(&mut gs, &other);
-    let id = gs.dm_store.as_ref().unwrap().pending_group_reports()[0].id.clone();
+    let id = gs.chat.dm_store.as_ref().unwrap().pending_group_reports()[0].id.clone();
     let said = gs.pending_notices.len();
     apply_check(&mut gs, &server, &id, CheckOutcome::Dropped(gr::Why::NotHeld));
-    assert!(gs.dm_store.as_ref().unwrap().pending_group_reports().is_empty() && gs.pending_notices.len() == said, "dropped quietly");
-    assert_eq!(gs.dm_store.as_ref().unwrap().group_reports().len(), 1);
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_group_reports().is_empty() && gs.pending_notices.len() == said, "dropped quietly");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().group_reports().len(), 1);
 
     // On a parked server's store it waits there too.
     let mut parked = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(p.ben.0.secret()).unwrap(), &p.ben.1, &format!("{server}-parked"));
@@ -298,32 +298,32 @@ fn the_creators_three_actions_remove_block_and_dismiss() {
     let mut gs = app(&p.ben, &p, "gr-actions", true);
     // The report as kept (arriving is the test above): straight into the store.
     let inner = arriving(&p, &report_about(&p, G), 7_000);
-    assert!(take_into(gs.dm_store.as_mut().unwrap(), &p.ben.1, &inner));
-    let waiting = gs.dm_store.as_ref().unwrap().pending_group_reports()[0].clone();
-    let kept = gr::resolve(&p.ben.1, &waiting, &gs.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
+    assert!(take_into(gs.chat.dm_store.as_mut().unwrap(), &p.ben.1, &inner));
+    let waiting = gs.chat.dm_store.as_ref().unwrap().pending_group_reports()[0].clone();
+    let kept = gr::resolve(&p.ben.1, &waiting, &gs.chat.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     apply_check(&mut gs, &server, &waiting.id, CheckOutcome::Kept(kept));
     let id = waiting.id.clone();
 
     removal_done(&mut gs, &id, Err(RemoveError::NoKey("HTTP 502".into())));
     assert_eq!(gs.pending_notices.last().map(String::as_str), Some("Could not remove Cy from Hikers: a new group key could not be made."));
-    assert!(!gs.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "no one removed");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "no one removed");
 
-    gs.p2p_group_active_id = G.into();
+    gs.chat.p2p_group_active_id = G.into();
     let new_key = vec![9u8; 32];
     removal_done(&mut gs, &id, Ok((2, new_key.clone())));
     assert_eq!(gs.pending_notices.last().map(String::as_str), Some("Cy was removed from Hikers."));
-    assert!(gs.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "Removed from the group.");
-    assert_eq!((gs.p2p_group_chat_epoch, gs.p2p_group_chat_epoch_key.as_deref()), (2, Some(new_key.as_slice())), "the open group sends under the new key");
+    assert!(gs.chat.dm_store.as_ref().unwrap().group_report(&id).unwrap().removed, "Removed from the group.");
+    assert_eq!((gs.chat.p2p_group_chat_epoch, gs.chat.p2p_group_chat_epoch_key.as_deref()), (2, Some(new_key.as_slice())), "the open group sends under the new key");
 
     block_them(&mut gs, &id);
     assert!(crate::engine::block::is_blocked(&gs, &p.cy.1), "Cy is blocked");
     assert!(!crate::engine::block::is_blocked(&gs, &p.ann.1), "never the one who reported");
-    assert!(gs.dm_store.as_ref().unwrap().group_report(&id).is_some(), "the report stays until dismissed");
+    assert!(gs.chat.dm_store.as_ref().unwrap().group_report(&id).is_some(), "the report stays until dismissed");
 
-    gs.reports.group.confirm_remove = Some(id.clone());
+    gs.chat.reports.group.confirm_remove = Some(id.clone());
     assert!(dismiss(&mut gs, &id));
-    assert!(gs.dm_store.as_ref().unwrap().group_reports().is_empty(), "gone from this device");
-    assert_eq!((count_for(&gs, G), gs.reports.group.confirm_remove.as_deref()), (0, None), "and the count off the group");
+    assert!(gs.chat.dm_store.as_ref().unwrap().group_reports().is_empty(), "gone from this device");
+    assert_eq!((count_for(&gs, G), gs.chat.reports.group.confirm_remove.as_deref()), (0, None), "and the count off the group");
     done(&gs);
 }

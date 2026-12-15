@@ -23,7 +23,7 @@ const TOOLS_MENU_ID: &str = "chat_composer_tools_list";
 
 /// Attach's words on hover, and how big a file may be here.
 fn attach_tip(state: &GuiState) -> (String, u64) {
-    let limit = attach_send::limit_for(attach_send::Limits::of(state), attach_send::Destination::of(&state.chat_active_channel));
+    let limit = attach_send::limit_for(attach_send::Limits::of(state), attach_send::Destination::of(&state.chat.chat_active_channel));
     let tip = format!(
         "Attach a file from your computer (images, documents, video, 3D models - up to {} MB here). \
          3D files from a server's room are also published to its Shared Files library.",
@@ -41,7 +41,7 @@ fn press_attach(state: &mut GuiState, limit: u64) {
     super::attach_android::open(state, limit);
     #[cfg(not(target_os = "android"))]
     {
-        state.chat_attach_picker = Some(crate::gui::widgets::file_browser::FilePickerState::new(ATTACH_EXTS, limit).multiple());
+        state.chat.chat_attach_picker = Some(crate::gui::widgets::file_browser::FilePickerState::new(ATTACH_EXTS, limit).multiple());
     }
 }
 
@@ -50,13 +50,13 @@ fn press_attach(state: &mut GuiState, limit: u64) {
 pub(super) fn inline(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, bar_top: f32) {
     // Search: opens the message search.
     if widgets::Button::ghost("🔍").tooltip_above(t("chat.search_tip"), bar_top).show(ui, theme) {
-        state.chat_search_open = true;
+        state.chat.chat_search_open = true;
     }
     // Pins: the pin count, and the pins' list.
-    let pin_count = state.chat_pins.get(&state.chat_active_channel).map(|p| p.len()).unwrap_or(0);
+    let pin_count = state.chat.chat_pins.get(&state.chat.chat_active_channel).map(|p| p.len()).unwrap_or(0);
     let pin_label = if pin_count > 0 { format!("📌 {}", pin_count) } else { "📌".to_string() };
     if widgets::Button::ghost(&pin_label).tooltip_above(t("chat.pins_tip"), bar_top).show(ui, theme) {
-        state.chat_pins_open = true;
+        state.chat.chat_pins_open = true;
     }
     // Help (?): the slash commands' reference.
     if widgets::Button::ghost("?").tooltip_above(t("chat.help_tip"), bar_top).show(ui, theme) {
@@ -101,12 +101,12 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     widgets::drop_down::drop_down(&tools, list, true, egui::PopupCloseBehavior::CloseOnClick, |ui| {
         ui.set_min_width(220.0);
         if ui.button(t("chat.phone.search")).hint("chat.phone.search_hint").clicked() {
-            state.chat_search_open = true;
+            state.chat.chat_search_open = true;
         }
-        let pins = state.chat_pins.get(&state.chat_active_channel).map(|p| p.len()).unwrap_or(0);
+        let pins = state.chat.chat_pins.get(&state.chat.chat_active_channel).map(|p| p.len()).unwrap_or(0);
         let pins_words = if pins > 0 { format!("{} ({pins})", t("chat.phone.pins")) } else { t("chat.phone.pins").to_string() };
         if ui.button(pins_words).hint("chat.phone.pins_hint").clicked() {
-            state.chat_pins_open = true;
+            state.chat.chat_pins_open = true;
         }
         if ui.button(t("chat.phone.commands")).hint("chat.phone.commands_hint").clicked() {
             state.show_help_modal = !state.show_help_modal;

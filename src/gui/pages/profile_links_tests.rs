@@ -224,9 +224,9 @@ fn i_am_live_goes_with_the_stream_link() {
 #[test]
 fn the_card_takes_their_links_and_keeps_the_friends_set_on_a_public_copy() {
     let mut gs = GuiState::default();
-    gs.chat_user_modal_open = true;
-    gs.chat_user_modal_key = "ann_key".into();
-    gs.chat_user_modal_name = "Ann".into();
+    gs.chat.chat_user_modal_open = true;
+    gs.chat.chat_user_modal_key = "ann_key".into();
+    gs.chat.chat_user_modal_name = "Ann".into();
     let answer = serde_json::json!({
         "type": "profile_data", "name": "ann", "target": "me",
         "socials": r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#,
@@ -251,7 +251,7 @@ fn the_card_takes_their_links_and_keeps_the_friends_set_on_a_public_copy() {
     assert!(gs.profile.viewed_profile_links.unwrap().friends.links.is_empty(), "an answer to this app without them: none for this app");
 
     let mut listed = GuiState::default();
-    listed.chat_live.insert("ann_key".into(), 1_764_400_000_000);
+    listed.chat.chat_live.insert("ann_key".into(), 1_764_400_000_000);
     assert!(live_now(&listed, "ann_key", 1_764_400_000_000), "the member list's time alone");
     assert!(!live_now(&listed, "bob_key", 1_764_400_000_000));
 }

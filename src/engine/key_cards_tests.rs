@@ -162,7 +162,7 @@ fn a_valid_card_is_accepted_from_any_server() {
     let signer = fixture["card"]["key"].as_str().unwrap().to_string();
     assert!(gs.identity.peer_kyber_keys.contains_key(&signer), "the fixture's card, from server A");
     gs.servers.server_url = "https://another.example".into();
-    gs.dm_store = None;
+    gs.chat.dm_store = None;
     let bo = sign_card(&[34; 32], AT).unwrap();
     answered(&mut gs, &[card_json(&bo)]);
     assert!(gs.identity.peer_kyber_keys.contains_key(&bo.key), "Bo's card, from server B");
@@ -222,10 +222,10 @@ fn the_open_conversation_asks_for_its_card() {
     let mut gs = app(38);
     let ann = key_of(39);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     gs.identity.key_cards.last_sweep = Some(Instant::now());
-    gs.chat_active_channel = format!("dm:{ann}");
+    gs.chat.chat_active_channel = format!("dm:{ann}");
     pump(&mut gs);
     let frames: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str(&f).ok()).collect();
     assert_eq!(frames.len(), 1, "{frames:?}");

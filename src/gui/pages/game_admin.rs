@@ -265,7 +265,7 @@ fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// `game_admin_notice` or a `game_admin_error`). False when there is no open connection to
 /// send it on, so the caller says so instead of claiming it asked.
 fn send_release_plot(state: &GuiState, target: &str) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
             let msg = serde_json::json!({ "type": "game_release_plot", "target": target });
             client.send(&msg.to_string());
@@ -277,7 +277,7 @@ fn send_release_plot(state: &GuiState, target: &str) -> bool {
 
 /// Send a `game_ban` (admin-gated server-side; relay replies privately).
 fn send_game_ban(state: &GuiState, target: &str, reason: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "game_ban", "target": target, "reason": reason });
             client.send(&msg.to_string());
@@ -287,7 +287,7 @@ fn send_game_ban(state: &GuiState, target: &str, reason: &str) {
 
 /// Send a `game_unban` (admin-gated server-side).
 fn send_game_unban(state: &GuiState, target: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "game_unban", "target": target });
             client.send(&msg.to_string());
@@ -297,7 +297,7 @@ fn send_game_unban(state: &GuiState, target: &str) {
 
 /// Request the game-ban list (admin-gated; relay replies privately).
 fn send_game_banned_list_request(state: &GuiState) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "game_banned_list_request" });
             client.send(&msg.to_string());
@@ -359,7 +359,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        assert!(state.ws_client.is_none());
+        assert!(state.chat.ws_client.is_none());
         state.servers.game_admin_plot_key = "p1".into();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         let pos = find_text_in_shapes(&out.shapes, "Release plot").expect("the button is drawn").rect.center();

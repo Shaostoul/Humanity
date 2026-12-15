@@ -164,26 +164,26 @@ impl GuiState {
         use std::mem::take;
         // Key by the URL the socket was DIALED for, never the server_url
         // input draft (the user may have edited it since connecting).
-        let dialed = if self.connected_server_url.trim().is_empty() {
+        let dialed = if self.chat.connected_server_url.trim().is_empty() {
             self.servers.server_url.clone()
         } else {
-            self.connected_server_url.clone()
+            self.chat.connected_server_url.clone()
         };
         let url = pages::chat::norm_server_url(&dialed);
         let conn = ServerConnection {
             url: url.clone(),
             display_url: dialed.trim().to_string(),
-            ws: self.ws_client.take(),
-            status: take(&mut self.ws_status),
-            identified: take(&mut self.ws_identified),
-            manually_disconnected: take(&mut self.ws_manually_disconnected),
-            reconnect_timer: take(&mut self.ws_reconnect_timer),
-            reconnect_delay: std::mem::replace(&mut self.ws_reconnect_delay, crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS),
-            reconnect_attempts: take(&mut self.ws_reconnect_attempts),
-            rate_limited: take(&mut self.ws_rate_limited),
-            msgs_in: take(&mut self.ws_msgs_in),
-            history_fetched: take(&mut self.history_fetched),
-            mailbox: take(&mut self.dm_fetch),
+            ws: self.chat.ws_client.take(),
+            status: take(&mut self.chat.ws_status),
+            identified: take(&mut self.chat.ws_identified),
+            manually_disconnected: take(&mut self.chat.ws_manually_disconnected),
+            reconnect_timer: take(&mut self.chat.ws_reconnect_timer),
+            reconnect_delay: std::mem::replace(&mut self.chat.ws_reconnect_delay, crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS),
+            reconnect_attempts: take(&mut self.chat.ws_reconnect_attempts),
+            rate_limited: take(&mut self.chat.ws_rate_limited),
+            msgs_in: take(&mut self.chat.ws_msgs_in),
+            history_fetched: take(&mut self.chat.history_fetched),
+            mailbox: take(&mut self.chat.dm_fetch),
             // Re-arm the background history backfill for this server's
             // FEDERATED rooms at every park (field test 5): the active life
             // only fetched the room the user had open, so a parked buffer is
@@ -191,30 +191,30 @@ impl GuiState {
             // every carrier with no #global history and the Commons view
             // merged to empty. The merge dedups, so re-fetching is cheap.
             history_queue: self
-                .chat_channels
+                .chat.chat_channels
                 .iter()
                 .filter(|c| c.federated)
                 .map(|c| c.id.clone())
                 .collect(),
             history_rx: None,
-            messages: take(&mut self.chat_messages),
-            channels: take(&mut self.chat_channels),
-            active_channel: std::mem::replace(&mut self.chat_active_channel, humanity_protocol::chat_access::MAIN_CHANNEL.to_string()),
-            users: take(&mut self.chat_users),
-            dms: take(&mut self.chat_dms),
-            pins: take(&mut self.chat_pins),
-            friends: take(&mut self.chat_friends),
-            following_keys: take(&mut self.chat_following_keys),
-            followers: take(&mut self.chat_followers),
-            sent_timestamps: take(&mut self.chat_sent_timestamps),
+            messages: take(&mut self.chat.chat_messages),
+            channels: take(&mut self.chat.chat_channels),
+            active_channel: std::mem::replace(&mut self.chat.chat_active_channel, humanity_protocol::chat_access::MAIN_CHANNEL.to_string()),
+            users: take(&mut self.chat.chat_users),
+            dms: take(&mut self.chat.chat_dms),
+            pins: take(&mut self.chat.chat_pins),
+            friends: take(&mut self.chat.chat_friends),
+            following_keys: take(&mut self.chat.chat_following_keys),
+            followers: take(&mut self.chat.chat_followers),
+            sent_timestamps: take(&mut self.chat.chat_sent_timestamps),
         };
         // Only remember a connection that ever existed; an empty-URL park
         // (fresh boot) would otherwise create a ghost entry.
         if !conn.url.is_empty() && (conn.ws.is_some() || !conn.messages.is_empty()) {
-            self.connections.retain(|c| c.url != conn.url);
-            self.connections.push(conn);
+            self.chat.connections.retain(|c| c.url != conn.url);
+            self.chat.connections.push(conn);
         }
-        self.ws_status = "Not connected".to_string();
+        self.chat.ws_status = "Not connected".to_string();
         self.servers.server_connected = false;
         // The switch puts a chosen server in the Server field (Connect's, or a saved server's
         // row): an address typed there is no longer being typed. Nothing of it was parked.
@@ -228,43 +228,43 @@ impl GuiState {
     /// the caller connects as before.
     pub fn unpark_connection(&mut self, url: &str) -> bool {
         let key = pages::chat::norm_server_url(url);
-        let Some(pos) = self.connections.iter().position(|c| c.url == key) else {
+        let Some(pos) = self.chat.connections.iter().position(|c| c.url == key) else {
             return false;
         };
-        let conn = self.connections.swap_remove(pos);
+        let conn = self.chat.connections.swap_remove(pos);
         self.servers.server_url = conn.display_url.clone();
         self.servers.server_field_draft = false;
-        self.connected_server_url = conn.display_url;
-        self.ws_client = conn.ws;
-        self.ws_status = conn.status;
-        self.ws_identified = conn.identified;
-        self.ws_manually_disconnected = conn.manually_disconnected;
-        self.ws_reconnect_timer = conn.reconnect_timer;
-        self.ws_reconnect_delay = conn.reconnect_delay;
-        self.ws_reconnect_attempts = conn.reconnect_attempts;
-        self.ws_rate_limited = conn.rate_limited;
-        self.ws_msgs_in = conn.msgs_in;
-        self.history_fetched = conn.history_fetched;
-        self.chat_messages = conn.messages;
-        self.chat_channels = conn.channels;
-        self.chat_active_channel = if conn.active_channel.is_empty() {
+        self.chat.connected_server_url = conn.display_url;
+        self.chat.ws_client = conn.ws;
+        self.chat.ws_status = conn.status;
+        self.chat.ws_identified = conn.identified;
+        self.chat.ws_manually_disconnected = conn.manually_disconnected;
+        self.chat.ws_reconnect_timer = conn.reconnect_timer;
+        self.chat.ws_reconnect_delay = conn.reconnect_delay;
+        self.chat.ws_reconnect_attempts = conn.reconnect_attempts;
+        self.chat.ws_rate_limited = conn.rate_limited;
+        self.chat.ws_msgs_in = conn.msgs_in;
+        self.chat.history_fetched = conn.history_fetched;
+        self.chat.chat_messages = conn.messages;
+        self.chat.chat_channels = conn.channels;
+        self.chat.chat_active_channel = if conn.active_channel.is_empty() {
             humanity_protocol::chat_access::MAIN_CHANNEL.to_string()
         } else {
             conn.active_channel
         };
-        self.chat_users = conn.users;
-        self.chat_dms = conn.dms;
-        self.chat_pins = conn.pins;
-        self.chat_friends = conn.friends;
-        self.chat_following_keys = conn.following_keys;
-        self.chat_followers = conn.followers;
-        self.chat_sent_timestamps = conn.sent_timestamps;
-        self.servers.server_connected = self.ws_identified;
+        self.chat.chat_users = conn.users;
+        self.chat.chat_dms = conn.dms;
+        self.chat.chat_pins = conn.pins;
+        self.chat.chat_friends = conn.friends;
+        self.chat.chat_following_keys = conn.following_keys;
+        self.chat.chat_followers = conn.followers;
+        self.chat.chat_sent_timestamps = conn.sent_timestamps;
+        self.servers.server_connected = self.chat.ws_identified;
         self.reset_per_server_transients();
         // The restored socket is already signed in, so no new channel list (where the mailbox
         // fetch goes out) is coming: its own fetch state comes back with it, read or still in
         // flight, and the pass sweep waits for exactly that (10n N7).
-        self.dm_fetch = conn.mailbox;
+        self.chat.dm_fetch = conn.mailbox;
         true
     }
 
@@ -287,7 +287,7 @@ impl GuiState {
     /// them where they are.
     pub fn switch_to_server(&mut self, url: &str, name: &str) -> Switched {
         if self.identity.identity_keys.is_none() {
-            self.ws_status = UNLOCK_TO_SWITCH.to_string();
+            self.chat.ws_status = UNLOCK_TO_SWITCH.to_string();
             return Switched::Locked;
         }
         self.park_active_connection();
@@ -306,20 +306,20 @@ impl GuiState {
             } else {
                 self.profile.profile_public_key.clone()
             };
-            self.ws_client =
+            self.chat.ws_client =
                 Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.profile.user_name, &pubkey, &self.identity.own_key_card));
-            self.connected_server_url = url.to_string();
+            self.chat.connected_server_url = url.to_string();
             // A fresh socket: its sign-in, and the mailbox fetch that follows it, are still to come.
-            self.ws_identified = false;
-            self.dm_fetch = Default::default();
-            self.ws_status = format!("Switching to {name}...");
-            self.ws_manually_disconnected = false;
-            self.ws_reconnect_timer = 0.0;
-            self.ws_reconnect_delay = 5.0;
-            self.ws_reconnect_attempts = 0;
+            self.chat.ws_identified = false;
+            self.chat.dm_fetch = Default::default();
+            self.chat.ws_status = format!("Switching to {name}...");
+            self.chat.ws_manually_disconnected = false;
+            self.chat.ws_reconnect_timer = 0.0;
+            self.chat.ws_reconnect_delay = 5.0;
+            self.chat.ws_reconnect_attempts = 0;
             // The room kept for this server from last time, else #global (pages/menu/prefs.rs).
-            self.chat_active_channel = crate::gui::pages::menu::prefs::room_to_open(self, url);
-            self.history_fetched = false;
+            self.chat.chat_active_channel = crate::gui::pages::menu::prefs::room_to_open(self, url);
+            self.chat.history_fetched = false;
             Switched::Dialling
         };
         self.save_settings();
@@ -330,26 +330,26 @@ impl GuiState {
     /// parked: admin-domain caches (their pages refetch via request latches),
     /// in-flight fetches, and per-conversation UI transients.
     fn reset_per_server_transients(&mut self) {
-        self.chat_banned_requested = false;
-        self.chat_muted_requested = false;
+        self.chat.chat_banned_requested = false;
+        self.chat.chat_muted_requested = false;
         self.servers.game_bans_requested = false;
         self.servers.backup_list_requested = false;
-        self.reports.forget_server(); // the Reports list is this server's (step D)
+        self.chat.reports.forget_server(); // the Reports list is this server's (step D)
         self.identity.admin_erase = Default::default(); // an open erase confirm names this server's member (10i)
-        self.chat_roles.clear();
-        self.chat_banned_users.clear();
-        self.chat_muted_users.clear();
+        self.chat.chat_roles.clear();
+        self.chat.chat_banned_users.clear();
+        self.chat.chat_muted_users.clear();
         self.servers.server_settings = None;
         self.servers.server_settings_requested = false;
         self.identity.erase_memory_days = None;
         self.servers.server_settings_draft = None;
         self.servers.server_settings_changed_underneath = false;
-        self.chat_typing_users.clear();
-        self.history_rx = None;
-        self.chat_reply_to = None;
-        self.chat_edit_target = None;
-        self.chat_link_pending = None; // a link waits for its own server's channel list (chat/channel_link.rs)
-        self.chat_search_results.clear();
+        self.chat.chat_typing_users.clear();
+        self.chat.history_rx = None;
+        self.chat.chat_reply_to = None;
+        self.chat.chat_edit_target = None;
+        self.chat.chat_link_pending = None; // a link waits for its own server's channel list (chat/channel_link.rs)
+        self.chat.chat_search_results.clear();
         // Trades are per server (2026-10-02): a switch re-fetches its own.
         self.market.trades.clear();
         self.market.trades_synced = false;
@@ -380,12 +380,12 @@ impl GuiState {
         // Sealed-sender DMs: the local history store and fetch high-water
         // are per (identity, server) — drop them so the next server loads
         // its own store from disk and re-fetches its own mailbox.
-        if let Some(store) = self.dm_store.take() {
+        if let Some(store) = self.chat.dm_store.take() {
             store.save();
         }
-        self.dm_fetch = Default::default();
+        self.chat.dm_fetch = Default::default();
         // Who can reach me is per server too (step B): its settings live in that store.
-        self.reach = Default::default();
+        self.chat.reach = Default::default();
     }
 
     /// Close the ACTIVE server's connection on purpose: nothing reconnects it by itself
@@ -393,18 +393,18 @@ impl GuiState {
     /// until the person presses Connect. The Chat page's Disconnect, Server Settings'
     /// Disconnect and an erased account (`account_erased_on_active`) all close it here.
     pub fn disconnect_active(&mut self) {
-        if let Some(ref mut client) = self.ws_client {
+        if let Some(ref mut client) = self.chat.ws_client {
             client.disconnect();
         }
-        self.ws_client = None;
+        self.chat.ws_client = None;
         // The WebRTC manager rode this socket, as on a drop: the call it carried is over, and
         // the next connection starts a manager with nothing left in it from this one (BUG-458).
         self.end_call_without_connection();
         self.calls.webrtc = None;
-        self.ws_status = "Disconnected".to_string();
-        self.ws_manually_disconnected = true;
-        self.chat_users.clear();
-        self.upload_token = None; // ended with the socket on the server (BUG-446)
+        self.chat.ws_status = "Disconnected".to_string();
+        self.chat.ws_manually_disconnected = true;
+        self.chat.chat_users.clear();
+        self.chat.upload_token = None; // ended with the socket on the server (BUG-446)
         // The self-dropped-socket path that clears this (engine/frame_ws_poll.rs) never runs once
         // `ws_client` is None, so an unanswered request would otherwise stay marked as made.
         self.servers.server_settings_requested = false;
@@ -416,10 +416,10 @@ impl GuiState {
     /// whether the erase finished. The caller saves the config, and takes the game out of the
     /// shared world (engine/account_erase.rs).
     pub fn account_erased_on_active(&mut self, outcome: EraseOutcome) {
-        let dialed = if self.connected_server_url.trim().is_empty() {
+        let dialed = if self.chat.connected_server_url.trim().is_empty() {
             self.servers.server_url.clone()
         } else {
-            self.connected_server_url.clone()
+            self.chat.connected_server_url.clone()
         };
         self.disconnect_active();
         self.account_erased_on_server(&dialed, outcome, &humanity_systems::persistence::saves_dir());
@@ -438,7 +438,7 @@ impl GuiState {
         // this device had read to (BUG-259's review): read it from the beginning next time. The
         // store open in memory when it is this server's, else its file.
         let me = self.profile.profile_public_key.clone();
-        match self.dm_store.as_mut().filter(|s| s.is_for(&me, &server)) {
+        match self.chat.dm_store.as_mut().filter(|s| s.is_for(&me, &server)) {
             Some(store) => {
                 store.reset_read_position();
                 store.save();
@@ -459,7 +459,7 @@ impl GuiState {
     /// its receipt, so it arrived on a background link (engine/bg_connections.rs). That link is
     /// closed and never redialed by itself.
     pub fn account_erased_on_parked(&mut self, ci: usize, outcome: EraseOutcome) {
-        let Some(conn) = self.connections.get_mut(ci) else { return };
+        let Some(conn) = self.chat.connections.get_mut(ci) else { return };
         if let Some(ref mut ws) = conn.ws {
             ws.disconnect();
         }
@@ -477,7 +477,7 @@ impl GuiState {
     /// save slot is for. A GuiState question, so here since the crate split's rung 0, part B
     /// (2026-10-31); it was engine/home_plot.rs's.
     pub fn active_server_key(&self) -> String {
-        let dialed = if self.connected_server_url.trim().is_empty() { &self.servers.server_url } else { &self.connected_server_url };
+        let dialed = if self.chat.connected_server_url.trim().is_empty() { &self.servers.server_url } else { &self.chat.connected_server_url };
         crate::gui::pages::chat::norm_server_url(dialed)
     }
 
@@ -510,7 +510,7 @@ impl GuiState {
     /// back to the connected address holds nothing.
     pub fn typed_address_held(&self) -> bool {
         self.servers.server_field_draft
-            && pages::chat::norm_server_url(&self.servers.server_url) != pages::chat::norm_server_url(&self.connected_server_url)
+            && pages::chat::norm_server_url(&self.servers.server_url) != pages::chat::norm_server_url(&self.chat.connected_server_url)
     }
 
     /// The address the app dials by itself (lib.rs: the auto-connect and the backoff reconnect;
@@ -522,7 +522,7 @@ impl GuiState {
     /// BUG-160), or an address being typed with nothing connected this session.
     pub fn dial_address(&self) -> Option<&str> {
         let address = if self.typed_address_held() {
-            self.connected_server_url.as_str()
+            self.chat.connected_server_url.as_str()
         } else if self.has_server() {
             self.servers.server_url.as_str()
         } else {
@@ -539,7 +539,7 @@ impl GuiState {
     /// Media page follows this (round 4 of docs/design/files-showcase.md, D4-3: one letter typed
     /// while uploads waited for sign-in took the page to "another server", abandoning them all).
     pub fn active_server(&self) -> String {
-        let address = if self.connected_server_url.trim().is_empty() { self.dial_address().unwrap_or("") } else { self.connected_server_url.as_str() };
+        let address = if self.chat.connected_server_url.trim().is_empty() { self.dial_address().unwrap_or("") } else { self.chat.connected_server_url.as_str() };
         pages::chat::norm_server_url(address)
     }
 
@@ -552,13 +552,13 @@ impl GuiState {
     /// person asking.
     pub fn may_auto_connect(&self) -> bool {
         let Some(address) = self.dial_address() else { return false };
-        self.ws_client.is_none()
+        self.chat.ws_client.is_none()
             && !self.profile.user_name.is_empty()
             && self.onboarding_complete
-            && !self.ws_manually_disconnected
+            && !self.chat.ws_manually_disconnected
             && !self.account_erased_here(address)
-            && self.ws_reconnect_timer <= 0.0
-            && self.ws_reconnect_attempts == 0
+            && self.chat.ws_reconnect_timer <= 0.0
+            && self.chat.ws_reconnect_attempts == 0
             && self.identity.identity_keys.is_some()
     }
 
@@ -569,9 +569,9 @@ impl GuiState {
     /// cleared during a countdown it dialled "/ws" and kept failing). An address being typed
     /// does not stop it: the dropped connection is redialled to its own server.
     pub fn backoff_reconnect_runs(&self) -> bool {
-        self.ws_client.is_none()
-            && !self.ws_manually_disconnected
-            && self.ws_reconnect_timer > 0.0
+        self.chat.ws_client.is_none()
+            && !self.chat.ws_manually_disconnected
+            && self.chat.ws_reconnect_timer > 0.0
             && self.dial_address().is_some()
     }
 
@@ -584,7 +584,7 @@ impl GuiState {
     /// person who cleared the address was otherwise back on the live server at the next launch,
     /// only as a background link (BUG-160).
     pub fn may_dial_saved_servers(&self) -> bool {
-        !self.connected_server_url.trim().is_empty() || (self.dial_address().is_some() && !self.ws_manually_disconnected)
+        !self.chat.connected_server_url.trim().is_empty() || (self.dial_address().is_some() && !self.chat.ws_manually_disconnected)
     }
 
     /// The person edited a Server field (the Chat page's connect form, or the onboarding's
@@ -608,8 +608,8 @@ impl GuiState {
     pub fn active_socket_up(&mut self) {
         if self.servers.server_field_draft {
             self.servers.server_field_draft = false;
-            if !self.connected_server_url.trim().is_empty() {
-                self.servers.server_url = self.connected_server_url.clone();
+            if !self.chat.connected_server_url.trim().is_empty() {
+                self.servers.server_url = self.chat.connected_server_url.clone();
             }
         }
     }
@@ -641,33 +641,33 @@ impl GuiState {
     /// is armed, unless the person closed the connection (`ws_manually_disconnected`: a
     /// Disconnect, or an erase). An address being typed holds nothing here.
     pub fn active_socket_dropped(&mut self) {
-        self.ws_client = None;
+        self.chat.ws_client = None;
         self.end_call_without_connection();
         self.calls.webrtc = None;
         // The relay ended this socket's upload token with it, and the people it listed are not
         // known online until the next socket's peer_list (a file transfer dialled them on the new
         // socket's first frame, before sign-in: BUG-446).
-        self.upload_token = None;
-        self.chat_users.clear();
-        self.chat_banned_requested = false;
-        self.chat_muted_requested = false;
+        self.chat.upload_token = None;
+        self.chat.chat_users.clear();
+        self.chat.chat_banned_requested = false;
+        self.chat.chat_muted_requested = false;
         // Same for the Game Admin game-ban list (v0.474), and the Backups panel (v0.938).
         self.servers.game_bans_requested = false;
         self.servers.backup_list_requested = false;
         // The Reports list (step D) is asked for again on the next socket.
-        self.reports.requested = false;
+        self.chat.reports.requested = false;
         // And the server's settings, if the answer to the last request never arrived.
         self.servers.server_settings_requested = false;
-        if !self.ws_manually_disconnected {
+        if !self.chat.ws_manually_disconnected {
             log::info!(
                 "WebSocket disconnected, will reconnect in {}s (attempt {})",
-                self.ws_reconnect_delay as u32,
-                self.ws_reconnect_attempts + 1
+                self.chat.ws_reconnect_delay as u32,
+                self.chat.ws_reconnect_attempts + 1
             );
-            self.ws_reconnect_timer = self.ws_reconnect_delay;
-            self.ws_status = format!("Reconnecting in {}s...", self.ws_reconnect_delay as u32);
+            self.chat.ws_reconnect_timer = self.chat.ws_reconnect_delay;
+            self.chat.ws_status = format!("Reconnecting in {}s...", self.chat.ws_reconnect_delay as u32);
         } else {
-            self.ws_status = "Disconnected".to_string();
+            self.chat.ws_status = "Disconnected".to_string();
         }
     }
 
@@ -736,7 +736,7 @@ impl GuiState {
         if !self.server_settings_wanted() {
             return;
         }
-        if let Some(ref client) = self.ws_client {
+        if let Some(ref client) = self.chat.ws_client {
             client.send(&serde_json::json!({ "type": "server_settings_request" }).to_string());
             self.servers.server_settings_requested = true;
         }
@@ -749,8 +749,8 @@ impl GuiState {
     /// timer, the name-collision reconnect) signs in through here. A parked link brought back
     /// is already signed in; `reset_per_server_transients` clears the mark for it.
     pub fn socket_signed_in(&mut self) -> bool {
-        let first_on_socket = !self.ws_identified;
-        self.ws_identified = true;
+        let first_on_socket = !self.chat.ws_identified;
+        self.chat.ws_identified = true;
         if first_on_socket {
             self.servers.server_settings_requested = false;
             // The person's own copy from before this socket may be stale (another device saved
@@ -764,7 +764,7 @@ impl GuiState {
 
     /// Whether `ask_server_settings_once` sends the request this frame.
     pub(crate) fn server_settings_wanted(&self) -> bool {
-        should_ask_server_settings(self.ws_identified, self.servers.server_settings_requested)
+        should_ask_server_settings(self.chat.ws_identified, self.servers.server_settings_requested)
     }
 
     /// The Server Settings page's Save and Revert drop the working copy, and with it the note
@@ -860,23 +860,23 @@ mod park_unpark_tests {
     fn connected_state(url: &str) -> GuiState {
         let mut state = GuiState::default();
         state.servers.server_url = url.to_string();
-        state.connected_server_url = url.to_string();
-        state.chat_messages.push(ChatMessage {
+        state.chat.connected_server_url = url.to_string();
+        state.chat.chat_messages.push(ChatMessage {
             sender_name: "Ada".into(),
             content: format!("hello from {url}"),
             channel: "ops".into(),
             timestamp_ms: 42,
             ..Default::default()
         });
-        state.chat_channels.push(ChatChannel {
+        state.chat.chat_channels.push(ChatChannel {
             id: "ops".into(),
             name: "Ops".into(),
             ..Default::default()
         });
-        state.chat_active_channel = "ops".to_string();
-        state.ws_identified = true;
-        state.history_fetched = true;
-        state.chat_dms.push(ChatDm {
+        state.chat.chat_active_channel = "ops".to_string();
+        state.chat.ws_identified = true;
+        state.chat.history_fetched = true;
+        state.chat.chat_dms.push(ChatDm {
             user_name: "Bela".into(),
             user_key: "bela_key".into(),
             last_message: "see you there".into(),
@@ -884,7 +884,7 @@ mod park_unpark_tests {
             unread: true,
         });
         state
-            .chat_pins
+            .chat.chat_pins
             .entry("ops".to_string())
             .or_default();
         state
@@ -894,29 +894,29 @@ mod park_unpark_tests {
     fn park_then_unpark_restores_messages_room_and_identity() {
         let mut state = connected_state("https://a.example/");
         state.park_active_connection();
-        assert_eq!(state.connections.len(), 1, "one parked entry");
-        assert!(state.chat_messages.is_empty(), "legacy buffer handed off");
-        assert_eq!(state.chat_active_channel, "global", "fresh default room");
-        assert!(!state.ws_identified);
+        assert_eq!(state.chat.connections.len(), 1, "one parked entry");
+        assert!(state.chat.chat_messages.is_empty(), "legacy buffer handed off");
+        assert_eq!(state.chat.chat_active_channel, "global", "fresh default room");
+        assert!(!state.chat.ws_identified);
 
         // Visit another server, then come back.
         state.servers.server_url = "https://b.example".to_string();
-        state.connected_server_url = "https://b.example".to_string();
+        state.chat.connected_server_url = "https://b.example".to_string();
         assert!(state.unpark_connection("https://a.example"), "trailing-slash difference must still match");
-        assert_eq!(state.connections.len(), 0);
-        assert_eq!(state.chat_messages.len(), 1);
-        assert_eq!(state.chat_messages[0].content, "hello from https://a.example/");
-        assert_eq!(state.chat_active_channel, "ops", "returns to the room you left");
-        assert_eq!(state.connected_server_url, "https://a.example/");
-        assert!(state.ws_identified, "identified state survives the round trip");
-        assert!(state.history_fetched, "no needless history refetch on return");
+        assert_eq!(state.chat.connections.len(), 0);
+        assert_eq!(state.chat.chat_messages.len(), 1);
+        assert_eq!(state.chat.chat_messages[0].content, "hello from https://a.example/");
+        assert_eq!(state.chat.chat_active_channel, "ops", "returns to the room you left");
+        assert_eq!(state.chat.connected_server_url, "https://a.example/");
+        assert!(state.chat.ws_identified, "identified state survives the round trip");
+        assert!(state.chat.history_fetched, "no needless history refetch on return");
         // DMs, groups, and pins ride the round trip too (DM/groups
         // verification pass, 2026-08-14): losing a DM list on switch
         // would read as vanished conversations.
-        assert_eq!(state.chat_dms.len(), 1);
-        assert_eq!(state.chat_dms[0].user_key, "bela_key");
-        assert!(state.chat_dms[0].unread, "unread DM mark survives");
-        assert!(state.chat_pins.contains_key("ops"));
+        assert_eq!(state.chat.chat_dms.len(), 1);
+        assert_eq!(state.chat.chat_dms[0].user_key, "bela_key");
+        assert!(state.chat.chat_dms[0].unread, "unread DM mark survives");
+        assert!(state.chat.chat_pins.contains_key("ops"));
     }
 
     /// 10n N7 ACROSS A SERVER SWITCH: the pass sweep waits until this connection's mailbox was
@@ -931,21 +931,21 @@ mod park_unpark_tests {
     fn the_mailbox_fetch_state_rides_a_park_and_unpark() {
         use crate::net::mailbox_fetch::{MailboxFetch, Page};
         let mut state = connected_state("https://a.example/");
-        state.dm_fetch = MailboxFetch::already_read();
+        state.chat.dm_fetch = MailboxFetch::already_read();
         state.park_active_connection();
-        assert!(!state.dm_fetch.sent && !state.dm_fetch.done, "the next server starts unread");
-        state.connections[0].ws = Some(crate::net::ws_client::WsClient::recording().0);
+        assert!(!state.chat.dm_fetch.sent && !state.chat.dm_fetch.done, "the next server starts unread");
+        state.chat.connections[0].ws = Some(crate::net::ws_client::WsClient::recording().0);
         assert!(state.unpark_connection("https://a.example"));
-        assert_eq!(state.dm_fetch, MailboxFetch::already_read(), "read stays read");
+        assert_eq!(state.chat.dm_fetch, MailboxFetch::already_read(), "read stays read");
         assert!(crate::engine::dm::mailbox_read(&state));
 
-        let fetch = state.dm_fetch.begin(7).unwrap(); // a fetch still in flight
+        let fetch = state.chat.dm_fetch.begin(7).unwrap(); // a fetch still in flight
         state.park_active_connection();
-        state.connections[0].ws = Some(crate::net::ws_client::WsClient::recording().0);
+        state.chat.connections[0].ws = Some(crate::net::ws_client::WsClient::recording().0);
         assert!(state.unpark_connection("https://a.example"));
-        assert!(state.dm_fetch.sent && !state.dm_fetch.done, "a fetch in flight is still waited for");
+        assert!(state.chat.dm_fetch.sent && !state.chat.dm_fetch.done, "a fetch in flight is still waited for");
         let page = serde_json::json!({ "type": "dm_batch", "messages": [], "done": true, "ref": fetch["ref"] });
-        assert_eq!(state.dm_fetch.page(&page), Page::Own { last_id: 0, next: None, read: true }, "and its own page is still its own");
+        assert_eq!(state.chat.dm_fetch.page(&page), Page::Own { last_id: 0, next: None, read: true }, "and its own page is still its own");
     }
 
     #[test]
@@ -955,20 +955,20 @@ mod park_unpark_tests {
         state.servers.server_url = "https://c.example".to_string();
         state.park_active_connection();
         assert!(state.unpark_connection("https://a.example"), "parked under what was dialed");
-        assert_eq!(state.chat_messages.len(), 1);
+        assert_eq!(state.chat.chat_messages.len(), 1);
     }
 
     #[test]
     fn empty_park_leaves_no_ghost_and_transients_reset_on_switch() {
         let mut state = GuiState::default();
         state.park_active_connection();
-        assert!(state.connections.is_empty(), "nothing to park, nothing stored");
+        assert!(state.chat.connections.is_empty(), "nothing to park, nothing stored");
 
         let mut state = connected_state("https://a.example");
-        state.chat_banned_requested = true;
+        state.chat.chat_banned_requested = true;
         state.servers.server_settings_draft = None;
         state.park_active_connection();
-        assert!(!state.chat_banned_requested, "admin refetch latch reset for the next server");
+        assert!(!state.chat.chat_banned_requested, "admin refetch latch reset for the next server");
         assert!(!state.unpark_connection("https://never-visited.example"));
     }
 
@@ -1028,7 +1028,7 @@ mod park_unpark_tests {
         forgotten(&state.household);
 
         state.servers.server_url = "https://b.example".to_string();
-        state.connected_server_url = "https://b.example".to_string();
+        state.chat.connected_server_url = "https://b.example".to_string();
         state.household = session();
         assert!(state.unpark_connection("https://a.example"));
         forgotten(&state.household);
@@ -1048,7 +1048,7 @@ mod erased_account_tests {
         let mut state = GuiState::default();
         state.profile.profile_public_key = KEY.to_string();
         state.servers.server_url = url.to_string();
-        state.connected_server_url = url.to_string();
+        state.chat.connected_server_url = url.to_string();
         state
     }
 
@@ -1061,11 +1061,11 @@ mod erased_account_tests {
     #[test]
     fn an_erase_receipt_closes_the_server_and_nothing_dials_it_by_itself() {
         let mut state = on("https://a.example/");
-        state.ws_status = "Connected".to_string();
+        state.chat.ws_status = "Connected".to_string();
         state.account_erased_on_active(EraseOutcome::Erased);
-        assert!(state.ws_manually_disconnected, "the server was left open to the automatic reconnect");
-        assert!(state.ws_client.is_none());
-        assert_eq!(state.ws_status, "Disconnected");
+        assert!(state.chat.ws_manually_disconnected, "the server was left open to the automatic reconnect");
+        assert!(state.chat.ws_client.is_none());
+        assert_eq!(state.chat.ws_status, "Disconnected");
         assert!(state.account_erased_here("https://a.example"), "the erased server is not remembered");
         assert!(state.account_erased_here(" https://a.example "), "the same server written another way");
         assert!(!state.account_erased_here("https://b.example"), "another server stays dialable");
@@ -1098,7 +1098,7 @@ mod erased_account_tests {
     #[test]
     fn an_erase_receipt_on_a_parked_server_holds_that_link_closed() {
         let mut state = on("https://b.example");
-        state.connections.push(ServerConnection {
+        state.chat.connections.push(ServerConnection {
             url: crate::gui::pages::chat::norm_server_url("https://a.example"),
             display_url: "https://a.example".to_string(),
             identified: true,
@@ -1106,11 +1106,11 @@ mod erased_account_tests {
             ..Default::default()
         });
         state.account_erased_on_parked(0, EraseOutcome::Erased);
-        let conn = &state.connections[0];
+        let conn = &state.chat.connections[0];
         assert!(conn.manually_disconnected && conn.ws.is_none() && !conn.identified);
         assert!(state.account_erased_here("https://a.example"));
         assert!(!state.account_erased_here("https://b.example"), "the active server is untouched");
-        assert!(!state.ws_manually_disconnected);
+        assert!(!state.chat.ws_manually_disconnected);
     }
 
     /// AN ERASE RESETS THE MAILBOX READ POSITION THERE (BUG-259's review, 2026-11-06). The erase
@@ -1139,12 +1139,12 @@ mod erased_account_tests {
         };
         let mut state = on(&a);
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-        state.dm_store = Some(placed(&a, 21_772_632_070));
+        state.chat.dm_store = Some(placed(&a, 21_772_632_070));
         placed(&b, 21_772_632_071);
         placed(&c, 21_772_632_072);
 
         state.account_erased_on_server(&a, EraseOutcome::Erased, &saves);
-        assert_eq!(state.dm_store.as_ref().map(|s| s.high_water()), Some(0), "the device reads that mailbox from its beginning (the store in memory)");
+        assert_eq!(state.chat.dm_store.as_ref().map(|s| s.high_water()), Some(0), "the device reads that mailbox from its beginning (the store in memory)");
         assert_eq!(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(&a)).high_water(), 0, "and its file");
         state.account_erased_on_server(&b, EraseOutcome::Erased, &saves);
         assert_eq!(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(&b)).high_water(), 0, "a parked server's store, from its file");
@@ -1233,7 +1233,7 @@ mod erased_account_tests {
         let mut state = on("https://a.example");
         state.account_erased_on_active(EraseOutcome::from_receipt(&partial));
         assert_eq!(state.erase_note("https://a.example"), Some(ERASE_UNFINISHED_NOTE), "an unfinished erase promised a fresh sign-up");
-        assert!(state.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
+        assert!(state.chat.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
         let mut state = on("https://a.example");
         state.account_erased_on_active(EraseOutcome::from_receipt(&whole));
         assert_eq!(state.erase_note("https://a.example"), Some(ERASED_CONNECT_NOTE));
@@ -1258,7 +1258,7 @@ mod erased_account_tests {
         assert!(note.starts_with(ERASED_BY_ADMIN_NOTE), "an admin's erase said the self-erase's words: {note}");
         assert!(note.contains("Connect") && note.contains("signs you up again"), "it no longer says what Connect does: {note}");
         assert!(!note.contains(ERASED_CONNECT_NOTE));
-        assert!(state.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
+        assert!(state.chat.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
         let saved = serde_json::to_string(&EraseOutcome::from_receipt(&by_admin)).unwrap();
         assert_eq!(serde_json::from_str::<EraseOutcome>(&saved).unwrap(), EraseOutcome::ErasedByAdmin, "lost on a restart");
 
@@ -1350,9 +1350,9 @@ mod erased_account_tests {
         state.profile.user_name = "Ada".to_string();
         state.onboarding_complete = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-        state.ws_manually_disconnected = false;
-        state.ws_reconnect_timer = 0.0;
-        state.ws_reconnect_attempts = 0;
+        state.chat.ws_manually_disconnected = false;
+        state.chat.ws_reconnect_timer = 0.0;
+        state.chat.ws_reconnect_attempts = 0;
         assert!(state.may_auto_connect(), "the setup itself must allow a connect");
         state.identity.account_erased_on.insert(erased_entry(KEY, "https://a.example/"), EraseOutcome::Unfinished);
         assert!(!state.may_auto_connect(), "the auto-connect would sign up again on the erased server");
@@ -1441,7 +1441,7 @@ mod settings_draft_tests {
         let mut state = GuiState::default();
         state.servers.server_settings = Some(real());
         state.servers.server_settings_requested = true;
-        state.ws_identified = false;
+        state.chat.ws_identified = false;
         assert!(state.socket_signed_in(), "the first sign-in on a socket was not reported as first");
         assert!(state.server_settings_wanted(), "a newly signed-in socket did not ask for the settings because an earlier socket had them");
         // Once asked on this socket, not again every frame; a later peer_list is not a new sign-in.
@@ -1460,14 +1460,14 @@ mod settings_draft_tests {
     fn a_drop_clears_the_upload_token_and_the_people() {
         let person = || crate::gui::ChatUser { name: "Bela".into(), public_key: "bb".repeat(32), role: String::new(), status: "online".into() };
         let mut state = GuiState::default();
-        state.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
-        state.chat_users.push(person());
+        state.chat.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
+        state.chat.chat_users.push(person());
         state.active_socket_dropped();
-        assert!(state.upload_token.is_none(), "a drop kept the dead socket's upload token");
-        assert!(state.chat_users.is_empty(), "a drop kept the last socket's people");
-        state.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
+        assert!(state.chat.upload_token.is_none(), "a drop kept the dead socket's upload token");
+        assert!(state.chat.chat_users.is_empty(), "a drop kept the last socket's people");
+        state.chat.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
         state.disconnect_active();
-        assert!(state.upload_token.is_none(), "Disconnect kept the socket's upload token");
+        assert!(state.chat.upload_token.is_none(), "Disconnect kept the socket's upload token");
     }
 
     /// The same review, finding 1: Disconnect (`disconnect_active`) sets `ws_client` to None, so
@@ -1479,7 +1479,7 @@ mod settings_draft_tests {
     fn disconnect_clears_the_settings_request_mark() {
         // Asked, the answer lost, then Disconnect: Connect's socket asks again.
         let mut state = GuiState::default();
-        state.ws_identified = true;
+        state.chat.ws_identified = true;
         state.servers.server_settings_requested = true;
         state.disconnect_active();
         assert!(!state.servers.server_settings_requested, "Disconnect left the request marked as made, so the page could wait for the whole session");
@@ -1561,7 +1561,7 @@ mod no_server_tests {
     fn the_backoff_reconnect_never_dials_an_empty_address() {
         let mut state = GuiState::default();
         state.servers.server_url = "https://a.example".to_string();
-        state.ws_reconnect_timer = 5.0; // a dropped socket's countdown (engine/frame_ws_poll.rs)
+        state.chat.ws_reconnect_timer = 5.0; // a dropped socket's countdown (engine/frame_ws_poll.rs)
         assert!(state.backoff_reconnect_runs(), "the setup itself must run the countdown");
         state.servers.server_url.clear();
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran with no server set");
@@ -1569,7 +1569,7 @@ mod no_server_tests {
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran with a blank address");
         // A Disconnect holds it off, as before.
         state.servers.server_url = "https://a.example".to_string();
-        state.ws_manually_disconnected = true;
+        state.chat.ws_manually_disconnected = true;
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran after a Disconnect");
     }
 

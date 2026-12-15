@@ -26,9 +26,9 @@ fn great_room() -> humanity_ship::room_types::RoomBounds {
 fn in_the_great_room(messages: usize) -> GuiState {
     let mut gs = GuiState::default();
     gs.room_bounds = vec![great_room()];
-    let channel = gs.chat_active_channel.clone();
+    let channel = gs.chat.chat_active_channel.clone();
     for i in 0..messages {
-        gs.chat_messages.push(crate::gui::ChatMessage {
+        gs.chat.chat_messages.push(crate::gui::ChatMessage {
             channel: channel.clone(),
             sender_name: "Ben".into(),
             content: format!("message {i}: are you coming to the garden at noon?"),
@@ -119,7 +119,7 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
         assert!(card.max.y > size.y - 40.0, "{what}: with no feed the card sits in the corner, at {card:?}");
         // The chat panel open (Enter): no feed, and no card behind the panel.
         let mut typing = in_the_great_room(3);
-        typing.chat_input_active = true;
+        typing.chat.chat_input_active = true;
         assert_eq!(corner(&typing, size), (None, None), "{what}: the chat panel open draws neither");
     }
 }

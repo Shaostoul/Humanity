@@ -75,9 +75,9 @@ pub(crate) enum Here {
 /// What the open conversation makes the "here" part: a group's members, a direct message's other
 /// person, else whoever is online on this server now.
 pub(crate) fn here_of(state: &GuiState) -> Here {
-    let ac = &state.chat_active_channel;
+    let ac = &state.chat.chat_active_channel;
     if let Some(gid) = ac.strip_prefix("p2pgroup:") {
-        let name = state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| gid.to_string());
+        let name = state.chat.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| gid.to_string());
         return Here::Group(name);
     }
     if ac.starts_with("dm:") {
@@ -97,17 +97,17 @@ pub(crate) fn everyone(state: &GuiState) -> Vec<Row> {
     let me = state.profile.profile_public_key.as_str();
     let status_of = |key: &str| -> String {
         state
-            .chat_users
+            .chat.chat_users
             .iter()
             .find(|u| u.public_key == key)
             .map(|u| u.status.clone())
-            .or_else(|| state.chat_friends.iter().find(|f| f.public_key == key).map(|f| f.status.clone()))
+            .or_else(|| state.chat.chat_friends.iter().find(|f| f.public_key == key).map(|f| f.status.clone()))
             .unwrap_or_else(|| "offline".to_string())
     };
     let mut here: Vec<Row> = Vec::new();
-    let ac = &state.chat_active_channel;
+    let ac = &state.chat.chat_active_channel;
     if let Some(gid) = ac.strip_prefix("p2pgroup:") {
-        if let Some(g) = state.p2p_groups.iter().find(|g| g.group_id == gid) {
+        if let Some(g) = state.chat.p2p_groups.iter().find(|g| g.group_id == gid) {
             for k in &g.members {
                 here.push(Row { section: Section::Here, name: crate::engine::dm::dm_display_name(state, k), key: k.clone(), status: status_of(k) });
             }
@@ -115,12 +115,12 @@ pub(crate) fn everyone(state: &GuiState) -> Vec<Row> {
     } else if let Some(k) = ac.strip_prefix("dm:") {
         here.push(Row { section: Section::Here, name: crate::engine::dm::dm_display_name(state, k), key: k.to_string(), status: status_of(k) });
     } else {
-        for u in state.chat_users.iter().filter(|u| is_online(&u.status)) {
+        for u in state.chat.chat_users.iter().filter(|u| is_online(&u.status)) {
             here.push(Row { section: Section::Here, name: u.name.clone(), key: u.public_key.clone(), status: u.status.clone() });
         }
     }
-    let friends = state.chat_friends.iter().map(|f| Row { section: Section::Friends, name: f.name.clone(), key: f.public_key.clone(), status: status_of(&f.public_key) });
-    let others = state.chat_users.iter().map(|u| Row { section: Section::Others, name: u.name.clone(), key: u.public_key.clone(), status: u.status.clone() });
+    let friends = state.chat.chat_friends.iter().map(|f| Row { section: Section::Friends, name: f.name.clone(), key: f.public_key.clone(), status: status_of(&f.public_key) });
+    let others = state.chat.chat_users.iter().map(|u| Row { section: Section::Others, name: u.name.clone(), key: u.public_key.clone(), status: u.status.clone() });
 
     let mut out: Vec<Row> = Vec::new();
     for part in [here, friends.collect(), others.collect::<Vec<_>>()] {
@@ -241,7 +241,7 @@ pub(crate) fn pasted_code(query: &str) -> Option<String> {
 fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, query: &str) {
     let shown = rows(state, query);
     if shown.is_empty() {
-        let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+        let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
         let words = if !everyone(state).is_empty() {
             tf("chat.people.no_match", &[("query", &query.trim())])
         } else if !connected {
@@ -294,8 +294,8 @@ fn standing_words(state: &GuiState, key: &str) -> Option<&'static str> {
     if crate::engine::block::is_blocked(state, key) {
         return Some(t("chat.people.blocked"));
     }
-    let i_follow = state.chat_following_keys.contains(key) || state.chat_friends.iter().any(|f| f.public_key == key);
-    let follows_me = state.chat_followers.contains(key);
+    let i_follow = state.chat.chat_following_keys.contains(key) || state.chat.chat_friends.iter().any(|f| f.public_key == key);
+    let follows_me = state.chat.chat_followers.contains(key);
     match (i_follow, follows_me) {
         (true, true) => Some(t("chat.people.friend")),
         (true, false) => Some(t("chat.people.you_follow")),

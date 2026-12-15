@@ -96,25 +96,25 @@ fn ready_state() -> GuiState {
 fn a_join_link_never_connects_without_the_persons_yes() {
     let mut state = ready_state();
     state.servers.server_url = "https://home.example".into();
-    let servers_before = state.chat_servers.len();
+    let servers_before = state.chat.chat_servers.len();
     let link = format!("humanityos://join?server={}&name=Village", CLOSED.replace(':', "%3A").replace('/', "%2F"));
     arrive(&mut state, Arrival::Link(link.clone()));
     let ask = state.tools.links.join_ask.clone().expect("the question is up");
     assert_eq!(ask.server, CLOSED);
     assert_eq!(ask.name, "Village");
     assert!(ask.named_by_link);
-    assert!(state.ws_client.is_none(), "a join link must not dial before the yes");
+    assert!(state.chat.ws_client.is_none(), "a join link must not dial before the yes");
     assert_eq!(state.servers.server_url, "https://home.example", "nor change the server");
-    assert_eq!(state.chat_servers.len(), servers_before, "nor save it");
+    assert_eq!(state.chat.chat_servers.len(), servers_before, "nor save it");
     answer(&mut state, Answer::NotNow);
     assert!(state.tools.links.join_ask.is_none(), "Not now forgets the link");
-    assert!(state.ws_client.is_none() && state.chat_servers.len() == servers_before, "Not now changes nothing");
+    assert!(state.chat.ws_client.is_none() && state.chat.chat_servers.len() == servers_before, "Not now changes nothing");
 
     arrive(&mut state, Arrival::Link(link));
     answer(&mut state, Answer::Join);
-    assert!(state.chat_servers.iter().any(|s| s.url == CLOSED && s.name == "Village"), "Join saves the server");
+    assert!(state.chat.chat_servers.iter().any(|s| s.url == CLOSED && s.name == "Village"), "Join saves the server");
     assert_eq!(state.servers.server_url, CLOSED, "Join switches to it");
-    assert!(state.ws_client.is_some(), "Join dials it");
+    assert!(state.chat.ws_client.is_some(), "Join dials it");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat, "and opens Chat");
 }
 
@@ -133,7 +133,7 @@ fn a_join_link_during_the_first_run_fills_the_server_step() {
     answer(&mut state, Answer::Join);
     assert_eq!(state.servers.server_url, VILLAGE);
     assert_eq!(state.onboarding_step, 1, "the server step, with the address in it");
-    assert!(!state.servers.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
+    assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
 }
 
 /// A join link that opens the app for the first time (the village's way in, mobile-pilot.md C10)
@@ -151,7 +151,7 @@ fn a_join_link_on_the_language_step_leaves_the_language_first() {
     answer(&mut state, Answer::Join);
     assert_eq!(state.onboarding_step, language, "the language step stays first");
     assert_eq!(state.servers.server_url, VILLAGE, "the server step's address waits filled in");
-    assert!(!state.servers.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
+    assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
 }
 
 /// What a notice's tap carries (Arrive.java's array) reaches the conversation it names: the extras
@@ -171,24 +171,24 @@ fn a_notices_extras_reach_the_conversation_they_name() {
 
     let mut state = ready_state();
     state.servers.server_url = VILLAGE.into();
-    state.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{VILLAGE}"), name: "Village".into(), url: VILLAGE.into(), connected: true, channels: Vec::new(), voice_channels: Vec::new() });
-    state.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), ..Default::default() });
-    state.chat_active_channel = "general".into();
+    state.chat.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{VILLAGE}"), name: "Village".into(), url: VILLAGE.into(), connected: true, channels: Vec::new(), voice_channels: Vec::new() });
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), ..Default::default() });
+    state.chat.chat_active_channel = "general".into();
     state.identity.passphrase_needed = true; // the tap started the app; the passphrase comes first
     let tap = Arrival::from_java(&parts(&["notice", VILLAGE, "garden", "garden"])).unwrap();
     arrive(&mut state, tap.clone());
-    assert_eq!(state.chat_active_channel, "general", "nothing opens before the app is ready");
+    assert_eq!(state.chat.chat_active_channel, "general", "nothing opens before the app is ready");
     state.identity.passphrase_needed = false;
     pump(&crate::gui::headless::context(), &mut state, true);
-    assert_eq!(state.chat_active_channel, "garden", "the held tap opens its room once the app is ready");
+    assert_eq!(state.chat.chat_active_channel, "garden", "the held tap opens its room once the app is ready");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
 
-    state.chat_active_channel = "general".into();
-    let servers = state.chat_servers.len();
+    state.chat.chat_active_channel = "general".into();
+    let servers = state.chat.chat_servers.len();
     arrive(&mut state, Arrival::from_java(&parts(&["notice", CLOSED, "garden", "garden"])).unwrap());
-    assert_eq!(state.chat_active_channel, "general", "a notice for a server not saved here opens nothing");
-    assert_eq!(state.chat_servers.len(), servers, "and saves nothing");
-    assert!(state.ws_client.is_none(), "and dials nothing");
+    assert_eq!(state.chat.chat_active_channel, "general", "a notice for a server not saved here opens nothing");
+    assert_eq!(state.chat.chat_servers.len(), servers, "and saves nothing");
+    assert!(state.chat.ws_client.is_none(), "and dials nothing");
 }
 
 /// A person's add link (chatpeople's `https://<server>/add#<code>`) routes from its website form at
@@ -235,11 +235,11 @@ fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
     let ask = state.tools.links.join_ask.clone().expect("a server not saved here: the join question first");
     assert_eq!(ask.server, VILLAGE);
     assert!(state.tools.links.add.is_some(), "the add waits for the join");
-    assert!(state.ws_client.is_none(), "nothing dials before the yes");
+    assert!(state.chat.ws_client.is_none(), "nothing dials before the yes");
     answer(&mut state, Answer::NotNow);
     assert!(state.tools.links.join_ask.is_none() && state.tools.links.add.is_none(), "Not now forgets the join and the add");
 
-    state.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{CLOSED}"), name: "Closed".into(), url: CLOSED.into(), connected: false, channels: Vec::new(), voice_channels: Vec::new() });
+    state.chat.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{CLOSED}"), name: "Closed".into(), url: CLOSED.into(), connected: false, channels: Vec::new(), voice_channels: Vec::new() });
     arrive(&mut state, Arrival::Link(format!("{CLOSED}/add#00000000000000000000")));
     pump(&ctx, &mut state, true);
     assert!(state.tools.links.join_ask.is_none(), "a saved server needs no join question");

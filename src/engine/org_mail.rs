@@ -51,11 +51,11 @@ fn now_ms() -> u64 {
 pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     let me = gs.profile.profile_public_key.clone();
     let keys = gs.identity.identity_keys.clone();
-    gs.orgs_page.ensure_store_with(&me, keys.as_ref())
+    gs.chat.orgs_page.ensure_store_with(&me, keys.as_ref())
 }
 
 fn connected(gs: &GuiState) -> bool {
-    gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
+    gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
 /// The `dm_put` frames of one step of a waiting delivery (built, not sent, so a test can open them):
@@ -91,41 +91,41 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
     // even have ended it for a frame it would not take): each goes back in the queue, passes and
     // all, to go out on the next connection (BUG-491; D4: "on reconnecting").
     if !connected(gs) {
-        if !gs.orgs_page.mail.sent.is_empty() && ensure(gs) {
+        if !gs.chat.orgs_page.mail.sent.is_empty() && ensure(gs) {
             unanswered(gs);
         }
-        gs.orgs_page.flush_due(now);
+        gs.chat.orgs_page.flush_due(now);
         return;
     }
     // The store is opened here too (once per identity), so what waited from an earlier run goes out
     // without the page ever being opened.
     if !crate::engine::dm::mailbox_read(gs) || !ensure(gs) {
-        gs.orgs_page.flush_due(now);
+        gs.chat.orgs_page.flush_due(now);
         return;
     }
     crate::engine::org_door::tick(gs, now);
     // No answer after two minutes: back in the queue.
     let late: Vec<OutItem> = {
-        let sent = &mut gs.orgs_page.mail.sent;
+        let sent = &mut gs.chat.orgs_page.mail.sent;
         let (late, waiting): (Vec<_>, Vec<_>) = std::mem::take(sent).into_iter().partition(|(_, _, at)| now.saturating_duration_since(*at) >= ANSWER_WAIT);
         *sent = waiting;
         late.into_iter().map(|(_, item, _)| item).collect()
     };
-    gs.orgs_page.queue(late);
-    gs.orgs_page.flush_due(now);
-    if gs.orgs_page.outbox_len() == 0 {
+    gs.chat.orgs_page.queue(late);
+    gs.chat.orgs_page.flush_due(now);
+    if gs.chat.orgs_page.outbox_len() == 0 {
         return;
     }
     let me = gs.profile.profile_public_key.clone();
     let burst = crate::net::put_pacer::BURST as usize;
     let mut i = 0;
-    while let Some(item) = gs.orgs_page.outbox_item(i) {
+    while let Some(item) = gs.chat.orgs_page.outbox_item(i) {
         if item.to != me && !gs.identity.peer_kyber_keys.contains_key(&item.to) {
             crate::engine::key_cards::want(gs, &item.to, false);
             i += 1;
             continue;
         }
-        let room = (gs.pass_pacer.room(now) as usize).min(burst);
+        let room = (gs.chat.pass_pacer.room(now) as usize).min(burst);
         if room == 0 {
             break;
         }
@@ -142,13 +142,13 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         // appends); else the entries it names.
         let objects: Vec<Object> = match item.from {
             Some(from) => {
-                let log = gs.orgs_page.objects(&item.org);
+                let log = gs.chat.orgs_page.objects(&item.org);
                 log[from.min(log.len())..].to_vec()
             }
-            None => gs.orgs_page.pick(&item.org, &item.ids),
+            None => gs.chat.orgs_page.pick(&item.org, &item.ids),
         };
         if objects.is_empty() && passes.is_empty() && rsvp.is_empty() && item.say.is_empty() {
-            gs.orgs_page.take_out(i); // sent, or forgotten here since it was queued
+            gs.chat.orgs_page.take_out(i); // sent, or forgotten here since it was queued
             continue;
         }
         // One step packs only the notes the server's budget lets go now, at most a burst (the
@@ -156,7 +156,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
         // waiting pass to send six notes).
         let step = mail::pack_step(&item.org, &objects, &passes, &rsvp, &item.say, room);
         let Some(puts) = puts_for(gs, &item, &step.notes, now_ms()) else {
-            gs.orgs_page.put_back(i, OutItem { passes, rsvp, ..item });
+            gs.chat.orgs_page.put_back(i, OutItem { passes, rsvp, ..item });
             i += 1;
             continue;
         };
@@ -174,9 +174,9 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 rsvp: rsvp[step.rsvp..].to_vec(),
                 say: item.say[step.say..].to_vec(),
             };
-            gs.orgs_page.put_back(i, rest);
+            gs.chat.orgs_page.put_back(i, rest);
         } else {
-            gs.orgs_page.take_out(i);
+            gs.chat.orgs_page.take_out(i);
         }
         for ((put, reference), note) in puts.into_iter().zip(&step.notes) {
             let text = put.to_string();
@@ -186,10 +186,10 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                 log::error!("[orgs] a note of {} bytes was not sent: over the {}-byte frame limit", text.len(), mail::FRAME_MAX);
                 continue;
             }
-            gs.pass_pacer.spend(1, now);
+            gs.chat.pass_pacer.spend(1, now);
             if item.to == me {
                 crate::engine::block::to_my_mailboxes(gs, &text);
-            } else if let Some(c) = gs.ws_client.as_ref() {
+            } else if let Some(c) = gs.chat.ws_client.as_ref() {
                 c.send(&text);
                 crate::engine::org_door::spent(gs, &put);
                 if let Some(r) = reference {
@@ -204,14 +204,14 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
                         rsvp: note.rsvp.clone(),
                         say: note.say.clone(),
                     };
-                    gs.orgs_page.mail.sent.push((r, sent, now));
+                    gs.chat.orgs_page.mail.sent.push((r, sent, now));
                 }
             }
         }
         // At most 256 wait for answers; an older one past that goes back in the queue (never forgotten).
-        let over = gs.orgs_page.mail.sent.len().saturating_sub(256);
-        let older: Vec<OutItem> = gs.orgs_page.mail.sent.drain(..over).map(|(_, item, _)| item).collect();
-        gs.orgs_page.queue(older);
+        let over = gs.chat.orgs_page.mail.sent.len().saturating_sub(256);
+        let older: Vec<OutItem> = gs.chat.orgs_page.mail.sent.drain(..over).map(|(_, item, _)| item).collect();
+        gs.chat.orgs_page.queue(older);
     }
     // Nothing is written here: the store saves what changed with its batch (`flush_due`, a 2-second
     // quiet spell or 10 s after the first change, and on close), never after every send (BUG-510:
@@ -228,8 +228,8 @@ fn rsvp_for(gs: &mut GuiState, item: &OutItem, passes: &[crate::gui::org_door::N
     }
     let did = humanity_protocol::did::did_for_pubkey(&hex::decode(&gs.profile.profile_public_key).unwrap_or_default());
     let zone = crate::gui::calendar_month::FrameZone::new(&crate::gui::pages::calendar::zone_offset);
-    let Some(st) = gs.orgs_page.state_of(&item.org).cloned() else { return item.rsvp.clone() };
-    let Some(book) = gs.orgs_page.answers(&item.org) else { return item.rsvp.clone() };
+    let Some(st) = gs.chat.orgs_page.state_of(&item.org).cloned() else { return item.rsvp.clone() };
+    let Some(book) = gs.chat.orgs_page.answers(&item.org) else { return item.rsvp.clone() };
     let coming = org_answers::coming(&st, book, &did, now_ms() as i64, &|ms| zone.offset(ms));
     org_answers::merged(&coming, &item.rsvp)
 }
@@ -238,12 +238,12 @@ fn rsvp_for(gs: &mut GuiState, item: &OutItem, passes: &[crate::gui::org_door::N
 /// an organisation note.
 pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Answer) -> bool {
     use crate::net::put_answers::Answer;
-    let Some(pos) = gs.orgs_page.mail.sent.iter().position(|(r, _, _)| r == answer.reference()) else { return false };
-    let (_, item, _) = gs.orgs_page.mail.sent.remove(pos);
+    let Some(pos) = gs.chat.orgs_page.mail.sent.iter().position(|(r, _, _)| r == answer.reference()) else { return false };
+    let (_, item, _) = gs.chat.orgs_page.mail.sent.remove(pos);
     let (org_id, to) = (item.org.clone(), item.to.clone());
     match answer {
         Answer::Taken(_) => {
-            gs.orgs_page.mail.unreachable.remove(&(org_id, to));
+            gs.chat.orgs_page.mail.unreachable.remove(&(org_id, to));
         }
         // What the refusal means (gui/org_mail.rs `on_refused`, D4): the day's budget (none go until
         // the relay's next day); the server's burst, or a pass of theirs that ran out by the relay's
@@ -255,12 +255,12 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
         // leaves it only once the note carrying it is put; BUG-512: only reach did), and they are
         // listed as not reachable. My own passes wait in `given` for their resend.
         Answer::Refused(_, reason) => {
-            let today = gs.orgs_page.door_live.today.unwrap_or(0);
-            let ran_out = gs.orgs_page.door().is_some_and(|r| r.ran_out(&org_id, &to, today));
+            let today = gs.chat.orgs_page.door_live.today.unwrap_or(0);
+            let ran_out = gs.chat.orgs_page.door().is_some_and(|r| r.ran_out(&org_id, &to, today));
             match mail::on_refused(reason, ran_out) {
                 mail::Refused::BudgetOut => {
                     crate::engine::org_door::budget_out(gs);
-                    gs.orgs_page.queue(vec![item]);
+                    gs.chat.orgs_page.queue(vec![item]);
                 }
                 mail::Refused::Again => {
                     if reason == "reach" {
@@ -268,14 +268,14 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
                     } else {
                         log::info!("[orgs] the server's burst refused a change; it waits to go again");
                     }
-                    gs.orgs_page.queue(vec![item]);
+                    gs.chat.orgs_page.queue(vec![item]);
                 }
                 mail::Refused::Drop => log::error!("[orgs] a note was refused for its size ({reason}) and dropped"),
                 mail::Refused::PassesBack => {
                     let back: Vec<crate::gui::org_door::NotePass> = item.passes.iter().filter(|p| p.from.is_some() || p.to.is_some()).cloned().collect();
                     if !back.is_empty() {
                         let key = (org_id.clone(), to.clone());
-                        gs.orgs_page.door_edit(|r| {
+                        gs.chat.orgs_page.door_edit(|r| {
                             let waiting = r.forward.entry(key).or_default();
                             for p in back {
                                 if !waiting.contains(&p) {
@@ -285,7 +285,7 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
                         });
                     }
                     log::info!("[orgs] the server refused a change for a member ({reason}); the page offers the text to copy");
-                    gs.orgs_page.mail.unreachable.insert((org_id, to));
+                    gs.chat.orgs_page.mail.unreachable.insert((org_id, to));
                 }
             }
         }
@@ -298,8 +298,8 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
 /// server's pace. A member's app keeps an object once (`take`), so a note the server did store
 /// changes nothing the second time.
 pub(crate) fn unanswered(gs: &mut GuiState) {
-    let items: Vec<OutItem> = std::mem::take(&mut gs.orgs_page.mail.sent).into_iter().map(|(_, item, _)| item).collect();
-    gs.orgs_page.queue(items);
+    let items: Vec<OutItem> = std::mem::take(&mut gs.chat.orgs_page.mail.sent).into_iter().map(|(_, item, _)| item).collect();
+    gs.chat.orgs_page.queue(items);
 }
 
 /// An opened, signature-checked DM: true when it is an organisation note (taken or not, never
@@ -324,8 +324,8 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !ensure(gs) {
         return true;
     }
-    let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok();
-    let verdict = gs.orgs_page.door().map_or(crate::gui::org_door::Gate::Take, |rec| crate::gui::org_door::ordinary_gate(rec, &gs.profile.profile_public_key, &org_id, st.as_ref(), &inner.from, now_ms()));
+    let st = org::fold(&org_id, gs.chat.orgs_page.objects(&org_id), now_ms()).ok();
+    let verdict = gs.chat.orgs_page.door().map_or(crate::gui::org_door::Gate::Take, |rec| crate::gui::org_door::ordinary_gate(rec, &gs.profile.profile_public_key, &org_id, st.as_ref(), &inner.from, now_ms()));
     match verdict {
         crate::gui::org_door::Gate::Take => {}
         crate::gui::org_door::Gate::Drop(why) => {
@@ -338,7 +338,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
             if let Some(keys) = gs.identity.identity_keys.clone() {
                 let serial = crate::gui::org_door::serial(&keys, &org_id, &inner.from);
                 let from = inner.from.clone();
-                gs.orgs_page.door_edit(|r| {
+                gs.chat.orgs_page.door_edit(|r| {
                     let m = r.marks.entry(serial).or_insert_with(|| crate::gui::org_door::Mark { org: org_id.clone(), who: from, ..Default::default() });
                     m.pending = true;
                 });
@@ -365,39 +365,39 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
     let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     let from = hex::decode(from_hex).unwrap_or_default();
     let now = now_ms();
-    let mine = gs.orgs_page.objects(org_id).to_vec();
+    let mine = gs.chat.orgs_page.objects(org_id).to_vec();
     match mail::judge(org_id, &mine, &objects, &me, &from, now) {
         Take::Merge => {
             let before = org::fold(org_id, &mine, now).ok();
             let was_known = !mine.is_empty();
-            let added = gs.orgs_page.add(org_id, objects);
+            let added = gs.chat.orgs_page.add(org_id, objects);
             crate::engine::org_door::take_passes(gs, org_id, from_hex, &passes);
             if !rsvp.is_empty() {
-                let st = org::fold(org_id, gs.orgs_page.objects(org_id), now).ok();
-                gs.orgs_page.answers_edit(org_id, |book| org_answers::take(book, st.as_ref(), &me, &from, &rsvp) > 0);
+                let st = org::fold(org_id, gs.chat.orgs_page.objects(org_id), now).ok();
+                gs.chat.orgs_page.answers_edit(org_id, |book| org_answers::take(book, st.as_ref(), &me, &from, &rsvp) > 0);
             }
             if !say.is_empty() {
                 // The page's fold, made again only when the log moved (a line changes none).
-                let new = gs.orgs_page.take_lines(org_id, &me, &from, &say);
+                let new = gs.chat.orgs_page.take_lines(org_id, &me, &from, &say);
                 crate::engine::org_chat::heard_lines(gs, org_id, from_hex, &new);
             }
             if added == 0 {
                 return;
             }
-            let after = org::fold(org_id, gs.orgs_page.objects(org_id), now).ok();
+            let after = org::fold(org_id, gs.chat.orgs_page.objects(org_id), now).ok();
             if let (Some(b), Some(a)) = (before.as_ref(), after.as_ref()) {
                 forward_joins(gs, org_id, b, a, &me);
                 crate::engine::org_door::after_change(gs, org_id, b, a);
                 crate::engine::org_chat::heard_news(gs, org_id, b, a);
             }
             if !was_known {
-                if let Ok(st) = org::fold_invitation(org_id, gs.orgs_page.objects(org_id), now) {
-                    gs.orgs_page.note_invitation(org_id, &st, &me, now);
+                if let Ok(st) = org::fold_invitation(org_id, gs.chat.orgs_page.objects(org_id), now) {
+                    gs.chat.orgs_page.note_invitation(org_id, &st, &me, now);
                 }
             }
             // Notes waiting for the log that proves their sender: judged again now.
             let parked: Vec<(String, String, Vec<Object>)> = {
-                let p = &mut gs.orgs_page.mail.parked;
+                let p = &mut gs.chat.orgs_page.mail.parked;
                 let (these, rest): (Vec<_>, Vec<_>) = std::mem::take(p).into_iter().partition(|(o, _, _)| o == org_id);
                 *p = rest;
                 these
@@ -407,7 +407,7 @@ fn take(gs: &mut GuiState, org_id: &str, from_hex: &str, objects: Vec<Object>, p
             }
         }
         Take::Park => {
-            let p = &mut gs.orgs_page.mail.parked;
+            let p = &mut gs.chat.orgs_page.mail.parked;
             if p.len() >= mail::PARKED_MAX {
                 p.remove(0);
             }
@@ -434,7 +434,7 @@ fn forward_joins(gs: &mut GuiState, org_id: &str, before: &org::OrgState, after:
             Some(org::Act::Accept { invite }) => Some(invite.clone()),
             _ => None,
         });
-        let streams = match (gs.orgs_page.door(), invite) {
+        let streams = match (gs.chat.orgs_page.door(), invite) {
             (Some(rec), Some(inv)) => rec.streams_join(org_id, &inv, after, me, now),
             _ => true,
         };
@@ -445,7 +445,7 @@ fn forward_joins(gs: &mut GuiState, org_id: &str, before: &org::OrgState, after:
             items.push(mail::delivery(org_id, &hex::encode(&m.key), std::slice::from_ref(&accept_id)));
         }
     }
-    gs.orgs_page.queue(items);
+    gs.chat.orgs_page.queue(items);
 }
 
 #[cfg(test)]

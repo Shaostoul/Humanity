@@ -141,7 +141,7 @@ fn my_account(state: &GuiState) -> Option<(Vec<u8>, String)> {
 /// name the app knows them by and their Kyber768 key when one is pinned from their checked key
 /// card (engine/key_cards.rs).
 pub fn friends(state: &GuiState) -> Vec<Friend> {
-    let Some(store) = state.dm_store.as_ref() else { return Vec::new() };
+    let Some(store) = state.chat.dm_store.as_ref() else { return Vec::new() };
     let mut out: Vec<Friend> = store
         .following()
         .iter()

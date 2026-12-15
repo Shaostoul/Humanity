@@ -29,7 +29,7 @@ fn ask(gs: &mut GuiState, id: &str, qty: u32) {
 /// mode's, Creative on, whose gifts the fleet records without counting).
 fn here() -> GuiState {
     let mut gs = GuiState::default();
-    gs.connected_server_url = "wss://here".into();
+    gs.chat.connected_server_url = "wss://here".into();
     gs.creative_mode = false;
     gs
 }
@@ -385,7 +385,7 @@ fn a_store_coming_into_view_is_listed() {
     assert_eq!(gs.fleet.stores.len(), 2);
     // Standing at the South Commons' counter, the meal is asked of ITS store.
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     gs.fleet.my_position = Some([78.0, 1.7, 771.0]);
     let asked = crate::gui::pages::fleet_ledger::take_meal_at_nearest(&gs).expect("in reach");
     assert_eq!(asked["entity_id"], 40, "{asked}");

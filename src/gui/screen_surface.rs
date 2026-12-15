@@ -88,12 +88,12 @@ impl ScreenTextures {
     /// Exchange this set with the one currently in `state`. Calling it twice
     /// is the identity, which is what the guard below relies on.
     fn swap_with(&mut self, state: &mut GuiState) {
-        std::mem::swap(&mut self.image_cache, &mut state.image_cache);
+        std::mem::swap(&mut self.image_cache, &mut state.chat.image_cache);
         std::mem::swap(&mut self.watch_texture, &mut state.tools.watch_texture);
         std::mem::swap(&mut self.link_device_qr, &mut state.identity.link_device_qr);
-        std::mem::swap(&mut self.chat_video, &mut state.chat_video);
-        std::mem::swap(&mut self.image_viewer_url, &mut state.image_viewer_url);
-        std::mem::swap(&mut self.chat_model_view, &mut state.chat_model_view);
+        std::mem::swap(&mut self.chat_video, &mut state.chat.chat_video);
+        std::mem::swap(&mut self.image_viewer_url, &mut state.chat.image_viewer_url);
+        std::mem::swap(&mut self.chat_model_view, &mut state.chat.chat_model_view);
     }
 }
 
@@ -106,8 +106,8 @@ impl ScreenTextures {
 /// it shows the viewer's plain words instead ("needs the app's graphics"), never a window elsewhere.
 pub(crate) fn draw_screen_full_views(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     crate::gui::widgets::image_cache_view::draw(ctx, theme, state);
-    crate::gui::pages::chat::draw_model_window(ctx, theme, &mut state.chat_model_view);
-    crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat_video);
+    crate::gui::pages::chat::draw_model_window(ctx, theme, &mut state.chat.chat_model_view);
+    crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
 }
 
 /// The swap guard. Constructing it puts the screen's handles into
@@ -802,7 +802,7 @@ impl ScreenCore {
                 // The main loop drains decoded chat images into egui textures
                 // after every page draw; a screen showing chat needs the same,
                 // against ITS cache (the swapped-in one) and ITS context.
-                state.image_cache.poll(ctx);
+                state.chat.image_cache.poll(ctx);
                 // The full views the page opened on THIS screen (the picture viewer, the 3D view, a
                 // chat video's Full window), filling it, and the end of the frame for ITS chat videos
                 // (the main loop's is in `chat::draw_video_window`): one plays at a time, a row off

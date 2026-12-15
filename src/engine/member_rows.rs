@@ -60,14 +60,14 @@ mod tests {
         ]}));
         assert_eq!(crate::engine::dm::dm_display_name(&gs, "kweb_key_0001"), "shaostoul", "a second device's name survives the full list");
         assert_eq!(crate::engine::reach::member_name(&gs, "kweb_key_0001"), ("shaostoul".to_string(), true), "and a contact request's row names it");
-        assert_eq!(gs.chat_users.iter().filter(|u| u.public_key == "kdesk_key_0001").count(), 1, "the listed rows are the list's, once");
+        assert_eq!(gs.chat.chat_users.iter().filter(|u| u.public_key == "kdesk_key_0001").count(), 1, "the listed rows are the list's, once");
         // The device leaves: its row goes, as before.
         on_frame(&mut gs, json!({"type": "peer_left", "public_key": "kweb_key_0001"}));
-        assert!(!gs.chat_users.iter().any(|u| u.public_key == "kweb_key_0001"), "gone once that device leaves");
+        assert!(!gs.chat.chat_users.iter().any(|u| u.public_key == "kweb_key_0001"), "gone once that device leaves");
         // A row the list holds is never kept twice, and a member it no longer names is not kept.
         on_frame(&mut gs, json!({"type": "full_user_list", "users": [
             {"name": "shaostoul", "public_key": "kdesk_key_0001", "online": true, "key_count": 2},
         ]}));
-        assert_eq!(gs.chat_users.len(), 1);
+        assert_eq!(gs.chat.chat_users.len(), 1);
     }
 }

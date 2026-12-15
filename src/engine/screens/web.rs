@@ -119,9 +119,9 @@ impl WebProvider {
                     // The swapped-in image cache is THIS screen's (see the
                     // texture-swap rule in screen_surface.rs), so page
                     // images decode into textures the screen's context owns.
-                    view.show(ui, theme, &mut state.image_cache, disclosure.as_deref());
+                    view.show(ui, theme, &mut state.chat.image_cache, disclosure.as_deref());
                 }));
-            state.image_cache.poll(ctx);
+            state.chat.image_cache.poll(ctx);
         })
     }
 

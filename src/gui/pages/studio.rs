@@ -1032,12 +1032,12 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("Live Chat").size(theme.font_size_heading).color(theme.text_primary()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let current = state.chat_active_channel.clone();
+            let current = state.chat.chat_active_channel.clone();
             let mut picked: Option<String> = None;
             egui::ComboBox::from_id_salt("studio_chat_channel")
                 .selected_text(format!("#{}", current.trim_start_matches('#')))
                 .show_ui(ui, |ui| {
-                    for ch in &state.chat_channels {
+                    for ch in &state.chat.chat_channels {
                         let sel = ch.id == current;
                         if crate::gui::widgets::emoji::selectable_label(ui, sel, format!("#{}", ch.name.trim_start_matches('#'))).clicked() {
                             picked = Some(ch.id.clone());
@@ -1046,10 +1046,10 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
             ui.label(RichText::new("Channel").size(theme.font_size_small).color(theme.text_muted()));
             if let Some(id) = picked {
-                if id != state.chat_active_channel {
-                    state.chat_active_channel = id;
-                    state.chat_messages.clear();
-                    state.history_fetched = false;
+                if id != state.chat.chat_active_channel {
+                    state.chat.chat_active_channel = id;
+                    state.chat.chat_messages.clear();
+                    state.chat.history_fetched = false;
                 }
             }
         });
@@ -1062,7 +1062,7 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_xs);
 
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if !connected {
         ui.label(
             RichText::new("Connect to a relay on the Chat page to see live messages here.")
@@ -1077,7 +1077,7 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .stick_to_bottom(true)
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            if state.chat_messages.is_empty() {
+            if state.chat.chat_messages.is_empty() {
                 ui.add_space(theme.spacing_sm);
                 ui.label(
                     RichText::new("No messages yet in this channel.")
@@ -1085,8 +1085,8 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .color(theme.text_muted()),
                 );
             }
-            let start = state.chat_messages.len().saturating_sub(200);
-            for msg in &state.chat_messages[start..] {
+            let start = state.chat.chat_messages.len().saturating_sub(200);
+            for msg in &state.chat.chat_messages[start..] {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
                     crate::gui::widgets::emoji::label(ui,

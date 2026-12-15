@@ -502,13 +502,13 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
     // identity, the Kyber768 key and the wallet's address from them and forces the reconnect.
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes);
-    if let Some(ref mut ws) = state.ws_client {
+    if let Some(ref mut ws) = state.chat.ws_client {
         ws.disconnect();
     }
     state.apply_pq_identity();
-    state.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
+    state.chat.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
     state.identity.identity_recovered = true;
-    state.history_fetched = false;
+    state.chat.history_fetched = false;
     // Prompt for passphrase to encrypt the recovered key
     state.identity.passphrase_needed = true;
     state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
@@ -561,7 +561,7 @@ fn draw_locked_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let (enc, salt, iters) = (state.identity.encrypted_private_key.clone(), state.identity.key_salt.clone(), state.identity.key_iterations);
     // The gate's check is a plain Fn: the seed it decrypts comes out through a cell.
     let opened = std::cell::RefCell::new(None);
-    let lock = state.section_locks.entry("seed_phrase".to_string()).or_default();
+    let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
     widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
         match crate::config::decrypt_private_key(&enc, &salt, pass, iters) {
             Ok(seed) => {
@@ -722,7 +722,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // rather than absolute, because "everything" is a promise that quietly
         // breaks every time a table is added.
         widgets::glossary_words(ui, theme, t_marked("settings.account.export_note"), theme.font_size_small, theme.text_muted());
-        let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+        let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
         // Wrapping (BUG-432, 2026-11-29): the button and the words beside it ran past a phone's edge,
         // the first thing on the Settings page to do so, and every row after it was laid out wider.
         ui.horizontal_wrapped(|ui| {
@@ -811,7 +811,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // signed here, so the server takes it off its linked servers first (BUG-191).
                 let typed = state.identity.account_delete_confirm_input.trim().to_string();
                 let frame = crate::gui::pages::own_profile::erase_frame(state, &typed);
-                if let Some(ref client) = state.ws_client {
+                if let Some(ref client) = state.chat.ws_client {
                     client.send(&frame.to_string());
                 }
                 state.identity.account_delete_confirm_input.clear();
@@ -960,7 +960,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
                 false
             } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.section_locks.entry("seed_phrase".to_string()).or_default();
+                let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
                 widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
                     crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
                 })
@@ -1031,7 +1031,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
                 false
             } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.section_locks.entry("link_device_qr".to_string()).or_default();
+                let lock = state.chat.section_locks.entry("link_device_qr".to_string()).or_default();
                 widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
                     crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
                 })
@@ -1572,7 +1572,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
 
         // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
         // Off, Folded, Unfolded; its key is the keymap's (data/keybinds.toml), named in the hint.
-        if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat_footer) {
+        if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat.chat_footer) {
             state.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.keybinds));
@@ -1622,7 +1622,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                 crate::gui::pages::chat::set_timestamp_format(current);
                 state.save_settings();
                 // Re-format already-rendered messages so the change is instant.
-                for m in state.chat_messages.iter_mut() {
+                for m in state.chat.chat_messages.iter_mut() {
                     if m.timestamp_ms > 0 {
                         m.timestamp = crate::gui::pages::chat::format_timestamp(m.timestamp_ms);
                     }
@@ -1647,7 +1647,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             if current != before {
                 crate::gui::pages::chat::set_timestamp_zone(current);
                 state.save_settings();
-                for m in state.chat_messages.iter_mut() {
+                for m in state.chat.chat_messages.iter_mut() {
                     if m.timestamp_ms > 0 {
                         m.timestamp = crate::gui::pages::chat::format_timestamp(m.timestamp_ms);
                     }

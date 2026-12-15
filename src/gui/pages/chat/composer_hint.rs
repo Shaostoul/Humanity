@@ -10,16 +10,16 @@ use humanity_core::i18n::{t, tf};
 pub(super) fn words(state: &mut GuiState) -> String {
     if let Some(words) = super::super::org_chat::composer_hint(state) {
         words // an organisation's conversation (chat/org_chat.rs)
-    } else if state.chat_active_channel.starts_with("dm:") {
-        let pk = &state.chat_active_channel["dm:".len()..];
-        let name = state.chat_dms.iter().find(|d| d.user_key == pk)
+    } else if state.chat.chat_active_channel.starts_with("dm:") {
+        let pk = &state.chat.chat_active_channel["dm:".len()..];
+        let name = state.chat.chat_dms.iter().find(|d| d.user_key == pk)
             .map(|d| d.user_name.as_str()).unwrap_or(t("chat.composer_hint.user"));
         tf("chat.composer_hint.dm", &[("name", &name)])
-    } else if let Some(gid) = state.chat_active_channel.strip_prefix("p2pgroup:") {
-        let name = state.p2p_groups.iter().find(|g| g.group_id == gid)
+    } else if let Some(gid) = state.chat.chat_active_channel.strip_prefix("p2pgroup:") {
+        let name = state.chat.p2p_groups.iter().find(|g| g.group_id == gid)
             .map(|g| g.name.as_str()).unwrap_or(t("chat.composer_hint.group"));
         tf("chat.composer_hint.group_encrypted", &[("name", &name)])
-    } else if let Some(room) = commons_room_of(&state.chat_active_channel) {
+    } else if let Some(room) = commons_room_of(&state.chat.chat_active_channel) {
         // Name the outgoing server EXPLICITLY: in the first
         // field test a Commons send silently routed through a
         // background carrier while the operator sat on an
@@ -28,7 +28,7 @@ pub(super) fn words(state: &mut GuiState) -> String {
         // (chat/commons.rs), so the two cannot disagree.
         let via = match commons_route(state, room) {
             (true, _) => Some(server_display_name(&state.servers.server_url)),
-            (false, Some(i)) => Some(server_display_name(&state.connections[i].url)),
+            (false, Some(i)) => Some(server_display_name(&state.chat.connections[i].url)),
             (false, None) => None,
         };
         if commons_room_read_only(state, room) == Some(true) {
@@ -40,6 +40,6 @@ pub(super) fn words(state: &mut GuiState) -> String {
             }
         }
     } else {
-        tf("chat.composer_hint.room", &[("room", &state.chat_active_channel)])
+        tf("chat.composer_hint.room", &[("room", &state.chat.chat_active_channel)])
     }
 }

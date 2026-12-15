@@ -52,7 +52,7 @@ pub(super) fn draw_profile_report(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     }
     ui.add_space(theme.spacing_sm);
     if widgets::Button::secondary(t("chat.report")).full_width().hint(REPORT_HINT).show(ui, theme) {
-        state.chat_user_modal_open = false;
+        state.chat.chat_user_modal_open = false;
         crate::engine::report::open_for_person(state, key);
     }
 }
@@ -78,9 +78,9 @@ fn one_line(text: &str, max: usize) -> String {
 
 /// The Report dialog, while one is open (the chat page draws it every frame).
 pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut d) = state.reports.dialog.take() else { return };
-    let reasons = state.reports.reasons.clone();
-    let outside = state.reports.outside_help.as_ref();
+    let Some(mut d) = state.chat.reports.dialog.take() else { return };
+    let reasons = state.chat.reports.reasons.clone();
+    let outside = state.chat.reports.outside_help.as_ref();
     let mut open = true;
     let mut send = false;
     let mut cancel = false;
@@ -229,10 +229,10 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
         remember_country(state, &d.country);
     }
     if send {
-        state.reports.dialog = Some(d);
+        state.chat.reports.dialog = Some(d);
         crate::engine::report::send(state); // closes the dialog when it went, says why when not
     } else if open && !cancel {
-        state.reports.dialog = Some(d);
+        state.chat.reports.dialog = Some(d);
     }
 }
 

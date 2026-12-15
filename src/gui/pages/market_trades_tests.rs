@@ -117,7 +117,7 @@ fn a_trade_starts_from_a_listing_and_opens_when_it_arrives() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = market_state();
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     gs.market.listings_synced = true;
     gs.market.trades_synced = true;
     gs.market.listings = vec![listing("l-axe", "Felling axe", ANN)];

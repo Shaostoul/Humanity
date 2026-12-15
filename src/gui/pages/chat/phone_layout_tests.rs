@@ -68,16 +68,16 @@ fn phone_ctx() -> (egui::Context, Theme, PhoneHere) {
 fn chat_state() -> GuiState {
     let mut state = GuiState::default();
     state.go(crate::gui::GuiPage::Chat, crate::gui::How::Replace);
-    state.connected_server_url = "https://united-humanity.us".into();
-    state.chat_channels = vec![crate::gui::state_types::ChatChannel {
+    state.chat.connected_server_url = "https://united-humanity.us".into();
+    state.chat.chat_channels = vec![crate::gui::state_types::ChatChannel {
         id: "general".into(),
         name: "general".into(),
         description: "Talk about anything here: introductions, questions, what you are growing this season".into(),
         ..Default::default()
     }];
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     for (i, (who, words)) in [("Ann", "Morning, everyone."), ("Ben", "The tomatoes are up."), ("Cy", "Who has spare seed trays?"), ("Ann", "I do, two of them.")].iter().enumerate() {
-        state.chat_messages.push(crate::gui::state_types::ChatMessage {
+        state.chat.chat_messages.push(crate::gui::state_types::ChatMessage {
             sender_name: who.to_string(),
             sender_key: format!("k{who}"),
             content: words.to_string(),
@@ -424,8 +424,8 @@ fn the_desktop_check_fails_on_the_phone_layout() {
 fn a_direct_message_menu_calls_the_person() {
     let (ctx, theme, _here) = phone_ctx();
     let mut state = chat_state();
-    state.chat_dms.push(crate::gui::ChatDm { user_name: "Ann".into(), user_key: "kAnn".into(), last_message: String::new(), timestamp: String::new(), unread: false });
-    state.chat_active_channel = "dm:kAnn".into();
+    state.chat.chat_dms.push(crate::gui::ChatDm { user_name: "Ann".into(), user_key: "kAnn".into(), last_message: String::new(), timestamp: String::new(), unread: false });
+    state.chat.chat_active_channel = "dm:kAnn".into();
     let _ = settled(&ctx, &theme, &mut state, &PORTRAIT);
     egui::Popup::open_id(&ctx, egui::Id::unique("chat_phone_room_menu_list"));
     let out = settled(&ctx, &theme, &mut state, &PORTRAIT);

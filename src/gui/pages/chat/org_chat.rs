@@ -56,9 +56,9 @@ pub(crate) fn mine(state: &mut GuiState) -> Vec<(String, String, usize)> {
     }
     let me = my_key(state);
     let mut out = Vec::new();
-    for id in state.orgs_page.org_ids() {
-        let Some(name) = state.orgs_page.state_of(&id).filter(|st| st.member(&me).is_some()).map(|st| st.name.clone()) else { continue };
-        let unread = state.orgs_page.unread(&id);
+    for id in state.chat.orgs_page.org_ids() {
+        let Some(name) = state.chat.orgs_page.state_of(&id).filter(|st| st.member(&me).is_some()).map(|st| st.name.clone()) else { continue };
+        let unread = state.chat.orgs_page.unread(&id);
         out.push((id, name, unread));
     }
     out.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()).then(a.0.cmp(&b.0)));
@@ -68,10 +68,10 @@ pub(crate) fn mine(state: &mut GuiState) -> Vec<(String, String, usize)> {
 /// Open `org_id`'s conversation in the Chat (its Groups row, the Latest announcement card, a notice).
 pub(crate) fn open(state: &mut GuiState, org_id: &str) {
     let channel = format!("org:{org_id}");
-    if state.chat_active_channel != channel {
-        state.chat_active_channel = channel;
-        state.chat_reply_to = None;
-        state.orgs_page.projected = None;
+    if state.chat.chat_active_channel != channel {
+        state.chat.chat_active_channel = channel;
+        state.chat.chat_reply_to = None;
+        state.chat.orgs_page.projected = None;
     }
     if state.active_page != crate::gui::GuiPage::Chat {
         state.go(crate::gui::GuiPage::Chat, crate::gui::How::From);
@@ -130,18 +130,18 @@ pub(crate) fn project(state: &mut GuiState, channel: &str) {
     if !crate::engine::org_mail::ensure(state) {
         return;
     }
-    state.orgs_page.mark_seen(org);
-    let key = (org.to_string(), state.orgs_page.chat_version(), state.orgs_page.store_version());
+    state.chat.orgs_page.mark_seen(org);
+    let key = (org.to_string(), state.chat.orgs_page.chat_version(), state.chat.orgs_page.store_version());
     // Rows cleared (another server, a room gone) are made again whatever the versions say.
-    let have = state.chat_messages.iter().any(|m| m.channel == channel).then(|| state.orgs_page.projected.clone()).flatten();
+    let have = state.chat.chat_messages.iter().any(|m| m.channel == channel).then(|| state.chat.orgs_page.projected.clone()).flatten();
     if humanity_core::reuse::keeps(have, key.clone(), humanity_core::reuse::enabled()) {
         return;
     }
-    state.orgs_page.state_of(org); // folded again only when the log moved
+    state.chat.orgs_page.state_of(org); // folded again only when the log moved
     let rows = rows_of(state, org, channel);
-    state.chat_messages.retain(|m| m.channel != channel);
-    state.chat_messages.extend(rows);
-    state.orgs_page.projected = Some(key);
+    state.chat.chat_messages.retain(|m| m.channel != channel);
+    state.chat.chat_messages.extend(rows);
+    state.chat.orgs_page.projected = Some(key);
 }
 
 /// The conversation's rows: the line at the top, the newest [`SHOWN`] lines, every announcement (the
@@ -149,9 +149,9 @@ pub(crate) fn project(state: &mut GuiState, channel: &str) {
 fn rows_of(state: &GuiState, org: &str, channel: &str) -> Vec<ChatMessage> {
     use crate::gui::AppVoice;
     let me = my_key(state);
-    let waiting = state.orgs_page.waiting_line_ids(org);
-    let Some(st) = state.orgs_page.folded(org) else { return Vec::new() };
-    let lines: &[humanity_protocol::org_chat::Kept] = state.orgs_page.chat(org).map(|b| b.chat.lines()).map(|l| &l[l.len().saturating_sub(SHOWN)..]).unwrap_or(&[]);
+    let waiting = state.chat.orgs_page.waiting_line_ids(org);
+    let Some(st) = state.chat.orgs_page.folded(org) else { return Vec::new() };
+    let lines: &[humanity_protocol::org_chat::Kept] = state.chat.orgs_page.chat(org).map(|b| b.chat.lines()).map(|l| &l[l.len().saturating_sub(SHOWN)..]).unwrap_or(&[]);
     let wanted: std::collections::BTreeSet<&str> = lines.iter().map(|k| k.from.as_str()).collect();
     let keys = keys_by_did(st, &wanted);
     let joined = st.member(&me).map_or(st.founded_at, |m| m.joined_at);
@@ -225,9 +225,9 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, msg: &ChatMessage, bg:
 
 /// The strip at the top of an open organisation's conversation: its newest announcement.
 pub(crate) fn draw_strip(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(org) = org_of(&state.chat_active_channel).map(str::to_string) else { return };
+    let Some(org) = org_of(&state.chat.chat_active_channel).map(str::to_string) else { return };
     let me = my_key(state);
-    let Some(st) = state.orgs_page.state_of(&org) else { return };
+    let Some(st) = state.chat.orgs_page.state_of(&org) else { return };
     let Some(a) = newest_announcement(st) else { return };
     let by = tf("chat.org_announcement_by", &[("name", &author_word(st, &me, &a.by)), ("when", &format_timestamp(a.first_at))]);
     let text = first_lines(&a.text);
@@ -248,17 +248,17 @@ pub(crate) fn draw_strip(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 /// The desktop header of an open organisation's conversation: Back, its name, who reads it.
 pub(crate) fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, org: &str) {
     if widgets::Button::ghost(t("chat.org_back")).hint("chat.org_back_hint").show(ui, theme) {
-        state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+        state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
     }
-    let name = state.orgs_page.state_of(org).map(|st| st.name.clone()).unwrap_or_default();
+    let name = state.chat.orgs_page.state_of(org).map(|st| st.name.clone()).unwrap_or_default();
     widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_heading).color(theme.group_accent()).strong());
     ui.label(RichText::new(t("chat.org_sealed")).size(theme.font_size_small).color(theme.text_muted())).hint("chat.org_sealed_hint");
 }
 
 /// The composer's hint for an organisation's conversation: "Message <name>".
 pub(crate) fn composer_hint(state: &mut GuiState) -> Option<String> {
-    let org = org_of(&state.chat_active_channel)?.to_string();
-    let name = state.orgs_page.state_of(&org).map(|st| st.name.clone()).unwrap_or_default();
+    let org = org_of(&state.chat.chat_active_channel)?.to_string();
+    let name = state.chat.orgs_page.state_of(&org).map(|st| st.name.clone()).unwrap_or_default();
     Some(tf("chat.org_message", &[("org", &name)]))
 }
 
@@ -266,10 +266,10 @@ pub(crate) fn composer_hint(state: &mut GuiState) -> Option<String> {
 /// holding `announce.post`), and, when lines of mine wait, why (the day's allowance used up, so they
 /// go when the server's day turns: never a silent wait).
 pub(crate) fn draw_composer_extras(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(org) = org_of(&state.chat_active_channel).map(str::to_string) else { return };
+    let Some(org) = org_of(&state.chat.chat_active_channel).map(str::to_string) else { return };
     let may = may_announce(state, &org);
     if !may {
-        state.orgs_page.announce_tick = false;
+        state.chat.orgs_page.announce_tick = false;
     }
     let waiting = waiting_words(state, &org);
     if !may && waiting.is_none() {
@@ -277,7 +277,7 @@ pub(crate) fn draw_composer_extras(ui: &mut egui::Ui, theme: &Theme, state: &mut
     }
     ui.horizontal_wrapped(|ui| {
         if may {
-            ui.checkbox(&mut state.orgs_page.announce_tick, t("chat.org_announce_tick")).hint("chat.org_announce_tick_hint");
+            ui.checkbox(&mut state.chat.orgs_page.announce_tick, t("chat.org_announce_tick")).hint("chat.org_announce_tick_hint");
         }
         if let Some((words, held)) = waiting {
             ui.label(RichText::new(words).size(theme.font_size_small).color(if held { theme.warning() } else { theme.text_muted() }));
@@ -288,17 +288,17 @@ pub(crate) fn draw_composer_extras(ui: &mut egui::Ui, theme: &Theme, state: &mut
 /// May I post announcements in `org` (the tick shows only then): `announce.post` in my copy.
 pub(crate) fn may_announce(state: &mut GuiState, org: &str) -> bool {
     let me = my_key(state);
-    state.orgs_page.state_of(org).is_some_and(|st| st.can(&me, "announce.post"))
+    state.chat.orgs_page.state_of(org).is_some_and(|st| st.can(&me, "announce.post"))
 }
 
 /// What the composer says while lines of mine in `org` wait to go, and whether it is because the
 /// day's door allowance is used up (then they go when the server's day turns); none when none wait.
 pub(crate) fn waiting_words(state: &GuiState, org: &str) -> Option<(String, bool)> {
-    let waiting = state.orgs_page.lines_waiting(org);
+    let waiting = state.chat.orgs_page.lines_waiting(org);
     if waiting == 0 {
         return None;
     }
-    let live = &state.orgs_page.door_live;
+    let live = &state.chat.orgs_page.door_live;
     let held = live.today.is_some() && live.budget_out == live.today;
     let key = if held { "chat.org_waiting_budget" } else { "chat.org_waiting" };
     Some((tn(key, waiting as i64, &[]), held))
@@ -309,32 +309,32 @@ pub(crate) fn waiting_words(state: &GuiState, org: &str) -> Option<(String, bool
 /// is cleared); false keeps the draft, with why in the status line.
 pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
     let Some(keys) = state.identity.identity_keys.clone() else {
-        state.ws_status = t("chat.org_not_member").to_string();
+        state.chat.ws_status = t("chat.org_not_member").to_string();
         return false;
     };
     // The tick counts only for someone who may post announcements (it was drawn for them alone);
     // anyone else's text goes as a line, never as an entry the fold would refuse.
-    if state.orgs_page.announce_tick && !may_announce(state, org) {
-        state.orgs_page.announce_tick = false;
+    if state.chat.orgs_page.announce_tick && !may_announce(state, org) {
+        state.chat.orgs_page.announce_tick = false;
     }
-    if state.orgs_page.announce_tick {
+    if state.chat.orgs_page.announce_tick {
         let mut id = [0u8; 16];
         if getrandom::fill(&mut id).is_err() {
             return false;
         }
         let act = Act::Announce { id: hex::encode(id), text: content.to_string(), withdrawn: false };
-        return match state.orgs_page.sign(&keys, org, act) {
+        return match state.chat.orgs_page.sign(&keys, org, act) {
             Ok((_, None)) => {
-                state.orgs_page.announce_tick = false;
-                state.ws_status = t("chat.org_announced").to_string();
+                state.chat.orgs_page.announce_tick = false;
+                state.chat.ws_status = t("chat.org_announced").to_string();
                 true
             }
             Ok((_, Some(r))) => {
-                state.ws_status = tf("chat.org_announce_refused", &[("why", &humanity_core::i18n::t_dyn(&format!("orgs.refused.{}", r.word())))]);
+                state.chat.ws_status = tf("chat.org_announce_refused", &[("why", &humanity_core::i18n::t_dyn(&format!("orgs.refused.{}", r.word())))]);
                 false
             }
             Err(e) => {
-                state.ws_status = tf("chat.org_announce_refused", &[("why", &e)]);
+                state.chat.ws_status = tf("chat.org_announce_refused", &[("why", &e)]);
                 false
             }
         };
@@ -342,21 +342,21 @@ pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
     // A marker (a file's, a voice note's) is never a line: files are not carried here yet, and a
     // marker would point at something sent in the open (the website refuses the same).
     if content.starts_with("[[hum:") {
-        state.ws_status = t("chat.org_no_files").to_string();
+        state.chat.ws_status = t("chat.org_no_files").to_string();
         return false;
     }
     let channel = format!("org:{org}");
     // A reply started here names the line it answers by its id.
     let re = reply::made_in(state, &channel).and_then(|r| {
-        state.chat_messages.iter().find(|m| m.channel == channel && m.sender_key == r.sender_key && m.timestamp_ms == r.timestamp_ms && !m.group_object_id.is_empty()).map(|m| m.group_object_id.clone())
+        state.chat.chat_messages.iter().find(|m| m.channel == channel && m.sender_key == r.sender_key && m.timestamp_ms == r.timestamp_ms && !m.group_object_id.is_empty()).map(|m| m.group_object_id.clone())
     });
-    match state.orgs_page.say(&keys, org, content, re.as_deref()) {
+    match state.chat.orgs_page.say(&keys, org, content, re.as_deref()) {
         Ok(_) => {
-            state.chat_reply_to = None;
+            state.chat.chat_reply_to = None;
             true
         }
         Err(e) => {
-            state.ws_status = e;
+            state.chat.ws_status = e;
             false
         }
     }
@@ -367,14 +367,14 @@ pub(crate) fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
     super::mute_menu::person_items(ui, theme, state, &format!("org:{org}"));
     ui.separator();
     if ui.button(t("chat.org_menu_open")).hint("chat.org_menu_open_hint").clicked() {
-        state.orgs_page.selected = Some(org.to_string());
-        state.orgs_page.view = crate::gui::pages::orgs::View::Org;
+        state.chat.orgs_page.selected = Some(org.to_string());
+        state.chat.orgs_page.view = crate::gui::pages::orgs::View::Org;
         state.go(crate::gui::GuiPage::Orgs, crate::gui::How::From);
         ui.close();
     }
-    let me = state.orgs_page.chat(org).map(|_| humanity_protocol::did::did_for_pubkey(&my_key(state))).unwrap_or_default();
+    let me = state.chat.orgs_page.chat(org).map(|_| humanity_protocol::did::did_for_pubkey(&my_key(state))).unwrap_or_default();
     let since = now_ms().saturating_sub(DOWNLOAD_DAYS * 86_400_000);
-    let n = state.orgs_page.chat(org).map_or(0, |b| b.chat.lines().iter().filter(|k| k.got >= since && k.from != me).count());
+    let n = state.chat.orgs_page.chat(org).map_or(0, |b| b.chat.lines().iter().filter(|k| k.got >= since && k.from != me).count());
     let per_day = n as f64 / DOWNLOAD_DAYS as f64;
     let mb = format!("{:.1}", per_day * LINE_BYTES / 1_000_000.0);
     let lines = format!("{per_day:.0}");
@@ -387,7 +387,7 @@ pub(crate) fn draw_group_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let orgs = mine(state);
     for (id, name, unread) in &orgs {
         let channel = format!("org:{id}");
-        let is_active = state.chat_active_channel == channel;
+        let is_active = state.chat.chat_active_channel == channel;
         let h = super::channel_row::text_row_height(ui, theme);
         let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), egui::Sense::click());
         let resp = resp.hint("chat.org_row_hint");

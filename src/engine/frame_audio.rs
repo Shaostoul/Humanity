@@ -13,7 +13,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
         // The Media page's video (and its window over the chat) and a video posted
         // in chat play their sound here.
         crate::gui::pages::files::sync_sound(&mut state.gui_state, audio);
-        crate::gui::pages::chat::sync_video_sound(&mut state.gui_state.chat_video, audio);
+        crate::gui::pages::chat::sync_video_sound(&mut state.gui_state.chat.chat_video, audio);
         // A voice message played in a conversation (chat/voice_note.rs, 2026-12-08).
         crate::gui::pages::chat::voice_note::sync_sound(&mut state.gui_state.calls.voice_notes, audio);
         // Settings > Audio > Even out loudness (2026-11-06): read as each

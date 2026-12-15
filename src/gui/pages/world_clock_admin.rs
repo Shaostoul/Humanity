@@ -220,7 +220,7 @@ fn csv_fields(line: &str) -> Vec<String> {
 /// answers with the new `server_settings_state` and a `game_time_sync`). False
 /// when there is no open connection to send it on.
 fn send_world_clock(state: &GuiState, speed: f32) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
             let msg = serde_json::json!({ "type": "server_settings_update", "world_time_scale": speed });
             client.send(&msg.to_string());
@@ -373,7 +373,7 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
         state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
-        assert!(state.ws_client.is_none());
+        assert!(state.chat.ws_client.is_none());
         click(&ctx, &theme, &mut state, "A day an hour (24x)");
         assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "the admin's pick");
         let out = frame(&ctx, &theme, &mut state, Vec::new());

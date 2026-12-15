@@ -644,7 +644,7 @@ pub(crate) fn add_join_fields(join: &mut serde_json::Value, ship: Option<&ShipSt
 
 /// Send `game_leave` on the active connection, with `give_up_plot` when asked.
 fn send_game_leave(state: &EngineState, give_up_plot: bool) {
-    if let Some(ws) = state.gui_state.ws_client.as_ref() {
+    if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
         let msg = if give_up_plot {
             serde_json::json!({ "type": "game_leave", "give_up_plot": true })
         } else {
@@ -769,9 +769,9 @@ pub(crate) fn erased_on_followed_server(gui: &crate::gui::GuiState) -> bool {
 pub(crate) fn follow_server(state: &mut EngineState) {
     let now = state.gui_state.active_server_key();
     let erased_here = erased_on_followed_server(&state.gui_state);
-    let f = server_follow(&state.copresence_server, &now, state.game_joined, state.gui_state.ws_identified, erased_here);
+    let f = server_follow(&state.copresence_server, &now, state.game_joined, state.gui_state.chat.ws_identified, erased_here);
     if let Some(old) = &f.leave_on {
-        let parked = state.gui_state.connections.iter().find(|c| &c.url == old).and_then(|c| c.ws.as_ref());
+        let parked = state.gui_state.chat.connections.iter().find(|c| &c.url == old).and_then(|c| c.ws.as_ref());
         if let Some(ws) = parked.filter(|w| w.is_connected()) {
             ws.send(&serde_json::json!({ "type": "game_leave" }).to_string());
         }
@@ -1911,16 +1911,16 @@ mod tests {
         let mut gui = crate::gui::GuiState::default();
         gui.profile.profile_public_key = "ab12cd34".into();
         gui.servers.server_url = "https://erased.example".into();
-        gui.connected_server_url = "https://erased.example".into();
+        gui.chat.connected_server_url = "https://erased.example".into();
         gui.account_erased_on_active(crate::gui::EraseOutcome::Erased);
         gui.servers.server_url = "https://being-typed.example".into();
         assert!(erased_on_followed_server(&gui), "an erase on the connected server was missed while another address was typed");
         let mut gui = crate::gui::GuiState::default();
         gui.profile.profile_public_key = "ab12cd34".into();
         gui.servers.server_url = "https://erased.example".into();
-        gui.connected_server_url = "https://erased.example".into();
+        gui.chat.connected_server_url = "https://erased.example".into();
         gui.account_erased_on_active(crate::gui::EraseOutcome::Erased);
-        gui.connected_server_url = "https://fine.example".into();
+        gui.chat.connected_server_url = "https://fine.example".into();
         assert!(!erased_on_followed_server(&gui), "a server the game does not talk to was taken for the one it does");
     }
 

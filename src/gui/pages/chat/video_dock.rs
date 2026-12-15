@@ -89,8 +89,8 @@ struct Asked {
 /// one the active connection signs in to, as the history keeps a chat step) and the channel, and
 /// the words "From #global on united-humanity.us".
 pub(crate) fn origin_here(state: &GuiState) -> Origin {
-    let server = norm_server_url(&state.connected_server_url);
-    let channel = state.chat_active_channel.clone();
+    let server = norm_server_url(&state.chat.connected_server_url);
+    let channel = state.chat.chat_active_channel.clone();
     let shown = conversation_name(state, &channel);
     let label = if server.is_empty() {
         tf("chat_video_dock.from_here", &[("channel", &shown)])
@@ -108,9 +108,9 @@ pub(crate) fn conversation_name(state: &GuiState, channel: &str) -> String {
     } else if let Some(key) = channel.strip_prefix("dm:") {
         crate::engine::dm::dm_display_name(state, key)
     } else if let Some(gid) = channel.strip_prefix("p2pgroup:") {
-        state.p2p_groups.iter().find(|g| g.group_id == gid).map_or_else(|| gid.to_string(), |g| g.name.clone())
+        state.chat.p2p_groups.iter().find(|g| g.group_id == gid).map_or_else(|| gid.to_string(), |g| g.name.clone())
     } else {
-        format!("#{}", state.chat_channels.iter().find(|c| c.id == channel).map_or(channel, |c| c.name.as_str()))
+        format!("#{}", state.chat.chat_channels.iter().find(|c| c.id == channel).map_or(channel, |c| c.name.as_str()))
     }
 }
 
@@ -207,16 +207,16 @@ fn fit_words(ctx: &egui::Context, words: &str, font: &egui::FontId, width: f32) 
 pub(crate) fn draw_video_dock(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let page = state.active_page;
     let same_page_before = note_page(ctx, page);
-    let Some((url, origin)) = state.chat_video.dock.as_ref().map(|d| (d.url.clone(), d.origin.clone())) else { return };
+    let Some((url, origin)) = state.chat.chat_video.dock.as_ref().map(|d| (d.url.clone(), d.origin.clone())) else { return };
     if page == GuiPage::None {
-        state.chat_video.hide_dock_in_world();
+        state.chat.chat_video.hide_dock_in_world();
         return;
     }
-    if state.chat_video.dock_row_back() {
+    if state.chat.chat_video.dock_row_back() {
         return;
     }
     let gap = theme.spacing_sm;
-    let videos = &mut state.chat_video;
+    let videos = &mut state.chat.chat_video;
 
     // The room: the message list on the Chat page (as it noted it this frame), else the page.
     let list = if page == GuiPage::Chat { videos.list_rect() } else { None };
@@ -395,8 +395,8 @@ fn draw_tab(ctx: &egui::Context, theme: &Theme, corner: (egui::Align2, egui::Pos
 /// scrolled into view when it is drawn (`ChatVideos::go_to`, waited for up to `GO_TO_WAIT`), where
 /// the video comes back from the dock.
 fn go_to_message(state: &mut GuiState, url: String, origin: Origin) {
-    state.chat_video.go_to = Some((url, std::time::Instant::now()));
-    let here = state.active_page == GuiPage::Chat && state.chat_active_channel == origin.channel && (origin.server.is_empty() || norm_server_url(&state.connected_server_url) == origin.server);
+    state.chat.chat_video.go_to = Some((url, std::time::Instant::now()));
+    let here = state.active_page == GuiPage::Chat && state.chat.chat_active_channel == origin.channel && (origin.server.is_empty() || norm_server_url(&state.chat.connected_server_url) == origin.server);
     if !here {
         let at = crate::gui::history::At::Chat { server: origin.server, channel: origin.channel };
         state.go_to(crate::gui::history::Place { page: GuiPage::Chat, at }, crate::gui::How::From);

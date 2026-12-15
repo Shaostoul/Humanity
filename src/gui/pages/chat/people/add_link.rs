@@ -113,13 +113,13 @@ pub(crate) fn mine(state: &GuiState) -> Option<(String, bool)> {
 /// Someone this app already knows whose key's code is `code`: their key and the name it knows.
 pub(crate) fn known(state: &GuiState, code: &str) -> Option<(String, String)> {
     let is = |key: &str| code_of_key(key).as_deref() == Some(code);
-    if let Some(u) = state.chat_users.iter().find(|u| is(&u.public_key)) {
+    if let Some(u) = state.chat.chat_users.iter().find(|u| is(&u.public_key)) {
         return Some((u.public_key.clone(), u.name.clone()));
     }
-    if let Some(f) = state.chat_friends.iter().find(|f| is(&f.public_key)) {
+    if let Some(f) = state.chat.chat_friends.iter().find(|f| is(&f.public_key)) {
         return Some((f.public_key.clone(), f.name.clone()));
     }
-    if let Some(d) = state.chat_dms.iter().find(|d| is(&d.user_key)) {
+    if let Some(d) = state.chat.chat_dms.iter().find(|d| is(&d.user_key)) {
         return Some((d.user_key.clone(), d.user_name.clone()));
     }
     None

@@ -134,7 +134,7 @@ pub fn want(gs: &mut GuiState, person: &str, update: bool) {
 /// followed by, or has a request from on the server it is on, and the conversation open in Chat.
 fn people_to_seal_to(gs: &GuiState) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    if let Some(store) = gs.dm_store.as_ref() {
+    if let Some(store) = gs.chat.dm_store.as_ref() {
         out.extend(store.conversations().into_iter().map(|c| c.peer));
         out.extend(store.following().iter().cloned());
         out.extend(store.followers().iter().cloned());
@@ -150,13 +150,13 @@ fn people_to_seal_to(gs: &GuiState) -> Vec<String> {
 
 /// The person whose conversation is open in Chat, if one is.
 fn open_partner(gs: &GuiState) -> Option<&str> {
-    gs.chat_active_channel.strip_prefix("dm:").filter(|k| !k.is_empty())
+    gs.chat.chat_active_channel.strip_prefix("dm:").filter(|k| !k.is_empty())
 }
 
 /// Is `person` someone this app may seal things to (see `people_to_seal_to`).
 fn may_seal_to(gs: &GuiState, person: &str) -> bool {
     open_partner(gs) == Some(person)
-        || gs.dm_store.as_ref().is_some_and(|s| {
+        || gs.chat.dm_store.as_ref().is_some_and(|s| {
             s.is_following(person) || s.is_follower(person) || !s.conversation(person).is_empty() || s.requests().iter().any(|r| r.key == person)
         })
 }
@@ -219,7 +219,7 @@ pub fn on_signed_in(gs: &mut GuiState, first_on_socket: bool) {
 /// of the server the app is on (or, when it has none, the first signed-in link: a card is good
 /// from any server), and look the people over every [`SWEEP_EVERY`].
 pub fn pump(gs: &mut GuiState) {
-    if gs.identity.key_cards.last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY) && gs.ws_identified {
+    if gs.identity.key_cards.last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY) && gs.chat.ws_identified {
         ensure_pins(gs);
         want_people(gs);
     }
@@ -233,8 +233,8 @@ pub fn pump(gs: &mut GuiState) {
     if gs.identity.key_cards.queue.is_empty() {
         return;
     }
-    let primary = gs.ws_identified && gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
-    let link = if primary { None } else { gs.connections.iter().position(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected())) };
+    let primary = gs.chat.ws_identified && gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let link = if primary { None } else { gs.chat.connections.iter().position(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected())) };
     if !primary && link.is_none() {
         return;
     }
@@ -246,10 +246,10 @@ pub fn pump(gs: &mut GuiState) {
         let batch: Vec<String> = gs.identity.key_cards.queue.drain(..n).collect();
         let frame = serde_json::json!({ "type": "key_card_request", "keys": batch }).to_string();
         if primary {
-            if let Some(c) = gs.ws_client.as_ref() {
+            if let Some(c) = gs.chat.ws_client.as_ref() {
                 c.send(&frame);
             }
-        } else if let Some(c) = link.and_then(|i| gs.connections.get(i)).and_then(|c| c.ws.as_ref()) {
+        } else if let Some(c) = link.and_then(|i| gs.chat.connections.get(i)).and_then(|c| c.ws.as_ref()) {
             c.send(&frame);
         }
         let now = Instant::now();

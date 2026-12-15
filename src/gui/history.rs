@@ -390,10 +390,10 @@ impl GuiState {
     /// A chat step: its server (switched to, when it is a saved one and not the one open), then
     /// its channel, the way a click on the channel's row opens it (chat/left_panel.rs).
     fn return_to_channel(&mut self, server: &str, channel: &str) {
-        let here = crate::gui::pages::chat::norm_server_url(&self.connected_server_url);
+        let here = crate::gui::pages::chat::norm_server_url(&self.chat.connected_server_url);
         if !server.is_empty() && server != here {
             let saved = self
-                .chat_servers
+                .chat.chat_servers
                 .iter()
                 .find(|s| crate::gui::pages::chat::norm_server_url(&s.url) == server)
                 .map(|s| (s.url.clone(), s.name.clone()));
@@ -406,7 +406,7 @@ impl GuiState {
                 None => return,
             }
         }
-        if self.chat_active_channel == channel {
+        if self.chat.chat_active_channel == channel {
             return;
         }
         if let Some(key) = channel.strip_prefix("dm:") {
@@ -414,11 +414,11 @@ impl GuiState {
             crate::gui::pages::chat::open_dm_conversation(self, &key);
             return;
         }
-        self.chat_active_channel = channel.to_string();
-        self.chat_reply_to = None;
-        self.chat_messages.clear();
-        self.history_fetched = false;
-        if let Some(c) = self.chat_channels.iter_mut().find(|c| c.id == channel) {
+        self.chat.chat_active_channel = channel.to_string();
+        self.chat.chat_reply_to = None;
+        self.chat.chat_messages.clear();
+        self.chat.history_fetched = false;
+        if let Some(c) = self.chat.chat_channels.iter_mut().find(|c| c.id == channel) {
             c.unread = false;
         }
     }
@@ -428,8 +428,8 @@ impl GuiState {
     fn observed_at(&self, page: GuiPage) -> Option<At> {
         Some(match page {
             GuiPage::Chat => At::Chat {
-                server: crate::gui::pages::chat::norm_server_url(&self.connected_server_url),
-                channel: self.chat_active_channel.clone(),
+                server: crate::gui::pages::chat::norm_server_url(&self.chat.connected_server_url),
+                channel: self.chat.chat_active_channel.clone(),
             },
             GuiPage::Files => At::Files { place: self.tools.files.place, item: self.tools.files.item.as_ref().map(|i| i.id) },
             GuiPage::Library => crate::gui::pages::library::shown_place(self).map_or(At::Page, At::Library),

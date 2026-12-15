@@ -58,7 +58,7 @@ fn shown_name(inv: &Invite) -> String {
 /// Draw `inv`, from `sender_name` (`mine`: sent by me), under its message row: the group's name
 /// and Join, or how it stands. True when Join was tapped.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, inv: &Invite, sender_name: &str, mine: bool, row_bg: egui::Color32) -> bool {
-    let joined = state.p2p_groups.iter().any(|g| g.group_id == inv.group_id);
+    let joined = state.chat.p2p_groups.iter().any(|g| g.group_id == inv.group_id);
     let mut join = false;
     egui::Frame::NONE.fill(row_bg).inner_margin(egui::Margin { left: 40, right: 8, top: 4, bottom: 6 }).show(ui, |ui| {
         egui::Frame::NONE
@@ -87,14 +87,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, inv: &Inv
 
 /// Join `inv`'s group (Join's tap), saying how it went.
 pub(crate) fn join(ctx: &egui::Context, state: &mut GuiState, inv: &Invite) {
-    state.join_group_status.clear();
-    state.join_group_result = None;
+    state.chat.join_group_status.clear();
+    state.chat.join_group_result = None;
     super::super::join_group_with_ticket(state, &inv.ticket);
     let now = ctx.input(|i| i.time);
-    if let Some(name) = state.join_group_result.take() {
+    if let Some(name) = state.chat.join_group_result.take() {
         state.toast(tf("chat.invite.joined_toast", &[("group", &name)]), crate::gui::ToastKind::Success, now);
-    } else if !state.join_group_status.is_empty() {
-        let why = std::mem::take(&mut state.join_group_status);
+    } else if !state.chat.join_group_status.is_empty() {
+        let why = std::mem::take(&mut state.chat.join_group_status);
         state.toast(why, crate::gui::ToastKind::Error, now);
     }
 }

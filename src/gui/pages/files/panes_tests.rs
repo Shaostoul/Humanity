@@ -28,7 +28,7 @@ fn png() -> Vec<u8> {
 fn two_items(ctx: &egui::Context) -> GuiState {
     let mut state = page_on(SERVER, answer_of(vec![own_picture(), rich_item(("k2", "Ann"))]), "tok");
     let key = tiles::cache_key(&state, &own_picture());
-    state.image_cache.insert_for_test(ctx, &key, &png()).expect("the picture decodes");
+    state.chat.image_cache.insert_for_test(ctx, &key, &png()).expect("the picture decodes");
     state
 }
 
@@ -92,7 +92,7 @@ fn the_panes_go_across_a_wide_window_and_stack_on_a_tall_one() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = two_items(&ctx);
     item_view::open(&mut state, &own_picture());
-    let tex = state.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
+    let tex = state.chat.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     for (size, across) in [(egui::vec2(1280.0, 1000.0), true), (egui::vec2(2560.0, 1387.0), true), (egui::vec2(900.0, 1300.0), false)] {
         let mut out = frame_at(&ctx, &theme, &mut state, size, Vec::new());
         for _ in 0..3 {
@@ -128,7 +128,7 @@ fn pressing_a_row_shows_that_item_in_the_middle_and_on_the_right() {
     press_row(&ctx, &theme, &mut state, "Garden this morning");
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.id), Some(31), "the press shows the picture's item");
     let out = settled(&ctx, &theme, &mut state);
-    let tex = state.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
+    let tex = state.chat.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let picture = meshes_of(&out, tex).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the picture is drawn");
     assert!(picture.left() > 1280.0 * 0.25 && picture.right() < 1280.0 * 0.75 && picture.width() > 300.0, "fitted to the middle pane: {picture:?}");
     for text in ["by Me in General", "0 picks, 0 views, 0 downloads", COPY_LINK] {
@@ -318,7 +318,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
     let mut state = two_items(&ctx);
     state.active_page = crate::gui::GuiPage::Chat;
     item_view::open_in_window(&mut state, &own_picture());
-    let tex = state.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
+    let tex = state.chat.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let run = |state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), ..Default::default() };
         ctx.run_pass(input, |ctx| draw_item_window(ctx, &theme, state))

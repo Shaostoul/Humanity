@@ -1292,21 +1292,21 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
         state.servers.server_url = url.clone();
         state.settings_dirty = true;
     }
-    if let Some(i) = state.chat_servers.iter().position(|s| was_old(&s.url)) {
-        if state.chat_servers.iter().any(|s| s.url == url) {
-            state.chat_servers.remove(i);
+    if let Some(i) = state.chat.chat_servers.iter().position(|s| was_old(&s.url)) {
+        if state.chat.chat_servers.iter().any(|s| s.url == url) {
+            state.chat.chat_servers.remove(i);
         } else {
-            state.chat_servers[i].url = url.clone();
-            state.chat_servers[i].id = format!("srv_{url}");
+            state.chat.chat_servers[i].url = url.clone();
+            state.chat.chat_servers[i].id = format!("srv_{url}");
         }
         state.settings_dirty = true;
     }
-    state.chat_servers.retain(|s| !was_old(&s.url));
-    if state.chat_servers.iter().any(|s| s.url == url) {
+    state.chat.chat_servers.retain(|s| !was_old(&s.url));
+    if state.chat.chat_servers.iter().any(|s| s.url == url) {
         return;
     }
     let name = if n.running_name.trim().is_empty() { "My node".to_string() } else { n.running_name.trim().to_string() };
-    state.chat_servers.push(ChatServer {
+    state.chat.chat_servers.push(ChatServer {
         id: format!("srv_{url}"),
         name,
         url,

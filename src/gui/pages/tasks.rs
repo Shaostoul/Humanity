@@ -270,7 +270,7 @@ pub(crate) fn take_board_list(state: &mut GuiState, tasks: &[serde_json::Value])
 /// (`task_list`, as on every connect) and arrives whole through [`take_board_list`]. Nothing while
 /// the socket is down: the next connection asks.
 pub(crate) fn ask_board_again(state: &GuiState) {
-    if let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(client) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         client.send(&serde_json::json!({ "type": "task_list" }).to_string());
     }
 }

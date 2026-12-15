@@ -71,14 +71,14 @@ fn two_servers() -> GuiState {
     s.profile.profile_public_key = "me".into();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
-    s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
+    s.chat.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     let room = |id: &str, name: &str| ChatChannel { id: id.into(), name: name.into(), ..Default::default() };
     s.servers.server_url = HOME.into();
-    s.connected_server_url = HOME.into();
-    s.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
-    s.chat_channels = vec![room("global", "global"), room("feedback", "feedback"), room("fire-disciples", "Fire Disciples")];
-    s.chat_active_channel = "global".into();
-    s.connections.push(ServerConnection {
+    s.chat.connected_server_url = HOME.into();
+    s.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+    s.chat.chat_channels = vec![room("global", "global"), room("feedback", "feedback"), room("fire-disciples", "Fire Disciples")];
+    s.chat.chat_active_channel = "global".into();
+    s.chat.connections.push(ServerConnection {
         url: OTHER.into(),
         display_url: OTHER.into(),
         identified: true,
@@ -86,7 +86,7 @@ fn two_servers() -> GuiState {
         active_channel: "local".into(),
         ..Default::default()
     });
-    s.chat_server_folds.insert(norm_server_url(OTHER), false);
+    s.chat.chat_server_folds.insert(norm_server_url(OTHER), false);
     s
 }
 
@@ -182,14 +182,14 @@ fn copy_link_copies_the_room_address_on_its_own_server() {
     assert_eq!(state.active_server(), norm_server_url(HOME), "and copying switches nothing");
 
     let mut state = two_servers();
-    state.chat_active_channel = "fire-disciples".into();
+    state.chat.chat_active_channel = "fire-disciples".into();
     let outs = press(&ctx, &theme, &mut state, View::Chat, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["https://home.example/chat#fire-disciples".to_string()], "the header's Copy link copies the open channel");
 
     let mut state = two_servers();
     state.servers.server_url = "http://127.0.0.1:3210".into();
-    state.connected_server_url = state.servers.server_url.clone();
-    state.chat_servers[0].url = state.servers.server_url.clone();
+    state.chat.connected_server_url = state.servers.server_url.clone();
+    state.chat.chat_servers[0].url = state.servers.server_url.clone();
     let outs = press(&ctx, &theme, &mut state, View::Chat, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["http://127.0.0.1:3210/chat#global".to_string()], "a server with no public address is copied all the same");
     let said = humanity_core::i18n::tf("chat.copy_link_done_private", &[("link", &"http://127.0.0.1:3210/chat#global")]);
@@ -217,8 +217,8 @@ fn open_server_menu(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// The server the app is on moved to an address with no public name (this computer).
 fn on_this_computer(state: &mut GuiState) {
     state.servers.server_url = "http://127.0.0.1:3210".into();
-    state.connected_server_url = state.servers.server_url.clone();
-    state.chat_servers[0].url = state.servers.server_url.clone();
+    state.chat.connected_server_url = state.servers.server_url.clone();
+    state.chat.chat_servers[0].url = state.servers.server_url.clone();
 }
 
 /// BUG-245: THE INVITE LINK IS THE SERVER'S OWN CHAT ADDRESS. The server cog's Copy invite link and
@@ -286,8 +286,8 @@ fn a_right_click_on_a_server_or_group_row_leaves_its_menu_open() {
     assert!(find_text_in_shapes(&out.shapes, copy).is_none(), "and an item's click closes the menu");
 
     let mut state = two_servers();
-    state.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden club".into(), members: vec!["me".into()], is_creator: false }];
-    state.chat_groups_collapsed = false;
+    state.chat.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden club".into(), members: vec!["me".into()], is_creator: false }];
+    state.chat.chat_groups_collapsed = false;
     press(&ctx, &theme, &mut state, View::Panel, "Garden club", egui::PointerButton::Secondary);
     let out = settled(&ctx, &theme, &mut state, View::Panel);
     assert!(find_text_in_shapes(&out.shapes, "Copy invite ticket").is_some(), "a right-click on a group's row leaves its menu open");
@@ -320,24 +320,24 @@ fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
     state.active_page = GuiPage::Library;
     let left = follow(&ctx, &mut state, "https://home.example/chat#Fire%20Disciples");
     assert_eq!(left, Vec::<String>::new(), "a link to this server's channel stays in the app");
-    assert_eq!(state.chat_active_channel, "fire-disciples", "its channel opens, found by its shown name");
+    assert_eq!(state.chat.chat_active_channel, "fire-disciples", "its channel opens, found by its shown name");
     assert_eq!(state.active_page, GuiPage::Chat, "on the Chat page");
 
     assert!(follow(&ctx, &mut state, "https://home.example/chat#feedback").is_empty());
-    assert_eq!(state.chat_active_channel, "feedback", "by its id");
+    assert_eq!(state.chat.chat_active_channel, "feedback", "by its id");
 
     assert!(follow(&ctx, &mut state, "https://home.example/chat#nowhere").is_empty(), "a link naming no channel here is still this server's");
-    assert_eq!(state.chat_active_channel, "feedback", "and opens no other channel");
+    assert_eq!(state.chat.chat_active_channel, "feedback", "and opens no other channel");
     let said = humanity_core::i18n::tf("chat.link_no_channel", &[("name", &"nowhere")]);
     assert!(state.toasts.iter().any(|t| t.text == said), "it says so");
 
     let key = "ab".repeat(20);
     assert!(follow(&ctx, &mut state, &format!("https://home.example/chat#dm={key}")).is_empty());
-    assert_eq!(state.chat_active_channel, format!("dm:{key}"), "a conversation link opens the conversation");
+    assert_eq!(state.chat.chat_active_channel, format!("dm:{key}"), "a conversation link opens the conversation");
 
     assert!(follow(&ctx, &mut state, "https://other.example/chat#garden").is_empty(), "a saved server's link stays in the app");
     assert_eq!(state.active_server(), norm_server_url(OTHER), "it switches to that server");
-    assert_eq!(state.chat_active_channel, "garden", "and lands in the link's room");
+    assert_eq!(state.chat.chat_active_channel, "garden", "and lands in the link's room");
 
     let elsewhere = "https://public.guide/chat#global";
     assert_eq!(follow(&ctx, &mut state, elsewhere), vec![elsewhere.to_string()], "a server not saved here: the browser, as before");
@@ -357,25 +357,25 @@ fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
 fn a_link_to_a_server_being_dialled_waits_for_its_channel_list() {
     let ctx = crate::gui::headless::context();
     let mut state = two_servers();
-    state.chat_servers.push(ChatServer { name: "Closed".into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{CLOSED}"), url: CLOSED.into(), connected: false });
+    state.chat.chat_servers.push(ChatServer { name: "Closed".into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{CLOSED}"), url: CLOSED.into(), connected: false });
     assert!(follow(&ctx, &mut state, &format!("{CLOSED}/chat#Garden%20Club")).is_empty());
     assert_eq!(state.active_server(), norm_server_url(CLOSED), "the saved server is switched to");
-    assert_eq!(state.chat_link_pending.as_deref(), Some("Garden Club"), "and the link waits for its list");
+    assert_eq!(state.chat.chat_link_pending.as_deref(), Some("Garden Club"), "and the link waits for its list");
     // Its channel list arrives (engine/frame_ws_poll.rs calls these two in this order).
     let room = |id: &str, name: &str| ChatChannel { id: id.into(), name: name.into(), ..Default::default() };
-    state.chat_channels = vec![room("announcements", "announcements"), room("global", "global"), room("garden-club", "Garden Club")];
+    state.chat.chat_channels = vec![room("announcements", "announcements"), room("global", "global"), room("garden-club", "Garden Club")];
     open_pending(&mut state, 0.0);
     land_if_room_gone(&mut state);
-    assert_eq!(state.chat_active_channel, "garden-club", "the waiting link opens its room once the list is here");
-    assert!(state.chat_link_pending.is_none());
+    assert_eq!(state.chat.chat_active_channel, "garden-club", "the waiting link opens its room once the list is here");
+    assert!(state.chat.chat_link_pending.is_none());
 
-    state.chat_link_pending = Some("nowhere".into());
-    state.chat_active_channel = "global".into();
+    state.chat.chat_link_pending = Some("nowhere".into());
+    state.chat.chat_active_channel = "global".into();
     open_pending(&mut state, 0.0);
-    assert_eq!(state.chat_active_channel, "global", "a word naming no room opens no other");
-    state.chat_link_pending = Some("garden-club".into());
+    assert_eq!(state.chat.chat_active_channel, "global", "a word naming no room opens no other");
+    state.chat.chat_link_pending = Some("garden-club".into());
     state.switch_to_server(HOME, "Home server");
-    assert!(state.chat_link_pending.is_none(), "a switch forgets a link waiting for another server's list");
+    assert!(state.chat.chat_link_pending.is_none(), "a switch forgets a link waiting for another server's list");
 }
 
 /// THE DESKTOP'S DEFAULT IS #global at every entry point with no link and no saved room: the first
@@ -389,9 +389,9 @@ fn a_link_to_a_server_being_dialled_waits_for_its_channel_list() {
 fn with_no_link_the_desktop_lands_in_global() {
     let main = humanity_protocol::chat_access::MAIN_CHANNEL;
     assert_eq!(main, "global");
-    assert_eq!(GuiState::default().chat_active_channel, main, "the first open is #global");
+    assert_eq!(GuiState::default().chat.chat_active_channel, main, "the first open is #global");
     let mut state = two_servers();
-    state.chat_active_channel = "feedback".into();
+    state.chat.chat_active_channel = "feedback".into();
     state.switch_to_server(CLOSED, "Closed");
-    assert_eq!(state.chat_active_channel, main, "a switch to a server being dialled lands in #global");
+    assert_eq!(state.chat.chat_active_channel, main, "a switch to a server being dialled lands in #global");
 }

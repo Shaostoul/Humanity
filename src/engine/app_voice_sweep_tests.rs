@@ -78,12 +78,12 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     let mut gs = GuiState::default();
     // A closed local port: no frame's follow-up (the donation figures' fetch) reaches out.
     gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
-    gs.chat_active_channel = "general".into();
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
+    gs.chat.chat_active_channel = "general".into();
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
-    let before = gs.chat_messages.last().unwrap().clone();
+    let before = gs.chat.chat_messages.last().unwrap().clone();
     let mut world = hecs::World::new();
     let types = frame_types();
     assert!(types.len() > 60, "the decoder's frame list was read: {types:?}");
@@ -92,17 +92,17 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
         crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &hostile_frame(ty, before.timestamp_ms), "", 0.0, &mut out);
     }
     // The member the relay listed under the hostile words, written to: no key card, so "not sent".
-    gs.chat_users.retain(|u| u.public_key != "k1");
-    gs.chat_users.push(crate::gui::ChatUser { name: HOSTILE.into(), public_key: "k1".into(), role: "member".into(), status: "online".into() });
-    gs.chat_active_channel = "dm:k1".into();
+    gs.chat.chat_users.retain(|u| u.public_key != "k1");
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: HOSTILE.into(), public_key: "k1".into(), role: "member".into(), status: "online".into() });
+    gs.chat.chat_active_channel = "dm:k1".into();
     // Still signed in and connected after whatever the frames said (one may drop the socket).
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]); // this device's account, unlocked (32 bytes, the real format)
     gs.profile.profile_public_key = "me".into();
     assert!(!crate::gui::pages::chat::send_composed_content(&mut gs, "hello"), "nothing can be sealed to them: not sent");
-    let app_lines: Vec<&ChatMessage> = gs.chat_messages.iter().filter(|m| m.origin.is_app()).collect();
-    assert!(app_lines.len() >= 2, "the first app line and the not-sent line: {:?} (status {:?})", app_lines.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(), gs.ws_status);
+    let app_lines: Vec<&ChatMessage> = gs.chat.chat_messages.iter().filter(|m| m.origin.is_app()).collect();
+    assert!(app_lines.len() >= 2, "the first app line and the not-sent line: {:?} (status {:?})", app_lines.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(), gs.chat.ws_status);
     for m in &app_lines {
         let voice = m.origin.voice().unwrap();
         assert!(!voice.text().contains(TELL) && !m.content.contains(TELL), "no app line carries the relay's words: {:?}", voice.text());
@@ -126,10 +126,10 @@ fn a_reaction_never_lands_on_an_app_line() {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
     gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
-    gs.chat_active_channel = "general".into();
+    gs.chat.chat_active_channel = "general".into();
     crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
-    let ts = gs.chat_messages.last().unwrap().timestamp_ms;
-    gs.chat_messages.push(ChatMessage { sender_name: "Ann".into(), content: "hi".into(), timestamp_ms: ts, channel: "general".into(), ..Default::default() });
+    let ts = gs.chat.chat_messages.last().unwrap().timestamp_ms;
+    gs.chat.chat_messages.push(ChatMessage { sender_name: "Ann".into(), content: "hi".into(), timestamp_ms: ts, channel: "general".into(), ..Default::default() });
     let mut world = hecs::World::new();
     for frame in [
         serde_json::json!({ "type": "reaction", "target_from": "", "target_timestamp": ts, "emoji": "x", "from": "k1" }),
@@ -138,9 +138,9 @@ fn a_reaction_never_lands_on_an_app_line() {
         let mut out = Vec::new();
         crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
     }
-    let app = gs.chat_messages.iter().find(|m| m.origin.is_app()).expect("the app line");
+    let app = gs.chat.chat_messages.iter().find(|m| m.origin.is_app()).expect("the app line");
     assert!(app.reactions.is_empty(), "a reaction landed on the app line: {:?}", app.reactions);
-    let ann = gs.chat_messages.iter().find(|m| m.origin.is_network()).expect("Ann's row");
+    let ann = gs.chat.chat_messages.iter().find(|m| m.origin.is_network()).expect("Ann's row");
     let mut emojis: Vec<&str> = ann.reactions.keys().map(String::as_str).collect();
     emojis.sort();
     assert_eq!(emojis, ["x", "y"], "the member's row with the same key and time takes both");

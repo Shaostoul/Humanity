@@ -36,7 +36,7 @@ fn now_ms() -> u64 {
 }
 
 fn send(gs: &GuiState, frame: Value) {
-    if let Some(c) = gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(c) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         c.send(&frame.to_string());
     }
 }
@@ -44,16 +44,16 @@ fn send(gs: &GuiState, frame: Value) {
 /// Every organisation this device holds, folded.
 fn folded(gs: &GuiState) -> Vec<(String, OrgState)> {
     let now = now_ms();
-    gs.orgs_page.org_ids().into_iter().filter_map(|id| org::fold(&id, gs.orgs_page.objects(&id), now).ok().map(|st| (id, st))).collect()
+    gs.chat.orgs_page.org_ids().into_iter().filter_map(|id| org::fold(&id, gs.chat.orgs_page.objects(&id), now).ok().map(|st| (id, st))).collect()
 }
 
 /// The entry ids, in the order this device stored them, of each organisation where a removal row
 /// may be written at this read (a key waiting for its row, or a dropped note's mark): the newest
 /// keeping entry is named by that order (D5). Others are not hashed.
 fn stored_order(gs: &GuiState) -> std::collections::BTreeMap<String, Vec<String>> {
-    let Some(rec) = gs.orgs_page.door() else { return Default::default() };
+    let Some(rec) = gs.chat.orgs_page.door() else { return Default::default() };
     let wanted: std::collections::BTreeSet<&str> = rec.lost.iter().map(|(o, _)| o.as_str()).chain(rec.marks.values().filter(|m| m.pending).map(|m| m.org.as_str())).collect();
-    wanted.into_iter().map(|o| (o.to_string(), gs.orgs_page.objects(o).iter().filter_map(|x| x.object_id().ok().map(|h| h.to_hex())).collect())).collect()
+    wanted.into_iter().map(|o| (o.to_string(), gs.chat.orgs_page.objects(o).iter().filter_map(|x| x.object_id().ok().map(|h| h.to_hex())).collect())).collect()
 }
 
 /// The relay's day, its own daily door allowance and the door bytes this key spent today (every
@@ -61,10 +61,10 @@ fn stored_order(gs: &GuiState) -> std::collections::BTreeMap<String, Vec<String>
 /// (engine/mailbox.rs, engine/bg_connections.rs).
 pub(crate) fn note_today(gs: &mut GuiState, frame: &Value) {
     if let Some(t) = frame.get("today").and_then(Value::as_i64).filter(|t| *t > 0) {
-        gs.orgs_page.door_live.today = Some(t);
+        gs.chat.orgs_page.door_live.today = Some(t);
     }
     if let Some(mib) = frame.get("door_day_mib").and_then(Value::as_u64).filter(|m| *m > 0) {
-        gs.orgs_page.door_live.budget = Some(mib * 1024 * 1024);
+        gs.chat.orgs_page.door_live.budget = Some(mib * 1024 * 1024);
     }
     spent_at_relay(gs, frame);
 }
@@ -72,35 +72,35 @@ pub(crate) fn note_today(gs: &mut GuiState, frame: &Value) {
 /// The relay's count of the door bytes this key spent today (`door_spent`, in every `dm_batch` and in
 /// the answer to each door note): what the reserve reckons from (BUG-504).
 pub(crate) fn spent_at_relay(gs: &mut GuiState, frame: &Value) {
-    if let (Some(today), Some(bytes)) = (gs.orgs_page.door_live.today, frame.get("door_spent").and_then(Value::as_u64)) {
-        gs.orgs_page.door_live.spent_at_relay(today, bytes);
+    if let (Some(today), Some(bytes)) = (gs.chat.orgs_page.door_live.today, frame.get("door_spent").and_then(Value::as_u64)) {
+        gs.chat.orgs_page.door_live.spent_at_relay(today, bytes);
     }
 }
 
 /// Ask for this key's own rows now.
 pub(crate) fn ask(gs: &mut GuiState, now: std::time::Instant) {
     send(gs, serde_json::json!({ "type": "cert_list" }));
-    gs.orgs_page.door_live.asked_at = Some(now);
-    gs.orgs_page.door_live.ask = false;
+    gs.chat.orgs_page.door_live.asked_at = Some(now);
+    gs.chat.orgs_page.door_live.ask = false;
 }
 
 /// Every frame, from the delivery pump: read the rows once per connection (after the mailbox), at
 /// least daily, and whenever something asked for a read; queue the passes owed.
 pub(crate) fn tick(gs: &mut GuiState, now: std::time::Instant) {
-    if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
-        gs.orgs_page.door_live.asked_at = None; // a new connection reads again
+    if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+        gs.chat.orgs_page.door_live.asked_at = None; // a new connection reads again
         return;
     }
-    for (org, who, off) in std::mem::take(&mut gs.orgs_page.door_todo) {
+    for (org, who, off) in std::mem::take(&mut gs.chat.orgs_page.door_todo) {
         set_switch(gs, &org, &who, off);
     }
-    for (org, who) in std::mem::take(&mut gs.orgs_page.pass_again_todo) {
+    for (org, who) in std::mem::take(&mut gs.chat.orgs_page.pass_again_todo) {
         send_pass_again(gs, &org, &who);
     }
-    if !crate::engine::dm::mailbox_read(gs) || gs.orgs_page.org_ids().is_empty() {
+    if !crate::engine::dm::mailbox_read(gs) || gs.chat.orgs_page.org_ids().is_empty() {
         return;
     }
-    if gs.orgs_page.door_live.read_due(now, READ_EVERY) {
+    if gs.chat.orgs_page.door_live.read_due(now, READ_EVERY) {
         ask(gs, now);
     }
 }
@@ -109,18 +109,18 @@ pub(crate) fn tick(gs: &mut GuiState, now: std::time::Instant) {
 /// withdraw and restore rows, mint and renew passes, send again the ones not yet used.
 pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     let Some(today) = frame.get("today").and_then(Value::as_i64) else { return };
-    gs.orgs_page.door_live.today = Some(today);
+    gs.chat.orgs_page.door_live.today = Some(today);
     let (Some(keys), me) = (gs.identity.identity_keys.clone(), gs.profile.profile_public_key.clone()) else { return };
     if !crate::engine::org_mail::ensure(gs) {
         return;
     }
     let rows: Vec<Row> = frame.get("rows").and_then(Value::as_array).into_iter().flatten().filter_map(Row::from_json).collect();
-    let live = &mut gs.orgs_page.door_live;
+    let live = &mut gs.chat.orgs_page.door_live;
     live.removal_rows = rows.iter().filter(|r| r.kind == "removal").map(|r| r.serial.clone()).collect();
     live.full = rows.len() >= door::ROWS_MAX && rows.iter().all(|r| r.kind == "switch");
     let orgs = folded(gs);
     let stored = stored_order(gs);
-    let Some(plan) = gs.orgs_page.door_edit(|rec| door::reconcile(rec, &keys, &me, &orgs, &stored, &rows, today)) else { return };
+    let Some(plan) = gs.chat.orgs_page.door_edit(|rec| door::reconcile(rec, &keys, &me, &orgs, &stored, &rows, today)) else { return };
     for (serial, kind, tag) in &plan.revoke {
         let mut f = serde_json::json!({ "type": "cert_revoke", "serial": serial, "org": kind });
         if let Some(t) = tag {
@@ -131,8 +131,8 @@ pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     for (serial, kind) in &plan.restore {
         send(gs, serde_json::json!({ "type": "cert_restore", "serial": serial, "org": kind }));
     }
-    gs.orgs_page.door_live.blocked = plan.blocked.clone();
-    gs.orgs_page.door_edit(|rec| {
+    gs.chat.orgs_page.door_live.blocked = plan.blocked.clone();
+    gs.chat.orgs_page.door_edit(|rec| {
         for (org, who, days) in &plan.mint {
             rec.owe(org, who, *days);
         }
@@ -144,14 +144,14 @@ pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
             items.push(route(gs, &orgs, org, who, NotePass { from: None, to: None, pass }, today));
         }
     }
-    gs.orgs_page.queue(items);
+    gs.chat.orgs_page.queue(items);
     queue_owed(gs, &orgs, today);
 }
 
 /// The pass I gave `who` for `org`, going again now (D4, *Resend until used*): its day and its count
 /// of sends move on (the count picks the next forwarder in turn).
 fn resend(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
-    gs.orgs_page
+    gs.chat.orgs_page
         .door_edit(|rec| {
             let g = rec.given.get_mut(&(org.to_string(), who.to_string()))?;
             g.sent_day = today;
@@ -167,7 +167,7 @@ fn resend(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String>
 /// times this pass went before) with `to` naming them.
 fn route(gs: &GuiState, orgs: &[(String, OrgState)], org: &str, who: &str, mut p: NotePass, today: i64) -> OutItem {
     let direct = OutItem { org: org.to_string(), to: who.to_string(), passes: vec![p.clone()], ..OutItem::default() };
-    let (Some(rec), Some((_, st))) = (gs.orgs_page.door(), orgs.iter().find(|(o, _)| o == org)) else { return direct };
+    let (Some(rec), Some((_, st))) = (gs.chat.orgs_page.door(), orgs.iter().find(|(o, _)| o == org)) else { return direct };
     let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     if rec.held_for(org, who, today).is_some() || !door::is_member(st, &me) {
         return direct;
@@ -185,15 +185,15 @@ fn route(gs: &GuiState, orgs: &[(String, OrgState)], org: &str, who: &str, mut p
 
 /// Queue a delivery for every pass owed that no waiting delivery to its recipient will carry.
 fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
-    let owed: Vec<(String, String)> = gs.orgs_page.door().map(|r| r.owed.keys().cloned().collect()).unwrap_or_default();
+    let owed: Vec<(String, String)> = gs.chat.orgs_page.door().map(|r| r.owed.keys().cloned().collect()).unwrap_or_default();
     let mut items = Vec::new();
     for (org, who) in owed {
-        let waiting = (0..gs.orgs_page.outbox_len()).filter_map(|i| gs.orgs_page.outbox_item(i)).any(|i| i.org == org && i.to == who);
+        let waiting = (0..gs.chat.orgs_page.outbox_len()).filter_map(|i| gs.chat.orgs_page.outbox_item(i)).any(|i| i.org == org && i.to == who);
         if waiting {
             continue;
         }
         let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
-        let holds = gs.orgs_page.door().is_some_and(|r| r.held_for(&org, &who, today).is_some());
+        let holds = gs.chat.orgs_page.door().is_some_and(|r| r.held_for(&org, &who, today).is_some());
         let st = orgs.iter().find(|(o, _)| o == &org).map(|(_, s)| s);
         if holds || st.is_none_or(|s| !door::is_member(s, &me)) {
             items.push(OutItem { org, to: who, ..OutItem::default() });
@@ -204,25 +204,25 @@ fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
             items.push(route(gs, orgs, &org, &who, NotePass { from: None, to: None, pass: p }, today));
         }
     }
-    gs.orgs_page.queue(items);
+    gs.chat.orgs_page.queue(items);
 }
 
 /// Mint the pass owed to `who` for `org` (removing the owing) from the relay's `today`. None when
 /// nothing is owed, it cannot be minted here (no seed, no server address), or a row stands under its
 /// serial (D4: never under a serial holding a row this device has not deleted).
 fn mint(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
-    let days = *gs.orgs_page.door()?.owed.get(&(org.to_string(), who.to_string()))?;
+    let days = *gs.chat.orgs_page.door()?.owed.get(&(org.to_string(), who.to_string()))?;
     let keys = gs.identity.identity_keys.clone()?;
     let me = gs.profile.profile_public_key.clone();
     let aud = crate::engine::dm::pass_audience(gs)?;
     let serial = door::serial(&keys, org, who);
-    if gs.orgs_page.door_live.blocked.contains(&serial) || gs.orgs_page.door().is_some_and(|r| r.is_off(org, who)) {
-        gs.orgs_page.door_edit(|r| r.owed.remove(&(org.to_string(), who.to_string())));
+    if gs.chat.orgs_page.door_live.blocked.contains(&serial) || gs.chat.orgs_page.door().is_some_and(|r| r.is_off(org, who)) {
+        gs.chat.orgs_page.door_edit(|r| r.owed.remove(&(org.to_string(), who.to_string())));
         return None;
     }
     let until = today + days;
     let pass = keys.lend_secret(crate::net::keys::Signing::Organisation, |s| build_org_pass(s, &aud, &me, who, &serial, until, today)).ok()?;
-    gs.orgs_page.door_edit(|r| {
+    gs.chat.orgs_page.door_edit(|r| {
         r.owed.remove(&(org.to_string(), who.to_string()));
         r.given.insert((org.to_string(), who.to_string()), door::Given { serial, until, pass: pass.clone(), sent_day: today, used: false, sends: 0 });
     });
@@ -236,7 +236,7 @@ pub(crate) fn passes_for(gs: &mut GuiState, item: &OutItem) -> Vec<NotePass> {
     if item.to == gs.profile.profile_public_key {
         return out;
     }
-    if let Some(today) = gs.orgs_page.door_live.today {
+    if let Some(today) = gs.chat.orgs_page.door_live.today {
         if let Some(p) = mint(gs, &item.org, &item.to, today) {
             out.push(NotePass { from: None, to: None, pass: p });
         }
@@ -244,8 +244,8 @@ pub(crate) fn passes_for(gs: &mut GuiState, item: &OutItem) -> Vec<NotePass> {
     // The record is edited (and so saved with the batch) only when it holds passes to forward for
     // this pair (BUG-510: every delivery marked the record changed).
     let key = (item.org.clone(), item.to.clone());
-    if gs.orgs_page.door().is_some_and(|r| r.forward.contains_key(&key)) {
-        if let Some(Some(fw)) = gs.orgs_page.door_edit(|r| r.forward.remove(&key)) {
+    if gs.chat.orgs_page.door().is_some_and(|r| r.forward.contains_key(&key)) {
+        if let Some(Some(fw)) = gs.chat.orgs_page.door_edit(|r| r.forward.remove(&key)) {
             out.extend(fw);
         }
     }
@@ -259,8 +259,8 @@ pub(crate) fn door_of(gs: &GuiState, item: &OutItem, put: &mut Value, carries: b
         put["door"] = "org".into();
         return;
     }
-    let today = gs.orgs_page.door_live.today;
-    let held = today.and_then(|t| gs.orgs_page.door()?.held_for(&item.org, &item.to, t).map(|h| h.pass.clone()));
+    let today = gs.chat.orgs_page.door_live.today;
+    let held = today.and_then(|t| gs.chat.orgs_page.door()?.held_for(&item.org, &item.to, t).map(|h| h.pass.clone()));
     if let Some(p) = held {
         put["org_pass"] = p.into();
         if carries {
@@ -275,39 +275,39 @@ pub(crate) fn door_of(gs: &GuiState, item: &OutItem, put: &mut Value, carries: b
 /// lines; organisations.md section 8c.3, "Light items stop where answers and histories already
 /// stop").
 pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
-    let Some(today) = gs.orgs_page.door_live.today else { return false };
+    let Some(today) = gs.chat.orgs_page.door_live.today else { return false };
     // The allowance is the relay's own when it stated one (`in_reserve` reads it), else the default.
-    if !gs.orgs_page.door_live.in_reserve(today, DAY_BUDGET) {
+    if !gs.chat.orgs_page.door_live.in_reserve(today, DAY_BUDGET) {
         return false;
     }
-    if gs.orgs_page.door_live.budget_out == Some(today) {
+    if gs.chat.orgs_page.door_live.budget_out == Some(today) {
         return true;
     }
     let me = hex::decode(&gs.profile.profile_public_key).unwrap_or_default();
     match item.from {
         // A join's stream: the log from its position on.
         Some(from) => {
-            let log = gs.orgs_page.objects(&item.org);
+            let log = gs.chat.orgs_page.objects(&item.org);
             !log[from.min(log.len())..].iter().all(|o| o.author_public_key == me)
         }
         // My own mailbox's copy goes free (no door), as the website's pump never asks for it.
         None if item.ids.is_empty() && (!item.rsvp.is_empty() || !item.say.is_empty()) => item.to != gs.profile.profile_public_key,
-        None => !gs.orgs_page.pick(&item.org, &item.ids).iter().all(|o| o.author_public_key == me),
+        None => !gs.chat.orgs_page.pick(&item.org, &item.ids).iter().all(|o| o.author_public_key == me),
     }
 }
 
 /// Count a door put's bytes against today's budget.
 pub(crate) fn spent(gs: &mut GuiState, put: &Value) {
     if put.get("org_pass").is_some() {
-        if let Some(t) = gs.orgs_page.door_live.today {
-            gs.orgs_page.door_live.spend(t, put.to_string().len() as u64);
+        if let Some(t) = gs.chat.orgs_page.door_live.today {
+            gs.chat.orgs_page.door_live.spend(t, put.to_string().len() as u64);
         }
     }
 }
 
 /// The relay refused a door note for the day's budget: none go until its next day.
 pub(crate) fn budget_out(gs: &mut GuiState) {
-    gs.orgs_page.door_live.budget_out = gs.orgs_page.door_live.today;
+    gs.chat.orgs_page.door_live.budget_out = gs.chat.orgs_page.door_live.today;
 }
 
 /// The relay refused a door note as reach. A pass of theirs I held that ran out by the relay's day
@@ -316,11 +316,11 @@ pub(crate) fn budget_out(gs: &mut GuiState) {
 /// or count me as removed): it is kept, false is returned, and the note does not go round by the
 /// ordinary way (BUG-492). False too when I held none (an ordinary refusal).
 pub(crate) fn forget_ran_out(gs: &mut GuiState, item: &OutItem) -> bool {
-    let today = gs.orgs_page.door_live.today.unwrap_or(0);
+    let today = gs.chat.orgs_page.door_live.today.unwrap_or(0);
     let key = (item.org.clone(), item.to.clone());
-    let ran_out = gs.orgs_page.door().is_some_and(|r| r.ran_out(&item.org, &item.to, today));
+    let ran_out = gs.chat.orgs_page.door().is_some_and(|r| r.ran_out(&item.org, &item.to, today));
     if ran_out {
-        gs.orgs_page.door_edit(|r| r.held.remove(&key));
+        gs.chat.orgs_page.door_edit(|r| r.held.remove(&key));
     }
     ran_out
 }
@@ -333,15 +333,15 @@ pub(crate) fn take_passes(gs: &mut GuiState, org: &str, from: &str, passes: &[No
     if passes.is_empty() {
         return;
     }
-    let Some(today) = gs.orgs_page.door_live.today else { return };
+    let Some(today) = gs.chat.orgs_page.door_live.today else { return };
     let me = gs.profile.profile_public_key.clone();
-    let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
+    let st = org::fold(org, gs.chat.orgs_page.objects(org), now_ms()).ok();
     let member = |k: &str| st.as_ref().is_some_and(|s| hex::decode(k).is_ok_and(|b| door::is_member(s, &b)));
     for p in passes {
         let issuer = p.from.clone().unwrap_or_else(|| from.to_string());
         let grantee = p.to.clone().unwrap_or_else(|| me.clone());
         if grantee == me {
-            let kept = gs.orgs_page.door_edit(|r| r.keep_held(org, &issuer, &me, &p.pass, today)).unwrap_or(false);
+            let kept = gs.chat.orgs_page.door_edit(|r| r.keep_held(org, &issuer, &me, &p.pass, today)).unwrap_or(false);
             if !kept || !member(&issuer) {
                 continue;
             }
@@ -349,15 +349,15 @@ pub(crate) fn take_passes(gs: &mut GuiState, org: &str, from: &str, passes: &[No
             // (D4, *Members answer directly*); a pass of mine they never used goes again the same
             // way, so a join never waits on a forwarder who went offline (BUG-502).
             let key = (org.to_string(), issuer.clone());
-            let given = gs.orgs_page.door().and_then(|r| r.given.get(&key).map(|g| (g.used, g.until)));
+            let given = gs.chat.orgs_page.door().and_then(|r| r.given.get(&key).map(|g| (g.used, g.until)));
             match given {
                 None => {
-                    gs.orgs_page.door_edit(|r| r.owe(org, &issuer, humanity_protocol::pq_crypto::ORG_PASS_DAYS));
-                    gs.orgs_page.door_live.ask = true;
+                    gs.chat.orgs_page.door_edit(|r| r.owe(org, &issuer, humanity_protocol::pq_crypto::ORG_PASS_DAYS));
+                    gs.chat.orgs_page.door_live.ask = true;
                 }
                 Some((false, until)) if until >= today => {
                     if let Some(pass) = resend(gs, org, &issuer, today) {
-                        gs.orgs_page.queue(vec![OutItem { org: org.to_string(), to: issuer.clone(), passes: vec![NotePass { from: None, to: None, pass }], ..OutItem::default() }]);
+                        gs.chat.orgs_page.queue(vec![OutItem { org: org.to_string(), to: issuer.clone(), passes: vec![NotePass { from: None, to: None, pass }], ..OutItem::default() }]);
                     }
                 }
                 Some(_) => {}
@@ -365,8 +365,8 @@ pub(crate) fn take_passes(gs: &mut GuiState, org: &str, from: &str, passes: &[No
         } else if member(&grantee) && member(&issuer) && issuer != me {
             // I am the forwarder: it goes in that member's next note (`passes_for`).
             let fw = NotePass { from: Some(issuer.clone()), to: None, pass: p.pass.clone() };
-            gs.orgs_page.door_edit(|r| r.forward.entry((org.to_string(), grantee.clone())).or_default().push(fw));
-            gs.orgs_page.queue(vec![OutItem { org: org.to_string(), to: grantee, ..OutItem::default() }]);
+            gs.chat.orgs_page.door_edit(|r| r.forward.entry((org.to_string(), grantee.clone())).or_default().push(fw));
+            gs.chat.orgs_page.queue(vec![OutItem { org: org.to_string(), to: grantee, ..OutItem::default() }]);
         }
     }
 }
@@ -381,12 +381,12 @@ pub(crate) fn after_change(gs: &mut GuiState, org: &str, before: &OrgState, afte
     if lost.is_empty() && !new_member {
         return;
     }
-    gs.orgs_page.door_edit(|r| {
+    gs.chat.orgs_page.door_edit(|r| {
         for k in &lost {
             r.lost.insert((org.to_string(), hex::encode(k)));
         }
     });
-    gs.orgs_page.door_live.ask = true;
+    gs.chat.orgs_page.door_live.ask = true;
 }
 
 /// The arrival rule for door mail (D3): true for every item the relay marked `"door":"org"` (taken
@@ -411,15 +411,15 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
     // My copy as a member sees it; where I am no member (yet), as the invitee sees the invitation
     // (a member's fold holds the invitation's own entries, whose `prev` it lacks).
     let me_b = hex::decode(&me).unwrap_or_default();
-    let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok().filter(|s| door::is_member(s, &me_b)).or_else(|| org::fold_invitation(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok());
-    let verdict = match gs.orgs_page.door() {
+    let st = org::fold(&org_id, gs.chat.orgs_page.objects(&org_id), now_ms()).ok().filter(|s| door::is_member(s, &me_b)).or_else(|| org::fold_invitation(&org_id, gs.chat.orgs_page.objects(&org_id), now_ms()).ok());
+    let verdict = match gs.chat.orgs_page.door() {
         Some(rec) => door::gate(rec, &keys, &me, &org_id, st.as_ref(), &inner.from, pass, now_ms()),
         None => Gate::Drop("no_store"),
     };
     match verdict {
         Gate::Take => {
             if let (Some(p), Some(u)) = (pass, item.get("until").and_then(Value::as_i64)) {
-                gs.orgs_page.door_edit(|r| r.used(&org_id, &inner.from, p, u));
+                gs.chat.orgs_page.door_edit(|r| r.used(&org_id, &inner.from, p, u));
             }
             let passes = door::passes_of(&inner.text);
             let rsvp = humanity_protocol::org_answers::of_note(&inner.text);
@@ -429,7 +429,7 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
         Gate::DropAndMark => {
             let serial = pass.unwrap_or_default().to_string();
             let from = inner.from.clone();
-            gs.orgs_page.door_edit(|r| {
+            gs.chat.orgs_page.door_edit(|r| {
                 let m = r.marks.entry(serial).or_insert_with(|| door::Mark { org: org_id.clone(), who: from, ..Default::default() });
                 m.pending = true;
             });
@@ -446,13 +446,13 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
 /// send to me without waiting for my next renewal (up to about 90 days, LV14). The website's
 /// sendPassAgain.
 pub(crate) fn send_pass_again(gs: &mut GuiState, org: &str, who: &str) {
-    let Some(today) = gs.orgs_page.door_live.today else { return };
+    let Some(today) = gs.chat.orgs_page.door_live.today else { return };
     if !crate::engine::org_mail::ensure(gs) {
         return;
     }
-    let renew = gs.orgs_page.door().is_none_or(|r| r.given.get(&(org.to_string(), who.to_string())).is_none_or(|g| g.until - today < door::RENEW_UNDER_DAYS));
+    let renew = gs.chat.orgs_page.door().is_none_or(|r| r.given.get(&(org.to_string(), who.to_string())).is_none_or(|g| g.until - today < door::RENEW_UNDER_DAYS));
     let pass = if renew {
-        gs.orgs_page.door_edit(|r| r.owe(org, who, humanity_protocol::pq_crypto::ORG_PASS_DAYS));
+        gs.chat.orgs_page.door_edit(|r| r.owe(org, who, humanity_protocol::pq_crypto::ORG_PASS_DAYS));
         mint(gs, org, who, today)
     } else {
         resend(gs, org, who, today)
@@ -460,23 +460,23 @@ pub(crate) fn send_pass_again(gs: &mut GuiState, org: &str, who: &str) {
     if let Some(pass) = pass {
         let orgs = folded(gs);
         let item = route(gs, &orgs, org, who, NotePass { from: None, to: None, pass }, today);
-        gs.orgs_page.queue(vec![item]);
+        gs.chat.orgs_page.queue(vec![item]);
     }
-    gs.orgs_page.door_live.ask = true;
-    gs.orgs_page.flush_store(); // the person's own act is written at once; the pump sends it next
+    gs.chat.orgs_page.door_live.ask = true;
+    gs.chat.orgs_page.flush_store(); // the person's own act is written at once; the pump sends it next
 }
 
 /// `cert_restored`: a row of mine was deleted, or a switch turned back into the removal row beneath
 /// it; either way the rows are read again at once (D5, *Kinds*).
 pub(crate) fn on_restored(gs: &mut GuiState, _frame: &Value) {
-    gs.orgs_page.door_live.ask = true;
+    gs.chat.orgs_page.door_live.ask = true;
 }
 
 /// `cert_refused` (`full`): every one of this key's 4,096 rows is a switch, so a new one has no
 /// place; the page says so and passes stop being renewed.
 pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
     if frame.get("reason").and_then(Value::as_str) == Some("full") {
-        gs.orgs_page.door_live.full = true;
+        gs.chat.orgs_page.door_live.full = true;
     }
 }
 
@@ -487,16 +487,16 @@ pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
 /// next read otherwise.
 pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
     let Some(keys) = gs.identity.identity_keys.clone() else { return };
-    let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
+    let st = org::fold(org, gs.chat.orgs_page.objects(org), now_ms()).ok();
     let me = gs.profile.profile_public_key.clone();
     let members: Vec<String> = st.as_ref().map(|s| s.members.values().map(|m| hex::encode(&m.key)).filter(|k| k != &me).collect()).unwrap_or_default();
-    let Some(frames) = gs.orgs_page.door_edit(|r| r.set_switch(org, who, off, &members)) else { return };
+    let Some(frames) = gs.chat.orgs_page.door_edit(|r| r.set_switch(org, who, off, &members)) else { return };
     for (k, revoke) in frames {
         // A key lost here keeps a removal row once its switch is back on: the relay brings back the
         // one beneath, and where none comes back the next read writes one (D5, *Kinds*).
         let lost = k != ORG_PASS_ALL && st.as_ref().is_some_and(|s| hex::decode(&k).is_ok_and(|b| door::is_lost(s, &b)));
         if !revoke && lost {
-            gs.orgs_page.door_edit(|r| r.lost.insert((org.to_string(), k.clone())));
+            gs.chat.orgs_page.door_edit(|r| r.lost.insert((org.to_string(), k.clone())));
         }
         let serial = door::serial(&keys, org, &k);
         let frame = if revoke {
@@ -506,7 +506,7 @@ pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
         };
         send(gs, frame);
     }
-    gs.orgs_page.flush_store(); // the person's own act is written at once
-    gs.orgs_page.door_live.ask = true;
+    gs.chat.orgs_page.flush_store(); // the person's own act is written at once
+    gs.chat.orgs_page.door_live.ask = true;
 }
 

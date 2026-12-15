@@ -53,7 +53,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 );
                                 if Button::secondary("Copy").show(ui, theme) {
                                     ui.ctx().copy_text(did.clone());
-                                    state.ws_status = "DID copied.".to_string();
+                                    state.chat.ws_status = "DID copied.".to_string();
                                 }
                             });
                             // Say plainly that it probably does not resolve yet.

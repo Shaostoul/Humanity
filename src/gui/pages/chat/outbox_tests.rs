@@ -20,18 +20,18 @@ fn ann(n: u8, tag: &str) -> (GuiState, String, Vec<u8>) {
     // The server the recording socket dials (WsClient::recording), so a line kept offline is for it.
     gs.servers.server_url = "https://recording.invalid".to_string();
     gs.identity.peer_kyber_keys.insert(kb.clone(), kyber(sb.secret()));
-    gs.chat_active_channel = format!("dm:{kb}");
-    gs.ws_client = None;
+    gs.chat.chat_active_channel = format!("dm:{kb}");
+    gs.chat.ws_client = None;
     (gs, kb, sb.secret().to_vec())
 }
 
 /// Give `gs` a fresh connection, signed in, its mailbox read: what it sends is recorded.
 fn reconnect(gs: &mut GuiState) -> Receiver<String> {
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
-    gs.pass_pacer = Default::default();
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.pass_pacer = Default::default();
     sent
 }
 
@@ -39,10 +39,10 @@ fn reconnect(gs: &mut GuiState) -> Receiver<String> {
 /// identify, so it drops every frame but that (relay.rs), and this connection's mailbox is unread.
 fn open_not_signed_in(gs: &mut GuiState) -> Receiver<String> {
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = false;
-    gs.dm_fetch = Default::default();
-    gs.pass_pacer = Default::default();
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = false;
+    gs.chat.dm_fetch = Default::default();
+    gs.chat.pass_pacer = Default::default();
     sent
 }
 
@@ -61,7 +61,7 @@ fn opened(frames: &[Value], to: &str, seed: &[u8]) -> Vec<String> {
 }
 
 fn row<'a>(gs: &'a GuiState, words: &str) -> &'a ChatMessage {
-    gs.chat_messages.iter().find(|m| m.content == words).expect("its row")
+    gs.chat.chat_messages.iter().find(|m| m.content == words).expect("its row")
 }
 
 fn status(gs: &GuiState, words: &str) -> Option<String> {
@@ -86,7 +86,7 @@ fn a_dm_written_offline_waits_and_goes_once_when_the_connection_returns() {
     assert!(super::super::send_composed_content(&mut gs, "two"));
     assert_eq!(row(&gs, "two").send_state, LineSend::Waiting);
     assert_eq!(status(&gs, "two").as_deref(), Some(humanity_core::i18n::t("chat.line_waiting")));
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.outbox().len(), 2, "both wait in the outbox");
     for e in store.outbox() {
         assert!(!e.to_them.contains("well at noon") && !e.to_me.contains("well at noon"), "only the sealed form waits");
@@ -108,8 +108,8 @@ fn a_dm_written_offline_waits_and_goes_once_when_the_connection_returns() {
     }
     assert_eq!(row(&gs, "two").send_state, LineSend::Posted);
     assert!(shows_mark(row(&gs, "two"), &me), "the server has it: the mark");
-    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty());
-    gs.ws_client = None;
+    assert!(gs.chat.dm_store.as_ref().unwrap().outbox().is_empty());
+    gs.chat.ws_client = None;
     pump(&mut gs, Instant::now(), false);
     let sent = reconnect(&mut gs);
     pump(&mut gs, Instant::now(), false);
@@ -129,7 +129,7 @@ fn a_dm_whose_answer_never_came_goes_again_on_the_next_connection() {
     assert!(super::super::send_composed_content(&mut gs, "are you there"));
     assert_eq!(opened(&frames(&sent), &ben, &ben_seed).len(), 1, "connected: it goes at once");
     assert_eq!(row(&gs, "are you there").send_state, LineSend::Sending);
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     pump(&mut gs, Instant::now(), false);
     assert_eq!(row(&gs, "are you there").send_state, LineSend::Waiting, "the connection closed first");
     let sent = reconnect(&mut gs);
@@ -156,7 +156,7 @@ fn a_message_the_server_refuses_says_not_sent_and_why() {
     assert!(!shows_mark(row(&gs, "hello stranger"), &gs.profile.profile_public_key), "no mark on a refused message");
     crate::engine::dm::reload_dm_channel(&mut gs, &ben);
     assert_eq!(row(&gs, "hello stranger").send_state, LineSend::NotSent { reason: "dm_reach".into(), limit: None }, "kept across a reload");
-    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing waits to go again");
+    assert!(gs.chat.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing waits to go again");
     tidy(&gs);
 }
 
@@ -170,22 +170,22 @@ fn a_message_the_server_refuses_says_not_sent_and_why() {
 #[test]
 fn a_room_line_written_offline_waits_in_memory_and_goes_once() {
     let (mut gs, _, _) = ann(87, "outbox-room");
-    gs.chat_active_channel = "general".to_string();
+    gs.chat.chat_active_channel = "general".to_string();
     assert!(super::super::send_composed_content(&mut gs, "hello room"));
     let ts = row(&gs, "hello room").timestamp_ms;
     assert_eq!(row(&gs, "hello room").send_state, LineSend::Waiting, "waits, not shown as posted");
-    assert_eq!(gs.chat_outbox.lines.len(), 1);
-    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "a room line is never written to disk");
+    assert_eq!(gs.chat.chat_outbox.lines.len(), 1);
+    assert!(gs.chat.dm_store.as_ref().unwrap().outbox().is_empty(), "a room line is never written to disk");
     let sent = reconnect(&mut gs);
     pump(&mut gs, Instant::now(), false);
     pump(&mut gs, Instant::now(), false);
     let f: Vec<Value> = frames(&sent).into_iter().filter(|v| v["type"] == "chat").collect();
     assert_eq!(f.len(), 1, "once");
     assert_eq!((f[0]["content"].as_str(), f[0]["timestamp"].as_u64(), f[0]["channel"].as_str()), (Some("hello room"), Some(ts), Some("general")));
-    assert!(gs.chat_outbox.lines.is_empty());
+    assert!(gs.chat.chat_outbox.lines.is_empty());
     assert_eq!(row(&gs, "hello room").send_state, LineSend::Sending);
     let me = gs.profile.profile_public_key.clone();
-    super::super::line_limit::confirm(&mut gs.chat_messages, &me, ts);
+    super::super::line_limit::confirm(&mut gs.chat.chat_messages, &me, ts);
     assert!(shows_mark(row(&gs, "hello room"), &me));
     tidy(&gs);
 }
@@ -200,11 +200,11 @@ fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
     let me = gs.profile.profile_public_key.clone();
     let channel = format!("dm:{ben}");
     let line = |who: &str, words: &str, ts: u64, st: LineSend| ChatMessage { sender_key: who.into(), sender_name: who.into(), content: words.into(), timestamp: "12:00".into(), timestamp_ms: ts, channel: channel.clone(), send_state: st, ..Default::default() };
-    gs.chat_messages = vec![line(&me, "taken", 1_000, LineSend::Posted)];
+    gs.chat.chat_messages = vec![line(&me, "taken", 1_000, LineSend::Posted)];
     let drawn = |gs: &mut GuiState| {
         let theme = crate::gui::theme::load_theme();
         let ctx = crate::gui::headless::context();
-        let ch = gs.chat_active_channel.clone();
+        let ch = gs.chat.chat_active_channel.clone();
         let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None)));
         });
@@ -220,10 +220,10 @@ fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
         t
     };
     assert!(drawn(&mut gs).iter().any(|t| t == MARK), "the mark is drawn");
-    gs.chat_messages = vec![line(&me, "waiting", 2_000, LineSend::Waiting)];
+    gs.chat.chat_messages = vec![line(&me, "waiting", 2_000, LineSend::Waiting)];
     let t = drawn(&mut gs);
     assert!(!t.iter().any(|t| t == MARK) && t.iter().any(|t| t == humanity_core::i18n::t("chat.line_waiting")), "a waiting one says so, no mark: {t:?}");
-    gs.chat_messages = vec![line(&ben, "theirs", 3_000, LineSend::Posted)];
+    gs.chat.chat_messages = vec![line(&ben, "theirs", 3_000, LineSend::Posted)];
     assert!(!drawn(&mut gs).iter().any(|t| t == MARK), "not on someone else's");
     let pad = ChatMessage { channel: "scratchpad".into(), ..line(&me, "a note", 4_000, LineSend::Posted) };
     assert!(!shows_mark(&pad, &me), "nothing leaves the scratch pad");
@@ -243,13 +243,13 @@ fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
 #[test]
 fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
     let (mut gs, ben, ben_seed) = ann(91, "outbox-signin");
-    let dm = gs.chat_active_channel.clone();
+    let dm = gs.chat.chat_active_channel.clone();
     assert!(super::super::send_composed_content(&mut gs, "one, written offline"));
-    gs.chat_active_channel = "general".to_string();
+    gs.chat.chat_active_channel = "general".to_string();
     assert!(super::super::send_composed_content(&mut gs, "a room line written offline"));
     let sent = open_not_signed_in(&mut gs);
     assert!(super::super::send_composed_content(&mut gs, "a room line in the sign-in window"));
-    gs.chat_active_channel = dm;
+    gs.chat.chat_active_channel = dm;
     assert!(super::super::send_composed_content(&mut gs, "two, pressed before sign-in"));
     for _ in 0..3 {
         pump(&mut gs, Instant::now(), false);
@@ -259,10 +259,10 @@ fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
     for words in ["one, written offline", "two, pressed before sign-in", "a room line written offline", "a room line in the sign-in window"] {
         assert_eq!(row(&gs, words).send_state, LineSend::Waiting, "{words}: still waiting, not on its way");
     }
-    assert!(gs.chat_outbox.went.is_empty(), "nothing counted as on its way");
+    assert!(gs.chat.chat_outbox.went.is_empty(), "nothing counted as on its way");
     // Signed in, the mailbox read: each goes once, in order (the room lines at the relay's pace).
-    gs.ws_identified = true;
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.ws_identified = true;
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     let t0 = Instant::now();
     let me = gs.profile.profile_public_key.clone();
     let mut lines = Vec::new();
@@ -271,7 +271,7 @@ fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
         for v in frames(&sent) {
             if v["type"] == "chat" {
                 lines.push(v["content"].as_str().unwrap().to_string());
-                super::super::line_limit::confirm(&mut gs.chat_messages, &me, v["timestamp"].as_u64().unwrap());
+                super::super::line_limit::confirm(&mut gs.chat.chat_messages, &me, v["timestamp"].as_u64().unwrap());
             } else if v["type"] == "dm_put" && v["to"] == ben.as_str() {
                 assert_eq!(opened(std::slice::from_ref(&v), &ben, &ben_seed).len(), 1);
                 lines.push(opened(std::slice::from_ref(&v), &ben, &ben_seed).remove(0));
@@ -294,7 +294,7 @@ fn relay_room(gs: &mut GuiState, sent: &Receiver<String>, relay: &mut crate::rel
         match relay.take(t, false) {
             Ok(()) => {
                 posted.push(v["content"].as_str().unwrap().to_string());
-                super::super::line_limit::confirm(&mut gs.chat_messages, &me, ts);
+                super::super::line_limit::confirm(&mut gs.chat.chat_messages, &me, ts);
             }
             Err(_) => {
                 *refused += 1;
@@ -319,7 +319,7 @@ fn relay_room(gs: &mut GuiState, sent: &Receiver<String>, relay: &mut crate::rel
 fn a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace() {
     for (n, age, refusals_allowed) in [(93u8, 3_600u64, 0usize), (95, 120, 1)] {
         let (mut gs, _, _) = ann(n, &format!("outbox-room-burst-{age}"));
-        gs.chat_active_channel = "general".to_string();
+        gs.chat.chat_active_channel = "general".to_string();
         let words: Vec<String> = (1..=5).map(|i| format!("line {i}")).collect();
         for w in &words {
             assert!(super::super::send_composed_content(&mut gs, w));
@@ -393,7 +393,7 @@ fn a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace() {
         for w in &words {
             assert_eq!(row(&gs, w).send_state, LineSend::Posted, "account {age} s old: {w} sent, not 'Not sent'");
         }
-        assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing left waiting");
+        assert!(gs.chat.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing left waiting");
         tidy(&gs);
     }
 }

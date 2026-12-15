@@ -618,7 +618,7 @@ fn send_due(gs: &mut GuiState, now: Instant) {
     }
     let mut finished = Vec::new();
     while let Some(front) = gs.tools.synced_folders.ready.front() {
-        if !gs.pass_pacer.has(1, now) {
+        if !gs.chat.pass_pacer.has(1, now) {
             break;
         }
         let Some((put, _id)) = crate::engine::block::note_put_text(gs, &front.text, now_ms()) else { break };
@@ -633,7 +633,7 @@ fn send_due(gs: &mut GuiState, now: Instant) {
         if crate::engine::block::to_my_mailboxes(gs, &text) == 0 {
             break;
         }
-        gs.pass_pacer.spend(1, now);
+        gs.chat.pass_pacer.spend(1, now);
         if let Some(sent) = gs.tools.synced_folders.ready.pop_front() {
             finished.extend(sent.done);
         }

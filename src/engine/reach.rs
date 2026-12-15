@@ -45,10 +45,10 @@ fn on_reach_settings(gs: &mut GuiState, frame: &serde_json::Value) {
         log::warn!("reach_settings not read (a kind missing or a word this app does not know): {frame}");
         return;
     };
-    gs.reach.asked = None;
-    gs.reach.status.clear();
+    gs.chat.reach.asked = None;
+    gs.chat.reach.status.clear();
     if crate::engine::dm::ensure_dm_store(gs) {
-        if let Some(store) = gs.dm_store.as_mut() {
+        if let Some(store) = gs.chat.dm_store.as_mut() {
             store.set_reach_settings(settings);
             store.save();
         }
@@ -75,9 +75,9 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
             // offering another; a refused message offers one.
             if crate::engine::group_report::refused(gs, to) {
             } else if frame.get("request").and_then(|v| v.as_bool()) == Some(true) {
-                gs.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::NotTakingRequests);
+                gs.chat.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::NotTakingRequests);
             } else {
-                let at = gs.reach.refused.entry(to.to_string()).or_insert(crate::net::reach::Refusal::Refused);
+                let at = gs.chat.reach.refused.entry(to.to_string()).or_insert(crate::net::reach::Refusal::Refused);
                 // A refused text after a refused voice message: the offer of a contact request now.
                 if *at == crate::net::reach::Refusal::VoiceRefused {
                     *at = crate::net::reach::Refusal::Refused;
@@ -87,7 +87,7 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
         // A refused voice message (2026-12-08): its own notice in their conversation, with no offer
         // of a contact request (they may well take our texts) and the way that does work: typing.
         Some(ReachKind::VoiceMessage) => {
-            gs.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::VoiceRefused);
+            gs.chat.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::VoiceRefused);
         }
         Some(ReachKind::Trade) => {
             let line = format!(
@@ -108,20 +108,20 @@ pub(crate) fn ask(gs: &mut GuiState, kind: ReachKind, audience: Audience) {
     if !crate::engine::protected::allows(gs, crate::net::protected::ProtectedAction::ReachRow(kind, audience)) {
         return;
     }
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.reach.status = "Not connected, so nothing was changed. Connect to the server to change who can reach you there.".to_string();
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
+        gs.chat.reach.status = "Not connected, so nothing was changed. Connect to the server to change who can reach you there.".to_string();
         return;
     };
     client.send(&ReachSettings::reach_set_frame(&[(kind, audience)]).to_string());
     let mut want = current(gs).unwrap_or_default();
     want.set(kind, audience);
-    gs.reach.asked = Some((want, std::time::Instant::now()));
-    gs.reach.status.clear();
+    gs.chat.reach.asked = Some((want, std::time::Instant::now()));
+    gs.chat.reach.status.clear();
 }
 
 /// What the server last said, if it has said (nothing while not signed in to one).
 pub(crate) fn current(gs: &GuiState) -> Option<ReachSettings> {
-    gs.dm_store.as_ref().and_then(|s| s.reach_settings())
+    gs.chat.dm_store.as_ref().and_then(|s| s.reach_settings())
 }
 
 /// Do we share a P2P group with `key`? The groups the relay lists for us and the open group's
@@ -130,9 +130,9 @@ pub(crate) fn current(gs: &GuiState) -> Option<ReachSettings> {
 /// (true). Only for tidying the Requests list (`settle_requests`): the checks on what ARRIVES (a
 /// DM's text, a call's ring) take the server's word instead (`LET_THROUGH_SHARES_GROUP`).
 pub(crate) fn shares_group(gs: &GuiState, key: &str) -> bool {
-    gs.p2p_groups_last_fetch.is_none()
-        || gs.p2p_groups.iter().any(|g| g.members.iter().any(|m| m == key))
-        || gs.p2p_group_fp_to_key.values().any(|k| k == key)
+    gs.chat.p2p_groups_last_fetch.is_none()
+        || gs.chat.p2p_groups.iter().any(|g| g.members.iter().any(|m| m == key))
+        || gs.chat.p2p_group_fp_to_key.values().any(|k| k == key)
 }
 
 // ── Arrival ─────────────────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ pub(crate) const LET_THROUGH_SHARES_GROUP: bool = true;
 /// setting would refuse goes to the Requests list, name only, and its text is dropped here,
 /// never stored. Returns true when it was screened out (the caller renders nothing).
 pub(crate) fn file_if_refused(gs: &mut GuiState, inner: &DmInner) -> bool {
-    let Some(store) = gs.dm_store.as_mut() else { return false };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return false };
     let before = store.requests().len();
     let screened = file_if_refused_in(store, inner);
     if screened {
@@ -276,8 +276,8 @@ pub(crate) fn contact_request_in(store: &mut DmStore, me: &str, inner: &DmInner,
 /// carrying theirs past their gate).
 pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
     let me = gs.profile.profile_public_key.clone();
-    let may_complete = gs.protected.setup.pass_allowed(&inner.from);
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let may_complete = gs.chat.protected.setup.pass_allowed(&inner.from);
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let arrival = contact_request_in(store, &me, inner, may_complete);
     store.save();
     match arrival {
@@ -287,7 +287,7 @@ pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
         }
         Arrival::Completes => {
             // Their pass reached us with it (10m R7): ours rides it past their gate now.
-            gs.reach.pass_refused.remove(&inner.from);
+            gs.chat.reach.pass_refused.remove(&inner.from);
             crate::engine::dm::send_friend_cert(gs, &inner.from);
             crate::engine::dm::refresh_social_mirrors(gs);
         }
@@ -303,11 +303,11 @@ pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
 /// now let them message us and we follow them).
 pub(crate) fn settle_requests(gs: &mut GuiState) {
     let keyed: Vec<(String, bool)> = gs
-        .dm_store
+        .chat.dm_store
         .as_ref()
         .map(|s| s.requests().iter().map(|r| (r.key.clone(), shares_group(gs, &r.key))).collect())
         .unwrap_or_default();
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let settled: Vec<String> =
         keyed.into_iter().filter(|(k, shares)| store.is_friend(k) && store.admits_dm_from(k, *shares)).map(|(k, _)| k).collect();
     for key in &settled {
@@ -328,7 +328,7 @@ pub(crate) fn request_name(gs: &GuiState, req: &ContactRequest) -> (String, bool
 /// The name the server's member list holds for `key`, with `true`; otherwise the start of the
 /// key, with `false`. Also how Settings > Safety > Blocked people names each person (step C).
 pub(crate) fn member_name(gs: &GuiState, key: &str) -> (String, bool) {
-    match gs.chat_users.iter().find(|u| u.public_key == key) {
+    match gs.chat.chat_users.iter().find(|u| u.public_key == key) {
         Some(u) if !u.name.is_empty() && u.name != "Anonymous" => (u.name.clone(), true),
         _ => (key.chars().take(8).collect(), false),
     }
@@ -377,7 +377,7 @@ pub(crate) fn send_contact_request(gs: &mut GuiState, peer: &str) -> Result<(), 
     if !crate::engine::dm::ensure_dm_store(gs) {
         return Err("Unlock your identity and connect first.".into());
     }
-    if gs.pending_puts.has_peer(peer) {
+    if gs.chat.pending_puts.has_peer(peer) {
         return Err(STILL_WAITING.into());
     }
     // Their key card, asked for now if it is not here, so trying again in a moment works.
@@ -386,8 +386,8 @@ pub(crate) fn send_contact_request(gs: &mut GuiState, peer: &str) -> Result<(), 
     if !crate::engine::dm::send_held(gs, peer, theirs, ours, sent, crate::net::put_answers::Held::Request) {
         return Err("Connect to the server first.".into());
     }
-    gs.reach.refused.insert(peer.to_string(), crate::net::reach::Refusal::RequestSent);
-    gs.reach.status.clear();
+    gs.chat.reach.refused.insert(peer.to_string(), crate::net::reach::Refusal::RequestSent);
+    gs.chat.reach.status.clear();
     Ok(())
 }
 
@@ -402,10 +402,10 @@ pub(crate) fn accept_request(gs: &mut GuiState, key: &str) {
     if !crate::engine::dm::ensure_dm_store(gs) {
         return;
     }
-    if gs.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == key)) {
+    if gs.chat.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == key)) {
         crate::engine::dm::person_chose(gs, key); // the person's own choice, made here (10m)
     }
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let Some(req) = store.remove_request(key) else { return };
     if !req.pass.is_empty() {
         store.store_cert_from(key, &req.pass);
@@ -416,12 +416,12 @@ pub(crate) fn accept_request(gs: &mut GuiState, key: &str) {
     crate::engine::dm::send_friend_cert(gs, key);
     let _ = crate::engine::dm::send_dm_control(gs, key, crate::net::dm_pq::CTL_FOLLOW, None);
     crate::engine::dm::refresh_social_mirrors(gs);
-    gs.reach.status.clear();
+    gs.chat.reach.status.clear();
 }
 
 /// Ignore `key`'s request: it leaves the list with the pass it brought, and no one is told.
 pub(crate) fn ignore_request(gs: &mut GuiState, key: &str) {
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         store.remove_request(key);
         store.save();
     }
@@ -441,7 +441,7 @@ pub(crate) fn set_tick(gs: &mut GuiState, peer: &str, kind: ReachKind, on: bool)
     if !crate::engine::protected::allows(gs, crate::net::protected::ProtectedAction::Tick(peer.to_string(), kind, on)) {
         return;
     }
-    let Some(store) = gs.dm_store.as_ref() else { return };
+    let Some(store) = gs.chat.dm_store.as_ref() else { return };
     let mut ticks = if store.changed_elsewhere(peer) { crate::net::reach::FriendTicks::NONE } else { store.ticks(peer) };
     ticks.set(kind, on);
     // The person's own choice for them, made here (10m R3, R7): the pass goes out from it.
@@ -482,7 +482,7 @@ pub(crate) mod tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
-        gs.dm_store = Some(store);
+        gs.chat.dm_store = Some(store);
         gs
     }
 
@@ -514,7 +514,7 @@ pub(crate) mod tests {
         ann_app.identity.peer_kyber_keys.insert(ben.clone(), kyber_of(&ben_seed));
         let mut ben_app = app(&ben, &ben_seed, "reach-ben");
         ben_app.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
-        ben_app.chat_users.push(crate::gui::ChatUser { name: "Ann_K".into(), public_key: ann.clone(), role: String::new(), status: "online".into() });
+        ben_app.chat.chat_users.push(crate::gui::ChatUser { name: "Ann_K".into(), public_key: ann.clone(), role: String::new(), status: "online".into() });
 
         let (theirs, ours, sent) = contact_request_puts(&ann_app, &ben).unwrap();
         assert_eq!((theirs["to"].as_str(), theirs["contact_request"].as_bool()), (Some(ben.as_str()), Some(true)), "flagged, to Ben");
@@ -527,22 +527,22 @@ pub(crate) mod tests {
         assert_eq!(open(&ours, &ann_seed).text, arrived.text, "her self-copy holds the same request");
 
         assert!(!crate::engine::dm::ingest_dm(&mut ben_app, &arrived), "a request is never a message");
-        let store = ben_app.dm_store.as_ref().unwrap();
+        let store = ben_app.chat.dm_store.as_ref().unwrap();
         assert!(store.conversation(&ann).is_empty());
         assert_eq!(store.requests().len(), 1, "it is listed");
         assert_eq!(request_name(&ben_app, &store.requests()[0]), ("Ann_K".to_string(), true), "by the member list's name for her key");
         assert_eq!(store.cert_for(&ann), None, "her pass is not held until Accept");
 
         accept_request(&mut ben_app, &ann);
-        let store = ben_app.dm_store.as_ref().unwrap();
+        let store = ben_app.chat.dm_store.as_ref().unwrap();
         assert!(store.requests().is_empty() && store.is_friend(&ann), "Accept makes them friends");
         let (reply, _) = crate::engine::dm::control_puts(&ben_app, &ann, crate::net::dm_pq::CTL_FOLLOW, None).unwrap();
         assert_eq!(reply["friend_cert"].as_str(), Some(pass.as_str()), "the reply carries Ann's pass");
 
         // Ann's own request echoed to her other device: the pass she gave is recorded.
         let mut ann_other = app(&ann, &ann_seed, "reach-ann2");
-        assert_eq!(contact_request_in(ann_other.dm_store.as_mut().unwrap(), &ann, &open(&ours, &ann_seed), true), Arrival::OwnEcho);
-        let store = ann_other.dm_store.as_ref().unwrap();
+        assert_eq!(contact_request_in(ann_other.chat.dm_store.as_mut().unwrap(), &ann, &open(&ours, &ann_seed), true), Arrival::OwnEcho);
+        let store = ann_other.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.passes_sent_to(&ben).iter().map(|p| p.serial.clone()).collect::<Vec<_>>(), vec![sent.serial.clone()]);
         assert!(store.is_following(&ben), "asking is following");
 
@@ -550,14 +550,14 @@ pub(crate) mod tests {
         let cy_pass = humanity_protocol::pq_crypto::build_friend_cert(cy_seed.secret(), SERVER, &cy, &ben, &"cc".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let forged = inner(&ann, &ben, &crate::net::reach::contact_request_text("Ann", &cy_pass));
         let mut ben_fresh = app(&ben, &ben_seed, "reach-ben2");
-        assert_eq!(contact_request_in(ben_fresh.dm_store.as_mut().unwrap(), &ben, &forged, true), Arrival::Dropped, "someone else's pass");
+        assert_eq!(contact_request_in(ben_fresh.chat.dm_store.as_mut().unwrap(), &ben, &forged, true), Arrival::Dropped, "someone else's pass");
         let for_cy = humanity_protocol::pq_crypto::build_friend_cert(ann_seed.secret(), SERVER, &ann, &cy, &"dd".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let misaddressed = inner(&ann, &ben, &crate::net::reach::contact_request_text("Ann", &for_cy));
-        assert_eq!(contact_request_in(ben_fresh.dm_store.as_mut().unwrap(), &ben, &misaddressed, true), Arrival::Dropped, "a pass for someone else");
-        assert!(ben_fresh.dm_store.as_ref().unwrap().requests().is_empty());
+        assert_eq!(contact_request_in(ben_fresh.chat.dm_store.as_mut().unwrap(), &ben, &misaddressed, true), Arrival::Dropped, "a pass for someone else");
+        assert!(ben_fresh.chat.dm_store.as_ref().unwrap().requests().is_empty());
 
         for a in [&ann_app, &ben_app, &ann_other, &ben_fresh] {
-            a.dm_store.as_ref().unwrap().remove_file_for_test();
+            a.chat.dm_store.as_ref().unwrap().remove_file_for_test();
         }
     }
 
@@ -576,7 +576,7 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(96);
         let (_f, friend) = identity(97);
         let mut gs = app(&me, &my_seed, "reach-voice");
-        gs.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "invite,message,trade,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "invite,message,trade,voice_message".into() });
         let att = crate::net::dm_pq::DmAttachment {
             url: "/uploads/v.bin".into(),
             k: "k".into(),
@@ -587,38 +587,38 @@ pub(crate) mod tests {
         };
         let voice = crate::net::dm_pq::build_voice_marker(&att, 2_500);
         let set = |gs: &mut GuiState, message: Audience, voice_message: Audience| {
-            gs.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings { message, voice_message, ..Default::default() });
+            gs.chat.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings { message, voice_message, ..Default::default() });
         };
 
         set(&mut gs, Audience::Friends, Audience::Nobody);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, &voice)), "a friend's voice message under Nobody is not stored");
-        assert!(gs.dm_store.as_ref().unwrap().requests().is_empty(), "and a friend is never listed as a request for it");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().is_empty(), "and a friend is never listed as a request for it");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, "typed words")), "their typed words still come in");
 
         set(&mut gs, Audience::Friends, Audience::Friends);
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, &voice)), "under Friends a friend's voice message comes in");
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, &voice)), "a stranger's does not");
-        assert_eq!(gs.dm_store.as_ref().unwrap().requests().len(), 1, "and the stranger is listed, name only");
-        assert!(gs.dm_store.as_ref().unwrap().conversation(&stranger).is_empty(), "with nothing of theirs stored");
+        assert_eq!(gs.chat.dm_store.as_ref().unwrap().requests().len(), 1, "and the stranger is listed, name only");
+        assert!(gs.chat.dm_store.as_ref().unwrap().conversation(&stranger).is_empty(), "with nothing of theirs stored");
 
         let (_o, other) = identity(98);
         set(&mut gs, Audience::Anyone, Audience::Friends);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, &voice)), "messages from anyone, voice from friends: refused");
-        assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "not listed: they can write to us already");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "not listed: they can write to us already");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "hello")), "and their typed words come in");
 
         let (_n, quiet) = identity(99);
         set(&mut gs, Audience::Nobody, Audience::Nobody);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&quiet, &me, &voice)));
-        assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != quiet), "under Nobody nothing is listed");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != quiet), "under Nobody nothing is listed");
 
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "voice_message", "to": friend }));
-        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::VoiceRefused), "a refused voice message has its own notice");
+        assert_eq!(gs.chat.reach.refused.get(&friend), Some(&Refusal::VoiceRefused), "a refused voice message has its own notice");
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": friend }));
-        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::Refused), "a refused text after it offers a contact request");
+        assert_eq!(gs.chat.reach.refused.get(&friend), Some(&Refusal::Refused), "a refused text after it offers a contact request");
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "voice_message", "to": friend }));
-        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::VoiceRefused));
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        assert_eq!(gs.chat.reach.refused.get(&friend), Some(&Refusal::VoiceRefused));
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// The "show as a request" rule on arrival, end to end through `ingest_dm`: under the safe
@@ -635,10 +635,10 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(92);
         let (_f, friend) = identity(93);
         let mut gs = app(&me, &my_seed, "reach-dms");
-        gs.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "invite,message,trade,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "invite,message,trade,voice_message".into() });
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "buy my thing")), "a stranger's DM is not ingested");
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.requests().len(), 1, "it is filed as a request");
         assert_eq!((store.requests()[0].key.as_str(), store.requests()[0].pass.as_str()), (stranger.as_str(), ""));
         assert!(store.conversation(&stranger).is_empty(), "and its text is not stored");
@@ -648,7 +648,7 @@ pub(crate) mod tests {
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&me, &stranger, "my own self-copy")), "our own self-copy is never a request");
         assert!(!file_if_refused(&mut gs, &inner(&stranger, &me, crate::net::dm_pq::CTL_FOLLOW)), "a control message is never screened");
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "again")));
-        assert_eq!(gs.dm_store.as_ref().unwrap().requests().len(), 1, "a repeat makes no second row");
+        assert_eq!(gs.chat.dm_store.as_ref().unwrap().requests().len(), 1, "a repeat makes no second row");
 
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
         assert_eq!(current(&gs).map(|s| s.message), Some(Audience::Anyone), "the server's word is kept");
@@ -657,21 +657,21 @@ pub(crate) mod tests {
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
         let (_o, other) = identity(94);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "under nobody")), "under Nobody a stranger's DM is dropped");
-        assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "and nothing is listed");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "and nothing is listed");
 
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "call", "to": friend }));
-        assert!(gs.reach.refused.is_empty(), "a refused call says nothing");
+        assert!(gs.chat.reach.refused.is_empty(), "a refused call says nothing");
         let notices = gs.pending_notices.len();
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": stranger }));
-        assert_eq!(gs.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::Refused), "a refused message marks the conversation");
+        assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::Refused), "a refused message marks the conversation");
         // A refused contact request (2026-10-10): the notice stops offering another. Seen red with
         // the `request` flag ignored: "a refused request says they are not taking requests".
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": stranger, "request": true }));
-        assert_eq!(gs.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "a refused request says they are not taking requests");
+        assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "a refused request says they are not taking requests");
         on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": stranger }));
-        assert_eq!(gs.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "and a later refused message does not offer one again");
+        assert_eq!(gs.chat.reach.refused.get(&stranger), Some(&crate::net::reach::Refusal::NotTakingRequests), "and a later refused message does not offer one again");
         assert_eq!(gs.pending_notices.len(), notices, "with no notice of its own");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// 10n N4, AN ECHO OF MY OWN PASS NEVER CHANGES THE CHOICE AND NEVER WITHDRAWS ANOTHER PASS (it
@@ -691,8 +691,8 @@ pub(crate) mod tests {
         let (_b, ben) = identity(96);
         let mut gs = app(&me, &my_seed, "reach-echo");
         let old = "11".repeat(16);
-        gs.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "invite,message,trade,voice_message".into() });
-        assert!(gs.dm_store.as_ref().unwrap().owed_passes().is_empty(), "a default pass with no choice carries it");
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "invite,message,trade,voice_message".into() });
+        assert!(gs.chat.dm_store.as_ref().unwrap().owed_passes().is_empty(), "a default pass with no choice carries it");
         let echo_of = |serial: &str, ticks: FriendTicks| {
             let mut echo = inner(&me, &ben, crate::net::dm_pq::CTL_FRIEND_CERT);
             echo.cert = Some(build_friend_cert(my_seed.secret(), SERVER, &me, &ben, serial, &crate::net::reach::intended_may(ticks)).unwrap());
@@ -702,14 +702,14 @@ pub(crate) mod tests {
 
         let within = "22".repeat(16);
         crate::engine::dm::ingest_dm(&mut gs, &echo_of(&within, FriendTicks { message: true, call: false, trade: false }));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         let serials = |s: &DmStore| s.passes_sent_to(&ben).iter().map(|p| p.serial.clone()).collect::<Vec<_>>();
         assert_eq!(serials(store), [old.clone(), within.clone()], "an echo within the choice is recorded, and the pass standing stays");
         assert!(store.pending_withdrawals().is_empty(), "it withdraws no other pass");
 
         let beyond = "33".repeat(16);
         crate::engine::dm::ingest_dm(&mut gs, &echo_of(&beyond, FriendTicks { message: true, call: true, trade: true }));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.ticks(&ben), FriendTicks::default(), "an echo never changes the choice");
         assert_eq!(serials(store), [old.clone(), within.clone()], "one allowing more than the choice is never recorded");
         assert_eq!(store.pending_withdrawals(), [beyond], "it is withdrawn at once");
@@ -717,11 +717,11 @@ pub(crate) mod tests {
         // Untick here with no DM key for Ben: the new pass cannot go out yet, and the passes allowing
         // messages go now.
         set_tick(&mut gs, &ben, ReachKind::Message, false);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, trade: true });
         assert!(store.passes_sent_to(&ben).is_empty(), "taking messages away does not wait for a new pass");
         assert!(store.pending_withdrawals().contains(&old) && store.pending_withdrawals().contains(&within));
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// 10c-ii, changing a tick while the new pass cannot go out yet (no DM key for the friend
@@ -739,25 +739,25 @@ pub(crate) mod tests {
         let mut gs = app(&me, &my_seed, "reach-ticks");
         let none = FriendTicks { message: false, call: false, trade: false };
         {
-            let store = gs.dm_store.as_mut().unwrap();
+            let store = gs.chat.dm_store.as_mut().unwrap();
             store.record_pass_sent(&ben, SentPass { serial: "33".repeat(16), may: intended_may_wire(FriendTicks::default()) });
             store.set_ticks(&cy, none);
             store.record_pass_sent(&cy, SentPass { serial: "44".repeat(16), may: intended_may_wire(none) });
         }
 
         set_tick(&mut gs, &ben, ReachKind::Message, false);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, trade: true }, "the choice is kept");
         assert!(store.passes_sent_to(&ben).is_empty(), "unticking Message takes the old pass back at once");
         assert_eq!(store.pending_withdrawals(), ["33".repeat(16)], "and the withdrawal waits for the relay");
         assert_eq!(store.intended_may_wire(&ben), "trade", "the pass the sweep gives them next allows trades only");
 
         set_tick(&mut gs, &cy, ReachKind::Trade, true);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.passes_sent_to(&cy).len(), 1, "ticking Trade takes nothing away: their pass stays until the new one goes out");
         assert_eq!(store.owed_passes(), vec![cy.clone()], "and the sweep re-issues it");
         assert_eq!(store.pending_withdrawals().len(), 1, "nothing more withdrawn");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// 10c-ii: Unfollow clears the friend's choice, ours from here and ours echoed from another
@@ -774,7 +774,7 @@ pub(crate) mod tests {
         let mut gs = app(&me, &my_seed, "reach-unfollow");
         let chosen = FriendTicks { message: false, call: true, trade: true };
         {
-            let store = gs.dm_store.as_mut().unwrap();
+            let store = gs.chat.dm_store.as_mut().unwrap();
             for peer in [&ben, &cy] {
                 store.set_following(peer, true);
                 store.set_follower(peer, true);
@@ -782,19 +782,19 @@ pub(crate) mod tests {
             }
         }
         crate::engine::dm::set_follow(&mut gs, &ben, false);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.is_following(&ben));
         assert_eq!(store.ticks(&ben), FriendTicks::default(), "Unfollow clears the choice");
 
         // Our unfollow of Cy, made on another device just now and echoed here (dated after the
         // choice, which it clears as of its own time, 10n).
         let mut unfollow = inner(&me, &cy, crate::net::dm_pq::CTL_UNFOLLOW);
-        unfollow.ts = gs.dm_store.as_ref().unwrap().choice(&cy).map_or(0, |c| c.at) + 1;
+        unfollow.ts = gs.chat.dm_store.as_ref().unwrap().choice(&cy).map_or(0, |c| c.at) + 1;
         crate::engine::dm::ingest_dm(&mut gs, &unfollow);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.is_following(&cy));
         assert_eq!(store.ticks(&cy), FriendTicks::default(), "an Unfollow from our other device clears it too");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// A gift (2026-12-12, pages/give_made.rs) from a stranger to someone this app's
@@ -814,12 +814,12 @@ pub(crate) mod tests {
         let att = DmAttachment { url: "/uploads/g.bin".into(), k: "k".into(), n: "n".into(), name: "aquarium.tar.gz".into(), mime: "application/gzip".into(), size: 10 };
         let given = Given { agreed: GIVE_AGREEMENT.into(), title: "Live backgrounds".into(), about: String::new(), name: String::new(), blake3: "a".repeat(64) };
         let gift = build_given_marker(&att, &given);
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         assert!(!file_if_refused_in(store, &inner(&stranger, &receiver, &gift)), "a gift to a receiver is kept");
         assert!(file_if_refused_in(store, &inner(&stranger, &receiver, "hello")), "the control: a stranger's words to a receiver are screened");
         assert!(file_if_refused_in(store, &inner(&stranger, &me, &gift)), "a gift to someone who takes none is screened");
         store.set_reach_settings(ReachSettings { message: Audience::Nobody, ..Default::default() });
         assert!(file_if_refused_in(store, &inner(&stranger, &receiver, &gift)), "nobody means nobody");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 }

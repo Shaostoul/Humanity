@@ -1733,7 +1733,7 @@ impl AppConfig {
             controls_hint_shown: state.controls_hint_shown,
             first_minutes: state.first_minutes.clone(),
             wip_mute: crate::gui::bottom_strip::mute::kept(state.calls.wip_mute.as_ref()),
-            chat_footer: state.chat_footer.clone(),
+            chat_footer: state.chat.chat_footer.clone(),
             fov: state.settings.fov,
             mouse_sensitivity: state.settings.mouse_sensitivity,
             invert_y: state.settings.invert_y,
@@ -1774,14 +1774,14 @@ impl AppConfig {
             how_to_view: state.settings.how_to_view,
             how_to_how_open: state.settings.how_to_how_open,
             how_to_layout: state.settings.how_to_layout.clone(),
-            protected_setup: Some(state.protected.setup.clone()),
+            protected_setup: Some(state.chat.protected.setup.clone()),
             font_size: state.settings.font_size,
             nav_preview: state.settings.nav_preview,
             dark_mode: state.settings.dark_mode,
             hint_display: state.settings.hint_display,
             language: state.settings.language.clone(),
             saved_servers: state
-                .chat_servers
+                .chat.chat_servers
                 .iter()
                 .map(|s| SavedServer { name: s.name.clone(), url: s.url.clone() })
                 .collect(),
@@ -1793,7 +1793,7 @@ impl AppConfig {
             host_node_local_only: state.servers.host_node.local_only,
             host_node_lan_too: state.servers.host_node.lan_too,
             host_node_tailnet: state.servers.host_node.tailnet,
-            server_folds: state.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+            server_folds: state.chat.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
             account_erased_on: state.identity.account_erased_on.clone(),
             render_distance: state.settings.render_distance,
             water_detail_depth: state.settings.water_detail_depth,
@@ -1911,20 +1911,20 @@ impl AppConfig {
             pin_encrypted_seed: state.identity.pin_encrypted_seed.clone(),
             pin_salt: state.identity.pin_salt.clone(),
             identity_restore_dismissed_ms: state.identity.identity_restore_dismissed_ms,
-            chat_connection_collapsed: state.chat_connection_collapsed,
-            chat_dm_collapsed: state.chat_dm_collapsed,
-            chat_groups_collapsed: state.chat_groups_collapsed,
-            chat_servers_collapsed: state.chat_servers_collapsed,
-            chat_connected_server_collapsed: state.chat_connected_server_collapsed,
-            chat_friends_collapsed: state.chat_friends_collapsed,
-            chat_members_collapsed: state.chat_members_collapsed,
+            chat_connection_collapsed: state.chat.chat_connection_collapsed,
+            chat_dm_collapsed: state.chat.chat_dm_collapsed,
+            chat_groups_collapsed: state.chat.chat_groups_collapsed,
+            chat_servers_collapsed: state.chat.chat_servers_collapsed,
+            chat_connected_server_collapsed: state.chat.chat_connected_server_collapsed,
+            chat_friends_collapsed: state.chat.chat_friends_collapsed,
+            chat_members_collapsed: state.chat.chat_members_collapsed,
             library_suggested_order: state.tools.library_suggested_order,
             hud_chat_feed_visible: state.hud_chat_feed_visible,
             ingame_chat_panel_height: state.ingame_chat_panel_height,
-            chat_left_panel_locked: state.chat_left_panel_locked,
-            chat_right_panel_locked: state.chat_right_panel_locked,
-            chat_left_panel_width: state.chat_left_panel_width,
-            chat_right_panel_width: state.chat_right_panel_width,
+            chat_left_panel_locked: state.chat.chat_left_panel_locked,
+            chat_right_panel_locked: state.chat.chat_right_panel_locked,
+            chat_left_panel_width: state.chat.chat_left_panel_width,
+            chat_right_panel_width: state.chat.chat_right_panel_width,
             donate_solana_address: state.governance.donate_solana_address.clone(),
             donate_btc_address: state.governance.donate_btc_address.clone(),
             donate_addresses: state.governance.donate_addresses.iter().map(|a| DonateAddressConfig {
@@ -1961,7 +1961,7 @@ impl AppConfig {
         state.controls_hint_shown = self.controls_hint_shown;
         state.first_minutes = self.first_minutes.clone();
         state.calls.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
-        state.chat_footer = self.chat_footer.clone();
+        state.chat.chat_footer = self.chat_footer.clone();
         state.settings.fov = self.fov;
         // Guard against a non-positive saved value (a 0.0 would freeze the camera look).
         state.settings.mouse_sensitivity = if self.mouse_sensitivity > 0.0 {
@@ -2028,8 +2028,8 @@ impl AppConfig {
         // Rehydrate the saved-server list (identity only; channels and
         // connection state fill in when each server is actually connected).
         for s in &self.saved_servers {
-            if !s.url.is_empty() && !state.chat_servers.iter().any(|cs| cs.url == s.url) {
-                state.chat_servers.push(crate::gui::ChatServer {
+            if !s.url.is_empty() && !state.chat.chat_servers.iter().any(|cs| cs.url == s.url) {
+                state.chat.chat_servers.push(crate::gui::ChatServer {
                     id: format!("srv_{}", s.url),
                     name: s.name.clone(),
                     url: s.url.clone(),
@@ -2047,7 +2047,7 @@ impl AppConfig {
         state.servers.host_node.local_only = self.host_node_local_only;
         state.servers.host_node.lan_too = self.host_node_lan_too;
         state.servers.host_node.tailnet = self.host_node_tailnet;
-        state.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
+        state.chat.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
         state.identity.account_erased_on = self.account_erased_on.clone();
         state.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
@@ -2306,13 +2306,13 @@ impl AppConfig {
         );
         crate::gui::pages::chat::set_timestamp_zone(crate::gui::pages::chat::TimestampZone::from_config_str(&self.timestamp_zone));
         // Chat panel state
-        state.chat_connection_collapsed = self.chat_connection_collapsed;
-        state.chat_dm_collapsed = self.chat_dm_collapsed;
-        state.chat_groups_collapsed = self.chat_groups_collapsed;
-        state.chat_servers_collapsed = self.chat_servers_collapsed;
-        state.chat_connected_server_collapsed = self.chat_connected_server_collapsed;
-        state.chat_friends_collapsed = self.chat_friends_collapsed;
-        state.chat_members_collapsed = self.chat_members_collapsed;
+        state.chat.chat_connection_collapsed = self.chat_connection_collapsed;
+        state.chat.chat_dm_collapsed = self.chat_dm_collapsed;
+        state.chat.chat_groups_collapsed = self.chat_groups_collapsed;
+        state.chat.chat_servers_collapsed = self.chat_servers_collapsed;
+        state.chat.chat_connected_server_collapsed = self.chat_connected_server_collapsed;
+        state.chat.chat_friends_collapsed = self.chat_friends_collapsed;
+        state.chat.chat_members_collapsed = self.chat_members_collapsed;
         state.tools.library_suggested_order = self.library_suggested_order;
         state.hud_chat_feed_visible = self.hud_chat_feed_visible;
         // Guard a corrupted saved value: a tiny/zero height would collapse the
@@ -2322,10 +2322,10 @@ impl AppConfig {
         } else {
             default_ingame_chat_panel_height()
         };
-        state.chat_left_panel_locked = self.chat_left_panel_locked;
-        state.chat_right_panel_locked = self.chat_right_panel_locked;
-        state.chat_left_panel_width = self.chat_left_panel_width;
-        state.chat_right_panel_width = self.chat_right_panel_width;
+        state.chat.chat_left_panel_locked = self.chat_left_panel_locked;
+        state.chat.chat_right_panel_locked = self.chat_right_panel_locked;
+        state.chat.chat_left_panel_width = self.chat_left_panel_width;
+        state.chat.chat_right_panel_width = self.chat_right_panel_width;
         // Donation addresses
         state.governance.donate_solana_address = self.donate_solana_address.clone();
         state.governance.donate_btc_address = self.donate_btc_address.clone();
@@ -3280,7 +3280,7 @@ mod saved_servers_tests {
     #[test]
     fn saved_servers_survive_a_config_round_trip() {
         let mut state = crate::gui::GuiState::default();
-        state.chat_servers.push(crate::gui::ChatServer {
+        state.chat.chat_servers.push(crate::gui::ChatServer {
             id: "srv_https://public.guide".into(),
             name: "public.guide".into(),
             url: "https://public.guide".into(),
@@ -3294,7 +3294,7 @@ mod saved_servers_tests {
         let mut fresh = crate::gui::GuiState::default();
         reloaded.apply_to_gui_state(&mut fresh);
         let s = fresh
-            .chat_servers
+            .chat.chat_servers
             .iter()
             .find(|s| s.url == "https://public.guide")
             .expect("saved server survives relaunch");
@@ -3520,7 +3520,7 @@ mod server_address_tests {
     fn a_restart_with_no_server_dials_no_saved_server() {
         let with_saved = |address: &str| {
             let mut s = player(address);
-            s.chat_servers.push(crate::gui::ChatServer {
+            s.chat.chat_servers.push(crate::gui::ChatServer {
                 id: format!("srv_{OFFICIAL_SERVER}"),
                 name: "united-humanity".into(),
                 url: OFFICIAL_SERVER.into(),
@@ -3531,11 +3531,11 @@ mod server_address_tests {
             s
         };
         let mut after = restart(&with_saved(""));
-        assert_eq!(after.chat_servers.len(), 1, "the saved server came through the restart");
+        assert_eq!(after.chat.chat_servers.len(), 1, "the saved server came through the restart");
         assert!(!after.may_dial_saved_servers(), "a restart with no server dialled the saved servers in the background");
         // Connect leaves the dialled server here and lifts the hold (pages/chat/left_panel.rs).
-        after.connected_server_url = OFFICIAL_SERVER.to_string();
-        after.ws_manually_disconnected = false;
+        after.chat.connected_server_url = OFFICIAL_SERVER.to_string();
+        after.chat.ws_manually_disconnected = false;
         assert!(after.may_dial_saved_servers(), "after Connect the saved servers are not dialled");
         assert!(restart(&with_saved("https://a.example")).may_dial_saved_servers(), "a restart with an address does not dial the saved servers");
     }

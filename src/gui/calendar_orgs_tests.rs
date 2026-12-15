@@ -18,7 +18,7 @@ pub(crate) fn person(n: u8) -> GuiState {
     gs.profile.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let me = gs.profile.profile_public_key.clone();
-    assert!(gs.orgs_page.ensure_store_with(&me, gs.identity.identity_keys.clone().as_ref()));
+    assert!(gs.chat.orgs_page.ensure_store_with(&me, gs.identity.identity_keys.clone().as_ref()));
     calendar_mine::sync(&mut gs);
     gs
 }
@@ -37,18 +37,18 @@ pub(crate) fn seed(gs: &GuiState) -> crate::net::keys::IdentityKeys {
 
 /// `from` shares the organisation's latest with `to` (as the Organisations page's text does).
 pub(crate) fn share(from: &GuiState, to: &mut GuiState, org: &str) {
-    let text = from.orgs_page.latest_text(org).expect("the latest");
+    let text = from.chat.orgs_page.latest_text(org).expect("the latest");
     let me = key(to);
-    to.orgs_page.open_text(&text, &me).expect("opens");
+    to.chat.orgs_page.open_text(&text, &me).expect("opens");
 }
 
 /// `owner` founds `name` with `guest` a member (invited, accepted, both apps up to date).
 pub(crate) fn org_of_two(owner: &mut GuiState, guest: &mut GuiState, name: &str) -> String {
-    let org = owner.orgs_page.found(&seed(owner), name, "", Directory::Members).expect("founds");
-    let (inv, refused) = owner.orgs_page.sign(&seed(owner), &org, Act::Invite { who: key(guest), role: MEMBER.into(), until: now() + 86_400_000 }).unwrap();
+    let org = owner.chat.orgs_page.found(&seed(owner), name, "", Directory::Members).expect("founds");
+    let (inv, refused) = owner.chat.orgs_page.sign(&seed(owner), &org, Act::Invite { who: key(guest), role: MEMBER.into(), until: now() + 86_400_000 }).unwrap();
     assert_eq!(refused, None);
     share(owner, guest, &org);
-    let (_, refused) = guest.orgs_page.sign(&seed(guest), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+    let (_, refused) = guest.chat.orgs_page.sign(&seed(guest), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
     assert_eq!(refused, None);
     share(guest, owner, &org);
     share(owner, guest, &org);
@@ -89,12 +89,12 @@ fn a_member_sees_the_organisations_events_and_a_non_member_does_not() {
     let (mut me, mut bo) = (person(61), person(62));
     let choir = org_of_two(&mut bo, &mut me, "Choir");
     let mine = org_of_two(&mut me, &mut bo, "allotment");
-    bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
+    bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &choir);
-    let club = bo.orgs_page.found(&seed(&bo), "Book club", "", Directory::Members).unwrap();
-    bo.orgs_page.sign(&seed(&bo), &club, Act::Event { event: all_day('d', "Club night", "2026-06-21") }).unwrap();
+    let club = bo.chat.orgs_page.found(&seed(&bo), "Book club", "", Directory::Members).unwrap();
+    bo.chat.orgs_page.sign(&seed(&bo), &club, Act::Event { event: all_day('d', "Club night", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &club);
-    assert!(me.orgs_page.org_ids().contains(&club), "my device holds the club's log");
+    assert!(me.chat.orgs_page.org_ids().contains(&club), "my device holds the club's log");
 
     let cals = calendars(&mut me);
     let rows: Vec<(&str, bool)> = cals.iter().map(|c| (c.name.as_str(), c.edit)).collect();
@@ -111,7 +111,7 @@ fn a_member_sees_the_organisations_events_and_a_non_member_does_not() {
 fn a_calendar_ticked_off_shows_nothing_and_open_day_shows_it_on_that_day() {
     let (mut me, mut bo) = (person(63), person(64));
     let choir = org_of_two(&mut bo, &mut me, "Choir");
-    bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
+    bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &choir);
     me.tools.calendar.set_shown(&choir, false);
     assert_eq!(shown_on(&mut me, "2026-06-21"), vec![], "ticked off");
@@ -133,13 +133,13 @@ fn an_organisers_event_is_signed_and_queued_for_every_member_and_my_own_mailbox(
     let (mut me, mut bo) = (person(65), person(66));
     let mine = org_of_two(&mut me, &mut bo, "Allotment");
     let choir = org_of_two(&mut bo, &mut me, "Choir");
-    let before = me.orgs_page.outbox_len();
+    let before = me.chat.orgs_page.outbox_len();
     let mut dig = all_day('a', "Dig day", "2026-06-21");
     dig.place = Some("Plot 4".into());
     sign_event(&mut me, &mine, dig.clone()).expect("signed");
-    let rec = me.orgs_page.state_of(&mine).unwrap().events.get(&dig.id).cloned().expect("kept in the organisation");
+    let rec = me.chat.orgs_page.state_of(&mine).unwrap().events.get(&dig.id).cloned().expect("kept in the organisation");
     assert_eq!(rec.event, dig);
-    let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
+    let mut to: Vec<String> = (before..me.chat.orgs_page.outbox_len()).filter_map(|i| me.chat.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
     to.sort();
     let mut want = vec![me.profile.profile_public_key.clone(), bo.profile.profile_public_key.clone()];
     want.sort();
@@ -148,13 +148,13 @@ fn an_organisers_event_is_signed_and_queued_for_every_member_and_my_own_mailbox(
 
     // Calling it off: the same event, cancelled, every other field kept.
     set_cancelled(&mut me, &mine, &dig.id, true).expect("called off");
-    let now = me.orgs_page.state_of(&mine).unwrap().events.get(&dig.id).cloned().unwrap();
+    let now = me.chat.orgs_page.state_of(&mine).unwrap().events.get(&dig.id).cloned().unwrap();
     assert!(now.event.cancelled && now.event.place.as_deref() == Some("Plot 4"));
 
     // Without calendar.edit: refused by the fold, and the words say why.
     let err = sign_event(&mut me, &choir, all_day('b', "My own idea", "2026-06-22")).expect_err("refused");
     assert!(err.contains(t("orgs.refused.lacks_permission")), "the words say why: {err}");
-    assert!(me.orgs_page.state_of(&choir).unwrap().events.is_empty(), "nothing applied");
+    assert!(me.chat.orgs_page.state_of(&choir).unwrap().events.is_empty(), "nothing applied");
     // A timed event with no end is not an organisation's event (one of the three rules kept).
     let mut open_ended = all_day('e', "Open ended", "2026-06-21");
     open_ended.day = None;
@@ -183,9 +183,9 @@ fn coming_up_lists_the_next_three_not_ended() {
         weekly,
         all_day('6', "Next year", "2027-03-01"),
     ] {
-        bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
+        bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
     }
-    let st = bo.orgs_page.state_of(&choir).unwrap().clone();
+    let st = bo.chat.orgs_page.state_of(&choir).unwrap().clone();
     let utc = |_| 0;
     let next = coming_up(&st, ms(21, 12) as i64, 3, &utc);
     let titles: Vec<&str> = next.iter().map(|(_, f)| f.title).collect();

@@ -75,15 +75,15 @@ fn a_gift_never_goes_public() {
 fn the_give_job_is_private_whatever_is_on_screen() {
     let mut gs = GuiState::default();
     gs.servers.server_url = "https://chat.example".into();
-    gs.upload_token = Some(("https://chat.example".into(), "tok".into()));
-    gs.chat_active_channel = "global".into();
+    gs.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
+    gs.chat.chat_active_channel = "global".into();
     let j = give_job(&gs, "live-backgrounds.tar.gz", b"\x1f\x8bx".to_vec()).expect("a job");
     assert!(j.to == Destination::DirectMessage && j.to.encrypts_file(), "private, though a public room is on screen");
     assert!(!j.share && !j.clean, "never shared, sent exactly as it is");
     assert_eq!(j.limit, limit_for(Limits::of(&gs), Destination::DirectMessage));
     let over = vec![0u8; (j.limit + 1) as usize];
     assert!(give_job(&gs, "big.tar.gz", over).is_err(), "over the private file limit");
-    gs.upload_token = None;
+    gs.chat.upload_token = None;
     assert!(give_job(&gs, "x.tar.gz", vec![1]).is_err(), "not connected: nothing to send with");
 }
 

@@ -101,12 +101,12 @@ fn asked_groups(gs: &GuiState, seed: u8) -> String {
 }
 /// The words of `key` filled with `name` and the four positions asked (1-based).
 fn asked_words(gs: &GuiState, key: &'static str, name: &str) -> String {
-    let [a, b, c, d] = humanity_protocol::key_card::asked_words(gs.reports.owner.asked.expect("four groups asked"));
+    let [a, b, c, d] = humanity_protocol::key_card::asked_words(gs.chat.reports.owner.asked.expect("four groups asked"));
     tf(key, &[("name", &name), ("a", &a), ("b", &b), ("c", &c), ("d", &d)])
 }
 /// The words asking for `name`'s four groups, at the positions asked.
 fn fp_needed(gs: &GuiState, name: &str) -> String {
-    crate::engine::owner::fp_needed(name, Some(gs.reports.owner.asked.expect("four groups asked")))
+    crate::engine::owner::fp_needed(name, Some(gs.chat.reports.owner.asked.expect("four groups asked")))
 }
 
 
@@ -140,17 +140,17 @@ pub(crate) fn held_list(owner: bool, successor: Option<(&str, &str)>) -> serde_j
 fn claim_shows_only_without_an_owner_and_sends_the_code() {
     let page = Page::new();
     let (mut gs, sent) = owner_app("owner_claim_gui");
-    for u in gs.chat_users.iter_mut() {
+    for u in gs.chat.chat_users.iter_mut() {
         u.role = "member".into();
     }
     let out = page.draw(&mut gs, claim_page);
     assert!(!exact(&out, t("owner.claim_button")), "no Claim before the server has said");
-    gs.reports.owner.has_owner = Some(true);
+    gs.chat.reports.owner.has_owner = Some(true);
     assert!(!exact(&page.draw(&mut gs, claim_page), t("owner.claim_button")), "no Claim on a server with an owner");
     assert!(crate::engine::owner::on_frame(&mut gs, &serde_json::json!({ "type": "owner_state", "has_owner": false })));
-    gs.ws_identified = false;
+    gs.chat.ws_identified = false;
     assert!(!exact(&page.draw(&mut gs, claim_page), t("owner.claim_button")), "no Claim while not signed in");
-    gs.ws_identified = true;
+    gs.chat.ws_identified = true;
     let out = page.draw(&mut gs, claim_page);
     assert!(exact(&out, t("owner.claim_button")), "Claim, for anyone signed in, while there is no owner");
     assert!(shows(&out, t("owner.claim_where")), "where the code comes from");
@@ -161,7 +161,7 @@ fn claim_shows_only_without_an_owner_and_sends_the_code() {
     page.click(&mut gs, t("owner.claim_button"), claim_page);
     assert!(sent_frames(&sent).is_empty(), "no code, nothing sent");
     assert!(shows(&page.draw(&mut gs, claim_page), t("owner.claim_code_needed")));
-    gs.reports.owner.code = "  0123456789ABCDEF \n".into();
+    gs.chat.reports.owner.code = "  0123456789ABCDEF \n".into();
     page.click(&mut gs, t("owner.claim_button"), claim_page);
     let frames = sent_frames(&sent);
     assert_eq!(frames, vec![serde_json::json!({ "type": "owner_claim", "code": "0123456789ABCDEF" })], "the code is sent, trimmed");
@@ -174,7 +174,7 @@ fn claim_shows_only_without_an_owner_and_sends_the_code() {
     let out = page.draw(&mut gs, claim_page);
     assert!(shows(&out, "You are now this server's owner, and an admin."), "the server's words stay");
     assert!(!exact(&out, t("owner.claim_button")), "and the control is gone");
-    assert!(gs.reports.owner.code.is_empty());
+    assert!(gs.chat.reports.owner.code.is_empty());
 }
 
 /// The signed action a begin frame carries: its payload's text fields.
@@ -202,13 +202,13 @@ fn each_owner_control_sends_its_frame_and_only_for_the_owner() {
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(key_of(7), card_of(7, 200));
     gs.servers.server_url = serve(fake);
-    gs.reports.held.requested = true;
+    gs.chat.reports.held.requested = true;
 
-    gs.chat_users[0].role = "admin".into();
+    gs.chat.chat_users[0].role = "admin".into();
     crate::engine::held::on_frame(&mut gs, &held_list(false, Some((&key_of(8), "Cy"))));
     assert!(!exact(&page.draw(&mut gs, owner_page), t("owner.title")), "an admin sees no Ownership panel");
 
-    gs.chat_users[0].role = "owner".into();
+    gs.chat.chat_users[0].role = "owner".into();
     crate::engine::held::on_frame(&mut gs, &held_list(true, Some((&key_of(8), "Cy"))));
     let out = page.draw(&mut gs, owner_page);
     assert!(exact(&out, t("owner.title")) && shows(&out, &tf("owner.successor_line", &[("name", &"Cy")])), "the owner's panel names the successor");
@@ -221,22 +221,22 @@ fn each_owner_control_sends_its_frame_and_only_for_the_owner() {
     assert!(shows(&out, warning) && warning.contains("admin") && warning.contains("cannot be undone"), "{warning}");
 
     page.click(&mut gs, &member("Bea", 7), owner_page);
-    page.draw_until(&mut gs, owner_page, |gs| gs.reports.owner.card.is_some());
+    page.draw_until(&mut gs, owner_page, |gs| gs.chat.reports.owner.card.is_some());
     let out = page.draw(&mut gs, owner_page);
     assert!(shows(&out, &tf("owner.card_ok", &[("name", &"Bea"), ("when", &when(200))])), "her card checks out, checked here");
     assert!(shows(&out, &asked_words(&gs, "owner.fp_compare", "Bea")), "the four positions to ask her for");
     assert_eq!(groups_drawn(&out, &key_of(7)), Vec::<String>::new(), "and none of her groups before they are typed");
 
     let _ = sent_frames(&sent);
-    gs.reports.owner.reason = "moving on".into();
+    gs.chat.reports.owner.reason = "moving on".into();
     page.click(&mut gs, t("owner.handover"), owner_page);
     assert!(sent_frames(&sent).is_empty(), "not without her exact name");
-    assert_eq!(gs.reports.owner.status, tf("owner.confirm_mismatch", &[("name", &"Bea")]));
-    gs.reports.owner.confirm = "Bea".into();
+    assert_eq!(gs.chat.reports.owner.status, tf("owner.confirm_mismatch", &[("name", &"Bea")]));
+    gs.chat.reports.owner.confirm = "Bea".into();
     page.click(&mut gs, t("owner.handover"), owner_page);
     assert!(sent_frames(&sent).is_empty(), "not without the four groups of her fingerprint asked");
-    assert_eq!(gs.reports.owner.status, fp_needed(&gs, "Bea"));
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    assert_eq!(gs.chat.reports.owner.status, fp_needed(&gs, "Bea"));
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
     // Checked: they match, and only now is her whole fingerprint drawn.
     page.click(&mut gs, t("owner.fp_check"), owner_page);
     let matched = tf("owner.fp_matched", &[("name", &"Bea"), ("fp", &humanity_protocol::key_card::fingerprint(&key_of(7)))]);
@@ -247,14 +247,14 @@ fn each_owner_control_sends_its_frame_and_only_for_the_owner() {
 
     page.click(&mut gs, t("owner.cancel"), owner_page);
     assert_eq!(sent_frames(&sent), vec![serde_json::json!({ "type": "owner_change_cancel" })], "Cancel sends the cancel");
-    assert!(gs.reports.owner.pending.is_none());
+    assert!(gs.chat.reports.owner.pending.is_none());
 
     // Every change asks again (the fourth review's finding 1): the groups typed served the handover
     // alone, so naming her successor asks a new set of four.
     page.click(&mut gs, t("owner.name_successor"), owner_page);
     assert!(sent_frames(&sent).is_empty(), "naming her asks her groups again");
-    assert_eq!(gs.reports.owner.status, fp_needed(&gs, "Bea"));
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    assert_eq!(gs.chat.reports.owner.status, fp_needed(&gs, "Bea"));
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
     page.click(&mut gs, t("owner.name_successor"), owner_page);
     let p = begun(&sent_frames(&sent));
     assert_eq!((p["action"].as_str(), p["target"].as_str()), ("owner_successor", key_of(7).as_str()), "Name as successor names Bea");
@@ -282,42 +282,42 @@ fn the_owners_page_shows_positions_only_and_a_mismatch_warns_and_blocks() {
     let page = Page::new();
     let (mut gs, sent) = owner_app("owner_demo_gui");
     let r = key_of(3);
-    gs.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
+    gs.chat.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
     gs.servers.server_url = serve(fake);
-    gs.reports.held.requested = true;
+    gs.chat.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &held_list(true, None));
 
     let out = page.draw(&mut gs, owner_page);
     assert!(groups_drawn(&out, &r).is_empty(), "no member row shows R's fingerprint: {:?}", groups_drawn(&out, &r));
     page.click(&mut gs, &member("Bea", 3), owner_page);
-    page.draw_until(&mut gs, owner_page, |gs| gs.reports.owner.card.is_some());
+    page.draw_until(&mut gs, owner_page, |gs| gs.chat.reports.owner.card.is_some());
     let out = page.draw(&mut gs, owner_page);
     assert!(shows(&out, &asked_words(&gs, "owner.fp_compare", "Bea")), "the words name the positions");
     assert_eq!(groups_drawn(&out, &r), Vec::<String>::new(), "none of R's groups before a match");
     assert_eq!(groups_drawn(&out, &key_of(7)), Vec::<String>::new(), "nor the real Bea's");
 
     // Bea reads her groups from her own screen; the owner types them and checks.
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "moving on".into();
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "moving on".into();
     let _ = sent_frames(&sent);
     page.click(&mut gs, t("owner.fp_check"), owner_page);
     let warning = crate::engine::owner::mismatch_words("Bea");
     assert!(warning.starts_with(&tf("owner.fp_mismatch", &[("name", &"Bea")])), "{warning}");
     let out = page.draw(&mut gs, owner_page);
     assert!(shows(&out, &warning), "a mismatch is a warning in words");
-    assert!(crate::engine::owner::is_refused(&gs, &r) && gs.reports.owner.asked.is_none(), "R is refused on this server");
+    assert!(crate::engine::owner::is_refused(&gs, &r) && gs.chat.reports.owner.asked.is_none(), "R is refused on this server");
     assert!(!exact(&out, t("owner.fp_check")), "and the field and its Check button are gone");
     assert!(groups_drawn(&out, &r).is_empty(), "R's fingerprint is still not drawn");
     page.click(&mut gs, &member("Bea", 3), owner_page);
-    assert!(gs.reports.owner.asked.is_none(), "picking R again draws no new positions");
-    gs.reports.owner.fp_confirm = asked_groups_at([0, 1, 2, 3], 7);
+    assert!(gs.chat.reports.owner.asked.is_none(), "picking R again draws no new positions");
+    gs.chat.reports.owner.fp_confirm = asked_groups_at([0, 1, 2, 3], 7);
     for control in [t("owner.handover"), t("owner.name_successor")] {
         page.click(&mut gs, control, owner_page);
         assert!(sent_frames(&sent).is_empty(), "nothing is sent ({control})");
-        assert_eq!(gs.reports.owner.status, warning, "and it says why ({control})");
+        assert_eq!(gs.chat.reports.owner.status, warning, "and it says why ({control})");
     }
 }
 
@@ -344,26 +344,26 @@ fn a_card_that_does_not_check_out_refuses_the_change_in_words() {
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(key_of(7), humanity_protocol::key_card::card_json(&swapped));
     gs.servers.server_url = serve(fake);
-    gs.reports.held.requested = true;
+    gs.chat.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &held_list(true, None));
 
     page.click(&mut gs, &member("Bea", 7), owner_page);
-    page.draw_until(&mut gs, owner_page, |gs| gs.reports.owner.card.is_some());
+    page.draw_until(&mut gs, owner_page, |gs| gs.chat.reports.owner.card.is_some());
     let bad = tf("owner.card_bad", &[("name", &"Bea")]);
     assert!(shows(&page.draw(&mut gs, owner_page), &bad), "the page says her card does not check out");
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "moving on".into();
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "moving on".into();
     let _ = sent_frames(&sent);
     for control in [t("owner.handover"), t("owner.name_successor")] {
         page.click(&mut gs, control, owner_page);
         assert!(sent_frames(&sent).is_empty(), "nothing is sent ({control})");
-        assert_eq!(gs.reports.owner.status, bad, "and it says why ({control})");
+        assert_eq!(gs.chat.reports.owner.status, bad, "and it says why ({control})");
     }
     assert!(!exact(&page.draw(&mut gs, owner_page), t("owner.remove_successor")), "no Remove successor with none named");
 
     page.click(&mut gs, &member("Cy", 8), owner_page);
-    page.draw_until(&mut gs, owner_page, |gs| gs.reports.owner.card.is_some());
+    page.draw_until(&mut gs, owner_page, |gs| gs.chat.reports.owner.card.is_some());
     assert!(shows(&page.draw(&mut gs, owner_page), &tf("owner.card_none", &[("name", &"Cy")])), "no card at all, told apart");
 }
 
@@ -377,8 +377,8 @@ fn a_card_that_does_not_check_out_refuses_the_change_in_words() {
 fn held_copies_show_the_successor_and_the_owner_log() {
     let page = Page::new();
     let (mut gs, _sent) = owner_app("owner_held_gui");
-    gs.chat_users[0].role = "admin".into();
-    gs.reports.held.requested = true;
+    gs.chat.chat_users[0].role = "admin".into();
+    gs.chat.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &held_list(false, Some((&key_of(8), "Cy"))));
     let out = page.draw(&mut gs, held_page);
     assert!(shows(&out, &tf("owner.successor_line", &[("name", &"Cy")])), "the successor");
@@ -442,7 +442,7 @@ fn a_check_prompt_is_drawn_only_when_signed_by_the_owner_this_device_knows() {
         assert!(crate::engine::owner::on_frame(&mut gs, &frame), "{what}: an owner frame");
         let out = page.draw(&mut gs, check_page);
         assert!(!shows(&out, t("owner.check_title")) && crate::gui::pages::settings::own_fingerprint::texts(&out).is_empty(), "{what}: nothing is drawn");
-        assert!(gs.reports.owner.check.is_none(), "{what}: nothing is kept to draw");
+        assert!(gs.chat.reports.owner.check.is_none(), "{what}: nothing is kept to draw");
         assert!(sent_frames(&sent).is_empty(), "{what}: nothing is sent");
     }
     let (mut gs, _sent) = bea_app("check_gate_ok");
@@ -459,10 +459,10 @@ fn a_check_prompt_is_drawn_only_when_signed_by_the_owner_this_device_knows() {
 fn a_check_that_comes_before_the_member_list_waits_for_it() {
     let page = Page::new();
     let (mut gs, _sent) = bea_app("check_wait");
-    let users = std::mem::take(&mut gs.chat_users);
+    let users = std::mem::take(&mut gs.chat.chat_users);
     crate::engine::owner::on_frame(&mut gs, &check_frame(Change::Successor, Some(9), 9, "Ada"));
     assert!(!shows(&page.draw(&mut gs, check_page), t("owner.check_title")), "nothing is drawn before this device knows the owner");
-    gs.chat_users = users;
+    gs.chat.chat_users = users;
     crate::engine::owner::on_users(&mut gs);
     assert!(shows(&page.draw(&mut gs, check_page), t("owner.check_title")), "drawn once the member list says who the owner is");
 }

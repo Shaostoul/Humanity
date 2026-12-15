@@ -643,7 +643,7 @@ fn drive_look_send(state: &mut EngineState) {
     if !humanity_core::player_look::look_due(state.gui_state.characters.look_sent_at, now) {
         return;
     }
-    let Some(ws) = state.gui_state.ws_client.as_ref() else { return };
+    let Some(ws) = state.gui_state.chat.ws_client.as_ref() else { return };
     let look = humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.appearance, &state.gui_state.outfit.equipped);
     ws.send(&serde_json::json!({ "type": "game_look", "appearance": look.to_json() }).to_string());
     state.gui_state.characters.look_send = false;
@@ -681,7 +681,7 @@ pub(crate) fn drive_position_send(state: &mut EngineState, in_world: bool, dt: f
 pub(crate) fn send_game_position(state: &mut EngineState, out: &crate::net::sync::OutgoingPosition) {
     let mut msg = position_update_json(out);
     crate::engine::move_check::stamp(state, &mut msg);
-    let Some(ref ws) = state.gui_state.ws_client else { return; };
+    let Some(ref ws) = state.gui_state.chat.ws_client else { return; };
     ws.send(&msg.to_string());
 }
 
@@ -972,12 +972,12 @@ pub(crate) fn reload_planet_defs(state: &mut EngineState) {
 
 
 pub(crate) fn chat_history_pump(state: &mut EngineState) {
-    if !state.gui_state.history_fetched
-        && state.gui_state.ws_client.as_ref().map_or(false, |c| c.is_connected())
+    if !state.gui_state.chat.history_fetched
+        && state.gui_state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
         && !state.gui_state.servers.server_url.is_empty()
-        && state.gui_state.history_rx.is_none()
+        && state.gui_state.chat.history_rx.is_none()
     {
-        state.gui_state.history_fetched = true;
+        state.gui_state.chat.history_fetched = true;
         let base_url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
         let Some(channel) = crate::gui::pages::chat::room_history::history_channel(&state.gui_state) else {
             return; // history_fetched stays true; nothing to ask the server for here
@@ -986,7 +986,7 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
         let keys = state.gui_state.identity.identity_keys.clone();
         let key = state.gui_state.profile.profile_public_key.clone();
         let (tx, rx) = std::sync::mpsc::channel();
-        state.gui_state.history_rx = Some(rx);
+        state.gui_state.chat.history_rx = Some(rx);
         std::thread::spawn(move || {
             let agent = crate::net::http::config()
                 .timeout_connect(Some(std::time::Duration::from_secs(4)))
@@ -1000,13 +1000,13 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
     }
     // Drain the background fetch (non-blocking; at most one in flight
     // thanks to the history_rx.is_none() gate above).
-    let drained = match state.gui_state.history_rx.as_ref().map(|rx| rx.try_recv()) {
+    let drained = match state.gui_state.chat.history_rx.as_ref().map(|rx| rx.try_recv()) {
         Some(Ok(pair)) => {
-            state.gui_state.history_rx = None;
+            state.gui_state.chat.history_rx = None;
             Some(pair)
         }
         Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
-            state.gui_state.history_rx = None;
+            state.gui_state.chat.history_rx = None;
             None
         }
         _ => None,
@@ -1020,8 +1020,8 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
         }
     }
     // Reset history_fetched when not connected so a NEW connection re-fetches.
-    if state.gui_state.ws_client.as_ref().map_or(true, |c| !c.is_connected()) {
-        state.gui_state.history_fetched = false;
+    if state.gui_state.chat.ws_client.as_ref().map_or(true, |c| !c.is_connected()) {
+        state.gui_state.chat.history_fetched = false;
     }
 }
 
@@ -1035,9 +1035,9 @@ mod tests {
     #[test]
     fn the_server_is_never_asked_for_a_private_conversations_history() {
         let mut gs = crate::gui::GuiState::default();
-        gs.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), federated: true, ..Default::default() });
+        gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), federated: true, ..Default::default() });
         let at = |gs: &mut crate::gui::GuiState, ch: &str| {
-            gs.chat_active_channel = ch.to_string();
+            gs.chat.chat_active_channel = ch.to_string();
             crate::gui::pages::chat::room_history::history_channel(gs)
         };
         assert_eq!(at(&mut gs, "dm:ab12"), None, "a DM is never asked of the server");

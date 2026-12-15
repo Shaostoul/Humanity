@@ -49,13 +49,13 @@ pub(crate) fn commons_room_of(active_channel: &str) -> Option<&str> {
 /// Open a Commons room: qualified view id, fresh buffer, history refetch,
 /// and the unread mark cleared on every carrier.
 pub(crate) fn open_commons_room(state: &mut GuiState, name: &str) {
-    state.chat_active_channel = format!("commons:{}", name);
-    state.chat_messages.clear();
-    state.history_fetched = false;
-    if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == name) {
+    state.chat.chat_active_channel = format!("commons:{}", name);
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
+    if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == name) {
         c.unread = false;
     }
-    for conn in state.connections.iter_mut() {
+    for conn in state.chat.connections.iter_mut() {
         if let Some(c) = conn.channels.iter_mut().find(|c| c.id == name) {
             c.unread = false;
         }
@@ -82,7 +82,7 @@ impl CommonsCarriers {
 
 /// Whether the active server's socket is up.
 fn active_connected(state: &GuiState) -> bool {
-    state.ws_client.as_ref().map_or(false, |c| c.is_connected())
+    state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
 }
 
 /// A server's identity for links: the web address its federation list names it by
@@ -99,10 +99,10 @@ fn link_key(url: &str) -> String {
 pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers {
     // (link key, signed in, None = the active server or Some(parked index)).
     let mut nodes: Vec<(String, bool, Option<usize>)> = Vec::new();
-    if state.chat_channels.iter().any(|c| c.id == room && c.federated) {
+    if state.chat.chat_channels.iter().any(|c| c.id == room && c.federated) {
         nodes.push((link_key(&state.servers.server_url), active_connected(state), None));
     }
-    for (i, c) in state.connections.iter().enumerate() {
+    for (i, c) in state.chat.connections.iter().enumerate() {
         if c.channels.iter().any(|ch| ch.id == room && ch.federated) {
             nodes.push((link_key(&c.url), c.identified, Some(i)));
         }
@@ -119,7 +119,7 @@ pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers 
     }
     for a in 0..n {
         for b in a + 1..n {
-            if state.federation_links.linked(&nodes[a].0, &nodes[b].0) {
+            if state.chat.federation_links.linked(&nodes[a].0, &nodes[b].0) {
                 let (ra, rb) = (root(&mut up, a), root(&mut up, b));
                 up[ra] = rb;
             }
@@ -164,7 +164,7 @@ pub(crate) fn in_commons(state: &GuiState, server: &str, room: &str) -> bool {
         return false;
     }
     let norm = super::norm_server_url;
-    (c.active && norm(&state.servers.server_url) == server) || c.parked.iter().any(|&i| state.connections.get(i).is_some_and(|k| norm(&k.url) == server))
+    (c.active && norm(&state.servers.server_url) == server) || c.parked.iter().any(|&i| state.chat.connections.get(i).is_some_and(|k| norm(&k.url) == server))
 }
 
 /// How a line typed in a Commons room is sent: through the active server when it is one of the
@@ -178,7 +178,7 @@ pub(crate) fn commons_route(state: &GuiState, room: &str) -> (bool, Option<usize
         return (true, None);
     }
     let parked = c.parked.into_iter().find(|&i| {
-        let conn = &state.connections[i];
+        let conn = &state.chat.connections[i];
         conn.identified && conn.ws.is_some()
     });
     (false, parked)
@@ -192,11 +192,11 @@ pub(crate) fn commons_room_read_only(state: &GuiState, room: &str) -> Option<boo
     let is_mod = |role: &str| crate::net::roles::is_staff_role(role);
     match commons_route(state, room) {
         (true, _) => {
-            let ro = state.chat_channels.iter().find(|c| c.id == room).map(|c| c.post_level.staff_only()).unwrap_or(false);
+            let ro = state.chat.chat_channels.iter().find(|c| c.id == room).map(|c| c.post_level.staff_only()).unwrap_or(false);
             Some(ro && !is_mod(&viewer_role(state)))
         }
         (false, Some(i)) => {
-            let conn = &state.connections[i];
+            let conn = &state.chat.connections[i];
             let ro = conn.channels.iter().find(|ch| ch.id == room).map(|ch| ch.post_level.staff_only()).unwrap_or(false);
             let role = conn
                 .users
@@ -213,8 +213,8 @@ pub(crate) fn commons_room_read_only(state: &GuiState, room: &str) -> Option<boo
 /// The Commons rooms: every room some server of mine marks federated whose linked carriers
 /// (`commons_carriers`) number two or more signed in.
 pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
-    let mut names: Vec<String> = state.chat_channels.iter().filter(|c| c.federated).map(|c| c.id.clone()).collect();
-    for conn in &state.connections {
+    let mut names: Vec<String> = state.chat.chat_channels.iter().filter(|c| c.federated).map(|c| c.id.clone()).collect();
+    for conn in &state.chat.connections {
         names.extend(conn.channels.iter().filter(|c| c.federated).map(|c| c.id.clone()));
     }
     names.sort();
@@ -231,13 +231,13 @@ pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
             let mut unread = false;
             let mut carrier_urls = Vec::new();
             if c.active {
-                unread |= unread_in(&state.chat_channels);
+                unread |= unread_in(&state.chat.chat_channels);
                 if connected {
                     carrier_urls.push(norm_server_url(&state.servers.server_url));
                 }
             }
             for &i in &c.parked {
-                let conn = &state.connections[i];
+                let conn = &state.chat.connections[i];
                 unread |= unread_in(&conn.channels);
                 if conn.identified {
                     carrier_urls.push(conn.url.clone());
@@ -300,7 +300,7 @@ fn parse_links(body: &str) -> Result<Vec<String>, String> {
 /// background-connection pump (engine/bg_connections.rs).
 pub(crate) fn pump_federation_links(state: &mut GuiState) {
     let now = Instant::now();
-    let links = &mut state.federation_links;
+    let links = &mut state.chat.federation_links;
     let mut i = 0;
     while i < links.in_flight.len() {
         let answer = match links.in_flight[i].1.try_recv() {
@@ -328,8 +328,8 @@ pub(crate) fn pump_federation_links(state: &mut GuiState) {
     if active_connected(state) {
         signed_in.push(state.servers.server_url.clone());
     }
-    signed_in.extend(state.connections.iter().filter(|c| c.identified && c.ws.is_some()).map(|c| c.display_url.clone()));
-    let links = &mut state.federation_links;
+    signed_in.extend(state.chat.connections.iter().filter(|c| c.identified && c.ws.is_some()).map(|c| c.display_url.clone()));
+    let links = &mut state.chat.federation_links;
     for url in signed_in {
         let key = link_key(&url);
         if key.is_empty() || links.in_flight.iter().any(|(s, _)| *s == key) || links.due.get(&key).map_or(false, |d| now < *d) {
@@ -375,7 +375,7 @@ mod tests {
 
     /// `a`'s federation list names `b` (as the two public servers' lists name each other).
     fn link(state: &mut GuiState, a: &str, b: &str) {
-        state.federation_links.known.entry(link_key(a)).or_default().push(link_key(b));
+        state.chat.federation_links.known.entry(link_key(a)).or_default().push(link_key(b));
     }
 
     #[test]
@@ -383,8 +383,8 @@ mod tests {
         let mut state = GuiState::default();
         // Active connection is offline (no ws), so carriers come from the
         // two background connections.
-        state.connections.push(conn("https://a", true, &[("global", true, false), ("ops", true, false)]));
-        state.connections.push(conn("https://b", true, &[("global", true, true), ("lounge", false, false)]));
+        state.chat.connections.push(conn("https://a", true, &[("global", true, false), ("ops", true, false)]));
+        state.chat.connections.push(conn("https://b", true, &[("global", true, true), ("lounge", false, false)]));
         link(&mut state, "https://a", "https://b");
         let rooms = commons_rooms(&state);
         assert_eq!(rooms.len(), 1, "only the room BOTH servers federate qualifies");
@@ -397,8 +397,8 @@ mod tests {
     #[test]
     fn same_name_without_the_federated_flag_never_merges() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://a", true, &[("global", false, false)]));
-        state.connections.push(conn("https://b", true, &[("global", false, false)]));
+        state.chat.connections.push(conn("https://a", true, &[("global", false, false)]));
+        state.chat.connections.push(conn("https://b", true, &[("global", false, false)]));
         link(&mut state, "https://a", "https://b");
         assert!(commons_rooms(&state).is_empty(), "two plain #global rooms stay separate");
     }
@@ -410,9 +410,9 @@ mod tests {
     #[test]
     fn a_server_linked_to_neither_is_no_carrier_of_their_room() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://united-humanity.us", true, &[("global", true, false)]));
-        state.connections.push(conn("http://127.0.0.1:3210", true, &[("global", true, false)]));
-        state.connections.push(conn("https://public.guide", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://united-humanity.us", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("http://127.0.0.1:3210", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://public.guide", true, &[("global", true, false)]));
         link(&mut state, "https://united-humanity.us", "https://public.guide");
         link(&mut state, "https://public.guide", "https://united-humanity.us");
         let c = commons_carriers(&state, "global");
@@ -432,9 +432,9 @@ mod tests {
     #[test]
     fn in_commons_is_a_carriers_room_and_nothing_else() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://united-humanity.us", true, &[("global", true, false), ("ops", false, false)]));
-        state.connections.push(conn("http://127.0.0.1:3210", true, &[("global", true, false)]));
-        state.connections.push(conn("https://public.guide", true, &[("global", true, false), ("solo", true, false)]));
+        state.chat.connections.push(conn("https://united-humanity.us", true, &[("global", true, false), ("ops", false, false)]));
+        state.chat.connections.push(conn("http://127.0.0.1:3210", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://public.guide", true, &[("global", true, false), ("solo", true, false)]));
         link(&mut state, "https://united-humanity.us", "https://public.guide");
         assert!(in_commons(&state, "https://united-humanity.us", "global"), "the first carrier");
         assert!(in_commons(&state, "https://public.guide", "global"), "the second carrier");
@@ -446,8 +446,8 @@ mod tests {
     #[test]
     fn a_server_whose_list_has_not_arrived_is_linked_to_nobody() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://a", true, &[("global", true, false)]));
-        state.connections.push(conn("https://b", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://a", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://b", true, &[("global", true, false)]));
         assert!(commons_rooms(&state).is_empty(), "no lists yet, no Commons: safe by default");
         link(&mut state, "https://b", "https://a");
         assert_eq!(commons_rooms(&state).len(), 1, "one list naming the other is enough");
@@ -456,8 +456,8 @@ mod tests {
     #[test]
     fn a_link_is_the_same_server_however_its_address_is_written() {
         let mut state = GuiState::default();
-        state.connections.push(conn("wss://a.example/ws", true, &[("global", true, false)]));
-        state.connections.push(conn("https://B.example/", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("wss://a.example/ws", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://B.example/", true, &[("global", true, false)]));
         link(&mut state, "https://a.example", "https://b.example");
         assert_eq!(commons_carriers(&state, "global").parked, vec![0, 1]);
         assert_eq!(parse_links(r#"[{"server_id":"x","url":"https://Public.Guide/","status":"offline"},{"url":""}]"#), Ok(vec!["https://public.guide".to_string()]));
@@ -466,16 +466,16 @@ mod tests {
     #[test]
     fn opening_a_commons_room_uses_the_qualified_id_and_clears_carrier_unread() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://a", true, &[("global", true, true)]));
-        state.connections.push(conn("https://b", true, &[("global", true, true)]));
+        state.chat.connections.push(conn("https://a", true, &[("global", true, true)]));
+        state.chat.connections.push(conn("https://b", true, &[("global", true, true)]));
         open_commons_room(&mut state, "global");
         // The qualified id keeps the bridged room distinct from any
         // same-named LOCAL channel (the private #global must never blend
         // into the Commons view).
-        assert_eq!(state.chat_active_channel, "commons:global");
-        assert_eq!(commons_room_of(&state.chat_active_channel), Some("global"));
+        assert_eq!(state.chat.chat_active_channel, "commons:global");
+        assert_eq!(commons_room_of(&state.chat.chat_active_channel), Some("global"));
         assert!(
-            state.connections.iter().all(|c| c.channels.iter().all(|ch| !ch.unread)),
+            state.chat.connections.iter().all(|c| c.channels.iter().all(|ch| !ch.unread)),
             "opening the room clears unread on every carrier"
         );
     }
@@ -483,8 +483,8 @@ mod tests {
     #[test]
     fn unidentified_connections_do_not_count_as_carriers() {
         let mut state = GuiState::default();
-        state.connections.push(conn("https://a", true, &[("global", true, false)]));
-        state.connections.push(conn("https://b", false, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://a", true, &[("global", true, false)]));
+        state.chat.connections.push(conn("https://b", false, &[("global", true, false)]));
         link(&mut state, "https://a", "https://b");
         assert!(commons_rooms(&state).is_empty(), "a half-connected server is not a carrier yet");
     }

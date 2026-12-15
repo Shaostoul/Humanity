@@ -47,10 +47,10 @@ fn signed_in_on(base: &str, role: &str) -> GuiState {
     sync_server(&mut state);
     state.tools.files.requested = true;
     apply_list(&mut state.tools.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
-    state.upload_token = Some((base.to_string(), "tok".to_string()));
+    state.chat.upload_token = Some((base.to_string(), "tok".to_string()));
     state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
-    state.chat_users.push(ChatUser { name: "Me".into(), public_key: key, role: role.into(), status: String::new() });
+    state.chat.chat_users.push(ChatUser { name: "Me".into(), public_key: key, role: role.into(), status: String::new() });
     // The admins' categories, suggestions and meter count as asked: these tests are about the
     // copyright reports, and nothing else goes to the stand-in server.
     state.tools.files.admin.requested = true;

@@ -158,19 +158,19 @@ mod tests {
         let mut gs = GuiState::default();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         gs.profile.profile_public_key = "me".into();
-        gs.chat_active_channel = "global".into();
+        gs.chat.chat_active_channel = "global".into();
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
         let words: Vec<&str> = phrase.split(' ').collect();
         let four = format!("my words are {}", words[2..6].join(" "));
         let three = format!("my words are {}", words[2..5].join(" "));
 
         assert!(!super::super::send_composed_content(&mut gs, &four), "stopped: the draft stays");
-        assert!(gs.chat_messages.is_empty(), "nothing echoed, because nothing left");
+        assert!(gs.chat.chat_messages.is_empty(), "nothing echoed, because nothing left");
         assert_eq!(gs.pending_notices, [crate::net::warnings::GUARD_LINE.to_string()]);
         assert!(super::super::send_composed_content(&mut gs, &three), "three words go as before");
-        assert_eq!(gs.chat_messages.len(), 1);
+        assert_eq!(gs.chat.chat_messages.len(), 1);
 
-        gs.chat_active_channel = "scratchpad".into();
+        gs.chat.chat_active_channel = "scratchpad".into();
         assert!(super::super::send_composed_content(&mut gs, &four), "the local scratchpad keeps it");
     }
 
@@ -181,7 +181,7 @@ mod tests {
     fn the_in_game_line_names_the_warnings() {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = "me".into();
-        gs.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
+        gs.chat.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
         let m = |text: &str| ChatMessage { sender_key: "dana".into(), content: text.into(), channel: "dm:dana".into(), ..Default::default() };
         assert_eq!(compact_line(&gs, &m("Buy me a gift card")).as_deref(), Some("Warning: Asking for money. Open the Chat page to read it."));
         assert_eq!(

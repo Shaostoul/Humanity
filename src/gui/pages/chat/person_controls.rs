@@ -137,7 +137,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
 
 /// The friend's Message, Call and Trade ticks, or the line for someone who is not a friend.
 fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, name: &str) {
-    let Some(store) = state.dm_store.as_ref() else { return };
+    let Some(store) = state.chat.dm_store.as_ref() else { return };
     let friend = store.people_to_choose().iter().any(|k| k.eq_ignore_ascii_case(key));
     if !friend {
         note(ui, theme, t("person.not_friend"));

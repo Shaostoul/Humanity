@@ -107,20 +107,20 @@ pub fn remember_room(state: &mut GuiState) -> bool {
     }
     if let Some(tried) = state.nav.restoring.clone() {
         // The room list comes after the sign-in; until then nothing is known about the room.
-        if state.chat_channels.is_empty() {
+        if state.chat.chat_channels.is_empty() {
             return false;
         }
         state.nav.restoring = None;
-        if state.chat_active_channel == tried && !state.chat_channels.iter().any(|c| c.id == tried) {
-            state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
-            state.history_fetched = false;
+        if state.chat.chat_active_channel == tried && !state.chat.chat_channels.iter().any(|c| c.id == tried) {
+            state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+            state.chat.history_fetched = false;
             state.nav.last_rooms.remove(&server);
             state.settings_dirty = true;
             return true;
         }
     }
-    let open = &state.chat_active_channel;
-    if !state.chat_channels.iter().any(|c| &c.id == open) || state.nav.last_rooms.get(&server) == Some(open) {
+    let open = &state.chat.chat_active_channel;
+    if !state.chat.chat_channels.iter().any(|c| &c.id == open) || state.nav.last_rooms.get(&server) == Some(open) {
         return false;
     }
     state.nav.last_rooms.insert(server, open.clone());
@@ -150,5 +150,5 @@ pub fn restore_room(state: &mut GuiState) {
     if server.is_empty() {
         return;
     }
-    state.chat_active_channel = room_to_open(state, &server);
+    state.chat.chat_active_channel = room_to_open(state, &server);
 }

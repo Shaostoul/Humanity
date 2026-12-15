@@ -20,11 +20,11 @@ fn room_app() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.profile.profile_public_key = ME.into();
-    gs.chat_active_channel = "global".into();
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
+    gs.chat.chat_active_channel = "global".into();
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.history_fetched = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.history_fetched = true;
     (gs, sent)
 }
 
@@ -59,7 +59,7 @@ fn answer(lines: &[Value], reactions: Option<Value>, pins: Option<Value>) -> Str
 
 /// What #global shows, in order: each line's words, or the key of a line in the app's own voice.
 fn shown(gs: &GuiState) -> Vec<String> {
-    gs.chat_messages
+    gs.chat.chat_messages
         .iter()
         .filter(|m| m.channel == "global")
         .map(|m| m.origin.voice().map_or_else(|| m.content.clone(), |v| format!("[{}]", v.key())))
@@ -78,7 +78,7 @@ fn a_resync_reads_the_open_room_again_and_a_skipped_line_shows_once_in_its_place
     live(&mut gs, ANN, "Ann", 1_000, "Seeds are in.");
     live(&mut gs, BEN, "Ben", 2_000, "Tomatoes too.");
     frame(&mut gs, json!({ "type": "resync" }));
-    assert!(!gs.history_fetched, "a resync reads the open room again, through the read it got when it was opened");
+    assert!(!gs.chat.history_fetched, "a resync reads the open room again, through the read it got when it was opened");
     live(&mut gs, CY, "Cy", 4_000, "Water at noon.");
     let read = [
         line(ANN, "Ann", 1_000, "Seeds are in."),
@@ -97,10 +97,10 @@ fn a_resync_reads_the_open_room_again_and_a_skipped_line_shows_once_in_its_place
     assert_eq!(shown(&gs).len(), 4, "a line already shown is never added again");
 
     // A direct message open: its history lives on this device, and nothing is asked of the server.
-    gs.chat_active_channel = format!("dm:{ANN}");
-    gs.history_fetched = true;
+    gs.chat.chat_active_channel = format!("dm:{ANN}");
+    gs.chat.history_fetched = true;
     frame(&mut gs, json!({ "type": "resync" }));
-    assert!(gs.history_fetched, "nothing is read for a direct message");
+    assert!(gs.chat.history_fetched, "nothing is read for a direct message");
 }
 
 /// THE SERVER'S BOARD IS ASKED FOR AGAIN ON A RESYNC: its answer (`task_list_response`, sent through
@@ -128,7 +128,7 @@ fn a_room_read_takes_edits_reactions_and_pins_from_the_server() {
     frame(&mut gs, json!({ "type": "reaction", "target_from": ANN, "target_timestamp": 1_000, "emoji": "x", "from": CY }));
     frame(&mut gs, json!({ "type": "reaction", "target_from": ANN, "target_timestamp": 1_000, "emoji": "+", "from": BEN }));
     // I am editing my own line here.
-    gs.chat_edit_target = Some((2_500, "Mine, being edited".into()));
+    gs.chat.chat_edit_target = Some((2_500, "Mine, being edited".into()));
     let mut reply = line(CY, "Cy", 3_000, "Noon, then.");
     reply["reply_to"] = json!({ "from": BEN, "from_name": "Ben", "content": "Tomatoes too.", "timestamp": 2_000 });
     let read = [
@@ -146,13 +146,13 @@ fn a_room_read_takes_edits_reactions_and_pins_from_the_server() {
         ["Seeds are in.", "Tomatoes, and peppers.", "Mine, as sent.", "Noon, then."],
         "an edit skipped on the way is taken, and the line I am editing keeps its words"
     );
-    let ann = gs.chat_messages.iter().find(|m| m.sender_key == ANN).unwrap();
+    let ann = gs.chat.chat_messages.iter().find(|m| m.sender_key == ANN).unwrap();
     assert_eq!(ann.reactions.len(), 1, "a reaction taken back while behind is gone: {:?}", ann.reactions);
     assert_eq!(ann.reactions.get("+").map(Vec::as_slice), Some(&[BEN.to_string()][..]), "and one still there stays");
-    let pinned = gs.chat_pins.get("global").expect("the room's pins are the server's");
+    let pinned = gs.chat.chat_pins.get("global").expect("the room's pins are the server's");
     assert_eq!(pinned.len(), 1);
     assert_eq!(pinned[0].content, "Tomatoes, and peppers.");
-    let noon = gs.chat_messages.iter().find(|m| m.sender_key == CY).unwrap();
+    let noon = gs.chat.chat_messages.iter().find(|m| m.sender_key == CY).unwrap();
     assert_eq!(noon.reply_to.as_ref().map(|r| r.sender_key.as_str()), Some(BEN), "a reply's context comes with it");
 
     // An answer that may have been cut short (REACTIONS of them) only adds: a line it does not
@@ -161,7 +161,7 @@ fn a_room_read_takes_edits_reactions_and_pins_from_the_server() {
         .map(|i| json!({ "target_from": CY, "target_timestamp": 3_000, "emoji": format!("e{i}"), "reactor_key": ANN, "reactor_name": "Ann" }))
         .collect();
     take_reactions(&mut gs, "global", &many);
-    let ann = gs.chat_messages.iter().find(|m| m.sender_key == ANN).unwrap();
+    let ann = gs.chat.chat_messages.iter().find(|m| m.sender_key == ANN).unwrap();
     assert!(ann.reactions.contains_key("+"), "a cut-short answer takes nothing away");
 }
 
@@ -216,20 +216,20 @@ fn a_parked_server_reads_its_bridged_rooms_again_on_a_resync() {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
     let room = |id: &str, federated: bool| crate::gui::ChatChannel { id: id.into(), name: id.into(), federated, ..Default::default() };
-    gs.connections.push(crate::gui::ServerConnection {
+    gs.chat.connections.push(crate::gui::ServerConnection {
         url: "bug466-parked.example".into(),
         channels: vec![room("garden", true), room("lounge", false)],
         history_fetched: true,
         ..Default::default()
     });
     crate::engine::bg_connections::bg_resync(&mut gs, 0);
-    assert_eq!(gs.connections[0].history_queue, ["garden"], "its bridged room is read again");
+    assert_eq!(gs.chat.connections[0].history_queue, ["garden"], "its bridged room is read again");
     crate::engine::bg_connections::bg_resync(&mut gs, 0);
-    assert_eq!(gs.connections[0].history_queue, ["garden"], "once");
-    gs.connections[0].history_queue.clear();
-    gs.connections[0].history_fetched = false;
+    assert_eq!(gs.chat.connections[0].history_queue, ["garden"], "once");
+    gs.chat.connections[0].history_queue.clear();
+    gs.chat.connections[0].history_fetched = false;
     crate::engine::bg_connections::bg_resync(&mut gs, 0);
-    assert!(gs.connections[0].history_queue.is_empty(), "nothing before its first read");
+    assert!(gs.chat.connections[0].history_queue.is_empty(), "nothing before its first read");
 }
 
 // Seen red first, 2026-12-08, each against the code before this change (put back by hand, run with

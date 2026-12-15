@@ -67,7 +67,7 @@ impl World {
         let mut state = GuiState::default();
         state.active_page = GuiPage::None;
         state.show_hud = true;
-        state.ws_identified = true;
+        state.chat.ws_identified = true;
         state.cursor_free = true;
         state.world_entered = true;
         assert!(state.settings.privacy_tier.is_empty(), "a new identity has chosen no level");

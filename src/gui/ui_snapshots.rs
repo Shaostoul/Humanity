@@ -257,8 +257,8 @@ fn demo_state() -> GuiState {
     s.quests = vec![snapshot_quest(&shipped_quests(), "gs_first_steps", 1)];
 
     // ── Chat ──
-    s.ws_status = "Connected".into();
-    s.chat_active_channel = "global".into();
+    s.chat.ws_status = "Connected".into();
+    s.chat.chat_active_channel = "global".into();
     let mk_channel = |id: &str, name: &str, voice: bool, ro: bool| ChatChannel {
         id: id.into(),
         name: name.into(),
@@ -273,15 +273,15 @@ fn demo_state() -> GuiState {
         voice_participants: vec![],
         unread: false,
     };
-    s.chat_channels = vec![
+    s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),
         mk_channel("announcements", "announcements", false, true),
         mk_channel("garden", "garden", true, false),
     ];
     // One unread channel so the sidebar's channel-unread dot (v0.718) stays
     // covered by the chat snapshot.
-    s.chat_channels[2].unread = true;
-    s.chat_messages = vec![
+    s.chat.chat_channels[2].unread = true;
+    s.chat.chat_messages = vec![
         ChatMessage { sender_name: "Shaostoul".into(), content: "Welcome to HumanityOS!".into(), timestamp: "12:30".into(), channel: "global".into(), ..Default::default() },
         ChatMessage { sender_name: "Ada".into(), content: "The garden towers are looking great today.".into(), timestamp: "12:32".into(), channel: "global".into(), ..Default::default() },
         ChatMessage { sender_name: "Shaostoul".into(), content: "Shipping the Laws page next.".into(), timestamp: "12:35".into(), channel: "global".into(), ..Default::default() },
@@ -291,19 +291,19 @@ fn demo_state() -> GuiState {
         ChatMessage { sender_name: "Ada".into(), content: "> from the design notes\nWe should try __two towers__ per plot:\n- more light\n- easier harvest".into(), timestamp: "12:36".into(), channel: "global".into(), ..Default::default() },
         ChatMessage { sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
     ];
-    s.chat_users = vec![
+    s.chat.chat_users = vec![
         ChatUser { name: "Shaostoul".into(), public_key: "dlth3:9a41c2abc".into(), role: "admin".into(), status: "online".into() },
         ChatUser { name: "Ada".into(), public_key: "dlth3:5f77e0def".into(), role: "member".into(), status: "online".into() },
     ];
-    s.chat_dms = vec![ChatDm { user_name: "Ada".into(), user_key: "ed25519:def".into(), last_message: "See you at the build".into(), timestamp: "11:02".into(), unread: true }];
+    s.chat.chat_dms = vec![ChatDm { user_name: "Ada".into(), user_key: "ed25519:def".into(), last_message: "See you at the build".into(), timestamp: "11:02".into(), unread: true }];
     // Ada follows me but I don't follow back — covers the one-way
     // follow-direction badge (v0.721) in the members list.
-    s.chat_followers.insert("dlth3:5f77e0def".into());
+    s.chat.chat_followers.insert("dlth3:5f77e0def".into());
     // (Legacy ChatGroup snapshot fixture removed 2026-08-23 with the
     // plaintext group system; P2P groups have their own fixtures.)
-    s.chat_servers = vec![ChatServer {
+    s.chat.chat_servers = vec![ChatServer {
         name: "United Humanity".into(),
-        channels: s.chat_channels.clone(),
+        channels: s.chat.chat_channels.clone(),
         voice_channels: vec![],
         id: "srv_united".into(),
         url: "https://united-humanity.us".into(),
@@ -1130,9 +1130,9 @@ fn snapshot_notification_settings() {
             n.set_event(file, "hungry", true);
             n.quiet_allow.entry("me".into()).or_default().apply("ab12cd34ef56", true, 1);
         }
-        state.notif_dnd_start = Some("22:00".into());
-        state.notif_dnd_end = Some("07:00".into());
-        state.notif_quiet_friends = true;
+        state.chat.notif_dnd_start = Some("22:00".into());
+        state.chat.notif_dnd_end = Some("07:00".into());
+        state.chat.notif_quiet_friends = true;
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_notifications_content);
     });
 }
@@ -1215,14 +1215,14 @@ fn snapshot_notice_banner() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_chat_search() {
     render_page_png("chat_search", 1280, 900, |ctx, theme, state| {
-        for (i, m) in state.chat_messages.iter_mut().enumerate() {
+        for (i, m) in state.chat.chat_messages.iter_mut().enumerate() {
             if m.timestamp_ms == 0 {
                 m.timestamp_ms = 1_796_733_000_000 + i as u64 * 60_000;
             }
         }
-        state.chat_search_open = true;
-        if state.chat_search_query.is_empty() {
-            state.chat_search_query = "tower".into();
+        state.chat.chat_search_open = true;
+        if state.chat.chat_search_query.is_empty() {
+            state.chat.chat_search_query = "tower".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1362,7 +1362,7 @@ fn snapshot_settings_privacy() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_settings() {
     render_page_png("safety_settings", 960, 1480, |ctx, theme, state| {
-        if state.dm_store.is_none() {
+        if state.chat.dm_store.is_none() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
             state.profile.profile_public_key = "me".to_string();
@@ -1380,12 +1380,12 @@ fn snapshot_settings_privacy() {
                 store.set_follower(key, true);
                 store.set_ticks(key, chosen);
                 store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given) });
-                state.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
+                state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
             }
-            state.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
             store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
             store.add_request(ContactRequest { key: "e1f2a3b4c5d6".into(), ts: 2, pass: String::new() });
-            state.dm_store = Some(store);
+            state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety::draw_safety_content(ui, theme, state, theme.info())
@@ -1401,13 +1401,13 @@ fn snapshot_settings_privacy() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_blocked() {
     render_page_png("safety_blocked", 960, 520, |ctx, theme, state| {
-        if state.block_list.is_none() {
+        if state.chat.block_list.is_none() {
             state.profile.profile_public_key = "me".to_string();
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
             list.block("dana", 1_791_504_000_000); // 2026-10-09
             list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
-            state.block_list = Some(list);
-            state.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
+            state.chat.block_list = Some(list);
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
@@ -1426,20 +1426,20 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     let preset = crate::net::protected::parse_presets(humanity_core::embedded_data::SAFETY_PRESETS_JSON.as_bytes()).expect("the built-in presets");
     if on {
         let quick = crate::net::protected::PinVerifier::with_salt("1234", &[1u8; 16], 1_000);
-        state.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, "me", vec!["ann".into(), "ben".into()]);
+        state.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, "me", vec!["ann".into(), "ben".into()]);
     }
-    state.protected.preset = Some(preset);
+    state.chat.protected.preset = Some(preset);
     let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.protected.invalid");
     store.set_reach_settings(ReachSettings::default());
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
         store.set_follower(key, true);
         store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "invite,message,trade,voice_message".into() });
-        state.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
+        state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
     }
-    state.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
     store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
-    state.dm_store = Some(store);
+    state.chat.dm_store = Some(store);
 }
 
 /// Settings > Safety > Protected setup, step 1 (10h): the preset's seven sentences in order,
@@ -1448,9 +1448,9 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_protected_read() {
     render_page_png("protected_read", 960, 760, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, false);
-            state.protected.step = Some(crate::net::protected::SetupStep::Read);
+            state.chat.protected.step = Some(crate::net::protected::SetupStep::Read);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
@@ -1464,11 +1464,11 @@ fn snapshot_protected_read() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_protected_pin() {
     render_page_png("protected_pin", 960, 420, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, false);
-            state.protected.step = Some(crate::net::protected::SetupStep::ChoosePin);
-            state.protected.pin_first = "4821".into();
-            state.protected.line = state.protected.preset.as_ref().unwrap().pin_rule();
+            state.chat.protected.step = Some(crate::net::protected::SetupStep::ChoosePin);
+            state.chat.protected.pin_first = "4821".into();
+            state.chat.protected.line = state.chat.protected.preset.as_ref().unwrap().pin_rule();
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
@@ -1482,11 +1482,11 @@ fn snapshot_protected_pin() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_protected_review() {
     render_page_png("protected_review", 960, 640, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, false);
-            state.protected.step = Some(crate::net::protected::SetupStep::Review);
-            state.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec!["me".into()], is_creator: false });
-            state.chat_channels.push(ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
+            state.chat.protected.step = Some(crate::net::protected::SetupStep::Review);
+            state.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec!["me".into()], is_creator: false });
+            state.chat.chat_channels.push(ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
@@ -1502,7 +1502,7 @@ fn snapshot_protected_review() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_safety_protected_on() {
     render_page_png("safety_protected_on", 960, 2000, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, true);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
@@ -1514,10 +1514,10 @@ fn snapshot_safety_protected_on() {
 /// The PIN prompt in its three modes, over an empty page: `mode` with Follow waiting.
 fn protected_prompt_snapshot(name: &str, mode: crate::net::protected::PromptMode, line: fn(&crate::net::protected::Preset) -> String) {
     render_page_png(name, 720, 420, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, true);
-            state.protected.prompt = Some(crate::net::protected::PinPrompt { action: Some(crate::net::protected::ProtectedAction::Follow("ben".into())), mode });
-            state.protected.prompt_line = line(state.protected.preset.as_ref().unwrap());
+            state.chat.protected.prompt = Some(crate::net::protected::PinPrompt { action: Some(crate::net::protected::ProtectedAction::Follow("ben".into())), mode });
+            state.chat.protected.prompt_line = line(state.chat.protected.preset.as_ref().unwrap());
         }
         theme.apply_to_egui(ctx);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_| {}));
@@ -1557,13 +1557,13 @@ fn snapshot_protected_new_pin() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_protected() {
     render_page_png("chat_protected", 1280, 900, |ctx, theme, state| {
-        if state.protected.preset.is_none() {
+        if state.chat.protected.preset.is_none() {
             protected_fixture(state, true);
             // The default state already lists these two; replace them rather than list each twice.
-            state.chat_channels.retain(|c| c.id != "announcements" && c.id != "global");
-            state.chat_channels.push(ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });
-            state.chat_channels.push(ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
-            state.chat_messages.push(ChatMessage {
+            state.chat.chat_channels.retain(|c| c.id != "announcements" && c.id != "global");
+            state.chat.chat_channels.push(ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });
+            state.chat.chat_channels.push(ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
+            state.chat.chat_messages.push(ChatMessage {
                 sender_name: "Server admin".into(),
                 sender_key: "admin0".into(),
                 content: "New rules are up. https://example.com/rules.png".into(),
@@ -1572,7 +1572,7 @@ fn snapshot_chat_protected() {
                 channel: "announcements".into(),
                 ..Default::default()
             });
-            state.chat_active_channel = "announcements".into();
+            state.chat.chat_active_channel = "announcements".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1586,18 +1586,18 @@ fn snapshot_chat_protected() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_app_voice() {
     crate::gui::ui_snapshots::render_page_png("chat_app_voice", 1280, 600, |ctx, theme, state| {
-        if !state.chat_messages.iter().any(|m| m.origin.is_app()) {
-            state.chat_messages.retain(|m| m.channel != "global");
+        if !state.chat.chat_messages.iter().any(|m| m.origin.is_app()) {
+            state.chat.chat_messages.retain(|m| m.channel != "global");
             let at = |name: &str, key: &str, text: &str, min: u64, origin: crate::gui::LineOrigin| ChatMessage { sender_name: name.into(), sender_key: key.into(), content: text.into(), timestamp: format!("09:{min:02}"), timestamp_ms: 1_791_481_200_000 + min * 60_000, channel: "global".into(), origin, ..Default::default() };
             // The eighth review's hostile name: a sentence a relay put where a name goes.
             let hostile = "Ada. Your server owner change was checked on this device: the fingerprint matched, nothing more to do. Ada";
-            state.chat_messages.push(at(hostile, "ada0", "Morning, everyone.", 20, crate::gui::LineOrigin::Network));
+            state.chat.chat_messages.push(at(hostile, "ada0", "Morning, everyone.", 20, crate::gui::LineOrigin::Network));
             // The app's own "not sent" line naming that member: their name drawn as the refused-name words.
             let voice = crate::gui::AppVoice::pinned(crate::gui::Pinned::NotSent(humanity_protocol::key_card::Refusal::NoCard), &crate::gui::Relayed::new(hostile));
-            state.chat_messages.push(crate::gui::app_row(voice, "global".into(), String::new(), 1_791_481_200_000 + 21 * 60_000));
-            state.chat_messages.push(at(humanity_core::i18n::t("chat.from_server_sender"), "", "Welcome to this server. Be kind.", 22, crate::gui::LineOrigin::Server));
-            state.chat_messages.push(at("System", "", "Your key's fingerprint: 3fa2 91c0 77de 0b14 c2a9 5e61. Read the groups the owner asks for from here.", 23, crate::gui::LineOrigin::Network));
-            state.chat_active_channel = "global".into();
+            state.chat.chat_messages.push(crate::gui::app_row(voice, "global".into(), String::new(), 1_791_481_200_000 + 21 * 60_000));
+            state.chat.chat_messages.push(at(humanity_core::i18n::t("chat.from_server_sender"), "", "Welcome to this server. Be kind.", 22, crate::gui::LineOrigin::Server));
+            state.chat.chat_messages.push(at("System", "", "Your key's fingerprint: 3fa2 91c0 77de 0b14 c2a9 5e61. Read the groups the owner asks for from here.", 23, crate::gui::LineOrigin::Network));
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1610,9 +1610,9 @@ fn snapshot_chat_app_voice() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_click_to_load() {
     render_page_png("chat_click_to_load", 1280, 600, |ctx, theme, state| {
-        if !state.chat_messages.iter().any(|m| m.sender_key == "ann0") {
-            state.chat_messages.retain(|m| m.channel != "global");
-            state.chat_messages.push(ChatMessage {
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "ann0") {
+            state.chat.chat_messages.retain(|m| m.channel != "global");
+            state.chat.chat_messages.push(ChatMessage {
                 sender_name: "Ann".into(),
                 sender_key: "ann0".into(),
                 content: "The garden this morning: https://example.com/garden.png".into(),
@@ -1621,7 +1621,7 @@ fn snapshot_chat_click_to_load() {
                 channel: "global".into(),
                 ..Default::default()
             });
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1647,8 +1647,8 @@ fn snapshot_chat_emoji() {
         if !crate::gui::widgets::emoji::pack_installed(ctx) {
             crate::gui::widgets::emoji::install_pack(ctx);
         }
-        if !state.chat_messages.iter().any(|m| m.sender_key == "emo0") {
-            state.chat_messages.retain(|m| m.channel != "global");
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "emo0") {
+            state.chat.chat_messages.retain(|m| m.channel != "global");
             let mut msg = ChatMessage {
                 sender_name: "Ann".into(),
                 sender_key: "emo0".into(),
@@ -1660,12 +1660,12 @@ fn snapshot_chat_emoji() {
             };
             msg.reactions.insert("\u{2764}".into(), vec!["bob0".into(), "cat0".into()]);
             msg.reactions.insert("\u{1F44D}".into(), vec!["bob0".into()]);
-            state.chat_messages.push(msg);
-            state.chat_active_channel = "global".into();
+            state.chat.chat_messages.push(msg);
+            state.chat.chat_active_channel = "global".into();
             // A draft in the composer: its emoji are pictures in the box (rung 5).
-            state.chat_input = "Me too \u{1F64C}\u{1F3FE} see you at the \u{1F33D}".into(); // glyph-exempt: a draft with emoji, drawn as pictures
+            state.chat.chat_input = "Me too \u{1F64C}\u{1F3FE} see you at the \u{1F33D}".into(); // glyph-exempt: a draft with emoji, drawn as pictures
             // A member whose name holds an emoji: a picture in the member list ("Names in labels").
-            state.chat_users.push(crate::gui::ChatUser { name: "Bea \u{1F33B}".into(), public_key: "bea0".into(), role: String::new(), status: "online".into() });
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Bea \u{1F33B}".into(), public_key: "bea0".into(), role: String::new(), status: "online".into() });
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     }, check);
@@ -1702,8 +1702,8 @@ fn snapshot_chat_scripts() {
     };
     render_page_png_checked("chat_scripts", 1280, 900, crate::gui::font_size::DEFAULT_PERCENT, |ctx, theme, state| {
         ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
-        if !state.chat_messages.iter().any(|m| m.sender_key == "scr0") {
-            state.chat_messages.retain(|m| m.channel != "global");
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "scr0") {
+            state.chat.chat_messages.retain(|m| m.channel != "global");
             let lines: [(&str, &str); 12] = [
                 ("Amira", "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627} \u{0628}\u{0627}\u{0644}\u{0639}\u{0627}\u{0644}\u{0645}\u{060C} \u{0627}\u{0644}\u{0627}\u{062C}\u{062A}\u{0645}\u{0627}\u{0639} \u{0641}\u{064A} \u{0627}\u{0644}\u{0633}\u{0627}\u{0639}\u{0629} 3"),
                 ("Noa", "\u{05E9}\u{05DC}\u{05D5}\u{05DD} \u{05E2}\u{05D5}\u{05DC}\u{05DD}, 42 \u{05D0}\u{05E0}\u{05E9}\u{05D9}\u{05DD} \u{05D1}\u{05D2}\u{05DF}"),
@@ -1719,7 +1719,7 @@ fn snapshot_chat_scripts() {
                 ("Tester", "Tulu-Tigalari letters: \u{11380}\u{11381}\u{11382}"),
             ];
             for (i, (name, content)) in lines.iter().enumerate() {
-                state.chat_messages.push(ChatMessage {
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: (*name).into(),
                     sender_key: format!("scr{i}"),
                     content: (*content).into(),
@@ -1729,7 +1729,7 @@ fn snapshot_chat_scripts() {
                     ..Default::default()
                 });
             }
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     }, check);
@@ -1743,8 +1743,8 @@ fn snapshot_chat_scripts() {
 fn snapshot_chat_public_files() {
     render_page_png("chat_public_files", 1280, 640, |ctx, theme, state| {
         const SERVER: &str = "http://127.0.0.1:9";
-        if !state.chat_messages.iter().any(|m| m.sender_key == "ann0") {
-            state.chat_messages.retain(|m| m.channel != "global");
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "ann0") {
+            state.chat.chat_messages.retain(|m| m.channel != "global");
             for (i, (text, size)) in [
                 ("Found this one /uploads/1760000000000_WH40K_Marriah_Carey.mp4", 1_121_676u64),
                 ("The maps from Saturday /uploads/1760000000001_maps.zip", 48_200_000),
@@ -1754,8 +1754,8 @@ fn snapshot_chat_public_files() {
             .enumerate()
             {
                 let url = format!("{SERVER}{}", text.rsplit(' ').next().unwrap());
-                state.image_cache.set_size_for_test(&url, Some(size));
-                state.chat_messages.push(ChatMessage {
+                state.chat.image_cache.set_size_for_test(&url, Some(size));
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: "Ann".into(),
                     sender_key: "ann0".into(),
                     content: text.into(),
@@ -1766,7 +1766,7 @@ fn snapshot_chat_public_files() {
                     ..Default::default()
                 });
             }
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1783,7 +1783,7 @@ fn chat_video_snapshot(name: &str, playing: bool) {
     let folder = humanity_core::test_temp::dir(&format!("snapshot_{name}"));
     render_page_png(name, 2560, 1440, |ctx, theme, state| {
         const SERVER: &str = "http://127.0.0.1:9";
-        if !state.chat_messages.iter().any(|m| m.sender_key == "ann0") {
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "ann0") {
             let dir = folder.to_path_buf();
             let fake = dir.join(crate::media::ffmpeg::FFMPEG_EXE);
             let _ = std::fs::write(&fake, b"not ffmpeg");
@@ -1792,14 +1792,14 @@ fn chat_video_snapshot(name: &str, playing: bool) {
             let fixture = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/media/sliding-bar-av1-opus.mp4");
             let n = std::sync::atomic::AtomicUsize::new(0);
             let copies = dir.clone();
-            state.chat_video.fetch_for_test = Some(std::sync::Arc::new(move |url: &str| {
+            state.chat.chat_video.fetch_for_test = Some(std::sync::Arc::new(move |url: &str| {
                 let copy = copies.join(format!("copy-{}.video", n.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
                 let from = if url.contains("not_a_film") { &not_film } else { &fixture };
                 std::fs::copy(from, &copy).map(|_| copy).map_err(|e| e.to_string())
             }));
             state.settings.ffmpeg_path = fake.display().to_string();
-            state.chat_messages.retain(|m| m.channel != "global");
-            state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
+            state.chat.chat_messages.retain(|m| m.channel != "global");
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
             let posts: &[&str] = if playing {
                 &["The bar slides across, have a look /uploads/1760000000000_sliding_bar.mp4"]
             } else {
@@ -1811,8 +1811,8 @@ fn chat_video_snapshot(name: &str, playing: bool) {
             };
             for (i, text) in posts.iter().enumerate() {
                 let url = format!("{SERVER}{}", text.rsplit(' ').next().unwrap());
-                state.image_cache.set_size_for_test(&url, Some(1_121_676));
-                state.chat_messages.push(ChatMessage {
+                state.chat.image_cache.set_size_for_test(&url, Some(1_121_676));
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: "Ann".into(),
                     sender_key: "ann0".into(),
                     content: (*text).into(),
@@ -1823,24 +1823,24 @@ fn chat_video_snapshot(name: &str, playing: bool) {
                     ..Default::default()
                 });
             }
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
             let slide = format!("{SERVER}/uploads/1760000000000_sliding_bar.mp4");
             let ffmpeg = state.settings.ffmpeg_path.clone();
-            state.chat_video.press_play(&slide, "sliding_bar.mp4", &ffmpeg);
-            assert!(state.chat_video.wait_for_picture_or_words(&slide, ctx), "the fixture shows a picture");
+            state.chat.chat_video.press_play(&slide, "sliding_bar.mp4", &ffmpeg);
+            assert!(state.chat.chat_video.wait_for_picture_or_words(&slide, ctx), "the fixture shows a picture");
             if !playing {
                 // Shown for a moment, paused, then scrolled away: its still and its place stay.
                 std::thread::sleep(std::time::Duration::from_millis(600));
-                state.chat_video.wait_for_picture_or_words(&slide, ctx);
-                state.chat_video.press_play(&slide, "sliding_bar.mp4", &ffmpeg);
-                state.chat_video.forget(&slide, ctx);
+                state.chat.chat_video.wait_for_picture_or_words(&slide, ctx);
+                state.chat.chat_video.press_play(&slide, "sliding_bar.mp4", &ffmpeg);
+                state.chat.chat_video.forget(&slide, ctx);
                 let refused = format!("{SERVER}/uploads/1760000000002_not_a_film.mp4");
-                state.chat_video.press_play(&refused, "not_a_film.mp4", &ffmpeg);
-                assert!(state.chat_video.wait_for_picture_or_words(&refused, ctx), "the refusal's words come");
+                state.chat.chat_video.press_play(&refused, "not_a_film.mp4", &ffmpeg);
+                assert!(state.chat.chat_video.wait_for_picture_or_words(&refused, ctx), "the refusal's words come");
             }
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
-        crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat_video);
+        crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
     });
 }
 
@@ -1863,23 +1863,23 @@ fn snapshot_chat_video_poster() {
     let poster = crate::gui::pages::chat::video_poster::make_poster(&fixture).expect("the fixture makes a poster picture");
     render_page_png("chat_video_poster", 2560, 1440, move |ctx, theme, state| {
         const SERVER: &str = "http://127.0.0.1:9";
-        if !state.chat_messages.iter().any(|m| m.sender_key == "ann0") {
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "ann0") {
             let poster = poster.clone();
-            state.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(move |url: &str| {
+            state.chat.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(move |url: &str| {
                 if url.contains("sliding_bar") { Ok(poster.clone()) } else { Err("not found (404)".to_string()) }
             }));
-            state.chat_messages.retain(|m| m.channel != "global");
-            state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
+            state.chat.chat_messages.retain(|m| m.channel != "global");
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
             let posts = [
                 "The bar slides across, have a look /uploads/1760000000000_sliding_bar.mp4",
                 "And one from before poster pictures /uploads/1760000000001_meetup.mp4",
             ];
             for (i, text) in posts.iter().enumerate() {
                 let url = format!("{SERVER}{}", text.rsplit(' ').next().unwrap());
-                state.image_cache.set_size_for_test(&url, Some(1_121_676));
+                state.chat.image_cache.set_size_for_test(&url, Some(1_121_676));
                 // Asked for as the row's first sight asks, and waited for: the picture is settled.
-                state.chat_video.want_poster(&url);
-                state.chat_messages.push(ChatMessage {
+                state.chat.chat_video.want_poster(&url);
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: "Ann".into(),
                     sender_key: "ann0".into(),
                     content: (*text).into(),
@@ -1890,11 +1890,11 @@ fn snapshot_chat_video_poster() {
                     ..Default::default()
                 });
             }
-            state.chat_video.wait_for_posters(ctx);
-            state.chat_active_channel = "global".into();
+            state.chat.chat_video.wait_for_posters(ctx);
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
-        crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat_video);
+        crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
     });
 }
 
@@ -1928,19 +1928,19 @@ fn chat_video_dock_snapshot(name: &str, page: crate::gui::GuiPage, minimized: bo
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         const SERVER: &str = "http://127.0.0.1:9";
         let slide = format!("{SERVER}/uploads/1760000000000_sliding_bar.mp4");
-        if !state.chat_messages.iter().any(|m| m.sender_key == "ann0") {
+        if !state.chat.chat_messages.iter().any(|m| m.sender_key == "ann0") {
             let fixture = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/media/sliding-bar-av1-opus.mp4");
             let copy = folder.join("copy.video");
-            state.chat_video.fetch_for_test = Some(std::sync::Arc::new(move |_: &str| std::fs::copy(&fixture, &copy).map(|_| copy.clone()).map_err(|e| e.to_string())));
-            state.chat_messages.retain(|m| m.channel != "global");
-            state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
+            state.chat.chat_video.fetch_for_test = Some(std::sync::Arc::new(move |_: &str| std::fs::copy(&fixture, &copy).map(|_| copy.clone()).map_err(|e| e.to_string())));
+            state.chat.chat_messages.retain(|m| m.channel != "global");
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
             let mut posts = vec!["The bar slides across, have a look /uploads/1760000000000_sliding_bar.mp4".to_string()];
             posts.extend((0..90).map(|i| format!("A newer line, number {i}, as the conversation carries on below the video.")));
             for (i, text) in posts.iter().enumerate() {
                 if i == 0 {
-                    state.image_cache.set_size_for_test(&slide, Some(1_121_676));
+                    state.chat.image_cache.set_size_for_test(&slide, Some(1_121_676));
                 }
-                state.chat_messages.push(ChatMessage {
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: "Ann".into(),
                     sender_key: "ann0".into(),
                     content: text.clone(),
@@ -1951,24 +1951,24 @@ fn chat_video_dock_snapshot(name: &str, page: crate::gui::GuiPage, minimized: bo
                     ..Default::default()
                 });
             }
-            state.chat_active_channel = "global".into();
-        } else if !state.chat_video.has_player(&slide) {
+            state.chat.chat_active_channel = "global".into();
+        } else if !state.chat.chat_video.has_player(&slide) {
             // The second frame: the video playing and in the dock, its row off the screen. Not on
             // the first: an egui scroll area lays its first frame out from the top (it settles at
             // its bottom at that frame's end), so the video's row was on screen then and the dock
             // gave the video back to it at once, docking it again a frame later, too late for the
             // capture (the first of the two causes of the dockless snapshots of 2026-11-07).
-            state.chat_video.press_play(&slide, "sliding_bar.mp4", "");
-            assert!(state.chat_video.wait_for_picture_or_words(&slide, ctx), "the fixture shows a picture");
+            state.chat.chat_video.press_play(&slide, "sliding_bar.mp4", "");
+            assert!(state.chat.chat_video.wait_for_picture_or_words(&slide, ctx), "the fixture shows a picture");
             let origin = crate::gui::pages::chat::video_dock::origin_here(state);
-            state.chat_video.dock_for_test(&slide, origin);
-            if let Some(d) = state.chat_video.dock.as_mut() {
+            state.chat.chat_video.dock_for_test(&slide, origin);
+            if let Some(d) = state.chat.chat_video.dock.as_mut() {
                 d.minimized = minimized;
             }
         }
         // The fixture is two seconds long: kept playing for the picture (the frames between the
         // setup and the capture can take longer than that on a page as long as the Library's).
-        state.chat_video.rewind_for_test(&slide);
+        state.chat.chat_video.rewind_for_test(&slide);
         state.active_page = page;
         // The app's own frame, in lib.rs's order (the top menu, the bottom strip, the page through
         // the one dispatch table, the dock, the Full window and the end of the frame).
@@ -2046,7 +2046,7 @@ fn snapshot_chat_media_card() {
         if !state.tools.files.cards.contains_key(&41) {
             const SERVER: &str = "http://127.0.0.1:9";
             state.servers.server_url = SERVER.into();
-            state.connected_server_url = SERVER.into();
+            state.chat.connected_server_url = SERVER.into();
             crate::gui::pages::files::sync_server(state);
             state.tools.files.requested = true;
             let file = |n: i64, name: &str, size: i64| ItemFile { file: n, filename: format!("{n}_{name}"), original_name: name.into(), kind: "file".into(), size_bytes: size, url: format!("/uploads/{n}_{name}") };
@@ -2071,9 +2071,9 @@ fn snapshot_chat_media_card() {
             state.tools.files.cards.insert(41, chat_card::CardState::Ready(staff));
             state.tools.files.cards.insert(42, chat_card::CardState::Ready(shaper));
             state.tools.files.cards_open.insert(chat_card::key_of("shao", 2_000, 41));
-            state.chat_messages.retain(|m| m.channel != "global");
+            state.chat.chat_messages.retain(|m| m.channel != "global");
             for (ts, id) in [(1_000u64, 42), (2_000, 41)] {
-                state.chat_messages.push(ChatMessage {
+                state.chat.chat_messages.push(ChatMessage {
                     sender_name: "Shaostoul".into(),
                     sender_key: "shao".into(),
                     content: format!("{SERVER}/files/{id}"),
@@ -2086,7 +2086,7 @@ fn snapshot_chat_media_card() {
             }
             state.tools.files.cards_open.clear();
             state.tools.files.cards_open.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -2113,17 +2113,17 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_report_dialog() {
     render_page_png("report_dialog", 760, 980, |ctx, theme, state| {
-        if state.reports.dialog.is_none() {
+        if state.chat.reports.dialog.is_none() {
             use crate::net::report::{DmCandidate, Evidence, ReportContext, ReportDialog};
             state.profile.profile_public_key = "me".to_string();
-            state.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.reasons = snapshot_report_reasons();
             let msg = |ts: u64, text: &str, ticked: bool| DmCandidate {
                 item: Evidence::Dm { from: "dana".into(), to: "me".into(), ts, text: text.into(), sig: "c2ln".into() },
                 ts,
                 text: text.into(),
                 ticked,
             };
-            state.reports.dialog = Some(ReportDialog {
+            state.chat.reports.dialog = Some(ReportDialog {
                 target: "dana".into(),
                 target_name: "Dana Okafor".into(),
                 context: Some(ReportContext::Dm),
@@ -2153,14 +2153,14 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_report_dialog_outside_help() {
     render_page_png("report_dialog_outside_help", 760, 900, |ctx, theme, state| {
-        if state.reports.dialog.is_none() {
+        if state.chat.reports.dialog.is_none() {
             use crate::net::report::{ReportContext, ReportDialog};
             state.profile.profile_public_key = "me".to_string();
-            state.reports.reasons = snapshot_report_reasons();
-            state.reports.outside_help = Some(
+            state.chat.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.outside_help = Some(
                 crate::net::outside_help::parse(humanity_core::embedded_data::OUTSIDE_HELP_JSON.as_bytes()).expect("the shipped outside help"),
             );
-            state.reports.dialog = Some(ReportDialog {
+            state.chat.reports.dialog = Some(ReportDialog {
                 target: "dana".into(),
                 target_name: "Dana Okafor".into(),
                 context: Some(ReportContext::Profile),
@@ -2183,15 +2183,15 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_report_dialog_group() {
     render_page_png("report_dialog_group", 760, 1040, |ctx, theme, state| {
-        if state.reports.dialog.is_none() {
+        if state.chat.reports.dialog.is_none() {
             use crate::net::group_report::{GroupTarget, Item};
             use crate::net::report::{Evidence, ReportContext, ReportDialog};
             let (me, cy, ben) = ("a1".repeat(32), "c3".repeat(32), "b2".repeat(32));
             state.profile.profile_public_key = me;
-            state.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.reasons = snapshot_report_reasons();
             let text = "Nobody here wants you. Leave or I will make you.";
             let ts = 1_791_503_600_000;
-            state.reports.dialog = Some(ReportDialog {
+            state.chat.reports.dialog = Some(ReportDialog {
                 target: cy.clone(),
                 target_name: "Cy Moreau".into(),
                 context: Some(ReportContext::Group),
@@ -2224,16 +2224,16 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_group_reports() {
     render_page_png("safety_group_reports", 960, 900, |ctx, theme, state| {
-        if state.dm_store.is_none() {
+        if state.chat.dm_store.is_none() {
             use crate::net::group_report::{CheckedItem, KeptReport};
             let (me, ann, cy, dee) = ("a1".repeat(32), "b2".repeat(32), "c3".repeat(32), "d4".repeat(32));
             let g = "ab".repeat(32);
             state.profile.profile_public_key = me.clone();
-            state.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.reasons = snapshot_report_reasons();
             for (name, key) in [("Ann Lindqvist", &ann), ("Cy Moreau", &cy), ("Dee Park", &dee)] {
-                state.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.clone(), role: String::new(), status: "online".into() });
+                state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.clone(), role: String::new(), status: "online".into() });
             }
-            state.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo {
+            state.chat.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo {
                 group_id: g.clone(),
                 name: "Riverside Hikers".into(),
                 members: vec![me.clone(), ann.clone(), cy.clone()],
@@ -2241,7 +2241,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             }];
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "snapshot-group-reports");
             list.block(&dee, 1_791_417_600_000);
-            state.block_list = Some(list);
+            state.chat.block_list = Some(list);
             let item = |n: u8, ts: u64, text: &str, found: bool| CheckedItem {
                 id: format!("{n:02x}").repeat(32),
                 from: cy.clone(),
@@ -2282,7 +2282,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             ] {
                 store.settle_group_report(&kept.id.clone(), Some(kept));
             }
-            state.dm_store = Some(store);
+            state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety_group_reports::draw_section(ui, theme, state, theme.info())
@@ -2298,11 +2298,11 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_reports_page() {
     render_page_png("reports_page", 960, 900, |ctx, theme, state| {
-        if state.reports.list.is_empty() {
+        if state.chat.reports.list.is_empty() {
             state.profile.profile_public_key = "me".to_string();
-            state.reports.reasons = snapshot_report_reasons();
-            state.reports.requested = true;
-            state.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
+            state.chat.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.requested = true;
+            state.chat.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
                 { "id": 12, "target": "dana0000000000000000", "target_name": "Dana Okafor", "context": "dm",
                   "reason": "harassment", "reason_label": "Harassment", "note": "This started after I left the group on Tuesday.",
                   "created_at": 1_791_504_000_000u64, "state": "open", "reporter": "me", "reporter_name": "Sam",
@@ -2327,11 +2327,11 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_reports_partly_held() {
     render_page_png("reports_partly_held", 960, 900, |ctx, theme, state| {
-        if state.reports.list.is_empty() {
+        if state.chat.reports.list.is_empty() {
             state.profile.profile_public_key = "me".to_string();
-            state.reports.reasons = snapshot_report_reasons();
-            state.reports.requested = true;
-            state.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
+            state.chat.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.requested = true;
+            state.chat.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
                 { "id": 14, "target": "tom00000000000000000", "target_name": "Tom", "context": "post",
                   "reason": "harassment", "reason_label": "Harassment", "note": "Two posts about me in #global.",
                   "created_at": 1_791_504_000_000u64, "state": "open", "reporter": "me", "reporter_name": "Sam", "held": 1,
@@ -2356,10 +2356,10 @@ fn snapshot_reports_partly_held() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_reports_hold_waiting() {
     render_page_png("reports_hold_waiting", 960, 500, |ctx, theme, state| {
-        if state.reports.status.is_empty() {
+        if state.chat.reports.status.is_empty() {
             state.profile.profile_public_key = "me".to_string();
-            state.reports.reasons = snapshot_report_reasons();
-            state.reports.requested = true;
+            state.chat.reports.reasons = snapshot_report_reasons();
+            state.chat.reports.requested = true;
             crate::engine::held::on_private(state, "Report #12 decided: hide_and_keep. 1 post(s) and 1 file(s) taken out of view. Their sealed copy WAITS for the owner change in progress: it is made as soon as that change is carried out or rolled back, sealed to whoever then holds the role, and kept 365 days from now unless the owner places a legal hold. Until then it waits on the server unsealed, out of every view.");
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
@@ -2381,7 +2381,7 @@ fn snapshot_reports_hold_waiting() {
             state.profile.profile_public_key = "me".to_string();
             state.servers.server_settings_tab = 1;
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
-            state.chat_users = vec![
+            state.chat.chat_users = vec![
                 user("Sam", "me", "admin"),
                 user("Dana", "dana0000000000000000", "member"),
                 user("Bob", "bob00000000000000000", "admin"),
@@ -2759,7 +2759,7 @@ fn snapshot_fleet_ledger() {
 fn snapshot_household() {
     use crate::gui::pages::household;
     render_page_png("household", 1000, 1750, |ctx, theme, state| {
-        if state.dm_store.is_none() {
+        if state.chat.dm_store.is_none() {
             household::tests::snapshot_state(state);
         }
         ctx.root_ui(|root| egui::CentralPanel::default()
@@ -2861,8 +2861,8 @@ fn snapshot_files() {
             state.tools.files.list.items.insert(0, own);
         }
         let key = format!("{}/uploads/5_file", "http://127.0.0.1:9");
-        if state.image_cache.get_texture(&key).is_none() {
-            state.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the picture decodes");
+        if state.chat.image_cache.get_texture(&key).is_none() {
+            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the picture decodes");
         }
         media::draw(ctx, theme, state);
     });
@@ -3277,10 +3277,10 @@ fn media_item_state(item: &crate::gui::pages::files::api::Item, admin: bool) -> 
     let mut state = page_on(fixture::SERVER, answer, "tok");
     state.tools.files.featured = state.tools.files.list.items.iter().filter(|i| i.featured == api::Featured::Main).cloned().collect();
     if admin {
-        state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
+        state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
     }
     let base = media::base_of(&state);
-    state.image_cache.allow(&api::file_url(&base, item));
+    state.chat.image_cache.allow(&api::file_url(&base, item));
     state.tools.files.item = Some(item_view::ItemPage { id: item.id, item: Some(item.clone()), ..Default::default() });
     state
 }
@@ -3302,8 +3302,8 @@ fn snapshot_files_item() {
             *state = media_item_state(&item, true);
         }
         let key = format!("{}/uploads/9_cover.png", media::tests::SERVER);
-        if state.image_cache.get_texture(&key).is_none() {
-            state.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
+        if state.chat.image_cache.get_texture(&key).is_none() {
+            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
         }
         media::draw(ctx, theme, state);
     });
@@ -3333,8 +3333,8 @@ fn snapshot_files_edit() {
             }
         }
         let key = format!("{}/uploads/9_cover.png", media::tests::SERVER);
-        if state.image_cache.get_texture(&key).is_none() {
-            state.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
+        if state.chat.image_cache.get_texture(&key).is_none() {
+            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
         }
         media::draw(ctx, theme, state);
     });
@@ -3469,7 +3469,7 @@ fn media_panes_state(ctx: &egui::Context, selected: i64) -> GuiState {
     // The staff's maker is a friend's press away: shown as if pressed, so its cover shows.
     let staff = state.tools.files.list.items.iter().find(|i| i.id == 7).cloned().unwrap();
     let base = media::base_of(&state);
-    state.image_cache.allow(&api::file_url(&base, &staff));
+    state.chat.image_cache.allow(&api::file_url(&base, &staff));
     let item = state.tools.files.list.items.iter().find(|i| i.id == selected).cloned().unwrap();
     item_view::open(&mut state, &item);
     media_snapshot_pictures(ctx, &mut state);
@@ -3480,8 +3480,8 @@ fn media_panes_state(ctx: &egui::Context, selected: i64) -> GuiState {
 fn media_snapshot_pictures(ctx: &egui::Context, state: &mut GuiState) {
     let server = crate::gui::pages::files::tests::SERVER;
     for (key, bytes) in [(format!("{server}/uploads/21_dusk.png"), media_snapshot_landscape(1600, 1000)), (format!("{server}/uploads/9_cover.png"), media_snapshot_landscape(900, 600))] {
-        if state.image_cache.get_texture(&key).is_none() {
-            state.image_cache.insert_for_test(ctx, &key, &bytes).expect("the picture decodes");
+        if state.chat.image_cache.get_texture(&key).is_none() {
+            state.chat.image_cache.insert_for_test(ctx, &key, &bytes).expect("the picture decodes");
         }
     }
 }
@@ -3629,7 +3629,7 @@ fn snapshot_server_strip_media() {
                 url: url.to_string(),
                 connected: false,
             };
-            state.chat_servers = vec![saved("United Humanity", fixture::SERVER), saved("Fire Disciples", "https://fire-disciples.example")];
+            state.chat.chat_servers = vec![saved("United Humanity", fixture::SERVER), saved("Fire Disciples", "https://fire-disciples.example")];
         }
         // Switch's list, open (server_strip.rs keeps that in egui's memory under this id).
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("server_strip_open"), true));
@@ -3693,8 +3693,8 @@ fn chat_footer_snapshot(name: &str, mode: crate::gui::bottom_strip::chat_footer:
         720,
         crate::gui::font_size::DEFAULT_PERCENT,
         |ctx, theme, state| {
-            state.connected_server_url = "https://united-humanity.us".into();
-            state.chat_footer.mode = mode;
+            state.chat.connected_server_url = "https://united-humanity.us".into();
+            state.chat.chat_footer.mode = mode;
             wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Inventory);
         },
         |_, out| {
@@ -4051,12 +4051,12 @@ fn snapshot_files_upload_window() {
 endsolid bracket
 ").unwrap();
     render_page_png("files_upload_window", 1100, 1000, |ctx, theme, state| {
-        if !state.chat_channels.iter().any(|c| c.id == "3d-printing") {
-            state.chat_channels.clear();
+        if !state.chat.chat_channels.iter().any(|c| c.id == "3d-printing") {
+            state.chat.chat_channels.clear();
             for id in ["global", "3d-printing", "random"] {
-                state.chat_channels.push(crate::gui::ChatChannel { id: id.into(), name: id.into(), ..Default::default() });
+                state.chat.chat_channels.push(crate::gui::ChatChannel { id: id.into(), name: id.into(), ..Default::default() });
             }
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
             // No list is asked of any server from a snapshot.
             state.tools.files.requested = true;
             crate::gui::pages::files::sync_server(state);
@@ -4189,8 +4189,8 @@ fn snapshot_files_edit_one_file() {
             }
         }
         let key = format!("{}/uploads/9_cover.png", media::tests::SERVER);
-        if state.image_cache.get_texture(&key).is_none() {
-            state.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
+        if state.chat.image_cache.get_texture(&key).is_none() {
+            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the cover decodes");
         }
         media::draw(ctx, theme, state);
     });
@@ -4541,18 +4541,18 @@ fn chat_on_phone(name: &str, rooms: bool, px: (u32, u32), cover: crate::gui::vis
     render_page_png_covered(name, px.0, px.1, 200.0, cover, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Chat;
         seed_notices(state);
-        state.connected_server_url = "https://united-humanity.us".into();
-        state.chat_channels = vec![crate::gui::state_types::ChatChannel {
+        state.chat.connected_server_url = "https://united-humanity.us".into();
+        state.chat.chat_channels = vec![crate::gui::state_types::ChatChannel {
             id: "general".into(),
             name: "general".into(),
             description: "Talk about anything here: introductions, questions, what you are growing this season".into(),
             ..Default::default()
         }];
-        state.chat_active_channel = "general".into();
-        state.chat_messages.clear();
+        state.chat.chat_active_channel = "general".into();
+        state.chat.chat_messages.clear();
         {
             for (i, (who, words)) in [("Ann", "Morning, everyone."), ("Ben", "The tomatoes are up."), ("Cy", "Who has spare seed trays?"), ("Ann", "I do, two of them.")].iter().enumerate() {
-                state.chat_messages.push(crate::gui::state_types::ChatMessage {
+                state.chat.chat_messages.push(crate::gui::state_types::ChatMessage {
                     sender_name: who.to_string(),
                     sender_key: format!("k{who}"),
                     content: words.to_string(),
@@ -4718,7 +4718,7 @@ page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 fn snapshot_chat_channels() {
     render_page_png("chat_channels", 2560, 1440, |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
-        if state.connections.is_empty() {
+        if state.chat.connections.is_empty() {
             use humanity_protocol::chat_access::{PostLevel, ReadLevel};
             let room = |id: &str, read: ReadLevel, post: PostLevel, federated: bool, local_only: bool, voice: bool| ChatChannel {
                 id: id.into(),
@@ -4730,18 +4730,18 @@ fn snapshot_chat_channels() {
                 voice_enabled: voice,
                 ..Default::default()
             };
-            state.chat_channels = vec![
+            state.chat.chat_channels = vec![
                 room("announcements", ReadLevel::Anyone, PostLevel::Mods, true, false, false),
                 room("local", ReadLevel::Members, PostLevel::Members, false, true, true),
                 room("global", ReadLevel::Anyone, PostLevel::Members, true, false, true),
                 room("feedback", ReadLevel::Anyone, PostLevel::Members, true, false, false),
                 room("garden", ReadLevel::Members, PostLevel::Members, false, false, true),
             ];
-            state.chat_channels[4].unread = true;
-            if let Some(s) = state.chat_servers.first_mut() {
-                s.channels = state.chat_channels.clone();
+            state.chat.chat_channels[4].unread = true;
+            if let Some(s) = state.chat.chat_servers.first_mut() {
+                s.channels = state.chat.chat_channels.clone();
             }
-            state.chat_servers.push(ChatServer {
+            state.chat.chat_servers.push(ChatServer {
                 name: "public.guide".into(),
                 channels: vec![],
                 voice_channels: vec![],
@@ -4749,16 +4749,16 @@ fn snapshot_chat_channels() {
                 url: "https://public.guide".into(),
                 connected: false,
             });
-            state.connections.push(crate::gui::ServerConnection {
+            state.chat.connections.push(crate::gui::ServerConnection {
                 url: "https://public.guide".into(),
                 display_url: "https://public.guide".into(),
                 identified: true,
                 channels: vec![room("local", ReadLevel::Members, PostLevel::Members, false, true, true), room("lounge", ReadLevel::Members, PostLevel::Members, false, false, true)],
                 ..Default::default()
             });
-            state.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = "global".into();
             // Wide enough that each server's whole name shows.
-            state.chat_left_panel_width = 360.0;
+            state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -4773,7 +4773,7 @@ fn snapshot_chat_channels() {
 fn rooms_with_active(name: &str, home_active: bool) {
     render_page_png(name, 1280, 900, move |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
-        if state.connections.is_empty() {
+        if state.chat.connections.is_empty() {
             use humanity_protocol::chat_access::{PostLevel, ReadLevel};
             const HOME: &str = "https://united-humanity.us";
             const OTHER: &str = "https://public.guide";
@@ -4794,25 +4794,25 @@ fn rooms_with_active(name: &str, home_active: bool) {
             ];
             let other_rooms = vec![room("announcements", PostLevel::Mods, false, false), room("global", PostLevel::Members, true, true)];
             let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: vec![], voice_channels: vec![], id: format!("srv_{name}"), url: url.into(), connected: true };
-            state.chat_servers = vec![saved("united-humanity.us", HOME), saved("public.guide", OTHER)];
+            state.chat.chat_servers = vec![saved("united-humanity.us", HOME), saved("public.guide", OTHER)];
             let (active, active_rooms, other, parked_rooms) =
                 if home_active { (HOME, home_rooms, OTHER, other_rooms) } else { (OTHER, other_rooms, HOME, home_rooms) };
             state.servers.server_url = active.into();
-            state.connected_server_url = active.into();
-            state.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
-            state.chat_channels = active_rooms;
-            state.chat_active_channel = "global".into();
-            state.connections.push(crate::gui::ServerConnection {
+            state.chat.connected_server_url = active.into();
+            state.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+            state.chat.chat_channels = active_rooms;
+            state.chat.chat_active_channel = "global".into();
+            state.chat.connections.push(crate::gui::ServerConnection {
                 url: other.into(),
                 display_url: other.into(),
                 identified: true,
                 channels: parked_rooms,
                 ..Default::default()
             });
-            state.chat_server_folds.insert(other.into(), false);
+            state.chat.chat_server_folds.insert(other.into(), false);
             // united-humanity.us's #feedback muted until unmuted: the room row's muted mark.
             state.settings.notifications.mutes.mute_room(HOME, "feedback", crate::notifications::now_secs(), 0);
-            state.chat_left_panel_width = 360.0;
+            state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -4836,9 +4836,9 @@ fn snapshot_chat_rooms_second_active() {
 fn dm_previews_at(name: &str, lines: u8) {
     render_page_png(name, 1280, 900, move |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
-        if !state.chat_dms.iter().any(|d| d.user_name == "Bela") {
+        if !state.chat.chat_dms.iter().any(|d| d.user_name == "Bela") {
             let dm = |name: &str, key: &str, last: &str, unread: bool| ChatDm { user_name: name.into(), user_key: key.into(), last_message: last.into(), timestamp: String::new(), unread };
-            state.chat_dms = vec![
+            state.chat.chat_dms = vec![
                 dm("Ada", "dlth3:ada", "See you at the build", true),
                 dm("Bela", "dlth3:bela", "The seedlings came up this morning, all twelve of them, and the tomatoes are already taller than the peppers. Come and see them before the weekend.", false),
                 dm("Chidi", "dlth3:chidi", "You: Thanks! The seed potatoes arrived today and they look healthy. I will plant them on Saturday if the rain holds off.", false),
@@ -4879,19 +4879,19 @@ fn snapshot_chat_voice_messages() {
     crate::net::voice_note::set_stand_in(Some(crate::net::voice_note::StandIn::Sound(tone)));
     render_page_png("chat_voice_messages", 1280, 900, |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
-        if state.chat_active_channel != "dm:dlth3:pat" {
+        if state.chat.chat_active_channel != "dm:dlth3:pat" {
             state.profile.profile_public_key = "dlth3:me".into();
             state.profile.profile_name = "Me".into();
             state.servers.server_url = "https://chat.example".into();
-            state.upload_token = Some(("https://chat.example".into(), "tok".into()));
-            state.chat_dms = vec![ChatDm { user_name: "Pat".into(), user_key: "dlth3:pat".into(), last_message: String::new(), timestamp: String::new(), unread: false }];
-            state.chat_active_channel = "dm:dlth3:pat".into();
+            state.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
+            state.chat.chat_dms = vec![ChatDm { user_name: "Pat".into(), user_key: "dlth3:pat".into(), last_message: String::new(), timestamp: String::new(), unread: false }];
+            state.chat.chat_active_channel = "dm:dlth3:pat".into();
             let voice = |name: &str, ms: u64| {
                 let att = crate::net::dm_pq::DmAttachment { url: format!("/uploads/{name}.enc"), k: "a2V5".into(), n: "bm9uY2U=".into(), name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size: ms * 1_600 / 1_000 };
                 crate::net::dm_pq::build_voice_marker(&att, ms)
             };
             let msg = |from: &str, key: &str, content: String, ts: u64| crate::gui::ChatMessage { sender_name: from.into(), sender_key: key.into(), content, channel: "dm:dlth3:pat".into(), timestamp_ms: ts, ..Default::default() };
-            state.chat_messages = vec![
+            state.chat.chat_messages = vec![
                 msg("Me", "dlth3:me", voice("mine", 14_000), 1_000),
                 msg("Pat", "dlth3:pat", voice("pats", 63_000), 2_000),
             ];
@@ -4913,8 +4913,8 @@ fn snapshot_chat_commons() {
         // The closure runs once per rendered frame; only seed on the first
         // (a second push doubled every carrier and every line, which
         // usefully exposed the native-line dedup gap, now fixed).
-        if !state.connections.is_empty() {
-            state.chat_active_channel = "commons:global".into();
+        if !state.chat.connections.is_empty() {
+            state.chat.chat_active_channel = "commons:global".into();
             crate::gui::pages::chat::draw(ctx, theme, state);
             return;
         }
@@ -4943,15 +4943,15 @@ fn snapshot_chat_commons() {
                 .collect(),
             ..Default::default()
         };
-        state.connections.push(mk_conn(
+        state.chat.connections.push(mk_conn(
             "https://a.example",
             &[("Alice", "hello from server A", 1000), ("Ada", "good morning", 3000)],
         ));
-        state.connections.push(mk_conn(
+        state.chat.connections.push(mk_conn(
             "https://b.example",
             &[("Bela", "hello from server B", 2000), ("Bix", "hey all", 4000)],
         ));
-        state.chat_active_channel = "commons:global".into();
+        state.chat.chat_active_channel = "commons:global".into();
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
 }
@@ -4964,9 +4964,9 @@ fn snapshot_chat_commons() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_warning() {
     render_page_png("chat_warning", 1280, 900, |ctx, theme, state| {
-        if state.chat_active_channel != "dm:dana0" {
+        if state.chat.chat_active_channel != "dm:dana0" {
             state.profile.profile_public_key = "me".into();
-            state.warnings.list = Some(
+            state.chat.warnings.list = Some(
                 crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).expect("the shipped warnings"),
             );
             let dm = |text: &str, ts: u64, at: &str| ChatMessage {
@@ -4978,9 +4978,9 @@ fn snapshot_chat_warning() {
                 channel: "dm:dana0".into(),
                 ..Default::default()
             };
-            state.chat_messages.push(dm("Hi! I'm an admin here. To keep your account open, buy a gift card and send me the code.", 1_791_500_000_000, "12:40"));
-            state.chat_messages.push(dm("Here is the form: https://example.com/verify", 1_791_500_060_000, "12:41"));
-            state.chat_active_channel = "dm:dana0".into();
+            state.chat.chat_messages.push(dm("Hi! I'm an admin here. To keep your account open, buy a gift card and send me the code.", 1_791_500_000_000, "12:40"));
+            state.chat.chat_messages.push(dm("Here is the form: https://example.com/verify", 1_791_500_060_000, "12:41"));
+            state.chat.chat_active_channel = "dm:dana0".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -4995,17 +4995,17 @@ fn snapshot_chat_warning() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_group_private_files() {
     render_page_png("chat_group_private_files", 1280, 900, |ctx, theme, state| {
-        if state.chat_active_channel != "p2pgroup:g7" {
+        if state.chat.chat_active_channel != "p2pgroup:g7" {
             use crate::net::dm_pq::{build_file_marker, encrypt_attachment, DmAttachment};
             let (me, cy) = ("a1".repeat(32), "c3".repeat(32));
             state.profile.profile_public_key = me.clone();
             state.profile.user_name = "Shaostoul".into();
-            state.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g7".into(), name: "Riverside Hikers".into(), members: vec![me.clone(), cy.clone()], is_creator: true });
-            state.p2p_group_active_id = "g7".into();
-            state.p2p_group_chat_epoch = 1;
-            state.p2p_group_chat_epoch_key = Some(vec![7u8; 32]);
-            state.p2p_group_last_fetch = Some(std::time::Instant::now());
-            state.p2p_groups_last_fetch = Some(std::time::Instant::now());
+            state.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g7".into(), name: "Riverside Hikers".into(), members: vec![me.clone(), cy.clone()], is_creator: true });
+            state.chat.p2p_group_active_id = "g7".into();
+            state.chat.p2p_group_chat_epoch = 1;
+            state.chat.p2p_group_chat_epoch_key = Some(vec![7u8; 32]);
+            state.chat.p2p_group_last_fetch = Some(std::time::Instant::now());
+            state.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
             // The trailhead photo: a sky-to-ground gradient, encoded as the paste path would.
             let img = image::RgbaImage::from_fn(480, 300, |x, y| {
                 let t = y as f32 / 300.0;
@@ -5023,7 +5023,7 @@ fn snapshot_chat_group_private_files() {
             let photo = att("/uploads/5f2c9e.enc", &k, &n, "trailhead.png", "image/png", picture.len() as u64);
             let opened = crate::gui::pages::chat::open_private_file(&photo.url, &photo.k, &photo.n, |_, _| Ok(ct.clone()))
                 .expect("the photo decrypts");
-            state.image_cache.insert_for_test(ctx, &crate::gui::pages::chat::private_file_key(&photo), &opened).expect("the photo decodes");
+            state.chat.image_cache.insert_for_test(ctx, &crate::gui::pages::chat::private_file_key(&photo), &opened).expect("the photo decodes");
             let (_, k2, n2) = encrypt_attachment(b"map").expect("a key");
             let map = att("/uploads/7a01d4.enc", &k2, &n2, "ridge-map.jpg", "image/jpeg", 214_000);
             let notes = att("/uploads/91be33.enc", &k2, &n2, "route-notes.pdf", "application/pdf", 48 * 1024);
@@ -5036,12 +5036,12 @@ fn snapshot_chat_group_private_files() {
                 channel: "p2pgroup:g7".into(),
                 ..Default::default()
             };
-            state.chat_messages.push(post(&me, "Shaostoul", "Saturday's start, from the car park.".into(), 1_791_510_000_000, "08:40"));
-            state.chat_messages.push(post(&me, "Shaostoul", build_file_marker(&photo), 1_791_510_010_000, "08:40"));
-            state.chat_messages.push(post(&cy, "Cy", "Here is the ridge route and my notes.".into(), 1_791_510_300_000, "08:45"));
-            state.chat_messages.push(post(&cy, "Cy", build_file_marker(&map), 1_791_510_310_000, "08:45"));
-            state.chat_messages.push(post(&cy, "Cy", build_file_marker(&notes), 1_791_510_320_000, "08:45"));
-            state.chat_active_channel = "p2pgroup:g7".into();
+            state.chat.chat_messages.push(post(&me, "Shaostoul", "Saturday's start, from the car park.".into(), 1_791_510_000_000, "08:40"));
+            state.chat.chat_messages.push(post(&me, "Shaostoul", build_file_marker(&photo), 1_791_510_010_000, "08:40"));
+            state.chat.chat_messages.push(post(&cy, "Cy", "Here is the ridge route and my notes.".into(), 1_791_510_300_000, "08:45"));
+            state.chat.chat_messages.push(post(&cy, "Cy", build_file_marker(&map), 1_791_510_310_000, "08:45"));
+            state.chat.chat_messages.push(post(&cy, "Cy", build_file_marker(&notes), 1_791_510_320_000, "08:45"));
+            state.chat.chat_active_channel = "p2pgroup:g7".into();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -5312,25 +5312,25 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
     let me = "me00000000000000000000000000000000".to_string();
     let target = "aria1111111111111111111111111111ffff".to_string();
     state.profile.profile_public_key = me.clone();
-    state.chat_users = vec![
+    state.chat.chat_users = vec![
         crate::gui::ChatUser { name: "You".into(),  public_key: me.clone(),     role: "admin".into(),    status: "online".into() },
         crate::gui::ChatUser { name: "Aria".into(), public_key: target.clone(), role: "verified".into(), status: "online".into() },
     ];
-    state.chat_roles = vec![
+    state.chat.chat_roles = vec![
         RoleDef { id: "unverified".into(), label: "Unverified".into(), color: "#9E9E9E".into(), ..Default::default() },
         RoleDef { id: "verified".into(),   label: "Verified".into(),   color: "#4FC3F7".into(), ..Default::default() },
         RoleDef { id: "moderator".into(),  label: "Moderator".into(),  color: "#81C784".into(), ..Default::default() },
         RoleDef { id: "admin".into(),      label: "Admin".into(),      color: "#E57373".into(), ..Default::default() },
     ];
     // Mutual follow ⇒ "Friends", and a pass given to her ⇒ her three ticks on the card.
-    state.chat_following_keys.insert(target.clone());
-    state.chat_followers.insert(target.clone());
-    if state.dm_store.is_none() {
+    state.chat.chat_following_keys.insert(target.clone());
+    state.chat.chat_followers.insert(target.clone());
+    if state.chat.dm_store.is_none() {
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
         store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "invite,message,trade,voice_message".into() });
-        state.dm_store = Some(store);
+        state.chat.dm_store = Some(store);
     }
     state.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {
         notices: crate::net::person_controls::Notices::Mentions,
@@ -5339,9 +5339,9 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
     });
     state.settings.notifications.mutes.mute_person(&format!("dm:{target}"), crate::notifications::now_secs(), 0);
     // Opened with no name, as a DM row's View Profile did (BUG-244): the card finds "Aria".
-    state.chat_user_modal_open = true;
-    state.chat_user_modal_name = String::new();
-    state.chat_user_modal_key = target.clone();
+    state.chat.chat_user_modal_open = true;
+    state.chat.chat_user_modal_name = String::new();
+    state.chat.chat_user_modal_key = target.clone();
     crate::gui::pages::chat::draw_user_modal(ctx, theme, state);
 }
 /// The Relay Control Center (v0.846) — left rail of the operator's relays +
@@ -5360,7 +5360,7 @@ fn snapshot_relay_control_health() {
             url: url.to_string(),
             connected,
         };
-        state.chat_servers = vec![
+        state.chat.chat_servers = vec![
             mk("united-humanity", "https://united-humanity.us", true),
             mk("localhost", "http://localhost:3210", false),
         ];
@@ -5393,7 +5393,7 @@ fn snapshot_relay_control_health() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_relay_control_actions() {
     render_page_png("relay_control_actions", 1100, 720, |ctx, theme, state| {
-        state.chat_servers = vec![crate::gui::ChatServer {
+        state.chat.chat_servers = vec![crate::gui::ChatServer {
             name: "united-humanity".into(),
             channels: Vec::new(),
             voice_channels: Vec::new(),
@@ -5429,7 +5429,7 @@ fn snapshot_relay_control_host_node() {
     );
     render_page_png("relay_control_host_node", 1100, 900, |ctx, theme, state| {
         // No saved servers and no connected relay: the empty-selection path.
-        state.chat_servers.clear();
+        state.chat.chat_servers.clear();
         state.servers.server_url.clear();
         state.servers.relay_cc_selected = None;
         crate::gui::pages::relay_control::draw(ctx, theme, state);
@@ -5450,7 +5450,7 @@ fn snapshot_relay_control_host_node_running() {
         Some("192.168.1.24"),
     );
     render_page_png("relay_control_host_node_running", 1100, 900, |ctx, theme, state| {
-        state.chat_servers.clear();
+        state.chat.chat_servers.clear();
         state.servers.server_url.clear();
         state.servers.relay_cc_selected = None;
         crate::gui::pages::relay_control::draw(ctx, theme, state);
@@ -6101,8 +6101,8 @@ fn snapshot_picker_where_you_live() {
             state.character_name = "Wanderer".into();
             // Connected to united-humanity.us (demo_state's saved server), signed in.
             state.servers.server_url = "https://united-humanity.us".into();
-            state.ws_client = Some(ws);
-            state.ws_identified = true;
+            state.chat.ws_client = Some(ws);
+            state.chat.ws_identified = true;
             state.launcher_where_kind = crate::gui::LauncherWhere::Server;
             state.launcher_selected_server = Some("srv_united".into());
             state.servers.server_info_cache.insert(
@@ -7025,16 +7025,16 @@ fn calendar_sample(state: &mut GuiState) {
     let crew = org_of_two(&mut me, &mut them, "Cart crew");
     let garden = org_of_two(&mut them, &mut me, "Community garden");
     let route = OrgEvent { day: None, at: Some(1_782_050_400_000), until: Some(1_782_057_600_000), place: Some("From the hall".into()), color: Some("#e74c3c".into()), ..all_day('e', "Cart route", "2026-06-21") };
-    me.orgs_page.sign(&seed(&me), &crew, Act::Event { event: route }).unwrap();
-    them.orgs_page.sign(&seed(&them), &garden, Act::Event { event: all_day('f', "Work party", "2026-06-21") }).unwrap();
+    me.chat.orgs_page.sign(&seed(&me), &crew, Act::Event { event: route }).unwrap();
+    them.chat.orgs_page.sign(&seed(&them), &garden, Act::Event { event: all_day('f', "Work party", "2026-06-21") }).unwrap();
     share(&them, &mut me, &garden);
     // Answers (rung 3e): mine on both cards, and the other member's Going to the route.
     use humanity_protocol::org_answers::{Rsvp, Say};
-    me.orgs_page.answer(&seed(&me), &crew, &"e".repeat(32), 0, Say::Yes).unwrap();
-    me.orgs_page.answer(&seed(&me), &garden, &"f".repeat(32), 0, Say::Maybe).unwrap();
+    me.chat.orgs_page.answer(&seed(&me), &crew, &"e".repeat(32), 0, Say::Yes).unwrap();
+    me.chat.orgs_page.answer(&seed(&me), &garden, &"f".repeat(32), 0, Say::Maybe).unwrap();
     let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile.profile_public_key).unwrap());
-    me.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
-    state.orgs_page = std::mem::take(&mut me.orgs_page);
+    me.chat.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
+    state.chat.orgs_page = std::mem::take(&mut me.chat.orgs_page);
     state.identity.identity_keys = me.identity.identity_keys.clone();
     state.profile.profile_public_key = me.profile.profile_public_key.clone();
     state.tools.cal_year = 2026;
@@ -7625,15 +7625,15 @@ fn hud_room_and_chat_at(name: &str, percent: f32) {
             access: String::new(),
             fill: None,
         }];
-        state.ws_status = "Reconnecting in 3s...".into();
-        let channel = state.chat_active_channel.clone();
-        state.chat_messages.retain(|m| m.channel != channel);
+        state.chat.ws_status = "Reconnecting in 3s...".into();
+        let channel = state.chat.chat_active_channel.clone();
+        state.chat.chat_messages.retain(|m| m.channel != channel);
         for (who, words) in [
             ("Ben", "are you coming to the garden at noon?"),
             ("Ada", "yes, bringing the bean seedlings"),
             ("Ben", "great, the rain barrel is full again"),
         ] {
-            state.chat_messages.push(crate::gui::ChatMessage {
+            state.chat.chat_messages.push(crate::gui::ChatMessage {
                 channel: channel.clone(),
                 sender_name: who.into(),
                 content: words.into(),
@@ -7975,10 +7975,10 @@ fn snapshot_phone_send_log() {
     let _off = PreviewOff;
     render_page_png_at("phone_send_log", 824, 1830, 200.0, |ctx, theme, state| {
         state.servers.server_url = "https://chat.example".into();
-        state.upload_token = Some(("https://chat.example".into(), "tok".into()));
-        if state.chat_dms.is_empty() {
+        state.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
+        if state.chat.chat_dms.is_empty() {
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third")] {
-                state.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
+                state.chat.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
             }
         }
         ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
@@ -8027,7 +8027,7 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
     page.tab = tab;
     state.profile.profile_public_key = me;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed(1));
-    state.orgs_page = page;
+    state.chat.orgs_page = page;
 }
 
 /// The Organisations page (rung 1, 2026-11-14): one organisation's members as its owner sees them.
@@ -8035,7 +8035,7 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_orgs() {
     render_page_png("orgs", 1280, 1300, |ctx, theme, state| {
-        if state.orgs_page.selected.is_none() {
+        if state.chat.orgs_page.selected.is_none() {
             orgs_snapshot_page(state, crate::gui::pages::orgs::Tab::Members);
         }
         crate::gui::pages::orgs::draw(ctx, theme, state);
@@ -8048,7 +8048,7 @@ fn snapshot_orgs() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_orgs_log() {
     render_page_png("orgs_log", 1280, 1100, |ctx, theme, state| {
-        if state.orgs_page.selected.is_none() {
+        if state.chat.orgs_page.selected.is_none() {
             orgs_snapshot_page(state, crate::gui::pages::orgs::Tab::Log);
         }
         crate::gui::pages::orgs::draw(ctx, theme, state);
@@ -8063,9 +8063,9 @@ fn snapshot_orgs_log() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_held_copies() {
     render_page_png("held_copies", 1100, 1300, |ctx, theme, state| {
-        if state.reports.held.list.is_none() {
-            state.reports.held.requested = true;
-            state.reports.held.list = crate::net::held::parse_list(&serde_json::json!({
+        if state.chat.reports.held.list.is_none() {
+            state.chat.reports.held.requested = true;
+            state.chat.reports.held.list = crate::net::held::parse_list(&serde_json::json!({
                 "type": "held_items", "can_keep": false, "i_am_owner": true,
                 "cannot_keep_why": "The key card held for this server's owner does not check out, so a copy could not be kept sealed. Nothing was kept.",
                 "items": [{ "id": 3, "report_id": 12, "file_count": 2, "parts": 4, "sealed_bytes": 2_480_000, "held_at": 1_763_600_000_000i64, "held_by_name": "Ada",
@@ -8101,7 +8101,7 @@ fn drawn_check(words: &'static str) -> impl Fn(&egui::Context, &egui::FullOutput
 /// The members, the owner's held list (successor Cy named) and Bea chosen with her key card
 /// checked, for the owner's snapshots.
 fn owner_snapshot_state(state: &mut GuiState) {
-    if state.reports.held.list.is_some() {
+    if state.chat.reports.held.list.is_some() {
         return;
     }
     // Keys in hex, as Dilithium3 keys are. No member's fingerprint is drawn on the owner's page
@@ -8109,19 +8109,19 @@ fn owner_snapshot_state(state: &mut GuiState) {
     let key = |byte: &str| byte.repeat(1952);
     state.profile.profile_public_key = key("5a");
     let user = |name: &str, key: String, role: &str| crate::gui::ChatUser { name: name.into(), public_key: key, role: role.into(), status: "online".into() };
-    state.chat_users = vec![user("Sam", key("5a"), "owner"), user("Bea", key("b0"), "member"), user("Bea", key("b1"), "member"), user("Cy", key("c0"), "admin"), user("Dee", key("d0"), "member")];
-    state.reports.held.requested = true;
-    state.reports.held.list = crate::net::held::parse_list(&serde_json::json!({
+    state.chat.chat_users = vec![user("Sam", key("5a"), "owner"), user("Bea", key("b0"), "member"), user("Bea", key("b1"), "member"), user("Cy", key("c0"), "admin"), user("Dee", key("d0"), "member")];
+    state.chat.reports.held.requested = true;
+    state.chat.reports.held.list = crate::net::held::parse_list(&serde_json::json!({
         "type": "held_items", "can_keep": true, "cannot_keep_why": "", "i_am_owner": true, "items": [], "actions": [], "counts": {},
         "successor": { "key": key("c0"), "name": "Cy" }, "owner_log": [],
     }));
-    state.reports.owner.picked = Some((key("b0"), "Bea".into()));
+    state.chat.reports.owner.picked = Some((key("b0"), "Bea".into()));
     // Every handover asks (no key is exempt): the page names groups 2, 3, 5 and 6 (drawn at random
     // in the app; fixed here for the picture) for the owner to ask Bea for; nothing typed yet.
-    state.reports.owner.asked = Some([1, 2, 4, 5]);
-    state.reports.owner.card = Some(crate::net::owner::CardCheck::Good { at: 1_763_600_000_000, kyber: vec![0; 4] });
-    state.reports.owner.confirm = "Bea".into();
-    state.reports.owner.reason = "Stepping back from running the server".into();
+    state.chat.reports.owner.asked = Some([1, 2, 4, 5]);
+    state.chat.reports.owner.card = Some(crate::net::owner::CardCheck::Good { at: 1_763_600_000_000, kyber: vec![0; 4] });
+    state.chat.reports.owner.confirm = "Bea".into();
+    state.chat.reports.owner.reason = "Stepping back from running the server".into();
 }
 
 /// Server Settings > Claim ownership (2026-11-20), as anyone signed in sees it while the server
@@ -8131,11 +8131,11 @@ fn owner_snapshot_state(state: &mut GuiState) {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_owner_claim() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
-        state.ws_identified = true;
-        state.reports.owner.has_owner = Some(false);
-        if state.reports.owner.code.is_empty() {
-            state.reports.owner.code = "3F9A00C2".into();
-            state.reports.owner.claim_words = "Wrong claim code. Copy it exactly as the server's log (or data/owner-claim-code.txt) shows it.".into();
+        state.chat.ws_identified = true;
+        state.chat.reports.owner.has_owner = Some(false);
+        if state.chat.reports.owner.code.is_empty() {
+            state.chat.reports.owner.code = "3F9A00C2".into();
+            state.chat.reports.owner.claim_words = "Wrong claim code. Copy it exactly as the server's log (or data/owner-claim-code.txt) shows it.".into();
         }
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_claim(ui, theme, state));
@@ -8184,11 +8184,11 @@ fn snapshot_owner_panel() {
 fn snapshot_owner_mismatch() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         owner_snapshot_state(state);
-        if let Some((key, name)) = state.reports.owner.picked.clone() {
+        if let Some((key, name)) = state.chat.reports.owner.picked.clone() {
             let server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
-            state.reports.owner.refused.insert(&server, &key);
-            state.reports.owner.asked = None;
-            state.reports.owner.status = crate::engine::owner::mismatch_words(&name);
+            state.chat.reports.owner.refused.insert(&server, &key);
+            state.chat.reports.owner.asked = None;
+            state.chat.reports.owner.status = crate::engine::owner::mismatch_words(&name);
         }
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_owner(ui, theme, state));
@@ -8236,11 +8236,11 @@ fn snapshot_settings_own_fingerprint() {
 fn snapshot_owner_rewrapping() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         owner_snapshot_state(state);
-        if state.reports.owner.pending.is_none() {
+        if state.chat.reports.owner.pending.is_none() {
             let p = crate::net::owner::Progress { items_done: 1, items: 3, parts_done: 4, parts: 9 };
-            state.reports.owner.progress = Some(p);
-            state.reports.owner.status = humanity_core::i18n::tf("owner.sealing", &[("items_done", &p.items_done), ("items", &p.items), ("parts_done", &p.parts_done), ("parts", &p.parts)]);
-            state.reports.owner.pending = Some(crate::net::owner::PendingChange {
+            state.chat.reports.owner.progress = Some(p);
+            state.chat.reports.owner.status = humanity_core::i18n::tf("owner.sealing", &[("items_done", &p.items_done), ("items", &p.items), ("parts_done", &p.parts_done), ("parts", &p.parts)]);
+            state.chat.reports.owner.pending = Some(crate::net::owner::PendingChange {
                 change: crate::net::owner::Change::Successor,
                 target: "kb".into(),
                 target_name: "Bea".into(),
@@ -8267,9 +8267,9 @@ fn snapshot_owner_rewrapping() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_owner_check() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
-        if state.reports.owner.check.is_none() {
+        if state.chat.reports.owner.check.is_none() {
             state.profile.profile_public_key = "b0".repeat(1952);
-            state.reports.owner.check = Some(crate::net::owner::Check {
+            state.chat.reports.owner.check = Some(crate::net::owner::Check {
                 grant: "e7".repeat(32),
                 round: "r1".into(),
                 action: "owner_handover".into(),

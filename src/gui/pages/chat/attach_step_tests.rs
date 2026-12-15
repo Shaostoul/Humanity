@@ -49,8 +49,8 @@ fn app() -> GuiState {
     let mut gs = GuiState::default();
     gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.profile.profile_public_key = "me".into();
-    gs.chat_active_channel = "dm:ann".into();
-    gs.upload_token = Some((norm_server_url("http://127.0.0.1:9"), "tok".into()));
+    gs.chat.chat_active_channel = "dm:ann".into();
+    gs.chat.upload_token = Some((norm_server_url("http://127.0.0.1:9"), "tok".into()));
     gs
 }
 
@@ -84,23 +84,23 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
     frames_until_looked(&mut gs);
     let step = gs.tools.files_flow.step.as_ref().expect("a phone photo waits for Send");
     assert!(!step.remove, "the switch starts as last chosen");
-    assert!(gs.clipboard_upload.is_none(), "nothing uploaded yet");
+    assert!(gs.chat.clipboard_upload.is_none(), "nothing uploaded yet");
 
-    gs.chat_active_channel = "global".into();
+    gs.chat.chat_active_channel = "global".into();
     frames_until_looked(&mut gs);
-    assert!(gs.tools.files_flow.step.is_none() && gs.clipboard_upload.is_none(), "leaving the conversation drops it, nothing sent");
+    assert!(gs.tools.files_flow.step.is_none() && gs.chat.clipboard_upload.is_none(), "leaving the conversation drops it, nothing sent");
 
-    gs.chat_active_channel = "dm:ann".into();
+    gs.chat.chat_active_channel = "dm:ann".into();
     let plain = fixture("other.txt");
     let job = attach_send::attach_file_job(&mut gs, &plain).expect("a job");
     open(&mut gs, job, &plain);
     frames_until_looked(&mut gs);
     assert!(gs.tools.files_flow.step.is_none(), "a plain file does not ask");
-    assert!(gs.clipboard_upload.is_some(), "its upload started at once");
+    assert!(gs.chat.clipboard_upload.is_some(), "its upload started at once");
 
     let mut gs = app();
     gs.settings.files_in_messages.remove_details = false;
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     assert!(remove_at_start(&gs), "the protected setup always removes");
     remember_switch(&mut gs, false);
     assert!(!gs.settings_dirty, "and does not remember a choice it did not let the person make");
@@ -124,9 +124,9 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
 fn the_word_is_asked_by_name_on_the_socket() {
     let mut gs = app();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Me");
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
-    gs.chat_users = vec![crate::gui::ChatUser { name: "Ann".into(), public_key: "ann_key".into(), role: "member".into(), status: "online".into() }];
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
+    gs.chat.chat_users = vec![crate::gui::ChatUser { name: "Ann".into(), public_key: "ann_key".into(), role: "member".into(), status: "online".into() }];
     let asked = |sent: &std::sync::mpsc::Receiver<String>| -> Vec<serde_json::Value> {
         sent.try_iter().map(|t| serde_json::from_str::<serde_json::Value>(&t).unwrap()).filter(|f| f["type"] == "profile_request").collect()
     };

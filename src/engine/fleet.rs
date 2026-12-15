@@ -255,7 +255,7 @@ pub(crate) fn on_gives(gs: &mut GuiState, world: &mut hecs::World, v: &serde_jso
     let gives = v.get("gives").and_then(|x| x.as_array()).cloned().unwrap_or_default();
     let (taken, adjustments) = settle_listed(world, home, &gives);
     if !adjustments.is_empty() {
-        if let Some(ws) = gs.ws_client.as_ref() {
+        if let Some(ws) = gs.chat.ws_client.as_ref() {
             ws.send(&serde_json::json!({ "type": "game_fleet_give_adjust", "adjustments": adjustments }).to_string());
         }
     }
@@ -326,7 +326,7 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &serde_json::Value) {
     fleet.sent.clear();
     fleet.gives_asked_for = None;
     fleet.next_send_in = GIVE_SPACING_S;
-    if let Some(ws) = state.gui_state.ws_client.as_ref() {
+    if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
         ws.send(&serde_json::json!({ "type": "game_fleet_ledger_request" }).to_string());
     }
 }
@@ -398,7 +398,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         }
         ts.fleet_held.push(FleetHeld {
             give_id: give.give_id.clone(),
-            server: gs.connected_server_url.clone(),
+            server: gs.chat.connected_server_url.clone(),
             store: give.store,
             item_id: give.item_id.clone(),
             name: give.name.clone(),
@@ -420,11 +420,11 @@ pub(crate) fn send_due(gs: &mut GuiState, world: &mut hecs::World, real_dt: f32)
     if gs.fleet.next_send_in > 0.0 {
         return None;
     }
-    let server = gs.connected_server_url.clone();
+    let server = gs.chat.connected_server_url.clone();
     let next = gs.fleet.held.iter().find(|h| h.server == server && !gs.fleet.sent.contains(&h.give_id)).cloned()?;
     let home = home_id(world)?;
     let msg = crate::gui::pages::fleet_ledger::give_message(&next, &home);
-    if let Some(ws) = gs.ws_client.as_ref() {
+    if let Some(ws) = gs.chat.ws_client.as_ref() {
         ws.send(&msg.to_string());
     }
     gs.fleet.sent.push(next.give_id);
@@ -455,7 +455,7 @@ pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     fleet.power_timer = 0.0;
     let t = humanity_systems::ship_power::tally(&state.data_store, humanity_systems::ship_power::PLAYER_HOME, humanity_systems::ship_power::POWER);
     let Some(msg) = power_report(&mut fleet.power_baseline, t.drawn, t.returned) else { return };
-    if let Some(ws) = state.gui_state.ws_client.as_ref() {
+    if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
         ws.send(&msg.to_string());
     }
 }
@@ -471,7 +471,7 @@ pub(crate) fn ask_for_gives(gs: &mut GuiState, world: &mut hecs::World) -> Optio
         return None;
     }
     let msg = serde_json::json!({ "type": "game_fleet_gives_request", "home": home });
-    if let Some(ws) = gs.ws_client.as_ref() {
+    if let Some(ws) = gs.chat.ws_client.as_ref() {
         ws.send(&msg.to_string());
     }
     gs.fleet.gives_asked_for = Some(home);

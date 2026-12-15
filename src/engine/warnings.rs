@@ -26,14 +26,14 @@ use crate::net::warnings::{self, Sender, Warning, GUARD_LINE};
 /// Load the warnings (`data/safety/warnings.json`, or the copy built into the exe) the first
 /// time the chat draws. A file that cannot be read is logged once and warnings stay off.
 pub(crate) fn ensure_loaded(gs: &mut GuiState) {
-    if gs.warnings.list.is_some() || gs.warnings.load_error.is_some() {
+    if gs.chat.warnings.list.is_some() || gs.chat.warnings.load_error.is_some() {
         return;
     }
     match warnings::load_warnings(&humanity_core::storage::data_dir()) {
-        Ok(list) => gs.warnings.list = Some(list),
+        Ok(list) => gs.chat.warnings.list = Some(list),
         Err(e) => {
             log::warn!("{e}; message warnings are off for this run");
-            gs.warnings.load_error = Some(e);
+            gs.chat.warnings.load_error = Some(e);
         }
     }
 }
@@ -42,7 +42,7 @@ pub(crate) fn ensure_loaded(gs: &mut GuiState) {
 /// follow you) in this server's DM store; everyone else, and everyone while the store is closed,
 /// is a stranger.
 pub(crate) fn sender_of(gs: &GuiState, key: &str) -> Sender {
-    if gs.dm_store.as_ref().is_some_and(|s| s.is_friend(key)) {
+    if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_friend(key)) {
         Sender::Friend
     } else {
         Sender::Stranger
@@ -69,7 +69,7 @@ pub(crate) fn checked_sender(gs: &GuiState, msg: &ChatMessage) -> Option<Sender>
 /// What matched is remembered per message (keyed by its conversation, author, time, text and
 /// whether its author is a friend), so a long conversation is not re-matched every frame.
 pub(crate) fn shown_under<'a>(gs: &'a GuiState, msg: &ChatMessage) -> Vec<&'a Warning> {
-    let (Some(from), Some(list)) = (checked_sender(gs, msg), gs.warnings.list.as_ref()) else { return Vec::new() };
+    let (Some(from), Some(list)) = (checked_sender(gs, msg), gs.chat.warnings.list.as_ref()) else { return Vec::new() };
     // Step G (10h): with the protected setup on, a friend's message gets the strangers' entries
     // as well as the friends' ones.
     let froms: &[Sender] = if from == Sender::Friend && crate::engine::protected::warns_friends_as_strangers(gs) {
@@ -83,7 +83,7 @@ pub(crate) fn shown_under<'a>(gs: &'a GuiState, msg: &ChatMessage) -> Vec<&'a Wa
     (&msg.channel, &msg.sender_key, msg.timestamp_ms, &msg.content, froms).hash(&mut h);
     let key = h.finish();
     let ids: Vec<usize> = {
-        let mut seen = gs.warnings.matched.lock().unwrap_or_else(|p| p.into_inner());
+        let mut seen = gs.chat.warnings.matched.lock().unwrap_or_else(|p| p.into_inner());
         if seen.len() > 4096 {
             seen.clear(); // a bound, not a policy: re-matching is only a few microseconds a message
         }
@@ -91,7 +91,7 @@ pub(crate) fn shown_under<'a>(gs: &'a GuiState, msg: &ChatMessage) -> Vec<&'a Wa
     };
     ids.into_iter()
         .filter_map(|i| list.get(i))
-        .filter(|w| !gs.warnings.dismissed.contains(&dismiss_key(msg, &w.id)))
+        .filter(|w| !gs.chat.warnings.dismissed.contains(&dismiss_key(msg, &w.id)))
         .collect()
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn links_held(gs: &GuiState, msg: &ChatMessage) -> bool {
     msg.channel.starts_with("dm:")
         && looked_at(gs, msg)
         && sender_of(gs, &msg.sender_key) == Sender::Stranger
-        && !gs.warnings.links_opened.contains(&message_key(msg))
+        && !gs.chat.warnings.links_opened.contains(&message_key(msg))
 }
 
 // ── The recovery-phrase guard ───────────────────────────────────────────────────────────────
@@ -162,13 +162,13 @@ mod tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
-        gs.dm_store = Some(store);
-        gs.warnings.list = Some(warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
+        gs.chat.dm_store = Some(store);
+        gs.chat.warnings.list = Some(warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
         gs
     }
 
     fn tidy(gs: &GuiState) {
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     fn msg(channel: &str, from: &str, ts: u64, text: &str) -> ChatMessage {
@@ -192,9 +192,9 @@ mod tests {
         let from_dana = msg("dm:dana", "dana", 1, text);
         assert_eq!(ids(shown_under(&gs, &from_dana)), ["money", "recovery_phrase", "staff_claim", "move_elsewhere"], "a stranger");
 
-        gs.dm_store.as_mut().unwrap().set_following("dana", true);
+        gs.chat.dm_store.as_mut().unwrap().set_following("dana", true);
         assert_eq!(ids(shown_under(&gs, &from_dana)), ["money", "recovery_phrase", "staff_claim", "move_elsewhere"], "a one-way follow is not a friend");
-        gs.dm_store.as_mut().unwrap().set_follower("dana", true);
+        gs.chat.dm_store.as_mut().unwrap().set_follower("dana", true);
         assert_eq!(ids(shown_under(&gs, &from_dana)), ["money", "recovery_phrase"], "a friend: money and the phrase only");
 
         let in_group = msg("p2pgroup:g1", "eve", 2, text);
@@ -217,7 +217,7 @@ mod tests {
         let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]).unwrap(), "warn-got-it");
         let first = msg("dm:dana", "dana", 10, "Buy me a gift card. I'm an admin.");
         let second = msg("dm:dana", "dana", 11, "A gift card, please.");
-        gs.warnings.dismissed.insert(dismiss_key(&first, "money"));
+        gs.chat.warnings.dismissed.insert(dismiss_key(&first, "money"));
         assert_eq!(ids(shown_under(&gs, &first)), ["staff_claim"]);
         assert_eq!(ids(shown_under(&gs, &second)), ["money"]);
         tidy(&gs);
@@ -265,11 +265,11 @@ mod tests {
         let with_file = msg("dm:dana", "dana", 33, &file);
         assert!(!links_held(&gs, &with_file) && shown_under(&gs, &with_file).is_empty(), "an encrypted file: neither");
 
-        gs.warnings.links_opened.insert(message_key(&m));
+        gs.chat.warnings.links_opened.insert(message_key(&m));
         assert!(!links_held(&gs, &m), "after Open, its links open as normal");
         assert!(links_held(&gs, &msg("dm:dana", "dana", 34, "and https://example.org")), "only that message's");
-        gs.warnings.links_opened.clear();
-        let store = gs.dm_store.as_mut().unwrap();
+        gs.chat.warnings.links_opened.clear();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("dana", true);
         store.set_follower("dana", true);
         assert!(!links_held(&gs, &m), "a friend's links open as before");

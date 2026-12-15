@@ -624,7 +624,7 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
 /// person's own name was told it could not save, and its own copy, which names the settled name,
 /// was never taken.)
 pub(crate) fn socket_name(state: &GuiState) -> String {
-    let Some(offered) = state.ws_client.as_ref().map(|c| c.user_name()) else { return String::new() };
+    let Some(offered) = state.chat.ws_client.as_ref().map(|c| c.user_name()) else { return String::new() };
     match &state.profile.own_profile.settled {
         Some((server, was_offered, settled)) if was_offered == offered && *server == current_server(state) => settled.clone(),
         _ => offered.to_string(),
@@ -643,7 +643,7 @@ pub(crate) fn note_settled_name(state: &mut GuiState, peer_list: &Value) {
         .and_then(Value::as_str)
         .filter(|n| !n.is_empty())
         .map(str::to_string);
-    if let (Some(settled), Some(offered)) = (settled, state.ws_client.as_ref().map(|c| c.user_name().to_string())) {
+    if let (Some(settled), Some(offered)) = (settled, state.chat.ws_client.as_ref().map(|c| c.user_name().to_string())) {
         state.profile.own_profile.settled = Some((current_server(state), offered, settled));
     }
 }
@@ -666,7 +666,7 @@ pub(crate) fn want_save(state: &mut GuiState) {
 /// has sent none, keep "Accept files from" in step, and send a wanted save when it may go.
 pub(crate) fn pump(state: &mut GuiState) {
     let server = current_server(state);
-    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected()) && state.ws_identified;
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) && state.chat.ws_identified;
     if server.is_empty() {
         return;
     }
@@ -692,7 +692,7 @@ pub(crate) fn pump(state: &mut GuiState) {
         let due = state.profile.own_profile.asked.get(&server).is_none_or(|t| t.elapsed() >= ASK_AGAIN);
         if connected && due {
             let name = socket_name(state);
-            if let Some(client) = state.ws_client.as_ref() {
+            if let Some(client) = state.chat.ws_client.as_ref() {
                 if !name.is_empty() {
                     client.send(&serde_json::json!({ "type": "profile_request", "name": name }).to_string());
                     state.profile.own_profile.asked.insert(server, Instant::now());
@@ -729,7 +729,7 @@ pub(crate) fn pump(state: &mut GuiState) {
     }
     let frame = save_frame(state, &copy).to_string();
     let left_out = checked_mine(state, &copy).1;
-    if let Some(client) = state.ws_client.as_ref() {
+    if let Some(client) = state.chat.ws_client.as_ref() {
         client.send(&frame);
     }
     state.profile.own_profile.wanted = None;

@@ -63,7 +63,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let iters = state.identity.key_iterations;
             let has_vault = !enc.is_empty() && !salt.is_empty();
             let unlocked = if has_vault {
-                let lock = state.section_locks.entry("wallet".to_string()).or_default();
+                let lock = state.chat.section_locks.entry("wallet".to_string()).or_default();
                 widgets::lockable_gate(ui, theme, lock, t("wallet.private_data"), |pass| {
                     crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
                 })

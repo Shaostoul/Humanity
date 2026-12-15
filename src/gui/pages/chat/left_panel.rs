@@ -50,7 +50,7 @@ use humanity_core::i18n::{t, t_marked, tf};
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`; it was private when the two lived in one file.
 pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let is_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let is_connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
 
     // Show connect UI only when disconnected (no separate connection bar when connected)
     if !is_connected {
@@ -160,9 +160,9 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     // Full-PQ guard: refuse to connect with a locked seed —
                     // it would register a keyless name-squatter on the relay.
                     if state.identity.identity_keys.is_none() {
-                        state.ws_status = t("chat.left_panel.unlock_first").to_string();
+                        state.chat.ws_status = t("chat.left_panel.unlock_first").to_string();
                     } else if crate::engine::warnings::holds_own_phrase(state, &[&state.profile.user_name]) {
-                        state.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
+                        state.chat.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
                         state.profile.user_name = crate::config::AppConfig::load().user_name; // back to the name last saved
                     } else {
                         // The server the note above was about: the field's address, or for
@@ -180,7 +180,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         // (dropped socket, message buffer), park it under
                         // the URL it was dialed for before dialing the new
                         // one, so nothing is lost or mis-filed.
-                        if norm_server_url(&state.connected_server_url)
+                        if norm_server_url(&state.chat.connected_server_url)
                             != norm_server_url(&state.servers.server_url)
                         {
                             let target = state.servers.server_url.clone();
@@ -197,17 +197,17 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                             crate::net::ws_client::WsClient::connect_with_key_card
                         };
                         // Full-PQ: manual Connect must advertise the Kyber key too.
-                        state.ws_client = Some(connect(&ws_url, &name, &pubkey, &state.identity.own_key_card));
-                        state.connected_server_url = state.servers.server_url.clone();
+                        state.chat.ws_client = Some(connect(&ws_url, &name, &pubkey, &state.identity.own_key_card));
+                        state.chat.connected_server_url = state.servers.server_url.clone();
                         // Fresh socket: identify handshake not yet complete (v0.794).
-                        state.ws_identified = false;
-                        state.dm_fetch = Default::default();
-                        state.ws_status = t("chat.left_panel.connecting").to_string();
-                        state.ws_manually_disconnected = false;
+                        state.chat.ws_identified = false;
+                        state.chat.dm_fetch = Default::default();
+                        state.chat.ws_status = t("chat.left_panel.connecting").to_string();
+                        state.chat.ws_manually_disconnected = false;
                         state.servers.server_field_draft = false; // the typed address is dialled now
-                        state.ws_reconnect_timer = 0.0;
-                        state.ws_reconnect_delay = 5.0;
-                        state.ws_reconnect_attempts = 0;
+                        state.chat.ws_reconnect_timer = 0.0;
+                        state.chat.ws_reconnect_delay = 5.0;
+                        state.chat.ws_reconnect_attempts = 0;
                         state.save_settings();
                     }
                 }
@@ -242,7 +242,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 
 /// Local scratchpad channel - not attached to any server/group/DM.
 fn draw_scratchpad_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let is_active = state.chat_active_channel == "scratchpad";
+    let is_active = state.chat.chat_active_channel == "scratchpad";
     // A line of the body text tall, as every sidebar row is (chat/channel_row.rs, BUG-243).
     let row_height = super::channel_row::text_row_height(ui, theme);
     let (rect, resp) = ui.allocate_exact_size(
@@ -283,13 +283,13 @@ fn draw_scratchpad_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if resp.clicked() {
         super::phone::room_tapped(ui.ctx()); // a phone closes the rooms list on any tap
     }
-    if resp.clicked() && state.chat_active_channel != "scratchpad" {
+    if resp.clicked() && state.chat.chat_active_channel != "scratchpad" {
         // Only clear+refetch when actually switching contexts. Re-clicking the
         // active row is a no-op (BUG-035 — used to nuke local-echoed unsent text).
-        state.chat_active_channel = "scratchpad".to_string();
-        state.chat_messages.clear();
+        state.chat.chat_active_channel = "scratchpad".to_string();
+        state.chat.chat_messages.clear();
         crate::engine::dm::load_scratchpad(state); // its kept notes (10m R10)
-        state.history_fetched = false;
+        state.chat.history_fetched = false;
     }
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -304,11 +304,11 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // needed." Done in-place at the top of each render fn so the order is
     // stable across updates without each WS handler having to re-sort.
     // O(n log n) on a small Vec; negligible cost.
-    state.chat_dms.sort_by(|a, b| a.user_name.to_lowercase().cmp(&b.user_name.to_lowercase()));
+    state.chat.chat_dms.sort_by(|a, b| a.user_name.to_lowercase().cmp(&b.user_name.to_lowercase()));
 
-    let collapsed = state.chat_dm_collapsed;
-    let dm_count = state.chat_dms.len();
-    let display_limit = state.chat_dm_display_limit;
+    let collapsed = state.chat.chat_dm_collapsed;
+    let dm_count = state.chat.chat_dms.len();
+    let display_limit = state.chat.chat_dm_display_limit;
 
     // Capture the cog's rect from inside the closure so the floating
     // popup below knows where to anchor. Cell because Rect: Copy and we
@@ -331,17 +331,17 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         },
     ) {
-        state.chat_dm_collapsed = !state.chat_dm_collapsed;
+        state.chat.chat_dm_collapsed = !state.chat.chat_dm_collapsed;
         state.save_settings();
     }
     // Toggle popup open state on cog click.
     if dm_cog_clicked {
-        state.dm_settings_popup_open = !state.dm_settings_popup_open;
+        state.chat.dm_settings_popup_open = !state.chat.dm_settings_popup_open;
         // First time this popup opens this session, fetch the real prefs from the server
         // (relay + web already support this fully -- see GuiState::notif_dm_enabled doc
         // comment) so the toggle below reflects reality instead of the client-side default.
-        if state.dm_settings_popup_open && !state.notif_prefs_loaded {
-            if let Some(ref client) = state.ws_client {
+        if state.chat.dm_settings_popup_open && !state.chat.notif_prefs_loaded {
+            if let Some(ref client) = state.chat.ws_client {
                 if client.is_connected() {
                     let msg = serde_json::json!({ "type": "get_notification_prefs" });
                     client.send(&msg.to_string());
@@ -355,7 +355,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // making the popup flicker on for one frame then disappear
     // (operator bug 2026-05-08). Manual Area + close-outside check
     // that explicitly excludes the trigger click frame is reliable.
-    if state.dm_settings_popup_open {
+    if state.chat.dm_settings_popup_open {
         if let Some(cog_rect) = cog_rect_cell.get() {
             // The page's own drop-down (layer 40, gui/layers.rs).
             let popup_resp = crate::gui::layers::area(ui.ctx(), egui::Id::unique("dm_settings_popup"), crate::gui::layers::Layer::PageFloat)
@@ -377,8 +377,8 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 5.0,
                                 t("chat.left_panel.clear_dms_tip"),
                             ) {
-                                state.chat_dms.clear();
-                                state.dm_settings_popup_open = false;
+                                state.chat.chat_dms.clear();
+                                state.chat.dm_settings_popup_open = false;
                             }
                             // Sealed-sender privacy control: delete every
                             // envelope currently queued for us server-side.
@@ -397,30 +397,30 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 5.0,
                                 t("chat.left_panel.purge_mailbox_tip"),
                             ) {
-                                if let Some(ref client) = state.ws_client {
+                                if let Some(ref client) = state.chat.ws_client {
                                     if client.is_connected() {
                                         client.send(&serde_json::json!({ "type": "dm_purge" }).to_string());
                                     }
                                 }
-                                state.dm_settings_popup_open = false;
+                                state.chat.dm_settings_popup_open = false;
                             }
                             // The synced DM switch, the same one as Settings > Notifications, sent
                             // to every server signed in to (settings/notifications.rs). It waits
                             // for the server's answer (asked when this popup opened): until then
                             // it would flip the defaults, not what the person chose.
-                            let loaded = state.notif_prefs_loaded;
+                            let loaded = state.chat.notif_prefs_loaded;
                             let dm_notif_label = if !loaded {
                                 humanity_core::i18n::t("notifications.dm_wait")
-                            } else if state.notif_dm_enabled {
+                            } else if state.chat.notif_dm_enabled {
                                 humanity_core::i18n::t("notifications.dm_on")
                             } else {
                                 humanity_core::i18n::t("notifications.dm_off")
                             };
                             let hint = if loaded { "notifications.kind_dm_hint" } else { "notifications.dm_wait_hint" };
                             if ui.add_enabled(loaded, egui::Button::new(dm_notif_label)).hint(hint).clicked() {
-                                state.notif_dm_enabled = !state.notif_dm_enabled;
+                                state.chat.notif_dm_enabled = !state.chat.notif_dm_enabled;
                                 crate::gui::pages::settings::notifications::send_synced(state);
-                                state.dm_settings_popup_open = false;
+                                state.chat.dm_settings_popup_open = false;
                             }
                             // How much of each message the list shows (chat/dm_rows.rs), the same
                             // choice as Settings > Privacy; the popup stays open to show it.
@@ -442,7 +442,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     })
                 });
                 if click_outside {
-                    state.dm_settings_popup_open = false;
+                    state.chat.dm_settings_popup_open = false;
                 }
             }
         }
@@ -455,7 +455,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = 0.0;
-                if state.chat_dms.is_empty() {
+                if state.chat.chat_dms.is_empty() {
                     ui.horizontal(|ui| {
                         ui.add_space(16.0);
                         ui.label(
@@ -467,7 +467,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(4.0);
                 }
 
-                let dms = state.chat_dms.clone();
+                let dms = state.chat.chat_dms.clone();
                 let visible_dms: Vec<_> = if display_limit > 0 && dms.len() > display_limit {
                     dms.iter().take(display_limit).collect()
                 } else {
@@ -476,7 +476,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
                 for dm in &visible_dms {
                     let dm_channel = format!("dm:{}", dm.user_key);
-                    let is_active = state.chat_active_channel == dm_channel;
+                    let is_active = state.chat.chat_active_channel == dm_channel;
 
                     // Channel-row style DM entry. Under the name, as much of the last message
                     // as the person chose (chat/dm_rows.rs: names only, one line or two), and
@@ -558,7 +558,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     if response.clicked() {
                         super::phone::room_tapped(ui.ctx());
                     }
-                    if response.clicked() && state.chat_active_channel != dm_channel {
+                    if response.clicked() && state.chat.chat_active_channel != dm_channel {
                         // History loads from the LOCAL encrypted store —
                         // the relay keeps no DM history (sealed-sender).
                         open_dm_conversation(state, &dm.user_key);
@@ -574,16 +574,16 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             super::modals::open_profile(state, &dm.user_key, &dm.user_name);
                         }
                         if ui.button(RichText::new(t("chat.left_panel.close_conversation")).color(theme.danger())).hint("chat.left_panel.close_conversation_hint").clicked() {
-                            state.chat_dms.retain(|d| d.user_key != dm.user_key);
+                            state.chat.chat_dms.retain(|d| d.user_key != dm.user_key);
                             // Also delete from the local store — the sidebar
                             // is rebuilt from it, so a retain() alone would
                             // resurrect the row on the next DM event.
-                            if let Some(store) = state.dm_store.as_mut() {
+                            if let Some(store) = state.chat.dm_store.as_mut() {
                                 store.delete_conversation(&dm.user_key);
                                 store.save();
                             }
-                            if state.chat_active_channel == format!("dm:{}", dm.user_key) {
-                                state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+                            if state.chat.chat_active_channel == format!("dm:{}", dm.user_key) {
+                                state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                             }
                         }
                         // Mute conversation (rung 2, chat/mute_menu.rs): the person, on every server.
@@ -606,10 +606,10 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // list is requested without ever freezing the render loop.
 
     // Sort groups alphabetically by name (see draw_dm_section for rationale).
-    state.p2p_groups.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    state.chat.p2p_groups.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
 
-    let collapsed = state.chat_groups_collapsed;
-    let group_count = state.p2p_groups.len();
+    let collapsed = state.chat.chat_groups_collapsed;
+    let group_count = state.chat.p2p_groups.len();
 
     // Track button clicks from the header.
     // Note: the Groups-level "settings" cog was REMOVED in v0.223
@@ -647,18 +647,18 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         },
     ) {
-        state.chat_groups_collapsed = !state.chat_groups_collapsed;
+        state.chat.chat_groups_collapsed = !state.chat.chat_groups_collapsed;
         state.save_settings();
     }
 
     if create_clicked {
-        state.show_create_group_modal = true;
-        state.new_group_name.clear();
-        state.new_group_share_history = false; // default to private each open
+        state.chat.show_create_group_modal = true;
+        state.chat.new_group_name.clear();
+        state.chat.new_group_share_history = false; // default to private each open
     }
     if join_clicked {
-        state.show_join_group_modal = true;
-        state.join_group_invite_code.clear();
+        state.chat.show_join_group_modal = true;
+        state.chat.join_group_invite_code.clear();
     }
 
     if !collapsed {
@@ -670,7 +670,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.spacing_mut().item_spacing.y = 0.0;
 
                 let any_org = super::org_chat::draw_group_rows(ui, theme, state); // my organisations' chats (rung 3g)
-                if state.p2p_groups.is_empty() && !any_org {
+                if state.chat.p2p_groups.is_empty() && !any_org {
                     ui.horizontal(|ui| {
                         ui.add_space(16.0);
                         ui.label(
@@ -688,7 +688,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // "p2pgroup:<id>" and the decrypted message log renders in the
                 // center panel. The active row is highlighted; clicking it runs
                 // the full enter (rekey-if-creator + epoch fetch + decrypt).
-                let p2p_clone = state.p2p_groups.clone();
+                let p2p_clone = state.chat.p2p_groups.clone();
                 let mut open_p2p_id: Option<String> = None;
                 // Deferred popup actions (applied after the loop to avoid
                 // borrowing `state` while iterating the cloned list).
@@ -698,7 +698,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let p2p_ctx_time = ui.ctx().input(|i| i.time);
                 for p in p2p_clone.iter() {
                     let is_active =
-                        state.chat_active_channel == format!("p2pgroup:{}", p.group_id);
+                        state.chat.chat_active_channel == format!("p2pgroup:{}", p.group_id);
                     // A line of the body text tall and no gap, as a DM row (BUG-243: 24 points
                     // and a 2-point gap, a server header's size, not a conversation's).
                     let hdr_height = super::channel_row::text_row_height(ui, theme);
@@ -864,12 +864,12 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // render this frame), then load the group on a background
                     // thread — no UI freeze. apply_group_load fills in the
                     // messages when the worker returns.
-                    state.chat_active_channel = format!("p2pgroup:{}", gid);
-                    state.p2p_group_invite_status.clear();
-                    state.chat_reply_to = None;
+                    state.chat.chat_active_channel = format!("p2pgroup:{}", gid);
+                    state.chat.p2p_group_invite_status.clear();
+                    state.chat.chat_reply_to = None;
                     // Drop the previous group's rows immediately so we don't
                     // briefly show stale history under the new header.
-                    state.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
+                    state.chat.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
                     spawn_group_load(state, &gid, true);
                 }
                 // Apply deferred popup actions.
@@ -897,12 +897,12 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // switches (operator field test 3: "have them maintain their place
     // when I switch"). Reordering is drag-and-drop on the rows.
 
-    let collapsed = state.chat_servers_collapsed;
+    let collapsed = state.chat.chat_servers_collapsed;
 
     // Build a virtual server from the current connection
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
 
-    let virtual_server_count = if connected { 1 } else { 0 } + state.chat_servers.len();
+    let virtual_server_count = if connected { 1 } else { 0 } + state.chat.chat_servers.len();
 
     let header_label = tf("chat.left_panel.servers_section", &[("count", &virtual_server_count)]);
 
@@ -937,7 +937,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             }
         },
     ) {
-        state.chat_servers_collapsed = !state.chat_servers_collapsed;
+        state.chat.chat_servers_collapsed = !state.chat.chat_servers_collapsed;
         state.save_settings();
     }
     if manage_servers_clicked {
@@ -948,11 +948,11 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // Fresh form every time: the drafts kept the PREVIOUS entry's
         // URL, so adding a second server opened pre-filled with the
         // first one (report 2026-08-14).
-        state.add_server_url_draft.clear();
-        state.add_server_name_draft.clear();
-        state.show_add_server_modal = true;
-        state.add_server_url_draft.clear();
-        state.add_server_name_draft.clear();
+        state.chat.add_server_url_draft.clear();
+        state.chat.add_server_name_draft.clear();
+        state.chat.show_add_server_modal = true;
+        state.chat.add_server_url_draft.clear();
+        state.chat.add_server_name_draft.clear();
     }
 
     if !collapsed {
@@ -970,7 +970,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // server that is not saved yet still shows, first.
                 let current_in_list = {
                     let cur = norm_server_url(&state.servers.server_url);
-                    state.chat_servers.iter().any(|s| norm_server_url(&s.url) == cur)
+                    state.chat.chat_servers.iter().any(|s| norm_server_url(&s.url) == cur)
                 };
                 if connected && !current_in_list {
                     draw_active_server_entry(ui, theme, state);
@@ -985,7 +985,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // (url, top_y, bottom_y) of each server's rendered block --
                 // the drop targets for drag-reordering.
                 let mut row_spans: Vec<(String, f32, f32)> = Vec::new();
-                for server in state.chat_servers.clone().iter() {
+                for server in state.chat.chat_servers.clone().iter() {
                     let is_current = server.url.trim_end_matches('/') == current;
                     if is_current && connected {
                         // The active server, rendered IN PLACE at its saved
@@ -1012,10 +1012,10 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             !(ch.federated && commons.contains(&ch.id)) && crate::engine::protected::lists_channel(state, ch)
                         };
                         if is_current {
-                            state.chat_channels.iter().filter(listed).cloned().collect()
+                            state.chat.chat_channels.iter().filter(listed).cloned().collect()
                         } else {
                             state
-                                .connections
+                                .chat.connections
                                 .iter()
                                 .find(|c| c.url == norm_server_url(&server.url))
                                 .map(|c| c.channels.iter().filter(listed).cloned().collect())
@@ -1032,10 +1032,10 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                                 .collect::<Vec<String>>()
                         };
                         if is_current {
-                            pick(&state.chat_channels)
+                            pick(&state.chat.chat_channels)
                         } else {
                             state
-                                .connections
+                                .chat.connections
                                 .iter()
                                 .find(|c| c.url == norm_server_url(&server.url))
                                 .map(|c| pick(&c.channels))
@@ -1046,7 +1046,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     // every saved server holds its own connection now, so a
                     // non-current row can still be online, with unread mail.
                     let bg = state
-                        .connections
+                        .chat.connections
                         .iter()
                         .find(|c| c.url == norm_server_url(&server.url));
                     let bg_online = bg.map_or(false, |c| c.identified);
@@ -1091,7 +1091,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     }
                     if out.forget_fired {
                         let rid = server.id.clone();
-                        state.chat_servers.retain(|s| s.id != rid);
+                        state.chat.chat_servers.retain(|s| s.id != rid);
                         state.save_settings();
                     }
                     if out.cog.clicked() && state.identity.identity_keys.is_some() {
@@ -1130,7 +1130,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                                     server_url: &server.url,
                                     server_name: &server.name,
                                     here: is_current,
-                                    open: is_current && ch.id == state.chat_active_channel,
+                                    open: is_current && ch.id == state.chat.chat_active_channel,
                                     unread: ch.unread,
                                     read_level: ch.read_level,
                                     post_level: ch.post_level,
@@ -1157,12 +1157,12 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                                 state.switch_to_server(&server.url, &server.name);
                                 // The room the server comes back in keeps what it has
                                 // (BUG-035's rule, as on the current server's rows).
-                                if state.chat_active_channel != ch.id {
-                                    state.chat_active_channel = ch.id.clone();
-                                    state.chat_messages.clear();
-                                    state.history_fetched = false;
+                                if state.chat.chat_active_channel != ch.id {
+                                    state.chat.chat_active_channel = ch.id.clone();
+                                    state.chat.chat_messages.clear();
+                                    state.chat.history_fetched = false;
                                 }
-                                if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == ch.id) {
+                                if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == ch.id) {
                                     c.unread = false;
                                 }
                                 state.save_settings();
@@ -1178,7 +1178,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // Drag-reorder resolution: while a row is held, draw the
                 // insertion line at the nearest slot; on release, move the
                 // server there and persist the new order.
-                if let Some(drag_url) = state.server_drag.clone() {
+                if let Some(drag_url) = state.chat.server_drag.clone() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
                     let pointer = ui.input(|i| i.pointer.interact_pos());
                     let released = ui.input(|i| i.pointer.any_released());
@@ -1205,22 +1205,22 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             );
                         }
                         if released {
-                            state.server_drag = None;
+                            state.chat.server_drag = None;
                             if let Some(from) =
-                                state.chat_servers.iter().position(|s| s.url == drag_url)
+                                state.chat.chat_servers.iter().position(|s| s.url == drag_url)
                             {
-                                let entry = state.chat_servers.remove(from);
+                                let entry = state.chat.chat_servers.remove(from);
                                 let mut to = insert_at;
                                 if from < insert_at {
                                     to = to.saturating_sub(1);
                                 }
-                                let to = to.min(state.chat_servers.len());
-                                state.chat_servers.insert(to, entry);
+                                let to = to.min(state.chat.chat_servers.len());
+                                state.chat.chat_servers.insert(to, entry);
                                 state.save_settings();
                             }
                         }
                     } else if released {
-                        state.server_drag = None;
+                        state.chat.server_drag = None;
                     }
                 }
             });
@@ -1236,13 +1236,13 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 /// lists at least #local now, so at dozens of servers the others start as one line each, and the
 /// server you are on shows its rooms.
 pub(crate) fn server_folded(state: &GuiState, url: &str, is_current: bool) -> bool {
-    state.chat_server_folds.get(&norm_server_url(url)).copied().unwrap_or(!is_current)
+    state.chat.chat_server_folds.get(&norm_server_url(url)).copied().unwrap_or(!is_current)
 }
 
 /// Fold or open a server's channel list (its name or its triangle was clicked), and save.
 pub(crate) fn toggle_server_fold(state: &mut GuiState, url: &str, is_current: bool) {
     let folded = server_folded(state, url, is_current);
-    state.chat_server_folds.insert(norm_server_url(url), !folded);
+    state.chat.chat_server_folds.insert(norm_server_url(url), !folded);
     state.save_settings();
 }
 
@@ -1498,7 +1498,7 @@ fn draw_server_row(
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
     }
     if grip.drag_started() {
-        state.server_drag = Some(spec.url.clone());
+        state.chat.server_drag = Some(spec.url.clone());
     }
     grip.hint("chat.left_panel.drag_hint");
     // X (hold to forget) or member count.
@@ -1569,10 +1569,10 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
 /// voice rosters). Extracted verbatim from the old virtual-entry block so
 /// the servers loop can render it IN PLACE at the server's saved position.
 fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
+    if !state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
         return;
     }
-                    let online_count = state.chat_users.iter().filter(|u| u.status != "offline").count();
+                    let online_count = state.chat.chat_users.iter().filter(|u| u.status != "offline").count();
                     let svr_hdr_height = 24.0;
                     let svr_full_w = ui.available_width();
                     // Prefer the SAVED name (field test 5: switching to the
@@ -1582,7 +1582,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     let svr_name = {
                         let cur = norm_server_url(&state.servers.server_url);
                         state
-                            .chat_servers
+                            .chat.chat_servers
                             .iter()
                             .find(|s| norm_server_url(&s.url) == cur && !s.name.trim().is_empty())
                             .map(|s| s.name.clone())
@@ -1592,13 +1592,13 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     let svr_collapsed = server_folded(state, &state.servers.server_url, true);
                     let commons_set = commons_rooms_carried_by(state, &state.servers.server_url);
                     let bridges: Vec<String> = state
-                        .chat_channels
+                        .chat.chat_channels
                         .iter()
                         .filter(|c| c.federated && commons_set.contains(&c.id))
                         .map(|c| c.id.clone())
                         .collect();
                     let has_channels = state
-                        .chat_channels
+                        .chat.chat_channels
                         .iter()
                         .any(|c| !(c.federated && commons_set.contains(&c.id)));
                     let _ = (svr_hdr_height, svr_full_w);
@@ -1608,7 +1608,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         is_current: true,
                         link_up: true,
                         online_count: Some(online_count),
-                        member_count: Some(state.chat_users.len()),
+                        member_count: Some(state.chat.chat_users.len()),
                         all_shared: false,
                         unread: false,
                         has_channels,
@@ -1655,8 +1655,8 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 
                     // Merged channels (only if not collapsed)
                     if !svr_collapsed {
-                    let active = state.chat_active_channel.clone();
-                    let channels = state.chat_channels.clone();
+                    let active = state.chat.chat_active_channel.clone();
+                    let channels = state.chat.chat_channels.clone();
                     // Rooms that render ONCE in the COMMONS section above are
                     // hidden from every per-server list (federation-ux.md).
                     let commons_names = commons_rooms_carried_by(state, &state.servers.server_url);
@@ -1705,17 +1705,17 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         }
                         if out.voice_clicked {
                             voice_toggle_idx = Some((idx, !ch.voice_joined));
-                        } else if out.opened && state.chat_active_channel != ch.id {
+                        } else if out.opened && state.chat.chat_active_channel != ch.id {
                             // Only swap channel context when the click actually changes
                             // channels. Re-clicking the active channel used to clear
                             // chat_messages and re-fetch history, which nuked any
                             // local-echoed unsent reply (BUG-035). Now it's a no-op.
-                            state.chat_active_channel = ch.id.clone();
-                            state.chat_reply_to = None; // a reply stays in its own conversation
-                            state.chat_messages.clear();
-                            state.history_fetched = false;
+                            state.chat.chat_active_channel = ch.id.clone();
+                            state.chat.chat_reply_to = None; // a reply stays in its own conversation
+                            state.chat.chat_messages.clear();
+                            state.chat.history_fetched = false;
                             // Opening the channel clears its unread dot. (v0.718)
-                            if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == ch.id) {
+                            if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == ch.id) {
                                 c.unread = false;
                             }
                         }
@@ -1852,7 +1852,7 @@ mod tests {
     fn drawing_the_connect_form_sets_no_server() {
         let mut state = GuiState::default();
         state.servers.server_url.clear();
-        state.connected_server_url.clear();
+        state.chat.connected_server_url.clear();
         let out = draw_once(&mut state);
         assert_eq!(state.servers.server_url, "", "drawing the connect form set a server");
         assert!(!state.may_auto_connect(), "with no server set, nothing dials");

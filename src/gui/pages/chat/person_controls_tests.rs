@@ -19,7 +19,7 @@ fn app(tag: &str) -> GuiState {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = ME.into();
     gs.servers.server_url = "http://127.0.0.1:9".into();
-    gs.chat_users = vec![
+    gs.chat.chat_users = vec![
         ChatUser { name: "You".into(), public_key: ME.into(), role: String::new(), status: "online".into() },
         ChatUser { name: "Aria".into(), public_key: ARIA.into(), role: "verified".into(), status: "offline".into() },
     ];
@@ -28,14 +28,14 @@ fn app(tag: &str) -> GuiState {
     store.set_following(ARIA, true);
     store.set_follower(ARIA, true);
     store.record_pass_sent(ARIA, SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
-    gs.dm_store = Some(store);
-    gs.chat_following_keys.insert(ARIA.into());
-    gs.chat_followers.insert(ARIA.into());
+    gs.chat.dm_store = Some(store);
+    gs.chat.chat_following_keys.insert(ARIA.into());
+    gs.chat.chat_followers.insert(ARIA.into());
     gs
 }
 
 fn tidy(gs: &GuiState) {
-    if let Some(s) = gs.dm_store.as_ref() {
+    if let Some(s) = gs.chat.dm_store.as_ref() {
         s.remove_file_for_test();
     }
 }
@@ -139,9 +139,9 @@ fn at_night(c: &Candidate) -> n::Outcome {
 #[test]
 fn the_card_never_draws_an_empty_name() {
     let mut gs = app("name");
-    gs.chat_users.retain(|u| u.public_key != ARIA); // an offline DM partner the list does not hold
-    gs.chat_dms = vec![ChatDm { user_name: "Aria".into(), user_key: ARIA.into(), last_message: String::new(), timestamp: String::new(), unread: false }];
-    gs.chat_user_modal_name = "Ben".into(); // the last card opened
+    gs.chat.chat_users.retain(|u| u.public_key != ARIA); // an offline DM partner the list does not hold
+    gs.chat.chat_dms = vec![ChatDm { user_name: "Aria".into(), user_key: ARIA.into(), last_message: String::new(), timestamp: String::new(), unread: false }];
+    gs.chat.chat_user_modal_name = "Ben".into(); // the last card opened
     open_profile(&mut gs, ARIA, "");
     assert_eq!(card_name(&gs), "Aria", "the DM list's name, not the last card's");
     let ctx = card_ctx();
@@ -149,7 +149,7 @@ fn the_card_never_draws_an_empty_name() {
     assert!(drawn.iter().any(|t| t == "Aria"), "the card draws it: {drawn:?}");
     assert!(drawn.iter().any(|t| t == "A"), "and its initial in the avatar, not a ?: {drawn:?}");
 
-    gs.chat_users.push(ChatUser { name: "Aria R".into(), public_key: ARIA.into(), role: String::new(), status: "online".into() });
+    gs.chat.chat_users.push(ChatUser { name: "Aria R".into(), public_key: ARIA.into(), role: String::new(), status: "online".into() });
     assert_eq!(card_name(&gs), "Aria R", "the member list's name first");
     open_profile(&mut gs, "0123456789abcdef", "  ");
     assert_eq!(card_name(&gs), "01234567", "someone nobody named: the start of their key, never blank");

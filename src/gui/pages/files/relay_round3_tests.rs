@@ -229,7 +229,7 @@ fn the_servers_unfinished_upload_is_listed_and_cancelled_on_the_real_relay() {
     let mut state = super::tests::page_state(Default::default(), false);
     state.servers.server_url = r.base.clone();
     sync_server(&mut state);
-    state.upload_token = Some((r.base.clone(), "tok_ann".into()));
+    state.chat.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.tools.files.mine = Some(parsed);
     assert_eq!(waiting::unknown_sessions(&state).len(), 1, "with no record here, the page lists it");
     uploading::cancel_on_server(&mut state, &id);
@@ -268,7 +268,7 @@ fn cancel_from_the_page(r: &Relay, id: &str) -> GuiState {
     state.servers.server_url = r.base.clone();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((r.base.clone(), "tok_ann".into()));
+    state.chat.upload_token = Some((r.base.clone(), "tok_ann".into()));
     assert!(uploading::cancel_on_server(&mut state, id), "the cancel is asked");
     let ctx = crate::gui::headless::context();
     let deadline = Instant::now() + Duration::from_secs(20);

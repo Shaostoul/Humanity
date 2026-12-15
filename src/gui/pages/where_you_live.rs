@@ -284,8 +284,8 @@ pub fn server_slot(gui: &GuiState) -> Option<SaveSlot> {
 /// (`game_home_request`; the answer comes to engine/save_slot.rs `on_game_message`). False when
 /// not connected.
 pub fn ask_where_you_live(gui: &GuiState) -> bool {
-    match gui.ws_client.as_ref() {
-        Some(ws) if ws.is_connected() && gui.ws_identified => {
+    match gui.chat.ws_client.as_ref() {
+        Some(ws) if ws.is_connected() && gui.chat.ws_identified => {
             ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_REQUEST }).to_string());
             true
         }
@@ -318,7 +318,7 @@ pub fn choose_on_server(gui: &GuiState, start: &str) -> Result<(), String> {
     if server_slot(gui).is_none() {
         return Err(t("where_you_live.needs_identity").to_string());
     }
-    let Some(ws) = gui.ws_client.as_ref().filter(|w| w.is_connected() && gui.ws_identified) else {
+    let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else {
         return Err(t("where_you_live.connect_first").to_string());
     };
     ws.send(&serde_json::json!({ "type": humanity_ship::starts::CHOOSE_HOME, "start": row.id }).to_string());

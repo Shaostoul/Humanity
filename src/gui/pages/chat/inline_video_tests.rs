@@ -82,13 +82,13 @@ impl Chat {
         let fake = dir.join(crate::media::ffmpeg::FFMPEG_EXE);
         std::fs::write(&fake, b"not ffmpeg").unwrap(); // a conversion cannot rescue a test
         let mut state = GuiState::default();
-        state.chat_active_channel = "global".into();
+        state.chat.chat_active_channel = "global".into();
         state.active_page = crate::gui::GuiPage::Chat; // the dock (rung 3) reads which page is open
         state.settings.ffmpeg_path = fake.display().to_string();
-        state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
+        state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
         // A video's poster picture (rung 2) is asked of no server: none is there, as for a video
         // posted before poster pictures, unless a test hands one over.
-        state.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(|_url: &str| Err("not found (404)".to_string())));
+        state.chat.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(|_url: &str| Err("not found (404)".to_string())));
         let mut chat = Chat { ctx: crate::gui::headless::context(), theme: crate::gui::theme::load_theme(), state, screen: egui::vec2(w, h), dir };
         for p in posts {
             chat.post(p);
@@ -97,11 +97,11 @@ impl Chat {
     }
 
     pub(crate) fn post(&mut self, words: &str) {
-        let i = self.state.chat_messages.len() as u64;
+        let i = self.state.chat.chat_messages.len() as u64;
         for raw in public_files::files_in(words) {
-            self.state.image_cache.set_size_for_test(&public_files::Card::of(&raw, SERVER).url, Some(1_121_676));
+            self.state.chat.image_cache.set_size_for_test(&public_files::Card::of(&raw, SERVER).url, Some(1_121_676));
         }
-        self.state.chat_messages.push(ChatMessage {
+        self.state.chat.chat_messages.push(ChatMessage {
             sender_name: "Ann".into(),
             sender_key: "ann0".into(),
             content: words.into(),
@@ -127,7 +127,7 @@ impl Chat {
         self.ctx.run_pass(input, |ctx| {
             crate::gui::pages::chat::draw(ctx, theme, state);
             crate::gui::pages::chat::draw_video_dock(ctx, theme, state);
-            draw_video_window(ctx, theme, &mut state.chat_video);
+            draw_video_window(ctx, theme, &mut state.chat.chat_video);
         })
     }
 
@@ -144,7 +144,7 @@ impl Chat {
                 });
             }));
             crate::gui::pages::chat::draw_video_dock(ctx, theme, state);
-            draw_video_window(ctx, theme, &mut state.chat_video);
+            draw_video_window(ctx, theme, &mut state.chat.chat_video);
         })
     }
 
@@ -160,7 +160,7 @@ impl Chat {
 
     /// Press the picture of the video at `url` (where it was last drawn).
     pub(crate) fn press_picture(&mut self, url: &str) -> egui::FullOutput {
-        let at = self.state.chat_video.pictures.get(url).unwrap_or_else(|| panic!("the picture of {url} was drawn")).center();
+        let at = self.state.chat.chat_video.pictures.get(url).unwrap_or_else(|| panic!("the picture of {url} was drawn")).center();
         self.click(at)
     }
 
@@ -201,8 +201,8 @@ fn a_chat_full_of_videos_fetches_and_decodes_nothing_until_play() {
     assert!(count(t("chat_video.play")) >= 2 && count(t("chat_video.full_window")) >= 2 && count(t("chat_video.mute")) >= 2, "each row draws its player: {texts:?}");
     assert!(texts.iter().any(|t| t == t_press_play()), "the box says how to watch it: {texts:?}");
     assert!(!texts.iter().any(|t| t == crate::gui::widgets::video_view::PLAY_HERE), "no Play here button: {texts:?}");
-    assert_eq!(chat.state.chat_video.fetches, 0, "nothing is fetched before Play");
-    assert_eq!(chat.state.chat_video.live_count(), 0, "no player is made before Play");
+    assert_eq!(chat.state.chat.chat_video.fetches, 0, "nothing is fetched before Play");
+    assert_eq!(chat.state.chat.chat_video.live_count(), 0, "no player is made before Play");
 }
 
 fn t_press_play() -> &'static str {
@@ -217,34 +217,34 @@ fn t_press_play() -> &'static str {
 #[test]
 fn play_starts_it_and_a_second_play_pauses_the_first() {
     let mut chat = Chat::new("chat_video_one_at_a_time", &[&format!("first {A}"), &format!("second {B}")], 1280.0, 1500.0);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
     let (a, b) = (Chat::url(A), Chat::url(B));
     for _ in 0..3 {
         chat.frame(Vec::new());
     }
     chat.press_picture(&a);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(A)) && s.chat_video.pictures.contains_key(&Chat::url(A)));
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.pictures.contains_key(&Chat::url(A)));
     assert!(held, "Play starts it: {:?}", texts_of(&out));
-    let (_, held) = chat.frames_until(|s, t| s.chat_video.shows_picture(&Chat::url(A)) && t.iter().any(|t| t == "Pause"));
+    let (_, held) = chat.frames_until(|s, t| s.chat.chat_video.shows_picture(&Chat::url(A)) && t.iter().any(|t| t == "Pause"));
     assert!(held, "its first picture comes");
     let out = chat.frame(Vec::new());
     let texts = texts_of(&out);
     assert!(texts.iter().any(|x| x == t("chat_video.pause")), "its Pause shows in its row: {texts:?}");
-    let picture = chat.state.chat_video.pictures[&a];
+    let picture = chat.state.chat.chat_video.pictures[&a];
     assert!(pictures_of(&out).iter().any(|(_, r)| r.intersects(picture) && r.width() > 10.0), "its picture is drawn in its row");
-    assert_eq!(chat.state.chat_video.fetches, 1, "fetched once, when Play was pressed");
-    assert!(!chat.state.chat_video.window_open(), "it plays in the message, not a window");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1, "fetched once, when Play was pressed");
+    assert!(!chat.state.chat.chat_video.window_open(), "it plays in the message, not a window");
 
     chat.press_picture(&b);
-    let (out, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(B)));
+    let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(B)));
     assert!(held, "the second plays: {:?}", texts_of(&out));
     for _ in 0..3 {
         chat.frame(Vec::new());
     }
-    assert!(chat.state.chat_video.has_player(&a), "the first keeps its player while it is on screen");
-    assert!(!chat.state.chat_video.is_playing(&a), "the first is paused once the second plays");
-    assert_eq!(chat.state.chat_video.playing(), Some(b.as_str()), "only the second plays");
-    assert_eq!(chat.state.chat_video.fetches, 2);
+    assert!(chat.state.chat.chat_video.has_player(&a), "the first keeps its player while it is on screen");
+    assert!(!chat.state.chat.chat_video.is_playing(&a), "the first is paused once the second plays");
+    assert_eq!(chat.state.chat.chat_video.playing(), Some(b.as_str()), "only the second plays");
+    assert_eq!(chat.state.chat.chat_video.fetches, 2);
 }
 
 /// A PAUSED ROW SCROLLED OUT OF VIEW FREES ITS DECODER, AND THEN DRAWS ITS STILL WITHOUT ONE. A
@@ -259,7 +259,7 @@ fn play_starts_it_and_a_second_play_pauses_the_first() {
 #[test]
 fn a_paused_row_scrolled_out_of_view_frees_its_decoder_then_draws_its_still() {
     let mut chat = Chat::new("chat_video_scrolled_away", &[&format!("watch {A}")], 1280.0, 900.0);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
     let a = Chat::url(A);
     for _ in 0..3 {
         chat.frame(Vec::new());
@@ -269,24 +269,24 @@ fn a_paused_row_scrolled_out_of_view_frees_its_decoder_then_draws_its_still() {
     // counted: on 2026-11-06, with nine tests decoding at once, five frames 20 ms apart came and
     // went before the first picture, and "a still of its picture is kept" failed in the batch and
     // passed alone.)
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&Chat::url(A)) && s.chat_video.shows_picture(&Chat::url(A)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.shows_picture(&Chat::url(A)));
     assert!(held, "it plays, its first picture shown");
-    let copy = chat.state.chat_video.temp_copy(&a).expect("it plays from a temporary copy");
+    let copy = chat.state.chat.chat_video.temp_copy(&a).expect("it plays from a temporary copy");
     assert!(copy.exists());
     // Paused (its picture pressed again), then scrolled away.
     chat.press_picture(&a);
-    assert!(!chat.state.chat_video.is_playing(&a), "paused");
+    assert!(!chat.state.chat.chat_video.is_playing(&a), "paused");
     for i in 0..80 {
         chat.post(&format!("a newer line, number {i}, that pushes the video up and out of view"));
     }
     for _ in 0..4 {
         chat.frame(Vec::new());
     }
-    assert!(chat.state.chat_video.dock.is_none(), "a paused video is not docked");
-    assert!(!chat.state.chat_video.has_player(&a), "its player goes once its row is off the screen");
-    assert_eq!(chat.state.chat_video.live_count(), 0, "nothing decodes for rows not on screen");
+    assert!(chat.state.chat.chat_video.dock.is_none(), "a paused video is not docked");
+    assert!(!chat.state.chat.chat_video.has_player(&a), "its player goes once its row is off the screen");
+    assert_eq!(chat.state.chat.chat_video.live_count(), 0, "nothing decodes for rows not on screen");
     assert!(!copy.exists(), "its temporary copy goes with its player");
-    let still = chat.state.chat_video.still_texture(&a).expect("a still of its picture is kept");
+    let still = chat.state.chat.chat_video.still_texture(&a).expect("a still of its picture is kept");
 
     // The row drawn again: its still and its controls, no player, no fetch.
     let theme = crate::gui::theme::load_theme();
@@ -295,7 +295,7 @@ fn a_paused_row_scrolled_out_of_view_frees_its_decoder_then_draws_its_still() {
     cache.set_size_for_test(&card.url, Some(1_121_676));
     let mut viewer = None;
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
-    let videos = &mut chat.state.chat_video;
+    let videos = &mut chat.state.chat.chat_video;
     let out = chat.ctx.run_pass(input, |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             public_files::draw(ui, &theme, &mut cache, &mut viewer, videos, "", &card, theme.bg_primary());
@@ -307,8 +307,8 @@ fn a_paused_row_scrolled_out_of_view_frees_its_decoder_then_draws_its_still() {
     assert!(texts.iter().any(|x| x == t("chat_video.play")) && texts.iter().any(|x| x == t("chat_video.full_window")), "and its controls: {texts:?}");
     assert!(texts.iter().any(|t| t.contains(" of 0:0")), "with its place and length: {texts:?}");
     assert!(!texts.iter().any(|t| t == t_press_play()), "no 'press Play' over a still: {texts:?}");
-    assert_eq!(chat.state.chat_video.live_count(), 0, "drawing the still decodes nothing");
-    assert_eq!(chat.state.chat_video.fetches, 1, "and fetches nothing");
+    assert_eq!(chat.state.chat.chat_video.live_count(), 0, "drawing the still decodes nothing");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1, "and fetches nothing");
 }
 
 /// A VIDEO NOTHING HERE PLAYS SAYS SO IN ITS ROW, IN BUG-228'S PLAIN WORDS, WITH ITS DOWNLOAD. The
@@ -322,7 +322,7 @@ fn a_video_nothing_here_plays_says_so_in_its_row() {
     let mut chat = Chat::new("chat_video_plain_words", &[&format!("look {raw}")], 1280.0, 900.0);
     let not_video = chat.dir.join("not-a-video.bin");
     std::fs::write(&not_video, b"these bytes are no film").unwrap();
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(not_video, chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(not_video, chat.dir.to_path_buf()));
     let url = Chat::url(raw);
     for _ in 0..3 {
         chat.frame(Vec::new());
@@ -335,9 +335,9 @@ fn a_video_nothing_here_plays_says_so_in_its_row() {
     assert!(words.starts_with("not_a_film.mp4 is a kind of file this app does not read itself."), "what the file is, by its posted name: {words}");
     assert!(!words.contains("Ebml") && !words.contains("Expected"), "no reader's words: {words}");
     assert!(texts.iter().any(|t| t == "Download"), "its Download is there: {texts:?}");
-    assert!(!chat.state.chat_video.window_open(), "in the row, not a window");
+    assert!(!chat.state.chat.chat_video.window_open(), "in the row, not a window");
     // The words stay with the row once its player has gone (pushed off the screen and back).
-    chat.state.chat_video.forget(&url, &chat.ctx.clone());
+    chat.state.chat.chat_video.forget(&url, &chat.ctx.clone());
     let texts = texts_of(&chat.frame(Vec::new()));
     assert!(texts.iter().any(|t| t.contains("VLC")), "the words stay after its player goes: {texts:?}");
 }
@@ -350,7 +350,7 @@ fn a_video_nothing_here_plays_says_so_in_its_row() {
 #[test]
 fn full_window_is_the_same_player_bigger_and_closing_it_puts_the_video_back() {
     let mut chat = Chat::new("chat_video_full_window", &[&format!("big {A}")], 1600.0, 1000.0);
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
     let a = Chat::url(A);
     let mut out = chat.frame(Vec::new());
     for _ in 0..2 {
@@ -358,21 +358,21 @@ fn full_window_is_the_same_player_bigger_and_closing_it_puts_the_video_back() {
     }
     let full = texts_at(&out).into_iter().find(|(x, _)| x == t("chat_video.full_window")).expect("Full window is drawn").1;
     chat.click(full.center());
-    let (out, held) = chat.frames_until(|s, t| s.chat_video.is_playing(&Chat::url(A)) && t.iter().any(|t| t == "Close the window"));
+    let (out, held) = chat.frames_until(|s, t| s.chat.chat_video.is_playing(&Chat::url(A)) && t.iter().any(|t| t == "Close the window"));
     let texts = texts_of(&out);
-    assert!(held && chat.state.chat_video.window_open(), "Full window plays it in a window: {texts:?}");
+    assert!(held && chat.state.chat.chat_video.window_open(), "Full window plays it in a window: {texts:?}");
     assert!(texts.iter().any(|x| x == t("chat_video.in_window")), "the row says where it plays: {texts:?}");
     for _ in 0..4 {
         chat.frame(Vec::new());
     }
-    assert!(chat.state.chat_video.has_player(&a), "the window keeps its video");
-    assert_eq!(chat.state.chat_video.fetches, 1, "fetched once");
+    assert!(chat.state.chat.chat_video.has_player(&a), "the window keeps its video");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1, "fetched once");
     let out = chat.frame(Vec::new());
     let close = texts_at(&out).into_iter().find(|(x, _)| x == t("chat_video.close_window")).expect("Close the window is drawn").1;
     chat.click(close.center());
     let out = chat.frame(Vec::new());
-    assert!(!chat.state.chat_video.window_open(), "closed");
-    assert!(chat.state.chat_video.has_player(&a), "the video is back in its row, its player kept");
+    assert!(!chat.state.chat.chat_video.window_open(), "closed");
+    assert!(chat.state.chat.chat_video.has_player(&a), "the video is back in its row, its player kept");
     assert!(!texts_of(&out).iter().any(|x| x == t("chat_video.in_window")), "the row is its player again");
 }
 
@@ -467,7 +467,7 @@ fn a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_delet
     assert!(wall.core.chat_videos().window_open(), "Full window opened the wall's own window");
     let close = shown.iter().find(|(x, _)| x == t("chat_video.close_window")).map(|(_, r)| *r);
     assert!(close.is_some(), "the window opens on the wall, its Close there: {:?}", shown.iter().map(|(x, _)| x).collect::<Vec<_>>());
-    assert!(!chat.state.chat_video.window_open() && chat.state.chat_video.live_count() == 0, "the app screen's own set is untouched");
+    assert!(!chat.state.chat.chat_video.window_open() && chat.state.chat.chat_video.live_count() == 0, "the app screen's own set is untouched");
 
     // Close the window, pressed on the wall: the video goes back to its row.
     wall.click(&mut chat.state, close.unwrap().center());
@@ -495,14 +495,14 @@ fn a_picture_opened_on_a_wall_screen_fills_that_screen_not_the_apps() {
     let views = |ctx: &egui::Context, st: &mut GuiState| crate::gui::screen_surface::draw_screen_full_views(ctx, &theme, st);
     // A page on the wall opens a picture, the way a chat attachment's click does.
     core.run_with(&mut state, |ctx, st| {
-        st.image_viewer_url = Some("https://example.invalid/wall.png".into());
+        st.chat.image_viewer_url = Some("https://example.invalid/wall.png".into());
         views(ctx, st);
     });
-    assert!(state.image_viewer_url.is_none(), "the app screen's viewer stays shut");
+    assert!(state.chat.image_viewer_url.is_none(), "the app screen's viewer stays shut");
     // Its next run: still open on the wall (the address is the wall's), its Close drawn there.
     let mut kept = false;
     let out = core.run_with(&mut state, |ctx, st| {
-        kept = st.image_viewer_url.as_deref() == Some("https://example.invalid/wall.png");
+        kept = st.chat.image_viewer_url.as_deref() == Some("https://example.invalid/wall.png");
         views(ctx, st);
     });
     assert!(kept, "the wall keeps its picture open");
@@ -517,9 +517,9 @@ fn a_picture_opened_on_a_wall_screen_fills_that_screen_not_the_apps() {
     core.button(uv, false);
     core.run_with(&mut state, views);
     let mut still_open = true;
-    core.run_with(&mut state, |_, st| still_open = st.image_viewer_url.is_some());
+    core.run_with(&mut state, |_, st| still_open = st.chat.image_viewer_url.is_some());
     assert!(!still_open, "Close, pressed on the wall, closed the wall's picture");
-    assert!(state.image_viewer_url.is_none());
+    assert!(state.chat.image_viewer_url.is_none());
 }
 
 /// A VIEW THAT GOES BEFORE ITS FINISHED FETCH WAS TAKEN STILL DELETES THE COPY (BUG-258): a wall
@@ -623,7 +623,7 @@ fn bench_one_playing_video_frame_cost() {
     let posts: Vec<&str> = posts.iter().map(|s| s.as_str()).collect();
     let mut chat = Chat::new("chat_video_bench", &posts, 2560.0, 1440.0);
     let file = std::env::var_os("HUMANITY_CHAT_VIDEO_BENCH_FILE").map(std::path::PathBuf::from).unwrap_or_else(|| media_fixture("sliding-bar-av1-opus.mp4"));
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(file.clone(), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(file.clone(), chat.dir.to_path_buf()));
     // Its own context, which counts the pictures each frame uploads and then drops them (a headless
     // context drops them unseen, gui/headless.rs; since egui 0.36 a frame's texture changes may not
     // be dropped unapplied unless emptied first).
@@ -659,13 +659,13 @@ fn bench_one_playing_video_frame_cost() {
         chat.frame(Vec::new());
     }
     let (idle, idle95, _) = time(&mut chat, 240);
-    let last = chat.state.chat_messages.last().map(|m| public_files::files_in(&m.content)[0].clone()).unwrap();
+    let last = chat.state.chat.chat_messages.last().map(|m| public_files::files_in(&m.content)[0].clone()).unwrap();
     let url = Chat::url(&last);
     chat.press_picture(&url);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&url));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&url));
     assert!(held, "the video plays");
     let (busy, busy95, uploads) = time(&mut chat, 240);
-    let size = chat.state.chat_video.live.get(&url).and_then(|l| l.view.texture()).map(|t| t.resolution());
+    let size = chat.state.chat.chat_video.live.get(&url).and_then(|l| l.view.texture()).map(|t| t.resolution());
     println!("BENCH chat videos: {} ({size:?} px)", file.display());
     println!("BENCH nothing playing: mean {idle:.3} ms, p95 {idle95:.3} ms per frame");
     println!("BENCH one playing:     mean {busy:.3} ms, p95 {busy95:.3} ms per frame; {uploads} pictures uploaded in 240 frames");
@@ -724,7 +724,7 @@ fn poster_fetch(chat: &mut Chat) -> std::sync::Arc<std::sync::atomic::AtomicUsiz
     let jpeg = super::super::video_poster::encode_poster(&rgba, 320, 180).unwrap();
     let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = asked.clone();
-    chat.state.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(move |_url: &str| {
+    chat.state.chat.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(move |_url: &str| {
         counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         Ok(jpeg.clone())
     }));
@@ -746,30 +746,30 @@ fn the_desktop_row_draws_the_poster_picture_before_play_and_fetches_nothing_else
     let mut chat = Chat::new("chat_video_poster_before_play", &[&format!("from the meetup {A}")], 1280.0, 900.0);
     let asked = poster_fetch(&mut chat);
     let a = Chat::url(A);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.poster_texture(&Chat::url(A)).is_some());
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.poster_texture(&Chat::url(A)).is_some());
     assert!(held, "its poster picture comes");
     for _ in 0..10 {
         chat.frame(Vec::new());
     }
     let out = chat.frame(Vec::new());
-    let poster = chat.state.chat_video.poster_texture(&a).unwrap();
-    let picture = chat.state.chat_video.pictures[&a];
+    let poster = chat.state.chat.chat_video.poster_texture(&a).unwrap();
+    let picture = chat.state.chat.chat_video.pictures[&a];
     assert!(pictures_of(&out).iter().any(|(id, r)| *id == poster && r.intersects(picture) && r.width() > 100.0), "the box draws the poster picture");
     let texts = texts_of(&out);
     assert!(!texts.iter().any(|t| t == t_press_play()), "no 'press Play' words over a picture: {texts:?}");
     assert!(texts.iter().any(|x| x == t("chat_video.play")), "its Play is there: {texts:?}");
-    assert_eq!(chat.state.chat_video.poster_fetches, vec![format!("{a}.poster.jpg")], "asked once, at the video's address with .poster.jpg after it");
+    assert_eq!(chat.state.chat.chat_video.poster_fetches, vec![format!("{a}.poster.jpg")], "asked once, at the video's address with .poster.jpg after it");
     assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
-    assert_eq!(chat.state.chat_video.fetches, 0, "the video itself is not fetched");
-    assert_eq!(chat.state.chat_video.live_count(), 0, "and no player is made");
+    assert_eq!(chat.state.chat.chat_video.fetches, 0, "the video itself is not fetched");
+    assert_eq!(chat.state.chat.chat_video.live_count(), 0, "and no player is made");
 
     // Play: the video is fetched, and the poster picture stays until its first picture comes.
-    chat.state.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
+    chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(media_fixture("sliding-bar-av1-opus.mp4"), chat.dir.to_path_buf()));
     chat.press_picture(&a);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.shows_picture(&Chat::url(A)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.shows_picture(&Chat::url(A)));
     assert!(held, "Play plays it");
-    assert_eq!(chat.state.chat_video.fetches, 1);
-    assert_eq!(chat.state.chat_video.poster_fetches.len(), 1, "the poster picture is not asked again");
+    assert_eq!(chat.state.chat.chat_video.fetches, 1);
+    assert_eq!(chat.state.chat.chat_video.poster_fetches.len(), 1, "the poster picture is not asked again");
 }
 
 /// A VIDEO POSTED BEFORE POSTER PICTURES KEEPS TODAY'S BLACK BOX WITH ITS PLAY MARK. Its poster
@@ -782,17 +782,17 @@ fn the_desktop_row_draws_the_poster_picture_before_play_and_fetches_nothing_else
 fn a_video_posted_before_poster_pictures_keeps_the_old_box() {
     let mut chat = Chat::new("chat_video_poster_old_box", &[&format!("an old one {A}")], 1280.0, 900.0);
     let a = Chat::url(A);
-    let (_, held) = chat.frames_until(|s, _| s.chat_video.poster_missing(&Chat::url(A)));
+    let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.poster_missing(&Chat::url(A)));
     assert!(held, "the 404 is taken as no poster picture");
     for _ in 0..12 {
         chat.frame(Vec::new());
     }
     let out = chat.frame(Vec::new());
-    let picture = chat.state.chat_video.pictures[&a];
+    let picture = chat.state.chat.chat_video.pictures[&a];
     assert!(!pictures_of(&out).iter().any(|(_, r)| r.intersects(picture)), "no picture in the box");
     assert!(texts_of(&out).iter().any(|t| t == t_press_play()), "the box says how to watch it");
-    assert_eq!(chat.state.chat_video.poster_fetches.len(), 1, "asked once, not frame after frame / left: {} / right: 1", chat.state.chat_video.poster_fetches.len());
-    assert_eq!(chat.state.chat_video.fetches, 0);
+    assert_eq!(chat.state.chat.chat_video.poster_fetches.len(), 1, "asked once, not frame after frame / left: {} / right: 1", chat.state.chat.chat_video.poster_fetches.len());
+    assert_eq!(chat.state.chat.chat_video.fetches, 0);
 }
 
 /// POSTER PICTURES ARE MEMORY ONLY, UNDER THE REUSE SWITCH. With reuse on, a row scrolled out of
@@ -807,10 +807,10 @@ fn a_video_posted_before_poster_pictures_keeps_the_old_box() {
 fn poster_pictures_are_memory_only_under_the_reuse_switch() {
     for reuse in [true, false] {
         let mut chat = Chat::new(&format!("chat_video_poster_reuse_{reuse}"), &[&format!("watch {A}")], 1280.0, 900.0);
-        chat.state.chat_video.reuse_for_test = Some(reuse);
+        chat.state.chat.chat_video.reuse_for_test = Some(reuse);
         poster_fetch(&mut chat);
         let a = Chat::url(A);
-        let (_, held) = chat.frames_until(|s, _| s.chat_video.poster_texture(&Chat::url(A)).is_some());
+        let (_, held) = chat.frames_until(|s, _| s.chat.chat_video.poster_texture(&Chat::url(A)).is_some());
         assert!(held, "its poster picture comes");
         for i in 0..80 {
             chat.post(&format!("a newer line, number {i}, that pushes the video up and out of view"));
@@ -819,9 +819,9 @@ fn poster_pictures_are_memory_only_under_the_reuse_switch() {
             chat.frame(Vec::new());
         }
         if reuse {
-            assert_eq!(chat.state.chat_video.posters_kept(), 1, "with reuse on, a row off the screen keeps its poster picture");
+            assert_eq!(chat.state.chat.chat_video.posters_kept(), 1, "with reuse on, a row off the screen keeps its poster picture");
         } else {
-            assert_eq!(chat.state.chat_video.posters_kept(), 0, "with reuse off, a row off the screen lets its poster picture go / left: {} / right: 0", chat.state.chat_video.posters_kept());
+            assert_eq!(chat.state.chat.chat_video.posters_kept(), 0, "with reuse off, a row off the screen lets its poster picture go / left: {} / right: 0", chat.state.chat.chat_video.posters_kept());
         }
         // The row drawn again, on its own.
         let theme = crate::gui::theme::load_theme();
@@ -831,20 +831,20 @@ fn poster_pictures_are_memory_only_under_the_reuse_switch() {
         let mut viewer = None;
         for _ in 0..200 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
-            let videos = &mut chat.state.chat_video;
+            let videos = &mut chat.state.chat.chat_video;
             let _ = chat.ctx.run_pass(input, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     public_files::draw(ui, &theme, &mut cache, &mut viewer, videos, "", &card, theme.bg_primary());
                 }));
                 videos.end_frame(ctx);
             });
-            if chat.state.chat_video.poster_texture(&a).is_some() {
+            if chat.state.chat.chat_video.poster_texture(&a).is_some() {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        assert!(chat.state.chat_video.poster_texture(&a).is_some(), "drawn again, it shows its poster picture");
-        let asked = chat.state.chat_video.poster_fetches.len();
+        assert!(chat.state.chat.chat_video.poster_texture(&a).is_some(), "drawn again, it shows its poster picture");
+        let asked = chat.state.chat.chat_video.poster_fetches.len();
         assert_eq!(asked, if reuse { 1 } else { 2 }, "reuse {reuse}: asked again only with reuse off");
     }
 
@@ -871,14 +871,14 @@ fn poster_pictures_are_memory_only_under_the_reuse_switch() {
 #[test]
 fn below_verified_a_video_stays_words_and_no_poster_picture_is_asked_for() {
     let mut chat = Chat::new("chat_video_poster_unverified", &[&format!("look {A}")], 1280.0, 900.0);
-    chat.state.chat_users[0].role = "member".into();
+    chat.state.chat.chat_users[0].role = "member".into();
     poster_fetch(&mut chat);
     let mut texts = Vec::new();
     for _ in 0..6 {
         texts = texts_of(&chat.frame(Vec::new()));
     }
-    assert!(chat.state.chat_video.pictures.is_empty(), "no picture box drawn");
+    assert!(chat.state.chat.chat_video.pictures.is_empty(), "no picture box drawn");
     assert!(!texts.iter().any(|x| x == t("chat_video.full_window") || x == t("chat_video.mute")), "no player's controls: {texts:?}");
-    assert_eq!(chat.state.chat_video.poster_fetches.len(), 0, "no poster picture is asked for / left: {} / right: 0", chat.state.chat_video.poster_fetches.len());
-    assert_eq!(chat.state.chat_video.fetches, 0);
+    assert_eq!(chat.state.chat.chat_video.poster_fetches.len(), 0, "no poster picture is asked for / left: {} / right: 0", chat.state.chat.chat_video.poster_fetches.len());
+    assert_eq!(chat.state.chat.chat_video.fetches, 0);
 }

@@ -33,9 +33,9 @@ fn page_with(lines: Vec<ChatMessage>) -> (Vec<egui::epaint::ClippedShape>, egui:
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.profile.profile_public_key = "my_key".into();
-    state.chat_active_channel = "general".into();
-    state.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
-    state.chat_messages = lines;
+    state.chat.chat_active_channel = "general".into();
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
+    state.chat.chat_messages = lines;
     let mut out = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
@@ -82,10 +82,10 @@ fn a_redeem_typed_in_a_dm_arms_no_answer() {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.chat_active_channel = "dm:k1".into();
+    gs.chat.ws_client = Some(client);
+    gs.chat.chat_active_channel = "dm:k1".into();
     let _ = super::super::send_composed_content(&mut gs, "/redeem AB12CD34");
-    assert!(gs.protected.redeem_asked_at.is_empty(), "a redeem typed in a DM arms no answer");
+    assert!(gs.chat.protected.redeem_asked_at.is_empty(), "a redeem typed in a DM arms no answer");
 }
 
 /// A relay's text in an app line is a short quotation on one line, marked as the server's, and a
@@ -147,11 +147,11 @@ fn the_in_game_overlay_draws_an_app_line_without_a_name() {
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.profile.profile_public_key = "my_key".into();
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     state.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
-    state.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     let help = humanity_core::i18n::t("owner.claim_help");
-    state.chat_messages = vec![
+    state.chat.chat_messages = vec![
         crate::gui::app_row(AppVoice::say(crate::voice_key!("owner.claim_help"), &[]), "general".into(), String::new(), 1_000),
         line("Ann", "ann_key", "hello from Ann", 2_000, LineOrigin::Network),
     ];

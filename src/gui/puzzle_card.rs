@@ -23,7 +23,7 @@ pub(crate) fn seconds_to_say(seconds: f64) -> u64 {
 }
 
 pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some((progress, seconds)) = state.ws_client.as_ref().and_then(|c| c.puzzle_working()) else {
+    let Some((progress, seconds)) = state.chat.ws_client.as_ref().and_then(|c| c.puzzle_working()) else {
         return;
     };
     let mut cancel = false;
@@ -46,12 +46,12 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Keep the bar moving while the thread works.
     ctx.request_repaint_after(std::time::Duration::from_millis(100));
     if cancel {
-        if let Some(c) = state.ws_client.as_mut() {
+        if let Some(c) = state.chat.ws_client.as_mut() {
             c.cancel_puzzle();
         }
         // Left on purpose: no reconnecting by itself (gui/connections.rs `active_socket_dropped`).
-        state.ws_manually_disconnected = true;
-        state.ws_status = t("puzzle.cancelled").to_string();
+        state.chat.ws_manually_disconnected = true;
+        state.chat.ws_status = t("puzzle.cancelled").to_string();
     }
 }
 

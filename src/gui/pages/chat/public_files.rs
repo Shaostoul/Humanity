@@ -331,11 +331,11 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, cache: &ImageCache, ca
 /// was open is open again. False when the send did not go.
 pub(crate) fn post_in(state: &mut GuiState, channel: &str, text: &str) -> bool {
     // A reply being written in the open conversation is not this post's, and stays as it was.
-    let reply = state.chat_reply_to.take();
-    let was = std::mem::replace(&mut state.chat_active_channel, channel.to_string());
+    let reply = state.chat.chat_reply_to.take();
+    let was = std::mem::replace(&mut state.chat.chat_active_channel, channel.to_string());
     let sent = super::send_composed_content(state, text);
-    state.chat_active_channel = was;
-    state.chat_reply_to = reply;
+    state.chat.chat_active_channel = was;
+    state.chat.chat_reply_to = reply;
     sent
 }
 

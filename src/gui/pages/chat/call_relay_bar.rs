@@ -35,7 +35,7 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         return;
     }
     let name = state
-        .chat_channels
+        .chat.chat_channels
         .iter()
         .find(|c| c.id == room)
         .map(|c| c.name.clone())

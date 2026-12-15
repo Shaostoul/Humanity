@@ -23,14 +23,14 @@ fn search(gs: &mut GuiState, words: &str) -> usize {
 
 /// What was found, as (conversation channel, the marked words) pairs, newest first.
 fn found(gs: &GuiState) -> Vec<(String, Vec<String>)> {
-    gs.chat_local_search.hits().iter().map(|h| (h.place.channel(), marked(&h.snippet).into_iter().map(str::to_string).collect())).collect()
+    gs.chat.chat_local_search.hits().iter().map(|h| (h.place.channel(), marked(&h.snippet).into_iter().map(str::to_string).collect())).collect()
 }
 
 /// A connection that records what is sent, signed in.
 fn recording(gs: &mut GuiState) -> Receiver<String> {
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     sent
 }
 
@@ -54,7 +54,7 @@ fn every_private_conversation_is_searched_in_every_writing_system_newest_first()
     let (_, cai) = identity(173);
     let mut gs = app(&me, &seed, "find-all");
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.insert(&inner(&ben, &me, 1_000, "ภาษาไทยไม่มีช่องว่าง"));
         store.insert(&inner(&me, &ben, 2_000, "Meet at the Café tomorrow?"));
         store.insert(&inner(&cai, &me, 3_000, "我喜欢熊猫"));
@@ -62,8 +62,8 @@ fn every_private_conversation_is_searched_in_every_writing_system_newest_first()
         store.insert(&inner(&me, &cai, 5_000, "the cafe on 5th"));
         store.add_scratch_note(crate::net::dm_store::ScratchNote { ts: 6_000, text: "café list: buy beans".into(), reply: None });
     }
-    gs.chat_active_channel = format!("dm:{ben}");
-    gs.chat_local_search.scope = Scope::Private;
+    gs.chat.chat_active_channel = format!("dm:{ben}");
+    gs.chat.chat_local_search.scope = Scope::Private;
 
     search(&mut gs, "cafe");
     assert_eq!(found(&gs), vec![
@@ -71,10 +71,10 @@ fn every_private_conversation_is_searched_in_every_writing_system_newest_first()
         (format!("dm:{cai}"), vec!["cafe".to_string()]),
         (format!("dm:{ben}"), vec!["Café".to_string()]),
     ], "accents ignored: every cafe, newest first, in every conversation");
-    gs.chat_local_search.keep_accents = true;
+    gs.chat.chat_local_search.keep_accents = true;
     search(&mut gs, "café");
     assert_eq!(found(&gs).len(), 2, "accents kept: only the two written café");
-    gs.chat_local_search.keep_accents = false;
+    gs.chat.chat_local_search.keep_accents = false;
 
     search(&mut gs, "ไทย");
     assert_eq!(found(&gs), vec![(format!("dm:{ben}"), vec!["ไทย".to_string()])], "Thai, no spaces");
@@ -82,10 +82,10 @@ fn every_private_conversation_is_searched_in_every_writing_system_newest_first()
     assert_eq!(found(&gs), vec![(format!("dm:{cai}"), vec!["熊猫".to_string()])], "Chinese, no spaces");
     search(&mut gs, "会い");
     assert_eq!(found(&gs).len(), 1, "Japanese, no spaces");
-    let hit = &gs.chat_local_search.hits()[0];
+    let hit = &gs.chat.chat_local_search.hits()[0];
     assert_eq!((hit.sender_key.as_str(), hit.ts_ms), (cai.as_str(), 4_000), "who wrote it and when");
 
-    gs.chat_local_search.scope = Scope::Here;
+    gs.chat.chat_local_search.scope = Scope::Here;
     search(&mut gs, "cafe");
     assert_eq!(found(&gs), vec![(format!("dm:{ben}"), vec!["Café".to_string()])], "This conversation: only Ben's");
     tidy(&gs);
@@ -106,7 +106,7 @@ fn a_blocked_persons_words_and_a_files_key_are_never_found() {
     let file = crate::net::dm_pq::DmAttachment { url: "/uploads/zq9.bin".into(), k: "SECRETKEYWORDS".into(), n: "noncexyz".into(), name: "holiday plans.pdf".into(), mime: "application/pdf".into(), size: 12 };
     let marker = format!("{}{}", crate::net::dm_pq::FILE_MARKER, base64_json(&file));
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.insert(&inner(&dan, &me, 1_000, "the plans for the garden"));
         store.insert(&inner(&me, &dan, 2_000, "my plans are fine"));
         store.insert(&inner(&eve, &me, 3_000, &marker));
@@ -115,14 +115,14 @@ fn a_blocked_persons_words_and_a_files_key_are_never_found() {
         store.set_following(&eve, true);
         store.set_follower(&eve, true);
     }
-    gs.block_list.as_mut().unwrap().block(&dan, 5_000);
-    gs.chat_local_search.scope = Scope::Private;
+    gs.chat.block_list.as_mut().unwrap().block(&dan, 5_000);
+    gs.chat.chat_local_search.scope = Scope::Private;
     search(&mut gs, "plans");
-    let hits: Vec<(u64, String)> = gs.chat_local_search.hits().iter().map(|h| (h.ts_ms, h.snippet.text.clone())).collect();
+    let hits: Vec<(u64, String)> = gs.chat.chat_local_search.hits().iter().map(|h| (h.ts_ms, h.snippet.text.clone())).collect();
     assert_eq!(hits, vec![(3_000, "holiday plans.pdf".to_string()), (2_000, "my plans are fine".to_string())], "Dan's words are not found; the file by its name");
     for words in ["SECRETKEYWORDS", "zq9", "noncexyz", "follow", "hum"] {
         search(&mut gs, words);
-        assert_eq!(gs.chat_local_search.total(), 0, "{words:?} is never found");
+        assert_eq!(gs.chat.chat_local_search.total(), 0, "{words:?} is never found");
     }
     tidy(&gs);
 }
@@ -147,19 +147,19 @@ fn searching_on_this_device_sends_nothing_and_only_a_rooms_button_asks_the_serve
     let (seed, me) = identity(177);
     let (_, fay) = identity(178);
     let mut gs = app(&me, &seed, "find-silent");
-    gs.dm_store.as_mut().unwrap().insert(&inner(&fay, &me, 1_000, "a private word: lighthouse"));
+    gs.chat.dm_store.as_mut().unwrap().insert(&inner(&fay, &me, 1_000, "a private word: lighthouse"));
     let sent = recording(&mut gs);
-    assert!(gs.ws_client.as_ref().unwrap().is_connected(), "the recording connection is open");
-    gs.chat_active_channel = format!("dm:{fay}");
-    gs.chat_search_open = true;
-    gs.chat_search_query = "lighthouse".into();
+    assert!(gs.chat.ws_client.as_ref().unwrap().is_connected(), "the recording connection is open");
+    gs.chat.chat_active_channel = format!("dm:{fay}");
+    gs.chat.chat_search_open = true;
+    gs.chat.chat_search_query = "lighthouse".into();
     for scope in [Scope::Here, Scope::Private] {
         draw_dialog(&mut gs); // opening: the scope goes back to This conversation
-        gs.chat_local_search.scope = scope;
+        gs.chat.chat_local_search.scope = scope;
         for _ in 0..20 {
             draw_dialog(&mut gs);
         }
-        assert_eq!(gs.chat_local_search.total(), 1, "{scope:?}: the word is found");
+        assert_eq!(gs.chat.chat_local_search.total(), 1, "{scope:?}: the word is found");
     }
     let frames: Vec<String> = sent.try_iter().collect();
     assert!(frames.is_empty(), "nothing is sent: {frames:?}");
@@ -169,7 +169,7 @@ fn searching_on_this_device_sends_nothing_and_only_a_rooms_button_asks_the_serve
     assert_eq!(sent.try_iter().count(), 0, "a private conversation's words never go to the server");
 
     // A room: its own button asks its server, once.
-    gs.chat_active_channel = "general".into();
+    gs.chat.chat_active_channel = "general".into();
     super::super::search_dialog::ask_server(&mut gs);
     let frames: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str(&f).ok()).collect();
     assert_eq!(frames.len(), 1, "one frame: {frames:?}");
@@ -222,7 +222,7 @@ fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
     let mut x: u64 = 0x2545F4914F6CDD1D;
     let mut next = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         for c in 0..50u64 {
             let peer = format!("{:064x}", c + 1);
             for m in 0..1_000u64 {
@@ -241,19 +241,19 @@ fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
             }
         }
     }
-    gs.chat_local_search.scope = Scope::Private;
+    gs.chat.chat_local_search.scope = Scope::Private;
 
     // Unbudgeted, for the whole cost.
     let began = Instant::now();
     assert!(!tick(&mut gs, "lighthouse", Duration::from_secs(600), Instant::now()));
     let whole = began.elapsed();
-    assert_eq!(gs.chat_local_search.total(), 50, "every planted word found");
+    assert_eq!(gs.chat.chat_local_search.total(), 50, "every planted word found");
     let rare = whole;
     let began = Instant::now();
     assert!(!tick(&mut gs, "熊猫 ไทย", Duration::from_secs(600), Instant::now()));
     let common = began.elapsed();
-    let common_total = gs.chat_local_search.total();
-    assert_eq!(gs.chat_local_search.hits().len(), MAX_HITS, "the newest {MAX_HITS} kept");
+    let common_total = gs.chat.chat_local_search.total();
+    assert_eq!(gs.chat.chat_local_search.hits().len(), MAX_HITS, "the newest {MAX_HITS} kept");
 
     // A slice at a time, as the dialog runs it.
     let mut longest = Duration::ZERO;
@@ -267,7 +267,7 @@ fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
             break;
         }
     }
-    assert_eq!(gs.chat_local_search.total(), 50);
+    assert_eq!(gs.chat.chat_local_search.total(), 50);
     eprintln!(
         "50,000 messages: a rare word {:.1} ms; two common words {:.1} ms ({common_total} found, {MAX_HITS} kept); in slices of {} ms: {frames} frames, longest slice {:.2} ms",
         rare.as_secs_f64() * 1e3, common.as_secs_f64() * 1e3, SLICE.as_millis(), longest.as_secs_f64() * 1e3,
@@ -285,7 +285,7 @@ fn fifty_thousand_messages_are_searched_a_slice_at_a_time() {
     while tick(&mut gs, "lighthouse garden", Duration::ZERO, Instant::now()) {
         more_frames += 1;
     }
-    assert_eq!(gs.chat_local_search.total(), 50);
+    assert_eq!(gs.chat.chat_local_search.total(), 50);
     assert!(more_frames >= 50_000 / CHECK_EVERY, "a slice reads at most {CHECK_EVERY} messages past its budget: {more_frames} frames");
     tidy(&gs);
 }
@@ -312,14 +312,14 @@ fn results_are_kept_only_while_their_question_and_store_hold() {
     let (seed, me) = identity(180);
     let (_, gus) = identity(181);
     let mut gs = app(&me, &seed, "find-version");
-    gs.dm_store.as_mut().unwrap().insert(&inner(&gus, &me, 1_000, "the well is dry"));
-    gs.chat_local_search.scope = Scope::Private;
+    gs.chat.dm_store.as_mut().unwrap().insert(&inner(&gus, &me, 1_000, "the well is dry"));
+    gs.chat.chat_local_search.scope = Scope::Private;
     search(&mut gs, "well");
-    assert_eq!(gs.chat_local_search.total(), 1);
+    assert_eq!(gs.chat.chat_local_search.total(), 1);
     assert!(!tick(&mut gs, "well", SLICE, Instant::now()), "nothing to do while nothing moved");
-    gs.dm_store.as_mut().unwrap().insert(&inner(&gus, &me, 2_000, "the well is full again"));
+    gs.chat.dm_store.as_mut().unwrap().insert(&inner(&gus, &me, 2_000, "the well is full again"));
     search(&mut gs, "well");
-    assert_eq!(gs.chat_local_search.total(), 2, "a new message is found");
+    assert_eq!(gs.chat.chat_local_search.total(), 2, "a new message is found");
     tidy(&gs);
 }
 
@@ -334,27 +334,27 @@ fn choosing_a_result_opens_its_conversation_at_that_message() {
     let (_, hal) = identity(183);
     let mut gs = app(&me, &seed, "find-open");
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         for i in 0..60u64 {
             store.insert(&inner(&hal, &me, 1_000 + i, &format!("line {i}")));
         }
         store.insert(&inner(&hal, &me, 500, "the old lighthouse photo"));
     }
-    gs.chat_active_channel = "general".into();
-    gs.chat_local_search.scope = Scope::Private;
-    gs.chat_search_open = true;
+    gs.chat.chat_active_channel = "general".into();
+    gs.chat.chat_local_search.scope = Scope::Private;
+    gs.chat.chat_search_open = true;
     search(&mut gs, "lighthouse");
-    let hit = gs.chat_local_search.hits()[0].clone();
+    let hit = gs.chat.chat_local_search.hits()[0].clone();
     open(&mut gs, &hit, Instant::now());
-    assert_eq!(gs.chat_active_channel, format!("dm:{hal}"), "the conversation is open");
-    assert!(!gs.chat_search_open, "the dialog closed");
-    assert!(gs.chat_messages.iter().any(|m| m.timestamp_ms == 500), "its messages are loaded");
-    assert!(gs.chat_local_search.jump_waiting(Instant::now()), "the row is waited for");
+    assert_eq!(gs.chat.chat_active_channel, format!("dm:{hal}"), "the conversation is open");
+    assert!(!gs.chat.chat_search_open, "the dialog closed");
+    assert!(gs.chat.chat_messages.iter().any(|m| m.timestamp_ms == 500), "its messages are loaded");
+    assert!(gs.chat.chat_local_search.jump_waiting(Instant::now()), "the row is waited for");
 
     let draw = |gs: &mut GuiState| {
         let theme = crate::gui::theme::load_theme();
         let ctx = crate::gui::headless::context();
-        let ch = gs.chat_active_channel.clone();
+        let ch = gs.chat.chat_active_channel.clone();
         let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None));
@@ -362,12 +362,12 @@ fn choosing_a_result_opens_its_conversation_at_that_message() {
         });
     };
     draw(&mut gs);
-    let shown = gs.chat_local_search.jump.as_ref().and_then(|j| j.shown);
+    let shown = gs.chat.chat_local_search.jump.as_ref().and_then(|j| j.shown);
     assert!(shown.is_some(), "the row was shown");
-    assert!(!gs.chat_local_search.jump_waiting(Instant::now()), "and is no longer waited for");
-    gs.chat_local_search.jump.as_mut().unwrap().shown = Some(Instant::now() - JUMP_GLOW - Duration::from_millis(10));
+    assert!(!gs.chat.chat_local_search.jump_waiting(Instant::now()), "and is no longer waited for");
+    gs.chat.chat_local_search.jump.as_mut().unwrap().shown = Some(Instant::now() - JUMP_GLOW - Duration::from_millis(10));
     draw(&mut gs);
-    assert!(gs.chat_local_search.jump.is_none(), "forgotten once its outline's time is up");
+    assert!(gs.chat.chat_local_search.jump.is_none(), "forgotten once its outline's time is up");
     tidy(&gs);
 }
 

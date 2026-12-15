@@ -65,7 +65,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     crate::engine::tray::pump(state); // the tray icon (made or taken down as Settings says), its clicks and the notices' clicks
     // ── Poll WebSocket messages from relay server ──
     let mut ws_dropped = false;
-    if let Some(ref mut ws) = state.gui_state.ws_client {
+    if let Some(ref mut ws) = state.gui_state.chat.ws_client {
         let messages = ws.poll_messages();
         // is_dropped, NOT !is_connected: a fresh spawn is
         // CONNECTING (neither), and tearing it down here used
@@ -84,7 +84,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
         }
         for raw in messages {
             // Network overlay (v0.482): count every received frame.
-            state.gui_state.ws_msgs_in = state.gui_state.ws_msgs_in.saturating_add(1);
+            state.gui_state.chat.ws_msgs_in = state.gui_state.chat.ws_msgs_in.saturating_add(1);
             // Log raw message to debug console (truncate long messages)
             humanity_core::debug::push_debug(format!("WS <<< {}", clip(&raw, 300)));
             if let Some(val) = serde_json::from_str::<serde_json::Value>(&raw).ok().filter(|v| !crate::engine::block::screens_out(&state.gui_state, v)) { // a blocked key's post, typing, reaction, ring or offer goes no further (step C)
@@ -124,14 +124,14 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     // link snaps up as soon as the local node is ready. The server
     // is the one the countdown redials (`dial_address`), never an
     // address still being typed in the Server field.
-    if state.gui_state.ws_client.is_none()
-        && !state.gui_state.ws_manually_disconnected
-        && state.gui_state.ws_reconnect_timer > 0.5
+    if state.gui_state.chat.ws_client.is_none()
+        && !state.gui_state.chat.ws_manually_disconnected
+        && state.gui_state.chat.ws_reconnect_timer > 0.5
     {
         if let Some(local) = crate::gui::pages::host_node::running_local_url() {
             let cur = crate::gui::pages::chat::norm_server_url(state.gui_state.dial_address().unwrap_or(""));
             if cur == crate::gui::pages::chat::norm_server_url(&local) {
-                state.gui_state.ws_reconnect_timer = 0.5;
+                state.gui_state.chat.ws_reconnect_timer = 0.5;
             }
         }
     }
@@ -193,19 +193,19 @@ pub(crate) fn on_frame(
             } else if let Some(ref keys) = gs.identity.identity_keys {
                 // Signed for the address THIS socket opened, never one the server names
                 // (net::identity::identify_response, 2026-11-21).
-                if let Some(ref ws_client) = gs.ws_client {
+                if let Some(ref ws_client) = gs.chat.ws_client {
                     match keys.identify_response(ws_client.server_url(), nonce, &gs.profile.profile_public_key) {
                         // With the puzzle's answer first when a busy server asks (net/puzzle_solve.rs).
                         Ok(response) => ws_client.answer_challenge(&response, val),
                         Err(why) => {
                             log::warn!("identify_challenge not signed: {why}");
-                            gs.ws_status = why.to_string();
+                            gs.chat.ws_status = why.to_string();
                         }
                     }
                 }
             } else {
                 log::error!("identify_challenge received but seed not unlocked — cannot sign. Unlock identity to connect.");
-                gs.ws_status = "Unlock your identity to complete connect (server requested challenge).".to_string();
+                gs.chat.ws_status = "Unlock your identity to complete connect (server requested challenge).".to_string();
             }
         }
         Some("chat") => {
@@ -218,15 +218,15 @@ pub(crate) fn on_frame(
                 .unwrap_or(0);
             // My own line came back: it was posted ("Sending..." goes, chat/line_limit.rs).
             if sender_key == gs.profile.profile_public_key {
-                crate::gui::pages::chat::line_limit::confirm(&mut gs.chat_messages, &sender_key, msg_timestamp);
+                crate::gui::pages::chat::line_limit::confirm(&mut gs.chat.chat_messages, &sender_key, msg_timestamp);
             }
             // Skip only messages WE sent from THIS client
             // (already added locally). Check by matching
             // our key + exact timestamp in recent sent list.
             if sender_key == gs.profile.profile_public_key
-                && gs.chat_sent_timestamps.contains(&msg_timestamp)
+                && gs.chat.chat_sent_timestamps.contains(&msg_timestamp)
             {
-                gs.chat_sent_timestamps.retain(|&t| t != msg_timestamp);
+                gs.chat.chat_sent_timestamps.retain(|&t| t != msg_timestamp);
                 return;
             }
             let sender_name = val.get("from_name")
@@ -257,7 +257,7 @@ pub(crate) fn on_frame(
             // is uniquely identified by (sender_key, timestamp_ms)
             // — ms precision, per-sender — so skip if we already
             // hold it. Cheap: chat_messages is bounded to 200.
-            if gs.chat_messages.iter()
+            if gs.chat.chat_messages.iter()
                 .any(|m| m.sender_key == sender_key && m.timestamp_ms == timestamp)
             {
                 return;
@@ -280,14 +280,14 @@ pub(crate) fn on_frame(
             // isn't ours and that channel isn't the open one. The
             // open Commons view of the same room counts as open
             // (its qualified id is "commons:<room>"). (v0.718)
-            let room_is_open = channel == gs.chat_active_channel
+            let room_is_open = channel == gs.chat.chat_active_channel
                 || crate::gui::pages::chat::commons_room_of(
-                    &gs.chat_active_channel,
+                    &gs.chat.chat_active_channel,
                 ) == Some(channel.as_str());
             if sender_key != gs.profile.profile_public_key
                 && !room_is_open
             {
-                if let Some(c) = gs.chat_channels.iter_mut().find(|c| c.id == channel) {
+                if let Some(c) = gs.chat.chat_channels.iter_mut().find(|c| c.id == channel) {
                     c.unread = true;
                 }
             }
@@ -302,7 +302,7 @@ pub(crate) fn on_frame(
             if let Some(c) = crate::engine::notify::room_line(gs, &server, &gs.profile.user_name, &channel, &sender_key, &sender_name, &content, reply_from) {
                 out.push(Deferred::Notify(c));
             }
-            gs.chat_messages.push(
+            gs.chat.chat_messages.push(
                 crate::gui::ChatMessage {
                     sender_name,
                     sender_key,
@@ -316,18 +316,18 @@ pub(crate) fn on_frame(
                 },
             );
             // Bound message buffer
-            while gs.chat_messages.len() > 200 {
-                gs.chat_messages.remove(0);
+            while gs.chat.chat_messages.len() > 200 {
+                gs.chat.chat_messages.remove(0);
             }
         }
         Some("peer_list") => {
             let peer_count = val.get("peers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
             log::info!("peer_list received: {} peers", peer_count);
             humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
-            gs.chat_users.clear();
+            gs.chat.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
             crate::gui::pages::own_profile::note_settled_name(gs, &val); // and the name this socket was settled on
-            gs.ws_status = "Connected".to_string();
+            gs.chat.ws_status = "Connected".to_string();
             gs.servers.server_connected = true;
             // First post-bind message: the identify handshake is
             // complete, game messages will now be routed (v0.794).
@@ -336,14 +336,14 @@ pub(crate) fn on_frame(
             // the socket then asks for the server's settings anew.
             let first_on_socket = gs.socket_signed_in();
             if let Some(join) = voice_rejoin_frame(gs, first_on_socket) {
-                if let Some(ref c) = gs.ws_client { c.send(&join); }
+                if let Some(ref c) = gs.chat.ws_client { c.send(&join); }
             }
             // The person's notification switches and quiet hours, before any live
             // message: nothing notifies until they arrive (engine/notify.rs).
             if first_on_socket {
                 crate::engine::notify::ask_prefs(gs);
                 // This account's devices, for the words under Unfollow and Block (BUG-437).
-                if let Some(ref c) = gs.ws_client { c.send(r#"{"type":"device_list_request"}"#); }
+                if let Some(ref c) = gs.chat.ws_client { c.send(r#"{"type":"device_list_request"}"#); }
             }
             // Fetch this server's real donation info (GET /api/server-info's
             // `funding` field) so the Donate page shows the connected server's
@@ -385,7 +385,7 @@ pub(crate) fn on_frame(
                 }
             }
             // Request tasks from server on connect
-            if let Some(ref ws_client) = gs.ws_client {
+            if let Some(ref ws_client) = gs.chat.ws_client {
                 let get_tasks = serde_json::json!({"type": "task_list"});
                 ws_client.send(&get_tasks.to_string());
             }
@@ -422,7 +422,7 @@ pub(crate) fn on_frame(
                         gs.profile.user_name = name.clone();
                         gs.save_settings();
                     }
-                    gs.chat_users.push(
+                    gs.chat.chat_users.push(
                         crate::gui::ChatUser { name, public_key: key, role, status },
                     );
                 }
@@ -444,22 +444,22 @@ pub(crate) fn on_frame(
             // Their key card's time (engine/key_cards.rs).
             crate::engine::key_cards::note_listed(gs, &key, val.get("key_card_at").and_then(|v| v.as_u64()));
             // Add if not already present
-            if !gs.chat_users.iter().any(|u| u.public_key == key) {
-                gs.chat_users.push(
+            if !gs.chat.chat_users.iter().any(|u| u.public_key == key) {
+                gs.chat.chat_users.push(
                     crate::gui::ChatUser { name, public_key: key.clone(), role, status: "online".into() },
                 );
             }
         }
         Some("peer_left") => {
             if let Some(key) = val.get("public_key").and_then(|v| v.as_str()) {
-                gs.chat_users.retain(|u| u.public_key != key);
+                gs.chat.chat_users.retain(|u| u.public_key != key);
             }
         }
         Some("channel_list") => {
             if let Some(channels) = val.get("channels").and_then(|v| v.as_array()) {
                 // Rebuilt from scratch; the marks the client keeps
                 // are carried over below (`carry_channel_marks`).
-                let old_channels = std::mem::take(&mut gs.chat_channels);
+                let old_channels = std::mem::take(&mut gs.chat.chat_channels);
                 for ch in channels {
                     let id = ch.get("id")
                         .or_else(|| ch.get("name"))
@@ -497,7 +497,7 @@ pub(crate) fn on_frame(
                     let local_only = ch.get("local_only")
                         .and_then(|v| v.as_bool())
                         .unwrap_or(false);
-                    gs.chat_channels.push(
+                    gs.chat.chat_channels.push(
                         crate::gui::ChatChannel {
                             id,
                             name,
@@ -514,7 +514,7 @@ pub(crate) fn on_frame(
                         },
                     );
                 }
-                carry_channel_marks(&old_channels, &mut gs.chat_channels);
+                carry_channel_marks(&old_channels, &mut gs.chat.chat_channels);
                 // A link's channel waiting for this list opens first (chat/channel_link.rs).
                 let now = now_time;
                 crate::gui::pages::chat::channel_link::open_pending(gs, now);
@@ -527,7 +527,7 @@ pub(crate) fn on_frame(
             // connection, with a fresh ref (10o O1); the high-water
             // mark lives in the local encrypted store. The sweep
             // waits for its last page (10n N7).
-            if !gs.dm_fetch.sent {
+            if !gs.chat.dm_fetch.sent {
                 crate::engine::mailbox::begin_fetch(gs);
                 // Show whatever local history we already have
                 // while the fetch round-trips, and restore the
@@ -557,7 +557,7 @@ pub(crate) fn on_frame(
                 match serde_json::from_value::<Vec<crate::relay::storage::RoleDef>>(arr.clone()) {
                     Ok(roles) => {
                         log::info!("Received {} role definitions", roles.len());
-                        gs.chat_roles = roles;
+                        gs.chat.chat_roles = roles;
                     }
                     Err(e) => log::warn!("Failed to parse role_list: {e}"),
                 }
@@ -600,7 +600,7 @@ pub(crate) fn on_frame(
                 match serde_json::from_value::<Vec<crate::relay::storage::BannedUser>>(arr.clone()) {
                     Ok(users) => {
                         log::info!("Received {} banned users", users.len());
-                        gs.chat_banned_users = users;
+                        gs.chat.chat_banned_users = users;
                     }
                     Err(e) => log::warn!("Failed to parse banned_list: {e}"),
                 }
@@ -615,7 +615,7 @@ pub(crate) fn on_frame(
                 match serde_json::from_value::<Vec<crate::relay::storage::MutedUser>>(arr.clone()) {
                     Ok(users) => {
                         log::info!("Received {} muted users", users.len());
-                        gs.chat_muted_users = users;
+                        gs.chat.chat_muted_users = users;
                     }
                     Err(e) => log::warn!("Failed to parse muted_list: {e}"),
                 }
@@ -638,8 +638,8 @@ pub(crate) fn on_frame(
                 if msg.starts_with("Too many connection attempts")
                     || msg.contains("Try again in a minute")
                 {
-                    gs.ws_rate_limited = true;
-                    gs.ws_reconnect_delay = 65.0;
+                    gs.chat.ws_rate_limited = true;
+                    gs.chat.ws_reconnect_delay = 65.0;
                 }
                 // Filter out internal sync + game messages from chat display.
                 // `__game__:` prefix tags game-engine traffic (ambient
@@ -680,10 +680,10 @@ pub(crate) fn on_frame(
                 // One row per name: a second device's online row is kept with its name (BUG-454).
                 let listed: Vec<(&str, &str)> =
                     users.iter().filter_map(|u| Some((u.get("public_key")?.as_str()?, u.get("name")?.as_str()?))).collect();
-                let kept = crate::engine::member_rows::kept_across_full_list(std::mem::take(&mut gs.chat_users), &listed);
+                let kept = crate::engine::member_rows::kept_across_full_list(std::mem::take(&mut gs.chat.chat_users), &listed);
                 // Each member's public "I'm live" time (2026-11-29, the relay's `UserInfo::live`):
                 // the member list's live badge (pages/profile_links.rs `live_now`).
-                gs.chat_live = users
+                gs.chat.chat_live = users
                     .iter()
                     .filter_map(|u| Some((u.get("public_key")?.as_str()?.to_string(), u.get("live")?.as_u64()?)))
                     .collect();
@@ -713,12 +713,12 @@ pub(crate) fn on_frame(
                     };
                     // Their key card's time (engine/key_cards.rs).
                     crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
-                    gs.chat_users.push(
+                    gs.chat.chat_users.push(
                         crate::gui::ChatUser { name, public_key: key, role, status },
                     );
                 }
-                gs.chat_users.extend(kept);
-                log::info!("Received full user list: {} users", gs.chat_users.len());
+                gs.chat.chat_users.extend(kept);
+                log::info!("Received full user list: {} users", gs.chat.chat_users.len());
                 // Re-derive the friends mirror now that names/keys
                 // are known (follows removal 2026-08-24: the local
                 // store holds the sets; chat_users supplies rows).
@@ -770,13 +770,13 @@ pub(crate) fn on_frame(
                         .unwrap_or_default();
                     // Attach the roster onto the matching text channel by id
                     // (channel_list already created it). Fallback: stub it.
-                    if let Some(c) = gs.chat_channels.iter_mut()
+                    if let Some(c) = gs.chat.chat_channels.iter_mut()
                         .find(|c| c.id == vc_id)
                     {
                         c.voice_enabled = true;
                         c.voice_participants = roster;
                     } else if !vc_name.is_empty() {
-                        gs.chat_channels.push(
+                        gs.chat.chat_channels.push(
                             crate::gui::ChatChannel {
                                 id: vc_id,
                                 name: vc_name,
@@ -851,7 +851,7 @@ pub(crate) fn on_frame(
                 // servers keep goes back signed on this socket (BUG-191).
                 let server = gs.servers.server_url.clone();
                 if let Some(signed) = own_profile::take_own_copy(gs, &server, &val, &socket_name) {
-                    if let Some(ws) = gs.ws_client.as_ref() { ws.send(&signed); }
+                    if let Some(ws) = gs.chat.ws_client.as_ref() { ws.send(&signed); }
                 }
             } else {
                 // Someone else's: the "accepts files from" word of a person whose DM
@@ -900,7 +900,7 @@ pub(crate) fn on_frame(
             // Confirmation of our own mailbox scrub
             // ("Delete my server mailbox" in DM Settings).
             let count = val.get("count").and_then(|v| v.as_u64()).unwrap_or(0);
-            gs.ws_status = format!(
+            gs.chat.ws_status = format!(
                 "Server mailbox cleared ({count} envelope{} deleted).",
                 if count == 1 { "" } else { "s" }
             );
@@ -912,14 +912,14 @@ pub(crate) fn on_frame(
             // client already fully support this, the native client just
             // never asked for or read it until now.
             let prefs = parse_notification_prefs(&val);
-            gs.notif_dm_enabled = prefs.dm;
-            gs.notif_mentions_enabled = prefs.mentions;
-            gs.notif_tasks_enabled = prefs.tasks;
-            gs.notif_dnd_start = prefs.dnd_start;
-            gs.notif_dnd_end = prefs.dnd_end;
-            gs.notif_quiet_friends = prefs.quiet_friends;
-            gs.notif_quiet_mentions = prefs.quiet_mentions;
-            gs.notif_prefs_loaded = true;
+            gs.chat.notif_dm_enabled = prefs.dm;
+            gs.chat.notif_mentions_enabled = prefs.mentions;
+            gs.chat.notif_tasks_enabled = prefs.tasks;
+            gs.chat.notif_dnd_start = prefs.dnd_start;
+            gs.chat.notif_dnd_end = prefs.dnd_end;
+            gs.chat.notif_quiet_friends = prefs.quiet_friends;
+            gs.chat.notif_quiet_mentions = prefs.quiet_mentions;
+            gs.chat.notif_prefs_loaded = true;
         }
         // Sealed-sender DMs, live and fetched (engine/mailbox.rs): only this
         // connection's own fetch pages count, and a live DM moves the read
@@ -946,7 +946,7 @@ pub(crate) fn on_frame(
             let emoji = val.get("emoji").and_then(|v| v.as_str()).unwrap_or("").to_string();
             let from = val.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
             if !emoji.is_empty() && target_ts > 0 {
-                for msg in gs.chat_messages.iter_mut() {
+                for msg in gs.chat.chat_messages.iter_mut() {
                     if msg.origin.is_network() && msg.sender_key == target_from && msg.timestamp_ms == target_ts {
                         let entry = msg.reactions.entry(emoji.clone()).or_insert_with(Vec::new);
                         // Toggle: if already reacted, remove. Otherwise add.
@@ -972,7 +972,7 @@ pub(crate) fn on_frame(
                     let emoji = r.get("emoji").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     let from = r.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     if emoji.is_empty() || target_ts == 0 { continue; }
-                    for msg in gs.chat_messages.iter_mut() {
+                    for msg in gs.chat.chat_messages.iter_mut() {
                         if msg.origin.is_network() && msg.sender_key == target_from && msg.timestamp_ms == target_ts {
                             let entry = msg.reactions.entry(emoji.clone()).or_insert_with(Vec::new);
                             if !entry.contains(&from) {
@@ -989,7 +989,7 @@ pub(crate) fn on_frame(
             let from = val.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
             let ts = val.get("timestamp").and_then(|v| v.as_u64()).unwrap_or(0);
             let new_content = val.get("new_content").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            for msg in gs.chat_messages.iter_mut() {
+            for msg in gs.chat.chat_messages.iter_mut() {
                 // Only a member's row: an app or server line is nobody's to edit (the owner
                 // branch's eighth review, M4: an edit naming the empty key rewrote an app line).
                 if msg.origin.is_network() && msg.sender_key == from && msg.timestamp_ms == ts {
@@ -1008,7 +1008,7 @@ pub(crate) fn on_frame(
             let from = val.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
             let ts = val.get("timestamp").and_then(|v| v.as_u64()).unwrap_or(0);
             if !from.is_empty() && ts > 0 {
-                gs.chat_messages.retain(|m| !(m.origin.is_network() && m.sender_key == from && m.timestamp_ms == ts));
+                gs.chat.chat_messages.retain(|m| !(m.origin.is_network() && m.sender_key == from && m.timestamp_ms == ts));
             }
         }
         Some("message_deleted") => {
@@ -1022,7 +1022,7 @@ pub(crate) fn on_frame(
             let from = val.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
             let ts = val.get("timestamp").and_then(|v| v.as_u64()).unwrap_or(0);
             if !from.is_empty() && ts > 0 {
-                gs.chat_messages.retain(|m| !(m.origin.is_network() && m.sender_key == from && m.timestamp_ms == ts));
+                gs.chat.chat_messages.retain(|m| !(m.origin.is_network() && m.sender_key == from && m.timestamp_ms == ts));
             }
         }
         Some("typing") => {
@@ -1044,14 +1044,14 @@ pub(crate) fn on_frame(
                     })
                     .to_string();
                 let display = if from_name.is_empty() {
-                    gs.chat_users.iter()
+                    gs.chat.chat_users.iter()
                         .find(|u| u.public_key == from)
                         .map(|u| u.name.clone())
                         .unwrap_or_else(|| "Someone".to_string())
                 } else {
                     from_name
                 };
-                gs.chat_typing_users.insert(
+                gs.chat.chat_typing_users.insert(
                     from,
                     (display, std::time::Instant::now()),
                 );
@@ -1107,7 +1107,7 @@ pub(crate) fn on_frame(
                 .filter(|s| !s.is_empty())
                 .map(|s| s.to_string())
                 .or_else(|| {
-                    gs.chat_users.iter()
+                    gs.chat.chat_users.iter()
                         .find(|u| u.public_key == from)
                         .map(|u| u.name.clone())
                 })
@@ -1268,7 +1268,7 @@ pub(crate) fn on_frame(
                 // stable identity is (origin_server, timestamp_ms,
                 // content) -- display formatting like server_name
                 // can differ per carrier and must not split it.
-                let duplicate = gs.chat_messages.iter().any(|m| {
+                let duplicate = gs.chat.chat_messages.iter().any(|m| {
                     m.origin_server == server_id
                         && m.timestamp_ms == ts
                         && m.content == content
@@ -1288,7 +1288,7 @@ pub(crate) fn on_frame(
                         let m = (secs / 60) % 60;
                         format!("{:02}:{:02}", h, m)
                     };
-                    gs.chat_messages.push(crate::gui::ChatMessage {
+                    gs.chat.chat_messages.push(crate::gui::ChatMessage {
                         // Tag the displayed name with the origin server
                         // so federated messages are visually distinct.
                         // E.g. "Alice (other-server)".
@@ -1308,8 +1308,8 @@ pub(crate) fn on_frame(
                     });
                     // Bound message buffer (this arm used to be the
                     // only push without the cap).
-                    while gs.chat_messages.len() > 200 {
-                        gs.chat_messages.remove(0);
+                    while gs.chat.chat_messages.len() > 200 {
+                        gs.chat.chat_messages.remove(0);
                     }
                 }
             }
@@ -1317,7 +1317,7 @@ pub(crate) fn on_frame(
         Some("search_results") => {
             // Server-returned search results. Populate the search modal.
             if let Some(results) = val.get("results").and_then(|v| v.as_array()) {
-                gs.chat_search_results.clear();
+                gs.chat.chat_search_results.clear();
                 for r in results {
                     let channel = r.get("channel").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     let sender_name = r.get("from_name").and_then(|v| v.as_str())
@@ -1325,7 +1325,7 @@ pub(crate) fn on_frame(
                         .unwrap_or("Anonymous").to_string();
                     let content = r.get("content").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     let timestamp_ms = r.get("timestamp").and_then(|v| v.as_u64()).unwrap_or(0);
-                    gs.chat_search_results.push(crate::gui::ChatSearchResult {
+                    gs.chat.chat_search_results.push(crate::gui::ChatSearchResult {
                         channel, sender_name, content, timestamp_ms,
                     });
                 }
@@ -1343,7 +1343,7 @@ pub(crate) fn on_frame(
                     pinned_by: p.get("pinned_by").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     pinned_at: p.get("pinned_at").and_then(|v| v.as_u64()).unwrap_or(0),
                 }).collect();
-                gs.chat_pins.insert(channel, pins);
+                gs.chat.chat_pins.insert(channel, pins);
             }
         }
         Some("pin_added") => {
@@ -1357,7 +1357,7 @@ pub(crate) fn on_frame(
                     pinned_by: p.get("pinned_by").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     pinned_at: p.get("pinned_at").and_then(|v| v.as_u64()).unwrap_or(0),
                 };
-                gs.chat_pins.entry(channel).or_insert_with(Vec::new).push(pin);
+                gs.chat.chat_pins.entry(channel).or_insert_with(Vec::new).push(pin);
             }
         }
         Some("pin_removed") => {
@@ -1368,7 +1368,7 @@ pub(crate) fn on_frame(
             // handler treated it as 0-based, so unpinning pin #1
             // locally removed the SECOND pin and unpinning the last
             // pin removed nothing. Off-by-one fixed v0.722.
-            if let Some(pins) = gs.chat_pins.get_mut(&channel) {
+            if let Some(pins) = gs.chat.chat_pins.get_mut(&channel) {
                 let i = index.saturating_sub(1);
                 if index >= 1 && i < pins.len() {
                     pins.remove(i);
@@ -1384,12 +1384,12 @@ pub(crate) fn on_frame(
             // + DMs + friends so the sidebar updates immediately.
             if let Some(pk) = val.get("public_key").and_then(|v| v.as_str()) {
                 let pk = pk.to_string();
-                gs.chat_users.retain(|u| u.public_key != pk);
-                gs.chat_friends.retain(|f| f.public_key != pk);
-                gs.chat_dms.retain(|d| d.user_key != pk);
+                gs.chat.chat_users.retain(|u| u.public_key != pk);
+                gs.chat.chat_friends.retain(|f| f.public_key != pk);
+                gs.chat.chat_dms.retain(|d| d.user_key != pk);
                 // If the user modal is open for this user, close it.
-                if gs.chat_user_modal_key == pk {
-                    gs.chat_user_modal_open = false;
+                if gs.chat.chat_user_modal_key == pk {
+                    gs.chat.chat_user_modal_open = false;
                 }
                 log::info!("Member left/kicked/banned: {}", humanity_core::text::prefix(&pk, 16));
             }
@@ -1410,13 +1410,13 @@ pub(crate) fn on_frame(
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
             log::warn!("Name held: {}", clip(msg, 160));
             crate::engine::friend_code::server_line(gs, msg);
-            if let Some(ref mut client) = gs.ws_client {
+            if let Some(ref mut client) = gs.chat.ws_client {
                 client.disconnect();
             }
-            gs.ws_client = None;
-            gs.ws_identified = false;
-            gs.ws_manually_disconnected = true;
-            gs.ws_status = msg.to_string();
+            gs.chat.ws_client = None;
+            gs.chat.ws_identified = false;
+            gs.chat.ws_manually_disconnected = true;
+            gs.chat.ws_status = msg.to_string();
         }
         Some("device_list") => crate::gui::pages::own_profile::note_devices(gs, &val), // this account's devices (BUG-437)
         // A fault that passes on the server (a database error while checking the name): its words
@@ -1424,7 +1424,7 @@ pub(crate) fn on_frame(
         Some("retry_later") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
             crate::engine::friend_code::server_line(gs, msg);
-            gs.ws_status = msg.to_string();
+            gs.chat.ws_status = msg.to_string();
         }
         Some("name_taken") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
@@ -1452,10 +1452,10 @@ pub(crate) fn on_frame(
             gs.save_settings();
 
             // Disconnect current connection
-            if let Some(ref mut client) = gs.ws_client {
+            if let Some(ref mut client) = gs.chat.ws_client {
                 client.disconnect();
             }
-            gs.ws_client = None;
+            gs.chat.ws_client = None;
 
             // Reconnect with new name (full fresh handshake so
             // server sends channel_list, dm_list, group_list, etc.)
@@ -1467,12 +1467,12 @@ pub(crate) fn on_frame(
             // sent empty kyber, which silently broke DMs for
             // any DesktopUser-fallback session.
             let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile.profile_public_key, &gs.identity.own_key_card);
-            gs.ws_client = Some(new_client);
-            gs.connected_server_url = url.clone();
+            gs.chat.ws_client = Some(new_client);
+            gs.chat.connected_server_url = url.clone();
             // Fresh socket: identify handshake not yet complete (v0.794).
-            gs.ws_identified = false;
-            gs.dm_fetch = Default::default();
-            gs.ws_status = format!("Reconnecting as {}...", fallback);
+            gs.chat.ws_identified = false;
+            gs.chat.dm_fetch = Default::default();
+            gs.chat.ws_status = format!("Reconnecting as {}...", fallback);
             log::info!("Reconnecting as: {}", fallback);
         }
         // A task given to me, or one of mine changed (notifications rung 3).
@@ -1630,7 +1630,7 @@ fn carry_channel_marks(old: &[crate::gui::ChatChannel], new: &mut [crate::gui::C
 /// and all. Returns the frame to send.
 fn voice_rejoin_frame(gs: &mut crate::gui::GuiState, first_on_socket: bool) -> Option<String> {
     let room = gs.calls.voice_active_room.clone().filter(|_| first_on_socket)?;
-    if !gs.chat_channels.iter().any(|c| c.id == room && c.voice_joined) {
+    if !gs.chat.chat_channels.iter().any(|c| c.id == room && c.voice_joined) {
         return None;
     }
     gs.calls.voice_incumbents_captured = false;
@@ -1681,14 +1681,14 @@ mod name_held_tests {
         gs.profile.user_name = "Mia".to_string();
         gs.profile.profile_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
-        gs.ws_client = Some(client);
+        gs.chat.ws_client = Some(client);
         let mut world = hecs::World::new();
         let mut out = Vec::new();
         let frame = serde_json::json!({ "type": "name_held", "message": "An admin of this server released the name 'Mia' from this identity." });
         super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
         assert_eq!((gs.profile.user_name.as_str(), gs.profile.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
-        assert!(gs.ws_client.is_none() && gs.ws_manually_disconnected, "no redial by itself");
-        assert!(gs.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.ws_status);
+        assert!(gs.chat.ws_client.is_none() && gs.chat.ws_manually_disconnected, "no redial by itself");
+        assert!(gs.chat.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.chat.ws_status);
     }
 
     /// A PASSING FAULT IS NO REFUSAL, AND THE BACKOFF STARTS AGAIN ONLY ONCE SIGNED IN (2026-11-29, the
@@ -1705,13 +1705,13 @@ mod name_held_tests {
         let mut gs = GuiState::default();
         gs.profile.user_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
-        gs.ws_client = Some(client);
+        gs.chat.ws_client = Some(client);
         let mut world = hecs::World::new();
         let mut out = Vec::new();
         let frame = serde_json::json!({ "type": "retry_later", "message": "The server could not check your name just now." });
         super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
-        assert!(gs.ws_status.contains("could not check your name"), "the server's words: {}", gs.ws_status);
-        assert!(gs.profile.user_name == "Mia" && gs.ws_client.is_some() && !gs.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
+        assert!(gs.chat.ws_status.contains("could not check your name"), "the server's words: {}", gs.chat.ws_status);
+        assert!(gs.profile.user_name == "Mia" && gs.chat.ws_client.is_some() && !gs.chat.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
         let net = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_net.rs")).unwrap();
         let reset = net.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
         let guard = &net[net[..reset].rfind("if !state.gui_state.ws_rate_limited").expect("its guard")..reset];
@@ -1727,7 +1727,7 @@ mod voice_rejoin_tests {
         let mut gs = GuiState::default();
         gs.calls.voice_active_room = Some(room.to_string());
         gs.calls.voice_incumbents_captured = true;
-        gs.chat_channels.push(ChatChannel { id: room.into(), voice_joined: true, ..Default::default() });
+        gs.chat.chat_channels.push(ChatChannel { id: room.into(), voice_joined: true, ..Default::default() });
         gs
     }
 
@@ -1741,7 +1741,7 @@ mod voice_rejoin_tests {
         assert!(!gs.calls.voice_incumbents_captured, "the incumbents are dialed again");
         assert!(super::voice_rejoin_frame(&mut in_voice("lounge"), false).is_none(), "a later peer_list is a broadcast");
         let mut elsewhere = in_voice("lounge");
-        elsewhere.chat_channels.clear(); // switched server: that list is parked
+        elsewhere.chat.chat_channels.clear(); // switched server: that list is parked
         assert!(super::voice_rejoin_frame(&mut elsewhere, true).is_none(), "not on another server");
     }
 

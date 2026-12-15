@@ -20,7 +20,7 @@ use crate::gui::widgets::emoji::tests::{galleys_of, placeholders, stand_in};
 #[test]
 fn a_reaction_pill_draws_its_emoji_as_a_picture() {
     let mut chat = Chat::new("chat_emoji_pill", &["a heart for this"], 1280.0, 800.0);
-    chat.state.chat_messages[0].reactions.insert("\u{2764}".into(), vec!["bob0".into()]);
+    chat.state.chat.chat_messages[0].reactions.insert("\u{2764}".into(), vec!["bob0".into()]);
     let (handle, source) = stand_in(&chat.ctx);
     emoji::install(&chat.ctx, Some(source));
     chat.frame(Vec::new());
@@ -34,7 +34,7 @@ fn a_reaction_pill_draws_its_emoji_as_a_picture() {
     assert!(pics[0].left() >= left - 0.5 && pics[0].right() <= right + 0.5, "the picture {:?} sits on its placeholder {left}..{right}", pics[0]);
     // The reserved width: [6 pad | time | 5 | thorn | 4 | badge: 2 label 2 | 6 pad] from the time's left.
     let (ts_pos, _) = galleys_of(&out).into_iter().find(|(_, g)| g.job.text == "09:20").expect("the time is drawn in the pill");
-    let reactions = chat.state.chat_messages[0].reactions.clone();
+    let reactions = chat.state.chat.chat_messages[0].reactions.clone();
     let width = compute_pill_width(&chat.ctx, &chat.theme, "09:20", &reactions);
     let pill_right = ts_pos.x - 6.0 + width;
     let badge_right = pos.x + label.size().x + 2.0 + 6.0;
@@ -222,7 +222,7 @@ fn the_panels_first_opening_draws_no_picture_on_the_frame() {
 fn the_composer_draws_typed_emoji_as_pictures() {
     let typed = "hello \u{1F600} and \u{1F44D}\u{1F3FD} too";
     let mut chat = Chat::new("chat_emoji_composer", &[], 1280.0, 800.0);
-    chat.state.chat_input = typed.into();
+    chat.state.chat.chat_input = typed.into();
     let (handle, source) = stand_in(&chat.ctx);
     emoji::install(&chat.ctx, Some(source));
     for _ in 0..3 {
@@ -245,7 +245,7 @@ fn the_composer_draws_typed_emoji_as_pictures() {
     chat.frame(Vec::new());
     chat.frame(vec![egui::Event::Text(" \u{1F331}".into())]);
     let out = chat.frame(Vec::new());
-    assert_eq!(chat.state.chat_input, format!("{typed} \u{1F331}"), "the draft holds exactly what was typed");
+    assert_eq!(chat.state.chat.chat_input, format!("{typed} \u{1F331}"), "the draft holds exactly what was typed");
     assert_eq!(pictures_of(&out).into_iter().filter(|(t, _)| *t == handle.id()).count(), 3, "the typed emoji is a picture too");
 }
 
@@ -270,7 +270,7 @@ fn the_member_list_draws_pictures_and_what_fifty_cost() {
     let n = 100;
     let (mut ms, mut textured) = ([0.0f64; 3], [0usize; 3]);
     for (k, (users, src)) in [(&with_emoji, Some(pack.clone())), (&with_emoji, None), (&plain, Some(pack.clone()))].into_iter().enumerate() {
-        chat.state.chat_users = users.clone();
+        chat.state.chat.chat_users = users.clone();
         emoji::install(&chat.ctx, src);
         let frame = |chat: &mut Chat| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, chat.screen)), ..Default::default() };

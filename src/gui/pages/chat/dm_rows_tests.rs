@@ -13,7 +13,7 @@ fn one_conversation(lines: u8) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    s.chat_dms = vec![ChatDm { user_name: "Bela".into(), user_key: "dlth3:bela".into(), last_message: LONG.into(), timestamp: String::new(), unread: false }];
+    s.chat.chat_dms = vec![ChatDm { user_name: "Bela".into(), user_key: "dlth3:bela".into(), last_message: LONG.into(), timestamp: String::new(), unread: false }];
     s.settings.dm_preview_lines = lines;
     s
 }
@@ -114,7 +114,7 @@ fn the_shipped_levels_have_their_words() {
 fn the_choice_is_in_the_dms_cog_and_in_settings() {
     let names = humanity_core::i18n::t("chat.dm_preview_names");
     let mut state = one_conversation(1);
-    state.dm_settings_popup_open = true;
+    state.chat.dm_settings_popup_open = true;
     assert!(texts(&mut state).iter().any(|(t, _)| t == names), "the DMs cog offers Names only");
 
     let ctx = crate::gui::headless::context();

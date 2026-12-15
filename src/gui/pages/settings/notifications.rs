@@ -98,18 +98,18 @@ fn battery_rows(ui: &mut egui::Ui, theme: &Theme) {
 /// (`notif_prefs_loaded`): before that this device has only the defaults, and sending them would
 /// undo what the person chose on another device (2026-10-30). Every write goes through here.
 pub(crate) fn synced_frame(state: &GuiState) -> Option<String> {
-    if !state.notif_prefs_loaded {
+    if !state.chat.notif_prefs_loaded {
         return None;
     }
     Some(serde_json::json!({
         "type": "update_notification_prefs",
-        "dm": state.notif_dm_enabled,
-        "mentions": state.notif_mentions_enabled,
-        "tasks": state.notif_tasks_enabled,
-        "dnd_start": state.notif_dnd_start,
-        "dnd_end": state.notif_dnd_end,
-        "quiet_friends": state.notif_quiet_friends,
-        "quiet_mentions": state.notif_quiet_mentions,
+        "dm": state.chat.notif_dm_enabled,
+        "mentions": state.chat.notif_mentions_enabled,
+        "tasks": state.chat.notif_tasks_enabled,
+        "dnd_start": state.chat.notif_dnd_start,
+        "dnd_end": state.chat.notif_dnd_end,
+        "quiet_friends": state.chat.notif_quiet_friends,
+        "quiet_mentions": state.chat.notif_quiet_mentions,
     })
     .to_string())
 }
@@ -118,10 +118,10 @@ pub(crate) fn synced_frame(state: &GuiState) -> Option<String> {
 /// and each saved server's background link (the switches are the person's, not one server's).
 pub(crate) fn send_synced(state: &GuiState) {
     let Some(frame) = synced_frame(state) else { return };
-    if let Some(c) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(c) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         c.send(&frame);
     }
-    for conn in state.connections.iter().filter(|c| c.identified) {
+    for conn in state.chat.connections.iter().filter(|c| c.identified) {
         if let Some(ws) = conn.ws.as_ref() {
             ws.send(&frame);
         }
@@ -142,7 +142,7 @@ pub(crate) fn until_words(until: i64) -> String {
 fn server_name(state: &GuiState, url: &str) -> String {
     let norm = crate::gui::pages::chat::norm_server_url;
     state
-        .chat_servers
+        .chat.chat_servers
         .iter()
         .find(|s| norm(&s.url) == url)
         .map(|s| s.name.clone())
@@ -276,35 +276,35 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
 
     // ── What notifies you (kept on the server) ──
     widgets::subsection_header(ui, theme, accent, t("notifications.synced_heading"), "");
-    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let mut changed = false;
     widgets::card(ui, theme, |ui| {
         widgets::setting_hint(ui, theme, hint, t("notifications.synced_note"));
         if !connected {
             ui.label(RichText::new(t("notifications.not_connected")).size(theme.font_size_small).color(theme.text_muted()));
-        } else if !state.notif_prefs_loaded {
+        } else if !state.chat.notif_prefs_loaded {
             ui.label(RichText::new(t("notifications.loading")).size(theme.font_size_small).color(theme.text_muted()));
         }
         // Until the server has answered there is nothing true to show or change (synced_frame).
-        ui.add_enabled_ui(connected && state.notif_prefs_loaded, |ui| {
-            changed |= with_hint(ui, "notifications.kind_dm_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_dm"), &mut state.notif_dm_enabled));
+        ui.add_enabled_ui(connected && state.chat.notif_prefs_loaded, |ui| {
+            changed |= with_hint(ui, "notifications.kind_dm_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_dm"), &mut state.chat.notif_dm_enabled));
             widgets::setting_hint(ui, theme, hint, t("notifications.kind_dm_hint"));
-            changed |= with_hint(ui, "notifications.kind_mention_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_mention"), &mut state.notif_mentions_enabled));
+            changed |= with_hint(ui, "notifications.kind_mention_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_mention"), &mut state.chat.notif_mentions_enabled));
             widgets::setting_hint(ui, theme, hint, t("notifications.kind_mention_hint"));
-            changed |= with_hint(ui, "notifications.kind_task_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_task"), &mut state.notif_tasks_enabled));
+            changed |= with_hint(ui, "notifications.kind_task_hint", |ui| widgets::toggle(ui, theme, t("notifications.kind_task"), &mut state.chat.notif_tasks_enabled));
             widgets::setting_hint(ui, theme, hint, t("notifications.kind_task_hint"));
 
             // Quiet hours, by the hour (the website's choice too); both ends set, or neither.
-            let window = n::quiet::window(state.notif_dnd_start.as_deref(), state.notif_dnd_end.as_deref());
+            let window = n::quiet::window(state.chat.notif_dnd_start.as_deref(), state.chat.notif_dnd_end.as_deref());
             let mut on = window.is_some();
             if with_hint(ui, "notifications.quiet_hint", |ui| widgets::toggle(ui, theme, t("notifications.quiet"), &mut on)) {
                 changed = true;
                 if on {
-                    state.notif_dnd_start = Some(n::quiet::format_clock(22 * 60));
-                    state.notif_dnd_end = Some(n::quiet::format_clock(7 * 60));
+                    state.chat.notif_dnd_start = Some(n::quiet::format_clock(22 * 60));
+                    state.chat.notif_dnd_end = Some(n::quiet::format_clock(7 * 60));
                 } else {
-                    state.notif_dnd_start = None;
-                    state.notif_dnd_end = None;
+                    state.chat.notif_dnd_start = None;
+                    state.chat.notif_dnd_end = None;
                 }
             }
             widgets::setting_hint(ui, theme, hint, t("notifications.quiet_hint"));
@@ -312,7 +312,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             // caller to the always-allow list, "and we should include that information in the quiet
             // hours gui element": said here, always, in plain words.
             ui.label(RichText::new(t("notifications.quiet_allow_note")).size(theme.font_size_small).color(theme.text_secondary()));
-            if let Some((start, end)) = n::quiet::window(state.notif_dnd_start.as_deref(), state.notif_dnd_end.as_deref()) {
+            if let Some((start, end)) = n::quiet::window(state.chat.notif_dnd_start.as_deref(), state.chat.notif_dnd_end.as_deref()) {
                 for (label, key, id, value, is_start) in [
                     (t("notifications.quiet_from"), "notifications.quiet_from_hint", "notify_quiet_from", start, true),
                     (t("notifications.quiet_to"), "notifications.quiet_to_hint", "notify_quiet_to", end, false),
@@ -333,9 +333,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
                             changed = true;
                             let v = Some(n::quiet::format_clock(hour * 60));
                             if is_start {
-                                state.notif_dnd_start = v;
+                                state.chat.notif_dnd_start = v;
                             } else {
-                                state.notif_dnd_end = v;
+                                state.chat.notif_dnd_end = v;
                             }
                         }
                     });
@@ -344,11 +344,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
                 // (rung 3, kept on my devices), then the two exceptions (rung 2, synced).
                 draw_allow_list(ui, theme, state);
                 changed |= with_hint(ui, "notifications.quiet_friends_hint", |ui| {
-                    widgets::toggle(ui, theme, t("notifications.quiet_friends"), &mut state.notif_quiet_friends)
+                    widgets::toggle(ui, theme, t("notifications.quiet_friends"), &mut state.chat.notif_quiet_friends)
                 });
                 widgets::setting_hint(ui, theme, hint, t("notifications.quiet_friends_hint"));
                 changed |= with_hint(ui, "notifications.quiet_mentions_hint", |ui| {
-                    widgets::toggle(ui, theme, t("notifications.quiet_mentions"), &mut state.notif_quiet_mentions)
+                    widgets::toggle(ui, theme, t("notifications.quiet_mentions"), &mut state.chat.notif_quiet_mentions)
                 });
                 widgets::setting_hint(ui, theme, hint, t("notifications.quiet_mentions_hint"));
             }
@@ -518,24 +518,24 @@ mod tests {
     #[test]
     fn nothing_is_written_until_the_server_answered() {
         let mut state = GuiState::default();
-        assert!(!state.notif_prefs_loaded);
+        assert!(!state.chat.notif_prefs_loaded);
         assert!(synced_frame(&state).is_none(), "the defaults must never reach the server");
-        state.notif_prefs_loaded = true;
-        state.notif_mentions_enabled = false;
-        state.notif_dnd_start = Some("22:00".into());
-        state.notif_dnd_end = Some("07:00".into());
+        state.chat.notif_prefs_loaded = true;
+        state.chat.notif_mentions_enabled = false;
+        state.chat.notif_dnd_start = Some("22:00".into());
+        state.chat.notif_dnd_end = Some("07:00".into());
         let frame: serde_json::Value = serde_json::from_str(&synced_frame(&state).expect("loaded: a frame")).unwrap();
         assert_eq!(frame["type"], "update_notification_prefs");
         assert_eq!(frame["mentions"], false);
         assert_eq!(frame["dnd_start"], "22:00");
         // Quiet hours off travel as null, which the relay reads as "clear them".
-        state.notif_dnd_start = None;
-        state.notif_dnd_end = None;
+        state.chat.notif_dnd_start = None;
+        state.chat.notif_dnd_end = None;
         let off: serde_json::Value = serde_json::from_str(&synced_frame(&state).unwrap()).unwrap();
         assert!(off.get("dnd_start").is_some_and(|v| v.is_null()), "{off}");
         // The quiet-hours exceptions (rung 2) travel with the rest, so every server holds them.
         // Seen red 2026-10-31 with `quiet_mentions` left out of the frame.
-        state.notif_quiet_mentions = true;
+        state.chat.notif_quiet_mentions = true;
         let ex: serde_json::Value = serde_json::from_str(&synced_frame(&state).unwrap()).unwrap();
         assert_eq!((ex["quiet_friends"].as_bool(), ex["quiet_mentions"].as_bool()), (Some(false), Some(true)), "{ex}");
     }

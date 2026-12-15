@@ -18,7 +18,7 @@ fn page_ends_at(set: impl Fn(&mut GuiState)) -> f32 {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.active_page = GuiPage::Humanity;
-    state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
+    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     set(&mut state);
     let mut bottom = 0.0;
     for _ in 0..2 {
@@ -82,7 +82,7 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
     theme.touch_style(&ctx);
     let mut state = GuiState::default();
     state.active_page = GuiPage::Humanity;
-    state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
+    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     set(&mut state);
     let covered = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: if typing { 190.0 } else { 0.0 } };
     let a_box = egui::Id::unique("a bug report's description");
@@ -225,7 +225,7 @@ fn drawn(set: impl Fn(&mut GuiState)) -> String {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.active_page = GuiPage::Humanity;
-    state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
+    state.chat.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     state.updates.updater.target = UpdateTarget::Desktop;
     set(&mut state);
     let mut words = String::new();

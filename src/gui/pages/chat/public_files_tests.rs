@@ -169,11 +169,11 @@ fn the_chat_page_shows_a_posted_video_as_a_card_not_a_bare_path() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     // A verified poster: below Verified a line's links and files are plain words since 2026-11-02
     // (docs/design/chat-access.md; chat/access_tests.rs holds that).
-    state.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
-    state.chat_messages.push(ChatMessage {
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
+    state.chat.chat_messages.push(ChatMessage {
         sender_name: "Ann".into(),
         sender_key: "ann0".into(),
         content: "Found this one /uploads/1760000000000_WH40K_Marriah_Carey.mp4".into(),
@@ -184,7 +184,7 @@ fn the_chat_page_shows_a_posted_video_as_a_card_not_a_bare_path() {
         ..Default::default()
     });
     let url = format!("{SERVER}/uploads/1760000000000_WH40K_Marriah_Carey.mp4");
-    state.image_cache.set_size_for_test(&url, Some(1_121_676));
+    state.chat.image_cache.set_size_for_test(&url, Some(1_121_676));
     let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
     let mut texts = String::new();
     for _ in 0..3 {

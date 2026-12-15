@@ -111,7 +111,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     gui.showroom_mode = 0;
     f.run(&mut gui, true, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "with the picker open, no garden toast: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
-    assert!(gui.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's notice waits for the world: {:?}", gui.held_world_notices);
+    assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's notice waits for the world: {:?}", gui.chat.held_world_notices);
     assert_eq!(f.flowering_days(), 0.0, "no time passed for the garden before Enter");
 
     // The picker's Edit look is still the picker: held.
@@ -127,7 +127,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     f.run(&mut gui, true, 30);
     assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's notice once: {:?}", gui.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
     assert!(gui.world_entered && gui.world_running, "the world runs once entered");
-    assert!(gui.held_world_notices.is_empty(), "nothing is left waiting");
+    assert!(gui.chat.held_world_notices.is_empty(), "nothing is left waiting");
     assert!(f.flowering_days() > 0.0, "the garden's time runs once the world is entered");
 
     // A page over the world after entering does not stop it (as it never has): the Inventory.
@@ -154,8 +154,8 @@ fn a_load_while_held_drops_the_old_worlds_notices_and_its_own_waits() {
     let r = crate::save_load::Resumed { away_secs: 3600.0, crops_aged: 3, ..Default::default() };
     crate::save_load::after_resume(&mut gui, &save, &r);
     assert!(gui.pending_notices.is_empty(), "the away notice waits for Enter: pending {:?}", gui.pending_notices);
-    assert!(!gui.held_world_notices.iter().any(|n| n.contains("old world")), "the old world's line is dropped: {:?}", gui.held_world_notices);
-    assert!(gui.held_world_notices.iter().any(|n| n.starts_with("While you were away")), "the load's own line waits: {:?}", gui.held_world_notices);
+    assert!(!gui.chat.held_world_notices.iter().any(|n| n.contains("old world")), "the old world's line is dropped: {:?}", gui.chat.held_world_notices);
+    assert!(gui.chat.held_world_notices.iter().any(|n| n.starts_with("While you were away")), "the load's own line waits: {:?}", gui.chat.held_world_notices);
     gui.showroom_active = false;
     assert!(gui.note_world_frame(true), "Enter runs the world");
     assert!(gui.pending_notices.iter().any(|n| n.starts_with("While you were away")), "and shows what waited: {:?}", gui.pending_notices);
@@ -195,7 +195,7 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     gui.showroom_active = true;
     gui.showroom_mode = 0;
     f.run(&mut gui, true, 10);
-    assert!(gui.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's line waits for Enter: {:?}", gui.held_world_notices);
+    assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "the garden's line waits for Enter: {:?}", gui.chat.held_world_notices);
 
     // Fry, pressed on a page: one frame later its answer is a toast, and the garden still waits.
     *f.data.get::<Mutex<Option<String>>>("craft_request").unwrap().lock().unwrap() = Some("fry".into());
@@ -204,11 +204,11 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     assert!(
         toasts.iter().any(|t| t.starts_with("Fry:") && t.contains("no power")),
         "the craft's answer is a toast at once, on the picker: toasts {toasts:?}, held {:?}",
-        gui.held_world_notices
+        gui.chat.held_world_notices
     );
     assert_eq!(toasts_saying(&gui, POLLEN), 0, "the garden's line is still not a toast: {toasts:?}");
-    assert!(gui.held_world_notices.iter().any(|n| n.contains(POLLEN)), "and still waits: {:?}", gui.held_world_notices);
-    assert!(!gui.held_world_notices.iter().any(|n| n.starts_with("Fry:")), "the answer is not held: {:?}", gui.held_world_notices);
+    assert!(gui.chat.held_world_notices.iter().any(|n| n.contains(POLLEN)), "and still waits: {:?}", gui.chat.held_world_notices);
+    assert!(!gui.chat.held_world_notices.iter().any(|n| n.starts_with("Fry:")), "the answer is not held: {:?}", gui.chat.held_world_notices);
 
     // Enter: the garden's line, once.
     gui.showroom_active = false;

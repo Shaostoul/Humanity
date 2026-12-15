@@ -118,7 +118,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
     painter.rect_filled(thumb, radius, theme.bg_tertiary());
     let picture = (show == tiles::Show::Load).then(|| if item.cover.is_some() { Some(tiles::cover_key(state, item)) } else { (item.kind == "picture").then(|| tiles::cache_key(state, item)) }).flatten();
     let mut drawn = false;
-    if let Some(tex) = picture.as_deref().and_then(|key| state.image_cache.get_texture(key)) {
+    if let Some(tex) = picture.as_deref().and_then(|key| state.chat.image_cache.get_texture(key)) {
         let [w, h] = tex.resolution();
         let fitted = fit(thumb, w as f32 / h.max(1) as f32);
         let mut mesh = egui::Mesh::with_texture(tex.id());

@@ -54,7 +54,7 @@ fn draw_reader(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // software is refused before it is fetched (web_view.rs).
     state.tools.web_view.apply_embed_gate(&state.tools.web_sites);
     Frame::NONE.inner_margin(egui::Margin::same(inner as i8)).show(ui, |ui| {
-        let resp = state.tools.web_view.show(ui, theme, &mut state.image_cache, disclosure.as_deref());
+        let resp = state.tools.web_view.show(ui, theme, &mut state.chat.image_cache, disclosure.as_deref());
         if resp.wants_close {
             state.tools.web_view.close();
         }

@@ -21,7 +21,7 @@ fn texts(out: &egui::FullOutput) -> Vec<String> {
 fn rows_drawn(gs: &mut GuiState) -> Vec<String> {
     let theme = crate::gui::theme::load_theme();
     let ctx = crate::gui::headless::context();
-    let ch = gs.chat_active_channel.clone();
+    let ch = gs.chat.chat_active_channel.clone();
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None)));
     });
@@ -33,7 +33,7 @@ fn with_picture() -> (GuiState, ChatMessage, DmAttachment) {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
     gs.servers.server_url = "http://127.0.0.1:9".into();
-    gs.chat_active_channel = "dm:me".into();
+    gs.chat.chat_active_channel = "dm:me".into();
     let att = DmAttachment { url: "/uploads/p.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: "beach.jpg".into(), mime: "image/jpeg".into(), size: 317 * 1024 };
     // My own picture: it loads by itself whatever the other settings say, so only this rule can
     // make it wait.
@@ -55,12 +55,12 @@ fn on_mobile_data_a_picture_waits_for_a_tap_and_says_its_size() {
     gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     let plan = super::super::attach_view::plan(&gs, &msg, &att);
     assert_eq!(plan.show, super::super::attach_view::Show::AskMobileData, "on mobile data it waits");
-    gs.chat_messages = vec![msg.clone()];
+    gs.chat.chat_messages = vec![msg.clone()];
     let t = rows_drawn(&mut gs);
     assert!(t.iter().any(|s| s.contains("beach.jpg") && s.contains("317 KB")), "its name and size: {t:?}");
     assert!(t.iter().any(|s| s == t_load()), "a Load button: {t:?}");
-    assert!(matches!(gs.image_cache.status(&plan.key), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing fetched");
-    gs.image_cache.allow(&plan.key); // what Load does
+    assert!(matches!(gs.chat.image_cache.status(&plan.key), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing fetched");
+    gs.chat.image_cache.allow(&plan.key); // what Load does
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "Load lets that picture in");
 
     let (mut gs, msg, att) = with_picture();
@@ -86,15 +86,15 @@ fn a_rooms_picture_waits_on_mobile_data_too() {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
     gs.servers.server_url = "http://127.0.0.1:9".into();
-    gs.chat_active_channel = "general".into();
+    gs.chat.chat_active_channel = "general".into();
     gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     // A verified member: below Verified a room shows pictures as plain words (chat/access.rs).
-    gs.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann".into(), role: "verified".into(), status: String::new() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann".into(), role: "verified".into(), status: String::new() });
     let url = "http://127.0.0.1:9/uploads/sunset.jpg";
-    gs.chat_messages = vec![ChatMessage { sender_name: "Ann".into(), sender_key: "ann".into(), content: url.into(), channel: "general".into(), timestamp_ms: 9, ..Default::default() }];
+    gs.chat.chat_messages = vec![ChatMessage { sender_name: "Ann".into(), sender_key: "ann".into(), content: url.into(), channel: "general".into(), timestamp_ms: 9, ..Default::default() }];
     let t = rows_drawn(&mut gs);
     assert!(t.iter().any(|s| s.contains("sunset.jpg")) && t.iter().any(|s| s == t_load()), "a room picture waits: {t:?}");
-    assert!(matches!(gs.image_cache.status(url), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing fetched");
+    assert!(matches!(gs.chat.image_cache.status(url), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing fetched");
     // Its size: the HEAD request's answer (nobody listens there, so it is not known).
     let mut size = None;
     for _ in 0..200 {

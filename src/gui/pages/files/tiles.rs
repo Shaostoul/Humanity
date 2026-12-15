@@ -144,19 +144,19 @@ pub(crate) fn cover_key(state: &GuiState, item: &Item) -> String {
 pub(crate) fn request_cover(state: &mut GuiState, item: &Item) {
     let Some(cover) = item.cover.as_ref() else { return };
     let key = cover_key(state, item);
-    if cover_too_big(item) || !matches!(state.image_cache.status(&key), ImageStatus::Idle) {
+    if cover_too_big(item) || !matches!(state.chat.image_cache.status(&key), ImageStatus::Idle) {
         return;
     }
     if item.members_only() {
         let token = super::token_here(state);
         let url = format!("{}/api/files/file/{}?file={}", super::base_of(state).trim_end_matches('/'), item.id, cover.file);
         let header = api::token_header(item, token.as_deref());
-        state.image_cache.request_bytes(&key, move || {
+        state.chat.image_cache.request_bytes(&key, move || {
             let header = header.as_ref().map(|(name, value)| (*name, value.as_str()));
             crate::gui::widgets::image_cache::download_bytes_with(&url, MAX_IMAGE_BYTES, header)
         });
     } else {
-        state.image_cache.request(&key);
+        state.chat.image_cache.request(&key);
     }
 }
 
@@ -175,13 +175,13 @@ pub(crate) fn card_counts(item: &Item) -> String {
 pub(crate) fn show_of(state: &GuiState, item: &Item) -> Show {
     let own = !item.uploader_key.is_empty() && item.uploader_key == state.profile.profile_public_key;
     if crate::engine::protected::hides_pictures_from(state, &item.uploader_key) {
-        let line = state.protected.preset.as_ref().map(|p| p.picture_hidden_line.clone()).unwrap_or_default();
+        let line = state.chat.protected.preset.as_ref().map(|p| p.picture_hidden_line.clone()).unwrap_or_default();
         return Show::Hidden(line);
     }
     if !item.labels.is_empty() && crate::engine::protected::is_on(state) && !own {
         return Show::Hidden(LABEL_HIDDEN_LINE.to_string());
     }
-    let allowed = state.image_cache.is_allowed(&cache_key(state, item));
+    let allowed = state.chat.image_cache.is_allowed(&cache_key(state, item));
     if !item.labels.is_empty() && !allowed {
         return Show::Label(label_names(state, item));
     }
@@ -201,19 +201,19 @@ pub(crate) fn show_of(state: &GuiState, item: &Item) -> Show {
 /// thread. A picture too large to show is never asked for.
 pub(crate) fn request_picture(state: &mut GuiState, item: &Item) {
     let key = cache_key(state, item);
-    if too_big(item) || !matches!(state.image_cache.status(&key), ImageStatus::Idle) {
+    if too_big(item) || !matches!(state.chat.image_cache.status(&key), ImageStatus::Idle) {
         return;
     }
     if item.members_only() {
         let token = super::token_here(state);
         let url = api::file_url(&super::base_of(state), item);
         let header = api::token_header(item, token.as_deref());
-        state.image_cache.request_bytes(&key, move || {
+        state.chat.image_cache.request_bytes(&key, move || {
             let header = header.as_ref().map(|(name, value)| (*name, value.as_str()));
             crate::gui::widgets::image_cache::download_bytes_with(&url, MAX_IMAGE_BYTES, header)
         });
     } else {
-        state.image_cache.request(&key);
+        state.chat.image_cache.request(&key);
     }
 }
 
@@ -316,14 +316,14 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
         Show::Label(names) => {
             two_lines(&names.join(", "), CLICK_TO_SHOW, theme.warning());
             if resp.clicked() {
-                state.image_cache.allow(&key);
+                state.chat.image_cache.allow(&key);
             }
         }
         Show::Ask => {
             let first = format!("{} is not your friend. Pictures show only when you choose.", item.by_name());
             two_lines(&first, CLICK_TO_SHOW, theme.text_primary());
             if resp.clicked() {
-                state.image_cache.allow(&key);
+                state.chat.image_cache.allow(&key);
             }
         }
         Show::TooBig => {
@@ -336,9 +336,9 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
             // The cover when it has one (round 5), else the picture itself, else the kind's mark.
             let picture_key = if item.cover.is_some() { Some(cover_key(state, item)) } else { (item.kind == "picture").then(|| key.clone()) };
             if let Some(key) = picture_key {
-                match state.image_cache.status(&key) {
+                match state.chat.image_cache.status(&key) {
                     ImageStatus::Ready { width: w, height: h } => {
-                        if let Some(tex) = state.image_cache.get_texture(&key) {
+                        if let Some(tex) = state.chat.image_cache.get_texture(&key) {
                             // Fit the whole picture inside the area, centred.
                             let aspect = w.max(1) as f32 / h.max(1) as f32;
                             let (mut dw, mut dh) = (rect.width(), rect.width() / aspect);
@@ -355,7 +355,7 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
                     ImageStatus::Failed(_) => {
                         wrapped(COULD_NOT_LOAD, theme.danger());
                         if resp.clicked() {
-                            state.image_cache.retry(&key);
+                            state.chat.image_cache.retry(&key);
                             return;
                         }
                     }

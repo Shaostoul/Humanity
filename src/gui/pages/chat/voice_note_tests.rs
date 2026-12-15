@@ -25,8 +25,8 @@ fn in_dm() -> GuiState {
     let mut gs = GuiState::default();
     gs.servers.server_url = SERVER.into();
     gs.profile.profile_public_key = "me".into();
-    gs.chat_active_channel = DM.into();
-    gs.upload_token = Some((SERVER.into(), "tok".into()));
+    gs.chat.chat_active_channel = DM.into();
+    gs.chat.upload_token = Some((SERVER.into(), "tok".into()));
     gs
 }
 
@@ -67,7 +67,7 @@ fn let_go(gs: &mut GuiState, pos: egui::Pos2, now: f64, clicked: bool) {
 /// server received and the marker its worker made.
 fn sent(gs: &mut GuiState, server: &mpsc::Receiver<attach_send::Upload>) -> (attach_send::Upload, String) {
     let up = server.recv_timeout(Duration::from_secs(10)).expect("the server received a file");
-    let (made_for, rx) = gs.clipboard_upload.take().expect("the upload is the conversation's upload");
+    let (made_for, rx) = gs.chat.clipboard_upload.take().expect("the upload is the conversation's upload");
     assert_eq!(made_for, DM, "made for the conversation it was recorded in");
     let marker = rx.recv_timeout(Duration::from_secs(10)).unwrap().expect("its marker");
     (up, marker)
@@ -94,7 +94,7 @@ fn hold_speak_and_let_go_sends_it_sealed() {
     hold_at(&mut gs, at + egui::vec2(10.0, -5.0), 11.0);
     let_go(&mut gs, at, 11.6, false);
     assert!(gs.calls.voice_notes.active.is_none(), "letting go stops it");
-    tick_until(&ctx, &mut gs, "the upload", |gs| gs.clipboard_upload.is_some());
+    tick_until(&ctx, &mut gs, "the upload", |gs| gs.chat.clipboard_upload.is_some());
     assert_eq!(gs.calls.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.sending")));
     let (up, marker) = sent(&mut gs, &server);
     assert!(up.encrypted && !up.share, "sealed, never shared");
@@ -136,7 +136,7 @@ fn a_tap_records_without_holding_and_cancel_throws_it_away() {
     assert!(gs.calls.voice_notes.active.is_some(), "the second press alone does not stop it");
     let_go(&mut gs, at, 13.1, true);
     assert!(gs.calls.voice_notes.active.is_none(), "the second tap stops it");
-    tick_until(&ctx, &mut gs, "the upload", |gs| gs.clipboard_upload.is_some());
+    tick_until(&ctx, &mut gs, "the upload", |gs| gs.chat.clipboard_upload.is_some());
     let (_, marker) = sent(&mut gs, &server);
     assert_eq!(crate::net::dm_pq::file_marker_voice_ms(&marker), Some(1_000));
 
@@ -146,7 +146,7 @@ fn a_tap_records_without_holding_and_cancel_throws_it_away() {
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
     discard(&mut gs);
     tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.finishing.is_none());
-    assert!(gs.clipboard_upload.is_none() && server.try_recv().is_err(), "Cancel sends nothing");
+    assert!(gs.chat.clipboard_upload.is_none() && server.try_recv().is_err(), "Cancel sends nothing");
     assert!(gs.calls.voice_notes.line.is_none(), "and says nothing");
     set_test_upload(None);
     set_stand_in(None);
@@ -176,7 +176,7 @@ fn sliding_away_before_letting_go_throws_it_away() {
     hold_at(&mut gs, far, 11.4);
     let_go(&mut gs, far, 11.5, false);
     tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.active.is_none() && gs.calls.voice_notes.finishing.is_none());
-    assert!(gs.clipboard_upload.is_none() && server.try_recv().is_err(), "slid away, letting go cancels");
+    assert!(gs.chat.clipboard_upload.is_none() && server.try_recv().is_err(), "slid away, letting go cancels");
     set_test_upload(None);
     set_stand_in(None);
 }
@@ -206,21 +206,21 @@ fn what_is_not_sent_says_why_and_one_waits_its_turn() {
     assert!(server.try_recv().is_err(), "too short: nothing sent");
 
     // Too big for this person's private-file limit here.
-    gs.upload_limits = attach_send::UploadLimits { server: SERVER.into(), key: "me".into(), room: None, private: Some(500 * 1024) };
+    gs.chat.upload_limits = attach_send::UploadLimits { server: SERVER.into(), key: "me".into(), room: None, private: Some(500 * 1024) };
     finished(&mut gs, DM, Recording { bytes: vec![0; 600 * 1024], ms: 60_000 }, false);
     let line = gs.calls.voice_notes.line.clone().unwrap();
     assert!(line.warn && line.words.contains("600 KB") && line.words.contains("500 KB"), "its size and the limit: {}", line.words);
-    assert!(gs.clipboard_upload.is_none());
+    assert!(gs.chat.clipboard_upload.is_none());
 
     // Another file still going: it waits, then goes.
     let good = vn::encode_pcm(&tone(1_200), rules.level("").bitrate_bps, 7).unwrap();
     let (_busy_tx, busy_rx) = mpsc::channel();
-    gs.clipboard_upload = Some((DM.to_string(), busy_rx));
+    gs.chat.clipboard_upload = Some((DM.to_string(), busy_rx));
     finished(&mut gs, DM, good, false);
     assert_eq!(gs.calls.voice_notes.line.as_ref().map(|l| l.words.as_str()), Some(t("voice_note.waiting")));
     tick(&ctx, &mut gs);
     assert!(server.try_recv().is_err(), "it waits its turn");
-    gs.clipboard_upload = None;
+    gs.chat.clipboard_upload = None;
     tick(&ctx, &mut gs);
     let (_, marker) = sent(&mut gs, &server);
     assert_eq!(crate::net::dm_pq::file_marker_voice_ms(&marker), Some(1_200));
@@ -229,9 +229,9 @@ fn what_is_not_sent_says_why_and_one_waits_its_turn() {
     set_stand_in(Some(StandIn::Sound(tone(1_000))));
     press_at(&mut gs, at, 20.0);
     tick_until(&ctx, &mut gs, "1 s heard", |gs| heard(gs) == 1_000);
-    gs.chat_active_channel = "general".into();
+    gs.chat.chat_active_channel = "general".into();
     tick_until(&ctx, &mut gs, "the end", |gs| gs.calls.voice_notes.active.is_none() && gs.calls.voice_notes.finishing.is_none());
-    assert!(server.try_recv().is_err() && gs.clipboard_upload.is_none(), "left: nothing sent");
+    assert!(server.try_recv().is_err() && gs.chat.clipboard_upload.is_none(), "left: nothing sent");
     set_test_upload(None);
     set_stand_in(None);
 }
@@ -263,7 +263,7 @@ fn the_voice_button_is_offered_only_where_files_are_sealed() {
     let mut screen = Screen::new();
     for (channel, offered) in [(DM, true), ("p2pgroup:g1", true), ("general", false), ("scratchpad", false)] {
         let mut gs = in_dm();
-        gs.chat_active_channel = channel.into();
+        gs.chat.chat_active_channel = channel.into();
         for phone in [false, true] {
             let out = screen.draw(&mut gs, vec![], |ui, theme, gs| {
                 ui.horizontal(|ui| {
@@ -321,7 +321,7 @@ fn the_player_row_plays_pauses_and_jumps() {
     let (k, n) = crate::net::dm_pq::encrypt_attachment_in_place(&mut sound).unwrap();
     let att = crate::net::dm_pq::DmAttachment { url: "/uploads/v.enc".into(), k, n, name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size };
     let mut gs = in_dm();
-    gs.chat_messages = vec![crate::gui::ChatMessage {
+    gs.chat.chat_messages = vec![crate::gui::ChatMessage {
         sender_name: "Pat".into(),
         sender_key: "me".into(), // my own: it plays without asking whatever the settings say
         content: crate::net::dm_pq::build_voice_marker(&att, 2_000),
@@ -407,7 +407,7 @@ fn a_voice_message_from_someone_not_accepted_waits() {
     let att = crate::net::dm_pq::DmAttachment { url: "/uploads/v.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size: 9_000 };
     let mut gs = in_dm();
     gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Nobody;
-    gs.chat_messages = vec![crate::gui::ChatMessage {
+    gs.chat.chat_messages = vec![crate::gui::ChatMessage {
         sender_name: "Sam".into(),
         sender_key: "sam_key".into(),
         content: crate::net::dm_pq::build_voice_marker(&att, 2_000),
@@ -435,11 +435,11 @@ fn a_voice_message_is_flagged_to_the_relay_and_nothing_else_is() {
     let mut gs = app(&ka, &sa, "voice-flag");
     gs.servers.server_url = "https://recording.invalid".to_string();
     gs.identity.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap().public_base64());
-    gs.chat_active_channel = format!("dm:{kb}");
+    gs.chat.chat_active_channel = format!("dm:{kb}");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     let att = crate::net::dm_pq::DmAttachment { url: "/uploads/v.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size: 9_000 };
     let voice = crate::net::dm_pq::build_voice_marker(&att, 2_000);
     assert!(super::super::send_composed_content(&mut gs, &voice));
@@ -498,7 +498,7 @@ impl Screen {
 
     /// The conversation's rows.
     fn rows(&mut self, gs: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-        let ch = gs.chat_active_channel.clone();
+        let ch = gs.chat.chat_active_channel.clone();
         self.draw(gs, events, |ui, theme, gs| super::super::rows::draw(ui, theme, gs, &ch, None))
     }
 

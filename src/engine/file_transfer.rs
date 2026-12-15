@@ -238,11 +238,11 @@ fn now_ms() -> u64 {
 }
 
 fn connected(gs: &GuiState) -> bool {
-    gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
+    gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
 fn send_frame(gs: &GuiState, frame: &str) -> bool {
-    match gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+    match gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         Some(c) => {
             c.send(frame);
             true
@@ -336,7 +336,7 @@ fn flush_notes(gs: &mut GuiState, now: Instant) {
     if !can_say(gs) || gs.tools.files_flow.transfers.notes_retry.is_some_and(|t| now < t) {
         return;
     }
-    let waiting: Vec<String> = gs.dm_store.as_ref().map(|s| s.file_offers().iter().filter(|r| !r.unsaid.is_empty()).map(|r| r.offer.id.clone()).collect()).unwrap_or_default();
+    let waiting: Vec<String> = gs.chat.dm_store.as_ref().map(|s| s.file_offers().iter().filter(|r| !r.unsaid.is_empty()).map(|r| r.offer.id.clone()).collect()).unwrap_or_default();
     let mut all_went = true;
     for id in waiting {
         all_went &= flush_record(gs, &id);
@@ -359,15 +359,15 @@ fn say_cancel_again(gs: &mut GuiState, r: &OfferRecord) {
 }
 
 fn record<'a>(gs: &'a GuiState, id: &str) -> Option<&'a OfferRecord> {
-    gs.dm_store.as_ref()?.file_offers().iter().find(|r| r.offer.id == id)
+    gs.chat.dm_store.as_ref()?.file_offers().iter().find(|r| r.offer.id == id)
 }
 
 fn records_with<'a>(gs: &'a GuiState, peer: &'a str) -> impl Iterator<Item = &'a OfferRecord> + 'a {
-    gs.dm_store.as_ref().map(|s| s.file_offers()).unwrap_or(&[]).iter().filter(move |r| r.peer == peer)
+    gs.chat.dm_store.as_ref().map(|s| s.file_offers()).unwrap_or(&[]).iter().filter(move |r| r.peer == peer)
 }
 
 fn with_record(gs: &mut GuiState, id: &str, f: impl FnOnce(&mut OfferRecord)) -> bool {
-    let Some(store) = gs.dm_store.as_mut() else { return false };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return false };
     let Some(r) = store.file_offers_mut().iter_mut().find(|r| r.offer.id == id) else { return false };
     f(r);
     store.save();
@@ -384,7 +384,7 @@ pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
     if !connected(gs) {
         return Some("this server is not connected.");
     }
-    if gs.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
+    if gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
         return Some("this server has not finished signing you in yet.");
     }
     if !gs.identity.peer_kyber_keys.contains_key(peer) {
@@ -508,7 +508,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
         at: now_ms(),
         unsaid: Vec::new(),
     };
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         store.file_offers_mut().push(rec);
         store.save();
     }
@@ -525,7 +525,7 @@ pub fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     let me = gs.profile.profile_public_key.clone();
-    let Some(store) = gs.dm_store.as_mut() else { return true };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     let applied = apply_in(store, &me, inner);
     store.save();
     match applied {
@@ -721,7 +721,7 @@ pub fn remove(gs: &mut GuiState, id: &str) {
             return;
         }
     }
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         store.file_offers_mut().retain(|r| r.offer.id != id || !(r.stage.ended() || (!r.outgoing && r.stage == Stage::Offered)));
         store.save();
     }
@@ -990,7 +990,7 @@ pub fn on_signal(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 /// sender is online.
 pub fn pump(gs: &mut GuiState) {
     pump_preparing(gs);
-    if gs.dm_store.is_none() {
+    if gs.chat.dm_store.is_none() {
         return;
     }
     let peers: Vec<String> = gs.tools.files_flow.transfers.pairs.keys().cloned().collect();
@@ -999,7 +999,7 @@ pub fn pump(gs: &mut GuiState) {
     }
     let now = Instant::now();
     flush_notes(gs, now);
-    let records: Vec<OfferRecord> = gs.dm_store.as_ref().map(|s| s.file_offers().to_vec()).unwrap_or_default();
+    let records: Vec<OfferRecord> = gs.chat.dm_store.as_ref().map(|s| s.file_offers().to_vec()).unwrap_or_default();
     let mut peers_live: Vec<String> = Vec::new();
     for r in &records {
         let id = r.offer.id.clone();
@@ -1077,7 +1077,7 @@ fn join_link(gs: &mut GuiState, peer: &str) {
 
 /// Is `peer` in this server's list of people online?
 fn peer_online(gs: &GuiState, peer: &str) -> bool {
-    gs.chat_users.iter().any(|u| u.public_key == peer)
+    gs.chat.chat_users.iter().any(|u| u.public_key == peer)
 }
 
 fn pump_preparing(gs: &mut GuiState) {

@@ -28,7 +28,7 @@ pub(crate) fn request_code(gs: &mut GuiState) -> bool {
     if !crate::engine::protected::allows(gs, ProtectedAction::MakeFriendCode) {
         return false;
     }
-    if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return false;
     }
     crate::gui::pages::chat::send_slash_command(gs, "/friend-code");
@@ -46,9 +46,9 @@ const ANSWER_WINDOW: std::time::Duration = std::time::Duration::from_secs(120);
 pub(crate) fn note_sent(gs: &mut GuiState, command: &str) {
     let first = command.split_whitespace().next().unwrap_or("");
     if first.eq_ignore_ascii_case("/friend-code") {
-        gs.protected.code_asked_at.push(std::time::Instant::now());
+        gs.chat.protected.code_asked_at.push(std::time::Instant::now());
     } else if first.eq_ignore_ascii_case("/redeem") {
-        gs.protected.redeem_asked_at.push(std::time::Instant::now());
+        gs.chat.protected.redeem_asked_at.push(std::time::Instant::now());
     }
 }
 
@@ -79,7 +79,7 @@ pub(crate) fn code_line(code: &str) -> String {
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     match frame.get("type").and_then(|t| t.as_str()) {
         Some("friend_code_response") => {
-            if !asked(&mut gs.protected.code_asked_at) {
+            if !asked(&mut gs.chat.protected.code_asked_at) {
                 log::warn!("Dropped a friend_code_response this device did not ask for.");
                 return true;
             }
@@ -95,10 +95,10 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             true
         }
         Some("friend_code_result") => {
-            if !asked(&mut gs.protected.redeem_asked_at) {
+            if !asked(&mut gs.chat.protected.redeem_asked_at) {
                 // Never follow a key the server names unasked.
                 log::warn!("Dropped a friend_code_result this device did not ask for.");
-                gs.protected.code_redeemed = false;
+                gs.chat.protected.code_redeemed = false;
                 return true;
             }
             on_result(gs, frame);
@@ -112,7 +112,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 /// start: the relay no longer does it), through Follow's own gate; on failure, say why.
 fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
     // The PIN given for a redeem covers only its own answer.
-    let redeemed_with_pin = std::mem::take(&mut gs.protected.code_redeemed);
+    let redeemed_with_pin = std::mem::take(&mut gs.chat.protected.code_redeemed);
     let success = frame.get("success").and_then(|s| s.as_bool()) == Some(true);
     if !success {
         let why = frame.get("message").and_then(|m| m.as_str()).unwrap_or("").trim();
@@ -127,14 +127,14 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
     let name = frame.get("name").and_then(|n| n.as_str()).filter(|n| !n.trim().is_empty()).map(str::to_string).unwrap_or_else(|| crate::engine::dm::dm_display_name(gs, &owner));
     if redeemed_with_pin && crate::engine::protected::is_on(gs) {
         // The PIN entered for this code: Follow's gate uses it up and approves them.
-        gs.protected.granted = Some(ProtectedAction::Follow(owner.clone()));
+        gs.chat.protected.granted = Some(ProtectedAction::Follow(owner.clone()));
     }
     crate::engine::dm::set_follow(gs, &owner, true);
     // A permission the follow did not use (it could not start) does not linger.
-    if gs.protected.granted == Some(ProtectedAction::Follow(owner.clone())) {
-        gs.protected.granted = None;
+    if gs.chat.protected.granted == Some(ProtectedAction::Follow(owner.clone())) {
+        gs.chat.protected.granted = None;
     }
-    let following = gs.dm_store.as_ref().is_some_and(|s| s.is_following(&owner));
+    let following = gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&owner));
     if following {
         // The name is the server's to give: marked as its words.
         server_line(gs, &format!("Friend code accepted: you now follow {name}. You are friends once they follow you back."));
@@ -147,9 +147,9 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
 /// (the eighth review: the app's voice is a type no frame's text can reach).
 pub(crate) fn system_line(gs: &mut GuiState, voice: crate::gui::AppVoice) {
     let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-    let channel = crate::gui::pages::chat::notice_channel(&gs.chat_active_channel);
+    let channel = crate::gui::pages::chat::notice_channel(&gs.chat.chat_active_channel);
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
-    gs.chat_messages.push(crate::gui::app_row(voice, channel, server, now_ms));
+    gs.chat.chat_messages.push(crate::gui::app_row(voice, channel, server, now_ms));
 }
 
 /// A line the SERVER wrote (a `system` frame, which is also how its private lines arrive, and the
@@ -159,13 +159,13 @@ pub(crate) fn system_line(gs: &mut GuiState, voice: crate::gui::AppVoice) {
 /// the app's own). The website's twin is app.js `addServerMessage`.
 pub(crate) fn server_line(gs: &mut GuiState, text: &str) {
     let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-    gs.chat_messages.push(crate::gui::ChatMessage {
+    gs.chat.chat_messages.push(crate::gui::ChatMessage {
         sender_name: humanity_core::i18n::t("chat.from_server_sender").to_string(),
         content: text.to_string(),
         timestamp: crate::gui::pages::chat::format_timestamp(now_ms),
         timestamp_ms: now_ms,
         // Never into an open P2P group or DM (it would vanish on reload).
-        channel: crate::gui::pages::chat::notice_channel(&gs.chat_active_channel),
+        channel: crate::gui::pages::chat::notice_channel(&gs.chat.chat_active_channel),
         server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url),
         origin: crate::gui::LineOrigin::Server,
         ..Default::default()

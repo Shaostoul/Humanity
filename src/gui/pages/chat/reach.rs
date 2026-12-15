@@ -11,7 +11,7 @@ use super::*;
 /// for word, and a Send request button; once sent, what happens next. Drawn at the top of the
 /// conversation with them and on their profile card; nothing when nothing was refused.
 pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer: &str) {
-    let Some(&refusal) = state.reach.refused.get(peer) else { return };
+    let Some(&refusal) = state.chat.reach.refused.get(peer) else { return };
     let mut send = false;
     Frame::NONE
         .fill(theme.bg_card())
@@ -38,13 +38,13 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                     .hint("chat.reach.send_request_hint")
                     .show(ui, theme);
             }
-            if !state.reach.status.is_empty() {
-                ui.label(RichText::new(&state.reach.status).size(theme.font_size_small).color(theme.warning()));
+            if !state.chat.reach.status.is_empty() {
+                ui.label(RichText::new(&state.chat.reach.status).size(theme.font_size_small).color(theme.warning()));
             }
         });
     if send {
         if let Err(why) = crate::engine::reach::send_contact_request(state, peer) {
-            state.reach.status = why;
+            state.chat.reach.status = why;
         }
     }
 }
@@ -52,7 +52,7 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// The left rail's Requests section, under DMs: only when someone has asked, so it stays quiet
 /// otherwise (10a: "a quiet Requests list").
 pub(super) fn draw_requests_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let count = state.dm_store.as_ref().map_or(0, |s| s.requests().len());
+    let count = state.chat.dm_store.as_ref().map_or(0, |s| s.requests().len());
     if count == 0 {
         return;
     }

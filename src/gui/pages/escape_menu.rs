@@ -561,7 +561,7 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     }
     // Unread messages anywhere: a dot on the Chat button, so chat activity shows from every page
     // (v0.719).
-    if b.page == GuiPage::Chat && (state.chat_dms.iter().any(|d| d.unread) || state.chat_channels.iter().any(|c| c.unread)) {
+    if b.page == GuiPage::Chat && (state.chat.chat_dms.iter().any(|d| d.unread) || state.chat.chat_channels.iter().any(|c| c.unread)) {
         painter.circle_filled(egui::pos2(rect.right() - 5.0, rect.top() + 5.0), 3.0, theme.danger());
     }
     let hovered = resp.hovered();

@@ -119,7 +119,7 @@ fn put_on_media_during_an_upload_never_touches_it() {
     sync_server(&mut state);
     state.tools.files.requested = true;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.upload_token = Some((base, TOKEN.to_string()));
+    state.chat.upload_token = Some((base, TOKEN.to_string()));
     let (_a, dusk) = picked("dusk", 20_000, "Dusk");
     let (_b, dawn) = picked("dawn", 30_000, "Dawn");
     uploading::start_with(&mut state, &dusk, Fake::new(8192)).expect("the first starts");
@@ -180,7 +180,7 @@ fn a_publish_already_on_media_counts_as_done() {
     let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     let (_f, form) = picked("again", 10_000, "Again");
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");
     until(&ctx, &mut state, "it goes to be published", publishing);
@@ -209,7 +209,7 @@ fn cancel_during_a_publish_then_a_switch_still_takes_it_off() {
     let mut state = page_state(demo_answer(), true);
     state.servers.server_url = base.clone();
     sync_server(&mut state);
-    state.upload_token = Some((base.clone(), TOKEN.to_string()));
+    state.chat.upload_token = Some((base.clone(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (_f, form) = picked("switch", 10_000, "Switch");
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");

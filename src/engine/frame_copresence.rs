@@ -20,7 +20,7 @@ pub(crate) fn run(state: &mut EngineState) {
             && !state.gui_state.construction_active;
         let connected = state
             .gui_state
-            .ws_client
+            .chat.ws_client
             .as_ref()
             .map_or(false, |w| w.is_connected());
         // A switch to another server while joined leaves the one we joined
@@ -41,7 +41,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // at once; it used to be held as a reconnect). The host's
             // clock and the other players go with it (forget_shared_world).
             if state.game_joined && state.gui_state.copresence_solo {
-                if let Some(ref ws) = state.gui_state.ws_client {
+                if let Some(ref ws) = state.gui_state.chat.ws_client {
                     ws.send(&serde_json::json!({"type": "game_leave"}).to_string());
                 }
                 crate::engine::home_plot::forget_shared_world(state);
@@ -65,7 +65,7 @@ pub(crate) fn run(state: &mut EngineState) {
             let gate = crate::engine::home_plot::JoinGate {
                 in_world,
                 joined: state.game_joined,
-                identified: state.gui_state.ws_identified,
+                identified: state.gui_state.chat.ws_identified,
                 solo: state.gui_state.copresence_solo,
                 aboard: crate::engine::home_plot::aboard(state),
                 refused_here: state.copresence_refused.as_deref()
@@ -107,7 +107,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         // After a death: the respawner to wake at, so the relay stands us
                         // there (game-setting-and-intro.md 5.6, rung 2, engine/wake.rs).
                         crate::engine::wake::add_to_join(&mut join, state);
-                        if let Some(ref ws) = state.gui_state.ws_client {
+                        if let Some(ref ws) = state.gui_state.chat.ws_client {
                             ws.send(&join.to_string());
                         }
                         state.game_joined = true;

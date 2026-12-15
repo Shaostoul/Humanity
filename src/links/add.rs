@@ -46,7 +46,7 @@ pub fn pump(ctx: &egui::Context, state: &mut GuiState) {
     let Some(pending) = state.tools.links.add.take() else { return };
     let origin = origin_of(&pending.server);
     if origin_of(&state.active_server()) != origin {
-        let saved = state.chat_servers.iter().find(|s| origin_of(&s.url) == origin).map(|s| (s.url.clone(), s.name.clone()));
+        let saved = state.chat.chat_servers.iter().find(|s| origin_of(&s.url) == origin).map(|s| (s.url.clone(), s.name.clone()));
         match saved {
             Some((url, name)) => {
                 state.switch_to_server(&url, &name);

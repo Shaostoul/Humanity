@@ -403,13 +403,13 @@ fn scenes() -> Vec<Scene> {
     // "Finding and adding people"): what a villager opens to find and add someone, held at no fault.
     // Whether each is open lives in egui's memory, so the draw opens it each frame.
     let village = |s: &mut GuiState| {
-        s.connected_server_url = "https://united-humanity.us".into();
+        s.chat.connected_server_url = "https://united-humanity.us".into();
         s.servers.server_url = "https://united-humanity.us".into();
         s.servers.server_connected = true;
-        s.chat_active_channel = "general".into();
+        s.chat.chat_active_channel = "general".into();
         s.profile.profile_public_key = "ab".repeat(32);
         s.profile.user_name = "Tester".into();
-        s.chat_users = ["Ana Reyes", "Ben", "Corazon Dela Cruz", "Dan"]
+        s.chat.chat_users = ["Ana Reyes", "Ben", "Corazon Dela Cruz", "Dan"]
             .iter()
             .enumerate()
             .map(|(i, n)| crate::gui::ChatUser { name: n.to_string(), public_key: format!("{:02x}", i + 2).repeat(32), role: String::new(), status: if i % 2 == 0 { "online".into() } else { "offline".into() } })
@@ -491,9 +491,9 @@ fn scenes() -> Vec<Scene> {
                 // A tester who has joined a server: connected, a room open, so the chat footer
                 // (folded, its default) stands at the bottom of every page as it does on his phone.
                 setup: Box::new(move |s| {
-                    s.connected_server_url = "https://united-humanity.us".into();
+                    s.chat.connected_server_url = "https://united-humanity.us".into();
                     s.servers.server_connected = true;
-                    s.chat_active_channel = "general".into();
+                    s.chat.chat_active_channel = "general".into();
                     s.go(page, crate::gui::How::Replace);
                     // The How-to page reads its library on a worker: read it here, so the sweep
                     // measures the page a person uses and not its "loading" line. (Raced until
@@ -563,15 +563,15 @@ fn scenes() -> Vec<Scene> {
             let garden = org_of_two(&mut me, &mut them, "Community garden on Fifth Street");
             let bank = org_of_two(&mut them, &mut me, "Kitsap food bank volunteers");
             let party = OrgEvent { place: Some("The shed behind the greenhouse".into()), ..all_day('a', "Work party: compost, beds and the new rain barrels", &today) };
-            me.orgs_page.sign(&seed(&me), &garden, Act::Event { event: party }).unwrap();
+            me.chat.orgs_page.sign(&seed(&me), &garden, Act::Event { event: party }).unwrap();
             let shift = OrgEvent { day: None, at: Some(1_790_506_800_000), until: Some(1_790_517_600_000), ..all_day('b', "Saturday sorting shift", &today) };
-            them.orgs_page.sign(&seed(&them), &bank, Act::Event { event: shift }).unwrap();
+            them.chat.orgs_page.sign(&seed(&them), &bank, Act::Event { event: shift }).unwrap();
             share(&them, &mut me, &bank);
             // Rung 3e: my answer on each card, so Going, Maybe, Can't go, the counts and Who answered show.
             use humanity_protocol::org_answers::Say;
-            me.orgs_page.answer(&seed(&me), &garden, &"a".repeat(32), 0, Say::Yes).unwrap();
-            me.orgs_page.answer(&seed(&me), &bank, &"b".repeat(32), 0, Say::Maybe).unwrap();
-            s.orgs_page = std::mem::take(&mut me.orgs_page);
+            me.chat.orgs_page.answer(&seed(&me), &garden, &"a".repeat(32), 0, Say::Yes).unwrap();
+            me.chat.orgs_page.answer(&seed(&me), &bank, &"b".repeat(32), 0, Say::Maybe).unwrap();
+            s.chat.orgs_page = std::mem::take(&mut me.chat.orgs_page);
             s.identity.identity_keys = me.identity.identity_keys.clone();
             s.profile.profile_public_key = me.profile.profile_public_key.clone();
             s.tools.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile.profile_public_key, Vec::new());
@@ -585,9 +585,9 @@ fn scenes() -> Vec<Scene> {
         name: "page_menu".to_string(),
         held: true,
         setup: Box::new(|s| {
-            s.connected_server_url = "https://united-humanity.us".into();
+            s.chat.connected_server_url = "https://united-humanity.us".into();
             s.servers.server_connected = true;
-            s.chat_active_channel = "general".into();
+            s.chat.chat_active_channel = "general".into();
             s.go(GuiPage::Notes, crate::gui::How::Replace);
             s.go(GuiPage::Menu, crate::gui::How::From);
         }),
@@ -605,9 +605,9 @@ fn scenes() -> Vec<Scene> {
         setup: Box::new(|s| {
             s.active_page = GuiPage::Title;
             s.servers.server_url = "https://chat.example".into();
-            s.upload_token = Some(("https://chat.example".into(), "tok".into()));
+            s.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third"), ("c", "")] {
-                s.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
+                s.chat.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
             }
         }),
         draw: Box::new(|ctx, theme, state| {

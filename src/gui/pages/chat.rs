@@ -137,7 +137,7 @@ pub(crate) mod video_poster;
 /// main loop asks after the video window each frame, and the page asks as it starts, which is what
 /// catches a press on a wall screen showing the chat (it draws with its own `ChatVideos` swapped in).
 pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {
-    if std::mem::take(&mut state.chat_video.open_volume_settings) {
+    if std::mem::take(&mut state.chat.chat_video.open_volume_settings) {
         state.go_to(crate::gui::history::Place::settings(crate::gui::SettingsCategory::Audio), crate::gui::How::Beside);
     }
 }
@@ -227,10 +227,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // File-attach picker modal (v0.708). On pick: read it and upload it on a
     // worker thread (chat/attach_send.rs: encrypted for a DM or a group, 10k);
     // the finished upload drains below and routes via send_composed_content.
-    if let Some(mut picker) = state.chat_attach_picker.take() {
+    if let Some(mut picker) = state.chat.chat_attach_picker.take() {
         use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult};
         match file_picker_modal(ctx, theme, &mut picker, t("chat.page.attach_picker_title")) {
-            FilePickerResult::Open => state.chat_attach_picker = Some(picker),
+            FilePickerResult::Open => state.chat.chat_attach_picker = Some(picker),
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => attach_send::start_attach_all(state, paths),
         }
@@ -244,7 +244,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     crate::gui::pages::files::chat_card::apply(state); // what the Media cards asked last frame
     attach_send::next_queued(state); // then the next of several chosen together
 
-    if std::mem::take(&mut state.pending_clipboard_paste) {
+    if std::mem::take(&mut state.chat.pending_clipboard_paste) {
         // Grab the PNG on the main thread (clipboard access); the upload runs on a
         // worker thread. If there is no image, egui's TextEdit handles the text paste.
         if let Some(png_bytes) = try_grab_clipboard_image_as_png() {
@@ -265,7 +265,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 
     // ── USER PROFILE MODAL ──
-    if state.chat_user_modal_open {
+    if state.chat.chat_user_modal_open {
         draw_user_modal(ctx, theme, state);
     }
     draw_report_dialog(ctx, theme, state); // the Report dialog, while open (step D)
@@ -281,22 +281,22 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // since v0.187; channel creation lives in Server Settings > Channels.)
 
     // ── ADD SERVER MODAL (v0.187.0) ──
-    if state.show_add_server_modal {
+    if state.chat.show_add_server_modal {
         draw_add_server_modal(ctx, theme, state);
     }
 
     // ── EDIT CHANNEL MODAL ──
-    if state.show_channel_edit_modal {
+    if state.chat.show_channel_edit_modal {
         draw_edit_channel_modal(ctx, theme, state);
     }
 
     // ── CREATE GROUP MODAL ──
-    if state.show_create_group_modal {
+    if state.chat.show_create_group_modal {
         draw_create_group_modal(ctx, theme, state);
     }
 
     // ── JOIN GROUP MODAL ──
-    if state.show_join_group_modal {
+    if state.chat.show_join_group_modal {
         draw_join_group_modal(ctx, theme, state);
     }
 
@@ -311,20 +311,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // open, so membership changes on another client (incl. disband/leave)
         // propagate and the open group exits if it vanished.
         let list_due = state
-            .p2p_groups_last_fetch
+            .chat.p2p_groups_last_fetch
             .map(|t| t.elapsed().as_secs() >= 6)
             .unwrap_or(true);
-        if list_due && state.p2p_groups_list_loader.is_none() {
-            state.p2p_groups_last_fetch = Some(std::time::Instant::now());
+        if list_due && state.chat.p2p_groups_list_loader.is_none() {
+            state.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
             spawn_groups_list_refresh(state);
         }
     }
-    if let Some(gid) = state.chat_active_channel.strip_prefix("p2pgroup:").map(|s| s.to_string()) {
-        if state.p2p_group_active_id != gid {
+    if let Some(gid) = state.chat.chat_active_channel.strip_prefix("p2pgroup:").map(|s| s.to_string()) {
+        if state.chat.p2p_group_active_id != gid {
             // Freshly switched to a group (e.g. via the URL/restore path) —
             // kick off a loading fetch. The click handler already does this,
             // but this covers any other way the active channel becomes a group.
-            if state.p2p_group_loader.is_none() {
+            if state.chat.p2p_group_loader.is_none() {
                 spawn_group_load(state, &gid, true);
             }
         } else {
@@ -334,10 +334,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // from feeling chunky. My own sends echo instantly + are preserved
             // across reloads, so a tighter poll can't blink them out.)
             let due = state
-                .p2p_group_last_fetch
+                .chat.p2p_group_last_fetch
                 .map(|t| t.elapsed().as_millis() >= 2000)
                 .unwrap_or(true);
-            if due && state.p2p_group_loader.is_none() {
+            if due && state.chat.p2p_group_loader.is_none() {
                 spawn_group_load(state, &gid, false);
             }
         }
@@ -346,7 +346,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     // Even when no P2P group is open, a pending background loader (e.g. the
     // periodic list refresh) needs a near-future frame to be drained + applied.
-    if state.p2p_group_loader.is_some() || state.p2p_groups_list_loader.is_some() {
+    if state.chat.p2p_group_loader.is_some() || state.chat.p2p_groups_list_loader.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(400));
     }
 
@@ -359,7 +359,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     search_dialog::draw(ctx, theme, state);
 
     // ── PINS MODAL ──
-    if state.chat_pins_open {
+    if state.chat.chat_pins_open {
         draw_pins_modal(ctx, theme, state);
     }
 }
@@ -373,10 +373,10 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let left_panel = egui::Panel::left("chat_left_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
         .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
-    let left_panel = if state.chat_left_panel_locked {
-        left_panel.exact_size(state.chat_left_panel_width).resizable(false)
+    let left_panel = if state.chat.chat_left_panel_locked {
+        left_panel.exact_size(state.chat.chat_left_panel_width).resizable(false)
     } else {
-        left_panel.default_size(state.chat_left_panel_width).resizable(true)
+        left_panel.default_size(state.chat.chat_left_panel_width).resizable(true)
     };
     // Panel lock buttons MOVED to center panel header in v0.188.0.
     // The sidebar panels just render their content; the lock toggle is a
@@ -386,24 +386,24 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let left_response = ctx.root_ui(|root| left_panel.show(root, |ui| {
         draw_left_panel(ui, theme, state);
     }));
-    if !state.chat_left_panel_locked {
-        state.chat_left_panel_width = left_response.response.rect.width();
+    if !state.chat.chat_left_panel_locked {
+        state.chat.chat_left_panel_width = left_response.response.rect.width();
     }
 
     // ── RIGHT PANEL ──
     let right_panel = egui::Panel::right("chat_right_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
         .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
-    let right_panel = if state.chat_right_panel_locked {
-        right_panel.exact_size(state.chat_right_panel_width).resizable(false)
+    let right_panel = if state.chat.chat_right_panel_locked {
+        right_panel.exact_size(state.chat.chat_right_panel_width).resizable(false)
     } else {
-        right_panel.default_size(state.chat_right_panel_width).resizable(true)
+        right_panel.default_size(state.chat.chat_right_panel_width).resizable(true)
     };
     let right_response = ctx.root_ui(|root| right_panel.show(root, |ui| {
         draw_right_panel(ui, theme, state);
     }));
-    if !state.chat_right_panel_locked {
-        state.chat_right_panel_width = right_response.response.rect.width();
+    if !state.chat.chat_right_panel_locked {
+        state.chat.chat_right_panel_width = right_response.response.rect.width();
     }
 
     // ── CENTER PANEL ──
@@ -436,8 +436,8 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // Strip the parent style's item_spacing inside this Area
             // so even nested allocations don't introduce stray gaps.
             ui.spacing_mut().item_spacing = Vec2::ZERO;
-            if draw_panel_lock_button(ui, theme, state.chat_left_panel_locked) {
-                state.chat_left_panel_locked = !state.chat_left_panel_locked;
+            if draw_panel_lock_button(ui, theme, state.chat.chat_left_panel_locked) {
+                state.chat.chat_left_panel_locked = !state.chat.chat_left_panel_locked;
                 state.save_settings();
             }
         });
@@ -446,8 +446,8 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .interactable(true)
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
-            if draw_panel_lock_button(ui, theme, state.chat_right_panel_locked) {
-                state.chat_right_panel_locked = !state.chat_right_panel_locked;
+            if draw_panel_lock_button(ui, theme, state.chat.chat_right_panel_locked) {
+                state.chat.chat_right_panel_locked = !state.chat.chat_right_panel_locked;
                 state.save_settings();
             }
         });
@@ -486,15 +486,15 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // was short. The header should always read as one
                 // continuous bar across the panel.
                 ui.set_min_width(ui.available_width());
-                let ac = state.chat_active_channel.clone();
+                let ac = state.chat.chat_active_channel.clone();
                 if ac.starts_with("dm:") {
                     // DM header: back button + partner name. Plain "Back":
                     // the U+2190 arrow escape used here tofued (v0.723).
                     if widgets::Button::ghost(t("chat.page.back")).hint("chat.page.back_hint").show(ui, theme) {
-                        state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+                        state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                     }
                     let partner_key = &ac["dm:".len()..];
-                    let partner_name = state.chat_dms.iter()
+                    let partner_name = state.chat.chat_dms.iter()
                         .find(|d| d.user_key == partner_key)
                         .map(|d| d.user_name.clone())
                         .unwrap_or_else(|| crate::engine::dm::dm_display_name(state, partner_key)); // e.g. blocked: not in the list
@@ -515,10 +515,10 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // overflow + clip on a narrow panel — that's why the
                     // operator couldn't reach them before).
                     if widgets::Button::ghost(t("chat.page.back")).hint("chat.page.back_group_hint").show(ui, theme) {
-                        state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+                        state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                     }
                     let gid = gid.to_string();
-                    let group_name = state.p2p_groups.iter()
+                    let group_name = state.chat.p2p_groups.iter()
                         .find(|g| g.group_id == gid)
                         .map(|g| g.name.clone())
                         .unwrap_or_else(|| gid.clone());
@@ -538,14 +538,14 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     if widgets::Button::ghost(t("chat.phone.copy_invite")).hint("chat.phone.copy_invite_hint").show(ui, theme) {
                         mint_and_copy_p2p_invite(ui.ctx(), state, &gid, &group_name);
                     }
-                    if !state.p2p_group_invite_status.is_empty() {
+                    if !state.chat.p2p_group_invite_status.is_empty() {
                         ui.label(
-                            RichText::new(format!("  {}", state.p2p_group_invite_status))
+                            RichText::new(format!("  {}", state.chat.p2p_group_invite_status))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
                     }
-                } else if let Some(room) = commons_room_of(&state.chat_active_channel) {
+                } else if let Some(room) = commons_room_of(&state.chat.chat_active_channel) {
                     // Commons room header: bare room name + which of my
                     // servers bridge it, so the merged view names its
                     // sources instead of pretending to be one server.
@@ -559,12 +559,12 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // The room's linked carriers that are signed in (chat/commons.rs).
                     let linked = commons_carriers(state, &room);
                     let mut carriers: Vec<String> = Vec::new();
-                    if linked.active && state.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
+                    if linked.active && state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
                         carriers.push(server_display_name(&state.servers.server_url));
                     }
                     for &i in &linked.parked {
-                        if state.connections[i].identified {
-                            carriers.push(server_display_name(&state.connections[i].url));
+                        if state.chat.connections[i].identified {
+                            carriers.push(server_display_name(&state.chat.connections[i].url));
                         }
                     }
                     ui.label(
@@ -581,24 +581,24 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // (the whole of it shows when the pointer rests on it): on a 412-point phone a
                     // long description ran under Copy link (2026-11-23).
                     let desc = state
-                        .chat_channels
+                        .chat.chat_channels
                         .iter()
-                        .find(|c| c.id == state.chat_active_channel)
+                        .find(|c| c.id == state.chat.chat_active_channel)
                         .map(|c| c.description.clone())
                         .unwrap_or_default();
-                    let listed = state.chat_channels.iter().any(|c| c.id == state.chat_active_channel);
+                    let listed = state.chat.chat_channels.iter().any(|c| c.id == state.chat.chat_active_channel);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if listed {
                             let copy = humanity_core::i18n::t("chat.copy_link");
                             if widgets::Button::ghost(copy).hint("chat.copy_link_hint").show(ui, theme) {
-                                let (server, id) = (state.active_server(), state.chat_active_channel.clone());
+                                let (server, id) = (state.active_server(), state.chat.chat_active_channel.clone());
                                 channel_link::copy_channel_link(ui.ctx(), state, &server, &id);
                             }
                         }
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             ui.add(
                                 egui::Label::new(
-                                    RichText::new(format!("# {}", state.chat_active_channel))
+                                    RichText::new(format!("# {}", state.chat.chat_active_channel))
                                         .size(theme.font_size_heading)
                                         .color(theme.text_primary())
                                         .strong(),
@@ -628,14 +628,14 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // A message to this person was refused by their "who can reach me" (step B): say so, with
     // Send request, above the conversation.
     org_chat::draw_strip(ui, theme, state); // an organisation's newest announcement (rung 3g)
-    if let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
+    if let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
         key_change::draw_key_change_notice(ui, theme, state, &peer); // their key changed: accept first
         reach::draw_refusal_notice(ui, theme, state, &peer);
         transfer_rows::draw(ui, theme, state, &peer); // files going device to device with them
     }
 
     // ── Message area ──
-    let active_channel = state.chat_active_channel.clone();
+    let active_channel = state.chat.chat_active_channel.clone();
     let available = ui.available_rect_before_wrap();
     // The input bar's height as last drawn, and what the text box may add (chat/composer.rs).
     let (input_height, composer_cap) = composer::reserve(ui.ctx(), state, composer::Place::Page, available.height());
@@ -647,12 +647,12 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Where the rows drawn now belong and the list's rectangle, for the chat videos' dock
     // (chat/video_dock.rs: it sits at this list's top right, never over the header or the box).
     let here = video_dock::origin_here(state);
-    state.chat_video.note_chat_view(here, messages_rect);
+    state.chat.chat_video.note_chat_view(here, messages_rect);
 
     // A Go to message waiting for its row (the chat videos' dock): the list neither sticks to its
     // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
     // row (it puts the offset back at the end every frame the list was at its end).
-    let going_to_row = state.chat_video.go_to.is_some() || state.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
+    let going_to_row = state.chat.chat_video.go_to.is_some() || state.chat.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
     let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
     let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
         crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
@@ -798,13 +798,13 @@ pub(crate) fn dm_recency_order(timestamps: &[&str]) -> Vec<usize> {
 /// key prefix `channel_display_label` falls back to) in DMs mode, the group's
 /// name in Groups mode, and a static caption for the list/options views.
 fn ingame_panel_title(state: &GuiState) -> String {
-    let ac = &state.chat_active_channel;
+    let ac = &state.chat.chat_active_channel;
     match state.ingame_chat_mode {
         crate::gui::IngameChatMode::Channels => channel_display_label(ac),
         crate::gui::IngameChatMode::Dms => {
             if let Some(pk) = ac.strip_prefix("dm:") {
                 let name = state
-                    .chat_dms
+                    .chat.chat_dms
                     .iter()
                     .find(|d| d.user_key == pk)
                     .map(|d| d.user_name.clone())
@@ -819,7 +819,7 @@ fn ingame_panel_title(state: &GuiState) -> String {
         crate::gui::IngameChatMode::Groups => {
             if let Some(gid) = ac.strip_prefix("p2pgroup:") {
                 state
-                    .p2p_groups
+                    .chat.p2p_groups
                     .iter()
                     .find(|g| g.group_id == gid)
                     .map(|g| g.name.clone())
@@ -848,8 +848,8 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
     // editor, instead of two drifting copies. v0.779)
     crate::engine::warnings::ensure_loaded(state); // step F's patterns, read once
     reply::drop_if_elsewhere(state); // a reply belongs to the conversation it was started in
-    let active = state.chat_active_channel.clone();
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let active = state.chat.chat_active_channel.clone();
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     let mut close = false;
     // Deferred actions, applied after the Area closure so the render pass
     // never mutates the lists it is iterating (same pattern as the Chat page).
@@ -904,10 +904,10 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             });
                             let has_unread = match m {
                                 crate::gui::IngameChatMode::Channels => {
-                                    state.chat_channels.iter().any(|c| c.unread)
+                                    state.chat.chat_channels.iter().any(|c| c.unread)
                                 }
                                 crate::gui::IngameChatMode::Dms => {
-                                    state.chat_dms.iter().any(|d| d.unread)
+                                    state.chat.chat_dms.iter().any(|d| d.unread)
                                 }
                                 // P2P groups carry no unread flag yet (the
                                 // projection has no read tracking), so no dot
@@ -937,7 +937,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                         || active.starts_with("group:"))
                                 {
                                     let fallback = state
-                                        .chat_channels
+                                        .chat.chat_channels
                                         .first()
                                         .map(|c| c.id.clone())
                                         .unwrap_or_else(|| humanity_protocol::chat_access::MAIN_CHANNEL.to_string());
@@ -973,7 +973,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // sidebar renders the same list unpadded. Empty list =
                             // no switcher row. v0.779).
                             let chans: Vec<(String, String, bool)> = state
-                                .chat_channels
+                                .chat.chat_channels
                                 .iter()
                                 .filter(|c| crate::engine::protected::lists_channel(state, c)) // step G
                                 .map(|c| (c.id.clone(), c.name.clone(), c.unread))
@@ -1005,7 +1005,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // clicking one runs the SAME open path (dm_open +
                             // history fetch), so read-state stays in sync.
                             let dms: Vec<(String, String, bool, String)> = state
-                                .chat_dms
+                                .chat.chat_dms
                                 .iter()
                                 .map(|d| {
                                     (
@@ -1093,7 +1093,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // Group switcher: the E2EE P2P groups (the only
                             // kind since the 2026-08-23 legacy retirement).
                             let p2p: Vec<(String, String)> = state
-                                .p2p_groups
+                                .chat.p2p_groups
                                 .iter()
                                 .map(|g| (g.group_id.clone(), g.name.clone()))
                                 .collect();
@@ -1182,7 +1182,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 // the HUD feed draws it (the owner branch's ninth review: this overlay
                                 // drew an app line as "?: <content>", like anyone's).
                                 let msgs: Vec<(Option<&str>, String, Option<String>, Option<(String, bool)>)> = state
-                                    .chat_messages
+                                    .chat.chat_messages
                                     .iter()
                                     .filter(|m| m.channel == active)
                                     .map(|m| {
@@ -1248,7 +1248,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // Emoji as the pack's pictures either way (docs/design/emoji.md rung 5).
                             let mut over_limit = line_limit::limit_here(state).map(|n| widgets::over_limit::layouter(theme, n, true));
                             let mut plain = widgets::emoji::text_box::one_line;
-                            let edit = egui::TextEdit::singleline(&mut state.chat_input) // hint-exempt: hinted on its response below (chat.page.panel_input_hint)
+                            let edit = egui::TextEdit::singleline(&mut state.chat.chat_input) // hint-exempt: hinted on its response below (chat.page.panel_input_hint)
                                 // Stable id (v0.972): same focus-loss
                                 // protection as the main composer.
                                 .id(egui::Id::unique("chat_overlay_input"))
@@ -1259,15 +1259,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 None => edit.layouter(&mut plain),
                             };
                             let resp = widgets::emoji::text_box::show(edit, ui).response.response.hint("chat.page.panel_input_hint");
-                            if state.chat_input_focus_pending {
+                            if state.chat.chat_input_focus_pending {
                                 resp.request_focus();
-                                state.chat_input_focus_pending = false;
+                                state.chat.chat_input_focus_pending = false;
                             }
                             let enter_send =
                                 resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                             let button_send = ui.button(t("chat.send")).hint("chat.page.panel_send_hint").clicked();
                             if enter_send || button_send {
-                                let text = state.chat_input.trim().to_string();
+                                let text = state.chat.chat_input.trim().to_string();
                                 if !text.is_empty() {
                                     // Respect the abort contract (v0.779): false means
                                     // the send did NOT go out (unencryptable DM stashed
@@ -1275,7 +1275,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     // keep the typed text so it isn't destroyed, same
                                     // as the Chat page composer.
                                     if send_composed_content(state, &text) {
-                                        state.chat_input.clear();
+                                        state.chat.chat_input.clear();
                                     }
                                 }
                                 // Keep the panel open + refocused so you can keep chatting.
@@ -1300,15 +1300,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         && !state.identity.passphrase_needed;
 
     if let Some(id) = switch_to {
-        state.chat_active_channel = id.clone();
-        state.chat_reply_to = None; // a reply belongs to the conversation it was started in
+        state.chat.chat_active_channel = id.clone();
+        state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
         // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
         // message vec so the re-fetched history doesn't append older messages
         // after newer live ones (nothing re-sorts on this path), and clear the
         // channel's unread dot like opening it on the Chat page does.
-        state.chat_messages.clear();
-        state.history_fetched = false;
-        if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == id) {
+        state.chat.chat_messages.clear();
+        state.chat.history_fetched = false;
+        if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
             c.unread = false;
         }
     }
@@ -1322,12 +1322,12 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         // SAME open path as the Chat page's P2P group row click: switch the
         // channel instantly, then load + decrypt on a background thread
         // (spawn_group_load) so the world render never freezes.
-        state.chat_active_channel = format!("p2pgroup:{gid}");
-        state.p2p_group_invite_status.clear();
-        state.chat_reply_to = None;
+        state.chat.chat_active_channel = format!("p2pgroup:{gid}");
+        state.chat.p2p_group_invite_status.clear();
+        state.chat.chat_reply_to = None;
         // Drop the previous group's rows immediately so we don't briefly
         // show stale history under the new header.
-        state.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
+        state.chat.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
         spawn_group_load(state, &gid, true);
     }
     if open_full_chat {
@@ -1335,12 +1335,12 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         // text, same as click-away) and navigate. The per-frame cursor
         // reconciliation in lib.rs handles the page-mode cursor.
         state.go(crate::gui::GuiPage::Chat, crate::gui::How::Beside);
-        state.chat_input_active = false;
-        state.chat_input_focus_pending = false;
+        state.chat.chat_input_active = false;
+        state.chat.chat_input_focus_pending = false;
     }
     if close || clicked_outside {
-        state.chat_input_active = false;
-        state.chat_input_focus_pending = false;
+        state.chat.chat_input_active = false;
+        state.chat.chat_input_focus_pending = false;
     }
 
 }
@@ -1361,7 +1361,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     if crate::engine::owner::typed_claim(state, content) {
         return true;
     }
-    let channel = state.chat_active_channel.clone();
+    let channel = state.chat.chat_active_channel.clone();
     // Step F: the recovery-phrase guard, before anything leaves (the local scratchpad sends nothing);
     // step G: a typed `/redeem` makes a friend, so the protected setup asks its PIN first.
     if channel != "scratchpad" && (crate::engine::warnings::guard_stops(state, &[content]) || !crate::engine::protected::allows_typed(state, content)) {
@@ -1413,14 +1413,14 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         None => (true, None), // plain channels always use the active socket
     };
     if commons_room.is_some() && !active_carries_room && carrier_idx.is_none() {
-        state.ws_status = t("chat.page.commons_no_carrier").to_string();
+        state.chat.ws_status = t("chat.page.commons_no_carrier").to_string();
         return false; // keep the draft in the input box
     }
     // Read-only Commons rooms refuse sends for non-mods, whichever carrier
     // would relay them (field test 5) -- same rule the room enforces at home.
     if let Some(room) = commons_room.as_deref() {
         if commons_room_read_only(state, room) == Some(true) {
-            state.ws_status = tf("chat.page.commons_read_only", &[("room", &room)]);
+            state.chat.ws_status = tf("chat.page.commons_read_only", &[("room", &room)]);
             return false; // keep the draft
         }
     }
@@ -1441,7 +1441,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 outbox::pump(state, std::time::Instant::now(), true);
                 waiting = outbox::dm_state(state, &partner_key, inner.ts) == line_limit::LineSend::Waiting;
                 room_line_sent = !waiting; // on its way: "Sending..." until dm_put_ok
-                state.chat_sent_timestamps.push(ts);
+                state.chat.chat_sent_timestamps.push(ts);
             }
             Err(reason) => {
                 let human = key_change::why_not_sent(state, reason, &partner_key); // in plain words
@@ -1449,7 +1449,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 // be missed, and keep the draft in the composer. The app's own voice, built only
                 // from its words and typed arguments (state_types/app_voice.rs, the eighth review).
                 let server = norm_server_url(&state.servers.server_url);
-                state.chat_messages.push(crate::gui::app_row(human, channel.clone(), server, ts));
+                state.chat.chat_messages.push(crate::gui::app_row(human, channel.clone(), server, ts));
                 log::warn!("DM not sent ({reason}); fail closed, no plaintext path exists.");
                 return false;
             }
@@ -1457,11 +1457,11 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     }
 
     if !is_p2p_group && !is_scratchpad && carrier_idx.is_none() && !is_dm {
-        let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+        let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
         if connected || line_limit::measured(&channel) {
             let display_name = if !state.profile.user_name.is_empty() {
                 state.profile.user_name.clone()
-            } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
+            } else if let Some(me) = state.chat.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
                 if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "Anonymous".to_string() }
             } else {
                 "Anonymous".to_string()
@@ -1505,12 +1505,12 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             };
             // Before sign-in, behind lines that wait, or inside the relay's pace, it waits too.
             let now = std::time::Instant::now();
-            match (json_str_opt, state.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
+            match (json_str_opt, state.chat.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
                 (Some(json_str), Some(client)) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
                     client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
-                    state.chat_sent_timestamps.push(ts);
+                    state.chat.chat_sent_timestamps.push(ts);
                     outbox::line_went_now(state, now);
                 }
                 // Not connected: a room line waits while the app runs (chat/outbox.rs).
@@ -1520,8 +1520,8 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 }
                 (None, _) => send_aborted = true,
             }
-            if state.chat_sent_timestamps.len() > 20 {
-                state.chat_sent_timestamps.remove(0);
+            if state.chat.chat_sent_timestamps.len() > 20 {
+                state.chat.chat_sent_timestamps.remove(0);
             }
         }
     }
@@ -1560,7 +1560,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         let my_key = state.profile.profile_public_key.clone();
         let local_reply = reply::made_in(state, &channel);
         let now = chrono_now_str();
-        let conn = &mut state.connections[ci];
+        let conn = &mut state.chat.connections[ci];
         if let Some(ws) = conn.ws.as_ref() {
             humanity_core::debug::push_debug(format!("WS(bg) >>> {}", json_str));
             ws.send(&json_str);
@@ -1585,7 +1585,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         while conn.messages.len() > 200 {
             conn.messages.remove(0);
         }
-        state.chat_reply_to = None;
+        state.chat.chat_reply_to = None;
         return true;
     }
 
@@ -1597,7 +1597,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     let now = chrono_now_str();
     let local_name = if !state.profile.user_name.is_empty() {
         state.profile.user_name.clone()
-    } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
+    } else if let Some(me) = state.chat.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
         if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "You".to_string() }
     } else {
         "You".to_string()
@@ -1610,14 +1610,14 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     }
     // Keep the DM sidebar preview current for our own sends (v0.715).
     if let Some(pk) = channel.strip_prefix("dm:") {
-        if let Some(d) = state.chat_dms.iter_mut().find(|d| d.user_key == pk) {
+        if let Some(d) = state.chat.chat_dms.iter_mut().find(|d| d.user_key == pk) {
             // A file's marker carries its key; the preview says "Photo" or its name instead.
             d.last_message = format!("You: {}", crate::engine::dm::dm_preview_text(content));
             d.timestamp = now.clone();
             d.unread = false;
         }
     }
-    state.chat_messages.push(ChatMessage {
+    state.chat.chat_messages.push(ChatMessage {
         sender_name: local_name,
         sender_key: state.profile.profile_public_key.clone(),
         content: content.to_string(),
@@ -1631,9 +1631,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
-    state.chat_reply_to = None;
-    while state.chat_messages.len() > 200 {
-        state.chat_messages.remove(0);
+    state.chat.chat_reply_to = None;
+    while state.chat.chat_messages.len() > 200 {
+        state.chat.chat_messages.remove(0);
     }
     true
 }
@@ -1893,7 +1893,7 @@ fn viewer_role(state: &GuiState) -> String {
     if state.profile.profile_public_key.is_empty() {
         return String::new();
     }
-    state.chat_users.iter()
+    state.chat.chat_users.iter()
         .find(|u| u.public_key == state.profile.profile_public_key)
         .map(|u| u.role.clone())
         .unwrap_or_default()
@@ -1929,7 +1929,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     if rooms.is_empty() {
         return; // no bridged rooms, no section -- zero noise for solo servers
     }
-    let collapsed = state.chat_commons_collapsed;
+    let collapsed = state.chat.chat_commons_collapsed;
     let mut info_clicked = false;
     if tinted_section_header_with_buttons(
         ui,
@@ -1954,10 +1954,10 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             }
         },
     ) {
-        state.chat_commons_collapsed = !state.chat_commons_collapsed;
+        state.chat.chat_commons_collapsed = !state.chat.chat_commons_collapsed;
     }
     if info_clicked {
-        state.show_commons_info = true;
+        state.chat.show_commons_info = true;
     }
     draw_commons_info_modal(ui.ctx(), theme, state);
     if collapsed {
@@ -1970,7 +1970,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.set_min_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 0.0;
             for room in &rooms {
-                let is_active = commons_room_of(&state.chat_active_channel) == Some(room.name.as_str());
+                let is_active = commons_room_of(&state.chat.chat_active_channel) == Some(room.name.as_str());
                 let row_w = ui.available_width();
                 let (row_rect, response) = ui.allocate_exact_size(
                     // A line of the body text tall, as every sidebar row (chat/channel_row.rs, BUG-243).
@@ -2359,20 +2359,20 @@ pub(crate) fn is_private_channel(channel: &str) -> bool {
 /// (that is not typing), not while disconnected, and never while the scratch pad is open (10m
 /// R10: it sends nothing, so nobody should hear that the person is writing there).
 pub(crate) fn send_typing(state: &mut GuiState, now: std::time::Instant) {
-    if state.chat_input.is_empty() || state.chat_active_channel == "scratchpad" || state.chat_active_channel.starts_with("org:") {
+    if state.chat.chat_input.is_empty() || state.chat.chat_active_channel == "scratchpad" || state.chat.chat_active_channel.starts_with("org:") {
         return;
     }
-    if state.chat_typing_last_sent.is_some_and(|t| now.duration_since(t).as_secs() < 3) {
+    if state.chat.chat_typing_last_sent.is_some_and(|t| now.duration_since(t).as_secs() < 3) {
         return;
     }
-    let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
+    let Some(client) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
     let m = serde_json::json!({
         "type": "typing",
         "from": state.profile.profile_public_key,
         "from_name": state.profile.user_name,
     });
     client.send(&m.to_string());
-    state.chat_typing_last_sent = Some(now);
+    state.chat.chat_typing_last_sent = Some(now);
 }
 
 pub fn notice_channel(active_channel: &str) -> String {
@@ -2394,21 +2394,21 @@ pub fn notice_channel(active_channel: &str) -> String {
 /// Commons view and the scratch pad are not this server's rooms and are left as they are. This is
 /// what any deleted room does, not a mapping from an old name: no name is carried over.
 pub(crate) fn land_if_room_gone(state: &mut GuiState) {
-    let active = state.chat_active_channel.as_str();
+    let active = state.chat.chat_active_channel.as_str();
     let not_a_room = is_private_channel(active) || active.starts_with("group:") || commons_room_of(active).is_some();
-    if not_a_room || state.chat_channels.is_empty() || state.chat_channels.iter().any(|c| c.id == active) {
+    if not_a_room || state.chat.chat_channels.is_empty() || state.chat.chat_channels.iter().any(|c| c.id == active) {
         return;
     }
     let main = humanity_protocol::chat_access::MAIN_CHANNEL;
-    let to = if state.chat_channels.iter().any(|c| c.id == main) {
+    let to = if state.chat.chat_channels.iter().any(|c| c.id == main) {
         main.to_string()
     } else {
-        state.chat_channels[0].id.clone()
+        state.chat.chat_channels[0].id.clone()
     };
-    state.chat_active_channel = to;
-    state.chat_reply_to = None;
-    state.chat_messages.clear();
-    state.history_fetched = false;
+    state.chat.chat_active_channel = to;
+    state.chat.chat_reply_to = None;
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
 }
 
 /// Try to read an image from the OS clipboard and encode it as PNG bytes.
@@ -2519,10 +2519,10 @@ pub(crate) fn name_color(name: &str) -> Color32 {
 /// Send a slash command as a chat message (server handles moderation via slash commands).
 /// `pub(crate)` for the protected setup, which sends a `/redeem` once its PIN is entered.
 pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
-    if state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         crate::engine::friend_code::note_sent(state, command); // the one answer it asks for
     }
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let ts = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -2534,7 +2534,7 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
                 "from_name": state.profile.user_name,
                 "content": command,
                 "timestamp": ts,
-                "channel": state.chat_active_channel,
+                "channel": state.chat.chat_active_channel,
             });
             // Inc2.MED-1: Dilithium chat signature.
             if let Some(keys) = state.identity.identity_keys.as_ref() {
@@ -2592,7 +2592,7 @@ fn build_dm_puts(
     let mut put_recipient = serde_json::json!({
         "type": "dm_put", "to": partner_key, "content": env_recipient,
     });
-    if let Some(cert) = state.dm_store.as_ref().and_then(|s| s.cert_for(partner_key)) {
+    if let Some(cert) = state.chat.dm_store.as_ref().and_then(|s| s.cert_for(partner_key)) {
         put_recipient["friend_cert"] = serde_json::Value::String(cert.to_string());
     }
     // A voice message says so (2026-12-08), so the relay checks the recipient's voice-message
@@ -2616,16 +2616,16 @@ fn build_dm_puts(
 /// the LOCAL encrypted store — the relay keeps no DM history any more
 /// (its mailbox is a sender-less delivery window that expires).
 pub(crate) fn open_dm_conversation(state: &mut GuiState, key: &str) {
-    state.chat_active_channel = format!("dm:{key}");
-    state.chat_messages.clear();
-    state.history_fetched = false;
+    state.chat.chat_active_channel = format!("dm:{key}");
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
     crate::engine::dm::ensure_dm_store(state);
-    if let Some(store) = state.dm_store.as_mut() {
+    if let Some(store) = state.chat.dm_store.as_mut() {
         if let Some(last) = store.conversation(key).last().map(|m| m.ts) {
             store.mark_read(key, last);
         }
     }
-    if let Some(d) = state.chat_dms.iter_mut().find(|d| d.user_key == key) {
+    if let Some(d) = state.chat.chat_dms.iter_mut().find(|d| d.user_key == key) {
         d.unread = false;
     }
     crate::engine::dm::reload_dm_channel(state, key);
@@ -2729,20 +2729,20 @@ mod private_channel_tests {
         use crate::gui::ChatChannel;
         let room = |id: &str| ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
         let mut state = crate::gui::GuiState::default();
-        state.chat_channels = vec![room("announcements"), room("local"), room("global"), room("feedback")];
-        state.chat_active_channel = "general".into();
-        state.history_fetched = true;
+        state.chat.chat_channels = vec![room("announcements"), room("local"), room("global"), room("feedback")];
+        state.chat.chat_active_channel = "general".into();
+        state.chat.history_fetched = true;
         super::land_if_room_gone(&mut state);
-        assert_eq!(state.chat_active_channel, "global", "a room that is gone lands in #global");
-        assert!(!state.history_fetched, "and fetches its history");
-        state.chat_channels.retain(|c| c.id != "global");
-        state.chat_active_channel = "deleted".into();
+        assert_eq!(state.chat.chat_active_channel, "global", "a room that is gone lands in #global");
+        assert!(!state.chat.history_fetched, "and fetches its history");
+        state.chat.chat_channels.retain(|c| c.id != "global");
+        state.chat.chat_active_channel = "deleted".into();
         super::land_if_room_gone(&mut state);
-        assert_eq!(state.chat_active_channel, "announcements", "without #global, the first room listed");
+        assert_eq!(state.chat.chat_active_channel, "announcements", "without #global, the first room listed");
         for stays in ["local", "dm:abc", "p2pgroup:xyz", "commons:garden", "scratchpad"] {
-            state.chat_active_channel = stays.into();
+            state.chat.chat_active_channel = stays.into();
             super::land_if_room_gone(&mut state);
-            assert_eq!(state.chat_active_channel, stays, "{stays} stays");
+            assert_eq!(state.chat.chat_active_channel, stays, "{stays} stays");
         }
     }
 }
@@ -2786,44 +2786,44 @@ mod scratchpad_tests {
         state.apply_pq_identity();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         state.servers.server_url = format!("https://scratch-{nanos}.example");
-        state.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile.profile_public_key, "scratch"));
+        state.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile.profile_public_key, "scratch"));
         let (client, sent) = crate::net::ws_client::WsClient::recording();
-        state.ws_client = Some(client);
+        state.chat.ws_client = Some(client);
         let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());
         crate::gui::fonts::install_font_fallbacks(&ctx);
         theme.apply_to_egui(&ctx);
 
-        state.chat_active_channel = "global".into();
+        state.chat.chat_active_channel = "global".into();
         click(&ctx, &theme, &mut state, "# scratchpad");
-        assert_eq!(state.chat_active_channel, "scratchpad");
-        state.chat_input = "x".into();
+        assert_eq!(state.chat.chat_active_channel, "scratchpad");
+        state.chat.chat_input = "x".into();
         send_typing(&mut state, std::time::Instant::now());
         assert!(sent.try_iter().next().is_none(), "no typing indicator from the scratch pad");
 
-        state.chat_reply_to = Some(crate::gui::ReplyContext { sender_name: "Ada".into(), preview: "seeds to buy".into(), timestamp_ms: 5, conversation: "scratchpad".into(), private: true, ..Default::default() });
+        state.chat.chat_reply_to = Some(crate::gui::ReplyContext { sender_name: "Ada".into(), preview: "seeds to buy".into(), timestamp_ms: 5, conversation: "scratchpad".into(), private: true, ..Default::default() });
         assert!(send_composed_content(&mut state, "beans, squash"));
         let marker = crate::net::dm_pq::build_file_marker(&crate::net::dm_pq::DmAttachment { url: "/uploads/a.enc".into(), k: "k".into(), n: "n".into(), name: "map.jpg".into(), mime: "image/jpeg".into(), size: 3 });
         let (tx, rx) = std::sync::mpsc::channel();
         tx.send(Ok(marker.clone())).unwrap();
-        state.clipboard_upload = Some(("scratchpad".to_string(), rx));
+        state.chat.clipboard_upload = Some(("scratchpad".to_string(), rx));
         attach_send::drain(&ctx, &mut state);
         assert!(sent.try_iter().next().is_none(), "the scratch pad sends nothing");
 
-        let shown = |state: &GuiState| state.chat_messages.iter().filter(|m| m.channel == "scratchpad").map(|m| (m.content.clone(), m.reply_to.as_ref().map(|r| r.preview.clone()))).collect::<Vec<_>>();
+        let shown = |state: &GuiState| state.chat.chat_messages.iter().filter(|m| m.channel == "scratchpad").map(|m| (m.content.clone(), m.reply_to.as_ref().map(|r| r.preview.clone()))).collect::<Vec<_>>();
         let want = vec![("beans, squash".to_string(), Some("seeds to buy".to_string())), (marker.clone(), None)];
-        state.chat_active_channel = "global".into();
-        state.chat_messages.clear();
+        state.chat.chat_active_channel = "global".into();
+        state.chat.chat_messages.clear();
         click(&ctx, &theme, &mut state, "# scratchpad");
         assert_eq!(shown(&state), want, "kept across opening it again");
-        state.dm_store = None; // a restart: the store is read from disk again
-        state.chat_active_channel = "global".into();
+        state.chat.dm_store = None; // a restart: the store is read from disk again
+        state.chat.chat_active_channel = "global".into();
         click(&ctx, &theme, &mut state, "# scratchpad");
         assert_eq!(shown(&state), want, "and across a restart");
 
-        state.chat_active_channel = "global".into();
+        state.chat.chat_active_channel = "global".into();
         send_typing(&mut state, std::time::Instant::now());
         assert_eq!(sent.try_iter().filter(|f| f.contains("\"typing\"")).count(), 1, "a channel still sends one");
-        state.dm_store.as_ref().unwrap().remove_file_for_test();
-        state.block_list.as_ref().unwrap().remove_file_for_test();
+        state.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+        state.chat.block_list.as_ref().unwrap().remove_file_for_test();
     }
 }

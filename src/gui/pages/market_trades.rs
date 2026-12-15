@@ -237,7 +237,7 @@ fn guard_confirmed_offers(gs: &mut GuiState) {
     with_state(|ts| ts.withdrawn.retain(|id| still_confirmed.contains(id)));
     for (id, msg, line) in wanted {
         if with_state(|ts| ts.withdrawn.insert(id)) {
-            if let Some(ws) = &gs.ws_client {
+            if let Some(ws) = &gs.chat.ws_client {
                 ws.send(&msg);
             }
             // As a notice too (2026-10-02): `trade_status` shows only on the
@@ -309,9 +309,9 @@ fn unsettled(gs: &GuiState, world: &hecs::World) -> Vec<String> {
 pub(crate) fn tick(gs: &mut GuiState, world: &mut hecs::World, known: impl Fn(&str) -> bool) {
     // ws_identified, not just connected: the relay answers a trade list only
     // on a socket bound to my key (after the identify challenge).
-    let identified = gs.ws_identified && gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let identified = gs.chat.ws_identified && gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     if auto_list_due(&mut gs.market.trades_synced, identified) {
-        if let Some(ws) = &gs.ws_client {
+        if let Some(ws) = &gs.chat.ws_client {
             ws.send(&serde_json::json!({"type": "trade_list_request"}).to_string());
         }
     }
@@ -600,7 +600,7 @@ pub(crate) fn route_trade_frame(
                 // record settles when it lands (it used to say "nothing moved"
                 // and mark the trade settled for good).
                 None => {
-                    if let Some(ws) = &gs.ws_client {
+                    if let Some(ws) = &gs.chat.ws_client {
                         ws.send(&serde_json::json!({"type": "trade_list_request"}).to_string());
                     }
                 }
@@ -767,7 +767,7 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
         gs.market.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
         return false;
     }
-    let connected = gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let connected = gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     if !connected {
         gs.market.trade_status = t("market.trades.needs_server").to_string();
         return false;
@@ -780,7 +780,7 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
     if let Some(pass) = crate::engine::dm::pass_for(gs, &target) {
         req["friend_cert"] = serde_json::Value::String(pass);
     }
-    if let Some(ws) = &gs.ws_client {
+    if let Some(ws) = &gs.chat.ws_client {
         ws.send(&req.to_string());
     }
     with_state(|ts| ts.open_next_with = Some(target));
@@ -801,7 +801,7 @@ fn open_when_it_arrives(gs: &GuiState) {
 }
 
 fn send_frame(gs: &GuiState, frame: serde_json::Value) {
-    if let Some(ws) = &gs.ws_client {
+    if let Some(ws) = &gs.chat.ws_client {
         ws.send(&frame.to_string());
     }
 }
@@ -811,7 +811,7 @@ fn send_frame(gs: &GuiState, frame: serde_json::Value) {
 /// The trade list itself is fetched on every connect by `tick`, page open or not.
 pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     open_when_it_arrives(state);
-    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let me = state.profile.profile_public_key.clone();
     let (live, done): (Vec<GuiTrade>, Vec<GuiTrade>) = state.market.trades.iter().cloned().partition(in_progress);
 
@@ -1131,7 +1131,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
         });
         if widgets::Button::secondary(t("market.trades.update_offer")).hint("market.trades.update_offer_hint").show(ui, theme) {
             let items: Vec<serde_json::Value> = ts.draft_items.iter().filter(|l| !l.name.trim().is_empty()).map(OfferLine::to_json).collect();
-            if let Some(ws) = &state.ws_client {
+            if let Some(ws) = &state.chat.ws_client {
                 ws.send(&serde_json::json!({"type": "trade_update_items", "trade_id": trade_id, "items": items}).to_string());
             }
             state.market.trade_status = t("market.trades.offer_updated").to_string();
@@ -1362,7 +1362,7 @@ pub(crate) mod trade_moves_tests {
         gs.profile.profile_public_key = "bob".into();
         let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[72u8; 32]).unwrap(), "bob", "trade");
         list.block("alice", 1);
-        gs.block_list = Some(list);
+        gs.chat.block_list = Some(list);
         carry(&mut world, p, "wheat_0", 5);
         let known = |_: &str| true;
         let request = delivered(trade_data(payload("t-20", "pending", vec![], vec![])));

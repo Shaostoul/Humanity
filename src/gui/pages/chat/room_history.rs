@@ -61,12 +61,12 @@ pub(crate) const REACTIONS: usize = 500;
 /// reads only the chat page's state, and gui code never reaches up into the engine (the crate
 /// layers lint, 2026-12-08).
 pub(crate) fn history_channel(gs: &GuiState) -> Option<String> {
-    let active = gs.chat_active_channel.as_str();
+    let active = gs.chat.chat_active_channel.as_str();
     if crate::gui::pages::chat::is_private_channel(active) {
         return None;
     }
     match crate::gui::pages::chat::commons_room_of(active) {
-        Some(room) => gs.chat_channels.iter().any(|c| c.id == room && c.federated).then(|| room.to_string()),
+        Some(room) => gs.chat.chat_channels.iter().any(|c| c.id == room && c.federated).then(|| room.to_string()),
         None => Some(active.to_string()),
     }
 }
@@ -81,7 +81,7 @@ const KEPT: usize = 200;
 /// scratch pad, whose history lives on this device (`history_channel`).
 pub(crate) fn on_resync(gs: &mut GuiState) {
     if history_channel(gs).is_some() {
-        gs.history_fetched = false;
+        gs.chat.history_fetched = false;
     }
 }
 
@@ -209,7 +209,7 @@ pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     let rows: Vec<Row> = messages.iter().map(Row::of).collect();
     let gap = gap_before(gs, channel, &rows, messages.len());
-    let editing = gs.chat_edit_target.as_ref().map(|(ts, _)| *ts);
+    let editing = gs.chat.chat_edit_target.as_ref().map(|(ts, _)| *ts);
     let mut added = 0usize;
     // Where the line the server lists before this one is, once it is placed.
     let mut after: Option<usize> = None;
@@ -217,11 +217,11 @@ pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -
         if !me.is_empty() && row.sender_key == me {
             // My own line in the server's history: it was posted (chat/line_limit.rs), and its
             // copy is the one shown.
-            crate::gui::pages::chat::line_limit::confirm(&mut gs.chat_messages, &me, row.ts);
-            gs.chat_sent_timestamps.retain(|&t| t != row.ts);
+            crate::gui::pages::chat::line_limit::confirm(&mut gs.chat.chat_messages, &me, row.ts);
+            gs.chat.chat_sent_timestamps.retain(|&t| t != row.ts);
         }
-        if let Some(i) = gs.chat_messages.iter().position(|m| row.is(m)) {
-            let m = &mut gs.chat_messages[i];
+        if let Some(i) = gs.chat.chat_messages.iter().position(|m| row.is(m)) {
+            let m = &mut gs.chat.chat_messages[i];
             // An edit skipped on the way: the server's words, on a member's line (never an app or a
             // server line, the edit arm's rule), and never on my line while I am editing it here.
             let mine_being_edited = row.sender_key == me && editing == Some(row.ts);
@@ -240,14 +240,14 @@ pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -
         let at = match after {
             Some(i) => {
                 let mut at = i + 1;
-                while gs.chat_messages.get(at).is_some_and(|m| (!m.origin.is_network() || m.send_state != crate::gui::pages::chat::line_limit::LineSend::Posted) && m.timestamp_ms <= row.ts) {
+                while gs.chat.chat_messages.get(at).is_some_and(|m| (!m.origin.is_network() || m.send_state != crate::gui::pages::chat::line_limit::LineSend::Posted) && m.timestamp_ms <= row.ts) {
                     at += 1;
                 }
                 at
             }
-            None => gs.chat_messages.iter().position(|m| m.channel == row.channel && m.timestamp_ms > row.ts).unwrap_or(gs.chat_messages.len()),
+            None => gs.chat.chat_messages.iter().position(|m| m.channel == row.channel && m.timestamp_ms > row.ts).unwrap_or(gs.chat.chat_messages.len()),
         };
-        gs.chat_messages.insert(
+        gs.chat.chat_messages.insert(
             at,
             ChatMessage {
                 sender_name: row.sender_name,
@@ -268,8 +268,8 @@ pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -
     if let Some((first_sender, first_ts, first_words)) = gap {
         mark_gap(gs, channel, &server, &first_sender, first_ts, &first_words);
     }
-    while gs.chat_messages.len() > KEPT {
-        gs.chat_messages.remove(0);
+    while gs.chat.chat_messages.len() > KEPT {
+        gs.chat.chat_messages.remove(0);
     }
     added
 }
@@ -284,11 +284,11 @@ fn gap_before(gs: &GuiState, channel: &str, rows: &[Row], asked: usize) -> Optio
         return None;
     }
     let first = rows.iter().find(|r| !crate::engine::block::is_blocked(gs, &r.sender_key))?;
-    if gs.chat_messages.iter().any(|m| first.is(m)) {
+    if gs.chat.chat_messages.iter().any(|m| first.is(m)) {
         return None;
     }
     let posted = crate::gui::pages::chat::line_limit::LineSend::Posted;
-    let older_shown = gs.chat_messages.iter().any(|m| {
+    let older_shown = gs.chat.chat_messages.iter().any(|m| {
         m.channel == channel && m.origin.is_network() && !m.sender_key.is_empty() && m.send_state == posted && m.timestamp_ms < first.ts
     });
     older_shown.then(|| (first.sender_key.clone(), first.ts, first.content.clone()))
@@ -297,12 +297,12 @@ fn gap_before(gs: &GuiState, channel: &str, rows: &[Row], asked: usize) -> Optio
 /// The line in the app's own voice that stands where lines were missed (`chat.room_gap`), just
 /// before the line the gap ends at; once, should the same gap be read again.
 fn mark_gap(gs: &mut GuiState, channel: &str, server: &str, first_sender: &str, first_ts: u64, first_words: &str) {
-    let Some(at) = gs.chat_messages.iter().position(|m| m.sender_key == first_sender && m.timestamp_ms == first_ts && m.content == first_words) else { return };
+    let Some(at) = gs.chat.chat_messages.iter().position(|m| m.sender_key == first_sender && m.timestamp_ms == first_ts && m.content == first_words) else { return };
     let voice = crate::gui::AppVoice::say(crate::voice_key!("chat.room_gap"), &[("count", crate::gui::Arg::Count(PAGE as u64))]);
-    if at > 0 && gs.chat_messages[at - 1].origin.voice().is_some_and(|v| v.key() == voice.key()) {
+    if at > 0 && gs.chat.chat_messages[at - 1].origin.voice().is_some_and(|v| v.key() == voice.key()) {
         return;
     }
-    gs.chat_messages.insert(at, crate::gui::app_row(voice, channel.to_string(), server.to_string(), first_ts));
+    gs.chat.chat_messages.insert(at, crate::gui::app_row(voice, channel.to_string(), server.to_string(), first_ts));
 }
 
 /// The room's reactions as the server holds them (`reactions`: who reacted to which line with what,
@@ -327,7 +327,7 @@ pub(crate) fn take_reactions(gs: &mut GuiState, channel: &str, list: &[Value]) {
             keys.push(reactor.to_string());
         }
     }
-    for m in gs.chat_messages.iter_mut().filter(|m| m.channel == channel && m.origin.is_network() && m.origin_server.is_empty()) {
+    for m in gs.chat.chat_messages.iter_mut().filter(|m| m.channel == channel && m.origin.is_network() && m.origin_server.is_empty()) {
         match by_line.remove(&(m.sender_key.clone(), m.timestamp_ms)) {
             Some(held) if complete => m.reactions = held,
             Some(held) => {
@@ -363,7 +363,7 @@ pub(crate) fn take_pins(gs: &mut GuiState, channel: &str, list: &[Value]) {
             }
         })
         .collect();
-    gs.chat_pins.insert(channel.to_string(), pins);
+    gs.chat.chat_pins.insert(channel.to_string(), pins);
 }
 
 // Its tests drive the engine's frame arms end to end, so they live on the engine side of the

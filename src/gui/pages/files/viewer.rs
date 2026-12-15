@@ -66,7 +66,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
             centred(ui, theme, |ui| {
                 ui.label(RichText::new(format!("Labelled: {}.", names.join(", "))).size(theme.font_size_body).color(theme.warning()));
                 if widgets::Button::secondary("Show it").tooltip("Show what the label covers, on this item only.").show(ui, theme) {
-                    state.image_cache.allow(&key);
+                    state.chat.image_cache.allow(&key);
                 }
             });
             return;
@@ -75,7 +75,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
             centred(ui, theme, |ui| {
                 ui.label(RichText::new(format!("{} is not your friend. Pictures show only when you choose.", item.by_name())).size(theme.font_size_body).color(theme.text_primary()));
                 if widgets::Button::secondary("Show it").show(ui, theme) {
-                    state.image_cache.allow(&key);
+                    state.chat.image_cache.allow(&key);
                 }
             });
             return;
@@ -108,7 +108,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         }
         tiles::request_picture(state, &item);
         // View full size at the foot, the picture filling what is above it.
-        let ready = state.image_cache.get_texture(&key).is_some();
+        let ready = state.chat.image_cache.get_texture(&key).is_some();
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
             if ready {
                 pressed.view_full |= widgets::Button::secondary(VIEW_FULL).tooltip(VIEW_FULL_TIP).show(ui, theme);
@@ -227,7 +227,7 @@ fn centred(ui: &mut egui::Ui, theme: &Theme, add: impl FnOnce(&mut egui::Ui)) {
 /// while it loads, or when it could not (with Try again). The press area, when it was drawn.
 fn picture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, size: Vec2) -> Option<egui::Response> {
     let size = egui::vec2(size.x.max(1.0), size.y.max(theme.button_height));
-    if let Some(tex) = state.image_cache.get_texture(key) {
+    if let Some(tex) = state.chat.image_cache.get_texture(key) {
         let [w, h] = tex.resolution();
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
         let fitted = list::fit(rect, w as f32 / h.max(1) as f32);
@@ -238,13 +238,13 @@ fn picture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, si
         return Some(resp);
     }
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    match state.image_cache.status(key) {
+    match state.chat.image_cache.status(key) {
         ImageStatus::Failed(_) => {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Center)));
             child.add_space((rect.height() * 0.4).max(0.0));
             child.label(RichText::new(tiles::COULD_NOT_LOAD).size(theme.font_size_small).color(theme.danger()));
             if widgets::Button::ghost("Try again").show(&mut child, theme) {
-                state.image_cache.retry(key);
+                state.chat.image_cache.retry(key);
             }
         }
         _ => {

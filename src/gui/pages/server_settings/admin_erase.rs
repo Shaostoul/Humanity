@@ -83,7 +83,7 @@ pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
 
 /// Send the erase over the active server's chat socket. False when there is no open socket.
 fn send(state: &GuiState, c: &EraseConfirm) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
             client.send(&admin_erase::erase_frame(&c.target, &c.typed).to_string());
             true
@@ -171,7 +171,7 @@ mod tests {
         let mut state = GuiState::default();
         state.profile.profile_public_key = "me".to_string();
         let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
-        state.chat_users = vec![
+        state.chat.chat_users = vec![
             user("Me", "me", my_role),
             user("Ann", "ann", "member"),
             user("Bob", "bob", "admin"),
@@ -217,7 +217,7 @@ mod tests {
         let (ctx, theme) = headless();
         let mut state = roster("admin");
         let (client, sent) = crate::net::ws_client::WsClient::recording();
-        state.ws_client = Some(client);
+        state.chat.ws_client = Some(client);
 
         click(&ctx, &theme, &mut state, admin_erase::ACTION_LABEL);
         let open = state.identity.admin_erase.confirm.clone().expect("the action opens the confirm");

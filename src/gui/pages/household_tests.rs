@@ -38,11 +38,11 @@ fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     gs.servers.server_url = format!("https://household-page-{tag}-{nanos}.example");
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
-    gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
+    gs.chat.dm_store = Some(store);
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.ws_client = Some(client);
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     (gs, sent)
 }
 
@@ -56,16 +56,16 @@ fn on_p2(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
 }
 
 fn tidy(gs: &GuiState) {
-    if let Some(s) = gs.dm_store.as_ref() {
+    if let Some(s) = gs.chat.dm_store.as_ref() {
         s.remove_file_for_test();
     }
-    if let Some(l) = gs.block_list.as_ref() {
+    if let Some(l) = gs.chat.block_list.as_ref() {
         l.remove_file_for_test();
     }
 }
 
 fn store(gs: &mut GuiState) -> &mut DmStore {
-    gs.dm_store.as_mut().expect("a store")
+    gs.chat.dm_store.as_mut().expect("a store")
 }
 
 /// `key` (called `name`) is a friend here: a mutual follow, on the member list, and, when
@@ -81,7 +81,7 @@ fn friend(gs: &mut GuiState, key: &str, name: &str, sealable: bool) {
 
 /// `key` is called `name` on the member list.
 fn named(gs: &mut GuiState, key: &str, name: &str) {
-    gs.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: String::new() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: String::new() });
 }
 
 /// I gave `to` a permit for `plot`, named `serial`, given at `at_s` and running out at `expiry`,
@@ -186,7 +186,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     // Ned: blocked, which took back his permit.
     gave(gs, "k-ned", "p2", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ned", |_| false);
-    gs.block_list.as_mut().expect("a block list").block("k-ned", now);
+    gs.chat.block_list.as_mut().expect("a block list").block("k-ned", now);
 
     // Permits friends gave me, one for each thing the server can say.
     for (key, name) in [("k-ada", "Ada"), ("k-ben", "Ben"), ("k-cal", "Cal")] {
@@ -417,7 +417,7 @@ fn the_household_card_in_words() {
     tidy(&empty);
 
     // Not connected, then locked.
-    empty.ws_client = None;
+    empty.chat.ws_client = None;
     let out = body_frame(&ctx, &theme, &mut empty);
     assert!(missing(&out, &["Connect to a server to see its household permits.".into()]).is_empty(), "not connected");
     let mut locked = GuiState::default();
@@ -451,7 +451,7 @@ fn no_security_words_on_the_card() {
     gs.copresence_active = true;
     gs.household.my_plot = None;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     all.extend(texts(&body_frame(&ctx, &theme, &mut GuiState::default())));
     tidy(&gs);
@@ -526,7 +526,7 @@ fn take_back_asks_first() {
     real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
     let now = now_s();
     gave(&mut gs, &bo, "p2", SERIAL, now - DAY, now + 29 * DAY, GivenState::Taken);
-    let state = |gs: &GuiState| gs.dm_store.as_ref().unwrap().permits_given()[0].state.clone();
+    let state = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_given()[0].state.clone();
     let question = "Take back Bo's household permit for plot p2? Bo can no longer build there or walk in. What Bo built stays; you can take it down.";
 
     click(&ctx, &theme, &mut gs, "Take back");
@@ -645,7 +645,7 @@ fn a_permit_for_my_own_plot_and_the_protected_setup_in_words() {
 
     friend(&mut gs, "k-lee", "Lee", true);
     assert!(texts(&body_frame(&ctx, &theme, &mut gs)).iter().any(|t| t == "Give a permit"), "Give is offered before the setup");
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     let out = body_frame(&ctx, &theme, &mut gs);
     let drawn = texts(&out);
     assert!(!drawn.iter().any(|t| t == "Give a permit"), "protected: Give a permit is offered");

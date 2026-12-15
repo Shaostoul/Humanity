@@ -57,8 +57,8 @@ fn draw_user_row(
     state: &mut GuiState,
     ctx_time: f64,
 ) {
-    let is_modal_target = state.chat_user_modal_open
-        && state.chat_user_modal_key == public_key;
+    let is_modal_target = state.chat.chat_user_modal_open
+        && state.chat.chat_user_modal_key == public_key;
 
     // A line of the body text tall, as every sidebar row (chat/channel_row.rs, BUG-243).
     let row_height = super::channel_row::text_row_height(ui, theme);
@@ -158,9 +158,9 @@ fn draw_user_row(
         // Painted shapes, NOT text glyphs — the U+2190 "←" char renders as
         // tofu in the app font (screenshot-confirmed). No badge on my own row.
         if public_key != state.profile.profile_public_key {
-            let i_follow = state.chat_following_keys.contains(public_key)
-                || state.chat_friends.iter().any(|f| f.public_key == public_key);
-            let follows_me = state.chat_followers.contains(public_key);
+            let i_follow = state.chat.chat_following_keys.contains(public_key)
+                || state.chat.chat_friends.iter().any(|f| f.public_key == public_key);
+            let follows_me = state.chat.chat_followers.contains(public_key);
             let icon_rect = egui::Rect::from_min_size(
                 egui::pos2(cx + 2.0, cy - 6.0),
                 Vec2::splat(12.0),
@@ -177,9 +177,9 @@ fn draw_user_row(
     if response.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         // Explain the follow-direction arrow on hover.
-        let i_follow = state.chat_following_keys.contains(public_key)
-            || state.chat_friends.iter().any(|f| f.public_key == public_key);
-        let follows_me = state.chat_followers.contains(public_key);
+        let i_follow = state.chat.chat_following_keys.contains(public_key)
+            || state.chat.chat_friends.iter().any(|f| f.public_key == public_key);
+        let follows_me = state.chat.chat_followers.contains(public_key);
         if crate::engine::block::is_blocked(state, public_key) {
             response.clone().on_hover_text(humanity_core::i18n::t("chat.right_panel.blocked_tip"));
         } else if public_key != state.profile.profile_public_key && (i_follow || follows_me) {
@@ -208,18 +208,18 @@ fn draw_user_row(
 }
 
 fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let collapsed = state.chat_friends_collapsed;
-    let friend_count = state.chat_friends.len();
+    let collapsed = state.chat.chat_friends_collapsed;
+    let friend_count = state.chat.chat_friends.len();
 
     if section_header(ui, theme, &humanity_core::i18n::tf("chat.right_panel.friends_section", &[("count", &friend_count)]), collapsed, theme.bg_tertiary()) {
-        state.chat_friends_collapsed = !state.chat_friends_collapsed;
+        state.chat.chat_friends_collapsed = !state.chat.chat_friends_collapsed;
         state.save_settings();
     }
 
     if !collapsed {
         ui.spacing_mut().item_spacing.y = theme.row_gap;
 
-        if state.chat_friends.is_empty() {
+        if state.chat.chat_friends.is_empty() {
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
                 ui.label(
@@ -232,7 +232,7 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         }
 
         let ctx_time = ui.ctx().input(|i| i.time);
-        let friends = state.chat_friends.clone();
+        let friends = state.chat.chat_friends.clone();
         for friend in &friends {
             // NO role badge here (v0.693, operator): follows are UNIVERSAL,
             // admin/mod is server-scoped truth -- a mod of one server is not
@@ -244,19 +244,19 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 }
 
 fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let collapsed = state.chat_members_collapsed;
-    let member_count = state.chat_users.len();
+    let collapsed = state.chat.chat_members_collapsed;
+    let member_count = state.chat.chat_users.len();
     let server_name = server_display_name(&state.servers.server_url);
 
     if section_header(ui, theme, &format!("{} ({})", server_name, member_count), collapsed, theme.bg_tertiary()) {
-        state.chat_members_collapsed = !state.chat_members_collapsed;
+        state.chat.chat_members_collapsed = !state.chat.chat_members_collapsed;
         state.save_settings();
     }
 
     if !collapsed {
         ui.spacing_mut().item_spacing.y = theme.row_gap;
 
-        if state.chat_users.is_empty() {
+        if state.chat.chat_users.is_empty() {
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
                 ui.label(
@@ -269,7 +269,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         }
 
         // Sort: online first, then alphabetical
-        let mut users = state.chat_users.clone();
+        let mut users = state.chat.chat_users.clone();
         users.sort_by(|a, b| {
             let a_online = a.status != "offline";
             let b_online = b.status != "offline";
@@ -294,8 +294,8 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             // non-self user from the sorted list.
             let me = state.profile.profile_public_key.clone();
             let target: Option<(String, String)> = {
-                let modal_key = if state.chat_user_modal_open {
-                    Some(state.chat_user_modal_key.clone())
+                let modal_key = if state.chat.chat_user_modal_open {
+                    Some(state.chat.chat_user_modal_key.clone())
                 } else {
                     None
                 };

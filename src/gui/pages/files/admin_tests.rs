@@ -53,11 +53,11 @@ pub(crate) fn admin_state() -> GuiState {
     let mut state = GuiState::default();
     state.servers.server_url = SERVER.to_string();
     state.profile.profile_public_key = "me".to_string();
-    state.upload_token = Some((SERVER.to_string(), "tok".to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), "tok".to_string()));
     // An unlocked identity, so a Remove that did not ask first would really start (and fail at
     // once: nothing listens at the test's address).
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
     let mut s = crate::relay::storage::ServerSettings::default();
     s.media_budget_mb = 50 * 1024;
     s.media_members_note = "The relay's own words about members.".into();

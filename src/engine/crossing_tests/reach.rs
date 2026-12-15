@@ -36,8 +36,8 @@ fn rings_our_call_setting_refuses_are_ignored() {
     let (_u, unsure) = identity(98);
     let mut gs = app(&me, &my_seed, "reach-rings");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    let store = gs.dm_store.as_mut().unwrap();
+    gs.chat.ws_client = Some(client);
+    let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "invite,message,trade,voice_message".into() });
     store.record_pass_sent(&caller, SentPass { serial: "cd".repeat(16), may: "call,invite,message,trade,voice_message".into() });
     store.pass_on_its_way(&unsure, SentPass { serial: "ef".repeat(16), may: "call,invite,message,trade,voice_message".into() });
@@ -50,9 +50,9 @@ fn rings_our_call_setting_refuses_are_ignored() {
     assert!(rings(&mut gs, &unsure), "and so does one whose pass went unanswered");
     assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&unsure, &me, "hello")), "whose DM is a DM, not a request");
 
-    gs.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings { call: Audience::Anyone, ..Default::default() });
+    gs.chat.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings { call: Audience::Anyone, ..Default::default() });
     assert!(rings(&mut gs, &stranger), "under Anyone a stranger rings");
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// 10m R8: GROUP MEMBERSHIP IN THIS APP'S OWN CHECKS IS THE SERVER'S CALL. Under "Friends and
@@ -69,10 +69,10 @@ fn group_membership_is_the_servers_call() {
     let (my_seed, me) = identity(84);
     let (_g, gus) = identity(85);
     let mut gs = app(&me, &my_seed, "reach-groups");
-    gs.p2p_groups_last_fetch = Some(std::time::Instant::now());
+    gs.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
     assert!(!shares_group(&gs, &gus), "the setup: this app's own list knows no group with Gus");
     let groups = ReachSettings { message: Audience::Groups, call: Audience::Groups, ..Default::default() };
-    gs.dm_store.as_mut().unwrap().set_reach_settings(groups);
+    gs.chat.dm_store.as_mut().unwrap().set_reach_settings(groups);
     assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&gus, &me, "see you at the garden")), "a DM the server let through under Groups is a DM");
     assert!(rings(&mut gs, &gus), "and his ring rings");
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
@@ -80,9 +80,9 @@ fn group_membership_is_the_servers_call() {
     parked.set_reach_settings(groups);
     assert!(!file_if_refused_in(&mut parked, &inner(&gus, &me, "on another server")), "and on a parked server's store");
 
-    gs.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings::default());
+    gs.chat.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings::default());
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&gus, &me, "under Friends")), "under Friends it is a request");
-    assert!(gs.dm_store.as_ref().unwrap().requests().iter().any(|r| r.key == gus));
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
+    assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().any(|r| r.key == gus));
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     parked.remove_file_for_test();
 }

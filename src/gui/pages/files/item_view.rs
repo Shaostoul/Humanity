@@ -651,7 +651,7 @@ fn act(state: &mut GuiState, page: &mut ItemPage, opened: &mut Opened, item: &It
     }
     if pressed.view_full {
         let key = if item.kind == "picture" { tiles::cache_key(state, item) } else { tiles::cover_key(state, item) };
-        state.image_viewer_url = Some(key);
+        state.chat.image_viewer_url = Some(key);
     }
     if let Some(f) = pressed.view_3d {
         open_3d(state, opened, item, &f);

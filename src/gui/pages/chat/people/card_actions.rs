@@ -46,20 +46,20 @@ pub(crate) fn standing(state: &GuiState, key: &str) -> Standing {
     if key == state.profile.profile_public_key {
         return Standing::Me;
     }
-    let following = state.chat_following_keys.contains(key) || state.chat_friends.iter().any(|f| f.public_key == key);
+    let following = state.chat.chat_following_keys.contains(key) || state.chat.chat_friends.iter().any(|f| f.public_key == key);
     if following {
         return Standing::Following;
     }
-    if state.chat_followers.contains(key) {
+    if state.chat.chat_followers.contains(key) {
         return Standing::FollowsYou;
     }
-    let asked = state.reach.refused.get(key) == Some(&crate::net::reach::Refusal::RequestSent) || state.pending_puts.has_peer(key);
+    let asked = state.chat.reach.refused.get(key) == Some(&crate::net::reach::Refusal::RequestSent) || state.chat.pending_puts.has_peer(key);
     if asked { Standing::Asked } else { Standing::Stranger }
 }
 
 /// Whether you and `key` are friends (each follows the other): an invitation reaches them.
 pub(crate) fn friends(state: &GuiState, key: &str) -> bool {
-    standing(state, key) == Standing::Following && state.chat_followers.contains(key)
+    standing(state, key) == Standing::Following && state.chat.chat_followers.contains(key)
 }
 
 fn status_id(key: &str) -> Id {
@@ -94,12 +94,12 @@ pub(crate) fn draw_follow(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
                 // Following back makes a friend: the follow notice and the passes (engine/dm.rs).
                 crate::engine::dm::set_follow(state, key, true);
                 // Step G: with the protected setup on the PIN prompt may be open instead.
-                let followed = state.dm_store.as_ref().map_or(true, |s| s.is_following(key));
+                let followed = state.chat.dm_store.as_ref().map_or(true, |s| s.is_following(key));
                 if followed {
-                    state.chat_following_keys.insert(key.to_string());
-                    if !state.chat_friends.iter().any(|f| f.public_key == key) {
-                        if let Some(u) = state.chat_users.iter().find(|u| u.public_key == key).cloned() {
-                            state.chat_friends.push(u);
+                    state.chat.chat_following_keys.insert(key.to_string());
+                    if !state.chat.chat_friends.iter().any(|f| f.public_key == key) {
+                        if let Some(u) = state.chat.chat_users.iter().find(|u| u.public_key == key).cloned() {
+                            state.chat.chat_friends.push(u);
                         }
                     }
                 }
@@ -151,8 +151,8 @@ pub(crate) fn draw_invite(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     }
     let mut sent = false;
     if open {
-        let groups: Vec<(String, String)> = state.p2p_groups.iter().map(|g| (g.group_id.clone(), g.name.clone())).collect();
-        let rooms: Vec<String> = state.chat_channels.iter().filter(|c| !c.id.starts_with("dm:")).map(|c| c.id.clone()).collect();
+        let groups: Vec<(String, String)> = state.chat.p2p_groups.iter().map(|g| (g.group_id.clone(), g.name.clone())).collect();
+        let rooms: Vec<String> = state.chat.chat_channels.iter().filter(|c| !c.id.starts_with("dm:")).map(|c| c.id.clone()).collect();
         if groups.is_empty() && rooms.is_empty() {
             ui.add(egui::Label::new(RichText::new(t("chat.card.invite_none")).size(theme.font_size_small).color(theme.text_muted())).wrap());
         }
@@ -183,8 +183,8 @@ pub(crate) fn draw_invite(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
 
 /// Open the conversation with `key` (listing it if it is new), as the card's Message does.
 fn open_conversation(state: &mut GuiState, key: &str, name: &str) {
-    if !state.chat_dms.iter().any(|d| d.user_key == key) {
-        state.chat_dms.push(crate::gui::ChatDm {
+    if !state.chat.chat_dms.iter().any(|d| d.user_key == key) {
+        state.chat.chat_dms.push(crate::gui::ChatDm {
             user_name: name.to_string(),
             user_key: key.to_string(),
             last_message: String::new(),
@@ -192,7 +192,7 @@ fn open_conversation(state: &mut GuiState, key: &str, name: &str) {
             unread: false,
         });
     }
-    if state.chat_active_channel != format!("dm:{key}") {
+    if state.chat.chat_active_channel != format!("dm:{key}") {
         super::super::open_dm_conversation(state, key);
     }
 }
@@ -202,17 +202,17 @@ fn open_conversation(state: &mut GuiState, key: &str, name: &str) {
 /// and nothing goes (its right answer copies the ticket, as the group's Copy invite does).
 pub(crate) fn invite_to_group(ctx: &egui::Context, state: &mut GuiState, key: &str, name: &str, gid: &str, gname: &str) -> bool {
     let Some(ticket) = super::super::invite_to_group(state, gid, gname) else {
-        if !state.p2p_group_invite_status.is_empty() {
+        if !state.chat.p2p_group_invite_status.is_empty() {
             let now = ctx.input(|i| i.time);
-            state.toast(state.p2p_group_invite_status.clone(), crate::gui::ToastKind::Error, now);
+            state.toast(state.chat.p2p_group_invite_status.clone(), crate::gui::ToastKind::Error, now);
         }
         return false;
     };
     open_conversation(state, key, name);
     let sent = super::super::send_composed_content(state, &super::group_invite::text_for(&ticket));
-    state.p2p_group_invite_status.clear();
+    state.chat.p2p_group_invite_status.clear();
     if sent {
-        state.chat_user_modal_open = false;
+        state.chat.chat_user_modal_open = false;
     }
     sent
 }
@@ -224,7 +224,7 @@ pub(crate) fn invite_to_room(state: &mut GuiState, key: &str, name: &str, room: 
     let text = tf("chat.card.invite_room_text", &[("room", &room), ("link", &link)]);
     let sent = super::super::send_composed_content(state, &text);
     if sent {
-        state.chat_user_modal_open = false;
+        state.chat.chat_user_modal_open = false;
     }
     sent
 }

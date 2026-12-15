@@ -233,7 +233,7 @@ pub(crate) enum Picked {
 /// offered device to device; its name is held to the recovery-phrase guard first, as an upload's
 /// is (the name travels in the offer).
 pub(crate) fn route_pick(state: &mut GuiState, path: &std::path::Path) -> Picked {
-    let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) else { return Picked::Upload };
+    let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) else { return Picked::Upload };
     let Ok(len) = std::fs::metadata(path).map(|m| m.len()) else { return Picked::Upload };
     let limit = attach_send::limit_for(attach_send::Limits::of(state), Destination::DirectMessage);
     let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
@@ -272,7 +272,7 @@ fn placeholder_job(state: &GuiState, filename: &str, path: &std::path::Path, len
 pub(super) fn open_direct(state: &mut GuiState, job: AttachJob, direct: Direct) {
     let looking = Looking::of_file(direct.path.clone(), job.filename.clone());
     let remove = remove_at_start(state);
-    let channel = state.chat_active_channel.clone();
+    let channel = state.chat.chat_active_channel.clone();
     state.tools.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: Some(direct), original: false });
 }
 
@@ -320,10 +320,10 @@ pub struct FilesFlow {
 /// (Settings > Privacy, "Show the attach button in private conversations"), or an organisation's
 /// chat, which carries no files yet (rung 3g: a file would go up in the open)?
 pub(crate) fn attach_off_here(state: &GuiState) -> bool {
-    if state.chat_active_channel.starts_with("org:") {
+    if state.chat.chat_active_channel.starts_with("org:") {
         return true;
     }
-    let private = matches!(Destination::of(&state.chat_active_channel), Destination::DirectMessage | Destination::Group);
+    let private = matches!(Destination::of(&state.chat.chat_active_channel), Destination::DirectMessage | Destination::Group);
     private && !state.settings.files_in_messages.attach_button
 }
 
@@ -331,7 +331,7 @@ pub(crate) fn attach_off_here(state: &GuiState) -> bool {
 pub(super) fn open(state: &mut GuiState, job: AttachJob, path: &std::path::Path) {
     let looking = Looking::of_picked(path.to_path_buf(), job.filename.clone());
     let remove = remove_at_start(state);
-    let channel = state.chat_active_channel.clone();
+    let channel = state.chat.chat_active_channel.clone();
     state.tools.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: None, original: false });
 }
 
@@ -354,7 +354,7 @@ pub(crate) fn accepts_from_answer(answer: &serde_json::Value) -> Option<(String,
 /// yet, or no signed-in socket, nothing is asked and the next frame tries again.
 fn ask_accepts(state: &mut GuiState, peer: &str) {
     let server = norm_server_url(&state.servers.server_url);
-    if server.is_empty() || peer.is_empty() || !state.ws_identified {
+    if server.is_empty() || peer.is_empty() || !state.chat.ws_identified {
         return;
     }
     // Called every frame a DM is open: asked already is the common case, so it is checked before
@@ -363,10 +363,10 @@ fn ask_accepts(state: &mut GuiState, peer: &str) {
     if state.tools.files_flow.asked.contains(&k) {
         return;
     }
-    let Some(name) = state.chat_users.iter().find(|u| u.public_key == peer).map(|u| u.name.clone()).filter(|n| !n.trim().is_empty()) else {
+    let Some(name) = state.chat.chat_users.iter().find(|u| u.public_key == peer).map(|u| u.name.clone()).filter(|n| !n.trim().is_empty()) else {
         return;
     };
-    let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
+    let Some(client) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
     client.send(&serde_json::json!({ "type": "profile_request", "name": name }).to_string());
     state.tools.files_flow.asking.insert((k.0.clone(), name.to_lowercase()), k.1.clone());
     state.tools.files_flow.asked.insert(k);
@@ -468,7 +468,7 @@ pub(crate) fn keep_answers(ui: &mut egui::Ui, theme: &Theme, can_send: bool) -> 
 /// question, or leaving the conversation sends nothing.
 fn draw_server_ask(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some((channel, job)) = state.tools.files_flow.server_ask.take() else { return };
-    if channel != state.chat_active_channel {
+    if channel != state.chat.chat_active_channel {
         return; // the person left the conversation it was for: nothing is sent
     }
     match keep_ask_window(ctx, theme, "chat_keep_ask", &job.filename) {
@@ -531,12 +531,12 @@ pub(crate) fn sent_anyway(mut job: AttachJob) -> AttachJob {
 /// open: shown when it has something to say, else the file goes at once. Send starts the upload
 /// (chat/attach_send.rs `start`) with the switch and the person's Send anyway.
 pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
+    if let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
         ask_accepts(state, &peer);
     }
     draw_server_ask(ctx, theme, state);
     let Some(mut step) = state.tools.files_flow.step.take() else { return };
-    if step.channel != state.chat_active_channel {
+    if step.channel != state.chat.chat_active_channel {
         return; // the person left the conversation it was for: nothing is sent
     }
     let protected = crate::engine::protected::is_on(state);

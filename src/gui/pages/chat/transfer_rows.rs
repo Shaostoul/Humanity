@@ -38,7 +38,7 @@ enum Act {
 /// The rows of the conversation with `peer`, drawn above its messages; nothing when there are none.
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer: &str) {
     let mut records: Vec<OfferRecord> = state
-        .dm_store
+        .chat.dm_store
         .as_ref()
         .map(|s| s.file_offers().iter().filter(|r| r.peer == peer).cloned().collect())
         .unwrap_or_default();
@@ -64,7 +64,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer:
         }
     });
     let name = crate::engine::dm::dm_display_name(state, peer);
-    let online = state.chat_users.iter().any(|u| u.public_key == peer);
+    let online = state.chat.chat_users.iter().any(|u| u.public_key == peer);
     let mut acts = Vec::new();
     egui::ScrollArea::vertical().id_salt("dm_transfer_rows").max_height(MAX_HEIGHT).show(ui, |ui| {
         for (id, file, size, done) in &preparing {

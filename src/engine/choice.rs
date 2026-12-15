@@ -35,7 +35,7 @@ use crate::net::dm_store::DmStore;
 /// kept with its time, the note goes to my other devices (or waits), and then the passes follow
 /// it: those beyond it withdrawn at once, and one carrying it sent when none stands.
 pub(crate) fn make(gs: &mut GuiState, peer: &str, may: &str) {
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let at = store.choose(peer, may);
     store.save();
     send_or_queue(gs, &ChoiceNote::new(peer, may), at);
@@ -48,7 +48,7 @@ pub(crate) fn make(gs: &mut GuiState, peer: &str, may: &str) {
 /// that use this one.
 fn send_or_queue(gs: &mut GuiState, note: &ChoiceNote, at: u64) {
     if send_note(gs, note, at) == 0 {
-        if let Some(store) = gs.dm_store.as_mut() {
+        if let Some(store) = gs.chat.dm_store.as_mut() {
             store.queue_choice(&note.key, &note.may, at);
             store.save();
         }
@@ -60,11 +60,11 @@ fn send_or_queue(gs: &mut GuiState, note: &ChoiceNote, at: u64) {
 /// Returns how many servers it went to; 0 (the server we are on is not connected, or the identity
 /// is locked) sends and remembers nothing.
 fn send_note(gs: &mut GuiState, note: &ChoiceNote, at: u64) -> usize {
-    if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return 0;
     }
     let Some((put, id)) = crate::engine::block::note_put_text(gs, &note.text(), at) else { return 0 };
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         store.first_sight_note(&id);
         store.save();
     }
@@ -78,24 +78,24 @@ fn send_note(gs: &mut GuiState, note: &ChoiceNote, at: u64) -> usize {
 /// not go out, both copies each, signed with the time the person made them. Any that still cannot
 /// go out wait for the next one. An Unfollow of someone followed again, or blocked, since is void.
 pub(crate) fn flush(gs: &mut GuiState) {
-    let waiting = gs.dm_store.as_mut().map(|s| s.take_pending_choices()).unwrap_or_default();
+    let waiting = gs.chat.dm_store.as_mut().map(|s| s.take_pending_choices()).unwrap_or_default();
     for p in waiting {
         send_or_queue(gs, &ChoiceNote::new(&p.peer, &p.may), p.at);
     }
-    let unfollows = gs.dm_store.as_mut().map(|s| s.take_pending_unfollows()).unwrap_or_default();
+    let unfollows = gs.chat.dm_store.as_mut().map(|s| s.take_pending_unfollows()).unwrap_or_default();
     for u in unfollows {
         // Followed again since: void. Blocked since: nothing is ever sent to them (10d, 4.7), and
         // the block's own note already tells my other devices to stop following them.
-        if gs.dm_store.as_ref().is_some_and(|s| s.is_following(&u.peer)) || crate::engine::block::is_blocked(gs, &u.peer) {
+        if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&u.peer)) || crate::engine::block::is_blocked(gs, &u.peer) {
             continue;
         }
         if !crate::engine::dm::send_dm_control_at(gs, &u.peer, crate::net::dm_pq::CTL_UNFOLLOW, None, u.at) {
-            if let Some(store) = gs.dm_store.as_mut() {
+            if let Some(store) = gs.chat.dm_store.as_mut() {
                 store.queue_unfollow(&u.peer, u.at);
             }
         }
     }
-    if let Some(store) = gs.dm_store.as_ref() {
+    if let Some(store) = gs.chat.dm_store.as_ref() {
         store.save();
     }
 }
@@ -110,7 +110,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     }
     let me = gs.profile.profile_public_key.clone();
     let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::is_blocked(gs, &n.key));
-    let Some(store) = gs.dm_store.as_mut() else { return true };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     if apply_in(store, &me, inner, blocked) {
         store.save();
         crate::engine::dm::send_pending_withdrawals(gs);

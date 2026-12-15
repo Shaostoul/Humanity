@@ -356,13 +356,13 @@ pub fn waiting_give(state: &GuiState) -> Option<String> {
     if let Some(g) = state.fleet.outbox.first() {
         return Some(format!("{} {}", g.qty, g.name));
     }
-    let server = &state.connected_server_url;
+    let server = &state.chat.connected_server_url;
     state.fleet.held.iter().find(|h| &h.server == server).map(|h| format!("{} {}", h.qty, h.name))
 }
 
 /// Send a message on the open connection; false when there is none.
 fn send(state: &GuiState, v: &serde_json::Value) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(c) if c.is_connected() => {
             c.send(&v.to_string());
             true
@@ -429,7 +429,7 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
     let Some(slot) = state.inventory_items.iter().flatten().find(|s| s.item_id == item_id).cloned() else {
         return "That is no longer in your backpack.".into();
     };
-    if !state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return "Not connected to the server.".into();
     }
     state.fleet.outbox.push(FleetGive {
@@ -554,7 +554,7 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
         return;
     }
     ui.add_space(theme.spacing_xs);
-    let here = &state.connected_server_url;
+    let here = &state.chat.connected_server_url;
     for h in &state.fleet.held {
         let text = if &h.server == here {
             format!("Waiting for the server to record {} {}. They are out of your backpack; if the fleet refuses them, they come back.", h.qty, h.name)

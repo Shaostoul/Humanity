@@ -142,7 +142,7 @@ fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
 fn one_give_waits_at_a_time() {
     let mut gs = GuiState::default();
     gs.copresence_active = true;
-    gs.connected_server_url = "wss://here".into();
+    gs.chat.connected_server_url = "wss://here".into();
     gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
     gs.inventory_items = vec![bread_slot(3)];
@@ -325,7 +325,7 @@ fn out_of_the_world_the_ledger_is_from_the_last_visit() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = GuiState::default();
     gs.fleet.ledger = Some(demo_ledger());
-    gs.connected_server_url = "wss://here".into();
+    gs.chat.connected_server_url = "wss://here".into();
     gs.fleet.held = vec![FleetHeld { give_id: "g-1".into(), server: "wss://there".into(), item_id: "bread_0".into(), name: "Bread".into(), qty: 2, ..Default::default() }];
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "as of your last visit").is_some(), "out of the world the ledger says it is from the last visit");

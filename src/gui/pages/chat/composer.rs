@@ -51,7 +51,7 @@ pub(crate) const INPUT_ID: &str = "chat_composer_input";
 pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_h: f32) -> (f32, f32) {
     // Input height grows by 22 px when a reply context is active so the
     // "Replying to … [X]" banner has its own row above the text field.
-    let reply_banner_h: f32 = if state.chat_reply_to.is_some() { 22.0 } else { 0.0 };
+    let reply_banner_h: f32 = if state.chat.chat_reply_to.is_some() { 22.0 } else { 0.0 };
     // The "… is typing" indicator renders as its OWN row above the text field
     // too, so reserve its height the same way. Without this, an incoming typing
     // event grew the input bar's CONTENT but not its allocated rect, sliding the
@@ -62,7 +62,7 @@ pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_
     let typing_active = {
         let now = std::time::Instant::now();
         state
-            .chat_typing_users
+            .chat.chat_typing_users
             .values()
             .any(|(_, t)| now.duration_since(*t) < std::time::Duration::from_secs(3))
     };
@@ -136,7 +136,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     ui.spacing_mut().item_spacing.y = 0.0;
                 }
                 // Reply banner — only shown when a reply context is active.
-                if let Some(ref target) = reply::made_in(state, &state.chat_active_channel) {
+                if let Some(ref target) = reply::made_in(state, &state.chat.chat_active_channel) {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(humanity_core::i18n::tf(
@@ -147,7 +147,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                             .color(theme.text_muted()),
                         );
                         if widgets::Button::ghost("X").hint("chat.composer.cancel_reply_hint").show(ui, theme) {
-                            state.chat_reply_to = None;
+                            state.chat.chat_reply_to = None;
                         }
                     });
                 }
@@ -161,9 +161,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                 // truthful answer until the protocol carries channel.
                 const TYPING_TTL: std::time::Duration = std::time::Duration::from_secs(3);
                 let now_typing_tick = std::time::Instant::now();
-                state.chat_typing_users.retain(|_, (_, t)| now_typing_tick.duration_since(*t) < TYPING_TTL);
-                if !state.chat_typing_users.is_empty() {
-                    let names: Vec<String> = state.chat_typing_users.values()
+                state.chat.chat_typing_users.retain(|_, (_, t)| now_typing_tick.duration_since(*t) < TYPING_TTL);
+                if !state.chat.chat_typing_users.is_empty() {
+                    let names: Vec<String> = state.chat.chat_typing_users.values()
                         .map(|(name, _)| name.clone())
                         .collect();
                     let label = match names.len() {
@@ -199,7 +199,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                 // How long the line is against the server's limit, near and past it, as the
                 // website's counter shows it (chat/line_limit.rs).
                 if let Some(limit) = line_limit::limit_here(state) {
-                    if let Some((words, color)) = line_limit::counter(state.chat_input.chars().count(), limit, theme) {
+                    if let Some((words, color)) = line_limit::counter(state.chat.chat_input.chars().count(), limit, theme) {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new(words).size(theme.font_size_small).color(color));
                         });
@@ -277,7 +277,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         .max_height(box_want)
                         .auto_shrink([true, true])
                         .show(ui, |ui| {
-                            let mut edit = egui::TextEdit::multiline(&mut state.chat_input) // hint-exempt: hinted on its response below (chat.composer.box_hint)
+                            let mut edit = egui::TextEdit::multiline(&mut state.chat.chat_input) // hint-exempt: hinted on its response below (chat.composer.box_hint)
                                 .id(egui::Id::unique(INPUT_ID))
                                 .desired_width(composer_text_w)
                                 .desired_rows(1)
@@ -344,7 +344,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     // If the input ends with `@partial` (no whitespace after the @),
                     // show a popup of matching users from chat_users.
                     let mention_partial: Option<String> = {
-                        let text = &state.chat_input;
+                        let text = &state.chat.chat_input;
                         if let Some(at_pos) = text.rfind('@') {
                             let after_at = &text[at_pos + 1..];
                             // No whitespace after the @ means we're still typing the mention.
@@ -364,7 +364,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
 
                     if let Some(partial) = mention_partial {
                         let partial_lower = partial.to_lowercase();
-                        let matches: Vec<String> = state.chat_users.iter()
+                        let matches: Vec<String> = state.chat.chat_users.iter()
                             .filter(|u| u.name.to_lowercase().starts_with(&partial_lower))
                             .take(8)
                             .map(|u| u.name.clone())
@@ -380,8 +380,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         // inserted (the @partial is gone).
                         if !matches.is_empty() {
                             // Clamp highlight index into range.
-                            if state.chat_mention_index >= matches.len() {
-                                state.chat_mention_index = 0;
+                            if state.chat.chat_mention_index >= matches.len() {
+                                state.chat.chat_mention_index = 0;
                             }
 
                             // Keyboard nav. A focused single-line TextEdit's
@@ -395,19 +395,19 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                 i.key_pressed(egui::Key::Enter),
                             ));
                             if k_down {
-                                state.chat_mention_index =
-                                    (state.chat_mention_index + 1) % matches.len();
+                                state.chat.chat_mention_index =
+                                    (state.chat.chat_mention_index + 1) % matches.len();
                             }
                             if k_up {
-                                state.chat_mention_index =
-                                    (state.chat_mention_index + matches.len() - 1) % matches.len();
+                                state.chat.chat_mention_index =
+                                    (state.chat.chat_mention_index + matches.len() - 1) % matches.len();
                             }
 
                             // Selection can come from Enter (highlighted row)
                             // or a mouse click on any row. Computed into
                             // locals so the Area closure doesn't need to
                             // borrow `state`.
-                            let cur_index = state.chat_mention_index;
+                            let cur_index = state.chat.chat_mention_index;
                             let mut selected: Option<String> = None;
                             let mut new_index = cur_index;
                             if k_enter {
@@ -464,17 +464,17 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                     });
                                 });
 
-                            state.chat_mention_index = new_index;
+                            state.chat.chat_mention_index = new_index;
 
                             if let Some(name) = selected {
                                 // Replace the trailing @partial with @name + space.
-                                if let Some(at_pos) = state.chat_input.rfind('@') {
-                                    state.chat_input.truncate(at_pos);
-                                    state.chat_input.push('@');
-                                    state.chat_input.push_str(&name);
-                                    state.chat_input.push(' ');
+                                if let Some(at_pos) = state.chat.chat_input.rfind('@') {
+                                    state.chat.chat_input.truncate(at_pos);
+                                    state.chat.chat_input.push('@');
+                                    state.chat.chat_input.push_str(&name);
+                                    state.chat.chat_input.push(' ');
                                 }
-                                state.chat_mention_index = 0;
+                                state.chat.chat_mention_index = 0;
                                 // Move the text caret to the END of the input
                                 // (just past the trailing space we appended).
                                 // egui keeps the caret in TextEditState keyed
@@ -484,7 +484,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                 // (operator-reported 2026-05-15).
                                 {
                                     let end = egui::text::CCursor::new(
-                                        state.chat_input.chars().count(),
+                                        state.chat.chat_input.chars().count(),
                                     );
                                     let mut tes = egui::text_edit::TextEditState::load(
                                         ui.ctx(), response.id,
@@ -604,9 +604,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
 /// drift. (The web client had exactly that drift as the DM-attachment privacy leak, fixed
 /// v0.698.2; native's clipboard flow had the same class of bug until v0.708.)
 fn send_typed(state: &mut GuiState, response: &egui::Response) {
-    let content = state.chat_input.trim().to_string();
+    let content = state.chat.chat_input.trim().to_string();
     if !content.is_empty() && send_composed_content(state, &content) {
-        state.chat_input.clear();
+        state.chat.chat_input.clear();
         response.request_focus();
     }
 }

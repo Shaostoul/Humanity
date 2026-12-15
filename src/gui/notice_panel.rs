@@ -190,7 +190,7 @@ fn entry_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, file: &n::data:
 fn server_label(state: &GuiState, url: &str) -> String {
     let norm = crate::gui::pages::chat::norm_server_url;
     state
-        .chat_servers
+        .chat.chat_servers
         .iter()
         .find(|s| norm(&s.url) == url)
         .map(|s| s.name.clone())
@@ -224,7 +224,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     }
     let norm = crate::gui::pages::chat::norm_server_url;
     if norm(&state.servers.server_url) != e.server {
-        match state.chat_servers.iter().find(|s| norm(&s.url) == e.server).map(|s| (s.url.clone(), s.name.clone())) {
+        match state.chat.chat_servers.iter().find(|s| norm(&s.url) == e.server).map(|s| (s.url.clone(), s.name.clone())) {
             Some((url, name)) => {
                 state.switch_to_server(&url, &name);
             }
@@ -239,7 +239,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     // asked for afresh (the page does not follow the board's live changes).
     if let Some(id) = e.conversation.strip_prefix("task:").and_then(|id| id.parse::<u32>().ok()) {
         state.tools.task_open_id = Some(id);
-        if let Some(c) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
+        if let Some(c) = state.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
             c.send(&serde_json::json!({ "type": "task_list" }).to_string());
         }
         if state.active_page != GuiPage::Tasks {
@@ -250,12 +250,12 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
     if let Some(peer) = e.conversation.strip_prefix("dm:") {
         crate::gui::pages::chat::open_dm_conversation(state, peer);
     } else if let Some(room) = e.room.as_deref() {
-        if state.chat_channels.iter().any(|c| c.id == room) {
-            state.chat_active_channel = room.to_string();
-            state.chat_reply_to = None;
-            state.chat_messages.clear();
-            state.history_fetched = false;
-            if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == room) {
+        if state.chat.chat_channels.iter().any(|c| c.id == room) {
+            state.chat.chat_active_channel = room.to_string();
+            state.chat.chat_reply_to = None;
+            state.chat.chat_messages.clear();
+            state.chat.history_fetched = false;
+            if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == room) {
                 c.unread = false;
             }
         } else {

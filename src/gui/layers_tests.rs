@@ -341,9 +341,9 @@ fn cases() -> Vec<Case> {
     vec![
         Case {
             name: "the image viewer",
-            open: |s| s.image_viewer_url = Some("https://example.invalid/picture.png".into()),
+            open: |s| s.chat.image_viewer_url = Some("https://example.invalid/picture.png".into()),
             draw: |c, t, s| crate::gui::widgets::image_cache_view::draw(c, t, s),
-            is_open: |s| s.image_viewer_url.is_some(),
+            is_open: |s| s.chat.image_viewer_url.is_some(),
             decide: false,
         },
         Case {

@@ -112,7 +112,7 @@ fn date_note(ui: &mut egui::Ui, theme: &Theme, as_of: &str) {
 /// Send `server_settings_update` with only the figures (the other settings are left as they are).
 /// False when there is no open connection to send it on.
 fn send(state: &GuiState, figures: &FundingFigures) -> bool {
-    match state.ws_client.as_ref() {
+    match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
             client.send(&update_frame(figures).to_string());
             true

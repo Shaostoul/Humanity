@@ -140,7 +140,7 @@ fn info_key(server: &str) -> String {
 fn saved_name(state: &GuiState, server: &str) -> String {
     let host = host_of(server);
     state
-        .chat_servers
+        .chat.chat_servers
         .iter()
         .find(|s| norm_server_url(&s.url) == server)
         .map(|s| s.name.trim().to_string())
@@ -184,7 +184,7 @@ pub(crate) fn uploads_question(n: usize, host: &str) -> String {
 
 /// Whether the connection to the server the strip names is up.
 fn connected(state: &GuiState) -> bool {
-    state.ws_client.as_ref().is_some_and(|c| c.is_connected())
+    state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
 /// Whether a saved server's link is up: the active connection for the server the app is on, its
@@ -193,7 +193,7 @@ fn link_up(state: &GuiState, server: &str, here: &str) -> bool {
     if server == here {
         connected(state)
     } else {
-        state.connections.iter().any(|c| c.url == server && c.identified)
+        state.chat.connections.iter().any(|c| c.url == server && c.identified)
     }
 }
 
@@ -246,7 +246,7 @@ fn learn_name(ctx: &egui::Context, state: &mut GuiState, server: &str) {
         }
     }
     let known = state.servers.server_info_cache.contains_key(&info_key(server));
-    if ask.pending.is_none() && state.ws_identified && !server.is_empty() && !known && !ask.asked.iter().any(|s| s == server) {
+    if ask.pending.is_none() && state.chat.ws_identified && !server.is_empty() && !known && !ask.asked.iter().any(|s| s == server) {
         let api = format!("{}/api/server-info", crate::gui::widgets::image_cache::http_base(server));
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
@@ -294,7 +294,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let (dot, dot_resp) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), Sense::hover());
                     let colour = if up { theme.success() } else { theme.text_muted() };
                     ui.painter().circle_filled(dot.center(), 4.0, colour);
-                    let status = if up { CONNECTED.to_string() } else { state.ws_status.clone() };
+                    let status = if up { CONNECTED.to_string() } else { state.chat.ws_status.clone() };
                     dot_resp.on_hover_text(status);
                     // "{server name}  {host}" as one line of text: the name brighter, the host muted.
                     let mut job = egui::text::LayoutJob::default();
@@ -325,7 +325,7 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
     let mut keep_open = true;
     let mut picked: Option<(String, String)> = None;
     let locked = state.identity.identity_keys.is_none();
-    let servers: Vec<(String, String)> = state.chat_servers.iter().map(|s| (norm_server_url(&s.url), s.name.clone())).collect();
+    let servers: Vec<(String, String)> = state.chat.chat_servers.iter().map(|s| (norm_server_url(&s.url), s.name.clone())).collect();
     // The page's own drop-down (layer 40, gui/layers.rs).
     let area = crate::gui::layers::area(ctx, Id::unique("server_strip_list"), crate::gui::layers::Layer::PageFloat)
         .pivot(Align2::RIGHT_TOP)

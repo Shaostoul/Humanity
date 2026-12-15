@@ -33,8 +33,8 @@ enum Act {
 
 /// The section, inside Settings > Safety's band (`accent` is the band's colour).
 pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
-    let reports: Vec<KeptReport> = state.dm_store.as_ref().map(|s| s.group_reports().into_iter().cloned().collect()).unwrap_or_default();
-    if reports.is_empty() && !state.p2p_groups.iter().any(|g| g.is_creator) {
+    let reports: Vec<KeptReport> = state.chat.dm_store.as_ref().map(|s| s.group_reports().into_iter().cloned().collect()).unwrap_or_default();
+    if reports.is_empty() && !state.chat.p2p_groups.iter().any(|g| g.is_creator) {
         return;
     }
     // The reasons' labels come from the same file the Report dialog reads.
@@ -56,9 +56,9 @@ pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         }
     });
     match act {
-        Some(Act::AskRemove(id)) => state.reports.group.confirm_remove = Some(id),
+        Some(Act::AskRemove(id)) => state.chat.reports.group.confirm_remove = Some(id),
         Some(Act::Remove(id)) => crate::engine::group_report::remove(state, &id),
-        Some(Act::Cancel) => state.reports.group.confirm_remove = None,
+        Some(Act::Cancel) => state.chat.reports.group.confirm_remove = None,
         Some(Act::Block(id)) => crate::engine::group_report::block_them(state, &id),
         Some(Act::Dismiss(id)) => {
             crate::engine::group_report::dismiss(state, &id);
@@ -72,7 +72,7 @@ pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptReport) -> Option<Act> {
     let name = |key: &str| crate::engine::dm::dm_display_name(state, key);
     let target = name(&r.target);
-    let reason = state.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone());
+    let reason = state.chat.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone());
     ui.label(RichText::new(format!("{target}: {reason}")).size(theme.font_size_body).color(theme.text_primary()).strong());
     let when = crate::gui::pages::game_admin::format_ban_date(r.ts as i64);
     widgets::body_hint(ui, theme, &format!("In {} · reported by {} · {when}", r.group_name, name(&r.from)));
@@ -102,8 +102,8 @@ fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptRepor
     ui.add_space(theme.spacing_sm);
 
     let mut act = None;
-    let removing = state.reports.group.removing.iter().any(|(id, _)| *id == r.id);
-    if state.reports.group.confirm_remove.as_deref() == Some(r.id.as_str()) && !r.removed {
+    let removing = state.chat.reports.group.removing.iter().any(|(id, _)| *id == r.id);
+    if state.chat.reports.group.confirm_remove.as_deref() == Some(r.id.as_str()) && !r.removed {
         // The web's hold confirm: the sentence, a three-second hold, and Cancel.
         widgets::alert(ui, theme, widgets::AlertKind::Warning, &gr::remove_confirm(&target, &r.group_name));
         let hold_id = egui::Id::unique(("group_report_remove_hold", r.id.as_str()));

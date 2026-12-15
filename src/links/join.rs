@@ -89,8 +89,8 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
     }
     let norm = crate::gui::pages::chat::norm_server_url;
     let url = norm(&ask.server);
-    if !state.chat_servers.iter().any(|s| norm(&s.url) == url) {
-        state.chat_servers.push(crate::gui::ChatServer {
+    if !state.chat.chat_servers.iter().any(|s| norm(&s.url) == url) {
+        state.chat.chat_servers.push(crate::gui::ChatServer {
             id: format!("srv_{url}"),
             name: ask.name.clone(),
             url: url.clone(),
@@ -100,7 +100,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         });
         state.settings_dirty = true;
     }
-    if norm(&state.servers.server_url) != url || state.ws_client.is_none() {
+    if norm(&state.servers.server_url) != url || state.chat.ws_client.is_none() {
         log::info!("links: joining the server a link named, at the person's yes");
         state.switch_to_server(&url, &ask.name);
     }

@@ -37,10 +37,10 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     gs.profile.user_name = "Me".into();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     gs.identity.peer_kyber_keys.insert(bob.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(bob_seed.secret()).unwrap().public_base64());
-    gs.chat_active_channel = format!("dm:{bob}");
+    gs.chat.chat_active_channel = format!("dm:{bob}");
     let (client, sent) = crate::net::ws_client::WsClient::recording_holding(&me);
-    gs.ws_client = Some(client);
-    gs.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
 
     let t0 = Instant::now();
     assert!(super::send_composed_content(&mut gs, "hello Bob"), "the DM is sent");
@@ -48,11 +48,11 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     assert_eq!(now.len(), 1, "only the recipient's copy goes at once: {now:?}");
     assert_eq!(now[0]["to"], bob.as_str());
     assert!(
-        gs.dm_store.as_ref().is_some_and(|s| s.conversation(&bob).iter().any(|m| m.text == "hello Bob")),
+        gs.chat.dm_store.as_ref().is_some_and(|s| s.conversation(&bob).iter().any(|m| m.text == "hello Bob")),
         "this device keeps its own copy at once"
     );
 
-    let client = gs.ws_client.as_ref().unwrap();
+    let client = gs.chat.ws_client.as_ref().unwrap();
     client.release_due_at(t0 + Duration::from_millis(crate::net::self_mail::SELF_MAIL_DELAY_MIN_MS) - Duration::from_secs(1));
     assert!(frames(&sent).is_empty(), "nothing of mine before the shortest wait");
     assert_eq!(client.self_mail_waiting(), 1);

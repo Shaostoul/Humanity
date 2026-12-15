@@ -294,7 +294,7 @@ pub(crate) fn open_link(state: &mut GuiState, url: &str, now: f64) -> bool {
     let here = server_origin(&state.active_server()).is_some_and(|o| o == link.origin());
     if !here {
         let saved = state
-            .chat_servers
+            .chat.chat_servers
             .iter()
             .find(|s| server_origin(&s.url).is_some_and(|o| o == link.origin()))
             .map(|s| (s.url.clone(), s.name.clone()));
@@ -303,7 +303,7 @@ pub(crate) fn open_link(state: &mut GuiState, url: &str, now: f64) -> bool {
     }
     match link {
         ChatLink::Channel { word, .. } => {
-            state.chat_link_pending = Some(word);
+            state.chat.chat_link_pending = Some(word);
             open_pending(state, now);
         }
         ChatLink::Dm { key, .. } => {
@@ -325,22 +325,22 @@ pub(crate) fn open_link(state: &mut GuiState, url: &str, now: f64) -> bool {
 /// is followed and when a channel list arrives (engine/frame_ws_poll.rs), before the room-gone
 /// rule, so the room the link names is the room that rule finds.
 pub(crate) fn open_pending(state: &mut GuiState, now: f64) {
-    if state.chat_channels.is_empty() {
+    if state.chat.chat_channels.is_empty() {
         return;
     }
-    let Some(word) = state.chat_link_pending.take() else { return };
-    let found = find_id(&word, state.chat_channels.iter().map(|c| (c.id.as_str(), c.name.as_str()))).map(str::to_string);
+    let Some(word) = state.chat.chat_link_pending.take() else { return };
+    let found = find_id(&word, state.chat.chat_channels.iter().map(|c| (c.id.as_str(), c.name.as_str()))).map(str::to_string);
     let Some(id) = found else {
         state.notice(tf("chat.link_no_channel", &[("name", &word)]), now);
         return;
     };
-    if state.chat_active_channel != id {
-        state.chat_active_channel = id.clone();
-        state.chat_reply_to = None;
-        state.chat_messages.clear();
-        state.history_fetched = false;
+    if state.chat.chat_active_channel != id {
+        state.chat.chat_active_channel = id.clone();
+        state.chat.chat_reply_to = None;
+        state.chat.chat_messages.clear();
+        state.chat.history_fetched = false;
     }
-    if let Some(c) = state.chat_channels.iter_mut().find(|c| c.id == id) {
+    if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
         c.unread = false;
     }
 }

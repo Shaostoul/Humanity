@@ -66,10 +66,10 @@ enum Open {
 }
 
 fn open_of(state: &GuiState) -> Open {
-    let ac = state.chat_active_channel.clone();
+    let ac = state.chat.chat_active_channel.clone();
     if let Some(key) = ac.strip_prefix("dm:") {
         let name = state
-            .chat_dms
+            .chat.chat_dms
             .iter()
             .find(|d| d.user_key == key)
             .map(|d| d.user_name.clone())
@@ -77,29 +77,29 @@ fn open_of(state: &GuiState) -> Open {
         return Open::Dm { key: key.to_string(), name };
     }
     if let Some(org) = super::org_chat::org_of(&ac) {
-        let name = state.orgs_page.folded(org).map(|st| st.name.clone()).unwrap_or_default();
+        let name = state.chat.orgs_page.folded(org).map(|st| st.name.clone()).unwrap_or_default();
         return Open::Org { id: org.to_string(), name };
     }
     if let Some(gid) = ac.strip_prefix("p2pgroup:") {
-        let name = state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| gid.to_string());
-        return Open::Group { id: gid.to_string(), name, status: state.p2p_group_invite_status.clone() };
+        let name = state.chat.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| gid.to_string());
+        return Open::Group { id: gid.to_string(), name, status: state.chat.p2p_group_invite_status.clone() };
     }
     if let Some(room) = super::commons_room_of(&ac) {
         let room = room.to_string();
         // The room's carriers signed in, as the desktop header names them (chat/commons.rs).
         let linked = super::commons_carriers(state, &room);
         let mut names: Vec<String> = Vec::new();
-        if linked.active && state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+        if linked.active && state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
             names.push(super::server_display_name(&state.servers.server_url));
         }
         for &i in &linked.parked {
-            if state.connections[i].identified {
-                names.push(super::server_display_name(&state.connections[i].url));
+            if state.chat.connections[i].identified {
+                names.push(super::server_display_name(&state.chat.connections[i].url));
             }
         }
         return Open::Commons { room, carriers: names.join(" + ") };
     }
-    match state.chat_channels.iter().find(|c| c.id == ac) {
+    match state.chat.chat_channels.iter().find(|c| c.id == ac) {
         Some(c) => Open::Room { id: ac.clone(), desc: c.description.clone() },
         None => Open::Unlisted { id: ac },
     }
@@ -254,7 +254,7 @@ fn paint_title(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, words
     let top = rect.center().y - block_h / 2.0;
     let painter = ui.painter().with_clip_rect(rect);
     // The connection dot: green while this server's connection is up (the server strip's dot).
-    let up = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let up = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let dot_c = if up { theme.success() } else { theme.text_muted() };
     painter.circle_filled(egui::pos2(rect.left() + dot_r, top + line.size().y / 2.0), dot_r, dot_c);
     let line_h = line.size().y;

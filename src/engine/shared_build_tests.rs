@@ -1218,11 +1218,11 @@ impl Game {
         for p in permits {
             store.keep_permit(p);
         }
-        self.gui.dm_store = Some(store);
+        self.gui.chat.dm_store = Some(store);
     }
 
     fn held(&self) -> Vec<HeldPermit> {
-        self.gui.dm_store.as_ref().map(|s| s.permits_held().to_vec()).unwrap_or_default()
+        self.gui.chat.dm_store.as_ref().map(|s| s.permits_held().to_vec()).unwrap_or_default()
     }
 
     /// The plots open to this game now, standing at `at` (ship metres; None: not aboard), its
@@ -1346,7 +1346,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     assert!(g.checks().is_empty(), "asked again only after 5 s");
     g.frame(1.5);
     assert_eq!(g.checks().iter().map(|(_, p)| p.as_str()).collect::<Vec<_>>(), ["p1"], "then once more");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// THE PERMIT STATUS REACHES THE HOUSEHOLD (plan 5, 2A: the router's side). engine/net_route.rs
@@ -1378,7 +1378,7 @@ fn the_permit_status_reaches_the_household() {
     let stray = serde_json::json!({ "type": "game_permit_status", "req_id": 999, "plot": "p1", "ok": false, "why": "permit_withdrawn" });
     assert!(on_message(&mut g.cx(), &stray), "claimed");
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works), "an answer to no check of ours changes nothing");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// THE GATE OPENS A PLOT YOU HOLD A WORKING PERMIT FOR (plan 3.8). The home on p1, in a shared
@@ -1536,7 +1536,7 @@ fn a_build_on_a_permitted_plot_attaches_its_permit() {
     assert_eq!(g.verdict("ada", "p2"), Some(Verdict::Refused(Why::PermitWithdrawn)), "the permit is refused from now on");
     g.open_at(None, unix_now());
     assert!(!g.gui.household.usable.contains("p2"), "p2 is not usable now");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// A TAKE-DOWN OF MY PIECE THERE ATTACHES IT TOO (plan 3.8). With a working permit for p2, whose
@@ -1568,7 +1568,7 @@ fn a_take_down_of_my_piece_there_attaches_it_too() {
     assert_eq!(unbuilds.len(), 1, "only mine goes: {unbuilds:?}");
     assert_eq!(unbuilds[0]["piece_id"], 7);
     assert_eq!(unbuilds[0]["permit"], serde_json::to_value(&ada.permit).unwrap(), "the take-down of my wall on p2 carries Ada's permit");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// A PLOT STAYS WALKABLE UNTIL YOU STEP OFF IT (plan 3.6 and 3.7). The home on p2, a working permit
@@ -1614,7 +1614,7 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
     let own = Vec3::new(30.0, 1.7, 140.0);
     let at_home = g.open_at(Some(own), now);
     assert!(!at_home.plots.contains("p2") && at_home.lit.is_none(), "my own plot is never open: {at_home:?}");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// LEAVING THE SHARED WORLD CLOSES EVERY PLOT BUT THE ONE YOU STAND IN (plan 3.7, 2A's notes). The
@@ -1672,7 +1672,7 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
     g.frame(0.016);
     g.frame(0.3);
     assert_eq!(g.checks().len(), 2, "the next welcome asks about both again");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// A WITHDRAWN PERMIT CLOSES ITS PLOT ONCE YOU STEP OFF IT (amendment A1, plan 3.7). The home on
@@ -1687,7 +1687,7 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
 #[test]
 fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     let mut g = Game::at("p2");
-    g.gui.chat_users.push(crate::gui::ChatUser { name: "Ada".into(), public_key: "ada".into(), role: String::new(), status: String::new() });
+    g.gui.chat.chat_users.push(crate::gui::ChatUser { name: "Ada".into(), public_key: "ada".into(), role: String::new(), status: String::new() });
     let now = unix_now();
     g.holding(vec![held("ada", "p1", &serial(1), now + 30 * DAY)]);
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "p2" } }));
@@ -1716,5 +1716,5 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     g.frame(household_glue::RECHECK_S as f32 * 2.0);
     g.frame(1.0);
     assert!(g.checks().is_empty(), "a permit taken back is never asked about again");
-    g.gui.dm_store.as_ref().unwrap().remove_file_for_test();
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }

@@ -28,8 +28,8 @@ fn ann_on(server: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.servers.server_url = server.to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Ann");
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     (gs, sent)
 }
 
@@ -245,7 +245,7 @@ fn a_new_socket_or_identity_drops_the_old_copy() {
     let (mut gs, sent) = ann_on(ONE);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     pump(&mut gs);
-    gs.ws_identified = false; // the socket dropped and a new one signs in
+    gs.chat.ws_identified = false; // the socket dropped and a new one signs in
     gs.socket_signed_in();
     want_save(&mut gs);
     pump(&mut gs);
@@ -470,7 +470,7 @@ fn a_copy_that_asks_is_signed_once_for_its_own_server() {
     let (mut gs, sent, key) = ann_unlocked_on(ONE);
     let asking = anns_copy_asking(&key, 0);
     let signed = take_own_copy(&mut gs, ONE, &asking, "Ann").expect("asked, so signed");
-    gs.ws_client.as_ref().unwrap().send(&signed); // what the arrival site does with it
+    gs.chat.ws_client.as_ref().unwrap().send(&signed); // what the arrival site does with it
     pump(&mut gs);
     let out = frames(&sent);
     let signs: Vec<&serde_json::Value> = out.iter().filter(|f| f["type"] == "profile_sign").collect();
@@ -729,8 +729,8 @@ fn under_a_placeholder_name_nothing_is_asked_for_or_sent() {
     let mut gs = GuiState::default();
     gs.servers.server_url = ONE.to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Player");
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     pump(&mut gs);
     want_save(&mut gs);
     pump(&mut gs);
@@ -806,8 +806,8 @@ fn the_name_the_server_settled_on_counts_not_the_one_offered() {
     gs.servers.server_url = ONE.to_string();
     gs.profile.profile_public_key = "ann_key".to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("DesktopUser_1234");
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     assert_eq!(placeholder_socket_name(&gs).as_deref(), Some("DesktopUser_1234"), "until the list comes, the name offered");
     let list = serde_json::json!({ "type": "peer_list", "peers": [
         { "public_key": "bob_key", "display_name": "Bob" },
@@ -831,6 +831,6 @@ fn the_name_the_server_settled_on_counts_not_the_one_offered() {
     assert_eq!((base["socials"].as_str(), base["socials_for_friends"].as_str()), (Some(ANN_PUBLIC_LINKS), Some(ANN_FRIENDS_LINKS)), "{base}");
 
     let (client, _) = crate::net::ws_client::WsClient::recording_as("Annie");
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     assert_eq!(socket_name(&gs), "Annie", "a new socket offering another name: its own until its list comes");
 }

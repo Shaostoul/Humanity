@@ -263,7 +263,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
         // label here was crypto doc-drift: the VALUE shown has been the Dilithium
         // hex since Inc3 (fixed 2026-07-04, snapshot sweep tail).
         kv_row_with_definition(ui, theme, "Your identity", "dilithium3", short_key(&state.profile.profile_public_key));
-        kv_row(ui, theme, "Network status", state.ws_status.clone());
+        kv_row(ui, theme, "Network status", state.chat.ws_status.clone());
         kv_row(ui, theme, "Your role", role_label(role));
 
         ui.add_space(theme.spacing_md);
@@ -633,7 +633,7 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // First view: fetch automatically — but only while actually connected,
     // so opening Settings offline doesn't spawn a doomed request (Refresh
     // still works manually any time).
-    let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let ws_connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if ws_connected
         && state.servers.system_health.is_none()
         && state.servers.system_health_rx.is_none()
@@ -955,7 +955,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 "History wipes are permanent. \"Wipe active channel\" clears the channel \
                  you currently have open in Chat ({}); \"Wipe ALL channels\" clears every \
                  channel's history. \"Clean up names\" releases names inactive for 90+ days.",
-                if state.chat_active_channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { state.chat_active_channel.as_str() }
+                if state.chat.chat_active_channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { state.chat.chat_active_channel.as_str() }
             ),
         );
         ui.add_space(theme.spacing_xs);
@@ -1198,9 +1198,9 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Auto-request once per session so the panel isn't empty on first
     // open. `chat_banned_requested` is reset on disconnect (lib.rs).
-    if !state.chat_banned_requested {
+    if !state.chat.chat_banned_requested {
         send_banned_list_request(state);
-        state.chat_banned_requested = true;
+        state.chat.chat_banned_requested = true;
     }
 
     ui.horizontal(|ui| {
@@ -1214,19 +1214,19 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} banned", state.chat_banned_users.len()),
+            format!("{} banned", state.chat.chat_banned_users.len()),
         );
     });
     ui.add_space(theme.spacing_sm);
 
-    if state.chat_banned_users.is_empty() {
+    if state.chat.chat_banned_users.is_empty() {
         widgets::body_hint(ui, theme, "No one is banned. A clean slate.");
         return;
     }
 
     // Collect the unban target outside the loop (can't mutate `state`
     // while iterating a clone of its field — same pattern as roles).
-    let banned = state.chat_banned_users.clone();
+    let banned = state.chat.chat_banned_users.clone();
     let mut unban_key: Option<String> = None;
     for b in &banned {
         ui.horizontal(|ui| {
@@ -1324,7 +1324,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .tooltip(&run_tip)
             .show(ui, theme)
         {
-            if let Some(ref client) = state.ws_client {
+            if let Some(ref client) = state.chat.ws_client {
                 if client.is_connected() {
                     client.send(&serde_json::json!({ "type": "backup_run" }).to_string());
                     state.servers.server_settings_status = "Backup requested, the confirmation arrives in chat.".into();
@@ -1389,7 +1389,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// Send a `backup_list_request` (admin-gated; relay replies privately).
 fn send_backup_list_request(state: &GuiState) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "backup_list_request" });
             client.send(&msg.to_string());
@@ -1399,7 +1399,7 @@ fn send_backup_list_request(state: &GuiState) {
 
 /// Send a `banned_list_request` (admin-gated; relay replies privately).
 fn send_banned_list_request(state: &GuiState) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "banned_list_request" });
             client.send(&msg.to_string());
@@ -1409,7 +1409,7 @@ fn send_banned_list_request(state: &GuiState) {
 
 /// Send an `unban` for the given public key (admin-gated server-side).
 fn send_unban(state: &GuiState, public_key: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "unban", "target": public_key });
             client.send(&msg.to_string());
@@ -1459,9 +1459,9 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_xs);
 
-    if !state.chat_muted_requested {
+    if !state.chat.chat_muted_requested {
         send_muted_list_request(state);
-        state.chat_muted_requested = true;
+        state.chat.chat_muted_requested = true;
     }
 
     ui.horizontal(|ui| {
@@ -1475,17 +1475,17 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} muted", state.chat_muted_users.len()),
+            format!("{} muted", state.chat.chat_muted_users.len()),
         );
     });
     ui.add_space(theme.spacing_sm);
 
-    if state.chat_muted_users.is_empty() {
+    if state.chat.chat_muted_users.is_empty() {
         widgets::body_hint(ui, theme, "No one is muted.");
         return;
     }
 
-    let muted = state.chat_muted_users.clone();
+    let muted = state.chat.chat_muted_users.clone();
     let mut unmute_key: Option<String> = None;
     for m in &muted {
         ui.horizontal(|ui| {
@@ -1544,7 +1544,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// Send a `muted_list_request` (mod-gated; relay replies privately).
 fn send_muted_list_request(state: &GuiState) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "muted_list_request" });
             client.send(&msg.to_string());
@@ -1554,7 +1554,7 @@ fn send_muted_list_request(state: &GuiState) {
 
 /// Send an `unmute` for the given public key (mod-gated server-side).
 fn send_unmute(state: &GuiState, public_key: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({ "type": "unmute", "target": public_key });
             client.send(&msg.to_string());
@@ -1630,7 +1630,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     channel_grid_header(ui, theme);
 
     // One row per existing channel.
-    let channels = state.chat_channels.clone();
+    let channels = state.chat.chat_channels.clone();
     let mut delete_id: Option<String> = None;
     let mut save_id: Option<String> = None;
     // (name, target_position) for /channel-reorder — the up/down buttons
@@ -1806,7 +1806,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let draft = state.servers.server_settings_channel_drafts.get(&id).cloned();
         if let Some(draft) = draft.filter(|d| !crate::engine::warnings::guard_stops(state, &[&d.name, &d.description])) {
             // 1. Apply locally so the chat UI updates immediately.
-            if let Some(ch) = state.chat_channels.iter_mut().find(|c| c.id == id) {
+            if let Some(ch) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
                 ch.name = draft.name.trim().to_string();
                 ch.description = draft.description.trim().to_string();
                 ch.read_level = draft.read_level;
@@ -1817,7 +1817,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // 2. Send to relay (v0.192.0 channel_update handler persists
             //    these flags in the channels table and rebroadcasts the
             //    new channel_list to all clients).
-            if let Some(ref client) = state.ws_client {
+            if let Some(ref client) = state.chat.ws_client {
                 if client.is_connected() {
                     let msg = serde_json::json!({
                         "type": "channel_update",
@@ -2140,12 +2140,12 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_sm);
 
-    if state.chat_roles.is_empty() {
+    if state.chat.chat_roles.is_empty() {
         widgets::body_hint(ui, theme, "Waiting for the relay's role list… (connect to a server)");
         return;
     }
 
-    let roles = state.chat_roles.clone();
+    let roles = state.chat.chat_roles.clone();
     let mut pending_save: Option<crate::relay::storage::RoleDef> = None;
     let mut pending_delete: Option<String> = None;
     // Set when the "Server master" row's Save is clicked — applied after
@@ -2264,7 +2264,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
 
             for role in &roles {
-                let draft = state.roles_drafts
+                let draft = state.chat.roles_drafts
                     .entry(role.id.clone())
                     .or_insert_with(|| role.clone());
                 let is_built_in = draft.built_in;
@@ -2342,7 +2342,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     let mut create_clicked = false;
     {
-        let nr = &mut state.new_role_draft;
+        let nr = &mut state.chat.new_role_draft;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             ui.add_sized(Vec2::new(90.0, 22.0),
@@ -2394,7 +2394,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Apply pending actions after the immutable `roles` borrow ends.
     if let Some(role) = pending_save {
         send_role_upsert(state, &role);
-        state.roles_drafts.remove(&role.id); // re-seed from fresh role_list
+        state.chat.roles_drafts.remove(&role.id); // re-seed from fresh role_list
     }
     if let Some(ss) = pending_master_save {
         // Same payload + behavior as the Server-policy "Save Changes"
@@ -2403,21 +2403,21 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.discard_server_settings_draft();
     }
     if let Some(id) = pending_delete {
-        if let Some(ref client) = state.ws_client {
+        if let Some(ref client) = state.chat.ws_client {
             if client.is_connected() {
                 client.send(&serde_json::json!({ "type": "role_delete", "id": id }).to_string());
             }
         }
-        state.roles_drafts.remove(&id);
+        state.chat.roles_drafts.remove(&id);
     }
     if create_clicked {
-        let nr = state.new_role_draft.clone();
+        let nr = state.chat.new_role_draft.clone();
         let id_ok = !nr.id.trim().is_empty()
             && nr.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
         if id_ok && !nr.label.trim().is_empty() {
             send_role_upsert(state, &nr);
             // Reset the form (keep sensible defaults).
-            state.new_role_draft = {
+            state.chat.new_role_draft = {
                 let mut r = crate::relay::storage::RoleDef::default();
                 r.id = String::new();
                 r.label = String::new();
@@ -2592,7 +2592,7 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// relay re-checks admin + allowlists service/action; these strings are
 /// never used as shell/unit args server-side (see crate::relay::services).
 fn send_service_control(state: &GuiState, service: &str, action: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({
                 "type": "service_control",
@@ -2617,7 +2617,7 @@ pub(crate) fn send_server_settings_update(
     state: &mut GuiState,
     draft: &crate::relay::storage::ServerSettings,
 ) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             client.send(&settings_update_frame(draft).to_string());
             state.servers.server_settings_status = "Server policy update sent.".into();
@@ -2685,7 +2685,7 @@ pub(crate) fn settings_update_frame(draft: &crate::relay::storage::ServerSetting
 
 /// Send a `role_upsert` WS message for the given role definition.
 fn send_role_upsert(state: &GuiState, role: &crate::relay::storage::RoleDef) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             // Serialize the RoleDef (its serde shape matches the relay's).
             // The whole role, its five upload limits included (role_limits.rs).
@@ -2896,7 +2896,7 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
             // The relay's full user list (online and offline), with each member's role, which
             // decides where "Erase their data" is offered (10i).
             let viewer_role = current_user_role(state);
-            let peers: Vec<(String, String, String)> = state.chat_users
+            let peers: Vec<(String, String, String)> = state.chat.chat_users
                 .iter()
                 .map(|p| (p.name.clone(), p.public_key.clone(), p.role.clone()))
                 .collect();
@@ -3045,10 +3045,10 @@ fn kv_row_with_definition(ui: &mut egui::Ui, theme: &Theme, key: &str, glossary_
 /// Send a slash command via the existing chat WebSocket. Server processes
 /// `/kick`, `/ban`, `/lockdown`, `/channel-*`, `/mod`, `/verify`, etc.
 pub(crate) fn send_slash(state: &mut GuiState, command: &str) {
-    if state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         crate::engine::friend_code::note_sent(state, command); // a /redeem's one answer (friend_code.rs)
     }
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let ts = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3060,7 +3060,7 @@ pub(crate) fn send_slash(state: &mut GuiState, command: &str) {
                 "from_name": state.profile.user_name,
                 "content": command,
                 "timestamp": ts,
-                "channel": state.chat_active_channel,
+                "channel": state.chat.chat_active_channel,
             });
             client.send(&msg.to_string());
         }
@@ -3071,7 +3071,7 @@ pub(crate) fn send_slash(state: &mut GuiState, command: &str) {
 /// Returns one of "owner", "admin", "mod", "member", or "" (unknown).
 fn current_user_role(state: &GuiState) -> String {
     state
-        .chat_users
+        .chat.chat_users
         .iter()
         .find(|u| u.public_key == state.profile.profile_public_key)
         .map(|u| u.role.clone())
@@ -3162,7 +3162,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.chat_roles = vec![RoleDef {
+        state.chat.chat_roles = vec![RoleDef {
             id: "verified".into(),
             label: "Verified".into(),
             color: "#4FC3F7".into(),
@@ -3178,16 +3178,16 @@ mod tests {
         let the_box = egui::pos2(column.left() + 7.0, row.center().y);
 
         click_at(&ctx, &theme, &mut state, the_box);
-        let ticked = state.roles_drafts.get("verified").map(|d| d.can_edit_ship);
+        let ticked = state.chat.roles_drafts.get("verified").map(|d| d.can_edit_ship);
         assert_eq!(ticked, Some(true), "ticking the box gives the role the rank in its draft");
         click_at(&ctx, &theme, &mut state, the_box);
-        let ticked = state.roles_drafts.get("verified").map(|d| d.can_edit_ship);
+        let ticked = state.chat.roles_drafts.get("verified").map(|d| d.can_edit_ship);
         assert_eq!(ticked, Some(false), "ticking it again takes the rank away");
 
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         let add = find_text_in_shapes(&out.shapes, "edit ship").expect("the add-a-role form has the box").rect.center();
         click_at(&ctx, &theme, &mut state, add);
-        assert!(state.new_role_draft.can_edit_ship, "ticking it in the add-a-role form gives the new role the rank");
+        assert!(state.chat.new_role_draft.can_edit_ship, "ticking it in the add-a-role form gives the new role the rank");
     }
 
     /// One headless frame of the Members tab, tall enough for every row it draws.
@@ -3211,9 +3211,9 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
         state.profile.profile_public_key = "a".repeat(64);
-        state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "a".repeat(64), role: "admin".into(), status: "online".into() });
+        state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "a".repeat(64), role: "admin".into(), status: "online".into() });
         for i in 0..120u32 {
-            state.chat_users.push(crate::gui::ChatUser { name: format!("Walker {i:03}"), public_key: format!("{i:064x}"), role: "member".into(), status: "offline".into() });
+            state.chat.chat_users.push(crate::gui::ChatUser { name: format!("Walker {i:03}"), public_key: format!("{i:064x}"), role: "member".into(), status: "offline".into() });
         }
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_some(), "the first rows are drawn");
@@ -3272,7 +3272,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), ..Default::default() });
+        state.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), ..Default::default() });
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let out = channels_frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, t("chat.level_read_label")).is_some(), "the Who can read column");
@@ -3289,7 +3289,7 @@ mod tests {
         assert_eq!(state.servers.server_settings_channel_drafts["lounge"].post_level, PostLevel::Mods, "Moderators and admins post");
 
         click_in_channels(&ctx, &theme, &mut state, "Save");
-        let ch = &state.chat_channels[0];
+        let ch = &state.chat.chat_channels[0];
         assert_eq!((ch.read_level, ch.post_level), (ReadLevel::Anyone, PostLevel::Mods), "Save applies both");
     }
 
@@ -3310,11 +3310,11 @@ mod tests {
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
         state.servers.server_url = "https://home.example".into();
-        state.connected_server_url = state.servers.server_url.clone();
-        state.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
-        state.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden club".into(), members: vec!["me".into()], is_creator: false }];
+        state.chat.connected_server_url = state.servers.server_url.clone();
+        state.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+        state.chat.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden club".into(), members: vec!["me".into()], is_creator: false }];
         // The one way the old scope could be taken: a card open on a key equal to a group's id.
-        state.chat_user_modal_key = "g1".into();
+        state.chat.chat_user_modal_key = "g1".into();
         let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2000.0))), events, ..Default::default() };
             ctx.run_pass(input, |ctx| draw(ctx, &theme, state))
@@ -3330,6 +3330,6 @@ mod tests {
         frame(&mut state, vec![egui::Event::PointerMoved(disconnect)]);
         frame(&mut state, vec![egui::Event::PointerButton { pos: disconnect, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&mut state, vec![egui::Event::PointerButton { pos: disconnect, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert!(state.ws_client.is_none(), "and Disconnect disconnects from the server");
+        assert!(state.chat.ws_client.is_none(), "and Disconnect disconnects from the server");
     }
 }

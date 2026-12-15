@@ -60,7 +60,7 @@ fn in_the_shared_world_the_counter_asks_the_server() {
     let mut gs = GuiState::default();
     gs.copresence_active = true;
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     gs.fleet.stores = vec![
         FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] },
         FleetStore { entity_id: 40, name: "The South Commons' stores".into(), position: [79.0, 1.0, 772.0] },

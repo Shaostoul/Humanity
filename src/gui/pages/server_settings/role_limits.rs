@@ -68,7 +68,7 @@ pub(crate) const COLUMNS: [&str; 7] = [
 
 /// The table. Returns a role whose Save was pressed, to send (`role_upsert`).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<RoleDef> {
-    let roles = state.chat_roles.clone();
+    let roles = state.chat.chat_roles.clone();
     if roles.is_empty() {
         return None;
     }
@@ -93,7 +93,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Op
         hdr(ui, "");
         ui.end_row();
         for role in &roles {
-            let draft = state.roles_drafts.entry(role.id.clone()).or_insert_with(|| role.clone());
+            let draft = state.chat.roles_drafts.entry(role.id.clone()).or_insert_with(|| role.clone());
             ui.label(RichText::new(&draft.label).size(theme.font_size_body).color(theme.text_primary()));
             super::int_input(ui, &mut draft.max_upload_mb, 1, 10_000);
             super::int_input(ui, &mut draft.max_media_file_mb, lo.max_media_file_mb, hi.max_media_file_mb);
@@ -175,7 +175,7 @@ mod tests {
         let mut state = GuiState::default();
         let mut verified = RoleDef { id: "verified".into(), label: "Verified".into(), ..Default::default() };
         prefill(&mut verified, "verified");
-        state.chat_roles = vec![verified];
+        state.chat.chat_roles = vec![verified];
 
         let (out, _) = frame(&ctx, &theme, &mut state, Vec::new());
         for text in COLUMNS.iter().copied().chain(["Verified", PRIVATE_LINE, FORWARDED_LINE]) {

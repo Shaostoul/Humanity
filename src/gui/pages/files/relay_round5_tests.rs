@@ -198,7 +198,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((r.base.clone(), "tok_ann".into()));
+    state.chat.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.settings.files_in_messages.remove_details = false;
     state.tools.files.list.items = vec![item.clone()];
@@ -330,7 +330,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((r.base.clone(), "tok_ann".into()));
+    state.chat.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.tools.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();

@@ -45,11 +45,11 @@ fn norm_url(u: &str) -> String {
 const LOCAL_NODE_SEL: &str = "local:this-pc";
 
 fn collect_relays(state: &GuiState) -> Vec<RelayRow> {
-    let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let ws_connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     let connected_url = norm_url(&state.servers.server_url);
 
     let mut rows: Vec<RelayRow> = Vec::new();
-    for s in &state.chat_servers {
+    for s in &state.chat.chat_servers {
         let url = norm_url(&s.url);
         if url.is_empty() { continue; }
         let is_conn = s.connected || (url == connected_url && ws_connected);
@@ -282,9 +282,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Fresh form every time: the drafts kept the PREVIOUS entry's
                         // URL, so adding a second server opened pre-filled with the
                         // first one (report 2026-08-14).
-                        state.add_server_url_draft.clear();
-                        state.add_server_name_draft.clear();
-                        state.show_add_server_modal = true;
+                        state.chat.add_server_url_draft.clear();
+                        state.chat.add_server_name_draft.clear();
+                        state.chat.show_add_server_modal = true;
                 state.go(GuiPage::Chat, crate::gui::How::From);
             }
 

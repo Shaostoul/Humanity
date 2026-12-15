@@ -35,19 +35,19 @@ fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver
     gs.servers.server_url = format!("https://{tag}-{nanos}.example");
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
-    gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
+    gs.chat.dm_store = Some(store);
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     // This connection's mailbox has been read (10n N7), so the pass sweep and passes run.
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     assert!(ensure_preset(&mut gs), "the preset loads");
     (gs, sent)
 }
 
 fn tidy(gs: &GuiState) {
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
-    gs.block_list.as_ref().unwrap().remove_file_for_test();
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+    gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
 }
 
 /// Everything sent since the last look, as JSON.
@@ -56,7 +56,7 @@ fn frames(sent: &std::sync::mpsc::Receiver<String>) -> Vec<serde_json::Value> {
 }
 
 fn preset(gs: &GuiState) -> Preset {
-    gs.protected.preset.clone().unwrap()
+    gs.chat.protected.preset.clone().unwrap()
 }
 
 /// The setup on, as turning it on leaves it, with `pin` behind a quick verifier (few iterations,
@@ -65,17 +65,17 @@ fn preset(gs: &GuiState) -> Preset {
 fn protect(gs: &mut GuiState, pin: &str, approved: &[&str]) {
     let quick = PinVerifier::with_salt(pin, &[3u8; 16], 1_000);
     let kept = approved.iter().map(|k| k.to_string()).collect();
-    gs.protected.setup = ProtectedSetup::applied(&preset(gs), quick, &gs.profile.profile_public_key.clone(), kept);
+    gs.chat.protected.setup = ProtectedSetup::applied(&preset(gs), quick, &gs.profile.profile_public_key.clone(), kept);
 }
 
 /// Enter `pin` in the PIN prompt now.
 fn enter(gs: &mut GuiState, pin: &str) {
-    gs.protected.prompt_input = pin.to_string();
+    gs.chat.protected.prompt_input = pin.to_string();
     submit_prompt(gs, now_secs());
 }
 
 fn waiting(gs: &GuiState) -> Option<ProtectedAction> {
-    gs.protected.waiting_action().cloned()
+    gs.chat.protected.waiting_action().cloned()
 }
 
 /// A server on 127.0.0.1 that answers the next `n` HTTP requests with 200 and hands each
@@ -130,26 +130,26 @@ fn turning_it_on_stores_a_verifier_and_never_the_pin() {
     let (seed, me) = identity(161);
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-store");
     begin(&mut gs);
-    assert_eq!(gs.protected.step, Some(SetupStep::Read), "step 1, Read");
+    assert_eq!(gs.chat.protected.step, Some(SetupStep::Read), "step 1, Read");
     read_done(&mut gs);
-    assert_eq!(gs.protected.step, Some(SetupStep::ChoosePin), "step 2, Choose a PIN");
+    assert_eq!(gs.chat.protected.step, Some(SetupStep::ChoosePin), "step 2, Choose a PIN");
     for (a, b, why) in [("123", "123", "three digits"), ("12a4", "12a4", "a letter"), ("4821", "4822", "two that differ")] {
-        gs.protected.pin_first = a.into();
-        gs.protected.pin_second = b.into();
+        gs.chat.protected.pin_first = a.into();
+        gs.chat.protected.pin_second = b.into();
         assert!(!pin_chosen(&mut gs), "{why} is refused");
-        assert_eq!(gs.protected.step, Some(SetupStep::ChoosePin));
-        assert_eq!(gs.protected.line, preset(&gs).pin_rule(), "with the preset's rule");
+        assert_eq!(gs.chat.protected.step, Some(SetupStep::ChoosePin));
+        assert_eq!(gs.chat.protected.line, preset(&gs).pin_rule(), "with the preset's rule");
     }
-    gs.protected.pin_first = "48213907".into();
-    gs.protected.pin_second = "48213907".into();
+    gs.chat.protected.pin_first = "48213907".into();
+    gs.chat.protected.pin_second = "48213907".into();
     assert!(pin_chosen(&mut gs));
-    assert_eq!(gs.protected.step, Some(SetupStep::Review), "step 3, Review");
-    assert!(gs.protected.pin_first.is_empty() && gs.protected.pin_second.is_empty(), "the typed PIN is gone from the app");
+    assert_eq!(gs.chat.protected.step, Some(SetupStep::Review), "step 3, Review");
+    assert!(gs.chat.protected.pin_first.is_empty() && gs.chat.protected.pin_second.is_empty(), "the typed PIN is gone from the app");
     apply(&mut gs);
     assert!(is_on(&gs), "it is on");
-    assert_eq!(gs.protected.setup.identity, me, "under this identity");
+    assert_eq!(gs.chat.protected.setup.identity, me, "under this identity");
 
-    let verifier = gs.protected.setup.pin.clone().expect("a verifier");
+    let verifier = gs.chat.protected.setup.pin.clone().expect("a verifier");
     assert_eq!(verifier.iterations, 600_000);
     use base64::Engine;
     assert_eq!(base64::engine::general_purpose::STANDARD.decode(&verifier.salt).unwrap().len(), 16, "a 16-byte salt");
@@ -166,9 +166,9 @@ fn turning_it_on_stores_a_verifier_and_never_the_pin() {
     assert!(setup_text.contains(&verifier.salt) && !setup_text.contains("48213907"), "its file holds the verifier, never the PIN");
 
     let mut fresh = GuiState::default();
-    fresh.protected.setup = crate::net::protected_store::load(&crate::net::protected_store::path_beside(&config_path));
-    assert!(fresh.protected.setup.on, "it is still on after a restart");
-    assert_eq!(fresh.protected.setup.pin, gs.protected.setup.pin, "with its verifier read back whole");
+    fresh.chat.protected.setup = crate::net::protected_store::load(&crate::net::protected_store::path_beside(&config_path));
+    assert!(fresh.chat.protected.setup.on, "it is still on after a restart");
+    assert_eq!(fresh.chat.protected.setup.pin, gs.chat.protected.setup.pin, "with its verifier read back whole");
 
     // A damaged config.json (which loads as the defaults) cannot turn it off: the file beside it
     // is read on its own (the 2026-10-10 review, item 7).
@@ -194,8 +194,8 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     gs.settings.warnings_on_messages = false;
     begin(&mut gs);
     read_done(&mut gs);
-    gs.protected.pin_first = "5150".into();
-    gs.protected.pin_second = "5150".into();
+    gs.chat.protected.pin_first = "5150".into();
+    gs.chat.protected.pin_second = "5150".into();
     pin_chosen(&mut gs);
     assert!(frames(&sent).is_empty(), "reading, the PIN and the review send nothing");
     apply(&mut gs);
@@ -227,21 +227,21 @@ fn turning_it_on_needs_a_connection() {
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-offline");
     begin(&mut gs);
     read_done(&mut gs);
-    gs.protected.pin_first = "8080".into();
-    gs.protected.pin_second = "8080".into();
+    gs.chat.protected.pin_first = "8080".into();
+    gs.chat.protected.pin_second = "8080".into();
     pin_chosen(&mut gs);
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     apply(&mut gs);
     assert!(!is_on(&gs), "it stays off");
-    assert_eq!(gs.protected.line, preset(&gs).labels.not_connected, "and says why");
-    assert_eq!(gs.protected.step, Some(SetupStep::Review), "the step is kept");
+    assert_eq!(gs.chat.protected.line, preset(&gs).labels.not_connected, "and says why");
+    assert_eq!(gs.chat.protected.step, Some(SetupStep::Review), "the step is kept");
     tidy(&gs);
 
     let mut locked = GuiState::default();
     assert!(ensure_preset(&mut locked));
     begin(&mut locked);
-    assert_eq!(locked.protected.step, None, "no identity and no server: it does not start");
-    assert_eq!(locked.protected.line, preset(&locked).labels.waiting_store);
+    assert_eq!(locked.chat.protected.step, None, "no identity and no server: it does not start");
+    assert_eq!(locked.chat.protected.line, preset(&locked).labels.waiting_store);
 }
 
 /// EVERY LOCKED ACTION, refused without the PIN and done with it (10h, "While it is on, these need
@@ -260,12 +260,12 @@ fn every_locked_action_needs_the_pin() {
         gs.identity.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
     }
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_follower(&ben, true); // Ben follows us: "Follow back"
         store.record_pass_sent("cy", SentPass { serial: "c1".repeat(16), may: "invite,message,trade,voice_message".into() });
         store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
     }
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, ..Default::default() });
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, ..Default::default() });
     gs.settings.warnings_on_messages = true;
     protect(&mut gs, "7391", &["cy"]);
     let _ = frames(&sent);
@@ -283,17 +283,17 @@ fn every_locked_action_needs_the_pin() {
         (
             ProtectedAction::Tick("cy".into(), ReachKind::Call, true),
             Box::new(|gs: &mut GuiState| crate::engine::reach::set_tick(gs, "cy", ReachKind::Call, true)),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.dm_store.as_ref().unwrap().ticks("cy").call,
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.dm_store.as_ref().unwrap().ticks("cy").call,
         ),
         (
             ProtectedAction::Follow(ben.clone()),
             Box::new(move |gs: &mut GuiState| crate::engine::dm::set_follow(gs, &ben_k, true)),
-            |gs: &GuiState, f: &[serde_json::Value]| gs.dm_store.as_ref().unwrap().following().len() == 1 && f.iter().any(|f| f["type"] == "dm_put"),
+            |gs: &GuiState, f: &[serde_json::Value]| gs.chat.dm_store.as_ref().unwrap().following().len() == 1 && f.iter().any(|f| f["type"] == "dm_put"),
         ),
         (
             ProtectedAction::AcceptRequest("dana".into()),
             Box::new(|gs: &mut GuiState| crate::engine::reach::accept_request(gs, "dana")),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.dm_store.as_ref().unwrap().requests().is_empty(),
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.dm_store.as_ref().unwrap().requests().is_empty(),
         ),
         (
             ProtectedAction::SendRequest(eve.clone()),
@@ -314,24 +314,24 @@ fn every_locked_action_needs_the_pin() {
         (
             ProtectedAction::JoinGroup("not-a-ticket".into()),
             Box::new(|gs: &mut GuiState| crate::gui::pages::chat::join_group_with_ticket(gs, "not-a-ticket")),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.join_group_status.starts_with("Join failed"),
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.join_group_status.starts_with("Join failed"),
         ),
         (
             ProtectedAction::JoinVoice("lounge".into()),
             Box::new(|gs: &mut GuiState| crate::gui::pages::chat::set_voice_room(gs, "lounge", true)),
-            |gs: &GuiState, f: &[serde_json::Value]| gs.chat_channels[0].voice_joined && f.iter().any(|f| f["type"] == "voice_room" && f["action"] == "join"),
+            |gs: &GuiState, f: &[serde_json::Value]| gs.chat.chat_channels[0].voice_joined && f.iter().any(|f| f["type"] == "voice_room" && f["action"] == "join"),
         ),
         (ProtectedAction::WarningsOff, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::WarningsOff)), |gs: &GuiState, _: &[serde_json::Value]| !gs.settings.warnings_on_messages),
-        (ProtectedAction::ShowPictures, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPictures)), |gs: &GuiState, _: &[serde_json::Value]| !gs.protected.setup.pictures_hidden),
-        (ProtectedAction::ShowPublicRooms, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPublicRooms)), |gs: &GuiState, _: &[serde_json::Value]| !gs.protected.setup.public_rooms_hidden),
+        (ProtectedAction::ShowPictures, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPictures)), |gs: &GuiState, _: &[serde_json::Value]| !gs.chat.protected.setup.pictures_hidden),
+        (ProtectedAction::ShowPublicRooms, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPublicRooms)), |gs: &GuiState, _: &[serde_json::Value]| !gs.chat.protected.setup.public_rooms_hidden),
         (
             ProtectedAction::ChangePin,
             Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ChangePin)),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.protected.prompt.as_ref().is_some_and(|p| p.mode == PromptMode::NewPin && p.action.is_none()),
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.protected.prompt.as_ref().is_some_and(|p| p.mode == PromptMode::NewPin && p.action.is_none()),
         ),
-        (ProtectedAction::ShowRecoveryPhrase, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowRecoveryPhrase)), |gs: &GuiState, _: &[serde_json::Value]| gs.protected.phrase_shown),
+        (ProtectedAction::ShowRecoveryPhrase, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowRecoveryPhrase)), |gs: &GuiState, _: &[serde_json::Value]| gs.chat.protected.phrase_shown),
         // Last, because it ends the setup.
-        (ProtectedAction::TurnOff, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::TurnOff)), |gs: &GuiState, _: &[serde_json::Value]| !gs.protected.setup.on && gs.protected.setup.pin.is_none()),
+        (ProtectedAction::TurnOff, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::TurnOff)), |gs: &GuiState, _: &[serde_json::Value]| !gs.chat.protected.setup.on && gs.chat.protected.setup.pin.is_none()),
     ];
     for (action, run, done) in cases {
         run(&mut gs);
@@ -341,17 +341,17 @@ fn every_locked_action_needs_the_pin() {
         assert_eq!(waiting(&gs), Some(action.clone()), "{action:?}: the PIN prompt opens for it");
         enter(&mut gs, "0000");
         assert!(!done(&gs, &frames(&sent)), "{action:?}: a wrong PIN does nothing");
-        assert_eq!(gs.protected.prompt_line, preset(&gs).labels.pin_wrong, "and says so");
+        assert_eq!(gs.chat.protected.prompt_line, preset(&gs).labels.pin_wrong, "and says so");
         enter(&mut gs, "7391");
         let out = frames(&sent);
-        assert!(done(&gs, &out), "{action:?} is done with the PIN: {out:?} {}", gs.join_group_status);
-        assert!(gs.protected.granted.is_none(), "{action:?}: no permission is left over");
+        assert!(done(&gs, &out), "{action:?} is done with the PIN: {out:?} {}", gs.chat.join_group_status);
+        assert!(gs.chat.protected.granted.is_none(), "{action:?}: no permission is left over");
         // One wrong try each time: a right PIN starts the count again, so no wait builds up.
-        assert_eq!(gs.protected.setup.wait_until, 0);
+        assert_eq!(gs.chat.protected.setup.wait_until, 0);
         if action == ProtectedAction::ChangePin {
             cancel_prompt(&mut gs);
         }
-        assert!(gs.protected.prompt.is_none(), "{action:?}: the prompt closes");
+        assert!(gs.chat.protected.prompt.is_none(), "{action:?}: the prompt closes");
     }
     tidy(&gs);
 }
@@ -373,34 +373,34 @@ fn a_pass_goes_only_to_friends_the_pin_holder_approved() {
     for (k, s) in [(&ben, &ben_seed), (&cy, &cy_seed)] {
         gs.identity.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
     }
-    gs.dm_store.as_mut().unwrap().set_following(&ben, true); // a follow made before the setup
+    gs.chat.dm_store.as_mut().unwrap().set_following(&ben, true); // a follow made before the setup
     protect(&mut gs, "7391", &[&cy]); // Cy was kept in the review
     let _ = frames(&sent);
 
     let back = crate::net::dm_pq::DmInner { from: ben.clone(), to: me.clone(), ts: 1, text: crate::net::dm_pq::CTL_FOLLOW.into(), sig_b64: "x".into(), cert: None };
     crate::engine::dm::ingest_dm(&mut gs, &back);
-    assert!(gs.dm_store.as_ref().unwrap().is_friend(&ben), "Ben followed back: a mutual follow");
-    assert!(!gs.dm_store.as_ref().unwrap().cert_sent_to(&ben), "but no pass for a follow made before the setup");
+    assert!(gs.chat.dm_store.as_ref().unwrap().is_friend(&ben), "Ben followed back: a mutual follow");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().cert_sent_to(&ben), "but no pass for a follow made before the setup");
     assert!(frames(&sent).iter().all(|f| f["type"] != "dm_put"), "nothing went to him");
     crate::engine::dm::sweep_friend_passes(&mut gs);
     // Since 10l a pass sent counts as given only once the server took it, so "sent" is also
     // looked for among the passes on their way.
-    assert!(!gs.dm_store.as_ref().unwrap().cert_sent_to(&ben) && !gs.pending_puts.has_peer(&ben), "not from the pass sweep either");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().cert_sent_to(&ben) && !gs.chat.pending_puts.has_peer(&ben), "not from the pass sweep either");
 
     crate::engine::dm::set_follow(&mut gs, &cy, true);
-    assert!(waiting(&gs).is_none() && gs.dm_store.as_ref().unwrap().is_following(&cy), "following someone kept in the review needs no PIN");
+    assert!(waiting(&gs).is_none() && gs.chat.dm_store.as_ref().unwrap().is_following(&cy), "following someone kept in the review needs no PIN");
 
     crate::engine::dm::set_follow(&mut gs, &ben, false);
     crate::engine::dm::set_follow(&mut gs, &ben, true);
     assert_eq!(waiting(&gs), Some(ProtectedAction::Follow(ben.clone())), "befriending anyone else asks for the PIN");
     enter(&mut gs, "7391");
-    assert!(gs.protected.setup.is_approved(&ben), "the PIN given puts him on the list");
-    assert!(gs.pending_puts.has_peer(&ben), "and his pass goes out now (given once the server takes it, 10l)");
+    assert!(gs.chat.protected.setup.is_approved(&ben), "the PIN given puts him on the list");
+    assert!(gs.chat.pending_puts.has_peer(&ben), "and his pass goes out now (given once the server takes it, 10l)");
 
     crate::engine::dm::set_follow(&mut gs, &ben, false);
-    assert!(!gs.protected.setup.is_approved(&ben), "Unfollow takes him off the list");
+    assert!(!gs.chat.protected.setup.is_approved(&ben), "Unfollow takes him off the list");
     crate::engine::block::block(&mut gs, &cy);
-    assert!(!gs.protected.setup.is_approved(&cy), "and so does Block");
+    assert!(!gs.chat.protected.setup.is_approved(&cy), "and so does Block");
     tidy(&gs);
 }
 
@@ -414,16 +414,16 @@ fn never_locked_actions_go_without_the_pin() {
     let (seed, me) = identity(165);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-free");
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         for peer in ["ben", "cy"] {
             store.set_following(peer, true);
             store.set_follower(peer, true);
             store.record_pass_sent(peer, SentPass { serial: format!("{peer:0>32}"), may: "invite,message,trade,voice_message".into() });
         }
     }
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, voice_joined: true, ..Default::default() });
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, voice_joined: true, ..Default::default() });
     gs.calls.voice_active_room = Some("lounge".into());
-    gs.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec![me.clone()], is_creator: false });
+    gs.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec![me.clone()], is_creator: false });
     protect(&mut gs, "7391", &["ben", "cy"]);
 
     for action in [
@@ -435,25 +435,25 @@ fn never_locked_actions_go_without_the_pin() {
     ] {
         assert!(allows(&mut gs, action.clone()), "{action:?} goes without the PIN");
     }
-    assert!(gs.protected.prompt.is_none(), "and no prompt opens");
+    assert!(gs.chat.protected.prompt.is_none(), "and no prompt opens");
 
     crate::engine::block::block(&mut gs, "ben");
     assert!(crate::engine::block::is_blocked(&gs, "ben"), "Block goes without the PIN");
     crate::engine::block::unblock(&mut gs, "ben");
     assert!(!crate::engine::block::is_blocked(&gs, "ben"), "and so does Unblock");
     perform(&mut gs, ProtectedAction::Unfollow("cy".into()));
-    assert!(!gs.dm_store.as_ref().unwrap().is_following("cy"), "Unfollow goes without the PIN");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().is_following("cy"), "Unfollow goes without the PIN");
     perform(&mut gs, ProtectedAction::Report("cy".into()));
-    assert!(gs.reports.dialog.is_some(), "Report goes without the PIN");
+    assert!(gs.chat.reports.dialog.is_some(), "Report goes without the PIN");
     perform(&mut gs, ProtectedAction::LeaveRoom("lounge".into()));
-    assert!(!gs.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "leaving a voice room goes without the PIN");
+    assert!(!gs.chat.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "leaving a voice room goes without the PIN");
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave"));
     let (url, requests) = local_server(2);
     gs.servers.server_url = url;
     perform(&mut gs, ProtectedAction::LeaveGroup("g1".into()));
     let posted = requests.recv_timeout(std::time::Duration::from_secs(10)).expect("the leave reaches the server");
     assert!(posted.starts_with("POST /api/v2/objects") && posted.contains("group_member_v1"), "leaving a group goes without the PIN: {posted}");
-    assert!(gs.protected.prompt.is_none(), "no prompt opened for any of them");
+    assert!(gs.chat.protected.prompt.is_none(), "no prompt opened for any of them");
     tidy(&gs);
 }
 
@@ -469,19 +469,19 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     let (seed, me) = identity(166);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-review");
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("ben", true);
         store.set_follower("ben", true);
         store.record_pass_sent("ben", SentPass { serial: "b1".repeat(16), may: "invite,message,trade,voice_message".into() });
         store.set_following("cy", true); // a mutual follow still owed a pass
         store.set_follower("cy", true);
     }
-    gs.chat_users.push(crate::gui::ChatUser { name: "Ben".into(), public_key: "ben".into(), role: String::new(), status: "online".into() });
-    gs.chat_users.push(crate::gui::ChatUser { name: "Cy".into(), public_key: "cy".into(), role: String::new(), status: "online".into() });
-    gs.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec![me.clone()], is_creator: false });
-    gs.p2p_groups_last_fetch = Some(std::time::Instant::now());
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
-    gs.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), voice_enabled: true, ..Default::default() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: "Ben".into(), public_key: "ben".into(), role: String::new(), status: "online".into() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: "Cy".into(), public_key: "cy".into(), role: String::new(), status: "online".into() });
+    gs.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Book club".into(), members: vec![me.clone()], is_creator: false });
+    gs.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
+    gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), voice_enabled: true, ..Default::default() });
     gs.calls.voice_active_room = Some("lounge".into());
 
     let items = review_items(&gs);
@@ -497,13 +497,13 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     );
 
     review_remove(&mut gs, &items[0]);
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(!store.is_following("ben") && !store.cert_sent_to("ben"), "Remove for a friend unfollows and withdraws their pass");
     assert_eq!(store.pending_withdrawals(), ["b1".repeat(16)]);
     assert!(frames(&sent).iter().any(|f| f["type"] == "cert_revoke"), "and tells the server the pass is withdrawn");
 
     review_remove(&mut gs, &items[3]);
-    assert!(!gs.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "Remove for a room leaves it");
+    assert!(!gs.chat.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "Remove for a room leaves it");
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave" && f["room_id"] == "lounge"));
 
     let (url, requests) = local_server(2);
@@ -513,10 +513,10 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     assert!(posted.starts_with("POST /api/v2/objects") && posted.contains("group_member_v1"), "a signed group_member_v1: {posted}");
     assert_eq!(review_items(&gs), vec![ReviewItem::Friend { key: "cy".into(), name: "Cy".into() }], "what is left is what is kept");
 
-    gs.protected.step = Some(SetupStep::Review);
-    gs.protected.chosen = Some(PinVerifier::with_salt("2580", &[4u8; 16], 1_000));
+    gs.chat.protected.step = Some(SetupStep::Review);
+    gs.chat.protected.chosen = Some(PinVerifier::with_salt("2580", &[4u8; 16], 1_000));
     apply(&mut gs);
-    assert_eq!(gs.protected.setup.approved, ["cy"], "the friends kept are the approved list");
+    assert_eq!(gs.chat.protected.setup.approved, ["cy"], "the friends kept are the approved list");
     tidy(&gs);
 }
 
@@ -532,21 +532,21 @@ fn only_read_only_rooms_are_listed() {
     let (seed, me) = identity(167);
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-rooms");
     let ch = |id: &str, read_only: bool, federated: bool| crate::gui::ChatChannel { id: id.into(), name: id.into(), post_level: if read_only { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members }, federated, ..Default::default() };
-    gs.chat_channels = vec![ch("announcements", true, false), ch("global", false, false), ch("news", true, true), ch("lobby", false, true)];
-    let listed = |gs: &GuiState| gs.chat_channels.iter().filter(|c| lists_channel(gs, c)).map(|c| c.id.clone()).collect::<Vec<_>>();
+    gs.chat.chat_channels = vec![ch("announcements", true, false), ch("global", false, false), ch("news", true, true), ch("lobby", false, true)];
+    let listed = |gs: &GuiState| gs.chat.chat_channels.iter().filter(|c| lists_channel(gs, c)).map(|c| c.id.clone()).collect::<Vec<_>>();
     assert_eq!(listed(&gs), ["announcements", "global", "news", "lobby"], "off: every room");
     protect(&mut gs, "7391", &[]);
     assert_eq!(listed(&gs), ["announcements", "news"], "on: the read-only rooms only");
     assert!(hides_public_rooms(&gs), "so the line shows");
-    gs.chat_active_channel = "global".into();
+    gs.chat.chat_active_channel = "global".into();
     assert!(hides_active_room(&gs), "the open public room is left out");
-    gs.chat_active_channel = "a-room-not-listed-yet".into();
+    gs.chat.chat_active_channel = "a-room-not-listed-yet".into();
     assert!(hides_active_room(&gs), "and a room not known yet");
     for open in ["announcements", "dm:ben", "p2pgroup:g1", "scratchpad", "commons:news"] {
-        gs.chat_active_channel = open.into();
+        gs.chat.chat_active_channel = open.into();
         assert!(!hides_active_room(&gs), "{open} is not left out");
     }
-    gs.chat_active_channel = "commons:lobby".into();
+    gs.chat.chat_active_channel = "commons:lobby".into();
     assert!(hides_active_room(&gs), "a public Commons room is left out");
     assert!(lists_commons_room(&gs, "news") && !lists_commons_room(&gs, "lobby"));
 
@@ -569,7 +569,7 @@ fn pictures_from_people_who_are_not_friends_are_left_out() {
     let (seed, me) = identity(168);
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-pictures");
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         for k in ["ann", "bo"] {
             store.set_following(k, true);
             store.set_follower(k, true);
@@ -585,7 +585,7 @@ fn pictures_from_people_who_are_not_friends_are_left_out() {
     assert!(!hides_pictures_from(&gs, "ann"), "a friend's follow the click-to-load rule");
     assert!(!hides_pictures_from(&gs, &me) && !hides_pictures_from(&gs, ""), "never our own, never a system line");
     tidy(&gs);
-    gs.dm_store = None;
+    gs.chat.dm_store = None;
     assert!(hides_pictures_from(&gs, "ann"), "before the settings load, nobody is a friend");
 }
 
@@ -598,10 +598,10 @@ fn warnings_show_under_friends_messages_too() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(169);
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-warnings");
-    gs.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
+    gs.chat.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
     gs.settings.warnings_on_messages = true;
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("dana", true);
         store.set_follower("dana", true);
     }
@@ -633,48 +633,48 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
 
     perform(&mut gs, ProtectedAction::ShowPublicRooms);
     open_forgot(&mut gs);
-    assert_eq!(gs.protected.prompt, Some(PinPrompt { action: Some(ProtectedAction::ShowPublicRooms), mode: PromptMode::Forgot }), "the action keeps waiting");
+    assert_eq!(gs.chat.protected.prompt, Some(PinPrompt { action: Some(ProtectedAction::ShowPublicRooms), mode: PromptMode::Forgot }), "the action keeps waiting");
     let mut wrong: Vec<&str> = phrase.split(' ').collect();
     wrong[23] = if wrong[23] == "zoo" { "abandon" } else { "zoo" };
-    gs.protected.forgot_phrase = wrong.join(" ");
+    gs.chat.protected.forgot_phrase = wrong.join(" ");
     assert!(!submit_phrase(&mut gs), "a wrong phrase does not");
-    assert_eq!(gs.protected.prompt_line, labels.phrase_wrong);
-    assert!(gs.protected.forgot_phrase.is_empty(), "the typed words are cleared");
+    assert_eq!(gs.chat.protected.prompt_line, labels.phrase_wrong);
+    assert!(gs.chat.protected.forgot_phrase.is_empty(), "the typed words are cleared");
 
     let numbered: String = phrase.split(' ').enumerate().map(|(i, w)| format!("{}. {w} ", i + 1)).collect();
-    gs.protected.forgot_phrase = numbered;
+    gs.chat.protected.forgot_phrase = numbered;
     assert!(submit_phrase(&mut gs), "the right phrase does");
-    assert_eq!(gs.protected.prompt.as_ref().map(|p| p.mode), Some(PromptMode::NewPin), "a new PIN may be chosen");
-    gs.protected.pin_first = "2222".into();
-    gs.protected.pin_second = "2223".into();
+    assert_eq!(gs.chat.protected.prompt.as_ref().map(|p| p.mode), Some(PromptMode::NewPin), "a new PIN may be chosen");
+    gs.chat.protected.pin_first = "2222".into();
+    gs.chat.protected.pin_second = "2223".into();
     assert!(!submit_new_pin(&mut gs));
-    assert_eq!(gs.protected.prompt_line, preset(&gs).pin_rule(), "two that differ: the rule");
-    gs.protected.pin_first = "2222".into();
-    gs.protected.pin_second = "2222".into();
+    assert_eq!(gs.chat.protected.prompt_line, preset(&gs).pin_rule(), "two that differ: the rule");
+    gs.chat.protected.pin_first = "2222".into();
+    gs.chat.protected.pin_second = "2222".into();
     assert!(submit_new_pin(&mut gs));
     assert!(is_on(&gs), "the setup stays on");
-    assert!(gs.protected.setup.public_rooms_hidden, "the action waits for the new PIN");
-    assert_eq!(gs.protected.prompt, Some(PinPrompt { action: Some(ProtectedAction::ShowPublicRooms), mode: PromptMode::Pin }), "the prompt asks for it");
+    assert!(gs.chat.protected.setup.public_rooms_hidden, "the action waits for the new PIN");
+    assert_eq!(gs.chat.protected.prompt, Some(PinPrompt { action: Some(ProtectedAction::ShowPublicRooms), mode: PromptMode::Pin }), "the prompt asks for it");
     enter(&mut gs, "1111");
-    assert!(gs.protected.setup.public_rooms_hidden, "the old PIN no longer opens it");
+    assert!(gs.chat.protected.setup.public_rooms_hidden, "the old PIN no longer opens it");
     enter(&mut gs, "2222");
-    assert!(!gs.protected.setup.public_rooms_hidden && gs.protected.prompt.is_none(), "the new one does, and the action runs");
+    assert!(!gs.chat.protected.setup.public_rooms_hidden && gs.chat.protected.prompt.is_none(), "the new one does, and the action runs");
 
     // From Settings, nothing waiting: the prompt closes after the new PIN.
     open_forgot(&mut gs);
-    gs.protected.forgot_phrase = phrase.clone();
+    gs.chat.protected.forgot_phrase = phrase.clone();
     assert!(submit_phrase(&mut gs));
-    gs.protected.pin_first = "3333".into();
-    gs.protected.pin_second = "3333".into();
+    gs.chat.protected.pin_first = "3333".into();
+    gs.chat.protected.pin_second = "3333".into();
     assert!(submit_new_pin(&mut gs));
-    assert!(gs.protected.prompt.is_none(), "nothing waiting: it closes");
+    assert!(gs.chat.protected.prompt.is_none(), "nothing waiting: it closes");
 
     // "Change the PIN": the old one first, then a new one.
     perform(&mut gs, ProtectedAction::ChangePin);
     enter(&mut gs, "3333");
-    gs.protected.pin_first = "4444".into();
-    gs.protected.pin_second = "4444".into();
-    assert!(submit_new_pin(&mut gs) && gs.protected.prompt.is_none());
+    gs.chat.protected.pin_first = "4444".into();
+    gs.chat.protected.pin_second = "4444".into();
+    assert!(submit_new_pin(&mut gs) && gs.chat.protected.prompt.is_none());
     assert_eq!(try_pin(&mut gs, "4444", now_secs()), PinTry::Right, "the changed PIN opens it");
 
     // A new identity made on this device: its own phrase does not open a setup turned on under
@@ -683,24 +683,24 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     gs.profile.profile_public_key = other;
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(other_seed.secret());
     open_forgot(&mut gs);
-    gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
+    gs.chat.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
     assert!(!submit_phrase(&mut gs), "another identity's phrase does not");
-    assert_eq!(gs.protected.prompt_line, labels.phrase_wrong);
+    assert_eq!(gs.chat.protected.prompt_line, labels.phrase_wrong);
     // A missing or malformed recorded identity (only damage leaves one) falls back to the identity
     // in use, so a damaged setup can still be opened by its phrase rather than locking for good;
     // the web chat follows the same rule. Seen red 2026-10-10 with a malformed identity compared
     // as recorded: "a malformed recorded identity falls back" failed.
     for damaged in ["", "not a key!"] {
-        gs.protected.setup.identity = damaged.to_string();
+        gs.chat.protected.setup.identity = damaged.to_string();
         open_forgot(&mut gs);
-        gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
+        gs.chat.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
         assert!(submit_phrase(&mut gs), "a malformed recorded identity falls back to the one in use ({damaged:?})");
         cancel_prompt(&mut gs);
     }
-    gs.protected.setup.identity = me.clone();
+    gs.chat.protected.setup.identity = me.clone();
     gs.profile.profile_public_key = me;
     gs.identity.identity_keys = None;
-    gs.protected.forgot_phrase = phrase.clone();
+    gs.chat.protected.forgot_phrase = phrase.clone();
     assert!(!submit_phrase(&mut gs), "a locked identity cannot be checked");
     cancel_prompt(&mut gs);
     tidy(&gs);
@@ -717,7 +717,7 @@ fn the_setup_stays_out_of_the_self_sync_notes_and_the_export() {
     let (seed, me) = identity(172);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-sync");
     protect(&mut gs, "7391", &["ben"]);
-    let verifier = gs.protected.setup.pin.clone().unwrap();
+    let verifier = gs.chat.protected.setup.pin.clone().unwrap();
 
     crate::engine::block::block(&mut gs, "ben");
     let out = frames(&sent);
@@ -752,7 +752,7 @@ fn starting_or_inviting_to_a_group_and_making_a_friend_code_need_the_pin() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(178);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-groups");
-    gs.new_group_name = "Book club".into();
+    gs.chat.new_group_name = "Book club".into();
     protect(&mut gs, "7391", &[]);
     let preset = preset(&gs);
     assert!(preset.status_line.contains("starting a group") && preset.routes_line.contains("inviting someone to a group"), "the words that name these routes");
@@ -778,19 +778,19 @@ fn starting_or_inviting_to_a_group_and_making_a_friend_code_need_the_pin() {
         (
             ProtectedAction::StartGroup,
             Box::new(|gs: &mut GuiState| crate::gui::pages::chat::create_p2p_group(gs)),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.create_group_status.starts_with("Create failed"),
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.create_group_status.starts_with("Create failed"),
         ),
         (
             ProtectedAction::InviteToGroup("g1".into(), "Book club".into()),
             Box::new(|gs: &mut GuiState| {
                 let _ = crate::gui::pages::chat::invite_to_group(gs, "g1", "Book club");
             }),
-            |gs: &GuiState, _: &[serde_json::Value]| gs.p2p_group_invite_status.starts_with("Invite failed"),
+            |gs: &GuiState, _: &[serde_json::Value]| gs.chat.p2p_group_invite_status.starts_with("Invite failed"),
         ),
     ];
     for (action, run, done) in cases {
-        gs.create_group_status.clear();
-        gs.p2p_group_invite_status.clear();
+        gs.chat.create_group_status.clear();
+        gs.chat.p2p_group_invite_status.clear();
         run(&mut gs);
         let out = frames(&sent);
         assert!(!done(&gs, &out), "{action:?} is refused without the PIN");
@@ -799,8 +799,8 @@ fn starting_or_inviting_to_a_group_and_making_a_friend_code_need_the_pin() {
         enter(&mut gs, "0000");
         assert!(!done(&gs, &frames(&sent)), "{action:?}: a wrong PIN does nothing");
         enter(&mut gs, "7391");
-        assert!(done(&gs, &frames(&sent)), "{action:?} is done with the PIN ({} / {})", gs.create_group_status, gs.p2p_group_invite_status);
-        assert!(gs.protected.granted.is_none() && gs.protected.prompt.is_none(), "{action:?}: nothing left over");
+        assert!(done(&gs, &frames(&sent)), "{action:?} is done with the PIN ({} / {})", gs.chat.create_group_status, gs.chat.p2p_group_invite_status);
+        assert!(gs.chat.protected.granted.is_none() && gs.chat.protected.prompt.is_none(), "{action:?}: nothing left over");
     }
     tidy(&gs);
 }
@@ -822,7 +822,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     let (mut gs, sent) = app(&me, seed.secret(), "protected-asked");
     gs.identity.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
     {
-        let store = gs.dm_store.as_mut().unwrap();
+        let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following(&ann, true); // followed before the setup
         store.set_following(&cy, true);
     }
@@ -841,7 +841,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     };
     let from_ann = request_from(ann_seed.secret(), &ann, "protected-asked-ann");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &from_ann), "a request is never a message");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.requests().iter().any(|r| r.key == ann), "listed, not completed");
     assert!(!store.is_follower(&ann) && store.cert_for(&ann).is_none(), "her pass is not taken until Accept");
     assert!(frames(&sent).is_empty(), "and nothing goes to her");
@@ -850,13 +850,13 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     crate::engine::reach::accept_request(&mut gs, &ann);
     assert_eq!(waiting(&gs), Some(ProtectedAction::AcceptRequest(ann.clone())), "Accept asks for the PIN");
     enter(&mut gs, "7391");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.is_friend(&ann) && store.requests().is_empty(), "with it, she is a friend");
-    assert!(gs.protected.setup.is_approved(&ann) && gs.pending_puts.has_peer(&ann), "approved, and our pass goes to her (given once the server takes it, 10l)");
+    assert!(gs.chat.protected.setup.is_approved(&ann) && gs.chat.pending_puts.has_peer(&ann), "approved, and our pass goes to her (given once the server takes it, 10l)");
 
     let from_cy = request_from(cy_seed.secret(), &cy, "protected-asked-cy");
     crate::engine::dm::ingest_dm(&mut gs, &from_cy);
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.is_follower(&cy) && store.requests().iter().all(|r| r.key != cy), "someone approved still completes at once");
     tidy(&gs);
 }
@@ -930,9 +930,9 @@ fn the_phrase_lock_and_the_section_say_only_the_presets_words() {
 
     // A preset that could not be read: the section draws nothing at all, and Turn on says nothing.
     let mut broken = GuiState::default();
-    broken.protected.preset_failed = true;
+    broken.chat.protected.preset_failed = true;
     begin(&mut broken);
-    assert!(broken.protected.line.is_empty() && broken.protected.step.is_none(), "turning it on says nothing and does not start");
+    assert!(broken.chat.protected.line.is_empty() && broken.chat.protected.step.is_none(), "turning it on says nothing and does not start");
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| {

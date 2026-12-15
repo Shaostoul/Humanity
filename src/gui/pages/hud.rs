@@ -517,7 +517,7 @@ pub fn draw(
             // markers through walls at x3 distance. v0.429 room filter retired: its
             // containment box was the whole house, so every card bled through the
             // interior partitions (homestead increment 1 field note).
-            let mul = if state.reveal_held { 3.0 } else { 1.0 };
+            let mul = if state.chat.reveal_held { 3.0 } else { 1.0 };
             let dot_dist = state.machine_label_dot_dist.max(0.5) * mul;
             let name_dist = state.machine_label_name_dist.max(0.5) * mul;
             let card_dist = state.machine_label_card_dist.max(0.5) * mul;
@@ -549,7 +549,7 @@ pub fn draw(
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.reveal_held && state.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.sight_blockers.blocked(cam_pos, wpos) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
@@ -645,7 +645,7 @@ pub fn draw(
                 let Some((name, activity)) = crew_label_lines(&label.name, &label.activity, cam_dist) else {
                     continue;
                 };
-                if !state.reveal_held && state.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.sight_blockers.blocked(cam_pos, label.pos) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };
@@ -908,12 +908,12 @@ pub fn draw(
             // THE BOTTOM-LEFT STACK (BUG-236, 2026-11-03): the feed is laid out first, in the
             // corner, and its block (`chat_feed_rect`) is what the room card stands on, below.
             let mut feed_block: Option<Rect> = None;
-            if !state.chat_input_active && state.hud_chat_feed_visible {
+            if !state.chat.chat_input_active && state.hud_chat_feed_visible {
                 // PRIVACY (v0.779): the always-on feed shows PUBLIC channels
                 // only. A DM or group conversation left active on the Chat page
                 // must never paint private text on the world overlay (visible
                 // on stream, over the shoulder). Fall back to #global.
-                let active_raw = state.chat_active_channel.clone();
+                let active_raw = state.chat.chat_active_channel.clone();
                 let active = if active_raw.starts_with("dm:") || active_raw.starts_with("p2pgroup:") {
                     humanity_protocol::chat_access::MAIN_CHANNEL.to_string()
                 } else {
@@ -921,20 +921,20 @@ pub fn draw(
                 };
                 let label = crate::gui::pages::chat::channel_display_label(&active);
                 let recent: Vec<&crate::gui::ChatMessage> = state
-                    .chat_messages
+                    .chat.chat_messages
                     .iter()
                     .filter(|m| m.channel == active)
                     .rev()
                     .take(7)
                     .collect();
-                let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+                let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
                 // Status line: what the relay link is doing right now, so an
                 // offline / locked-identity state is legible in-world instead
                 // of a silently empty box.
                 let status = if connected {
                     format!("{label} - connected")
-                } else if !state.ws_status.is_empty() {
-                    format!("{label} - {}", state.ws_status)
+                } else if !state.chat.ws_status.is_empty() {
+                    format!("{label} - {}", state.chat.ws_status)
                 } else {
                     format!("{label} - offline")
                 };
@@ -1032,7 +1032,7 @@ pub fn draw(
             // `room_at` names. Not while the chat panel is open (Enter): the panel
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
-            if !state.chat_input_active {
+            if !state.chat.chat_input_active {
                 let current_room_info = room_card_at(&state.room_bounds, state.ship_structure.as_ref(), &state.keybinds, cam_pos);
                 if let Some(room) = current_room_info.as_deref() {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));

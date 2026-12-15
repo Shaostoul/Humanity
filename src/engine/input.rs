@@ -357,7 +357,7 @@ mod tests {
     fn a_panel_that_frees_the_cursor_also_stops_the_look() {
         let mut cases: Vec<GuiState> = Vec::new();
         let mut g = in_world();
-        g.chat_input_active = true;
+        g.chat.chat_input_active = true;
         cases.push(g);
         let mut g = in_world();
         g.player_death_cause = Some("test".into());

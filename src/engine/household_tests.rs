@@ -48,11 +48,11 @@ fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (Gu
     for (s, k, name) in friends {
         befriend(&mut gs, &mut store, s, k, name, me);
     }
-    gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
+    gs.chat.dm_store = Some(store);
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.ws_client = Some(client);
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     (gs, sent)
 }
 
@@ -63,7 +63,7 @@ fn befriend(gs: &mut GuiState, store: &mut DmStore, seed: &[u8], key: &str, name
     store.set_following(key, true);
     store.set_follower(key, true);
     store.store_cert_from(key, &their_pass(seed, key, me));
-    gs.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: String::new() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: String::new() });
 }
 
 /// The friendship pass `key` (seed `seed`) gives `me` on [`SERVER`].
@@ -72,8 +72,8 @@ fn their_pass(seed: &[u8], key: &str, me: &str) -> String {
 }
 
 fn tidy(gs: &GuiState) {
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
-    gs.block_list.as_ref().unwrap().remove_file_for_test();
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+    gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
 }
 
 /// Everything sent since the last look.
@@ -138,11 +138,11 @@ fn given_at(t: u64, to: &str, plot: &str, serial: &str, ago: u64, days: u64, sta
 }
 
 fn given_to(gs: &GuiState, to: &str) -> Vec<GivenPermit> {
-    gs.dm_store.as_ref().unwrap().permits_given().iter().filter(|g| g.to == to).cloned().collect()
+    gs.chat.dm_store.as_ref().unwrap().permits_given().iter().filter(|g| g.to == to).cloned().collect()
 }
 
 fn state_of(gs: &GuiState, serial: &str) -> Option<GivenState> {
-    gs.dm_store.as_ref().unwrap().permits_given().iter().find(|g| g.serial == serial).map(|g| g.state.clone())
+    gs.chat.dm_store.as_ref().unwrap().permits_given().iter().find(|g| g.serial == serial).map(|g| g.state.clone())
 }
 
 fn row_for(gs: &GuiState, key: &str) -> FriendRow {
@@ -183,7 +183,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let rows = given_to(&gs, &bo);
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].state, GivenState::OnItsWay { reference }, "nothing counts as given until the server took it");
-    assert!(!gs.pending_puts.has_peer(&bo), "held apart from the passes' sends");
+    assert!(!gs.chat.pending_puts.has_peer(&bo), "held apart from the passes' sends");
     assert_eq!(row_for(&gs, &bo).permit, Standing::Sending { expiry: p.expiry });
 
     answer(&mut gs, &to_bo[0], true, "");
@@ -198,7 +198,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
 
     let (mut bo_gs, _bo_sent) = app(bo_seed.secret(), &bo, "give-bo", &[(ada_seed.secret(), &ada, "Ada")]);
     assert!(ingest(&mut bo_gs, &inner), "the note is the household's");
-    assert_eq!(bo_gs.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
+    assert_eq!(bo_gs.chat.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
     let notice = bo_gs.pending_notices.last().cloned().unwrap_or_default();
     assert!(notice.starts_with("Ada gave you a household permit for plot p2 until ") && notice.ends_with("Home > Household lists it."), "{notice}");
     tidy(&gs);
@@ -222,7 +222,7 @@ fn a_received_permit_is_verified_and_kept_per_server() {
     let t = now();
     let good = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&good))));
-    let held = |gs: &GuiState| gs.dm_store.as_ref().unwrap().permits_held().len();
+    let held = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_held().len();
     assert_eq!(held(&gs), 1, "Ada's permit is kept");
 
     let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "p3", &bo, SERIAL, t + DAY, t) };
@@ -236,10 +236,10 @@ fn a_received_permit_is_verified_and_kept_per_server() {
         assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "{what}: still consumed");
         assert_eq!(held(&gs), 1, "{what}");
     }
-    assert_eq!(gs.dm_store.as_ref().unwrap().permits_held()[0].permit, good);
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().permits_held()[0].permit, good);
 
     let (elsewhere, _) = app(bo_seed.secret(), &bo, "kept-elsewhere", &[(ada_seed.secret(), &ada, "Ada")]);
-    assert!(elsewhere.dm_store.as_ref().unwrap().permits_held().is_empty(), "my store for another server holds none");
+    assert!(elsewhere.chat.dm_store.as_ref().unwrap().permits_held().is_empty(), "my store for another server holds none");
     tidy(&gs);
     tidy(&elsewhere);
 }
@@ -256,13 +256,13 @@ fn a_permit_from_someone_not_a_friend_is_dropped_and_never_shown() {
     let (bo_seed, bo) = identity(245);
     let (cy_seed, cy) = identity(246);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "stranger", &[]);
-    gs.dm_store.as_mut().unwrap().set_follower(&cy, true);
+    gs.chat.dm_store.as_mut().unwrap().set_follower(&cy, true);
     let t = now();
     let p = permit_by(cy_seed.secret(), &cy, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&cy, &bo, &crate::net::household::note_text(&p))), "nothing to show");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.permits_held().len(), 0, "Cy's permit is not kept");
-    assert!(store.conversation(&cy).is_empty() && gs.chat_dms.is_empty(), "never stored or listed as a message");
+    assert!(store.conversation(&cy).is_empty() && gs.chat.chat_dms.is_empty(), "never stored or listed as a message");
     assert!(gs.pending_notices.is_empty(), "no notice");
     assert!(store.requests().is_empty(), "and not put under Requests");
     tidy(&gs);
@@ -325,21 +325,21 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "refusals", &[(bo_seed.secret(), &bo, "Bo"), (dee_seed.secret(), &dee, "Dee")]);
     gs.household.my_plot = Some("p2".into());
     let check = |gs: &mut GuiState, what: &str, peer: &str, days: u64, want: &str| {
-        let before = gs.dm_store.as_ref().unwrap().permits_given().len();
+        let before = gs.chat.dm_store.as_ref().unwrap().permits_given().len();
         match give(gs, peer, days) {
             Err(e) => assert!(e.contains(want), "{what}: {e:?} should say {want:?}"),
             Ok(()) => panic!("{what}: given"),
         }
         assert!(frames(&sent).is_empty(), "{what}: nothing sent");
-        assert_eq!(gs.dm_store.as_ref().unwrap().permits_given().len(), before, "{what}: nothing listed");
+        assert_eq!(gs.chat.dm_store.as_ref().unwrap().permits_given().len(), before, "{what}: nothing listed");
     };
 
     let keys = gs.identity.identity_keys.take();
     check(&mut gs, "locked", &bo, 30, LOCKED);
     gs.identity.identity_keys = keys;
-    let client = gs.ws_client.take();
+    let client = gs.chat.ws_client.take();
     check(&mut gs, "not connected", &bo, 30, NOT_CONNECTED);
-    gs.ws_client = client;
+    gs.chat.ws_client = client;
     gs.household.my_plot = None;
     assert_eq!(give(&mut gs, &bo, 30), Err(NO_PLOT.to_string()), "no plot this session: refused before anything is minted");
     check(&mut gs, "no plot", &bo, 30, NO_PLOT);
@@ -350,9 +350,9 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     for days in [0, 91] {
         check(&mut gs, &format!("{days} days"), &bo, days, BAD_LENGTH);
     }
-    gs.block_list.as_mut().unwrap().block(&bo, now_ms());
+    gs.chat.block_list.as_mut().unwrap().block(&bo, now_ms());
     check(&mut gs, "blocked", &bo, 30, "You blocked Bo.");
-    gs.block_list.as_mut().unwrap().unblock(&bo);
+    gs.chat.block_list.as_mut().unwrap().unblock(&bo);
 
     give(&mut gs, &bo, 30).expect("Bo, 30 days");
     assert_eq!(puts_to(&frames(&sent), &bo).len(), 1);
@@ -375,7 +375,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     let (dee_seed, dee) = identity(201);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy"), (dee_seed.secret(), &dee, "Dee")]);
     gs.household.my_plot = Some("p2".into());
-    let store = gs.dm_store.as_mut().unwrap();
+    let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "p2", "a1".repeat(16).as_str(), 10 * DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&cy, "p2", "a2".repeat(16).as_str(), DAY, 7, GivenState::Taken), now());
     store.record_given(given_row(&dee, "p3", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
@@ -396,7 +396,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     // p3, then back to p2). Renew takes this plot's, not the latest row, which is for p3 and used
     // to refuse with nothing else offered. Seen red with the plot filter taken out of `renew`:
     // "the p2 permit renews" failed with the p3 refusal.
-    let store = gs.dm_store.as_mut().unwrap();
+    let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&dee, "p2", "a4".repeat(16).as_str(), 5 * DAY, 30, GivenState::Taken), now());
     renew(&mut gs, &dee).expect("the p2 permit renews");
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &dee)[0], dee_seed.secret()).text).unwrap();
@@ -454,14 +454,14 @@ fn ingest_dm_hands_a_permit_note_to_the_household_before_anything_is_stored() {
     let (ada_seed, ada) = identity(207);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "ingest-dm", &[(ada_seed.secret(), &ada, "Ada")]);
     let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()) };
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&ada, mine);
-    assert!(gs.dm_store.as_ref().unwrap().admits_dm_from(&ada, false), "Ada's messages are let in");
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ada, mine);
+    assert!(gs.chat.dm_store.as_ref().unwrap().admits_dm_from(&ada, false), "Ada's messages are let in");
     let t = now();
     let p = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "the note is not stored as a message");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &format!("{CTL_PERMIT}{{not json"))), "nor is a malformed one");
-    let store = gs.dm_store.as_ref().unwrap();
-    assert!(store.conversation(&ada).is_empty() && gs.chat_dms.is_empty(), "no conversation");
+    let store = gs.chat.dm_store.as_ref().unwrap();
+    assert!(store.conversation(&ada).is_empty() && gs.chat.chat_dms.is_empty(), "no conversation");
     assert!(store.requests().is_empty(), "nothing under Requests");
     assert_eq!(store.permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p], "it is kept as a permit");
     tidy(&gs);
@@ -601,7 +601,7 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     let note = open(&notes[0], ada_seed.secret());
     assert_eq!((note.to.as_str(), note.text.as_str()), (ada.as_str(), take_back_note_text(&given_to(&gs, &bo)).as_str()));
     assert_eq!(state_of(&gs, &serial), Some(GivenState::TakenBack), "the row says so at once");
-    assert_eq!(gs.dm_store.as_ref().unwrap().pending_withdrawals(), [serial.clone()], "and its serial waits for the relay");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals(), [serial.clone()], "and its serial waits for the relay");
     assert!(matches!(row_for(&gs, &bo).permit, Standing::TakingBack { .. }), "Taking it back...");
 
     crate::engine::dm::send_pending_withdrawals(&mut gs);
@@ -618,11 +618,11 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     answer(&mut gs, &put, true, "");
     frames(&sent);
     let cy_serial = given_to(&gs, &cy)[0].serial.clone();
-    let client = gs.ws_client.take();
+    let client = gs.chat.ws_client.take();
     assert_eq!(take_back(&mut gs, &cy), Ok(1));
     assert_eq!(state_of(&gs, &cy_serial), Some(GivenState::TakenBack));
-    assert_eq!(gs.dm_store.as_ref().unwrap().pending_withdrawals(), [cy_serial.clone()]);
-    gs.ws_client = client;
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals(), [cy_serial.clone()]);
+    gs.chat.ws_client = client;
     crate::engine::dm::send_pending_withdrawals(&mut gs);
     assert_eq!(revoked(&frames(&sent)), [cy_serial], "sent on the next connection");
     tidy(&gs);
@@ -687,7 +687,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     let (cy_seed, cy) = identity(216);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "block", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
     let (b1, b2, b3, c1) = ("b1".repeat(16), "b2".repeat(16), "b3".repeat(16), "c1".repeat(16));
-    let store = gs.dm_store.as_mut().unwrap();
+    let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&bo, "p3", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
     store.record_given(given_row(&bo, "p2", &b3, 3 * DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
@@ -705,11 +705,11 @@ fn block_takes_back_every_permit_given_to_that_person() {
 
     // Offline.
     let (mut off, _off_sent) = app(ada_seed.secret(), &ada, "block-off", &[(bo_seed.secret(), &bo, "Bo")]);
-    off.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
-    off.ws_client = None;
+    off.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
+    off.chat.ws_client = None;
     crate::engine::block::block(&mut off, &bo);
     assert_eq!(state_of(&off, &b1), Some(GivenState::TakenBack), "offline too");
-    assert!(off.dm_store.as_ref().unwrap().pending_withdrawals().contains(&b1), "and it waits for the next connection");
+    assert!(off.chat.dm_store.as_ref().unwrap().pending_withdrawals().contains(&b1), "and it waits for the next connection");
 
     // My other device's permit to Bo, given before it heard of the block, echoed here after it.
     for s in [&b1, &b2, &pass.serial] {
@@ -740,7 +740,7 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew-old", &[(bo_seed.secret(), &bo, "Bo")]);
     gs.household.my_plot = Some("p2".into());
     let old = "f1".repeat(16);
-    gs.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, 10 * DAY, 30, GivenState::Taken), now());
+    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, 10 * DAY, 30, GivenState::Taken), now());
 
     renew(&mut gs, &bo).unwrap();
     let out = frames(&sent);
@@ -785,13 +785,13 @@ fn the_cards_rows_say_where_each_permit_stands() {
     let friends_in: Vec<(&[u8], &str, &str)> = people.iter().map(|(s, k, n)| (s.secret().as_slice(), k.as_str(), *n)).collect();
     let (mut gs, _sent) = app(my_seed.secret(), &me, "rows", &friends_in);
     let (_, ivy) = identity(230);
-    gs.chat_users.push(crate::gui::ChatUser { name: "Ivy".into(), public_key: ivy.clone(), role: String::new(), status: String::new() });
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: "Ivy".into(), public_key: ivy.clone(), role: String::new(), status: String::new() });
     gs.household.my_plot = Some("p2".into());
     let k = |n: &str| people.iter().find(|p| p.2 == n).unwrap().1.clone();
     let serial = |i: u8| format!("{i:02x}").repeat(16);
     let t = now();
     let given_row = |to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: GivenState| given_at(t, to, plot, serial, ago, days, state);
-    let store = gs.dm_store.as_mut().unwrap();
+    let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&k("Bo"), "p2", &serial(1), DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&k("Bo"), "p3", &serial(2), DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&k("Cy"), "p2", &serial(3), 0, 7, GivenState::OnItsWay { reference: "live".into() }), now());
@@ -858,7 +858,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "p4", &bo, SERIAL, t + 30 * DAY, t);
     assert!(screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "taken");
     assert_eq!(parked.permits_held().len(), 1, "kept in the parked server's store");
-    assert!(gs.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
+    assert!(gs.chat.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
     assert!(gs.pending_notices.is_empty(), "and no notice while that server is parked");
     assert!(!screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, "hello")), "a message is not taken");
     parked.remove_file_for_test();
@@ -879,16 +879,16 @@ fn giving_is_refused_under_the_protected_setup() {
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "protected", &[(bo_seed.secret(), &bo, "Bo")]);
     gs.household.my_plot = Some("p2".into());
     let old = "c3".repeat(16);
-    gs.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, DAY, 30, GivenState::Taken), now());
-    gs.protected.setup.on = true;
+    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, DAY, 30, GivenState::Taken), now());
+    gs.chat.protected.setup.on = true;
 
-    let given = gs.dm_store.as_ref().unwrap().permits_given().len();
+    let given = gs.chat.dm_store.as_ref().unwrap().permits_given().len();
     let refused = give(&mut gs, &bo, 30);
     assert_eq!(refused, Err(PROTECTED.to_string()), "with the setup on, Give is refused");
     assert_eq!(renew(&mut gs, &bo), Err(PROTECTED.to_string()), "and so is Renew");
-    assert!(gs.protected.prompt.is_none(), "no PIN prompt: the PIN does not let it through");
+    assert!(gs.chat.protected.prompt.is_none(), "no PIN prompt: the PIN does not let it through");
     assert!(frames(&sent).is_empty(), "nothing sent");
-    assert_eq!(gs.dm_store.as_ref().unwrap().permits_given().len(), given, "nothing listed");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().permits_given().len(), given, "nothing listed");
     assert!(gs.household.on_their_way.is_empty());
     for word in ["certificate", "signature", "key", "token", "revoke", "verify"] {
         assert!(!PROTECTED.to_lowercase().contains(word), "{word:?} in {PROTECTED:?}");
@@ -897,7 +897,7 @@ fn giving_is_refused_under_the_protected_setup() {
     assert_eq!(take_back(&mut gs, &bo), Ok(1), "Take back still works");
     assert_eq!(revoked(&frames(&sent)), [old], "its serial goes to the relay");
 
-    gs.protected.setup.on = false;
+    gs.chat.protected.setup.on = false;
     give(&mut gs, &bo, 30).expect("with the setup off, Give goes");
     assert_eq!(puts_to(&frames(&sent), &bo).len(), 1);
     tidy(&gs);
@@ -923,7 +923,7 @@ fn permit_for_picks_the_working_permit_for_that_plot() {
         assert!(ingest(&mut gs, &dm(from, &bo, &crate::net::household::note_text(p))));
     }
     assert_eq!(permit_for(&gs, "p1"), Some(cy_p1.clone()), "with no word from the relay, the latest-ending");
-    let held = gs.dm_store.as_ref().unwrap().permits_held().to_vec();
+    let held = gs.chat.dm_store.as_ref().unwrap().permits_held().to_vec();
     let ada_held = held.iter().find(|h| h.from == ada).unwrap();
     let cy_held = held.iter().find(|h| h.from == cy && h.permit.plot == "p1").unwrap();
     gs.household.verdicts.insert(PermitKey::of(ada_held), Judged { verdict: Verdict::Works, at: 0.0 });

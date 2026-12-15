@@ -16,8 +16,8 @@ fn app(word: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.servers.server_url = SERVER.into();
     gs.profile.profile_public_key = "me".into();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Ada");
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     own_profile::keep_copy(&mut gs, SERVER, server_copy(word));
     (gs, sent)
 }
@@ -92,7 +92,7 @@ fn another_devices_choice_is_taken_and_nothing_is_sent() {
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "another device's choice is taken");
 
     let (mut gs, _sent) = app("anyone");
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "never more open under the protected setup");
 }
@@ -257,19 +257,19 @@ fn switching_between_two_servers_flips_nothing() {
 #[test]
 fn the_protected_setup_never_takes_a_more_open_word() {
     let (mut gs, _sent) = app("anyone");
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     gs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not another device's more open word");
     assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("friends"), "and not recorded as settled");
 
     let (mut gs, _sent) = app("anyone");
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not for a device that never chose");
 
     let (mut gs, _sent) = app("nobody");
-    gs.protected.setup.on = true;
+    gs.chat.protected.setup.on = true;
     gs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "a more closed word is taken");

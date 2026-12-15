@@ -208,7 +208,7 @@ fn draw_form(
                 match inputs_from_form(a, &form) {
                     Ok(Value::Object(m)) => {
                         if let Some(text) = a.chat_text(&m) {
-                            state.servers.admin_console.results.insert(a.id.clone(), (true, format!("Sent {text} in #{}: the answer appears in Chat.", state.chat_active_channel)));
+                            state.servers.admin_console.results.insert(a.id.clone(), (true, format!("Sent {text} in #{}: the answer appears in Chat.", state.chat.chat_active_channel)));
                             *to_chat = Some(text);
                         }
                     }

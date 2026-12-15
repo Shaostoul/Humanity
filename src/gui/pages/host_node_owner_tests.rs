@@ -126,7 +126,7 @@ async fn owners_connection() {
     n.running_name = "Test node".to_string();
     let mut gs = GuiState::default();
     add_to_my_servers(&mut gs, &n);
-    let saved = gs.chat_servers.last().expect("the node is in the server list").url.clone();
+    let saved = gs.chat.chat_servers.last().expect("the node is in the server list").url.clone();
     assert_eq!(saved, owner_url(port), "the On this computer row shows the address saved");
 
     // Sign in through it, as the app does: its socket address, its answer to the challenge.
@@ -191,15 +191,15 @@ fn add_to_my_servers_replaces_the_nodes_old_loopback_entry() {
     n.running_name = "Home".to_string();
     let mut gs = GuiState::default();
     let server = |url: &str| crate::gui::ChatServer { id: format!("srv_{url}"), name: "x".into(), url: url.into(), connected: false, channels: Vec::new(), voice_channels: Vec::new() };
-    gs.chat_servers = vec![server("https://united-humanity.us"), server("http://127.0.0.1:3210")];
+    gs.chat.chat_servers = vec![server("https://united-humanity.us"), server("http://127.0.0.1:3210")];
     gs.servers.server_url = "http://127.0.0.1:3210".to_string();
     add_to_my_servers(&mut gs, &n);
-    let urls: Vec<&str> = gs.chat_servers.iter().map(|s| s.url.as_str()).collect();
+    let urls: Vec<&str> = gs.chat.chat_servers.iter().map(|s| s.url.as_str()).collect();
     assert_eq!(urls.len(), 2, "the old entry is replaced, not kept beside the door: {urls:?}");
     assert_eq!(urls, ["https://united-humanity.us", "http://127.0.0.1:3211"], "in its place");
     assert_eq!(gs.servers.server_url, "http://127.0.0.1:3211", "the server in use follows");
     add_to_my_servers(&mut gs, &n);
-    assert_eq!(gs.chat_servers.len(), 2, "once");
+    assert_eq!(gs.chat.chat_servers.len(), 2, "once");
 }
 
 /// Round 7 (2026-11-21): "Copy address to share" never offers a network node's loopback port (it

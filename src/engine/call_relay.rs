@@ -37,7 +37,7 @@ pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
     let scope = CallScope::Room(room.clone());
     let me = &gs.profile.profile_public_key;
     let listed = gs
-        .chat_channels
+        .chat.chat_channels
         .iter()
         .any(|c| &c.id == room && c.voice_participants.iter().any(|(k, _)| k == me));
     (listed || gs.calls.call_relay.scope() == Some(&scope)).then_some(scope)
@@ -148,7 +148,7 @@ pub(crate) fn on_event(gs: &mut GuiState, ev: WebrtcEvent) {
 
 fn apply(gs: &mut GuiState, step: Step) {
     match step {
-        Step::Ask(frame) => match gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+        Step::Ask(frame) => match gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
             Some(client) => client.send(&frame),
             // No socket: the request times out into the line, as if unanswered.
             None => log::debug!("call_credentials not sent: not connected"),
@@ -185,7 +185,7 @@ pub(crate) fn ring_out_timeout(gs: &mut GuiState, now: Instant) {
     }
     gs.calls.call_outgoing_deadline = None;
     let Some((key, name)) = gs.calls.call_outgoing.take() else { return };
-    if let Some(client) = &gs.ws_client {
+    if let Some(client) = &gs.chat.ws_client {
         let _ = client.send(
             &serde_json::json!({"type": "voice_call", "from": gs.profile.profile_public_key, "to": key, "action": "hangup"}).to_string(),
         );
@@ -227,7 +227,7 @@ pub(crate) fn on_ring(gs: &mut GuiState, from: String, from_name: String) -> boo
     // `file_if_refused`). Group membership is the server's call (10m R8): it rang through, so
     // under "Friends and people in my groups" the caller counts as sharing one with us.
     let shares = crate::engine::reach::LET_THROUGH_SHARES_GROUP;
-    if gs.dm_store.as_ref().is_some_and(|s| !s.admits_from(crate::net::reach::ReachKind::Call, &from, shares)) {
+    if gs.chat.dm_store.as_ref().is_some_and(|s| !s.admits_from(crate::net::reach::ReachKind::Call, &from, shares)) {
         log::info!("call: a ring our call setting does not let through was ignored");
         return false;
     }
@@ -253,7 +253,7 @@ mod tests {
     fn a_ring_while_busy_rings_out_and_leaves_a_missed_call_line() {
         let mut gs = app();
         let (client, sent) = crate::net::ws_client::WsClient::recording();
-        gs.ws_client = Some(client);
+        gs.chat.ws_client = Some(client);
         on_ring(&mut gs, "ab".into(), "Ann".into());
         assert_eq!(gs.calls.call_incoming, Some(("ab".into(), "Ann".into())), "an idle ring rings");
         assert!(gs.pending_notices.is_empty());
@@ -279,7 +279,7 @@ mod tests {
     fn an_unanswered_ring_ends_in_the_tick_and_says_so() {
         let mut gs = app();
         let (client, sent) = crate::net::ws_client::WsClient::recording();
-        gs.ws_client = Some(client);
+        gs.chat.ws_client = Some(client);
         gs.calls.call_outgoing = Some(("ab".into(), "Ann".into()));
         gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
         pump(&mut gs);
@@ -330,15 +330,15 @@ mod tests {
         let mut gs = app();
         assert_eq!(wanted_scope(&gs), None);
         gs.calls.voice_active_room = Some("12".into());
-        gs.chat_channels.push(ChatChannel { id: "12".into(), ..Default::default() });
+        gs.chat.chat_channels.push(ChatChannel { id: "12".into(), ..Default::default() });
         assert_eq!(wanted_scope(&gs), None, "not before the roster lists us");
-        gs.chat_channels[0].voice_participants = vec![("me".into(), "Me".into())];
+        gs.chat.chat_channels[0].voice_participants = vec![("me".into(), "Me".into())];
         let room = CallScope::Room("12".into());
         assert_eq!(wanted_scope(&gs), Some(room.clone()));
 
         // Asked once; a roster update that leaves us out does not end it.
         gs.calls.call_relay.update(Some(room.clone()), Instant::now());
-        gs.chat_channels[0].voice_participants.clear();
+        gs.chat.chat_channels[0].voice_participants.clear();
         assert_eq!(wanted_scope(&gs), Some(room.clone()), "still in the room");
         gs.calls.voice_active_room = None;
         assert_eq!(wanted_scope(&gs), None, "left");
@@ -381,7 +381,7 @@ mod tests {
         pump(&mut gs);
         assert!(gs.calls.call_relay.direct(), "Direct reaches the call UI");
         assert_eq!(effective_call_connection(&gs), CallConnection::Direct);
-        gs.protected.setup.on = true;
+        gs.chat.protected.setup.on = true;
         pump(&mut gs);
         assert!(!gs.calls.call_relay.direct(), "the protected setup is always Private");
         assert_eq!(effective_call_connection(&gs), CallConnection::Private);
@@ -452,7 +452,7 @@ mod tests {
             gs.calls.call_active = Some(("ab".into(), "Ann".into()));
             gs.calls.call_muted = true;
             gs.calls.voice_connected_peers.insert("ab".into());
-            gs.ws_manually_disconnected = true; // no reconnect countdown in a test
+            gs.chat.ws_manually_disconnected = true; // no reconnect countdown in a test
             drop_it(&mut gs);
             assert_eq!(gs.calls.call_active, None, "the call ends with the connection");
             assert!(gs.calls.voice_connected_peers.is_empty() && !gs.calls.call_muted);
@@ -464,7 +464,7 @@ mod tests {
         // A ring either way is left alone: it can still be answered on the next connection.
         let mut gs = GuiState::default();
         gs.calls.call_incoming = Some(("ab".into(), "Ann".into()));
-        gs.ws_manually_disconnected = true;
+        gs.chat.ws_manually_disconnected = true;
         gs.active_socket_dropped();
         assert!(gs.calls.call_incoming.is_some() && gs.pending_notices.is_empty());
     }

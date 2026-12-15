@@ -60,19 +60,19 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
         store.set_follower(&k, true);
         friends.push(k);
     }
-    gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &me, "pace"));
+    gs.chat.dm_store = Some(store);
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &me, "pace"));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     // This connection's mailbox has been read (10n N7), so the pass sweep and passes run.
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
 
     let t0 = Instant::now();
     sweep_friend_passes(&mut gs);
     let mut delivered = puts_to_others(&mut gs, &sent, &me);
     assert_eq!(delivered.len() * 2, 6, "six puts at once (three passes, each with its self-copy)");
-    assert!(gs.pass_pacer.held, "the rest are held");
-    let recorded = |gs: &GuiState| friends.iter().filter(|f| gs.dm_store.as_ref().unwrap().cert_sent_to(f)).cloned().collect::<Vec<_>>();
+    assert!(gs.chat.pass_pacer.held, "the rest are held");
+    let recorded = |gs: &GuiState| friends.iter().filter(|f| gs.chat.dm_store.as_ref().unwrap().cert_sent_to(f)).cloned().collect::<Vec<_>>();
     assert_eq!(recorded(&gs).len(), delivered.len(), "only what went out is recorded as given");
 
     pace_owed_passes(&mut gs, t0 + Duration::from_millis(500));
@@ -88,7 +88,7 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
         assert_eq!(recorded_now, out, "every pass recorded as given went out ({secs}s)");
     }
     assert_eq!(delivered.len(), 10, "in the end every friend has one");
-    assert!(!gs.pass_pacer.held, "and nothing is held");
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
-    gs.block_list.as_ref().unwrap().remove_file_for_test();
+    assert!(!gs.chat.pass_pacer.held, "and nothing is held");
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+    gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
 }

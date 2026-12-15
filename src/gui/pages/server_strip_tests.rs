@@ -71,33 +71,33 @@ fn two_servers() -> GuiState {
     s.profile.user_name = "Ada".into();
     s.profile.profile_public_key = "me".into();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
+    s.chat.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     // OTHER first, as it was before the person came to HOME: then parked.
     s.servers.server_url = OTHER.into();
-    s.connected_server_url = OTHER.into();
-    s.chat_channels.push(ChatChannel { id: "local".into(), name: "local".into(), local_only: true, ..Default::default() });
-    s.chat_active_channel = "local".into();
-    s.chat_messages.push(ChatMessage { sender_name: "Bela".into(), content: "hello from the second server".into(), channel: "local".into(), timestamp_ms: 1, ..Default::default() });
+    s.chat.connected_server_url = OTHER.into();
+    s.chat.chat_channels.push(ChatChannel { id: "local".into(), name: "local".into(), local_only: true, ..Default::default() });
+    s.chat.chat_active_channel = "local".into();
+    s.chat.chat_messages.push(ChatMessage { sender_name: "Bela".into(), content: "hello from the second server".into(), channel: "local".into(), timestamp_ms: 1, ..Default::default() });
     s.park_active_connection();
     // HOME, active.
     s.servers.server_url = HOME.into();
-    s.connected_server_url = HOME.into();
-    s.chat_messages.push(ChatMessage { sender_name: "Ada".into(), content: "hello from home".into(), channel: "global".into(), timestamp_ms: 2, ..Default::default() });
+    s.chat.connected_server_url = HOME.into();
+    s.chat.chat_messages.push(ChatMessage { sender_name: "Ada".into(), content: "hello from home".into(), channel: "global".into(), timestamp_ms: 2, ..Default::default() });
     s
 }
 
 /// What a switch leaves that the person can see or the app acts on, for comparing two switches.
 fn after_switch(s: &GuiState) -> String {
-    let mut parked: Vec<String> = s.connections.iter().map(|c| format!("{} {:?}", c.url, c.messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>())).collect();
+    let mut parked: Vec<String> = s.chat.connections.iter().map(|c| format!("{} {:?}", c.url, c.messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>())).collect();
     parked.sort();
     format!(
         "on {} (field {}), room {}, messages {:?}, status {:?}, identified {}, parked {:?}",
         s.active_server(),
         s.servers.server_url,
-        s.chat_active_channel,
-        s.chat_messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>(),
-        s.ws_status,
-        s.ws_identified,
+        s.chat.chat_active_channel,
+        s.chat.chat_messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>(),
+        s.chat.ws_status,
+        s.chat.ws_identified,
         parked
     )
 }
@@ -169,13 +169,13 @@ fn switching_from_the_strip_parks_and_unparks() {
     click(&ctx, &mut theme, &mut state, page, "Second server");
 
     assert_eq!(state.active_server(), OTHER, "the pick did not switch the app to the second server");
-    let home = state.connections.iter().find(|c| c.url == HOME);
+    let home = state.chat.connections.iter().find(|c| c.url == HOME);
     let kept: Vec<String> = home.map(|c| c.messages.iter().map(|m| m.content.clone()).collect()).unwrap_or_default();
     assert_eq!(kept, vec!["hello from home".to_string()], "the server switched from was not parked with its messages");
-    assert!(state.connections.iter().all(|c| c.url != OTHER), "the second server's link is still parked");
-    let messages: Vec<String> = state.chat_messages.iter().map(|m| m.content.clone()).collect();
+    assert!(state.chat.connections.iter().all(|c| c.url != OTHER), "the second server's link is still parked");
+    let messages: Vec<String> = state.chat.chat_messages.iter().map(|m| m.content.clone()).collect();
     assert_eq!(messages, vec!["hello from the second server".to_string()], "the second server did not come back as it was");
-    assert_eq!(state.chat_active_channel, "local", "the second server did not come back in its own room");
+    assert_eq!(state.chat.chat_active_channel, "local", "the second server did not come back in its own room");
     assert!(state.home_answer.is_none(), "the old server's answer about where you live was kept");
     let out = settled(&ctx, &mut theme, &mut state, page);
     assert!(shows(&out, "Second server  127.0.0.1:19"), "the strip does not name the server switched to");
@@ -196,7 +196,7 @@ fn switching_with_uploads_running_asks_first() {
     // an upload the server named that did not finish.
     crate::gui::pages::files::sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((HOME.to_string(), "tok".to_string()));
+    state.chat.upload_token = Some((HOME.to_string(), "tok".to_string()));
     state.tools.files.unfinished.push(crate::gui::pages::files::resumable::Unfinished {
         server: HOME.into(),
         key: "me".into(),
@@ -258,7 +258,7 @@ fn switching_with_uploads_running_asks_first() {
 fn the_chat_rows_and_the_strip_switch_the_same_way() {
     let mut by_row = two_servers();
     // A wide left panel, so the row shows the server's whole name ("S..." at the default width).
-    by_row.chat_left_panel_width = 420.0;
+    by_row.chat.chat_left_panel_width = 420.0;
     let (ctx, mut theme) = ctx_and_theme();
     let out = settled(&ctx, &mut theme, &mut by_row, GuiPage::Chat);
     assert!(shows(&out, "Second server"), "Chat lists the second server");
@@ -300,9 +300,9 @@ fn the_chat_rows_and_the_strip_switch_the_same_way() {
 #[test]
 fn local_is_a_row_and_a_server_name_folds_its_rooms() {
     let mut state = two_servers();
-    state.chat_left_panel_width = 420.0;
+    state.chat.chat_left_panel_width = 420.0;
     // HOME's own rooms, as its last channel list left them (HOME is current, its link down).
-    state.chat_channels = vec![
+    state.chat.chat_channels = vec![
         ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() },
         ChatChannel { id: "here".into(), name: "here".into(), local_only: true, ..Default::default() },
     ];

@@ -399,7 +399,7 @@ fn shown_name(name: &str, key: &str) -> String {
 /// panel itself. Drawn by Settings > Data and the Bugs page.
 pub(crate) fn draw_block(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Web: no mirror (the module's doc says why: the website has no log files to send).
-    let people: Vec<(String, String)> = state.chat_dms.iter().map(|d| (d.user_key.clone(), shown_name(&d.user_name, &d.user_key))).collect();
+    let people: Vec<(String, String)> = state.chat.chat_dms.iter().map(|d| (d.user_key.clone(), shown_name(&d.user_name, &d.user_key))).collect();
     let signed_in = crate::gui::pages::chat::upload_token_here(state).is_some();
     let reduce_motion = state.settings.reduce_motion;
     let asked = with_panel(|p| draw(ui, theme, p, &people, signed_in, reduce_motion));
@@ -435,7 +435,7 @@ pub(crate) fn send(state: &mut GuiState, key: &str, name: &str, text: String, da
     if crate::gui::pages::chat::upload_token_here(state).is_none() {
         return Err(t("send_log.not_signed_in").to_string());
     }
-    if state.clipboard_upload.is_some() {
+    if state.chat.clipboard_upload.is_some() {
         return Err(t("send_log.busy").to_string());
     }
     if crate::engine::warnings::guard_stops(state, &[&text]) {
@@ -445,7 +445,7 @@ pub(crate) fn send(state: &mut GuiState, key: &str, name: &str, text: String, da
         Ok(())
     } else {
         // The attach path said why in the chat's status line (too large for this server, say).
-        Err(state.ws_status.clone())
+        Err(state.chat.ws_status.clone())
     }
 }
 

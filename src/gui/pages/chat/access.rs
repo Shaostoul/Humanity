@@ -28,8 +28,8 @@ pub(crate) fn rank_of(state: &GuiState, key: &str) -> Rank {
     if key.starts_with("bot_") {
         return Rank::Admin; // the server's own bots, signed in with its bot secret
     }
-    let Some(user) = state.chat_users.iter().find(|u| u.public_key == key) else { return Rank::Member };
-    let trust = state.chat_roles.iter().find(|r| r.id == user.role).map_or(0, |r| r.trust_level);
+    let Some(user) = state.chat.chat_users.iter().find(|u| u.public_key == key) else { return Rank::Member };
+    let trust = state.chat.chat_roles.iter().find(|r| r.id == user.role).map_or(0, |r| r.trust_level);
     access::rank_for_member(&user.role, trust)
 }
 
@@ -37,17 +37,17 @@ pub(crate) fn rank_of(state: &GuiState, key: &str) -> Rank {
 /// its poster is Verified or above on this server. In a direct message, a group or the scratchpad
 /// (not channels) they are, as before.
 pub(crate) fn shows_links(state: &GuiState, msg: &ChatMessage) -> bool {
-    super::is_private_channel(&state.chat_active_channel) || access::shows_links(rank_of(state, &msg.sender_key))
+    super::is_private_channel(&state.chat.chat_active_channel) || access::shows_links(rank_of(state, &msg.sender_key))
 }
 
 /// The channel the box you type in posts to, when it is one of the active server's channels.
 fn active_channel(state: &GuiState) -> Option<&crate::gui::ChatChannel> {
-    let active = state.chat_active_channel.as_str();
+    let active = state.chat.chat_active_channel.as_str();
     if super::is_private_channel(active) {
         return None;
     }
     let room = super::commons_room_of(active).unwrap_or(active);
-    state.chat_channels.iter().find(|c| c.id == room)
+    state.chat.chat_channels.iter().find(|c| c.id == room)
 }
 
 /// The words of the line above the box for a channel with these levels, for someone of `me`: who

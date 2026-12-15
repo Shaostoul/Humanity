@@ -336,7 +336,7 @@ fn me_with_orgs(n: u8) -> (GuiState, String, String, String) {
     let (mut me, mut bo) = (person(n), person(n + 1));
     let allotment = org_of_two(&mut me, &mut bo, "Allotment");
     let choir = org_of_two(&mut bo, &mut me, "Choir");
-    bo.orgs_page.sign(&seed(&bo), &choir, humanity_protocol::org::Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
+    bo.chat.orgs_page.sign(&seed(&bo), &choir, humanity_protocol::org::Act::Event { event: all_day('c', "Rehearsal", "2026-06-21") }).unwrap();
     share(&bo, &mut me, &choir);
     me.tools.cal_year = 2026;
     me.tools.cal_month = 6;
@@ -376,13 +376,13 @@ fn an_organiser_adds_an_event_to_the_organisation_and_calls_it_off() {
     p.type_into(&mut me, t("calendar.title_placeholder"), "Dig day");
     p.type_into(&mut me, t("calendar.start_time_example"), "09:00");
     p.type_into(&mut me, t("calendar.end_time_example"), "11:00");
-    let before = me.orgs_page.outbox_len();
+    let before = me.chat.orgs_page.outbox_len();
     p.click(&mut me, t("calendar.add_event"));
-    let st = me.orgs_page.state_of(&allotment).unwrap().clone();
+    let st = me.chat.orgs_page.state_of(&allotment).unwrap().clone();
     let rec = st.events.values().find(|r| r.event.title == "Dig day").expect("kept in the Allotment");
     assert_eq!((rec.event.at, rec.event.until), (Some(june_21(9 * 60)), Some(june_21(11 * 60))));
     assert_eq!(me.tools.calendar.events().count(), 0, "not in my own events");
-    let mut to: Vec<String> = (before..me.orgs_page.outbox_len()).filter_map(|i| me.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
+    let mut to: Vec<String> = (before..me.chat.orgs_page.outbox_len()).filter_map(|i| me.chat.orgs_page.outbox_item(i)).filter(|o| o.ids.contains(&rec.entry)).map(|o| o.to).collect();
     to.sort();
     let mut want = vec![me.profile.profile_public_key.clone(), bo];
     want.sort();
@@ -394,7 +394,7 @@ fn an_organiser_adds_an_event_to_the_organisation_and_calls_it_off() {
     assert!(drawn(&p.settled(&mut me), t("calendar.org_cancel_confirm")), "asked first");
     p.click(&mut me, t("calendar.org_cancel_yes"));
     let id = rec.event.id.clone();
-    assert!(me.orgs_page.state_of(&allotment).unwrap().events[&id].event.cancelled, "signed called off");
+    assert!(me.chat.orgs_page.state_of(&allotment).unwrap().events[&id].event.cancelled, "signed called off");
     let out = p.settled(&mut me);
     assert!(drawn(&out, t("calendar.cancelled")) && drawn(&out, t("calendar.org_uncancel")), "struck through, with Put it back on");
 }

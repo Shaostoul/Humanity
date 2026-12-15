@@ -110,7 +110,7 @@ pub fn read_kept<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ChatFooter, D
 /// not since disconnected by hand. Not the socket's state of the moment, so a reconnect does not
 /// make the footer come and go.
 pub(crate) fn signed_in(state: &GuiState) -> bool {
-    !state.connected_server_url.is_empty() && !state.ws_manually_disconnected && !state.chat_active_channel.is_empty()
+    !state.chat.connected_server_url.is_empty() && !state.chat.ws_manually_disconnected && !state.chat.chat_active_channel.is_empty()
 }
 
 /// Whether the footer belongs on this page: a page behind the top menu, not the Chat page, not the
@@ -121,17 +121,17 @@ pub(crate) fn on_page(page: GuiPage) -> bool {
 
 /// Whether the footer draws this frame (section 4.2's Off, all of it).
 pub(crate) fn shows(state: &GuiState) -> bool {
-    state.chat_footer.mode != Mode::Off && on_page(state.active_page) && signed_in(state)
+    state.chat.chat_footer.mode != Mode::Off && on_page(state.active_page) && signed_in(state)
 }
 
 /// How many other conversations have messages not read yet: the Chat page's unread marks (the
 /// active server's rooms and conversations, and each other signed-in server's), read as they are.
 pub(crate) fn unread_count(state: &GuiState) -> usize {
     let norm = crate::gui::pages::chat::norm_server_url;
-    let here = norm(&state.connected_server_url);
-    let mine = state.chat_channels.iter().filter(|c| c.unread).count() + state.chat_dms.iter().filter(|d| d.unread).count();
+    let here = norm(&state.chat.connected_server_url);
+    let mine = state.chat.chat_channels.iter().filter(|c| c.unread).count() + state.chat.chat_dms.iter().filter(|d| d.unread).count();
     let others: usize = state
-        .connections
+        .chat.connections
         .iter()
         .filter(|c| norm(&c.url) != here)
         .map(|c| c.channels.iter().filter(|ch| ch.unread).count() + c.dms.iter().filter(|d| d.unread).count())
@@ -155,7 +155,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
     if pressed {
         fold_or_unfold(state);
     }
-    match state.chat_footer.mode {
+    match state.chat.chat_footer.mode {
         Mode::Off => 0.0,
         Mode::Folded => draw_folded(ctx, theme, state),
         Mode::Unfolded => draw_unfolded(ctx, theme, state),
@@ -164,7 +164,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
 
 /// Fold an unfolded footer, unfold a folded one, and keep the choice.
 fn fold_or_unfold(state: &mut GuiState) {
-    state.chat_footer.mode = match state.chat_footer.mode {
+    state.chat.chat_footer.mode = match state.chat.chat_footer.mode {
         Mode::Folded => Mode::Unfolded,
         Mode::Unfolded => Mode::Folded,
         Mode::Off => Mode::Off,
@@ -199,13 +199,13 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
     crate::gui::pages::files::chat_card::apply(state);
     // A row's control whose window is the Chat page's (a person's card, the Report dialog) opens
     // the Chat page, where that window lives; Back returns here.
-    let windows_before = (state.chat_user_modal_open, state.reports.dialog.is_some());
+    let windows_before = (state.chat.chat_user_modal_open, state.chat.reports.dialog.is_some());
     let max = (ctx.content_rect().height() * MAX_SHARE).max(MIN_HEIGHT);
     // Exactly the kept height (held under a smaller window's 40% without forgetting it): never
     // egui's own resizable panel, which takes the height its content drew as next frame's, so the
     // composer's bar, a pixel or two taller than its room, grew the strip a little every frame
     // (seen in the unfolded test, 2026-11-15: 180 points became 186 and kept climbing).
-    let height = state.chat_footer.height.clamp(MIN_HEIGHT, max);
+    let height = state.chat.chat_footer.height.clamp(MIN_HEIGHT, max);
     let bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
     let panel = ctx.root_ui(|root| egui::Panel::bottom(OPEN_PANEL)
         .frame(egui::Frame::NONE.fill(theme.bg_primary()))
@@ -220,7 +220,7 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
                 .on_hover_cursor(egui::CursorIcon::ResizeVertical)
                 .hint("chat_footer.resize_hint");
             if grip.dragged() {
-                state.chat_footer.height = (height - grip.drag_delta().y).clamp(MIN_HEIGHT, max);
+                state.chat.chat_footer.height = (height - grip.drag_delta().y).clamp(MIN_HEIGHT, max);
             }
             if grip.drag_stopped() {
                 save(state);
@@ -235,7 +235,7 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
             let available = ui.available_rect_before_wrap();
             let (input_height, composer_cap) = composer::reserve(ui.ctx(), state, Place::Footer, available.height());
             let messages_rect = egui::Rect::from_min_size(available.min, egui::vec2(available.width(), (available.height() - input_height).max(0.0)));
-            let channel = state.chat_active_channel.clone();
+            let channel = state.chat.chat_active_channel.clone();
             ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("chat_footer_messages")
@@ -246,7 +246,7 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
             let input_rect = egui::Rect::from_min_size(egui::pos2(available.min.x, available.max.y - input_height), egui::vec2(available.width(), input_height));
             composer::draw(ui, theme, state, Place::Footer, input_rect, composer_cap);
         }));
-    let windows_after = (state.chat_user_modal_open, state.reports.dialog.is_some());
+    let windows_after = (state.chat.chat_user_modal_open, state.chat.reports.dialog.is_some());
     if (windows_after.0 && !windows_before.0) || (windows_after.1 && !windows_before.1) {
         state.go(GuiPage::Chat, crate::gui::How::From);
     }
@@ -288,11 +288,11 @@ fn line(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, unfolded: bool) 
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             let (icon, _) = ui.allocate_exact_size(egui::vec2(size, size), Sense::hover());
             crate::gui::widgets::icons::paint_chat(ui.painter(), icon, theme.text_muted());
-            let name = crate::gui::pages::chat::video_dock::conversation_name(state, &state.chat_active_channel);
+            let name = crate::gui::pages::chat::video_dock::conversation_name(state, &state.chat.chat_active_channel);
             crate::gui::widgets::emoji::label(ui, RichText::new(name).size(size).strong().color(theme.text_primary()));
             if !unfolded {
                 ui.add_space(theme.spacing_sm);
-                let words = match rows::newest(state, &state.chat_active_channel) {
+                let words = match rows::newest(state, &state.chat.chat_active_channel) {
                     Some(m) => tf("chat_footer.newest", &[("name", &m.sender_name), ("words", &rows::preview(state, m))]),
                     None => t("chat_footer.empty").to_string(),
                 };

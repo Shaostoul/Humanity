@@ -144,7 +144,7 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     };
     log::info!("privacy: level {:?} applied", tier.id);
     // 1) Presence (server-enforced).
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             client.send(
                 &serde_json::json!({ "type": "privacy_update", "hide_presence": tier.hide_presence })
@@ -242,7 +242,7 @@ fn draw_tier_chooser(
 /// chosen. Default selection = maximum privacy; the relay keeps the account presence-hidden until
 /// a choice lands (fail-private).
 pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.ws_identified && state.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
+    if state.chat.ws_identified && state.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
         state.profile.privacy_tier_prompt_open = true;
     }
     if state.profile.privacy_tier_prompt_open {
@@ -404,7 +404,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
 /// Push the presence flag to the connected relay (hide = NOT visible).
 pub(crate) fn send_presence_flag(state: &GuiState) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             client.send(&serde_json::json!({
                 "type": "privacy_update",

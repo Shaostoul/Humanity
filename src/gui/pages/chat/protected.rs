@@ -29,7 +29,7 @@ pub(super) fn draw_sidebar_line(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     if !crate::engine::protected::is_on(state) || !crate::engine::protected::ensure_preset(state) {
         return;
     }
-    let Some(line) = state.protected.preset.as_ref().map(|p| p.status_line.clone()) else { return };
+    let Some(line) = state.chat.protected.preset.as_ref().map(|p| p.status_line.clone()) else { return };
     line_card(ui, theme, &line, true);
 }
 
@@ -40,7 +40,7 @@ pub(super) fn draw_hidden_rooms_line(ui: &mut egui::Ui, theme: &Theme, state: &m
     if !crate::engine::protected::hides_public_rooms(state) || !crate::engine::protected::ensure_preset(state) {
         return;
     }
-    let Some(line) = state.protected.preset.as_ref().map(|p| p.public_rooms_hidden_line.clone()) else { return };
+    let Some(line) = state.chat.protected.preset.as_ref().map(|p| p.public_rooms_hidden_line.clone()) else { return };
     line_card(ui, theme, &line, false);
 }
 
@@ -54,7 +54,7 @@ pub(super) fn draws_hidden_room(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     if !crate::engine::protected::hides_active_room(state) {
         return false;
     }
-    let Some(line) = state.protected.preset.as_ref().map(|p| p.public_rooms_hidden_line.clone()) else { return false };
+    let Some(line) = state.chat.protected.preset.as_ref().map(|p| p.public_rooms_hidden_line.clone()) else { return false };
     ui.add_space(theme.spacing_md);
     line_card(ui, theme, &line, true);
     true
@@ -89,7 +89,7 @@ pub(super) fn withheld(state: &GuiState, msg: &ChatMessage) -> Option<String> {
 /// shown."), for a message row whose pictures or file `engine::protected::hides_pictures_from`
 /// leaves out. Empty when the preset is not loaded (then nothing is shown in its place either).
 pub(super) fn picture_hidden_line(state: &GuiState) -> &str {
-    state.protected.preset.as_ref().map(|p| p.picture_hidden_line.as_str()).unwrap_or("")
+    state.chat.protected.preset.as_ref().map(|p| p.picture_hidden_line.as_str()).unwrap_or("")
 }
 
 /// That line, drawn under a message where its pictures would be, indented like them.

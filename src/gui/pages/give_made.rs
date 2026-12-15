@@ -357,8 +357,8 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
         }),
         Next::Send => match crate::gui::pages::chat::attach_send::send_dm_to(state, &to.key, &marker) {
             Ok(()) => {
-                if !state.chat_dms.iter().any(|d| d.user_key == to.key) {
-                    state.chat_dms.push(crate::gui::ChatDm { user_name: to.name.clone(), user_key: to.key.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
+                if !state.chat.chat_dms.iter().any(|d| d.user_key == to.key) {
+                    state.chat.chat_dms.push(crate::gui::ChatDm { user_name: to.name.clone(), user_key: to.key.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
                 }
                 with_panel(|p| {
                     let setup = std::mem::take(&mut p.setup);

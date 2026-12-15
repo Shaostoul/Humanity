@@ -31,7 +31,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
     // The block list is the identity's, not the server's (step C), but it is needed wherever DMs
     // are, so it is loaded here too.
     crate::engine::block::ensure_block_list(gui_state);
-    if gui_state.dm_store.is_some() {
+    if gui_state.chat.dm_store.is_some() {
         return true;
     }
     let Some(keys) = gui_state.identity.identity_keys.clone() else { return false };
@@ -43,7 +43,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
         return false;
     }
     let server = crate::gui::pages::chat::norm_server_url(address);
-    gui_state.dm_store = Some(crate::net::dm_store::DmStore::load(
+    gui_state.chat.dm_store = Some(crate::net::dm_store::DmStore::load(
         &keys,
         &gui_state.profile.profile_public_key.clone(),
         &server,
@@ -71,17 +71,17 @@ pub(crate) fn dm_preview_text(text: &str) -> String {
 /// Best display name we know for a peer key: online roster, then friends,
 /// then the existing sidebar entry, then a short key prefix.
 pub(crate) fn dm_display_name(gui_state: &GuiState, peer: &str) -> String {
-    if let Some(u) = gui_state.chat_users.iter().find(|u| u.public_key == peer) {
+    if let Some(u) = gui_state.chat.chat_users.iter().find(|u| u.public_key == peer) {
         if !u.name.is_empty() && u.name != "Anonymous" {
             return u.name.clone();
         }
     }
-    if let Some(f) = gui_state.chat_friends.iter().find(|f| f.public_key == peer) {
+    if let Some(f) = gui_state.chat.chat_friends.iter().find(|f| f.public_key == peer) {
         if !f.name.is_empty() {
             return f.name.clone();
         }
     }
-    if let Some(d) = gui_state.chat_dms.iter().find(|d| d.user_key == peer) {
+    if let Some(d) = gui_state.chat.chat_dms.iter().find(|d| d.user_key == peer) {
         if !d.user_name.is_empty() {
             return d.user_name.clone();
         }
@@ -93,7 +93,7 @@ pub(crate) fn dm_display_name(gui_state: &GuiState, peer: &str) -> String {
 /// authoritative for conversations, previews, order, and unread dots —
 /// the relay knows none of that any more.
 pub(crate) fn rebuild_dm_sidebar(gui_state: &mut GuiState) {
-    let Some(store) = gui_state.dm_store.as_ref() else { return };
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
     let summaries = store.conversations();
     let mut rebuilt: Vec<crate::gui::ChatDm> = summaries
         .iter()
@@ -130,15 +130,15 @@ pub(crate) fn rebuild_dm_sidebar(gui_state: &mut GuiState) {
             unread: !r.outgoing && r.stage == crate::net::file_offer::Stage::Offered,
         });
     }
-    gui_state.chat_dms = rebuilt;
+    gui_state.chat.chat_dms = rebuilt;
 }
 
 /// Reload the open `dm:<peer>` channel's messages from the local store
 /// into the shared message list (the standard renderer draws them).
 pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
     let dm_channel = format!("dm:{peer}");
-    gui_state.chat_messages.retain(|m| m.channel != dm_channel);
-    let Some(store) = gui_state.dm_store.as_ref() else { return };
+    gui_state.chat.chat_messages.retain(|m| m.channel != dm_channel);
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
     let server = crate::gui::pages::chat::norm_server_url(&gui_state.servers.server_url);
     let msgs: Vec<crate::gui::ChatMessage> = store
         .conversation(peer)
@@ -160,7 +160,7 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
             ..Default::default()
         })
         .collect();
-    gui_state.chat_messages.extend(msgs);
+    gui_state.chat.chat_messages.extend(msgs);
 }
 
 /// Keep a scratch pad note in the encrypted DM store (10m R10, as the web keeps its own): the
@@ -178,7 +178,7 @@ pub(crate) fn keep_scratch_note(gui_state: &mut GuiState, ts: u64, text: &str, r
         preview: r.preview.clone(),
         timestamp_ms: r.timestamp_ms,
     });
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         store.add_scratch_note(crate::net::dm_store::ScratchNote { ts, text: text.to_string(), reply });
         store.save();
     }
@@ -187,11 +187,11 @@ pub(crate) fn keep_scratch_note(gui_state: &mut GuiState, ts: u64, text: &str, r
 /// The scratch pad was opened: its kept notes into the shared message list (the standard
 /// renderer draws them), each with its reply quote, under the person's own name.
 pub(crate) fn load_scratchpad(gui_state: &mut GuiState) {
-    gui_state.chat_messages.retain(|m| m.channel != "scratchpad");
+    gui_state.chat.chat_messages.retain(|m| m.channel != "scratchpad");
     if !ensure_dm_store(gui_state) {
         return;
     }
-    let Some(store) = gui_state.dm_store.as_ref() else { return };
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
     let name = if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() };
     let notes: Vec<crate::gui::ChatMessage> = store
         .scratch_notes()
@@ -214,7 +214,7 @@ pub(crate) fn load_scratchpad(gui_state: &mut GuiState) {
             ..Default::default()
         })
         .collect();
-    gui_state.chat_messages.extend(notes);
+    gui_state.chat.chat_messages.extend(notes);
 }
 
 /// Ingest one verified inner payload: store it, refresh the sidebar, and
@@ -300,22 +300,22 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     let peer = {
-        let store = gui_state.dm_store.as_mut().unwrap();
+        let store = gui_state.chat.dm_store.as_mut().unwrap();
         if !store.insert(inner) {
             return false; // duplicate (live echo of our own send, replay, refetch)
         }
         store.peer_of(inner)
     };
     let dm_channel = format!("dm:{peer}");
-    let dm_is_open = gui_state.chat_active_channel == dm_channel;
+    let dm_is_open = gui_state.chat.chat_active_channel == dm_channel;
     let is_from_me = inner.from == gui_state.profile.profile_public_key;
     if dm_is_open {
         // Mark read immediately so the dot never flashes on an open chat.
-        if let Some(store) = gui_state.dm_store.as_mut() {
+        if let Some(store) = gui_state.chat.dm_store.as_mut() {
             store.mark_read(&peer, inner.ts);
         }
         let server = crate::gui::pages::chat::norm_server_url(&gui_state.servers.server_url);
-        gui_state.chat_messages.push(crate::gui::ChatMessage {
+        gui_state.chat.chat_messages.push(crate::gui::ChatMessage {
             sender_name: if is_from_me {
                 if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
             } else {
@@ -329,8 +329,8 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
             server,
             ..Default::default()
         });
-        while gui_state.chat_messages.len() > 200 {
-            gui_state.chat_messages.remove(0);
+        while gui_state.chat.chat_messages.len() > 200 {
+            gui_state.chat.chat_messages.remove(0);
         }
     }
     rebuild_dm_sidebar(gui_state);
@@ -358,8 +358,8 @@ fn ingest_control(gui_state: &mut GuiState, inner: &DmInner) {
     let mut forget_approval: Option<String> = None;
     let mut send_withdrawals = false;
     // This device's own passes still waiting for the server's answer.
-    let on_its_way = gui_state.pending_puts.serials_to(&peer);
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    let on_its_way = gui_state.chat.pending_puts.serials_to(&peer);
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         match inner.text.as_str() {
             crate::net::dm_pq::CTL_FOLLOW => {
                 if from_me {
@@ -436,11 +436,11 @@ fn ingest_control(gui_state: &mut GuiState, inner: &DmInner) {
                                 store.store_cert_from(&inner.from, cert);
                                 // Their pass gets us past their gate now: the refusal notice in
                                 // our conversation with them (step B) has done its job.
-                                gui_state.reach.refused.remove(&inner.from);
+                                gui_state.chat.reach.refused.remove(&inner.from);
                                 // And ours, refused by their settings before (10m R7), can go now:
                                 // it rides their pass, so the pacer sends it soon.
-                                if gui_state.reach.pass_refused.remove(&inner.from) {
-                                    gui_state.pass_pacer.held = true;
+                                if gui_state.chat.reach.pass_refused.remove(&inner.from) {
+                                    gui_state.chat.pass_pacer.held = true;
                                 }
                             }
                             Err(e) => log::warn!("friendship pass from {} failed its check ({e:?}); dropped", humanity_core::text::prefix(&inner.from, 12)),
@@ -478,7 +478,7 @@ pub(crate) fn send_dm_control(gui_state: &mut GuiState, peer: &str, text: &str, 
 /// (10n N3) goes out dated when the person made it. False, sending nothing, while it cannot be
 /// sealed or nothing is connected.
 pub(crate) fn send_dm_control_at(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>, ts: u64) -> bool {
-    let Some(ref client) = gui_state.ws_client else { return false };
+    let Some(ref client) = gui_state.chat.ws_client else { return false };
     if !client.is_connected() {
         return false;
     }
@@ -517,7 +517,7 @@ pub(crate) fn control_puts_at(gui_state: &GuiState, peer: &str, text: &str, cert
     let env_peer = crate::net::dm_pq::seal_v2(peer_kyber, &inner_json).ok()?;
     let env_self = crate::net::dm_pq::seal_v2(&my_kp.public_base64(), &inner_json).ok()?;
     let mut put_peer = serde_json::json!({ "type": "dm_put", "to": peer, "content": env_peer });
-    if let Some(c) = gui_state.dm_store.as_ref().and_then(|s| s.cert_for(peer)) {
+    if let Some(c) = gui_state.chat.dm_store.as_ref().and_then(|s| s.cert_for(peer)) {
         put_peer["friend_cert"] = serde_json::Value::String(c.to_string());
     }
     Some((put_peer, serde_json::json!({ "type": "dm_put", "to": me, "content": env_self })))
@@ -535,7 +535,7 @@ pub(crate) fn send_friend_cert(gui_state: &mut GuiState, peer: &str) {
     // One on its way already (10l): its answer settles it, and a second would be a second pass.
     // And none on its own for a friend this device leaves alone (10m R3, R7); the person's own
     // acts (Follow, Accept) clear that first (`person_chose`).
-    if gui_state.dm_store.as_ref().is_some_and(|s| !s.cert_sent_to(peer)) && !gui_state.pending_puts.has_peer(peer) && !left_alone(gui_state, peer) {
+    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.cert_sent_to(peer)) && !gui_state.chat.pending_puts.has_peer(peer) && !left_alone(gui_state, peer) {
         mint_and_send_pass(gui_state, peer, Held::Pass { reissue: false });
     }
 }
@@ -545,15 +545,15 @@ pub(crate) fn send_friend_cert(gui_state: &mut GuiState, peer: &str) {
 /// store's "changed on my other device" mark), and one whose pass the server refused this run
 /// for THEIR settings (R7), where sending it again would only be refused again.
 pub(crate) fn left_alone(gui_state: &GuiState, peer: &str) -> bool {
-    gui_state.reach.pass_refused.contains(peer) || gui_state.dm_store.as_ref().is_some_and(|s| s.changed_elsewhere(peer))
+    gui_state.chat.reach.pass_refused.contains(peer) || gui_state.chat.dm_store.as_ref().is_some_and(|s| s.changed_elsewhere(peer))
 }
 
 /// The person acted for `peer` on this device (changed their ticks, followed or unfollowed them,
 /// accepted their request): whatever this device was leaving alone for them (`left_alone`) it
 /// looks after again, from what the person has just chosen here.
 pub(crate) fn person_chose(gui_state: &mut GuiState, peer: &str) {
-    gui_state.reach.pass_refused.remove(peer);
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    gui_state.chat.reach.pass_refused.remove(peer);
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         if store.clear_changed_elsewhere(peer) {
             store.save();
         }
@@ -575,7 +575,7 @@ fn mint_and_send_pass(gui_state: &mut GuiState, peer: &str, held: Held) -> bool 
     if !mailbox_read(gui_state) {
         return false;
     }
-    let Some(may) = gui_state.dm_store.as_ref().map(|s| s.intended_may_wire(peer)) else { return false };
+    let Some(may) = gui_state.chat.dm_store.as_ref().map(|s| s.intended_may_wire(peer)) else { return false };
     if !gui_state.identity.peer_kyber_keys.contains_key(peer) {
         return false; // cannot seal to them yet; no point signing a pass that cannot be sent
     }
@@ -593,17 +593,17 @@ fn mint_and_send_pass(gui_state: &mut GuiState, peer: &str, held: Held) -> bool 
 /// and the early copy was how other devices came to record passes the server had refused). False,
 /// sending nothing, while not connected.
 pub(crate) fn send_held(gui_state: &mut GuiState, peer: &str, mut theirs: serde_json::Value, ours: serde_json::Value, pass: SentPass, held: Held) -> bool {
-    let Some(client) = gui_state.ws_client.as_ref().filter(|c| c.is_connected()) else { return false };
+    let Some(client) = gui_state.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return false };
     let Some(reference) = crate::net::put_answers::new_ref() else { return false };
     theirs["ref"] = serde_json::Value::String(reference.clone());
     client.send(&theirs.to_string());
     let self_copy = ours;
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         store.pass_on_its_way(peer, pass.clone());
         store.save();
     }
     let at = std::time::Instant::now();
-    gui_state.pending_puts.hold(PendingPut { reference, peer: peer.to_string(), pass, self_copy, held, at });
+    gui_state.chat.pending_puts.hold(PendingPut { reference, peer: peer.to_string(), pass, self_copy, held, at });
     true
 }
 
@@ -640,7 +640,7 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     if !crate::engine::protected::pass_allowed(gui_state, peer) {
         return None;
     }
-    gui_state.dm_store.as_ref()?.pass_server()?;
+    gui_state.chat.dm_store.as_ref()?.pass_server()?;
     let audience = pass_audience(gui_state)?;
     let keys = gui_state.identity.identity_keys.as_ref()?;
     let serial = new_friend_cert_serial()?;
@@ -679,7 +679,7 @@ pub(crate) fn follow_choice(gui_state: &mut GuiState, peer: &str) -> bool {
 /// from `invite` alone to Trade takes nothing away, so a friend's only pass is never withdrawn
 /// early for that). Also used when a choice arrives in a note (engine/choice.rs).
 pub(crate) fn withdraw_beyond_choice(gui_state: &mut GuiState, peer: &str) {
-    let Some(store) = gui_state.dm_store.as_mut() else { return };
+    let Some(store) = gui_state.chat.dm_store.as_mut() else { return };
     let want = store.intended_may_wire(peer);
     if !store.withdraw_passes_to_except(peer, |p| !crate::net::reach::grants_beyond(&p.may, &want)).is_empty() {
         store.save();
@@ -691,10 +691,10 @@ pub(crate) fn withdraw_beyond_choice(gui_state: &mut GuiState, peer: &str) {
 /// way. It replaces the passes still standing (`Held::Pass { reissue }`): those are withdrawn
 /// once the server took it.
 fn issue_choice_pass(gui_state: &mut GuiState, peer: &str) -> bool {
-    let Some(store) = gui_state.dm_store.as_ref() else { return false };
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return false };
     let want = store.intended_may_wire(peer);
     let standing = store.passes_sent_to(peer);
-    if standing.iter().any(|p| p.may == want) || gui_state.pending_puts.has_peer(peer) {
+    if standing.iter().any(|p| p.may == want) || gui_state.chat.pending_puts.has_peer(peer) {
         return false;
     }
     let reissue = !standing.is_empty();
@@ -708,8 +708,8 @@ fn issue_choice_pass(gui_state: &mut GuiState, peer: &str) -> bool {
 /// dropped (10m R6, as on the web): its answer records nothing, and a new pass or request need
 /// not wait for it.
 pub(crate) fn withdraw_passes(gui_state: &mut GuiState, peer: &str) {
-    gui_state.pending_puts.drop_peer(peer);
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    gui_state.chat.pending_puts.drop_peer(peer);
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         store.withdraw_passes_to(peer);
         store.save();
     }
@@ -731,14 +731,14 @@ pub(crate) fn withdraw_passes(gui_state: &mut GuiState, peer: &str) {
 /// every Block path, which calls this right after it withdraws the passes, takes them back too.
 pub(crate) fn send_pending_withdrawals(gui_state: &mut GuiState) {
     crate::engine::household::take_back_from_blocked(gui_state);
-    if !gui_state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+    if !gui_state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return;
     }
-    if gui_state.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_unfollows().is_empty()) {
+    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_unfollows().is_empty()) {
         crate::engine::choice::flush(gui_state);
     }
-    let Some(store) = gui_state.dm_store.as_ref() else { return };
-    let Some(ref client) = gui_state.ws_client else { return };
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
+    let Some(ref client) = gui_state.chat.ws_client else { return };
     for serial in store.pending_withdrawals() {
         client.send(&serde_json::json!({ "type": "cert_revoke", "serial": serial }).to_string());
     }
@@ -752,7 +752,7 @@ pub(crate) fn send_pending_withdrawals(gui_state: &mut GuiState) {
 pub(crate) fn withdrawal_confirmed(gui_state: &mut GuiState, frame: &serde_json::Value) {
     let Some(serial) = frame.get("serial").and_then(|v| v.as_str()) else { return };
     let mut marked = None;
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         marked = store.withdrawal_confirmed(serial);
         store.save();
     }
@@ -770,7 +770,7 @@ pub(crate) fn note_server_did(gui_state: &mut GuiState, did: Option<&str>) {
     if !ensure_dm_store(gui_state) {
         return;
     }
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         if store.set_pass_server(did) {
             store.save();
         }
@@ -803,7 +803,7 @@ pub(crate) fn sweep_friend_passes(gui_state: &mut GuiState) {
     crate::engine::calendar_notes::flush(gui_state); // my own events changed while no server was connected (rung 3b)
     crate::engine::synced_folders::on_mailbox_read(gui_state); // each synced folder's manifest, so my devices catch up
     send_pending_withdrawals(gui_state);
-    gui_state.pass_pacer.held = send_owed_passes(gui_state, std::time::Instant::now());
+    gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, std::time::Instant::now());
     crate::engine::reach::settle_requests(gui_state);
 }
 
@@ -812,13 +812,13 @@ pub(crate) fn sweep_friend_passes(gui_state: &mut GuiState) {
 /// the one carrying its own ref (10o O1), counts it read: a new connection reads false until its
 /// own fetch is done, whatever pages my other devices' fetches bring it.
 pub(crate) fn mailbox_read(gui_state: &GuiState) -> bool {
-    gui_state.dm_fetch.is_read()
+    gui_state.chat.dm_fetch.is_read()
 }
 
 /// The last page of this connection's own mailbox fetch has been read and applied
 /// (engine/mailbox.rs `on_batch`): the pass sweep that waited for it runs now (10n N7).
 pub(crate) fn on_mailbox_read(gui_state: &mut GuiState) {
-    gui_state.dm_fetch.finish();
+    gui_state.chat.dm_fetch.finish();
     sweep_friend_passes(gui_state);
 }
 
@@ -833,16 +833,16 @@ pub(crate) fn on_mailbox_read(gui_state: &mut GuiState) {
 pub(crate) fn send_owed_passes(gui_state: &mut GuiState, now: std::time::Instant) -> bool {
     use crate::net::put_pacer::PUTS_PER_CONTROL;
     crate::engine::put_answer::expire(gui_state, now);
-    let owed = gui_state.dm_store.as_ref().map(|s| s.owed_passes()).unwrap_or_default();
+    let owed = gui_state.chat.dm_store.as_ref().map(|s| s.owed_passes()).unwrap_or_default();
     for peer in owed {
-        if gui_state.pending_puts.has_peer(&peer) || left_alone(gui_state, &peer) {
+        if gui_state.chat.pending_puts.has_peer(&peer) || left_alone(gui_state, &peer) {
             continue;
         }
-        if !gui_state.pass_pacer.has(PUTS_PER_CONTROL, now) {
+        if !gui_state.chat.pass_pacer.has(PUTS_PER_CONTROL, now) {
             return true;
         }
         if follow_choice(gui_state, &peer) {
-            gui_state.pass_pacer.spend(PUTS_PER_CONTROL, now);
+            gui_state.chat.pass_pacer.spend(PUTS_PER_CONTROL, now);
         }
     }
     false
@@ -854,19 +854,19 @@ pub(crate) fn send_owed_passes(gui_state: &mut GuiState, now: std::time::Instant
 /// the pump).
 pub(crate) fn pace_owed_passes(gui_state: &mut GuiState, now: std::time::Instant) {
     crate::engine::put_answer::expire(gui_state, now);
-    if !gui_state.pass_pacer.held || !mailbox_read(gui_state) || !gui_state.pass_pacer.has(crate::net::put_pacer::PUTS_PER_CONTROL, now) {
+    if !gui_state.chat.pass_pacer.held || !mailbox_read(gui_state) || !gui_state.chat.pass_pacer.has(crate::net::put_pacer::PUTS_PER_CONTROL, now) {
         return;
     }
-    if !gui_state.ws_client.as_ref().is_some_and(|c| c.is_connected()) || gui_state.dm_store.is_none() {
+    if !gui_state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) || gui_state.chat.dm_store.is_none() {
         return;
     }
-    gui_state.pass_pacer.held = send_owed_passes(gui_state, now);
+    gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, now);
 }
 
 /// The pass `peer` gave me, to attach whenever I reach them (dm_put, a trade request, a call
 /// ring, a direct-connection offer).
 pub(crate) fn pass_for(gui_state: &GuiState, peer: &str) -> Option<String> {
-    gui_state.dm_store.as_ref().and_then(|s| s.cert_for(peer)).map(str::to_string)
+    gui_state.chat.dm_store.as_ref().and_then(|s| s.cert_for(peer)).map(str::to_string)
 }
 
 /// An outgoing frame from the WebRTC manager, with the target's pass attached when it is a
@@ -910,7 +910,7 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     // The person's own choice for them, made here (10m R3, R7).
     person_chose(gui_state, peer);
     let mut at = now_ms();
-    if let Some(store) = gui_state.dm_store.as_mut() {
+    if let Some(store) = gui_state.chat.dm_store.as_mut() {
         store.set_following(peer, on);
         if on {
             store.drop_pending_unfollow(peer); // followed again: an Unfollow still waiting is void
@@ -935,13 +935,13 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
         // 10n N3: an Unfollow that cannot go out now (nothing connected, or no DM key for them)
         // waits, both its copies, and goes on the next connection (engine/choice.rs `flush`);
         // until 10n it was simply lost, and my other devices kept following them.
-        if let Some(store) = gui_state.dm_store.as_mut() {
+        if let Some(store) = gui_state.chat.dm_store.as_mut() {
             store.queue_unfollow(peer, at);
             store.save();
         }
     }
     if on {
-        let mutual = gui_state.dm_store.as_ref().map(|s| s.is_follower(peer)).unwrap_or(false);
+        let mutual = gui_state.chat.dm_store.as_ref().map(|s| s.is_follower(peer)).unwrap_or(false);
         if mutual {
             send_friend_cert(gui_state, peer);
         }
@@ -955,17 +955,17 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
 /// the local store. Keeps every existing indicator/badge working without
 /// touching its draw code.
 pub(crate) fn refresh_social_mirrors(gui_state: &mut GuiState) {
-    let Some(store) = gui_state.dm_store.as_ref() else { return };
-    gui_state.chat_following_keys = store.following().iter().cloned().collect();
-    gui_state.chat_followers = store.followers().iter().cloned().collect();
+    let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
+    gui_state.chat.chat_following_keys = store.following().iter().cloned().collect();
+    gui_state.chat.chat_followers = store.followers().iter().cloned().collect();
     let friends: Vec<String> = store
         .following()
         .iter()
         .filter(|k| store.is_follower(k))
         .cloned()
         .collect();
-    gui_state.chat_friends = gui_state
-        .chat_users
+    gui_state.chat.chat_friends = gui_state
+        .chat.chat_users
         .iter()
         .filter(|u| friends.contains(&u.public_key))
         .cloned()
@@ -1016,10 +1016,10 @@ mod pass_tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = crate::net::dm_store::DmStore::load(&my_seed, &me, &format!("wss://pass-test-{nanos}.example"));
         store.set_pass_server(server);
-        gs.dm_store = Some(store);
+        gs.chat.dm_store = Some(store);
         let serial = "00112233445566778899aabbccddeeff";
         let pass_from = |seed: &[u8], issuer: &str, srv: &str| build_friend_cert(seed, srv, issuer, &me, serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
-        let held = |gs: &GuiState| gs.dm_store.as_ref().unwrap().cert_for(&ben).map(str::to_string);
+        let held = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().cert_for(&ben).map(str::to_string);
 
         let mut moved: serde_json::Value = serde_json::from_str(&pass_from(ben_seed.secret(), &ben, server)).unwrap();
         moved["aud"] = "elsewhere.example".into();
@@ -1043,13 +1043,13 @@ mod pass_tests {
         // A pass we gave Cy, echoed from our other device, then our own unfollow of Cy from there.
         let ours = build_friend_cert(my_seed.secret(), server, &me, &cy, serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
         ingest_control(&mut gs, &inner(&me, &cy, dm_pq::CTL_FRIEND_CERT, Some(ours)));
-        assert!(gs.dm_store.as_ref().unwrap().cert_sent_to(&cy), "the echo records the pass we gave");
+        assert!(gs.chat.dm_store.as_ref().unwrap().cert_sent_to(&cy), "the echo records the pass we gave");
         ingest_control(&mut gs, &inner(&me, &cy, dm_pq::CTL_UNFOLLOW, None));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.cert_sent_to(&cy), "our unfollow takes it back");
         assert_eq!(store.pending_withdrawals(), [serial.to_string()], "and the withdrawal waits for the relay");
         withdrawal_confirmed(&mut gs, &serde_json::json!({ "type": "cert_revoked", "serial": serial }));
-        assert!(gs.dm_store.as_ref().unwrap().pending_withdrawals().is_empty(), "until it answers");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        assert!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals().is_empty(), "until it answers");
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 }

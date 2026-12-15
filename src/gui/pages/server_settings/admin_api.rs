@@ -15,7 +15,7 @@ use crate::gui::{AdminReply, GuiState};
 
 /// The connected server's web address, or None while the app is not connected to one.
 pub(crate) fn server_base(state: &GuiState) -> Option<String> {
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     (connected && !state.servers.server_url.is_empty()).then(|| state.servers.server_url.trim_end_matches('/').to_string())
 }
 

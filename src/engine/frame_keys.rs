@@ -134,7 +134,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             if does(GA::Interact)
                 && pressed
                 && state.gui_state.npc_talk_target.is_some()
-                && !state.gui_state.chat_input_active
+                && !state.gui_state.chat.chat_input_active
                 && state.gui_state.cheat_edit_target.is_none()
             {
                 state.gui_state.npc_talk_advance();
@@ -333,7 +333,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // chat.rs so the networking/state code stays there).
         // Operator-reported 2026-05-15 (3rd attempt).
         if pressed && does(GA::PasteImage) && state.gui_state.active_page == GuiPage::Chat {
-            state.gui_state.pending_clipboard_paste = true;
+            state.gui_state.chat.pending_clipboard_paste = true;
         }
 
         // Escape behavior (docs/design/navigation.md section 10.4, the rules
@@ -412,7 +412,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // skipped; the panel handles Enter-to-send + Esc-to-close).
         if does(GA::OpenChat) && pressed
             && state.gui_state.active_page == GuiPage::None
-            && !state.gui_state.chat_input_active
+            && !state.gui_state.chat.chat_input_active
             && !state.gui_state.showroom_active
             // Build mode has its own UI + click ownership; the death
             // screen must keep the keyboard (Enter opened a hidden
@@ -422,8 +422,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.player_death_cause.is_none()
             && !egui_consumed
         {
-            state.gui_state.chat_input_active = true;
-            state.gui_state.chat_input_focus_pending = true;
+            state.gui_state.chat.chat_input_active = true;
+            state.gui_state.chat.chat_input_focus_pending = true;
             // View modes (increment 1c): the panel reopens in the
             // last mode used this session. A private conversation
             // left active (from the Chat page or a previous panel
@@ -435,7 +435,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // E2EE confirm modal renders from the panel too). The
             // PASSIVE feed keeps its own public-only guard in
             // hud.rs -- it is unattended; the panel is not.
-            let ch = state.gui_state.chat_active_channel.clone();
+            let ch = state.gui_state.chat.chat_active_channel.clone();
             if ch.starts_with("dm:") {
                 state.gui_state.ingame_chat_mode =
                     crate::gui::IngameChatMode::Dms;
@@ -456,7 +456,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // through walls across owned/explored rooms at x3 distance.
         // Tracks held state (true on press, false on release).
         if does(GA::RevealPeek) {
-            state.gui_state.reveal_held = pressed;
+            state.gui_state.chat.reveal_held = pressed;
             if state.gui_state.active_page == GuiPage::None {
                 return; // consume in-game (Tab was inventory pre-v0.429)
             }

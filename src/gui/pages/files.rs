@@ -413,7 +413,7 @@ pub(crate) fn heading(state: &GuiState) -> String {
 /// This connection's upload token, when it is for the server this page is for ([`server_here`]).
 pub(crate) fn token_here(state: &GuiState) -> Option<String> {
     let here = server_here(state);
-    state.upload_token.as_ref().filter(|(server, _)| !here.is_empty() && *server == here).map(|(_, t)| t.clone())
+    state.chat.upload_token.as_ref().filter(|(server, _)| !here.is_empty() && *server == here).map(|(_, t)| t.clone())
 }
 
 /// Whether this server has signed this person in on this connection (it sent an upload token):
@@ -450,7 +450,7 @@ fn my_role(state: &GuiState) -> &str {
     if me.is_empty() {
         return "";
     }
-    state.chat_users.iter().find(|u| &u.public_key == me).map(|u| u.role.as_str()).unwrap_or("")
+    state.chat.chat_users.iter().find(|u| &u.public_key == me).map(|u| u.role.as_str()).unwrap_or("")
 }
 
 /// Whether this person is an admin of this server (its member list says).
@@ -557,7 +557,7 @@ fn note_token(state: &mut GuiState) {
         let keys: Vec<String> =
             state.tools.files.list.items.iter().chain(state.tools.files.featured.iter()).filter(|i| i.members_only()).map(|i| tiles::cache_key(state, i)).collect();
         for key in keys {
-            state.image_cache.retry(&key);
+            state.chat.image_cache.retry(&key);
         }
     }
     for e in &state.tools.files.uploads {

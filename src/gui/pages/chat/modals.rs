@@ -46,15 +46,15 @@ use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`; it was private when the two lived in one file.
 pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.chat_pins_open;
-    let channel = state.chat_active_channel.clone();
+    let mut open = state.chat.chat_pins_open;
+    let channel = state.chat.chat_active_channel.clone();
     let title = tf("chat.modals.pins_title", &[("channel", &channel)]);
     widgets::dialog(ctx, theme, "chat_pins_dialog", &title, &mut open, |ui| {
         ui.set_min_width(520.0);
 
         // Snapshot the pin list to avoid borrow conflict if rendering triggers
         // state mutations (e.g. clicking a pin to jump to the message).
-        let pins = state.chat_pins.get(&channel).cloned().unwrap_or_default();
+        let pins = state.chat.chat_pins.get(&channel).cloned().unwrap_or_default();
         if pins.is_empty() {
             ui.label(
                 RichText::new(t("chat.modals.pins_none"))
@@ -121,7 +121,7 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         }
     });
     if !open {
-        state.chat_pins_open = false;
+        state.chat.chat_pins_open = false;
     }
 }
 
@@ -132,9 +132,9 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 /// Profile set only the key). The two openers inside the message list (chat.rs: a mention, a
 /// line's name) set the same three fields by hand, since the list holds a borrow of `state`.
 pub(crate) fn open_profile(state: &mut GuiState, key: &str, name: &str) {
-    state.chat_user_modal_open = true;
-    state.chat_user_modal_key = key.to_string();
-    state.chat_user_modal_name = name.trim().to_string();
+    state.chat.chat_user_modal_open = true;
+    state.chat.chat_user_modal_key = key.to_string();
+    state.chat.chat_user_modal_name = name.trim().to_string();
     // Their links and "I'm live" (2026-11-29): asked for as the card opens, with their friendship
     // pass when held, so the card shows what they let this app see (pages/profile_links.rs).
     let shown = card_name(state);
@@ -144,22 +144,22 @@ pub(crate) fn open_profile(state: &mut GuiState, key: &str, name: &str) {
 /// The name the card shows: the opener's, else found from the key (the member list, friends, the
 /// DM list, then the start of the key), never blank (BUG-244, the operator's "?" card).
 pub(crate) fn card_name(state: &GuiState) -> String {
-    let given = state.chat_user_modal_name.trim();
+    let given = state.chat.chat_user_modal_name.trim();
     if !given.is_empty() {
         return given.to_string();
     }
-    crate::engine::dm::dm_display_name(state, &state.chat_user_modal_key)
+    crate::engine::dm::dm_display_name(state, &state.chat.chat_user_modal_key)
 }
 
 pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.chat_user_modal_open { return; }
+    if !state.chat.chat_user_modal_open { return; }
 
     let name = card_name(state);
-    let key = state.chat_user_modal_key.clone();
+    let key = state.chat.chat_user_modal_key.clone();
 
     // ── Derive everything read-only up front (one borrow of state), so the
     // dialog closure only needs state for the action mutations. ──
-    let user_entry = state.chat_users.iter().find(|u| u.public_key == key);
+    let user_entry = state.chat.chat_users.iter().find(|u| u.public_key == key);
     let user_role = user_entry.map(|u| u.role.clone()).unwrap_or_default();
     let user_status = user_entry.map(|u| u.status.clone()).unwrap_or_else(|| "offline".to_string());
     // Empty status but present in the roster ⇒ treat as online.
@@ -169,9 +169,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
     // Relationship (both directions, v0.721 — mirrors the web profile's
     // Friends / Following / Follows you).
-    let is_following = state.chat_following_keys.contains(&key)
-        || state.chat_friends.iter().any(|f| f.public_key == key);
-    let follows_me = state.chat_followers.contains(&key);
+    let is_following = state.chat.chat_following_keys.contains(&key)
+        || state.chat.chat_friends.iter().any(|f| f.public_key == key);
+    let follows_me = state.chat.chat_followers.contains(&key);
 
     // Voice call (v0.705). Disabled when we're already in any call state or
     // calling ourselves; the ring goes out and the callee (web or native)
@@ -181,7 +181,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
     let my_role = viewer_role(state);
     let is_mod = crate::net::roles::is_staff_role(&my_role); // the owner too (BUG-332)
     let is_admin = crate::net::roles::is_admin_role(&my_role);
-    let roles = state.chat_roles.clone();
+    let roles = state.chat.chat_roles.clone();
 
     let mut open = true;
     let mut close_after = false;
@@ -303,8 +303,8 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         // Send DM — the most common action, full width.
         if widgets::Button::primary(t("chat.modals.send_dm")).full_width().hint("chat.modals.send_dm_hint").show(ui, theme) {
             let dm_channel = format!("dm:{}", key);
-            if !state.chat_dms.iter().any(|d| d.user_key == key) {
-                state.chat_dms.push(crate::gui::ChatDm {
+            if !state.chat.chat_dms.iter().any(|d| d.user_key == key) {
+                state.chat.chat_dms.push(crate::gui::ChatDm {
                     user_name: name.clone(),
                     user_key: key.clone(),
                     last_message: String::new(),
@@ -312,7 +312,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     unread: false,
                 });
             }
-            if state.chat_active_channel != dm_channel {
+            if state.chat.chat_active_channel != dm_channel {
                 // Local-store open (sealed-sender: no server history call).
                 open_dm_conversation(state, &key);
             }
@@ -449,7 +449,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 });
                 if let Some(rid) = picked {
                     if rid != user_role {
-                        if let Some(ref client) = state.ws_client {
+                        if let Some(ref client) = state.chat.ws_client {
                             if client.is_connected() {
                                 let msg = serde_json::json!({
                                     "type": "set_user_role",
@@ -471,7 +471,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
     });
 
     if !open || close_after {
-        state.chat_user_modal_open = false;
+        state.chat.chat_user_modal_open = false;
     }
 }
 
@@ -479,7 +479,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 /// Extracted so the moderation + admin buttons in the user modal share one
 /// well-formed message shape instead of copy-pasting the JSON six times.
 fn send_mod_action(state: &GuiState, action: &str, target_key: &str, target_name: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         if client.is_connected() {
             let msg = serde_json::json!({
                 "type": "mod_action",
@@ -498,7 +498,7 @@ fn send_mod_action(state: &GuiState, action: &str, target_key: &str, target_name
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
 pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.show_add_server_modal;
+    let mut open = state.chat.show_add_server_modal;
     widgets::dialog(ctx, theme, "add_server_dialog", t("chat.modals.add_server_title"), &mut open, |ui| {
         ui.set_min_width(380.0);
         widgets::glossary_words(ui, theme, t_marked("chat.modals.add_server_intro"), theme.font_size_small, theme.text_muted());
@@ -506,7 +506,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
 
         widgets::form_row(ui, theme, t("chat.modals.server_url"), |ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut state.add_server_url_draft)
+                egui::TextEdit::singleline(&mut state.chat.add_server_url_draft)
                     .desired_width(280.0)
                     .hint_text("https://example.com"),
             )
@@ -514,7 +514,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
         });
         widgets::form_row(ui, theme, t("chat.modals.display_name"), |ui| {
             widgets::emoji::text_box::show(
-                egui::TextEdit::singleline(&mut state.add_server_name_draft)
+                egui::TextEdit::singleline(&mut state.chat.add_server_name_draft)
                     .desired_width(280.0)
                     .hint_text(t("chat.modals.display_name_placeholder"))
                     .layouter(&mut widgets::emoji::text_box::one_line),
@@ -533,7 +533,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
         // Be forgiving: if the user typed a bare host with no scheme (e.g.
         // "server1.example.com"), assume https:// so the Add button doesn't
         // just grey out with no explanation. (v0.714)
-        let raw = state.add_server_url_draft.trim();
+        let raw = state.chat.add_server_url_draft.trim();
         let url_owned = if !raw.is_empty()
             && !raw.starts_with("http://")
             && !raw.starts_with("https://")
@@ -557,14 +557,14 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
                         .trim_start_matches("https://")
                         .trim_start_matches("http://")
                         .split('/').next().unwrap_or("server").to_string();
-                    let display_name = if state.add_server_name_draft.trim().is_empty() {
+                    let display_name = if state.chat.add_server_name_draft.trim().is_empty() {
                         derived_name
                     } else {
-                        state.add_server_name_draft.trim().to_string()
+                        state.chat.add_server_name_draft.trim().to_string()
                     };
                     // Append to chat_servers if not already present.
-                    if !state.chat_servers.iter().any(|s| s.url == normalized) {
-                        state.chat_servers.push(crate::gui::ChatServer {
+                    if !state.chat.chat_servers.iter().any(|s| s.url == normalized) {
+                        state.chat.chat_servers.push(crate::gui::ChatServer {
                             id: format!("srv_{}", normalized),
                             name: display_name,
                             url: normalized,
@@ -576,17 +576,17 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
                         // because nothing wrote them to AppConfig (2026-08-14).
                         state.settings_dirty = true;
                     }
-                    state.show_add_server_modal = false;
+                    state.chat.show_add_server_modal = false;
                 }
             });
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.add_server_cancel_hint").show(ui, theme) {
-                state.show_add_server_modal = false;
+                state.chat.show_add_server_modal = false;
             }
         });
     });
     if !open {
-        state.show_add_server_modal = false;
+        state.chat.show_add_server_modal = false;
     }
 }
 
@@ -595,25 +595,25 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
 pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.show_channel_edit_modal;
+    let mut open = state.chat.show_channel_edit_modal;
     widgets::dialog(ctx, theme, "edit_channel_dialog", t("chat.modals.edit_channel_title"), &mut open, |ui| {
         ui.set_min_width(300.0);
 
         ui.label(
-            RichText::new(tf("chat.modals.editing", &[("channel", &state.edit_channel_id)]))
+            RichText::new(tf("chat.modals.editing", &[("channel", &state.chat.edit_channel_id)]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
         ui.add_space(theme.spacing_sm);
 
         widgets::form_row(ui, theme, t("chat.modals.channel_name"), |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_name).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.chat.edit_channel_name).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
                 .response
                 .response
                 .hint("chat.modals.channel_name_hint");
         });
         widgets::form_row(ui, theme, t("chat.modals.description"), |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_description).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.chat.edit_channel_description).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui)
                 .response
                 .response
                 .hint("chat.modals.description_hint");
@@ -622,24 +622,24 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
         // Channel flag toggles. These mutate the local ChatChannel for instant
         // feedback; the Save button persists them to the relay below. Read the
         // current values out of chat_channels (the modal's source of truth).
-        let (mut voice_enabled, mut read_level, mut post_level) = state.chat_channels.iter()
-            .find(|c| c.id == state.edit_channel_id)
+        let (mut voice_enabled, mut read_level, mut post_level) = state.chat.chat_channels.iter()
+            .find(|c| c.id == state.chat.edit_channel_id)
             .map(|c| (c.voice_enabled, c.read_level, c.post_level))
             .unwrap_or_default();
         if ui.checkbox(&mut voice_enabled, t("chat.modals.voice_enabled")).hint("chat.modals.voice_enabled_hint").changed() {
-            if let Some(ch) = state.chat_channels.iter_mut().find(|c| c.id == state.edit_channel_id) {
+            if let Some(ch) = state.chat.chat_channels.iter_mut().find(|c| c.id == state.chat.edit_channel_id) {
                 ch.voice_enabled = voice_enabled;
             }
         }
         // Who can read and who can post (chat/access.rs, the same pickers as Server Settings).
-        let salt = state.edit_channel_id.clone();
+        let salt = state.chat.edit_channel_id.clone();
         widgets::form_row(ui, theme, humanity_core::i18n::t("chat.level_read_label"), |ui| {
             super::access::read_picker(ui, &salt, 200.0, &mut read_level);
         });
         widgets::form_row(ui, theme, humanity_core::i18n::t("chat.level_post_label"), |ui| {
             super::access::post_picker(ui, &salt, 200.0, &mut post_level);
         });
-        if let Some(ch) = state.chat_channels.iter_mut().find(|c| c.id == state.edit_channel_id) {
+        if let Some(ch) = state.chat.chat_channels.iter_mut().find(|c| c.id == state.chat.edit_channel_id) {
             ch.read_level = read_level;
             ch.post_level = post_level;
         }
@@ -647,14 +647,14 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
         ui.add_space(theme.spacing_md);
 
         ui.horizontal(|ui| {
-            let name_valid = !state.edit_channel_name.trim().is_empty();
+            let name_valid = !state.chat.edit_channel_name.trim().is_empty();
             ui.add_enabled_ui(name_valid, |ui| {
                 if widgets::Button::primary(t("common.save")).hint("chat.modals.channel_save_hint").show(ui, theme) {
-                    let fields = [state.edit_channel_name.clone(), state.edit_channel_description.clone()];
+                    let fields = [state.chat.edit_channel_name.clone(), state.chat.edit_channel_description.clone()];
                     if crate::engine::warnings::guard_stops(state, &[&fields[0], &fields[1]]) {
                         return; // step F's guard: nothing is sent, and the editor stays open
                     }
-                    if let Some(ref client) = state.ws_client {
+                    if let Some(ref client) = state.chat.ws_client {
                         if client.is_connected() {
                             // `channel_update` — NOT the old `channel_edit`, which
                             // the relay never had a handler for (so name, desc AND
@@ -665,23 +665,23 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
                             // Mirrors server_settings.rs's Channels-page Save.
                             let msg = serde_json::json!({
                                 "type": "channel_update",
-                                "channel_id": state.edit_channel_id,
-                                "name": state.edit_channel_name.trim(),
-                                "description": state.edit_channel_description.trim(),
+                                "channel_id": state.chat.edit_channel_id,
+                                "name": state.chat.edit_channel_name.trim(),
+                                "description": state.chat.edit_channel_description.trim(),
                                 "read_level": read_level.as_str(),
                                 "post_level": post_level.as_str(),
                                 "voice_enabled": voice_enabled,
                             });
                             client.send(&msg.to_string());
-                            log::info!("Channel update: {} (read={}, post={}, voice_enabled={voice_enabled})", state.edit_channel_id, read_level.as_str(), post_level.as_str());
+                            log::info!("Channel update: {} (read={}, post={}, voice_enabled={voice_enabled})", state.chat.edit_channel_id, read_level.as_str(), post_level.as_str());
                         }
                     }
-                    state.show_channel_edit_modal = false;
+                    state.chat.show_channel_edit_modal = false;
                 }
             });
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.channel_cancel_hint").show(ui, theme) {
-                state.show_channel_edit_modal = false;
+                state.chat.show_channel_edit_modal = false;
             }
         });
 
@@ -690,9 +690,9 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
         ui.add_space(theme.spacing_sm);
 
         // Delete channel section
-        if !state.edit_channel_confirm_delete {
+        if !state.chat.edit_channel_confirm_delete {
             if widgets::Button::danger(t("chat.modals.delete_channel")).hint("chat.modals.delete_channel_hint").show(ui, theme) {
-                state.edit_channel_confirm_delete = true;
+                state.chat.edit_channel_confirm_delete = true;
             }
         } else {
             widgets::alert(ui, theme, widgets::AlertKind::Warning,
@@ -700,28 +700,28 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
             ui.add_space(theme.spacing_sm);
             ui.horizontal(|ui| {
                 if widgets::Button::danger(t("chat.modals.delete_yes")).hint("chat.modals.delete_yes_hint").show(ui, theme) {
-                    let ch_id = state.edit_channel_id.clone();
-                    let ch_name = state.edit_channel_name.clone();
+                    let ch_id = state.chat.edit_channel_id.clone();
+                    let ch_name = state.chat.edit_channel_name.clone();
                     send_slash_command(state, &format!("/channel-delete {}", ch_id));
                     if ch_name.to_lowercase() != ch_id.to_lowercase() {
                         send_slash_command(state, &format!("/channel-delete {}", ch_name));
                     }
                     log::info!("Channel delete: id={}, name={}", ch_id, ch_name);
-                    if state.chat_active_channel == ch_name {
-                        state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+                    if state.chat.chat_active_channel == ch_name {
+                        state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                     }
-                    state.show_channel_edit_modal = false;
-                    state.edit_channel_confirm_delete = false;
+                    state.chat.show_channel_edit_modal = false;
+                    state.chat.edit_channel_confirm_delete = false;
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("chat.modals.delete_no")).hint("chat.modals.delete_no_hint").show(ui, theme) {
-                    state.edit_channel_confirm_delete = false;
+                    state.chat.edit_channel_confirm_delete = false;
                 }
             });
         }
     });
     if !open {
-        state.show_channel_edit_modal = false;
+        state.chat.show_channel_edit_modal = false;
     }
 }
 
@@ -732,12 +732,12 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
 /// friend list covers, and the routes line says starting one needs the PIN), and the PIN prompt's
 /// right answer runs it again (engine/protected.rs `perform`); the dialog stays open meanwhile.
 pub(crate) fn create_p2p_group(state: &mut GuiState) {
-    let group_name = state.new_group_name.trim().to_string();
+    let group_name = state.chat.new_group_name.trim().to_string();
     if group_name.is_empty() {
         return;
     }
     if crate::engine::warnings::holds_own_phrase(state, &[&group_name]) {
-        state.create_group_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        state.chat.create_group_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
         return;
     }
     if !crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::StartGroup) {
@@ -752,10 +752,10 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
     let keys = state.identity.identity_keys.clone();
     match keys {
         Some(seed) => {
-            match crate::net::api_v2::create_group_and_first_invite(&server_url, &seed, &name, state.new_group_share_history) {
+            match crate::net::api_v2::create_group_and_first_invite(&server_url, &seed, &name, state.chat.new_group_share_history) {
                 Ok((group_id, ticket)) => {
-                    state.create_group_ticket = Some(ticket);
-                    state.create_group_status.clear();
+                    state.chat.create_group_ticket = Some(ticket);
+                    state.chat.create_group_status.clear();
                     log::info!("P2P group created ({}), first invite minted", group_id);
                     humanity_core::debug::push_debug(format!("P2P group create: {} ({})", name, group_id));
                     // Refresh the projection cache so the new group
@@ -766,18 +766,18 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
                     // live right away (the keygen happens on create;
                     // entering also runs the rekey path). The ticket
                     // modal stays open over it for copying.
-                    state.chat_active_channel = format!("p2pgroup:{}", group_id);
-                    state.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
+                    state.chat.chat_active_channel = format!("p2pgroup:{}", group_id);
+                    state.chat.chat_messages.retain(|m| !m.channel.starts_with("p2pgroup:"));
                     spawn_group_load(state, &group_id, true);
                 }
                 Err(e) => {
-                    state.create_group_status = tf("chat.modals.create_failed", &[("error", &e)]);
+                    state.chat.create_group_status = tf("chat.modals.create_failed", &[("error", &e)]);
                     log::error!("create P2P group failed: {e}");
                 }
             }
         }
         None => {
-            state.create_group_status = t("chat.modals.no_identity").to_string();
+            state.chat.create_group_status = t("chat.modals.no_identity").to_string();
         }
     }
 }
@@ -785,14 +785,14 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
 pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.show_create_group_modal;
+    let mut open = state.chat.show_create_group_modal;
     widgets::dialog(ctx, theme, "create_group_dialog", t("chat.modals.create_group_title"), &mut open, |ui| {
         ui.set_min_width(300.0);
 
         // After a successful create, this modal flips to a "share the ticket"
         // view so the user can copy/share it immediately (the most common
         // next step after creating a group).
-        if let Some(ticket) = state.create_group_ticket.clone() {
+        if let Some(ticket) = state.chat.create_group_ticket.clone() {
             ui.label(RichText::new(t("chat.modals.group_created")).strong());
             ui.add_space(theme.spacing_xs);
             widgets::glossary_words(ui, theme, t_marked("chat.modals.group_created_share"), theme.font_size_small, theme.text_muted());
@@ -817,20 +817,20 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
             ui.horizontal(|ui| {
                 if widgets::Button::primary(t("chat.modals.copy_ticket")).hint("chat.modals.copy_ticket_hint").show(ui, theme) {
                     ui.ctx().copy_text(ticket.clone());
-                    state.create_group_status = t("chat.modals.ticket_copied").to_string();
+                    state.chat.create_group_status = t("chat.modals.ticket_copied").to_string();
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("chat.modals.done")).hint("chat.modals.created_done_hint").show(ui, theme) {
-                    state.show_create_group_modal = false;
-                    state.create_group_ticket = None;
-                    state.create_group_status.clear();
-                    state.new_group_name.clear();
+                    state.chat.show_create_group_modal = false;
+                    state.chat.create_group_ticket = None;
+                    state.chat.create_group_status.clear();
+                    state.chat.new_group_name.clear();
                 }
             });
-            if !state.create_group_status.is_empty() {
+            if !state.chat.create_group_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
                 ui.label(
-                    RichText::new(&state.create_group_status)
+                    RichText::new(&state.chat.create_group_status)
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -839,7 +839,7 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
             // Initial state: name input + Create.
             widgets::form_row(ui, theme, t("chat.modals.group_name"), |ui| {
                 widgets::emoji::text_box::show(
-                    egui::TextEdit::singleline(&mut state.new_group_name)
+                    egui::TextEdit::singleline(&mut state.chat.new_group_name)
                         .desired_width(240.0)
                         .hint_text(t("chat.modals.group_name_placeholder"))
                         .layouter(&mut widgets::emoji::text_box::one_line),
@@ -859,25 +859,25 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
                     .size(theme.font_size_small),
             );
             ui.add_space(theme.spacing_xs);
-            ui.radio_value(&mut state.new_group_share_history, false, t("chat.modals.history_private")).hint("chat.modals.history_private_hint");
+            ui.radio_value(&mut state.chat.new_group_share_history, false, t("chat.modals.history_private")).hint("chat.modals.history_private_hint");
             widgets::glossary_words(ui, theme, t_marked("chat.modals.history_private_body"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_xs);
-            ui.radio_value(&mut state.new_group_share_history, true, t("chat.modals.history_shared")).hint("chat.modals.history_shared_hint");
+            ui.radio_value(&mut state.chat.new_group_share_history, true, t("chat.modals.history_shared")).hint("chat.modals.history_shared_hint");
             ui.label(
                 RichText::new(t("chat.modals.history_shared_body"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
-            if !state.create_group_status.is_empty() {
+            if !state.chat.create_group_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
                 ui.label(
-                    RichText::new(&state.create_group_status)
+                    RichText::new(&state.chat.create_group_status)
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
             }
             ui.add_space(theme.spacing_md);
-            let name_valid = !state.new_group_name.trim().is_empty();
+            let name_valid = !state.chat.new_group_name.trim().is_empty();
             // Pressing Enter on the name field also triggers Create — the
             // expected keyboard shortcut for a single-field "name + Create"
             // form (operator feedback 2026-05-28).
@@ -891,10 +891,10 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
                 });
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.create_cancel_hint").show(ui, theme) {
-                    state.show_create_group_modal = false;
-                    state.new_group_name.clear();
-                    state.new_group_share_history = false;
-                    state.create_group_status.clear();
+                    state.chat.show_create_group_modal = false;
+                    state.chat.new_group_name.clear();
+                    state.chat.new_group_share_history = false;
+                    state.chat.create_group_status.clear();
                 }
             });
             if do_create || enter_pressed {
@@ -903,10 +903,10 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
         }
     });
     if !open {
-        state.show_create_group_modal = false;
-        state.create_group_ticket = None;
-        state.create_group_status.clear();
-        state.new_group_name.clear();
+        state.chat.show_create_group_modal = false;
+        state.chat.create_group_ticket = None;
+        state.chat.create_group_status.clear();
+        state.chat.new_group_name.clear();
     }
 }
 
@@ -915,14 +915,14 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
 pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut open = state.show_join_group_modal;
+    let mut open = state.chat.show_join_group_modal;
     widgets::dialog(ctx, theme, "join_group_dialog", t("chat.modals.join_group_title"), &mut open, |ui| {
         ui.set_min_width(360.0);
 
         // After a successful join, the modal flips into a visible "✅ Joined"
         // confirmation so the user gets clear feedback (instead of the modal
         // closing silently — operator feedback 2026-05-28).
-        if let Some(joined_name) = state.join_group_result.clone() {
+        if let Some(joined_name) = state.chat.join_group_result.clone() {
             crate::gui::widgets::emoji::label(ui, RichText::new(tf("chat.modals.joined_group", &[("group", &joined_name)])).strong());
             ui.add_space(theme.spacing_xs);
             ui.label(
@@ -932,10 +932,10 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
             );
             ui.add_space(theme.spacing_md);
             if widgets::Button::primary(t("chat.modals.done")).hint("chat.modals.joined_done_hint").show(ui, theme) {
-                state.show_join_group_modal = false;
-                state.join_group_result = None;
-                state.join_group_invite_code.clear();
-                state.join_group_status.clear();
+                state.chat.show_join_group_modal = false;
+                state.chat.join_group_result = None;
+                state.chat.join_group_invite_code.clear();
+                state.chat.join_group_status.clear();
             }
         } else {
             widgets::glossary_words(ui, theme, t_marked("chat.modals.join_intro"), theme.font_size_small, theme.text_muted());
@@ -946,7 +946,7 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
                 // and this field is where a mistyped character silently fails
                 // a join.
                 ui.add(
-                    egui::TextEdit::multiline(&mut state.join_group_invite_code)
+                    egui::TextEdit::multiline(&mut state.chat.join_group_invite_code)
                         .font(egui::FontId::monospace(theme.font_size_small))
                         .desired_width(360.0)
                         .desired_rows(3)
@@ -955,10 +955,10 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
                 .hint("chat.modals.ticket_input_hint");
             });
 
-            if !state.join_group_status.is_empty() {
+            if !state.chat.join_group_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
                 ui.label(
-                    RichText::new(&state.join_group_status)
+                    RichText::new(&state.chat.join_group_status)
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -966,7 +966,7 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
 
             ui.add_space(theme.spacing_md);
 
-            let code_valid = !state.join_group_invite_code.trim().is_empty();
+            let code_valid = !state.chat.join_group_invite_code.trim().is_empty();
             let mut do_join = false;
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(code_valid, |ui| {
@@ -976,23 +976,23 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
                 });
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary(t("common.cancel")).hint("chat.modals.join_cancel_hint").show(ui, theme) {
-                    state.show_join_group_modal = false;
-                    state.join_group_status.clear();
+                    state.chat.show_join_group_modal = false;
+                    state.chat.join_group_status.clear();
                 }
             });
             if do_join {
                 // P2P signed-object join (chat/p2p_groups.rs), which asks the
                 // protected setup's PIN first when it is on (step G).
-                let ticket = state.join_group_invite_code.trim().to_string();
+                let ticket = state.chat.join_group_invite_code.trim().to_string();
                 super::join_group_with_ticket(state, &ticket);
             }
         }
     });
     if !open {
-        state.show_join_group_modal = false;
-        state.join_group_status.clear();
-        state.join_group_result = None;
-        state.join_group_invite_code.clear();
+        state.chat.show_join_group_modal = false;
+        state.chat.join_group_status.clear();
+        state.chat.join_group_result = None;
+        state.chat.join_group_invite_code.clear();
     }
 }
 
@@ -1003,7 +1003,7 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
 // `pub(super)` only because its caller (`draw_commons_section`, which stayed
 // with the commons helpers in `chat.rs`) is outside this file.
 pub(super) fn draw_commons_info_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.show_commons_info {
+    if !state.chat.show_commons_info {
         return;
     }
     let mut open = true;
@@ -1026,12 +1026,12 @@ pub(super) fn draw_commons_info_modal(ctx: &egui::Context, theme: &Theme, state:
             ui.add_space(theme.spacing_xs);
             ui.vertical_centered(|ui| {
                 if widgets::Button::secondary(t("common.close")).hint("chat.modals.commons_close_hint").show(ui, theme) {
-                    state.show_commons_info = false;
+                    state.chat.show_commons_info = false;
                 }
             });
     });
     if !open {
-        state.show_commons_info = false;
+        state.chat.show_commons_info = false;
     }
 }
 
@@ -1333,7 +1333,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
 /// (`voice_room::leave_all_voice`). Tells the peer, ends the call here, and drops the connection.
 pub(crate) fn hang_up_call(state: &mut GuiState) {
     let Some((peer_key, _)) = state.calls.call_active.take() else { return };
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
             "from": state.profile.profile_public_key,
@@ -1354,7 +1354,7 @@ pub(crate) fn hang_up_call(state: &mut GuiState) {
 /// Cancel the outgoing ring: the ringing bar's Cancel, and closing the window into the tray.
 pub(crate) fn cancel_outgoing_call(state: &mut GuiState) {
     let Some((peer_key, _)) = state.calls.call_outgoing.take() else { return };
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
             "from": state.profile.profile_public_key,

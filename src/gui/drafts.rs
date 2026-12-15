@@ -40,12 +40,12 @@ fn words(text: &str) -> bool {
 
 /// Every kind of draft the app holds.
 pub(crate) static DRAFTS: &[Draft] = &[
-    Draft { name: "chat message", files: &["src/gui/pages/chat/composer.rs"], unsent: |gs| words(&gs.chat_input) },
-    Draft { name: "chat message being edited", files: &["src/gui/pages/chat/rows.rs"], unsent: |gs| gs.chat_edit_target.is_some() },
+    Draft { name: "chat message", files: &["src/gui/pages/chat/composer.rs"], unsent: |gs| words(&gs.chat.chat_input) },
+    Draft { name: "chat message being edited", files: &["src/gui/pages/chat/rows.rs"], unsent: |gs| gs.chat.chat_edit_target.is_some() },
     Draft {
         name: "chat report's note",
         files: &["src/gui/pages/chat/report_dialog.rs"],
-        unsent: |gs| gs.reports.dialog.as_ref().is_some_and(|d| words(&d.note)),
+        unsent: |gs| gs.chat.reports.dialog.as_ref().is_some_and(|d| words(&d.note)),
     },
     Draft { name: "bug report", files: &["src/gui/pages/bugs.rs"], unsent: |_| crate::gui::pages::bugs::unsent_report() },
     Draft {
@@ -86,7 +86,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
         files: &["src/gui/pages/title.rs", "src/gui/pages/settings.rs"],
         unsent: |gs| words(&gs.settings.seed_phrase_input),
     },
-    Draft { name: "organisation's About or pasted card", files: &["src/gui/pages/orgs.rs"], unsent: |gs| crate::gui::pages::orgs::unsent(&gs.orgs_page) },
+    Draft { name: "organisation's About or pasted card", files: &["src/gui/pages/orgs.rs"], unsent: |gs| crate::gui::pages::orgs::unsent(&gs.chat.orgs_page) },
     Draft {
         name: "profile on this server, or an interest or link typed and not added",
         files: &["src/gui/pages/profile.rs"],
@@ -205,9 +205,9 @@ mod tests {
         let mut state = crate::gui::GuiState::default();
         crate::gui::pages::bugs::set_draft_for_test("", "");
         assert!(!unsent_words(&state), "nothing typed, yet words left behind");
-        state.chat_input = "Can you see this?".into();
+        state.chat.chat_input = "Can you see this?".into();
         assert!(unsent_words(&state), "a chat message not yet sent is not words left behind");
-        state.chat_input.clear();
+        state.chat.chat_input.clear();
         state.tools.task_new_description = "Water the beans".into();
         assert!(unsent_words(&state), "a new task not yet added is not words left behind");
         state.tools.task_new_description.clear();

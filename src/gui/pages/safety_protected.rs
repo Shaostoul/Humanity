@@ -36,7 +36,7 @@ pub(crate) fn draw_status_line(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     if !crate::engine::protected::is_on(state) || !crate::engine::protected::ensure_preset(state) {
         return;
     }
-    let Some(line) = state.protected.preset.as_ref().map(|p| p.status_line.clone()) else { return };
+    let Some(line) = state.chat.protected.preset.as_ref().map(|p| p.status_line.clone()) else { return };
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         ui.label(RichText::new(line).size(theme.font_size_body).color(theme.text_primary()).strong());
@@ -47,7 +47,7 @@ pub(crate) fn draw_status_line(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 /// "Accept (needs the PIN)" while the setup is on (10h).
 pub(crate) fn accept_label(state: &mut GuiState) -> String {
     if crate::engine::protected::is_on(state) && crate::engine::protected::ensure_preset(state) {
-        if let Some(p) = state.protected.preset.as_ref() {
+        if let Some(p) = state.chat.protected.preset.as_ref() {
             return p.accept_needs_pin.clone();
         }
     }
@@ -68,11 +68,11 @@ pub(crate) struct PhraseLock {
 /// has the phrase can set a new PIN). Locked even when the preset could not be read (fail
 /// closed): then the words are empty and Settings shows no button, never the phrase.
 pub(crate) fn phrase_lock(state: &mut GuiState) -> Option<PhraseLock> {
-    if !crate::engine::protected::is_on(state) || state.protected.phrase_shown {
+    if !crate::engine::protected::is_on(state) || state.chat.protected.phrase_shown {
         return None;
     }
     crate::engine::protected::ensure_preset(state);
-    let words = state.protected.preset.as_ref().map(|p| (p.labels.show_phrase.clone(), first_sentence(&p.labels.phrase_needs_pin)));
+    let words = state.chat.protected.preset.as_ref().map(|p| (p.labels.show_phrase.clone(), first_sentence(&p.labels.phrase_needs_pin)));
     let (button, line) = words.unwrap_or_default();
     Some(PhraseLock { button, line })
 }
@@ -104,8 +104,8 @@ pub(crate) fn draw_phrase_lock(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 /// Two masked PIN fields, hinted with the preset's "PIN" and "The same PIN again".
 /// Each with the Show / Hide eye beside it (widgets/secret_field.rs, 2026-11-22).
 fn pin_fields(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Preset) {
-    widgets::secret_field::SecretField::new("protected.pin_first", &mut state.protected.pin_first).hint_text(preset.labels.pin.as_str()).desired_width(240.0).show(ui, theme);
-    widgets::secret_field::SecretField::new("protected.pin_second", &mut state.protected.pin_second).hint_text(preset.labels.pin_again.as_str()).desired_width(240.0).show(ui, theme);
+    widgets::secret_field::SecretField::new("protected.pin_first", &mut state.chat.protected.pin_first).hint_text(preset.labels.pin.as_str()).desired_width(240.0).show(ui, theme);
+    widgets::secret_field::SecretField::new("protected.pin_second", &mut state.chat.protected.pin_second).hint_text(preset.labels.pin_again.as_str()).desired_width(240.0).show(ui, theme);
 }
 
 /// The section, drawn last on Settings > Safety.
@@ -115,14 +115,14 @@ pub(crate) fn draw_protected_section(ui: &mut egui::Ui, theme: &Theme, state: &m
         // a parser's message on screen would be words the preset did not choose (10h, "Words").
         return;
     }
-    let Some(preset) = state.protected.preset.clone() else { return };
+    let Some(preset) = state.chat.protected.preset.clone() else { return };
     widgets::subsection_header(ui, theme, accent, &preset.name, "");
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
-        if state.protected.setup.on {
+        if state.chat.protected.setup.on {
             draw_on(ui, theme, state, &preset);
         } else {
-            match state.protected.step {
+            match state.chat.protected.step {
                 None => {
                     if widgets::Button::primary(&preset.button).show(ui, theme) {
                         crate::engine::protected::begin(state);
@@ -135,9 +135,9 @@ pub(crate) fn draw_protected_section(ui: &mut egui::Ui, theme: &Theme, state: &m
                 Some(SetupStep::Review) => draw_review(ui, theme, state, &preset),
             }
         }
-        if !state.protected.line.is_empty() {
+        if !state.chat.protected.line.is_empty() {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(&state.protected.line).size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(&state.chat.protected.line).size(theme.font_size_small).color(theme.warning()));
         }
     });
 }
@@ -221,7 +221,7 @@ fn draw_on(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Pres
     ui.label(RichText::new(&preset.routes_line).size(theme.font_size_body).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
 
-    let rooms_hidden = state.protected.setup.public_rooms_hidden;
+    let rooms_hidden = state.chat.protected.setup.public_rooms_hidden;
     if rooms_hidden {
         widgets::body_hint(ui, theme, &preset.public_rooms_hidden_line);
     }
@@ -231,17 +231,17 @@ fn draw_on(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Pres
         if rooms_hidden {
             crate::engine::protected::perform(state, ProtectedAction::ShowPublicRooms);
         } else {
-            state.protected.setup.public_rooms_hidden = true;
+            state.chat.protected.setup.public_rooms_hidden = true;
             state.settings_dirty = true;
         }
     }
     ui.add_space(theme.spacing_sm);
 
     widgets::subsection_label(ui, theme, &preset.labels.pictures);
-    let pictures_hidden = state.protected.setup.pictures_hidden;
+    let pictures_hidden = state.chat.protected.setup.pictures_hidden;
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary(&preset.labels.pictures_never).active(pictures_hidden).show(ui, theme) && !pictures_hidden {
-            state.protected.setup.pictures_hidden = true;
+            state.chat.protected.setup.pictures_hidden = true;
             state.settings_dirty = true;
         }
         if widgets::Button::secondary(&preset.labels.pictures_click).active(!pictures_hidden).show(ui, theme) && pictures_hidden {
@@ -273,15 +273,15 @@ fn draw_on(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Pres
 pub(crate) fn draw_pin_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // What a locked action made after its PIN for the clipboard (a group's invite ticket): the
     // PIN's answer had no context to copy with, and this runs every frame with one.
-    if let Some(text) = state.protected.copy_out.take() {
+    if let Some(text) = state.chat.protected.copy_out.take() {
         ctx.copy_text(text);
     }
-    let Some(mode) = state.protected.prompt.as_ref().map(|p| p.mode) else { return };
+    let Some(mode) = state.chat.protected.prompt.as_ref().map(|p| p.mode) else { return };
     if !crate::engine::protected::ensure_preset(state) {
         crate::engine::protected::cancel_prompt(state);
         return;
     }
-    let Some(preset) = state.protected.preset.clone() else { return };
+    let Some(preset) = state.chat.protected.preset.clone() else { return };
     let (mut go, mut cancel, mut forgot) = (false, false, false);
     // A full-screen popup (gui/layers.rs): Back and Escape are its Cancel; a stray click beside it
     // is not (the locked action waits for the PIN).
@@ -297,15 +297,15 @@ pub(crate) fn draw_pin_prompt(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         .show_fitted(ctx, |ui| {
             match mode {
                 PromptMode::Pin => {
-                    let field = widgets::secret_field::SecretField::new("protected.prompt_input", &mut state.protected.prompt_input).hint_text(preset.labels.pin.as_str()).desired_width(260.0).show(ui, theme);
-                    if !field.has_focus() && state.protected.prompt_line.is_empty() {
+                    let field = widgets::secret_field::SecretField::new("protected.prompt_input", &mut state.chat.protected.prompt_input).hint_text(preset.labels.pin.as_str()).desired_width(260.0).show(ui, theme);
+                    if !field.has_focus() && state.chat.protected.prompt_line.is_empty() {
                         field.request_focus();
                     }
                     go = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 }
                 PromptMode::Forgot => {
                     widgets::body_hint(ui, theme, &preset.forgot_pin_explain);
-                    widgets::secret_field::SecretField::new("protected.forgot_phrase", &mut state.protected.forgot_phrase)
+                    widgets::secret_field::SecretField::new("protected.forgot_phrase", &mut state.chat.protected.forgot_phrase)
                         .multiline(2)
                         .hint_text(preset.labels.phrase.as_str())
                         .desired_width(400.0)
@@ -316,8 +316,8 @@ pub(crate) fn draw_pin_prompt(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     pin_fields(ui, theme, state, &preset);
                 }
             }
-            if !state.protected.prompt_line.is_empty() {
-                ui.label(RichText::new(&state.protected.prompt_line).size(theme.font_size_small).color(theme.warning()));
+            if !state.chat.protected.prompt_line.is_empty() {
+                ui.label(RichText::new(&state.chat.protected.prompt_line).size(theme.font_size_small).color(theme.warning()));
             }
             ui.add_space(theme.spacing_xs);
             ui.horizontal_wrapped(|ui| {

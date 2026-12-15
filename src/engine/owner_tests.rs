@@ -95,12 +95,12 @@ pub(crate) fn owner_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<Strin
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), &gs.profile.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server("did:hum:owner-test");
-    gs.dm_store = Some(store);
+    gs.chat.dm_store = Some(store);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true;
     let user = |name: &str, key: String, role: &str| crate::gui::ChatUser { name: name.into(), public_key: key, role: role.into(), status: "online".into() };
-    gs.chat_users = vec![user("Ada", key_of(9), "owner"), user("Bea", key_of(7), "member"), user("Cy", key_of(8), "member")];
+    gs.chat.chat_users = vec![user("Ada", key_of(9), "owner"), user("Bea", key_of(7), "member"), user("Cy", key_of(8), "member")];
     (gs, sent)
 }
 
@@ -109,7 +109,7 @@ pub(crate) fn owner_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<Strin
 /// computed from the key the owner's page lists (the fifth review's H1 (d)).
 pub(crate) fn read_out(gs: &GuiState, key: &str) -> String {
     let groups = crate::gui::pages::settings::own_fingerprint::seen_on_own_screen(key);
-    gs.reports.owner.asked.expect("four groups asked").iter().map(|p| groups[*p].clone()).collect::<Vec<_>>().join(" ")
+    gs.chat.reports.owner.asked.expect("four groups asked").iter().map(|p| groups[*p].clone()).collect::<Vec<_>>().join(" ")
 }
 /// The four groups the person `key_of(seed)` reads out from their own screen.
 fn asked_groups(gs: &GuiState, seed: u8) -> String {
@@ -117,13 +117,13 @@ fn asked_groups(gs: &GuiState, seed: u8) -> String {
 }
 /// The words asking for `name`'s four groups, at the positions asked.
 fn fp_needed(gs: &GuiState, name: &str) -> String {
-    crate::engine::owner::fp_needed(name, Some(gs.reports.owner.asked.expect("four groups asked")))
+    crate::engine::owner::fp_needed(name, Some(gs.chat.reports.owner.asked.expect("four groups asked")))
 }
 /// The person whose key is `key` read the four groups asked from their own screen and the owner
 /// typed them (positions 1, 2, 4 and 5 when the test set the pick by hand, with nothing drawn).
 pub(crate) fn type_groups(gs: &mut GuiState, key: &str) {
-    gs.reports.owner.asked.get_or_insert([0, 1, 3, 4]);
-    gs.reports.owner.fp_confirm = read_out(gs, key);
+    gs.chat.reports.owner.asked.get_or_insert([0, 1, 3, 4]);
+    gs.chat.reports.owner.fp_confirm = read_out(gs, key);
 }
 
 pub(crate) fn sent_frames(rx: &std::sync::mpsc::Receiver<String>) -> Vec<serde_json::Value> {
@@ -161,19 +161,19 @@ fn a_handover_rewraps_every_header_for_the_new_owner_and_fetches_no_body() {
     gs.servers.server_url = serve(fake.clone());
 
     pick(&mut gs, &key_of(7), "Bea");
-    poll_until(&mut gs, |gs| gs.reports.owner.card.is_some());
-    assert!(matches!(gs.reports.owner.card, Some(CardCheck::Good { at: 200, .. })), "her card checks out here: {:?}", gs.reports.owner.card);
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "moving on".into();
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.card.is_some());
+    assert!(matches!(gs.chat.reports.owner.card, Some(CardCheck::Good { at: 200, .. })), "her card checks out here: {:?}", gs.chat.reports.owner.card);
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "moving on".into();
     begin(&mut gs, Change::Handover);
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "a stranger's key is refused until its fingerprint is typed");
-    assert_eq!(gs.reports.owner.status, fp_needed(&gs, "Bea"));
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7).split(' ').next_back().unwrap().to_string();
+    assert_eq!(gs.chat.reports.owner.status, fp_needed(&gs, "Bea"));
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7).split(' ').next_back().unwrap().to_string();
     begin(&mut gs, Change::Handover);
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "one of her groups alone is refused");
-    assert_eq!(gs.reports.owner.status, tf("owner.fp_short", &[("name", &"Bea")]), "and asks for all four, not a mismatch");
-    assert!(gs.reports.owner.refused.is_empty(), "a short set refuses no key");
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    assert_eq!(gs.chat.reports.owner.status, tf("owner.fp_short", &[("name", &"Bea")]), "and asks for all four, not a mismatch");
+    assert!(gs.chat.reports.owner.refused.is_empty(), "a short set refuses no key");
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
     begin(&mut gs, Change::Handover);
     let frames = sent_frames(&sent);
     let b = frames.iter().find(|f| f["type"] == "owner_change_begin").expect("the signed change is sent");
@@ -193,12 +193,12 @@ fn a_handover_rewraps_every_header_for_the_new_owner_and_fetches_no_body() {
     let ready = serde_json::json!({ "type": "owner_change_ready", "grant": grant, "action": "owner_handover", "target": key_of(7),
         "recipients": [{ "key": key_of(7), "card_at": 200 }], "items": [{ "id": 4, "package": "p4", "parts": 3 }, { "id": 5, "package": "p5", "parts": 3 }] });
     assert!(on_frame(&mut gs, &ready));
-    poll_until(&mut gs, |gs| gs.reports.owner.job.is_none());
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.job.is_none());
     let frames = sent_frames(&sent);
-    let finish = frames.iter().find(|f| f["type"] == "owner_change_finish").unwrap_or_else(|| panic!("the finish is sent: {}", gs.reports.owner.status));
+    let finish = frames.iter().find(|f| f["type"] == "owner_change_finish").unwrap_or_else(|| panic!("the finish is sent: {}", gs.chat.reports.owner.status));
     assert_eq!(finish, &serde_json::json!({ "type": "owner_change_finish", "grant": grant }), "the finish carries no key");
-    assert_eq!(gs.reports.owner.progress, Some(crate::net::owner::Progress { items_done: 2, items: 2, parts_done: 6, parts: 6 }), "the page heard every part");
-    assert_eq!(gs.reports.owner.status, t("owner.finishing"));
+    assert_eq!(gs.chat.reports.owner.progress, Some(crate::net::owner::Progress { items_done: 2, items: 2, parts_done: 6, parts: 6 }), "the page heard every part");
+    assert_eq!(gs.chat.reports.owner.status, t("owner.finishing"));
     let f = fake.lock().unwrap();
     assert!(f.asked.iter().filter(|a| a.contains("/api/held/")).all(|a| a.ends_with("/header")), "no body was asked for: {:?}", f.asked);
     assert_eq!(f.rewrapped.len(), 6);
@@ -212,8 +212,8 @@ fn a_handover_rewraps_every_header_for_the_new_owner_and_fetches_no_body() {
     }
     drop(f);
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "owner_reply", "kind": "handover", "ok": true, "message": "Bea is now this server's owner" })));
-    assert!(gs.reports.owner.pending.is_none() && gs.reports.owner.picked.is_none() && gs.reports.owner.reason.is_empty(), "the change is over");
-    assert_eq!(gs.reports.owner.status, "Bea is now this server's owner");
+    assert!(gs.chat.reports.owner.pending.is_none() && gs.chat.reports.owner.picked.is_none() && gs.chat.reports.owner.reason.is_empty(), "the change is over");
+    assert_eq!(gs.chat.reports.owner.status, "Bea is now this server's owner");
 }
 
 /// THE DESKTOP AND THE RELAY AGREE, END TO END, ON NAMING A SUCCESSOR (format v4): the page's own
@@ -243,12 +243,12 @@ fn the_desktop_and_the_relay_agree_on_naming_a_successor_end_to_end() {
 
     // The page signs and sends the change, for this relay's own identity.
     let (mut gs, sent) = owner_app("ownernat_seam");
-    gs.dm_store.as_mut().unwrap().set_pass_server(&st.db.server_did().unwrap());
-    gs.reports.owner.picked = Some((bea.key.clone(), "Bea".into()));
-    gs.reports.owner.card = Some(CardCheck::Good { at: TS, kyber: owner_keys(7).public_key() });
+    gs.chat.dm_store.as_mut().unwrap().set_pass_server(&st.db.server_did().unwrap());
+    gs.chat.reports.owner.picked = Some((bea.key.clone(), "Bea".into()));
+    gs.chat.reports.owner.card = Some(CardCheck::Good { at: TS, kyber: owner_keys(7).public_key() });
     type_groups(&mut gs, &bea.key);
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "in case I cannot carry on".into();
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "in case I cannot carry on".into();
     begin(&mut gs, Change::Successor);
     let begin_frame = sent_frames(&sent).into_iter().find(|f| f["type"] == "owner_change_begin").expect("the page sent its change");
 
@@ -257,7 +257,7 @@ fn the_desktop_and_the_relay_agree_on_naming_a_successor_end_to_end() {
     let wire: Vec<serde_json::Value> = crate::relay::handlers::held::tests::drain(&mut rx).iter().map(|m| serde_json::to_value(m).unwrap()).collect();
     let ready_frame = wire.iter().find(|f| f["type"] == "owner_change_ready").unwrap_or_else(|| panic!("the relay took the page's change: {wire:?}"));
     let ready = crate::net::owner::parse_ready(ready_frame).expect("the device reads the relay's ready");
-    let p = gs.reports.owner.pending.clone().expect("pending");
+    let p = gs.chat.reports.owner.pending.clone().expect("pending");
     crate::net::owner::check_ready(&ready, p.change, &gs.profile.profile_public_key, &p.target, &p.grant).expect("the device takes the relay's ready");
 
     // The device's work: cards checked here, every header re-wrapped and sent.
@@ -332,20 +332,20 @@ fn the_owners_own_check_survives_a_reload_and_a_dropped_socket() {
     let s = crate::net::owner::sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
     let frame = serde_json::json!({ "type": "owner_change_check", "grant": s.object_id, "round": "r1", "action": "owner_successor", "object": s.submission,
         "owner": key_of(9), "owner_name": "Ada", "target": key_of(7), "target_name": "Bea", "items": [], "until": now_ms() + 3_600_000 });
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     assert!(on_frame(&mut gs, &frame));
-    assert_eq!(gs.reports.owner.status, t("owner.check_own"), "checked at once, as the owner's own");
-    poll_until(&mut gs, |gs| gs.reports.owner.check_job.is_none());
-    assert!(gs.reports.owner.check.is_some(), "the check stays when the socket is gone");
-    assert_eq!(gs.reports.owner.check_words, t("held.not_connected"));
+    assert_eq!(gs.chat.reports.owner.status, t("owner.check_own"), "checked at once, as the owner's own");
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.check_job.is_none());
+    assert!(gs.chat.reports.owner.check.is_some(), "the check stays when the socket is gone");
+    assert_eq!(gs.chat.reports.owner.check_words, t("held.not_connected"));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     assert!(on_frame(&mut gs, &frame), "the relay asks again on reconnecting");
-    poll_until(&mut gs, |gs| gs.reports.owner.check_job.is_none());
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.check_job.is_none());
     let accept = sent_frames(&sent).into_iter().find(|f| f["type"] == "owner_change_accept").expect("the re-ask is answered");
     let o = submission_object(&accept["action"]);
     assert_eq!(payload_text(&o)["target"], s.object_id.as_str());
-    assert!(gs.reports.owner.check.is_none(), "and only then marked answered");
+    assert!(gs.chat.reports.owner.check.is_none(), "and only then marked answered");
 }
 
 /// A READY THAT DOES NOT MATCH WHAT WAS SIGNED STARTS NOTHING: a relay naming its own key beside
@@ -359,13 +359,13 @@ fn a_ready_naming_other_recipients_is_refused_and_cancelled() {
     let (mut gs, sent) = owner_app("owner_bad_ready");
     let fake = Arc::new(Mutex::new(Fake::default()));
     gs.servers.server_url = serve(fake.clone());
-    gs.reports.owner.picked = Some((key_of(7), "Bea".into()));
-    gs.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(7).public_key() });
+    gs.chat.reports.owner.picked = Some((key_of(7), "Bea".into()));
+    gs.chat.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(7).public_key() });
     type_groups(&mut gs, &key_of(7));
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "moving on".into();
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "moving on".into();
     begin(&mut gs, Change::Handover);
-    let grant = gs.reports.owner.pending.as_ref().expect("sent").grant.clone();
+    let grant = gs.chat.reports.owner.pending.as_ref().expect("sent").grant.clone();
     let _ = sent_frames(&sent);
     let ready = serde_json::json!({ "type": "owner_change_ready", "grant": grant, "action": "owner_handover", "target": key_of(7),
         "recipients": [{ "key": key_of(7), "card_at": 200 }, { "key": key_of(8), "card_at": 1 }], "items": [{ "id": 4, "package": "p4", "parts": 3 }] });
@@ -376,8 +376,8 @@ fn a_ready_naming_other_recipients_is_refused_and_cancelled() {
     let frames = sent_frames(&sent);
     assert!(frames.iter().any(|f| f["type"] == "owner_change_cancel"), "the relay is told to keep everything as it was");
     assert!(!frames.iter().any(|f| f["type"] == "owner_change_finish"));
-    assert_eq!(gs.reports.owner.status, tf("owner.failed", &[("why", &t("owner.recipients_mismatch"))]));
-    assert!(gs.reports.owner.pending.is_none() && gs.reports.owner.job.is_none());
+    assert_eq!(gs.chat.reports.owner.status, tf("owner.failed", &[("why", &t("owner.recipients_mismatch"))]));
+    assert!(gs.chat.reports.owner.pending.is_none() && gs.chat.reports.owner.job.is_none());
     assert!(fake.lock().unwrap().asked.is_empty(), "no header is fetched and no card asked for: {:?}", fake.lock().unwrap().asked);
 }
 
@@ -404,38 +404,38 @@ fn every_change_asks_four_groups_whoever_the_person() {
     let card = humanity_protocol::key_card::sign_card(&[7; 32], 200).unwrap();
     gs.identity.key_cards.pins.as_mut().expect("pins").take(&card);
     assert!(gs.identity.key_cards.pins.as_ref().unwrap().pinned(&key_of(7)).is_some(), "Bea is pinned here");
-    let store = gs.dm_store.as_mut().expect("store");
+    let store = gs.chat.dm_store.as_mut().expect("store");
     store.set_following(&key_of(7), true);
     store.set_follower(&key_of(7), true);
     store.record_pass_sent(&key_of(7), crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: "dm".into() });
     assert!(store.is_friend(&key_of(7)) && !store.passes_sent_to(&key_of(7)).is_empty(), "Bea is a friend given a pass");
     pick(&mut gs, &key_of(7), "Bea");
-    gs.reports.owner.asked.expect("four groups asked of a pinned friend");
+    gs.chat.reports.owner.asked.expect("four groups asked of a pinned friend");
     let mut drawn = std::collections::HashSet::new();
     for _ in 0..200 {
         pick(&mut gs, &key_of(7), "Bea");
-        let now = gs.reports.owner.asked.unwrap();
+        let now = gs.chat.reports.owner.asked.unwrap();
         assert!(now.windows(2).all(|w| w[0] < w[1]) && now[3] < 6, "four different groups: {now:?}");
         drawn.insert(now);
     }
     assert!(drawn.len() >= 12, "picks draw afresh from all 15 sets: {} seen in 200", drawn.len());
-    let last = gs.reports.owner.asked.unwrap();
-    gs.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(7).public_key() });
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "in case".into();
+    let last = gs.chat.reports.owner.asked.unwrap();
+    gs.chat.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(7).public_key() });
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "in case".into();
     begin(&mut gs, Change::Successor);
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "a friend given a pass is refused with nothing typed");
-    assert_eq!(gs.reports.owner.status, fp_needed(&gs, "Bea"));
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7);
+    assert_eq!(gs.chat.reports.owner.status, fp_needed(&gs, "Bea"));
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7);
     begin(&mut gs, Change::Successor);
     assert!(sent_frames(&sent).iter().any(|f| f["type"] == "owner_change_begin"), "signed once the groups asked were typed");
     let _ = last;
-    assert!(gs.reports.owner.asked.is_some() && gs.reports.owner.fp_confirm.is_empty(), "the next change asks again, drawn afresh, with the field emptied");
-    assert!(gs.reports.owner.fp_ok.is_none(), "and no match kept");
-    gs.reports.owner.pending = None;
+    assert!(gs.chat.reports.owner.asked.is_some() && gs.chat.reports.owner.fp_confirm.is_empty(), "the next change asks again, drawn afresh, with the field emptied");
+    assert!(gs.chat.reports.owner.fp_ok.is_none(), "and no match kept");
+    gs.chat.reports.owner.pending = None;
     begin(&mut gs, Change::Handover);
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "a second change is refused until the new groups are typed");
-    assert_eq!(gs.reports.owner.status, fp_needed(&gs, "Bea"));
+    assert_eq!(gs.chat.reports.owner.status, fp_needed(&gs, "Bea"));
 }
 
 /// A NAME AN HONEST RELAY COULD NOT LIST IS REFUSED (the third review's M2): shown as a refused name
@@ -453,13 +453,13 @@ fn a_name_an_honest_relay_could_not_list_is_refused() {
     assert_eq!(crate::net::owner::shown_name(&decorated), t("owner.name_refused"));
     assert_eq!(crate::net::owner::shown_name("Bea"), "Bea");
     pick(&mut gs, &key_of(8), &decorated);
-    gs.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(8).public_key() });
-    gs.reports.owner.confirm = decorated.clone();
-    gs.reports.owner.reason = "r".into();
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 8);
+    gs.chat.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(8).public_key() });
+    gs.chat.reports.owner.confirm = decorated.clone();
+    gs.chat.reports.owner.reason = "r".into();
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 8);
     for change in [Change::Handover, Change::Successor] {
         begin(&mut gs, change);
-        assert_eq!(gs.reports.owner.status, t("owner.name_refused_handover"));
+        assert_eq!(gs.chat.reports.owner.status, t("owner.name_refused_handover"));
     }
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "nothing signed");
 }
@@ -479,35 +479,35 @@ fn a_name_an_honest_relay_could_not_list_is_refused() {
 fn groups_read_from_beas_own_screen_refuse_the_relays_key() {
     let (mut gs, sent) = owner_app("owner_demo");
     let r = key_of(3);
-    gs.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
+    gs.chat.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
     fake.lock().unwrap().cards.insert(key_of(7), card_of(7, 200));
     gs.servers.server_url = serve(fake);
     pick(&mut gs, &r, "Bea");
-    poll_until(&mut gs, |gs| gs.reports.owner.card.is_some());
-    assert!(matches!(gs.reports.owner.card, Some(CardCheck::Good { .. })), "R's own card checks out for R: {:?}", gs.reports.owner.card);
-    gs.reports.owner.confirm = "Bea".into();
-    gs.reports.owner.reason = "moving on".into();
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7); // what Bea reads from her own screen
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.card.is_some());
+    assert!(matches!(gs.chat.reports.owner.card, Some(CardCheck::Good { .. })), "R's own card checks out for R: {:?}", gs.chat.reports.owner.card);
+    gs.chat.reports.owner.confirm = "Bea".into();
+    gs.chat.reports.owner.reason = "moving on".into();
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7); // what Bea reads from her own screen
     begin(&mut gs, Change::Handover);
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "nothing is signed for R");
     let warning = crate::engine::owner::mismatch_words("Bea");
-    assert_eq!(gs.reports.owner.status, warning, "a mismatch is a warning, not the words for an empty field");
-    assert!(crate::engine::owner::is_refused(&gs, &r) && gs.reports.owner.asked.is_none(), "R is refused on this server");
+    assert_eq!(gs.chat.reports.owner.status, warning, "a mismatch is a warning, not the words for an empty field");
+    assert!(crate::engine::owner::is_refused(&gs, &r) && gs.chat.reports.owner.asked.is_none(), "R is refused on this server");
     pick(&mut gs, &r, "Bea");
-    assert!(gs.reports.owner.asked.is_none() && gs.reports.owner.status == warning, "picking R again draws no positions");
-    gs.reports.owner.fp_confirm = "0000 0000 0000 0000".into();
+    assert!(gs.chat.reports.owner.asked.is_none() && gs.chat.reports.owner.status == warning, "picking R again draws no positions");
+    gs.chat.reports.owner.fp_confirm = "0000 0000 0000 0000".into();
     check_groups_now(&mut gs);
-    assert_eq!(gs.reports.owner.status, warning, "Check refuses it");
+    assert_eq!(gs.chat.reports.owner.status, warning, "Check refuses it");
     for change in [Change::Handover, Change::Successor] {
         begin(&mut gs, change);
-        assert_eq!(gs.reports.owner.status, warning);
+        assert_eq!(gs.chat.reports.owner.status, warning);
     }
     assert!(sent_frames(&sent).iter().all(|f| f["type"] != "owner_change_begin"), "nothing signed for R, whatever is typed");
     // The real Bea is asked as usual.
     pick(&mut gs, &key_of(7), "Bea");
-    assert!(gs.reports.owner.asked.is_some(), "another key is asked");
+    assert!(gs.chat.reports.owner.asked.is_some(), "another key is asked");
 }
 
 /// AN ANSWER THE RELAY NEVER ACKNOWLEDGED IS GIVEN AGAIN ON ITS RE-ASK (the third review's W5): Bea
@@ -527,20 +527,20 @@ fn an_answer_never_acknowledged_is_given_again() {
         "owner": key_of(9), "owner_name": "Ada", "target": key_of(7), "target_name": "Bea", "items": [], "until": now_ms() + 3_600_000 });
     let accepts = |rx: &std::sync::mpsc::Receiver<String>| sent_frames(rx).into_iter().filter(|f| f["type"] == "owner_change_accept").collect::<Vec<_>>();
     assert!(on_frame(&mut gs, &frame));
-    let check = gs.reports.owner.check.clone().expect("Bea is asked");
+    let check = gs.chat.reports.owner.check.clone().expect("Bea is asked");
     start_check(&mut gs, check);
-    poll_until(&mut gs, |gs| gs.reports.owner.check_job.is_none());
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.check_job.is_none());
     let first = accepts(&sent);
     assert_eq!(first.len(), 1, "the first answer");
     assert!(on_frame(&mut gs, &frame), "no acknowledgement came: the relay asks again");
-    poll_until(&mut gs, |gs| gs.reports.owner.check_job.is_none());
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.check_job.is_none());
     let again = accepts(&sent);
     assert_eq!(again.len(), 1, "the re-ask is answered again");
     assert_ne!(again[0], first[0], "signed afresh, not the same acceptance");
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "owner_reply", "kind": "accept", "ok": true, "message": "Your device checked every copy and accepted." })));
     assert!(on_frame(&mut gs, &frame));
-    poll_until(&mut gs, |gs| gs.reports.owner.check_job.is_none());
-    assert!(accepts(&sent).is_empty() && gs.reports.owner.check.is_none(), "acknowledged: not answered, not asked");
+    poll_until(&mut gs, |gs| gs.chat.reports.owner.check_job.is_none());
+    assert!(accepts(&sent).is_empty() && gs.chat.reports.owner.check.is_none(), "acknowledged: not answered, not asked");
 
     let (mut gs, sent) = owner_app("owner_unacked_decline");
     gs.profile.profile_public_key = key_of(7);
@@ -565,22 +565,22 @@ fn an_answer_never_acknowledged_is_given_again() {
 fn a_refused_key_stays_refused_on_its_server_across_a_switch() {
     let (mut gs, _sent) = owner_app("refused_switch");
     let r = key_of(3);
-    gs.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
+    gs.chat.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
     let (a, b) = (serve(fake.clone()), serve(fake));
     gs.servers.server_url = a.clone();
     pick(&mut gs, &r, "Bea");
-    gs.reports.owner.fp_confirm = asked_groups(&gs, 7); // what the real Bea reads from her own screen
+    gs.chat.reports.owner.fp_confirm = asked_groups(&gs, 7); // what the real Bea reads from her own screen
     check_groups_now(&mut gs);
     let warning = crate::engine::owner::mismatch_words("Bea");
-    assert_eq!(gs.reports.owner.status, warning, "R is refused on server A");
-    gs.reports.forget_server();
+    assert_eq!(gs.chat.reports.owner.status, warning, "R is refused on server A");
+    gs.chat.reports.forget_server();
     gs.servers.server_url = b;
     pick(&mut gs, &r, "Bea");
-    assert!(gs.reports.owner.asked.is_some(), "on another server the key is asked as usual");
-    gs.reports.forget_server();
+    assert!(gs.chat.reports.owner.asked.is_some(), "on another server the key is asked as usual");
+    gs.chat.reports.forget_server();
     gs.servers.server_url = a;
     pick(&mut gs, &r, "Bea");
-    assert!(gs.reports.owner.asked.is_none() && gs.reports.owner.status == warning, "back on its server, the key is still refused");
+    assert!(gs.chat.reports.owner.asked.is_none() && gs.chat.reports.owner.status == warning, "back on its server, the key is still refused");
 }

@@ -47,7 +47,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("held.title"));
     widgets::body_hint(ui, theme, t("held.intro"));
     ui.add_space(theme.spacing_xs);
-    if !state.reports.held.requested {
+    if !state.chat.reports.held.requested {
         crate::engine::held::request_list(state);
     }
     crate::engine::held::poll(state);
@@ -56,13 +56,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if widgets::Button::secondary(t("held.refresh")).hint("held.refresh_hint").show(ui, theme) {
             crate::engine::held::request_list(state);
         }
-        if !state.reports.held.status.is_empty() {
-            ui.label(RichText::new(&state.reports.held.status).size(theme.font_size_small).color(theme.text_muted()));
+        if !state.chat.reports.held.status.is_empty() {
+            ui.label(RichText::new(&state.chat.reports.held.status).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
     ui.add_space(theme.spacing_sm);
 
-    let Some(list) = state.reports.held.list.clone() else {
+    let Some(list) = state.chat.reports.held.list.clone() else {
         widgets::body_hint(ui, theme, t("held.asking"));
         return;
     };
@@ -138,8 +138,8 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
         return;
     }
     ui.add_space(theme.spacing_xs);
-    let busy = state.reports.held.pending.is_some();
-    let reason = state.reports.held.reasons.entry(item.id).or_default();
+    let busy = state.chat.reports.held.pending.is_some();
+    let reason = state.chat.reports.held.reasons.entry(item.id).or_default();
     ui.add(
         egui::TextEdit::singleline(reason)
             .desired_width(f32::INFINITY)
@@ -150,7 +150,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
     .hint("held.reason_hint");
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("held.hold_days")).color(theme.text_secondary()));
-        let days = state.reports.held.days.entry(item.id).or_insert(90);
+        let days = state.chat.reports.held.days.entry(item.id).or_insert(90);
         ui.add(egui::DragValue::new(days).range(0..=HOLD_MAX_DAYS)).hint("held.hold_days_hint");
         let days = *days;
         if widgets::Button::secondary(t("held.hold_set")).hint("held.hold_set_hint").disabled(busy).show(ui, theme) {
@@ -161,8 +161,8 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
         }
         if item.sealed_to_owner {
             if widgets::Button::secondary(t("held.export")).hint("held.export_hint").disabled(busy).show(ui, theme) {
-                if state.reports.held.reasons.get(&item.id).is_none_or(|r| r.trim().is_empty()) {
-                    state.reports.held.status = t("held.reason_needed").to_string(); // asked before the chooser, not after
+                if state.chat.reports.held.reasons.get(&item.id).is_none_or(|r| r.trim().is_empty()) {
+                    state.chat.reports.held.status = t("held.reason_needed").to_string(); // asked before the chooser, not after
                 } else {
                     let picker = FilePickerState::new_dir_picker(None).with_pick_verb(t("held.export_pick_verb"));
                     ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(PICKER_SLOT), (item.id, picker)));
@@ -176,7 +176,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
             crate::engine::held::ask(state, item.id, Confirm::Destroy);
         }
     });
-    let Some((id, what)) = state.reports.held.confirm.filter(|(id, _)| *id == item.id) else { return };
+    let Some((id, what)) = state.chat.reports.held.confirm.filter(|(id, _)| *id == item.id) else { return };
     ui.add_space(theme.spacing_xs);
     let words = match what {
         Confirm::Destroy => tf("held.destroy_confirm", &[("id", &id)]),
@@ -197,7 +197,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
             }
         }
         if widgets::Button::secondary(t("held.cancel")).hint("held.cancel_hint").show(ui, theme) {
-            state.reports.held.confirm = None;
+            state.chat.reports.held.confirm = None;
         }
     });
 }

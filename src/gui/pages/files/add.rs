@@ -503,9 +503,9 @@ pub(crate) fn post_key(server: &str, channel: &str) -> String {
 pub(crate) fn post_choices(state: &GuiState) -> Vec<(String, String)> {
     let server = super::server_here(state);
     let admin = super::is_admin(state);
-    let usable: Vec<&crate::gui::ChatChannel> = state.chat_channels.iter().filter(|c| admin || !c.post_level.staff_only()).collect();
+    let usable: Vec<&crate::gui::ChatChannel> = state.chat.chat_channels.iter().filter(|c| admin || !c.post_level.staff_only()).collect();
     let fav = |id: &str| crate::gui::widgets::file_picker_memory::with(|m| m.is_post_favorite(&post_key(&server, id)));
-    let current = &state.chat_active_channel;
+    let current = &state.chat.chat_active_channel;
     let mut out = Vec::new();
     if let Some(c) = usable.iter().find(|c| &c.id == current) {
         out.push((c.id.clone(), format!("#{} (open in the chat)", c.name)));
@@ -575,11 +575,11 @@ pub(crate) fn post_text(item: &api::Item, base: &str) -> String {
 /// if typed there, on the server it was uploaded to; said in the Files page's line either way.
 pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, channel: &str, server: &str) {
     let Some(item) = answer.get("item").and_then(api::Item::from_json) else { return };
-    let name = state.chat_channels.iter().find(|c| c.id == channel).map(|c| format!("#{}", c.name)).unwrap_or_else(|| format!("#{channel}"));
+    let name = state.chat.chat_channels.iter().find(|c| c.id == channel).map(|c| format!("#{}", c.name)).unwrap_or_else(|| format!("#{channel}"));
     let here = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
     // The chat's own send echoes a message locally even with no connection, so the connection is
     // checked first: "Posted" must mean the server has it.
-    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let words = if here != server {
         format!("Not posted in {name}: the chat is on another server now.")
     } else if !connected {

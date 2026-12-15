@@ -253,7 +253,7 @@ pub(crate) fn gate_here(
         site,
         ranks,
         household: &gui.household,
-        held: gui.dm_store.as_ref().map_or(&[], |s| s.permits_held()),
+        held: gui.chat.dm_store.as_ref().map_or(&[], |s| s.permits_held()),
         now_s,
     })
 }
@@ -550,7 +550,7 @@ fn flush(state: &mut EngineState) {
         return;
     }
     let out = std::mem::take(&mut state.shared_build.outbox);
-    match state.gui_state.ws_client.as_ref() {
+    match state.gui_state.chat.ws_client.as_ref() {
         Some(ws) => {
             for m in &out {
                 ws.send(m);

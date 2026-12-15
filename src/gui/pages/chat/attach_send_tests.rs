@@ -13,9 +13,9 @@ fn viewing(channel: &str) -> GuiState {
     let mut gs = GuiState::default();
     gs.servers.server_url = "https://chat.example".into();
     gs.profile.profile_public_key = "me".into();
-    gs.chat_active_channel = channel.into();
+    gs.chat.chat_active_channel = channel.into();
     // Signed in: the server sent this connection its upload token (2026-10-11).
-    gs.upload_token = Some(("https://chat.example".into(), "tok-chat-example".into()));
+    gs.chat.upload_token = Some(("https://chat.example".into(), "tok-chat-example".into()));
     gs
 }
 
@@ -95,13 +95,13 @@ fn a_file_in_the_scratchpad_is_encrypted_and_its_key_stays_on_this_device() {
     assert!(!model.share, "a model there is never shared to the public library");
 
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(out).unwrap();
-    gs.clipboard_upload = Some(("scratchpad".to_string(), rx));
+    gs.chat.clipboard_upload = Some(("scratchpad".to_string(), rx));
     drain(&crate::gui::headless::context(), &mut gs);
-    assert_eq!(gs.chat_messages.len(), 1, "the marker is kept in the scratchpad");
-    assert!(parse_file_marker(&gs.chat_messages[0].content).is_some() && gs.chat_messages[0].channel == "scratchpad");
+    assert_eq!(gs.chat.chat_messages.len(), 1, "the marker is kept in the scratchpad");
+    assert!(parse_file_marker(&gs.chat.chat_messages[0].content).is_some() && gs.chat.chat_messages[0].channel == "scratchpad");
     assert!(sent.try_iter().next().is_none(), "and nothing is sent to the server");
 }
 
@@ -224,20 +224,20 @@ fn a_private_files_marker_is_sent_only_to_the_conversation_it_was_made_for() {
     };
 
     let mut gs = viewing("scratchpad");
-    gs.clipboard_upload = finished("p2pgroup:g1", &marker);
+    gs.chat.clipboard_upload = finished("p2pgroup:g1", &marker);
     drain(&ctx, &mut gs);
-    assert!(gs.clipboard_upload.is_none(), "the result is taken");
-    assert!(gs.chat_messages.is_empty(), "the marker is not sent into another view");
+    assert!(gs.chat.clipboard_upload.is_none(), "the result is taken");
+    assert!(gs.chat.chat_messages.is_empty(), "the marker is not sent into another view");
     assert!(gs.pending_notices.iter().any(|n| n == left_before_upload()), "the person is told");
 
-    gs.clipboard_upload = finished("scratchpad", &marker);
+    gs.chat.clipboard_upload = finished("scratchpad", &marker);
     drain(&ctx, &mut gs);
-    assert_eq!(gs.chat_messages.len(), 1, "the same view: sent");
+    assert_eq!(gs.chat.chat_messages.len(), 1, "the same view: sent");
 
-    gs.clipboard_upload = finished("global", FAKE_URL);
+    gs.chat.clipboard_upload = finished("global", FAKE_URL);
     drain(&ctx, &mut gs);
-    assert_eq!(gs.chat_messages.len(), 2, "a plain URL still goes to the view on screen");
-    assert_eq!(gs.chat_messages[1].content, FAKE_URL);
+    assert_eq!(gs.chat.chat_messages.len(), 2, "a plain URL still goes to the view on screen");
+    assert_eq!(gs.chat.chat_messages[1].content, FAKE_URL);
 }
 
 /// EACH FILE GETS THE LIMIT FOR WHERE IT IS GOING: in a server's room the person's own limit on
@@ -281,7 +281,7 @@ fn each_file_gets_the_limit_for_where_it_is_going() {
     let mut dm = viewing("dm:abc");
     note_upload_limit(&mut dm, &serde_json::json!({ "peers": [{ "public_key": "me", "upload_limit_mb": 300 }] }));
     assert!(attach_job(&mut dm, "clip.mp4", ten_mb.clone()).is_none(), "but not into a DM before the server says");
-    assert!(dm.ws_status.contains("private conversation can be up to 6 MB"), "and the person is told why: {}", dm.ws_status);
+    assert!(dm.chat.ws_status.contains("private conversation can be up to 6 MB"), "and the person is told why: {}", dm.chat.ws_status);
     note_upload_limit(&mut dm, &serde_json::json!({ "peers": [{ "public_key": "me", "private_limit_mb": 20 }] }));
     assert!(attach_job(&mut dm, "clip.mp4", ten_mb).is_some(), "and into a DM once the server allows 20 MB");
 }
@@ -370,7 +370,7 @@ fn a_picked_file_is_read_by_the_worker_and_kept_to_one_copy() {
 #[test]
 fn every_upload_carries_this_connections_token_for_this_server() {
     let mut gs = viewing("global");
-    gs.upload_token = None;
+    gs.chat.upload_token = None;
     note_upload_limit(&mut gs, &serde_json::json!({ "type": "peer_list", "peers": [
         { "public_key": "someone", "upload_token": "theirs" },
         { "public_key": "me", "upload_token": "mine", "upload_limit_mb": 2 },
@@ -382,7 +382,7 @@ fn every_upload_carries_this_connections_token_for_this_server() {
     gs.servers.server_url = "https://other.example".into();
     assert_eq!(upload_token_here(&gs), None, "on another server the token does not count");
     assert!(attach_job(&mut gs, "note.txt", b"hello".to_vec()).is_none(), "so nothing is sent there");
-    assert_eq!(gs.ws_status, NOT_SIGNED_IN_YET, "and the person is told why");
+    assert_eq!(gs.chat.ws_status, NOT_SIGNED_IN_YET, "and the person is told why");
 }
 
 /// NO UPLOAD TOKEN IN WHAT A FAILED UPLOAD SAYS (the 2026-10-11 review of the Media page): an
@@ -417,18 +417,18 @@ fn no_upload_token_in_what_a_failed_upload_says() {
 #[test]
 fn files_chosen_together_wait_their_turn_and_never_go_elsewhere() {
     let mut state = GuiState::default();
-    state.chat_active_channel = "dm:abc".into();
+    state.chat.chat_active_channel = "dm:abc".into();
     let missing = std::path::PathBuf::from("no_such_file_for_the_queue_test.png");
     state.tools.files_flow.queue = Some(("dm:abc".into(), vec![missing.clone(), missing.clone(), missing].into()));
     let left = |s: &GuiState| s.tools.files_flow.queue.as_ref().map(|(_, q)| q.len()).unwrap_or(0);
     let (_still_going, rx) = std::sync::mpsc::channel();
-    state.clipboard_upload = Some(("dm:abc".into(), rx));
+    state.chat.clipboard_upload = Some(("dm:abc".into(), rx));
     next_queued(&mut state);
     assert_eq!(left(&state), 3, "nothing moves while the one before is still going up");
-    state.clipboard_upload = None;
+    state.chat.clipboard_upload = None;
     next_queued(&mut state);
     assert_eq!(left(&state), 2, "then the next goes");
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     next_queued(&mut state);
     assert!(state.tools.files_flow.queue.is_none(), "leaving drops the rest");
     assert!(state.pending_notices.iter().any(|n| *n == left_before_the_rest(2)), "and says so: {:?}", state.pending_notices);
@@ -476,8 +476,8 @@ fn bytes_for_a_dm_go_sealed_under_their_name() {
     let mut gs = viewing("general");
     let text = b"HumanityOS log, a cleaned copy\ncall: microphone opened\n".to_vec();
     let job = dm_bytes_job(&mut gs, "abc", "Ana", "run-log-2026-12-03.txt", text.clone()).expect("a small text file goes");
-    assert_eq!(gs.chat_active_channel, "dm:abc", "their conversation is the one on screen, so the marker lands there");
-    assert!(gs.chat_dms.iter().any(|d| d.user_key == "abc" && d.user_name == "Ana"), "the conversation has its row");
+    assert_eq!(gs.chat.chat_active_channel, "dm:abc", "their conversation is the one on screen, so the marker lands there");
+    assert!(gs.chat.chat_dms.iter().any(|d| d.user_key == "abc" && d.user_name == "Ana"), "the conversation has its row");
     assert_eq!(job.to, Destination::DirectMessage);
     let (out, seen) = run_recorded(job);
     assert_private("the log", out, seen, &text, "run-log-2026-12-03.txt", "text/plain");

@@ -19,9 +19,9 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
 fn chat_on(channel: &str, read: ReadLevel, post: PostLevel, role: &str) -> GuiState {
     let mut state = GuiState::default();
     state.profile.profile_public_key = ME.into();
-    state.chat_active_channel = channel.into();
-    state.chat_channels.push(crate::gui::ChatChannel { id: channel.into(), name: channel.into(), read_level: read, post_level: post, ..Default::default() });
-    state.chat_users.push(crate::gui::ChatUser { name: "me".into(), public_key: ME.into(), role: role.into(), status: "online".into() });
+    state.chat.chat_active_channel = channel.into();
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: channel.into(), name: channel.into(), read_level: read, post_level: post, ..Default::default() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "me".into(), public_key: ME.into(), role: role.into(), status: "online".into() });
     state
 }
 
@@ -116,7 +116,7 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
     assert!(find_text_in_shapes(&out.shapes, &one_link).is_none(), "a verified member has no one-link line");
 
     let mut dm = chat_on("global", ReadLevel::Anyone, PostLevel::Members, "");
-    dm.chat_active_channel = "dm:someone".into();
+    dm.chat.chat_active_channel = "dm:someone".into();
     frame(&ctx, &theme, &mut dm, Vec::new());
     let out = frame(&ctx, &theme, &mut dm, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, t("chat.access_read_anyone")).is_none(), "a direct message is no channel");
@@ -130,12 +130,12 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
 #[test]
 fn a_poster_below_verified_has_plain_links() {
     let mut state = chat_on("global", ReadLevel::Anyone, PostLevel::Members, "");
-    state.chat_users.push(crate::gui::ChatUser { name: "vic".into(), public_key: "vic_key".into(), role: "verified".into(), status: String::new() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "vic".into(), public_key: "vic_key".into(), role: "verified".into(), status: String::new() });
     let line = |from: &str| ChatMessage { sender_key: from.into(), content: "see https://a.example".into(), ..Default::default() };
     assert!(!shows_links(&state, &line(ME)), "a member below Verified: plain words");
     assert!(!shows_links(&state, &line("stranger")), "someone the member list does not name: plain words");
     assert!(shows_links(&state, &line("vic_key")), "a verified member: links");
     assert!(shows_links(&state, &line("bot_deploy")), "the server's bot: links");
-    state.chat_active_channel = "dm:vic_key".into();
+    state.chat.chat_active_channel = "dm:vic_key".into();
     assert!(shows_links(&state, &line(ME)), "a direct message is not a channel");
 }

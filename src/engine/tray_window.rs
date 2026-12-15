@@ -274,14 +274,14 @@ fn leave_world(state: &mut EngineState) {
         crate::engine::quit::save_game(state);
     }
     if state.game_joined {
-        if let Some(ws) = state.gui_state.ws_client.as_ref() {
+        if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
             ws.send(&serde_json::json!({ "type": "game_leave" }).to_string());
         }
         crate::engine::home_plot::forget_shared_world(state);
         log::info!("Co-presence: left the shared world (the window went to the tray)");
     }
     if state.gui_state.active_page == GuiPage::None {
-        state.gui_state.chat_input_active = false;
+        state.gui_state.chat.chat_input_active = false;
         state.gui_state.show_title();
     }
 }
@@ -429,9 +429,9 @@ mod tests {
     fn voice_gs() -> (crate::gui::GuiState, std::sync::mpsc::Receiver<String>) {
         let mut gs = crate::gui::GuiState::default();
         let (client, sent) = crate::net::ws_client::WsClient::recording();
-        gs.ws_client = Some(client);
+        gs.chat.ws_client = Some(client);
         gs.profile.profile_public_key = "me".into();
-        gs.chat_channels.push(crate::gui::ChatChannel { id: "12".into(), name: "lounge".into(), voice_joined: true, ..Default::default() });
+        gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "12".into(), name: "lounge".into(), voice_joined: true, ..Default::default() });
         (gs, sent)
     }
 

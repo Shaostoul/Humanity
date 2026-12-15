@@ -98,7 +98,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
 
         // Drain any freshly-decoded chat images into egui textures.
-        state.gui_state.image_cache.poll(ctx);
+        state.gui_state.chat.image_cache.poll(ctx);
         // An Add to Media upload carries on whatever page is open.
         crate::gui::pages::files::poll_upload(ctx, &mut state.gui_state);
         // So does something given from the Donate page: its folder packing, its upload, then its
@@ -121,12 +121,12 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             &mut state.gui_state,
         );
         // A 3D model posted in chat, in its own window (View in 3D on its card).
-        crate::gui::pages::chat::draw_model_window(ctx, &state.theme, &mut state.gui_state.chat_model_view);
+        crate::gui::pages::chat::draw_model_window(ctx, &state.theme, &mut state.gui_state.chat.chat_model_view);
         // The dock a playing chat video moves into when its row leaves the
         // view, on every page but the world (chat/video_dock.rs), then the
         // Full window and the chat videos' end of frame.
         crate::gui::pages::chat::draw_video_dock(ctx, &state.theme, &mut state.gui_state);
-        crate::gui::pages::chat::draw_video_window(ctx, &state.theme, &mut state.gui_state.chat_video);
+        crate::gui::pages::chat::draw_video_window(ctx, &state.theme, &mut state.gui_state.chat.chat_video);
         // A chat video's "Volume settings" link (Settings > Audio).
         crate::gui::pages::chat::follow_volume_settings_link(&mut state.gui_state);
         // A Media item's window brought up from a chat card (files/chat_card.rs).
@@ -293,7 +293,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // which frees the cursor + disables look/move so you can read
         // and type in the same relay chat as the Chat page/website.
         if state.gui_state.active_page == GuiPage::None
-            && state.gui_state.chat_input_active
+            && state.gui_state.chat.chat_input_active
         {
             chat::draw_ingame_chat(ctx, &state.theme, &mut state.gui_state);
         }

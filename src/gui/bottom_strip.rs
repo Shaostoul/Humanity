@@ -169,7 +169,7 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // holds its own box and stays. Red without it (gui/phone_path_tests.rs, a joined tester's
     // state, 2026-11-27): turned sideways with the keyboard up, the folded line took the room the
     // Bugs page's form needed, and its description box showed only 56 of its 72 points.
-    let footer_aside = typing_on_phone && state.chat_footer.mode == chat_footer::Mode::Folded;
+    let footer_aside = typing_on_phone && state.chat.chat_footer.mode == chat_footer::Mode::Folded;
     let footer = if footer_aside {
         if chat_footer::shows(state) {
             step_aside(ctx);

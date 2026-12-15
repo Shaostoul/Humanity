@@ -188,7 +188,7 @@ pub(crate) fn call_pressed(state: &mut GuiState, key: &str, name: &str) {
 /// friendship pass when we hold one (passes v2, engine/dm.rs), and the ringing bar for 30 s.
 /// Moved here from modals.rs on 2026-11-30 so the gate can ring a call it held.
 pub(crate) fn ring(state: &mut GuiState, key: &str, name: &str) {
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         let mut ring = serde_json::json!({
             "type": "voice_call",
             "from": state.profile.profile_public_key,
@@ -212,7 +212,7 @@ pub(crate) fn ring(state: &mut GuiState, key: &str, name: &str) {
 /// from `call_active` on the next frame.
 pub(crate) fn reply_to_ring(state: &mut GuiState, key: String, name: String, accept: bool) {
     let action = if accept { "accept" } else { "reject" };
-    if let Some(ref client) = state.ws_client {
+    if let Some(ref client) = state.chat.ws_client {
         let _ = client.send(&serde_json::json!({
             "type": "voice_call",
             "from": state.profile.profile_public_key,
@@ -235,7 +235,7 @@ pub(crate) fn unavailable_words(state: &GuiState) -> String {
 
 /// The website chat's address on the server this app is on: what works meanwhile.
 pub(crate) fn website_chat_here(state: &GuiState) -> String {
-    let server = if state.connected_server_url.is_empty() { &state.servers.server_url } else { &state.connected_server_url };
+    let server = if state.chat.connected_server_url.is_empty() { &state.servers.server_url } else { &state.chat.connected_server_url };
     crate::gui::website_chat(server)
 }
 

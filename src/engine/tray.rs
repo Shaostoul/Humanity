@@ -374,7 +374,7 @@ fn poll_dev_request(state: &mut EngineState) {
         "unread": look.unread,
         "tooltip": look.tooltip(),
         "menu": format!("{:?}", look.menu(n::data::get())),
-        "chat_channel": state.gui_state.chat_active_channel,
+        "chat_channel": state.gui_state.chat.chat_active_channel,
         "voice": {
             "room": state.gui_state.calls.voice_active_room,
             "call": state.gui_state.calls.call_active.as_ref().map(|c| c.0.clone()),

@@ -27,9 +27,9 @@ use serde_json::Value;
 /// asks once per connection (`dm_fetch.sent`).
 pub(crate) fn begin_fetch(gs: &mut GuiState) -> bool {
     crate::engine::dm::ensure_dm_store(gs);
-    let after_id = gs.dm_store.as_ref().map(|s| s.high_water()).unwrap_or(0);
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else { return false };
-    let Some(frame) = gs.dm_fetch.begin(after_id) else { return false };
+    let after_id = gs.chat.dm_store.as_ref().map(|s| s.high_water()).unwrap_or(0);
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return false };
+    let Some(frame) = gs.chat.dm_fetch.begin(after_id) else { return false };
     client.send(&frame.to_string());
     true
 }
@@ -51,9 +51,9 @@ pub(crate) fn on_resync(gs: &mut GuiState) {
 /// it. Nothing when the socket is down (the next connection fetches from the same read position),
 /// before this connection began its fetch, or with no store open (`begin_fetch` opens it).
 fn fetch_again(gs: &mut GuiState) {
-    let Some(after_id) = gs.dm_store.as_ref().map(|s| s.high_water()) else { return };
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
-    let Some(frame) = gs.dm_fetch.again(after_id) else { return };
+    let Some(after_id) = gs.chat.dm_store.as_ref().map(|s| s.high_water()) else { return };
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
+    let Some(frame) = gs.chat.dm_fetch.again(after_id) else { return };
     client.send(&frame.to_string());
 }
 
@@ -64,7 +64,7 @@ fn fetch_again(gs: &mut GuiState) {
 /// mailbox counted read and the pass sweep that waited for it run (10n N7).
 pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
     crate::engine::org_door::note_today(gs, frame); // the relay's day, whoever's page it is
-    let Page::Own { last_id, next, read } = gs.dm_fetch.page(frame) else { return };
+    let Page::Own { last_id, next, read } = gs.chat.dm_fetch.page(frame) else { return };
     let mut ingested = 0usize;
     let mut dropped = 0usize;
     for m in frame.get("messages").and_then(Value::as_array).into_iter().flatten() {
@@ -88,23 +88,23 @@ pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
     }
     // What the page's organisation notes changed is written before the read position moves past
     // them (gui/orgs_store.rs: saved once per batch, BUG-494).
-    gs.orgs_page.flush_store();
+    gs.chat.orgs_page.flush_store();
     crate::engine::org_chat::drop_heard(gs); // a page's lines show as unread and ring nothing (rung 3g)
     crate::engine::dm::ensure_dm_store(gs);
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         store.set_high_water(last_id);
         store.save();
     }
     crate::engine::dm::rebuild_dm_sidebar(gs);
     // A DM conversation on screen is refreshed from the store, so fetched history appears in place.
-    let active = gs.chat_active_channel.clone();
+    let active = gs.chat.chat_active_channel.clone();
     if let Some(peer) = active.strip_prefix("dm:") {
         crate::engine::dm::reload_dm_channel(gs, peer);
     }
     if ingested > 0 || dropped > 0 {
         log::info!("DM batch: {ingested} new message(s), {dropped} undecryptable envelope(s) skipped");
     }
-    if let (Some(next), Some(client)) = (next, gs.ws_client.as_ref().filter(|c| c.is_connected())) {
+    if let (Some(next), Some(client)) = (next, gs.chat.ws_client.as_ref().filter(|c| c.is_connected())) {
         client.send(&next.to_string());
     }
     if read {
@@ -137,12 +137,12 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
             // A contact request (or a DM our own setting refused) is listed under Requests, never
             // stored as a message: the one newly listed by this live DM is a candidate (rung 2).
             crate::engine::dm::ensure_dm_store(gs);
-            let listed_before = crate::engine::notify::requested(gs.dm_store.as_ref(), &inner.from);
+            let listed_before = crate::engine::notify::requested(gs.chat.dm_store.as_ref(), &inner.from);
             let was_new = crate::engine::dm::ingest_dm(gs, &inner);
             let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
             if was_new {
                 Some(crate::engine::notify::dm(gs, &server, &inner))
-            } else if !listed_before && crate::engine::notify::requested(gs.dm_store.as_ref(), &inner.from) {
+            } else if !listed_before && crate::engine::notify::requested(gs.chat.dm_store.as_ref(), &inner.from) {
                 Some(crate::engine::notify::contact_request(gs, &server, &inner.from))
             } else {
                 None
@@ -155,10 +155,10 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
             None
         }
     };
-    gs.orgs_page.flush_store(); // an organisation note is kept before it counts as read
+    gs.chat.orgs_page.flush_store(); // an organisation note is kept before it counts as read
     crate::engine::dm::ensure_dm_store(gs);
-    let live = gs.dm_store.as_ref().map_or(Live::Hold, |s| gs.dm_fetch.live(mail_id, s.high_water()));
-    if let Some(store) = gs.dm_store.as_mut() {
+    let live = gs.chat.dm_store.as_ref().map_or(Live::Hold, |s| gs.chat.dm_fetch.live(mail_id, s.high_water()));
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         if live == Live::Move {
             store.set_high_water(mail_id);
         }

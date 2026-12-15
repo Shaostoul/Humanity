@@ -39,7 +39,7 @@ pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
     // handle messages one at a time so handlers are free to borrow any
     // part of EngineState (decrypt helpers take the whole GuiState).
     let mut inbox: Vec<(usize, String)> = Vec::new();
-    for (i, conn) in state.gui_state.connections.iter_mut().enumerate() {
+    for (i, conn) in state.gui_state.chat.connections.iter_mut().enumerate() {
         if let Some(ws) = conn.ws.as_mut() {
             for m in ws.poll_messages() {
                 inbox.push((i, m));
@@ -91,7 +91,7 @@ pub(crate) fn redial_due(conn: &crate::gui::ServerConnection) -> bool {
 fn pump_carrier_history(state: &mut EngineState) {
     let my_key = state.gui_state.profile.profile_public_key.clone();
     let keys = state.gui_state.identity.identity_keys.clone();
-    for conn in state.gui_state.connections.iter_mut() {
+    for conn in state.gui_state.chat.connections.iter_mut() {
         // Drain a finished fetch.
         let mut done = false;
         if let Some(rx) = conn.history_rx.as_ref() {
@@ -223,17 +223,17 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
     // Exclude BOTH the connected URL and the intended one (server_url):
     // at boot the active auto-connect may not have fired yet, and dialing
     // its server here first would race it into a duplicate connection.
-    let active = norm_server_url(&state.gui_state.connected_server_url);
+    let active = norm_server_url(&state.gui_state.chat.connected_server_url);
     let intended = norm_server_url(&state.gui_state.servers.server_url);
     let existing: std::collections::HashSet<String> =
-        state.gui_state.connections.iter().map(|c| c.url.clone()).collect();
+        state.gui_state.chat.connections.iter().map(|c| c.url.clone()).collect();
     // Dial EVERY missing server in one pass (each socket handshakes on its
     // own thread), so the sidebar settles in a single wave instead of
     // servers popping in one by one -- the operator's boot-churn report.
     // Server lists are a handful of entries; no stampede to throttle.
     let targets: Vec<String> = state
         .gui_state
-        .chat_servers
+        .chat.chat_servers
         .iter()
         .map(|s| s.url.clone())
         .filter(|u| {
@@ -254,12 +254,12 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
             continue; // duplicate saved entry for the same server
         }
         if let Some(closed) = erased_link(&state.gui_state, &url) {
-            state.gui_state.connections.push(closed);
+            state.gui_state.chat.connections.push(closed);
             continue;
         }
         let ws_url = crate::gui::pages::chat::derive_ws_url(&url);
         log::info!("Background connect: dialing saved server {url}");
-        state.gui_state.connections.push(crate::gui::ServerConnection {
+        state.gui_state.chat.connections.push(crate::gui::ServerConnection {
             url: n,
             display_url: url.trim().to_string(),
             ws: Some(crate::net::ws_client::WsClient::connect_with_key_card(
@@ -294,7 +294,7 @@ fn redial_dropped(state: &mut EngineState) {
     let name = state.gui_state.profile.user_name.clone();
     let pubkey = state.gui_state.profile.profile_public_key.clone();
     let card = state.gui_state.identity.own_key_card.clone();
-    for conn in state.gui_state.connections.iter_mut() {
+    for conn in state.gui_state.chat.connections.iter_mut() {
         if redial_due(conn) {
             let ws_url = crate::gui::pages::chat::derive_ws_url(&conn.display_url);
             log::info!(
@@ -325,7 +325,7 @@ fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore
     if gs.profile.profile_public_key.is_empty() {
         return None;
     }
-    let conn = gs.connections.get(ci)?;
+    let conn = gs.chat.connections.get(ci)?;
     Some(crate::net::dm_store::DmStore::load(
         keys,
         &gs.profile.profile_public_key,
@@ -377,7 +377,7 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
     }
     if inner.text.starts_with(crate::net::reach::CONTACT_REQUEST_MARKER) {
         // The protected setup is the device's, so it holds on a parked server too (10h).
-        let may_complete = gs.protected.setup.pass_allowed(&inner.from);
+        let may_complete = gs.chat.protected.setup.pass_allowed(&inner.from);
         crate::engine::reach::contact_request_in(store, &gs.profile.profile_public_key, inner, may_complete);
         return true;
     }
@@ -407,7 +407,7 @@ fn bg_apply_dm(
     }
     // Resolve a display name from the parked server's roster.
     let display = {
-        let conn = &gs.connections[ci];
+        let conn = &gs.chat.connections[ci];
         conn.users
             .iter()
             .find(|u| u.public_key == partner)
@@ -430,7 +430,7 @@ fn bg_apply_dm(
         inner.text.clone()
     };
     let ts_str = crate::gui::pages::chat::format_timestamp(inner.ts);
-    let conn = &mut gs.connections[ci];
+    let conn = &mut gs.chat.connections[ci];
     if let Some(d) = conn.dms.iter_mut().find(|d| d.user_key == partner) {
         d.last_message = preview;
         d.timestamp = ts_str.clone();
@@ -465,7 +465,7 @@ fn bg_apply_dm(
 /// store's read position, with a fresh ref (10o O1).
 pub(crate) fn bg_begin_fetch(gs: &mut GuiState, ci: usize) {
     let after_id = bg_dm_store(gs, ci).map(|s| s.high_water()).unwrap_or(0);
-    let conn = &mut gs.connections[ci];
+    let conn = &mut gs.chat.connections[ci];
     let Some(ws) = conn.ws.as_ref() else { return };
     if let Some(frame) = conn.mailbox.begin(after_id) {
         ws.send(&frame.to_string());
@@ -477,7 +477,7 @@ pub(crate) fn bg_begin_fetch(gs: &mut GuiState, ci: usize) {
 /// frames (`bg_resync`); engine/mailbox.rs `fetch_again` is the server we are on. Its pages
 /// (`bg_dm_batch`) bring the skipped rows and move the position.
 fn bg_fetch_again(gs: &mut GuiState, ci: usize, after_id: i64) {
-    let Some(conn) = gs.connections.get_mut(ci) else { return };
+    let Some(conn) = gs.chat.connections.get_mut(ci) else { return };
     let Some(ws) = conn.ws.as_ref() else { return };
     if let Some(frame) = conn.mailbox.again(after_id) {
         ws.send(&frame.to_string());
@@ -494,7 +494,7 @@ fn bg_fetch_again(gs: &mut GuiState, ci: usize, after_id: i64) {
 /// lost a skipped line too (BUG-466 (1)): once their first read was asked for, each is read again
 /// (`pump_carrier_history`), and `merge_history_into` keeps each line once, in time order.
 pub(crate) fn bg_resync(gs: &mut GuiState, ci: usize) {
-    if let Some(conn) = gs.connections.get_mut(ci).filter(|c| c.history_fetched) {
+    if let Some(conn) = gs.chat.connections.get_mut(ci).filter(|c| c.history_fetched) {
         let rooms: Vec<String> = conn.channels.iter().filter(|c| c.federated).map(|c| c.id.clone()).collect();
         for room in rooms {
             if !conn.history_queue.contains(&room) {
@@ -524,7 +524,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     // Door mail (engine/org_door.rs) is taken or dropped there, whichever relay carried it.
     let door = crate::engine::org_door::door_item(gs, val);
     let mut store = bg_dm_store(gs, ci)?;
-    let live = gs.connections.get(ci).map_or(Live::Hold, |c| c.mailbox.live(mail_id, store.high_water()));
+    let live = gs.chat.connections.get(ci).map_or(Live::Hold, |c| c.mailbox.live(mail_id, store.high_water()));
     let mut fresh = None;
     let mut newly_requested = None;
     match (!door).then(|| crate::engine::dm::open_verify_dm(raw_env, gs)) {
@@ -544,7 +544,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
         // past it, so a poison envelope cannot wedge fetches.
         Some(Err(e)) => log::warn!("Parked-server DM envelope {mail_id} dropped: {e}"),
     }
-    gs.orgs_page.flush_store(); // an organisation note is kept before it counts as read (BUG-494)
+    gs.chat.orgs_page.flush_store(); // an organisation note is kept before it counts as read (BUG-494)
     if live == Live::Move {
         store.set_high_water(mail_id);
     }
@@ -552,7 +552,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     if live == Live::Fetch {
         bg_fetch_again(gs, ci, store.high_water());
     }
-    let server = gs.connections.get(ci).map(|c| c.url.clone()).unwrap_or_default();
+    let server = gs.chat.connections.get(ci).map(|c| c.url.clone()).unwrap_or_default();
     if let Some(from) = newly_requested {
         return Some(crate::engine::notify::contact_request(gs, &server, &from));
     }
@@ -571,7 +571,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
 /// asked for from there, or, on the last, the mailbox counts as read, so once this server is the
 /// active one its pass sweep may run (10n N7, carried by unpark).
 pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value) {
-    let Some(page) = gs.connections.get_mut(ci).map(|c| c.mailbox.page(val)) else { return };
+    let Some(page) = gs.chat.connections.get_mut(ci).map(|c| c.mailbox.page(val)) else { return };
     let crate::net::mailbox_fetch::Page::Own { last_id, next, read } = page else { return };
     let Some(mut store) = bg_dm_store(gs, ci) else { return };
     let mut fresh: Vec<crate::net::dm_pq::DmInner> = Vec::new();
@@ -588,7 +588,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
             }
         }
     }
-    gs.orgs_page.flush_store(); // the page's organisation notes are kept before it counts as read (BUG-494)
+    gs.chat.orgs_page.flush_store(); // the page's organisation notes are kept before it counts as read (BUG-494)
     crate::engine::org_chat::drop_heard(gs); // a page's lines show as unread and ring nothing (rung 3g)
     store.set_high_water(last_id);
     store.save();
@@ -596,7 +596,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
     for inner in &fresh {
         bg_apply_dm(gs, ci, inner, inner.from == me);
     }
-    let conn = &mut gs.connections[ci];
+    let conn = &mut gs.chat.connections[ci];
     if let (Some(next), Some(ws)) = (next, conn.ws.as_ref()) {
         ws.send(&next.to_string());
     }
@@ -610,10 +610,10 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
     let Ok(val) = serde_json::from_str::<serde_json::Value>(raw) else {
         return;
     };
-    if ci >= state.gui_state.connections.len() {
+    if ci >= state.gui_state.chat.connections.len() {
         return;
     }
-    state.gui_state.connections[ci].msgs_in += 1;
+    state.gui_state.chat.connections[ci].msgs_in += 1;
     match val.get("type").and_then(|v| v.as_str()) {
         Some("identify_challenge") => {
             // The same sign-in proof as the active connection's (frame_ws_poll.rs), signed for the
@@ -623,7 +623,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             let Some(keys) = state.gui_state.identity.identity_keys.as_ref() else {
                 return;
             };
-            if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
+            if let Some(ws) = state.gui_state.chat.connections[ci].ws.as_ref() {
                 match keys.identify_response(ws.server_url(), nonce, &state.gui_state.profile.profile_public_key) {
                     // A busy server's puzzle is solved quietly here: a background connection has no card.
                     Ok(response) => ws.answer_challenge(&response, &val),
@@ -635,11 +635,11 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // First post-bind message: the handshake is complete.
             let users = parse_users(val.get("peers"), "display_name", None, state);
             // A new sign-in: this server's own copy from before may be stale; the fresh one follows.
-            if !state.gui_state.connections[ci].identified {
-                let url = state.gui_state.connections[ci].url.clone();
+            if !state.gui_state.chat.connections[ci].identified {
+                let url = state.gui_state.chat.connections[ci].url.clone();
                 state.gui_state.profile.own_profile.copies.remove(&url);
             }
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             conn.identified = true;
             conn.status = "Connected".to_string();
             conn.reconnect_attempts = 0;
@@ -650,13 +650,13 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         }
         Some("full_user_list") => {
             let users = parse_users(val.get("users"), "name", Some("online"), state);
-            state.gui_state.connections[ci].users = users;
+            state.gui_state.chat.connections[ci].users = users;
         }
         Some("channel_list") => {
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
                 return;
             };
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             // Preserve unread marks across rebuilds, same as the active arm.
             let unread_ids: std::collections::HashSet<String> = conn
                 .channels
@@ -734,9 +734,9 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // The open Commons view of this room counts as "on screen":
             // don't light unread for a conversation the user is watching.
             let room_open = crate::gui::pages::chat::commons_room_of(
-                &state.gui_state.chat_active_channel,
+                &state.gui_state.chat.chat_active_channel,
             ) == Some(channel.as_str());
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             // Our own echo from a session on this server before it was
             // parked: the sent-timestamps list rode along into the park.
             // A Commons line sent through this carrier is posted ("Sending..." goes, line_limit.rs).
@@ -761,7 +761,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // drops a muted server.
             let reply_from = val.get("reply_to").and_then(|r| r.get("from")).and_then(|f| f.as_str());
             let notice = crate::engine::notify::room_line(&state.gui_state, &url, &my_name, &channel, &sender_key, &sender_name, &content, reply_from);
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             conn.messages.push(crate::gui::ChatMessage {
                 sender_name,
                 sender_key,
@@ -794,9 +794,9 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
                 return;
             }
             let room_open = crate::gui::pages::chat::commons_room_of(
-                &state.gui_state.chat_active_channel,
+                &state.gui_state.chat.chat_active_channel,
             ) == Some(channel.as_str());
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             // Same cross-carrier dedup key as the active arm.
             if conn.messages.iter().any(|m| {
                 m.origin_server == server_id && m.timestamp_ms == ts && m.content == content
@@ -813,7 +813,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             let (url, my_name) = (conn.url.clone(), conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default());
             let now_ms = (crate::notifications::now_secs().max(0) as u64) * 1000;
             let notice = crate::engine::notify::federated_line(&state.gui_state, &url, &my_name, &val, now_ms);
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             conn.messages.push(crate::gui::ChatMessage {
                 sender_name: format!("{} ({})", from_name, server_name),
                 sender_key: server_id.clone(),
@@ -845,7 +845,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         Some("resync") => bg_resync(&mut state.gui_state, ci),
         // A task given to me on this saved server, or one of mine changed (notifications rung 3).
         Some("task_notice") => {
-            let url = state.gui_state.connections[ci].url.clone();
+            let url = state.gui_state.chat.connections[ci].url.clone();
             if let Some(c) = crate::engine::notify::task(&state.gui_state, &url, &val) {
                 crate::engine::notify::deliver(state, c);
             }
@@ -866,18 +866,18 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         // How long my lines may be there, and a Commons line of mine it refused (2026-10-24,
         // gui/pages/chat/line_limit.rs), kept under that server's address.
         Some("my_limits") => {
-            let url = state.gui_state.connections[ci].url.clone();
+            let url = state.gui_state.chat.connections[ci].url.clone();
             crate::gui::pages::chat::line_limit::on_my_limits(&mut state.gui_state, &url, &val);
         }
         Some("chat_refused") => {
-            let url = state.gui_state.connections[ci].url.clone();
+            let url = state.gui_state.chat.connections[ci].url.clone();
             crate::gui::pages::chat::line_limit::on_refused(&mut state.gui_state, &url, &val, Some(ci));
         }
         Some("name_taken") | Some("name_held") => {
             // Retrying with the same name would loop forever; stop redialing
             // and surface why. The user resolves it from the active side.
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
-            let conn = &mut state.gui_state.connections[ci];
+            let conn = &mut state.gui_state.chat.connections[ci];
             conn.ws = None;
             conn.identified = false;
             conn.manually_disconnected = true;
@@ -887,7 +887,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         Some("system") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
             if msg.contains("Too many connection attempts") {
-                let conn = &mut state.gui_state.connections[ci];
+                let conn = &mut state.gui_state.chat.connections[ci];
                 conn.rate_limited = true;
                 conn.reconnect_delay = 65.0;
             }
@@ -896,11 +896,11 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
         // it at once (gui/pages/own_profile.rs, BUG-196). Anyone else's is dropped. When this
         // server asks, the copy other servers keep goes back signed on this socket (BUG-191).
         Some("profile_data") => {
-            let conn = &state.gui_state.connections[ci];
+            let conn = &state.gui_state.chat.connections[ci];
             let name = conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default();
             let url = conn.url.clone();
             if let Some(signed) = crate::gui::pages::own_profile::take_own_copy(&mut state.gui_state, &url, &val, &name) {
-                if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
+                if let Some(ws) = state.gui_state.chat.connections[ci].ws.as_ref() {
                     ws.send(&signed);
                 }
             }

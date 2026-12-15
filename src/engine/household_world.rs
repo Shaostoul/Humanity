@@ -67,7 +67,7 @@ pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
     let standing = crate::engine::home_plot::aboard(state).then_some(state.camera.position);
     let gs = &mut state.gui_state;
     let Some(ship) = gs.ship_structure.as_ref() else { return };
-    let held: &[HeldPermit] = gs.dm_store.as_ref().map_or(&[], |s| s.permits_held());
+    let held: &[HeldPermit] = gs.chat.dm_store.as_ref().map_or(&[], |s| s.permits_held());
     let want = open_for(&mut gs.household, held, ship, standing, now_s());
     let Some(ship) = gs.ship_structure.as_mut() else { return };
     if set_open(ship, want) {
@@ -98,7 +98,7 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 /// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`.
 pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
     use serde_json::json;
-    let store = gs.dm_store.as_ref();
+    let store = gs.chat.dm_store.as_ref();
     let household = &gs.household;
     let me = gs.profile.profile_public_key.as_str();
     let friend_rows: Vec<serde_json::Value> = friends(gs)

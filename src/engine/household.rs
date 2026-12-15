@@ -260,7 +260,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     }
     let me = gs.profile.profile_public_key.clone();
     let to_blocked = crate::engine::block::is_blocked(gs, &inner.to);
-    let Some(store) = gs.dm_store.as_mut() else { return true };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     let arrived = take_note(store, &me, inner, now_s(), to_blocked);
     match &arrived {
         Arrived::Dropped(why) => {
@@ -312,7 +312,7 @@ pub fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &DmInner
 /// Err with the sentence the card shows when it cannot go now (plan 3.3). Ok once it is on its way:
 /// it counts as given only on the server's `dm_put_ok` ([`on_answer`]).
 pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
-    if !gs.protected.setup.permit_allowed() {
+    if !gs.chat.protected.setup.permit_allowed() {
         return Err(PROTECTED.into());
     }
     let expiry = now_s() + days.saturating_mul(DAY);
@@ -326,12 +326,12 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     if gs.identity.identity_keys.is_none() || gs.profile.profile_public_key.is_empty() {
         return Err(LOCKED.into());
     }
-    if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
+    if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
         return Err(NOT_CONNECTED.into());
     }
     // The permit names the address this app opened (C8, engine/dm.rs `pass_audience`), given once
     // the server has signed this app in and said who it is (a changed identity voids permits).
-    if gs.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
+    if gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
         return Err(NO_SERVER_YET.into());
     }
     let Some(aud) = crate::engine::dm::pass_audience(gs) else { return Err(NO_SERVER_YET.into()) };
@@ -339,7 +339,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     if crate::engine::block::is_blocked(gs, peer) {
         return Err(format!("You blocked {name}. Unblock them first, in Settings > Safety > Blocked people."));
     }
-    if !gs.dm_store.as_ref().is_some_and(|s| s.is_friend(peer)) {
+    if !gs.chat.dm_store.as_ref().is_some_and(|s| s.is_friend(peer)) {
         return Err(format!("{name} is not a friend here: a permit goes only to people you follow who follow you back."));
     }
     if !gs.identity.peer_kyber_keys.contains_key(peer) {
@@ -370,9 +370,9 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     };
     let Some(reference) = crate::net::put_answers::new_ref() else { return Err(NOT_MADE.into()) };
     theirs["ref"] = serde_json::Value::String(reference.clone());
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else { return Err(NOT_CONNECTED.into()) };
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return Err(NOT_CONNECTED.into()) };
     client.send(&theirs.to_string());
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         let row = GivenPermit { to: peer.to_string(), plot: plot.clone(), serial: serial.clone(), expiry, at, state: GivenState::OnItsWay { reference: reference.clone() } };
         store.record_given(row, now);
         save_pruned(store);
@@ -396,7 +396,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
 /// ([`on_answer`]), so one permit per friend and plot is ever live. Refused with a sentence when
 /// nothing was given to them, or when it was for a plot that is no longer mine here.
 pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
-    if !gs.protected.setup.permit_allowed() {
+    if !gs.chat.protected.setup.permit_allowed() {
         return Err(PROTECTED.into());
     }
     let name = crate::engine::dm::dm_display_name(gs, peer);
@@ -409,7 +409,7 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
         let to_peer = || s.permits_given().iter().filter(|g| g.to == peer);
         to_peer().filter(for_mine).max_by_key(|g| g.at).or_else(|| to_peer().max_by_key(|g| g.at)).cloned()
     };
-    let Some(row) = gs.dm_store.as_ref().and_then(given) else {
+    let Some(row) = gs.chat.dm_store.as_ref().and_then(given) else {
         return Err(format!("You have not given {name} a permit here yet."));
     };
     if let Some(mine) = gs.household.my_plot.as_deref() {
@@ -437,7 +437,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
     let Some(i) = gs.household.on_their_way.iter().position(|p| p.reference == answer.reference()) else { return false };
     let put = gs.household.on_their_way.remove(i);
     let name = crate::engine::dm::dm_display_name(gs, &put.peer);
-    let Some(store) = gs.dm_store.as_mut() else { return true };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     match answer {
         Answer::Taken(_) => {
             let recorded = store.set_given_state(&put.serial, GivenState::Taken);
@@ -445,7 +445,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
             if !recorded {
                 return true; // taken back on its way (Take back, Block): nobody else hears of it
             }
-            if let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+            if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
                 client.send(&put.self_copy.to_string());
             }
             gs.household.line = format!("{name} has a permit for your plot {} until {}.", put.plot, hh::date_words(put.expiry));
@@ -484,7 +484,7 @@ pub fn expire(gs: &mut GuiState, now: std::time::Instant) {
         std::mem::take(&mut gs.household.on_their_way).into_iter().partition(|p| now.duration_since(p.at) >= ANSWER_WAIT);
     gs.household.on_their_way = waiting;
     let names: Vec<String> = late.iter().map(|p| crate::engine::dm::dm_display_name(gs, &p.peer)).collect();
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         for put in &late {
             store.set_given_state(&put.serial, GivenState::Unconfirmed);
         }
@@ -500,7 +500,7 @@ pub fn expire(gs: &mut GuiState, now: std::time::Instant) {
 /// Mark taken back every permit given to `peer` that might stand and that `keep` does not keep,
 /// queue their serials for the relay (the passes' resend list), and save. Returns those rows.
 fn take_back_rows(gs: &mut GuiState, peer: &str, keep: impl Fn(&GivenPermit) -> bool) -> Vec<GivenPermit> {
-    let Some(store) = gs.dm_store.as_mut() else { return Vec::new() };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return Vec::new() };
     let serials = store.take_back_permits(peer, keep);
     if serials.is_empty() {
         return Vec::new();
@@ -515,7 +515,7 @@ fn take_back_rows(gs: &mut GuiState, peer: &str, keep: impl Fn(&GivenPermit) -> 
 /// the withdrawals themselves still wait for the next connection, and the relay's `cert_revoked`
 /// then reaches every device of mine that is online.
 fn tell_my_devices(gs: &GuiState, rows: &[GivenPermit]) {
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
     for chunk in rows.chunks(ROWS_PER_NOTE) {
         if let Some((put, _id)) = crate::engine::block::note_put_text(gs, &take_back_note_text(chunk), now_ms()) {
             client.send(&put.to_string());
@@ -552,7 +552,7 @@ pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
 /// member list). Runs whether connected or not; the serials wait with the passes'. Returns how many
 /// permits it took back.
 pub fn take_back_from_blocked(gs: &mut GuiState) -> usize {
-    let Some(store) = gs.dm_store.as_ref() else { return 0 };
+    let Some(store) = gs.chat.dm_store.as_ref() else { return 0 };
     let blocked: BTreeSet<String> = store
         .permits_given()
         .iter()
@@ -563,7 +563,7 @@ pub fn take_back_from_blocked(gs: &mut GuiState) -> usize {
         return 0;
     }
     gs.household.on_their_way.retain(|p| !blocked.contains(&p.peer));
-    let Some(store) = gs.dm_store.as_mut() else { return 0 };
+    let Some(store) = gs.chat.dm_store.as_mut() else { return 0 };
     let taken: usize = blocked.iter().map(|to| store.take_back_permits(to, |_| false).len()).sum();
     save_pruned(store);
     log::info!("Household: Block took back {taken} permit(s)");
@@ -640,7 +640,7 @@ pub struct FriendRow {
 /// store, so offline friends too), and anyone else I gave a permit to that is still listed (an old
 /// friend, someone blocked), sorted by name.
 pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
-    let Some(store) = gs.dm_store.as_ref() else { return Vec::new() };
+    let Some(store) = gs.chat.dm_store.as_ref() else { return Vec::new() };
     let now = now_s();
     let my_plot = gs.household.my_plot.as_deref();
     let mut keys: BTreeSet<String> = store.following().iter().filter(|k| store.is_follower(k)).cloned().collect();
@@ -687,7 +687,7 @@ pub struct HeldRow {
 /// The card's "Plots you may build on" rows: each permit held on this server, by giver name then
 /// plot. Whether its plot is on this ship is the card's question (it has the ship).
 pub fn held_rows(gs: &GuiState) -> Vec<HeldRow> {
-    let Some(store) = gs.dm_store.as_ref() else { return Vec::new() };
+    let Some(store) = gs.chat.dm_store.as_ref() else { return Vec::new() };
     let now = now_s();
     let mut rows: Vec<HeldRow> = store
         .permits_held()
@@ -723,7 +723,7 @@ pub(crate) fn held_for<'a>(gs: &'a GuiState, plot: &str) -> Option<&'a HeldPermi
 }
 
 fn held_for_at<'a>(gs: &'a GuiState, plot: &str, now_s: u64) -> Option<&'a HeldPermit> {
-    let store = gs.dm_store.as_ref()?;
+    let store = gs.chat.dm_store.as_ref()?;
     store
         .permits_held()
         .iter()
@@ -836,7 +836,7 @@ pub(crate) fn tick(gs: &mut GuiState, now: f64, last_sent: &mut Option<f64>, out
     if last_sent.is_some_and(|t| now - t < CHECK_GAP_S) {
         return;
     }
-    let (Some(store), Some(ship)) = (gs.dm_store.as_ref(), gs.ship_structure.as_ref()) else { return };
+    let (Some(store), Some(ship)) = (gs.chat.dm_store.as_ref(), gs.ship_structure.as_ref()) else { return };
     let unix = now_s();
     let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
     let house = &mut gs.household;

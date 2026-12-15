@@ -57,7 +57,7 @@ fn drawn_starting(out: &egui::FullOutput, start: &str) -> Option<egui::Rect> {
 fn the_chat_page_has_no_go_live_or_open_studio() {
     let (ctx, theme) = headless();
     let mut state = GuiState::default();
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     let desktop = frames(&ctx, DESKTOP, |ctx| draw(ctx, &theme, &mut state));
     for word in ["Go Live", "Open Studio", "End Stream"] {
         assert!(drawn(&desktop, word).is_none(), "the Chat page on a desktop draws {word:?}");
@@ -88,13 +88,13 @@ fn the_chat_page_has_no_go_live_or_open_studio() {
 fn the_channel_description_stops_before_the_room_menu() {
     let (ctx, theme) = headless();
     let mut state = GuiState::default();
-    state.chat_channels = vec![crate::gui::state_types::ChatChannel {
+    state.chat.chat_channels = vec![crate::gui::state_types::ChatChannel {
         id: "general".into(),
         name: "general".into(),
         description: "Talk about anything here: introductions, questions, what you are growing this season, and the projects you are building with everyone".into(),
         ..Default::default()
     }];
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     let out = frames(&ctx, PHONE, |ctx| {
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), false));
         super::phone::columns(ctx, &theme, &mut state);
@@ -159,12 +159,12 @@ fn phone_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events:
 
 fn rooms_state() -> GuiState {
     let mut state = GuiState::default();
-    state.connected_server_url = "https://united-humanity.us".into();
-    state.chat_channels = vec![
+    state.chat.connected_server_url = "https://united-humanity.us".into();
+    state.chat.chat_channels = vec![
         crate::gui::state_types::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() },
         crate::gui::state_types::ChatChannel { id: "garden".into(), name: "garden".into(), ..Default::default() },
     ];
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     state
 }
 
@@ -202,7 +202,7 @@ fn chat_opens_on_a_conversation() {
     for room in ["global", "garden"] {
         let (ctx, theme) = headless();
         let mut state = rooms_state();
-        state.chat_active_channel = room.into();
+        state.chat.chat_active_channel = room.into();
         let out = settle(&ctx, &theme, &mut state);
         let _ = &out;
         assert!(super::phone::drawn(&ctx, "rooms").is_some(), "a fresh phone Chat ({room}) shows the rooms list, not the conversation");
@@ -219,7 +219,7 @@ fn chat_opens_on_a_conversation() {
 fn tapping_the_selected_room_opens_it() {
     let (ctx, theme) = headless();
     let mut state = rooms_state();
-    state.chat_active_channel = "scratchpad".into();
+    state.chat.chat_active_channel = "scratchpad".into();
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), true));
     let out = settle(&ctx, &theme, &mut state);
     assert!(super::phone::drawn(&ctx, "rooms").is_none(), "the list is up to begin with");
@@ -228,7 +228,7 @@ fn tapping_the_selected_room_opens_it() {
     let row = drawn_containing(&out, "scratchpad").expect("the scratchpad row is listed");
     phone_frame(&ctx, &theme, &mut state, tap(row.center()));
     let out = settle(&ctx, &theme, &mut state);
-    assert_eq!(state.chat_active_channel, "scratchpad");
+    assert_eq!(state.chat.chat_active_channel, "scratchpad");
     let _ = &out;
     assert!(super::phone::drawn(&ctx, "rooms").is_some(), "tapping the selected room left the rooms list up");
 }
@@ -242,13 +242,13 @@ fn tapping_the_selected_room_opens_it() {
 fn the_rooms_list_has_a_close_button() {
     let (ctx, theme) = headless();
     let mut state = rooms_state();
-    state.chat_active_channel = "garden".into();
+    state.chat.chat_active_channel = "garden".into();
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), true));
     let out = settle(&ctx, &theme, &mut state);
     let close = drawn(&out, humanity_core::i18n::t("chat.phone.close")).expect("the rooms list draws no Close button");
     phone_frame(&ctx, &theme, &mut state, tap(close.center()));
     let out = settle(&ctx, &theme, &mut state);
-    assert_eq!(state.chat_active_channel, "garden", "Close switched rooms");
+    assert_eq!(state.chat.chat_active_channel, "garden", "Close switched rooms");
     let _ = &out;
     assert!(super::phone::drawn(&ctx, "rooms").is_some(), "Close left the rooms list up");
 }

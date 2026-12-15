@@ -59,19 +59,19 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
     widgets::alert(ui, theme, widgets::AlertKind::Info, report::CHECKED_DOES_NOT_PROVE);
     ui.add_space(theme.spacing_sm);
 
-    if state.reports.reasons.is_empty() && state.reports.reasons_error.is_none() {
+    if state.chat.reports.reasons.is_empty() && state.chat.reports.reasons_error.is_none() {
         crate::engine::report::ensure_reasons(state); // for the reasons' labels
     }
-    if !state.reports.requested {
+    if !state.chat.reports.requested {
         crate::engine::report::request_list(state);
     }
 
     ui.horizontal(|ui| {
         for (label, decided) in [("Open", false), ("Decided", true)] {
-            if widgets::Button::secondary(label).active(state.reports.show_decided == decided).show(ui, theme)
-                && state.reports.show_decided != decided
+            if widgets::Button::secondary(label).active(state.chat.reports.show_decided == decided).show(ui, theme)
+                && state.chat.reports.show_decided != decided
             {
-                state.reports.show_decided = decided;
+                state.chat.reports.show_decided = decided;
                 crate::engine::report::request_list(state);
             }
         }
@@ -79,20 +79,20 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
         if widgets::Button::secondary("Refresh").tooltip("Ask the server for the list again.").show(ui, theme) {
             crate::engine::report::request_list(state);
         }
-        if !state.reports.status.is_empty() {
-            ui.label(RichText::new(&state.reports.status).size(theme.font_size_small).color(theme.text_muted()));
+        if !state.chat.reports.status.is_empty() {
+            ui.label(RichText::new(&state.chat.reports.status).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
     ui.add_space(theme.spacing_sm);
 
     // The list the server last sent is shown only under the tab it answers.
-    let list: Vec<ListedReport> = if state.reports.list_is_decided == state.reports.show_decided {
-        state.reports.list.clone()
+    let list: Vec<ListedReport> = if state.chat.reports.list_is_decided == state.chat.reports.show_decided {
+        state.chat.reports.list.clone()
     } else {
         Vec::new()
     };
     if list.is_empty() {
-        widgets::body_hint(ui, theme, if state.reports.show_decided { "No decided reports." } else { "No open reports." });
+        widgets::body_hint(ui, theme, if state.chat.reports.show_decided { "No decided reports." } else { "No open reports." });
         return;
     }
     let mut decided: Option<(serde_json::Value, Decision, String)> = None;
@@ -110,7 +110,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_ad
             serde_json::Value::String(s) => s.clone(),
             other => other.to_string(),
         };
-        state.reports.decide_notes.remove(&key);
+        state.chat.reports.decide_notes.remove(&key);
         crate::engine::report::decide(state, &id, decision, &note);
     }
 }
@@ -127,7 +127,7 @@ fn draw_report(
     let reason = if !r.reason_label.is_empty() {
         r.reason_label.clone()
     } else {
-        state.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone())
+        state.chat.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone())
     };
     let when = crate::gui::pages::game_admin::format_ban_date(report::as_millis(r.created_at) as i64);
     ui.label(RichText::new(&reason).size(theme.font_size_body).color(theme.text_primary()).strong());
@@ -190,7 +190,7 @@ fn draw_report(
 
     ui.add_space(theme.spacing_sm);
     let id_key = r.id_text();
-    let note = state.reports.decide_notes.entry(id_key.clone()).or_default();
+    let note = state.chat.reports.decide_notes.entry(id_key.clone()).or_default();
     ui.add(
         egui::TextEdit::singleline(note)
             .desired_width(f32::INFINITY)
@@ -203,7 +203,7 @@ fn draw_report(
     // Hide and keep (rung 5, docs/design/hide-and-keep.md) on a report about a post: offered only
     // when the server can seal a copy to its owner (the Reports list says, `keep`); otherwise the
     // relay's own sentence why, then what works instead.
-    let keep = state.reports.held.keep.clone();
+    let keep = state.chat.reports.held.keep.clone();
     let can_keep = keep.as_ref().is_none_or(|(can, _)| *can);
     let mut hide = false;
     ui.horizontal_wrapped(|ui| {
@@ -233,7 +233,7 @@ fn draw_report(
         super::held::draw_refusal(ui, theme, &why);
     }
     if hide {
-        state.reports.decide_notes.remove(&id_key);
+        state.chat.reports.decide_notes.remove(&id_key);
         crate::engine::held::hide_and_keep(state, &r.id, &note, &reason);
     }
     chosen
@@ -348,8 +348,8 @@ mod tests {
         let mut state = GuiState::default();
         state.servers.server_url = "http://127.0.0.1:9".into();
         state.profile.profile_public_key = "me".into();
-        state.reports.reasons_error = Some("not needed here".into());
-        state.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [{
+        state.chat.reports.reasons_error = Some("not needed here".into());
+        state.chat.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [{
             "id": 5, "target": "k2", "target_name": "Ann", "context": "media", "reason": "spam", "reason_label": "Spam", "created_at": 1,
             "evidence": [{"kind": "media", "id": 12, "uploader": "k2", "title": "Dusk", "media_kind": "video", "labels": ["flashing"], "visibility": "members", "checked": true}]
         }] }));
@@ -396,9 +396,9 @@ mod tests {
         let mut state = GuiState::default();
         state.servers.server_url = "http://127.0.0.1:9".into();
         state.profile.profile_public_key = "me".into();
-        state.reports.reasons_error = Some("not needed here".into());
+        state.chat.reports.reasons_error = Some("not needed here".into());
         let partial = "Hide and keep stopped part-way: 1 of the report's 2 post(s) and 0 file(s) were taken out of view and are held (post(s) 1 in the report's order).";
-        state.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [
+        state.chat.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [
             { "id": 5, "target": "k2", "target_name": "Tom", "context": "post", "reason": "spam", "reason_label": "Spam", "created_at": 1, "state": "open",
               "evidence": [{"kind": "post", "from": "k2", "timestamp": 42, "checked": true}], "held": 1,
               "decision_note": format!("{partial}\nYour account is closed. Sign in again at example.test") },

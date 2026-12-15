@@ -159,7 +159,7 @@ impl Limits {
     /// This person's limits on the server they are on now: what that server told this identity,
     /// nothing (the fallback) when it told them to someone else or about another server.
     pub(crate) fn of(state: &GuiState) -> Self {
-        let l = &state.upload_limits;
+        let l = &state.chat.upload_limits;
         if l.server != super::norm_server_url(&state.servers.server_url) || l.key != state.profile.profile_public_key {
             return Limits::default();
         }
@@ -205,8 +205,8 @@ pub(crate) fn limit_for(limits: Limits, to: Destination) -> u64 {
 pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Value) {
     let me = state.profile.profile_public_key.clone();
     let here = super::norm_server_url(&state.servers.server_url);
-    if state.upload_limits.server != here || state.upload_limits.key != me {
-        state.upload_limits = UploadLimits { server: here, key: me.clone(), room: None, private: None };
+    if state.chat.upload_limits.server != here || state.chat.upload_limits.key != me {
+        state.chat.upload_limits = UploadLimits { server: here, key: me.clone(), room: None, private: None };
     }
     let mine = peer_list
         .get("peers")
@@ -214,14 +214,14 @@ pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Va
         .and_then(|peers| peers.iter().find(|p| p.get("public_key").and_then(|k| k.as_str()) == Some(me.as_str())));
     let mb_at = |field: &str| mine.and_then(|p| p.get(field)).and_then(|v| v.as_u64()).map(|mb| mb.saturating_mul(1024 * 1024));
     if let Some(bytes) = mb_at("upload_limit_mb") {
-        state.upload_limits.room = Some(bytes);
+        state.chat.upload_limits.room = Some(bytes);
     }
     if let Some(bytes) = mb_at("private_limit_mb") {
-        state.upload_limits.private = Some(bytes);
+        state.chat.upload_limits.private = Some(bytes);
     }
     // And this connection's upload token, kept with the server it is for.
     if let Some(token) = mine.and_then(|p| p.get("upload_token")).and_then(|v| v.as_str()).filter(|t| !t.is_empty()) {
-        state.upload_token = Some((super::norm_server_url(&state.servers.server_url), token.to_string()));
+        state.chat.upload_token = Some((super::norm_server_url(&state.servers.server_url), token.to_string()));
         // And for the file reads that have no GuiState: a members-only room's files (BUG-282).
         crate::net::upload_auth::set(&super::norm_server_url(&state.servers.server_url), token);
     }
@@ -230,7 +230,7 @@ pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Va
 /// The upload token for the server this person is on now, if it has sent one.
 pub(crate) fn upload_token_here(state: &GuiState) -> Option<String> {
     let here = super::norm_server_url(&state.servers.server_url);
-    state.upload_token.as_ref().filter(|(server, _)| *server == here).map(|(_, t)| t.clone())
+    state.chat.upload_token.as_ref().filter(|(server, _)| *server == here).map(|(_, t)| t.clone())
 }
 
 /// What is said when a file cannot go because this server has not signed this person in yet.
@@ -288,13 +288,13 @@ pub(crate) fn attach_file_job(state: &mut GuiState, path: &std::path::Path) -> O
 /// [`attach_job`] for any `body`.
 fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob> {
     // Every file path ends here: none goes from an organisation's chat (rung 3g), fail closed.
-    if state.chat_active_channel.starts_with("org:") {
+    if state.chat.chat_active_channel.starts_with("org:") {
         state.pending_notices.push(humanity_core::i18n::t("chat.org_no_files").to_string());
         return None;
     }
-    let to = Destination::of(&state.chat_active_channel);
+    let to = Destination::of(&state.chat.chat_active_channel);
     let Some(token) = upload_token_here(state) else {
-        state.ws_status = NOT_SIGNED_IN_YET.to_string();
+        state.chat.ws_status = NOT_SIGNED_IN_YET.to_string();
         return None;
     };
     let limit = limit_for(Limits::of(state), to);
@@ -302,7 +302,7 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
     // and checks that against the limit instead (chat/attach_shrink.rs, 2026-11-30).
     if body.len() > limit && !super::attach_shrink::may_shrink(filename, body.len()) {
         log::warn!("Attach rejected: {filename} is {} bytes (max {limit})", body.len());
-        state.ws_status = too_large_line(filename, body.len(), limit, to);
+        state.chat.ws_status = too_large_line(filename, body.len(), limit, to);
         return None;
     }
     if crate::engine::warnings::guard_stops(state, &[filename]) {
@@ -332,10 +332,10 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
 /// on the name, encrypted because it is a direct message). None, with the reason in the chat's
 /// status line, when it cannot go.
 pub(crate) fn dm_bytes_job(state: &mut GuiState, key: &str, name: &str, filename: &str, bytes: Vec<u8>) -> Option<AttachJob> {
-    if !state.chat_dms.iter().any(|d| d.user_key == key) {
-        state.chat_dms.push(crate::gui::ChatDm { user_name: name.to_string(), user_key: key.to_string(), last_message: String::new(), timestamp: String::new(), unread: false });
+    if !state.chat.chat_dms.iter().any(|d| d.user_key == key) {
+        state.chat.chat_dms.push(crate::gui::ChatDm { user_name: name.to_string(), user_key: key.to_string(), last_message: String::new(), timestamp: String::new(), unread: false });
     }
-    if state.chat_active_channel != format!("dm:{key}") {
+    if state.chat.chat_active_channel != format!("dm:{key}") {
         super::open_dm_conversation(state, key);
     }
     job_for(state, filename, Body::Bytes(bytes))
@@ -357,10 +357,10 @@ pub(crate) fn send_bytes_to_dm(state: &mut GuiState, key: &str, name: &str, file
 /// a fixed name). The same size cap as Attach: a big screenshot is refused here rather than by
 /// the server after the upload.
 pub(crate) fn paste_job(state: &GuiState, png: Vec<u8>) -> Option<AttachJob> {
-    if state.chat_active_channel.starts_with("org:") {
+    if state.chat.chat_active_channel.starts_with("org:") {
         return None; // an organisation's chat carries no files yet (rung 3g), fail closed
     }
-    let to = Destination::of(&state.chat_active_channel);
+    let to = Destination::of(&state.chat.chat_active_channel);
     let token = upload_token_here(state)?;
     let limit = limit_for(Limits::of(state), to);
     if png.len() as u64 > limit {
@@ -554,7 +554,7 @@ pub(crate) fn send_dm_to(state: &mut GuiState, key: &str, content: &str) -> Resu
                 return Err(t("chat.attach_send.not_kept").to_string());
             }
             super::outbox::pump(state, std::time::Instant::now(), true);
-            state.chat_sent_timestamps.push(ts);
+            state.chat.chat_sent_timestamps.push(ts);
             Ok(())
         }
         Err(reason) => Err(super::key_change::why_not_sent(state, reason, key).text().to_string()),
@@ -608,7 +608,7 @@ pub(super) fn start(state: &mut GuiState, job: AttachJob) {
                 .map_err(|(status, words)| if status == Some(CANNOT_CLEAN_STATUS) { format!("{CANNOT_CLEAN_TAG}{words}") } else { words })
         }));
     });
-    state.clipboard_upload = Some((state.chat_active_channel.clone(), rx));
+    state.chat.clipboard_upload = Some((state.chat.chat_active_channel.clone(), rx));
 }
 
 /// An upload's answer that means "its hidden details could not be removed" (the relay's
@@ -638,11 +638,11 @@ pub(super) fn start_attach(state: &mut GuiState, path: &std::path::Path) {
 /// How the chat names the open conversation in "Drop to send in ...": a DM by the person's name,
 /// a group by its name, a room as `#room`.
 pub(crate) fn conversation_name(state: &GuiState) -> String {
-    let ch = &state.chat_active_channel;
+    let ch = &state.chat.chat_active_channel;
     if let Some(pk) = ch.strip_prefix("dm:") {
-        state.chat_dms.iter().find(|d| d.user_key == pk).map(|d| d.user_name.clone()).unwrap_or_else(|| t("chat.attach_send.this_conversation").to_string())
+        state.chat.chat_dms.iter().find(|d| d.user_key == pk).map(|d| d.user_name.clone()).unwrap_or_else(|| t("chat.attach_send.this_conversation").to_string())
     } else if let Some(gid) = ch.strip_prefix("p2pgroup:") {
-        state.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| t("chat.attach_send.this_group").to_string())
+        state.chat.p2p_groups.iter().find(|g| g.group_id == gid).map(|g| g.name.clone()).unwrap_or_else(|| t("chat.attach_send.this_group").to_string())
     } else {
         format!("#{}", super::commons_room_of(ch).unwrap_or(ch))
     }
@@ -661,7 +661,7 @@ pub(crate) fn drop_words(state: &GuiState) -> String {
 /// conversation open, the upload window (the app's own default) takes them.
 pub(super) fn offer_drop(ctx: &egui::Context, state: &GuiState) {
     use crate::gui::drop_files::{self, Level};
-    let chosen_in = state.chat_active_channel.clone();
+    let chosen_in = state.chat.chat_active_channel.clone();
     if chosen_in.is_empty() {
         return;
     }
@@ -670,7 +670,7 @@ pub(super) fn offer_drop(ctx: &egui::Context, state: &GuiState) {
         drop_files::refuse(ctx, Level::Page, humanity_core::i18n::t("chat.org_no_files"));
         return;
     }
-    if let Some(channel) = state.chat_channels.iter().find(|c| c.id == chosen_in) {
+    if let Some(channel) = state.chat.chat_channels.iter().find(|c| c.id == chosen_in) {
         // A read-only channel (announcements) takes posts from admins only: for anyone else the
         // upload window opens with nothing ticked, and says so before the drop (the website's rule).
         if channel.post_level.staff_only() && !crate::gui::pages::files::is_admin(state) {
@@ -687,7 +687,7 @@ pub(super) fn offer_drop(ctx: &egui::Context, state: &GuiState) {
     }
     drop_files::register(ctx, Level::Page, drop_words(state), move |state: &mut GuiState, paths| {
         // Only into the conversation that was open when they were let go.
-        if state.chat_active_channel == chosen_in {
+        if state.chat.chat_active_channel == chosen_in {
             start_attach_all(state, paths);
         }
     });
@@ -699,7 +699,7 @@ pub(super) fn start_attach_all(state: &mut GuiState, paths: Vec<std::path::PathB
     let mut paths = std::collections::VecDeque::from(paths);
     let Some(first) = paths.pop_front() else { return };
     if !paths.is_empty() {
-        state.tools.files_flow.queue = Some((state.chat_active_channel.clone(), paths));
+        state.tools.files_flow.queue = Some((state.chat.chat_active_channel.clone(), paths));
     }
     start_attach(state, &first);
 }
@@ -710,13 +710,13 @@ pub(super) fn start_attach_all(state: &mut GuiState, paths: Vec<std::path::PathB
 /// else, so leaving it drops the rest and says so. Every frame (chat.rs `draw`).
 pub(super) fn next_queued(state: &mut GuiState) {
     let Some((channel, waiting)) = state.tools.files_flow.queue.as_ref() else { return };
-    if *channel != state.chat_active_channel {
+    if *channel != state.chat.chat_active_channel {
         let n = waiting.len();
         state.tools.files_flow.queue = None;
         state.pending_notices.push(left_before_the_rest(n));
         return;
     }
-    if state.tools.files_flow.step.is_some() || state.clipboard_upload.is_some() {
+    if state.tools.files_flow.step.is_some() || state.chat.clipboard_upload.is_some() {
         return;
     }
     let next = state.tools.files_flow.queue.as_mut().and_then(|(_, q)| q.pop_front());
@@ -748,7 +748,7 @@ pub(super) fn start_paste(state: &mut GuiState, png: Vec<u8>) {
 /// Why a file is not taken here: an organisation's chat carries none yet; elsewhere the person
 /// turned sending files off in private conversations.
 fn attach_off_words(state: &GuiState) -> String {
-    if state.chat_active_channel.starts_with("org:") {
+    if state.chat.chat_active_channel.starts_with("org:") {
         humanity_core::i18n::t("chat.org_no_files").to_string()
     } else {
         crate::net::files_policy::ATTACH_OFF.to_string()
@@ -769,14 +769,14 @@ pub(crate) fn left_before_upload() -> &'static str {
 /// would let anyone in another view (a public channel, say) open the file. Nothing about the
 /// upload is logged but whether it went, since a marker's text holds the file's key.
 pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
-    let Some((channel, rx)) = state.clipboard_upload.as_ref() else { return };
+    let Some((channel, rx)) = state.chat.clipboard_upload.as_ref() else { return };
     let made_for = channel.clone();
     match rx.try_recv() {
         Ok(Ok(content)) => {
-            state.clipboard_upload = None;
+            state.chat.clipboard_upload = None;
             state.tools.files_flow.sent_public = None;
             let is_marker = crate::net::dm_pq::parse_file_marker(&content).is_some();
-            if is_marker && made_for != state.chat_active_channel {
+            if is_marker && made_for != state.chat.chat_active_channel {
                 state.pending_notices.push(left_before_upload().to_string());
                 return;
             }
@@ -784,7 +784,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             log::info!("Upload finished; routed send (sent={sent}, private={is_marker})");
         }
         Ok(Err(e)) => {
-            state.clipboard_upload = None;
+            state.chat.clipboard_upload = None;
             let sent = state.tools.files_flow.sent_public.take();
             // The server could not remove its hidden details (BUG-260): the person is asked ("Don't
             // send" first), in the conversation it was for, instead of being told it failed. Never
@@ -802,7 +802,7 @@ pub(super) fn drain(ctx: &egui::Context, state: &mut GuiState) {
             state.pending_notices.push(tf("chat.attach_send.not_sent", &[("error", &e)]));
         }
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-            state.clipboard_upload = None;
+            state.chat.clipboard_upload = None;
             log::warn!("Attachment upload worker stopped unexpectedly");
         }
         Err(std::sync::mpsc::TryRecvError::Empty) => {

@@ -249,13 +249,13 @@ fn a_send_that_cannot_go_says_why() {
     let mut gs = GuiState::default();
     gs.servers.server_url = "https://chat.example".into();
     assert_eq!(send(&mut gs, "peer", "Ana", "x".into(), "2026-12-03"), Err(t("send_log.not_signed_in").to_string()));
-    assert!(gs.clipboard_upload.is_none(), "an upload was started without a sign-in");
+    assert!(gs.chat.clipboard_upload.is_none(), "an upload was started without a sign-in");
 
-    gs.upload_token = Some(("https://chat.example".into(), "tok".into()));
+    gs.chat.upload_token = Some(("https://chat.example".into(), "tok".into()));
     let (_tx, rx) = std::sync::mpsc::channel();
-    gs.clipboard_upload = Some(("general".into(), rx));
+    gs.chat.clipboard_upload = Some(("general".into(), rx));
     assert_eq!(send(&mut gs, "peer", "Ana", "x".into(), "2026-12-03"), Err(t("send_log.busy").to_string()));
-    assert_eq!(gs.chat_active_channel, GuiState::default().chat_active_channel, "the conversation changed though nothing was sent");
+    assert_eq!(gs.chat.chat_active_channel, GuiState::default().chat.chat_active_channel, "the conversation changed though nothing was sent");
 }
 
 #[test]

@@ -100,16 +100,16 @@ fn a_device_counts_only_its_own_mailbox_pages() {
     let (ben, cy, dee) = (identity(211), identity(212), identity(213));
     let (mut a, a_sent) = app(seed.secret(), &me, "o1-a", &[ben.clone()]);
     let (mut b, b_sent) = app(seed.secret(), &me, "o1-b", &[ben.clone()]);
-    a.dm_fetch = MailboxFetch::default(); // new connections: nothing fetched yet
-    b.dm_fetch = MailboxFetch::default();
+    a.chat.dm_fetch = MailboxFetch::default(); // new connections: nothing fetched yet
+    b.chat.dm_fetch = MailboxFetch::default();
     let rows = [
         note_row(3, seed.secret(), &me, &dee.1, "call,trade", BASE + 1),
         note_row(5, seed.secret(), &me, &cy.1, "trade", BASE + 2),
         note_row(8, seed.secret(), &me, &ben.1, "trade", BASE + 3), // past the first page
         note_row(12, seed.secret(), &me, &cy.1, "message", BASE + 4), // also delivered live during the fetch
     ];
-    let water = |d: &GuiState| d.dm_store.as_ref().unwrap().high_water();
-    let may = |d: &GuiState, k: &str| may_in(d.dm_store.as_ref().unwrap(), k);
+    let water = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().high_water();
+    let may = |d: &GuiState, k: &str| may_in(d.chat.dm_store.as_ref().unwrap(), k);
 
     assert!(begin_fetch(&mut a) && begin_fetch(&mut b));
     let a_fetch = fetches(&frames(&a_sent));
@@ -142,7 +142,7 @@ fn a_device_counts_only_its_own_mailbox_pages() {
     assert_ne!(next[0].1, a_fetch[0].1, "with a fresh ref");
     assert!(!crate::engine::dm::mailbox_read(&a), "not read before its last page");
 
-    a.pass_pacer = Default::default();
+    a.chat.pass_pacer = Default::default();
     on_batch(&mut a, &page(&next[0].1, &rows[2..], true));
     assert_eq!(may(&a, &ben.1).as_deref(), Some("trade"), "no row was skipped: Ben's choice is read");
     assert_eq!(may(&a, &cy.1).as_deref(), Some("message"), "and the live note, fetched again, is applied once");
@@ -170,7 +170,7 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let url = crate::gui::pages::chat::norm_server_url(&format!("https://o1-parked-{nanos}.example"));
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
-    gs.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
+    gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
     let store = || DmStore::load(&seed, &me, &url);
     let rows = [
         note_row(3, seed.secret(), &me, &dee.1, "call,trade", BASE + 1),
@@ -185,7 +185,7 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     bg_dm_batch(&mut gs, 0, &page("another-device-1", &rows[..2], false));
     bg_dm_batch(&mut gs, 0, &page("another-device-2", &rows[2..], true));
     assert_eq!((may_in(&store(), &dee.1), store().high_water()), (None, 0), "another device's pages change nothing there");
-    assert!(!gs.connections[0].mailbox.is_read() && frames(&sent).is_empty(), "nor count its mailbox read, nor ask for a page");
+    assert!(!gs.chat.connections[0].mailbox.is_read() && frames(&sent).is_empty(), "nor count its mailbox read, nor ask for a page");
 
     bg_dm_new(&mut gs, 0, &live(&rows[3]));
     assert_eq!(may_in(&store(), &dee.1).as_deref(), Some("message"), "a live note during its fetch is applied");
@@ -199,7 +199,7 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     let parked = store();
     assert_eq!((may_in(&parked, &ben.1).as_deref(), may_in(&parked, &dee.1).as_deref()), (Some("trade"), Some("message")), "no row skipped, none applied twice");
     assert_eq!(parked.high_water(), 12);
-    assert!(gs.connections[0].mailbox.is_read(), "its own last page counts it read");
+    assert!(gs.chat.connections[0].mailbox.is_read(), "its own last page counts it read");
     parked.remove_file_for_test();
     tidy(&gs);
 }
@@ -233,13 +233,13 @@ fn a_skipped_live_dm_is_fetched_and_shown_and_the_read_position_never_passes_it(
     let ben = identity(231);
     let (mut a, sent) = app(seed.secret(), &me, "bug466", &[ben.clone()]);
     let n0 = (DAY << DAY_SHIFT) + 4;
-    a.dm_store.as_mut().unwrap().set_high_water(n0);
-    a.chat_active_channel = format!("dm:{}", ben.1);
+    a.chat.dm_store.as_mut().unwrap().set_high_water(n0);
+    a.chat.chat_active_channel = format!("dm:{}", ben.1);
     let rows: Vec<Value> = ["one", "two", "three"].iter().enumerate().map(|(i, t)| dm_row(n0 + 1 + i as i64, seed.secret(), &me, &ben.1, t, BASE + i as u64)).collect();
-    let water = |d: &GuiState| d.dm_store.as_ref().unwrap().high_water();
-    let kept = |d: &GuiState| d.dm_store.as_ref().unwrap().conversation(&ben.1).iter().map(|m| m.text.clone()).collect::<Vec<_>>();
+    let water = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().high_water();
+    let kept = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().conversation(&ben.1).iter().map(|m| m.text.clone()).collect::<Vec<_>>();
     let channel = format!("dm:{}", ben.1);
-    let shown = |d: &GuiState| d.chat_messages.iter().filter(|m| m.channel == channel).map(|m| m.content.clone()).collect::<Vec<_>>();
+    let shown = |d: &GuiState| d.chat.chat_messages.iter().filter(|m| m.channel == channel).map(|m| m.content.clone()).collect::<Vec<_>>();
 
     on_new(&mut a, &live(&rows[1]));
     assert_eq!(water(&a), n0, "the read position does not pass the skipped row");
@@ -277,9 +277,9 @@ fn the_days_first_envelope_costs_one_fetch_and_a_duplicate_none() {
     let ben = identity(233);
     let (mut a, sent) = app(seed.secret(), &me, "bug466-day", &[ben.clone()]);
     let n0 = (DAY << DAY_SHIFT) + 7;
-    a.dm_store.as_mut().unwrap().set_high_water(n0);
-    let water = |d: &GuiState| d.dm_store.as_ref().unwrap().high_water();
-    let kept = |d: &GuiState| d.dm_store.as_ref().unwrap().conversation(&ben.1).len();
+    a.chat.dm_store.as_mut().unwrap().set_high_water(n0);
+    let water = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().high_water();
+    let kept = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().conversation(&ben.1).len();
 
     let morning = dm_row((DAY + 1) << DAY_SHIFT, seed.secret(), &me, &ben.1, "good morning", BASE + 10);
     on_new(&mut a, &live(&morning));
@@ -315,7 +315,7 @@ fn a_parked_server_fetches_a_skipped_live_dm_and_never_reads_past_it() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let url = crate::gui::pages::chat::norm_server_url(&format!("https://bug466-parked-{nanos}.example"));
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
-    gs.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), mailbox: MailboxFetch::already_read(), ..Default::default() });
+    gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), mailbox: MailboxFetch::already_read(), ..Default::default() });
     let store = || DmStore::load(&seed, &me, &url);
     let n0 = (DAY << DAY_SHIFT) + 2;
     let mut s = store();
@@ -332,10 +332,10 @@ fn a_parked_server_fetches_a_skipped_live_dm_and_never_reads_past_it() {
     let parked = store();
     assert_eq!(parked.conversation(&ben.1).iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), ["one", "two"], "the skipped DM is in that store, the live one once");
     assert_eq!(parked.high_water(), n0 + 2, "and the read position is past both");
-    let mut listed: Vec<&str> = gs.connections[0].messages.iter().filter(|m| m.channel == format!("dm:{}", ben.1)).map(|m| m.content.as_str()).collect();
+    let mut listed: Vec<&str> = gs.chat.connections[0].messages.iter().filter(|m| m.channel == format!("dm:{}", ben.1)).map(|m| m.content.as_str()).collect();
     listed.sort_unstable();
     assert_eq!(listed, ["one", "two"], "the parked conversation shows each once");
-    assert!(gs.connections[0].mailbox.is_read());
+    assert!(gs.chat.connections[0].mailbox.is_read());
     parked.remove_file_for_test();
     tidy(&gs);
 }
@@ -354,31 +354,31 @@ fn a_resync_fetches_the_mailbox_and_counts_every_send_waiting_for_an_answer_unan
     let (seed, me) = identity(236);
     let ben = identity(237);
     let (mut a, sent) = app(seed.secret(), &me, "bug466-resync", &[ben.clone()]);
-    a.ws_identified = true;
+    a.chat.ws_identified = true;
     let n0 = (DAY << DAY_SHIFT) + 9;
-    a.dm_store.as_mut().unwrap().set_high_water(n0);
-    a.chat_active_channel = format!("dm:{}", ben.1);
+    a.chat.dm_store.as_mut().unwrap().set_high_water(n0);
+    a.chat.chat_active_channel = format!("dm:{}", ben.1);
     sweep(&mut a);
-    a.pass_pacer = Default::default();
+    a.chat.pass_pacer = Default::default();
     assert!(crate::gui::pages::chat::send_composed_content(&mut a, "are you there"), "set up: sent");
     let out = frames(&sent);
     let dm_to_ben = |f: &[Value]| puts_to(f, &ben.1).into_iter().filter(|p| open(p, ben.0.secret()).text == "are you there").collect::<Vec<_>>();
     let first = dm_to_ben(&out);
     assert_eq!(first.len(), 1, "set up: the DM went");
     assert_eq!(puts_to(&out, &ben.1).len(), 2, "set up: and the pass the sweep owed Ben");
-    assert!(!a.pending_puts.is_empty(), "set up: the pass waits for its answer");
-    let ts = a.dm_store.as_ref().unwrap().outbox()[0].ts;
+    assert!(!a.chat.pending_puts.is_empty(), "set up: the pass waits for its answer");
+    let ts = a.chat.dm_store.as_ref().unwrap().outbox()[0].ts;
 
     crate::engine::mailbox::on_resync(&mut a); // the pump's `resync` arm (frame_ws_poll.rs)
     let out = frames(&sent);
     assert_eq!(fetches(&out).iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "the mailbox is fetched again from the read position");
     assert!(crate::engine::dm::mailbox_read(&a), "and stays counted read: nothing that waits for it pauses");
-    assert!(a.pending_puts.is_empty(), "the pass on its way counts as not taken now");
-    let store = a.dm_store.as_ref().unwrap();
+    assert!(a.chat.pending_puts.is_empty(), "the pass on its way counts as not taken now");
+    let store = a.chat.dm_store.as_ref().unwrap();
     assert!(!store.cert_sent_to(&ben.1) && store.passes_unanswered_to(&ben.1).len() == 1, "and stays among those perhaps given, never as given");
     assert_eq!(crate::gui::pages::chat::outbox::dm_state(&a, &ben.1, ts), crate::gui::pages::chat::line_limit::LineSend::Waiting, "the DM waits to go again");
 
-    a.pass_pacer = Default::default();
+    a.chat.pass_pacer = Default::default();
     crate::gui::pages::chat::outbox::pump(&mut a, std::time::Instant::now(), false);
     crate::gui::pages::chat::outbox::pump(&mut a, std::time::Instant::now(), false);
     let again = dm_to_ben(&frames(&sent));
@@ -399,7 +399,7 @@ fn a_parked_server_fetches_its_mailbox_again_on_a_resync() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let url = crate::gui::pages::chat::norm_server_url(&format!("https://bug466-resync-parked-{nanos}.example"));
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
-    gs.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
+    gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
     let n0 = (DAY << DAY_SHIFT) + 3;
     let mut s = DmStore::load(&seed, &me, &url);
     s.set_high_water(n0);
@@ -407,7 +407,7 @@ fn a_parked_server_fetches_its_mailbox_again_on_a_resync() {
 
     crate::engine::bg_connections::bg_resync(&mut gs, 0);
     assert!(fetches(&frames(&sent)).is_empty(), "nothing before that link's first fetch");
-    gs.connections[0].mailbox = MailboxFetch::already_read();
+    gs.chat.connections[0].mailbox = MailboxFetch::already_read();
     crate::engine::bg_connections::bg_resync(&mut gs, 0);
     assert_eq!(fetches(&frames(&sent)).iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "that mailbox is fetched again from its read position");
     DmStore::load(&seed, &me, &url).remove_file_for_test();
@@ -430,11 +430,11 @@ fn a_queued_unfollow_goes_only_while_it_still_holds() {
     let (seed, me) = identity(217);
     let (ben, cy, dee, eve) = (identity(218), identity(219), identity(220), identity(221));
     let (mut a, sent) = app(seed.secret(), &me, "o3", &[ben.clone(), cy.clone(), dee.clone(), eve.clone()]);
-    let link = a.ws_client.take();
+    let link = a.chat.ws_client.take();
     for k in [&ben.1, &cy.1, &dee.1, &eve.1] {
         crate::engine::dm::set_follow(&mut a, k, false);
     }
-    let waiting = |a: &GuiState| a.dm_store.as_ref().unwrap().pending_unfollows().iter().map(|u| u.peer.clone()).collect::<Vec<_>>();
+    let waiting = |a: &GuiState| a.chat.dm_store.as_ref().unwrap().pending_unfollows().iter().map(|u| u.peer.clone()).collect::<Vec<_>>();
     assert_eq!(waiting(&a).len(), 4, "four Unfollows wait");
 
     crate::engine::dm::set_follow(&mut a, &ben.1, true);
@@ -444,10 +444,10 @@ fn a_queued_unfollow_goes_only_while_it_still_holds() {
     assert!(!waiting(&a).contains(&cy.1), "cleared by the echo of my own follow");
     crate::engine::block::block(&mut a, &dee.1);
     assert!(!waiting(&a).contains(&dee.1), "cleared by Block");
-    a.dm_store.as_mut().unwrap().set_following(&eve.1, true);
+    a.chat.dm_store.as_mut().unwrap().set_following(&eve.1, true);
     assert_eq!(waiting(&a), [eve.1.clone()]);
 
-    a.ws_client = link;
+    a.chat.ws_client = link;
     sweep(&mut a);
     let out = frames(&sent);
     for who in [&ben, &cy, &dee, &eve] {
@@ -472,20 +472,20 @@ fn block_drops_a_queued_choice_note() {
     let (seed, me) = identity(222);
     let (ben, cy) = (identity(223), identity(224));
     let (mut desk, sent) = app(seed.secret(), &me, "o4", &[ben.clone(), cy.clone()]);
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut desk, &ben.1, ReachKind::Message, false);
     crate::engine::reach::set_tick(&mut desk, &cy.1, ReachKind::Call, true);
-    assert_eq!(desk.dm_store.as_ref().unwrap().pending_choices().len(), 2, "two notes wait");
+    assert_eq!(desk.chat.dm_store.as_ref().unwrap().pending_choices().len(), 2, "two notes wait");
 
-    desk.ws_client = link;
-    desk.dm_fetch.done = false; // a new connection, its mailbox not read yet
+    desk.chat.ws_client = link;
+    desk.chat.dm_fetch.done = false; // a new connection, its mailbox not read yet
     let block_note = crate::net::block_list::BlockNote::Block(ben.1.clone()).text();
     let blocked = parse_verify_inner(&build_signed_inner(&seed, &me, &me, BASE, &block_note).unwrap()).unwrap();
     crate::engine::dm::ingest_dm(&mut desk, &blocked);
-    let store = desk.dm_store.as_ref().unwrap();
+    let store = desk.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.pending_choices().iter().map(|p| p.peer.clone()).collect::<Vec<_>>(), Vec::<String>::new(), "Ben's note is dropped (Cy's has gone already, O5)");
     assert_eq!(may_in(store, &ben.1).as_deref(), Some(CLEARED), "his choice is cleared");
-    desk.pass_pacer = Default::default();
+    desk.chat.pass_pacer = Default::default();
     crate::engine::dm::on_mailbox_read(&mut desk);
     let notes: Vec<String> = notes_in(&frames(&sent), &me, seed.secret()).into_iter().map(|(n, _)| n.key).collect();
     assert!(!notes.contains(&ben.1), "no note about Ben ever goes");
@@ -512,20 +512,20 @@ fn waiting_choice_notes_go_before_any_withdrawal() {
     let (mut desk, sent) = app(seed.secret(), &me, "o5", &[ben.clone(), cy.clone(), dee.clone(), fay.clone()]);
     let default_may = crate::net::reach::intended_may_wire(FriendTicks::default());
     for (who, s) in [(&ben, "b5"), (&cy, "c5"), (&dee, "d5"), (&fay, "f5")] {
-        desk.dm_store.as_mut().unwrap().record_pass_sent(&who.1, SentPass { serial: s.repeat(16), may: default_may.clone() });
+        desk.chat.dm_store.as_mut().unwrap().record_pass_sent(&who.1, SentPass { serial: s.repeat(16), may: default_may.clone() });
     }
 
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut desk, &ben.1, ReachKind::Message, false);
-    desk.ws_client = link;
-    desk.dm_fetch.done = false; // a new connection, its mailbox not read yet
+    desk.chat.ws_client = link;
+    desk.chat.dm_fetch.done = false; // a new connection, its mailbox not read yet
     crate::engine::block::block(&mut desk, &cy.1);
     let out = order(&frames(&sent), &me, seed.secret());
     assert_eq!(out, ["note", "withdraw", "withdraw", "ours"], "Ben's note goes before the withdrawals (then the block's own note)");
 
-    let link = desk.ws_client.take();
+    let link = desk.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut desk, &dee.1, ReachKind::Trade, false);
-    desk.ws_client = link;
+    desk.chat.ws_client = link;
     crate::engine::dm::ingest_dm(&mut desk, &note(seed.secret(), &me, &fay.1, "trade", BASE));
     let out = frames(&sent);
     let kinds = order(&out, &me, seed.secret());
@@ -551,9 +551,9 @@ fn a_note_about_someone_blocked_is_not_remembered_as_seen() {
     crate::engine::block::block(&mut a, &cy.1);
     let later = note(seed.secret(), &me, &cy.1, "call,trade", 4_000_000_000_000);
     crate::engine::dm::ingest_dm(&mut a, &later);
-    assert_eq!(may_in(a.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some(CLEARED), "ignored while blocked");
+    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some(CLEARED), "ignored while blocked");
     crate::engine::block::unblock(&mut a, &cy.1);
     crate::engine::dm::ingest_dm(&mut a, &later);
-    assert_eq!(may_in(a.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some("call,trade"), "after Unblock the same note, delivered again, applies");
+    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some("call,trade"), "after Unblock the same note, delivered again, applies");
     tidy(&a);
 }

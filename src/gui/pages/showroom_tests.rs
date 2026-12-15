@@ -44,8 +44,8 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.character_name = "Wanderer".into();
     gs.servers.server_url = "https://ship.example".into();
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(ws);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(ws);
+    gs.chat.ws_identified = true;
     gs.profile.profile_public_key = "ab".repeat(32);
     gs.launcher_where_kind = LauncherWhere::Server;
     gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
@@ -73,8 +73,8 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
     gs.launcher_who = "My Homestead".into();
     gs.character_name = "Shaostoul".into();
     gs.servers.server_url = "https://united-humanity.us".into();
-    gs.ws_client = Some(ws);
-    gs.ws_identified = true;
+    gs.chat.ws_client = Some(ws);
+    gs.chat.ws_identified = true;
     gs.profile.profile_public_key = "ab".repeat(32);
     let saved = |name: &str, url: &str| crate::gui::ChatServer {
         id: format!("srv_{url}"),
@@ -84,7 +84,7 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
         channels: Vec::new(),
         voice_channels: Vec::new(),
     };
-    gs.chat_servers = vec![saved("public.guide", "https://public.guide"), saved("Super Secret Invite Only Server", "http://127.0.0.1:3210")];
+    gs.chat.chat_servers = vec![saved("public.guide", "https://public.guide"), saved("Super Secret Invite Only Server", "http://127.0.0.1:3210")];
     gs.launcher_where_kind = LauncherWhere::Server;
     gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
     gs.servers.server_info_cache.insert(
@@ -521,7 +521,7 @@ fn every_control_on_the_picker_answers_a_click() {
     let rx = {
         // A fresh recording client, so the test reads only what its own clicks send.
         let (ws, rx) = crate::net::ws_client::WsClient::recording();
-        gs.ws_client = Some(ws);
+        gs.chat.ws_client = Some(ws);
         rx
     };
     let homestead_cabin = starts.get("cabin").expect("the cabin").sentence.clone();

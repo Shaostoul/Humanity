@@ -618,10 +618,10 @@ fn draw_where_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> 
 /// yet". Deduped against saved servers by url so it never doubles.
 /// Returns (row id, display name, connected).
 fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
-    let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let ws_connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     let primary_url = state.servers.server_url.trim_end_matches('/').to_string();
     let already_saved = state
-        .chat_servers
+        .chat.chat_servers
         .iter()
         .any(|s| s.url.trim_end_matches('/') == primary_url);
     let mut rows: Vec<(String, String, bool)> = Vec::new();
@@ -632,7 +632,7 @@ fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
             true,
         ));
     }
-    rows.extend(state.chat_servers.iter().map(|s| {
+    rows.extend(state.chat.chat_servers.iter().map(|s| {
         // A saved bookmark of the server we're LIVE-connected to counts as
         // connected (v0.779): ChatServer.connected is never maintained by the
         // connection code, so without this URL match, bookmarking your own
@@ -648,7 +648,7 @@ fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
 /// CONNECTED_SERVER_ID row reads `server_url` directly: it is the LIVE
 /// connection, not a saved bookmark. None = the row is gone from your list.
 fn resolve_server(state: &GuiState, id: &str) -> Option<(String, String, bool)> {
-    let live = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let live = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if id == CONNECTED_SERVER_ID {
         return Some((
             crate::gui::pages::chat::server_display_name(&state.servers.server_url),
@@ -656,7 +656,7 @@ fn resolve_server(state: &GuiState, id: &str) -> Option<(String, String, bool)> 
             live,
         ));
     }
-    let s = state.chat_servers.iter().find(|s| s.id == id)?;
+    let s = state.chat.chat_servers.iter().find(|s| s.id == id)?;
     let same = is_live_url(state, &s.url);
     Some((s.name.clone(), s.url.clone(), s.connected || (live && same)))
 }

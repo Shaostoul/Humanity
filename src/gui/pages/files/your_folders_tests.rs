@@ -178,7 +178,7 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
 
     // Signed out, Put on the Files page cannot go, and says why.
     let mut out_of_it = on_the_tab();
-    out_of_it.upload_token = None;
+    out_of_it.chat.upload_token = None;
     add_folder(&mut out_of_it, &root);
     tap(&ctx, &theme, &mut out_of_it, "first.webm");
     assert!(shows(&settled(&ctx, &theme, &mut out_of_it), NEED_SIGN_IN), "signed out, it says to sign in first");
@@ -203,7 +203,7 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.tools.files.requested = true;
-    state.upload_token = Some((base.clone(), crate::gui::pages::files::resumable::tests::TOKEN.to_string()));
+    state.chat.upload_token = Some((base.clone(), crate::gui::pages::files::resumable::tests::TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let root = humanity_core::test_temp::dir("yf_marks");
     let file = root.join("dusk.webm");

@@ -68,7 +68,7 @@ pub(crate) fn page_state(answer: ListAnswer, signed_in: bool) -> GuiState {
     state.tools.files.featured = answer.items.iter().filter(|i| i.featured.is_on()).cloned().collect();
     apply_list(&mut state.tools.files, answer, false);
     if signed_in {
-        state.upload_token = Some((SERVER.to_string(), "tok".to_string()));
+        state.chat.upload_token = Some((SERVER.to_string(), "tok".to_string()));
         state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
     }
     state
@@ -166,7 +166,7 @@ fn the_tiles_show_what_they_are() {
     assert!(!shows(&out, tiles::KEEP), "no Keep for a member");
 
     // An admin sees Remove, the Feature choice and Keep on every tile.
-    state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Remove") && exact(&out, "Not featured") && shows(&out, tiles::KEEP), "an admin may remove, feature and keep");
 }
@@ -207,18 +207,18 @@ fn a_labelled_tile_is_hidden_until_clicked() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Spoiler") && shows(&out, tiles::CLICK_TO_SHOW));
     let key = tiles::cache_key(&state, &labelled);
-    assert!(matches!(state.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing is fetched before the click");
+    assert!(matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Idle), "nothing is fetched before the click");
 
     click(&ctx, &theme, &mut state, "Spoiler");
     assert_eq!(tiles::show_of(&state, &labelled), tiles::Show::Load, "the click lets it load");
     settled(&ctx, &theme, &mut state);
-    assert!(!matches!(state.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Idle), "and it is fetched");
+    assert!(!matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Idle), "and it is fetched");
 
     let mut protected = page_state(demo_answer(), true);
-    protected.protected.setup.on = true;
-    protected.protected.setup.pictures_hidden = false;
+    protected.chat.protected.setup.on = true;
+    protected.chat.protected.setup.pictures_hidden = false;
     assert_eq!(tiles::show_of(&protected, &labelled), tiles::Show::Hidden(tiles::LABEL_HIDDEN_LINE.into()), "the protected setup hides labelled items");
-    protected.protected.setup.pictures_hidden = true;
+    protected.chat.protected.setup.pictures_hidden = true;
     assert!(matches!(tiles::show_of(&protected, &labelled), tiles::Show::Hidden(_)), "and a non-friend's pictures under its pictures rule");
 }
 
@@ -233,7 +233,7 @@ fn a_strangers_picture_asks_first() {
     assert_eq!(tiles::show_of(&state, &stranger), tiles::Show::Ask, "a stranger's picture asks first");
     let mine = Item { uploader_key: "me".into(), ..stranger.clone() };
     assert_eq!(tiles::show_of(&state, &mine), tiles::Show::Load, "your own loads");
-    state.image_cache.allow(&tiles::cache_key(&state, &stranger));
+    state.chat.image_cache.allow(&tiles::cache_key(&state, &stranger));
     assert_eq!(tiles::show_of(&state, &stranger), tiles::Show::Load, "after the click it loads");
 }
 
@@ -255,7 +255,7 @@ fn a_picture_too_large_to_show_opens_its_card() {
     assert!(shows(&out, "This picture is 20 MB, larger than this app shows in place (16 MB)"));
     click(&ctx, &theme, &mut state, "This picture is 20 MB");
     assert_eq!(state.tools.files.open.as_ref().map(|o| o.item.id), Some(6), "the click opens its card");
-    assert!(matches!(state.image_cache.status(&tiles::cache_key(&state, &big)), crate::gui::widgets::image_cache::ImageStatus::Idle), "and nothing is fetched into the image cache");
+    assert!(matches!(state.chat.image_cache.status(&tiles::cache_key(&state, &big)), crate::gui::widgets::image_cache::ImageStatus::Idle), "and nothing is fetched into the image cache");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Download"), "the card offers Download");
 }
@@ -387,7 +387,7 @@ fn a_report_names_the_item() {
     let mut state = page_state(demo_answer(), true);
     let it = state.tools.files.list.items[1].clone();
     crate::engine::report::open_for_media(&mut state, &it);
-    let d = state.reports.dialog.as_ref().expect("the report dialog opens");
+    let d = state.chat.reports.dialog.as_ref().expect("the report dialog opens");
     assert_eq!(d.target, "k2");
     assert_eq!(d.context, Some(crate::net::report::ReportContext::Media), "the report's context is media");
     assert_eq!(d.fixed, Some(crate::net::report::Evidence::Media { id: 3 }));
@@ -396,7 +396,7 @@ fn a_report_names_the_item() {
     let seed = [9u8; 32];
     state.profile.profile_public_key = crate::net::identity::derive_pq_identity(&seed).expect("derive").dilithium_hex;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-    state.reports.dialog.as_mut().unwrap().reason = "spam".into();
+    state.chat.reports.dialog.as_mut().unwrap().reason = "spam".into();
     let (frame, _) = crate::engine::report::prepare_send(&state, 1_791_700_000_000).expect("the report is built");
     let v: serde_json::Value = serde_json::from_str(&frame).unwrap();
     assert_eq!((v["context"].as_str(), &v["evidence"]), (Some("media"), &serde_json::json!([{"id": 3, "kind": "media"}])));
@@ -476,16 +476,16 @@ fn a_refused_members_only_picture_is_tried_again_with_a_new_token() {
     // panes (2026-10-19): the panes' rows have neither.
     gallery(&mut state);
     let key = tiles::cache_key(&state, &members);
-    state.image_cache.fail_for_test(&key, "GET .../api/files/file/8: HTTP 403");
+    state.chat.image_cache.fail_for_test(&key, "GET .../api/files/file/8: HTTP 403");
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, tiles::COULD_NOT_LOAD), "a failed picture says so");
-    state.upload_token = Some((SERVER.to_string(), "tok-after-reconnect".to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), "tok-after-reconnect".to_string()));
     poll_upload(&ctx, &mut state);
-    assert!(!matches!(state.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Failed(_)), "the refusal is forgotten with the old token");
+    assert!(!matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Failed(_)), "the refusal is forgotten with the old token");
 
-    state.image_cache.fail_for_test(&key, "again");
+    state.chat.image_cache.fail_for_test(&key, "again");
     click(&ctx, &theme, &mut state, "This picture could not be loaded");
-    assert!(!matches!(state.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Failed(_)), "a click tries again");
+    assert!(!matches!(state.chat.image_cache.status(&key), crate::gui::widgets::image_cache::ImageStatus::Failed(_)), "a click tries again");
 }
 
 /// THE PERSON'S OWN WAITING UPLOADS ARE LISTED WITH PUT IT ON MEDIA AND REMOVE (from
@@ -557,7 +557,7 @@ fn kept_items_say_so_and_moderators_may_keep() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, tiles::KEPT_BADGE), "a kept tile says so");
     assert!(!shows(&out, tiles::KEEP) && !shows(&out, tiles::STOP_KEEPING), "a member may not keep");
-    state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, tiles::KEEP), "a moderator may keep");
     assert!(shows(&out, tiles::STOP_KEEPING), "and stop keeping a kept one");
@@ -580,7 +580,7 @@ fn cancel_stops_the_upload() {
     std::fs::write(&file, super::uploads_tests::plain_webm(40_000)).unwrap();
     let form = add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: "clip.webm".into(), len: 40_000 });
     let fake = resumable::tests::Fake::new(8192);
-    state.upload_token = Some((SERVER.to_string(), resumable::tests::TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), resumable::tests::TOKEN.to_string()));
     // Every piece waits for an allowance an hour away, so the upload sits started and unfinished.
     fake.s().allowance_forever = Some((upload_waits::now_ms() + 3_600_000, Some(3600.0)));
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
@@ -618,7 +618,7 @@ fn an_upload_a_restart_cut_off_is_offered_again() {
     let file = humanity_core::test_temp::file("media_resume_page", "webm");
     let bytes: Vec<u8> = (0..20_000u32).map(|i| (i % 253) as u8).collect();
     std::fs::write(&file, &bytes).unwrap();
-    state.upload_token = Some((SERVER.to_string(), resumable::tests::TOKEN.to_string()));
+    state.chat.upload_token = Some((SERVER.to_string(), resumable::tests::TOKEN.to_string()));
     let record = resumable::Unfinished {
         server: state.tools.files.server.clone(),
         key: "me".into(),
@@ -729,9 +729,9 @@ fn post_in_chat_is_a_tick_then_the_channel_greyed_while_off() {
     let mut state = page_state(demo_answer(), true);
     state.tools.files.mine = Some(Mine { share_bytes: 1 << 30, budget_left_bytes: 1 << 40, ..Default::default() });
     for (id, ro) in [("global", false), ("random", false), ("printing", false), ("announcements", true)] {
-        state.chat_channels.push(crate::gui::ChatChannel { id: id.into(), name: id.into(), post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members }, ..Default::default() });
+        state.chat.chat_channels.push(crate::gui::ChatChannel { id: id.into(), name: id.into(), post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members }, ..Default::default() });
     }
-    state.chat_active_channel = "random".into();
+    state.chat.chat_active_channel = "random".into();
     let server = super::server_here(&state);
     crate::gui::widgets::file_picker_memory::with(|m| m.toggle_post_favorite(&add::post_key(&server, "printing")));
     let choices = add::post_choices(&state);
@@ -786,7 +786,7 @@ fn what_is_posted_and_where() {
     assert_eq!(add::post_text(&members, "https://h.example/"), "https://h.example/files/9", "a members-only item: its page");
 
     let mut state = page_state(demo_answer(), true);
-    state.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
     let answer = json!({"item": {"id": 7, "url": "/uploads/7_dusk.glb", "title": "Dusk", "description": "", "visibility": "public"}});
     add::post_published(&mut state, &answer, "global", "https://another.example");
     assert!(state.tools.files.status.contains("Not posted in #global: the chat is on another server now."), "{}", state.tools.files.status);
@@ -805,7 +805,7 @@ fn a_channel_no_longer_offered_is_not_swapped_for_another() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
     state.tools.files.mine = Some(Mine { share_bytes: 1 << 30, budget_left_bytes: 1 << 40, ..Default::default() });
-    state.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
     let file = humanity_core::test_temp::file("media_post_gone", "stl");
     std::fs::write(&file, b"solid w
 endsolid w

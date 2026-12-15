@@ -136,12 +136,12 @@ fn coming_up_opens_the_calendar_on_that_day_with_the_organisation_shown() {
     let mut off = all_day('2', "Called off", &date(3));
     off.cancelled = true;
     for ev in [all_day('1', "Rehearsal", &date(2)), off, all_day('3', "Concert", &date(9)), all_day('4', "Party", &date(20))] {
-        bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
+        bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: ev }).unwrap();
     }
     share(&bo, &mut me, &choir);
     me.tools.calendar.set_shown(&choir, false);
-    me.orgs_page.view = View::Org;
-    me.orgs_page.selected = Some(choir.clone());
+    me.chat.orgs_page.view = View::Org;
+    me.chat.orgs_page.selected = Some(choir.clone());
 
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);

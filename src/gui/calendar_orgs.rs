@@ -65,13 +65,13 @@ pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
     let mut out = vec![Cal { id: MINE.into(), name: t("calendar.mine").to_string(), edit: true, shown: state.tools.calendar.shows(MINE) }];
     let me_hex = state.profile.profile_public_key.trim().to_string();
     let keys = state.identity.identity_keys.clone();
-    if !state.orgs_page.ensure_store_with(&me_hex, keys.as_ref()) {
+    if !state.chat.orgs_page.ensure_store_with(&me_hex, keys.as_ref()) {
         return out;
     }
     let me = my_key(state);
     let mut orgs = Vec::new();
-    for id in state.orgs_page.org_ids() {
-        let Some(st) = state.orgs_page.state_of(&id) else { continue };
+    for id in state.chat.orgs_page.org_ids() {
+        let Some(st) = state.chat.orgs_page.state_of(&id) else { continue };
         if st.member(&me).is_none() {
             continue;
         }
@@ -89,7 +89,7 @@ pub fn sources<'a>(state: &'a GuiState, cals: &'a [Cal]) -> impl Iterator<Item =
         if c.is_mine() {
             Box::new(state.tools.calendar.events().map(move |e| Source { cal: i, fields: e.fields() }))
         } else {
-            let events = state.orgs_page.folded(&c.id).map(|st| &st.events);
+            let events = state.chat.orgs_page.folded(&c.id).map(|st| &st.events);
             Box::new(events.into_iter().flat_map(|m| m.values()).map(move |r| Source { cal: i, fields: r.event.fields() }))
         }
     })
@@ -97,7 +97,7 @@ pub fn sources<'a>(state: &'a GuiState, cals: &'a [Cal]) -> impl Iterator<Item =
 
 /// The organisation event `id` of `org_id` as its fold holds it now.
 pub fn org_event(state: &mut GuiState, org_id: &str, id: &str) -> Option<OrgEvent> {
-    state.orgs_page.state_of(org_id).and_then(|st| st.events.get(id)).map(|r| r.event.clone())
+    state.chat.orgs_page.state_of(org_id).and_then(|st| st.events.get(id)).map(|r| r.event.clone())
 }
 
 /// The words for a field an organisation's event cannot have as it is (`org::event_problem`).
@@ -119,7 +119,7 @@ pub fn sign_event(state: &mut GuiState, org_id: &str, event: OrgEvent) -> Result
         return Err(field_words(field));
     }
     let Some(keys) = state.identity.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
-    match state.orgs_page.sign(&keys, org_id, Act::Event { event }) {
+    match state.chat.orgs_page.sign(&keys, org_id, Act::Event { event }) {
         Ok((_, None)) => Ok(()),
         Ok((_, Some(r))) => Err(tf("orgs.not_applied", &[("why", &t_dyn(&format!("orgs.refused.{}", r.word())))])),
         Err(e) => Err(tf("orgs.sign_failed", &[("why", &e)])),
@@ -138,13 +138,13 @@ pub struct CardAnswers {
 /// [`calendars`] left this frame; None when I am no member or the event is called off.
 pub fn card_answers(state: &GuiState, org_id: &str, event: &str, n: u64) -> Option<CardAnswers> {
     let me = my_key(state);
-    let st = state.orgs_page.folded(org_id)?;
+    let st = state.chat.orgs_page.folded(org_id)?;
     let did = st.member(&me)?.did.clone();
     if st.events.get(event).is_none_or(|r| r.event.cancelled) {
         return None;
     }
     let empty = Book::default();
-    let book = state.orgs_page.answers(org_id).unwrap_or(&empty);
+    let book = state.chat.orgs_page.answers(org_id).unwrap_or(&empty);
     Some(CardAnswers { mine: book.of(&did, event, n).map(|(say, _)| say), tally: org_answers::tally(st, book, event, n, &me) })
 }
 
@@ -167,7 +167,7 @@ pub fn who_lines(tally: &Tally) -> Vec<String> {
 /// own other devices. Err holds the words saying why not.
 pub fn answer(state: &mut GuiState, org_id: &str, event: &str, n: u64, say: Say) -> Result<(), String> {
     let Some(keys) = state.identity.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
-    state.orgs_page.answer(&keys, org_id, event, n, say).map(|_| ()).map_err(|e| tf("calendar.answer_failed", &[("why", &e)]))
+    state.chat.orgs_page.answer(&keys, org_id, event, n, say).map(|_| ()).map_err(|e| tf("calendar.answer_failed", &[("why", &e)]))
 }
 
 /// Call the organisation's event off, or put it back on (`cancelled`), every other field as it is.

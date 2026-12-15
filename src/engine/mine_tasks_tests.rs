@@ -92,11 +92,11 @@ fn a_mine_tasks_words_never_reach_a_server() {
     assert_eq!((records[0].title.as_str(), records[0].status.as_str()), ("Pick up insulin for Mum", "in_progress"));
 
     // No server connected: kept, and sent on the next connection.
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     let later = add(&mut gs, "Book the boiler service", "", TaskPriority::Medium, vec![], None).unwrap();
     assert_eq!(mine(&gs).unsent(), [later.clone()], "kept for the next connection");
     let (client, sent2) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     flush(&mut gs);
     let out2 = frames(&sent2);
     assert_eq!(out2.len(), 1, "it went on the next connection");
@@ -124,7 +124,7 @@ fn a_task_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_else
     let inner = open(&put, seed.secret());
     assert!(!crate::engine::dm::ingest_dm(&mut phone, &inner), "a task note is never a message");
     assert_eq!(mine(&phone).get(&id).map(|t| t.title.as_str()), Some("Renew the passport"), "my phone has it");
-    assert!(phone.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
+    assert!(phone.chat.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
 
     delete(&mut laptop, &id);
     let gone = open(&frames(&sent).remove(0), seed.secret());

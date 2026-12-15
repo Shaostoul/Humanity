@@ -41,7 +41,7 @@ fn candidate(gs: &GuiState, kind: &str, org_id: &str, st: &OrgState, from_hex: &
 }
 
 fn push(gs: &mut GuiState, c: Candidate) {
-    let heard = &mut gs.orgs_page.heard;
+    let heard = &mut gs.chat.orgs_page.heard;
     if heard.len() >= HEARD_MAX {
         heard.remove(0);
     }
@@ -55,7 +55,7 @@ pub(crate) fn heard_lines(gs: &mut GuiState, org_id: &str, from_hex: &str, new: 
     if from_hex == gs.profile.profile_public_key || crate::engine::block::is_blocked(gs, from_hex) {
         return;
     }
-    let Some(st) = gs.orgs_page.folded(org_id) else { return };
+    let Some(st) = gs.chat.orgs_page.folded(org_id) else { return };
     let c = candidate(gs, "org_line", org_id, st, from_hex, &last.line.text);
     push(gs, c);
 }
@@ -85,12 +85,12 @@ pub(crate) fn heard_news(gs: &mut GuiState, org_id: &str, before: &OrgState, aft
 /// The notice a live mailbox delivery raised in organisations' notes, if any (the newest), and the
 /// rest dropped: one note, one notice.
 pub(crate) fn take_heard(gs: &mut GuiState) -> Option<Candidate> {
-    let out = gs.orgs_page.heard.pop();
-    gs.orgs_page.heard.clear();
+    let out = gs.chat.orgs_page.heard.pop();
+    gs.chat.orgs_page.heard.clear();
     out
 }
 
 /// A mailbox page was read: what it brought shows as unread, and rings nothing.
 pub(crate) fn drop_heard(gs: &mut GuiState) {
-    gs.orgs_page.heard.clear();
+    gs.chat.orgs_page.heard.clear();
 }

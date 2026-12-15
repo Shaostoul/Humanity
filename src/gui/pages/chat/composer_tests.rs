@@ -26,13 +26,13 @@ fn a_long_post_grows_the_composer_upward_and_stays_on_screen() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     for _ in 0..3 {
         frame(&ctx, &theme, &mut state);
     }
     let one = composer(&ctx);
 
-    state.chat_input = (1..=6).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+    state.chat.chat_input = (1..=6).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
     for _ in 0..4 {
         frame(&ctx, &theme, &mut state);
     }
@@ -40,7 +40,7 @@ fn a_long_post_grows_the_composer_upward_and_stays_on_screen() {
     assert!(six.bottom() <= SCREEN.y + 0.5, "six lines stay on screen: {one:?} then {six:?}");
     assert!(six.top() < one.top() - 50.0, "and the box grew upward: {one:?} then {six:?}");
 
-    state.chat_input = (1..=200).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+    state.chat.chat_input = (1..=200).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
     for _ in 0..4 {
         frame(&ctx, &theme, &mut state);
     }
@@ -57,13 +57,13 @@ fn one_long_wrapping_line_grows_the_composer_upward_too() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     for _ in 0..3 {
         frame(&ctx, &theme, &mut state);
     }
     let one = composer(&ctx);
-    state.chat_input = "This is the typing bar going beyond its limit. You can see row 1 and 2 but, row 3 is hidden on the desktop app. ".repeat(6);
-    assert!(!state.chat_input.contains('\n'), "one line, no breaks");
+    state.chat.chat_input = "This is the typing bar going beyond its limit. You can see row 1 and 2 but, row 3 is hidden on the desktop app. ".repeat(6);
+    assert!(!state.chat.chat_input.contains('\n'), "one line, no breaks");
     for _ in 0..4 {
         frame(&ctx, &theme, &mut state);
     }
@@ -82,7 +82,7 @@ fn the_composers_hints_open_above_it() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     for _ in 0..3 {
         frame(&ctx, &theme, &mut state);
     }
@@ -123,13 +123,13 @@ fn the_bar_settles_and_shrinks_back_when_the_text_does() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     for _ in 0..4 {
         frame(&ctx, &theme, &mut state);
     }
     let one = composer(&ctx);
 
-    state.chat_input = (1..=6).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+    state.chat.chat_input = (1..=6).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
     for _ in 0..6 {
         frame(&ctx, &theme, &mut state);
     }
@@ -146,7 +146,7 @@ fn the_bar_settles_and_shrinks_back_when_the_text_does() {
     let later = composer(&ctx);
     assert!((later.top() - settled.top()).abs() < 1.0, "the bar stopped growing once the text stopped changing: {settled:?} then {later:?}");
 
-    state.chat_input.clear();
+    state.chat.chat_input.clear();
     for _ in 0..6 {
         frame(&ctx, &theme, &mut state);
     }
@@ -175,14 +175,14 @@ fn the_box_stands_above_the_warning_with_its_line() {
     let mut state = GuiState::default();
     state.go(crate::gui::GuiPage::Chat, crate::gui::How::Replace);
     state.profile.profile_public_key = "my_key".into();
-    state.chat_active_channel = "commons:fire-disciples".into();
-    state.chat_channels.push(crate::gui::ChatChannel {
+    state.chat.chat_active_channel = "commons:fire-disciples".into();
+    state.chat.chat_channels.push(crate::gui::ChatChannel {
         id: "fire-disciples".into(),
         name: "fire-disciples".into(),
         read_level: humanity_protocol::chat_access::ReadLevel::Anyone,
         ..Default::default()
     });
-    state.chat_users.push(crate::gui::ChatUser { name: "me".into(), public_key: "my_key".into(), role: "admin".into(), status: "online".into() });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "me".into(), public_key: "my_key".into(), role: "admin".into(), status: "online".into() });
     // The warning's height is noted for the frame it drew in, so it is read inside the frame.
     let strip = std::cell::Cell::new(0.0_f32);
     let run = |ctx: &egui::Context, state: &mut GuiState| {
@@ -237,7 +237,7 @@ fn the_typing_marks_ask_for_frames_while_they_show() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     // A second between frames, so egui's own short animations have finished before anything is
     // judged: only a request that stays is left.
     let mut t = 0.0;
@@ -252,7 +252,7 @@ fn the_typing_marks_ask_for_frames_while_they_show() {
     }
     let quiet = run(&mut state);
     assert!(quiet >= std::time::Duration::from_secs(1), "nobody typing: egui wants the next frame in {} ms", quiet.as_millis());
-    state.chat_typing_users.insert("ann0".into(), ("Ann".into(), std::time::Instant::now()));
+    state.chat.chat_typing_users.insert("ann0".into(), ("Ann".into(), std::time::Instant::now()));
     // The line's arrival and departure change the layout, which egui settles over a frame or two of
     // its own: judged after them, so only the typing marks' own request is left.
     run(&mut state);
@@ -260,12 +260,12 @@ fn the_typing_marks_ask_for_frames_while_they_show() {
     let typing = run(&mut state);
     assert!(typing <= std::time::Duration::from_millis(500), "while someone types, egui wants the next frame in {} ms", typing.as_millis());
     let long_ago = std::time::Instant::now().checked_sub(std::time::Duration::from_secs(4)).expect("the clock is past four seconds");
-    state.chat_typing_users.insert("ann0".into(), ("Ann".into(), long_ago));
+    state.chat.chat_typing_users.insert("ann0".into(), ("Ann".into(), long_ago));
     run(&mut state); // the line is pruned in this frame
     run(&mut state);
     run(&mut state);
     let gone = run(&mut state);
-    assert!(state.chat_typing_users.is_empty(), "the old typing mark was pruned");
+    assert!(state.chat.chat_typing_users.is_empty(), "the old typing mark was pruned");
     assert!(gone >= std::time::Duration::from_secs(1), "after the line went, egui wants the next frame in {} ms", gone.as_millis());
 }
 
@@ -293,7 +293,7 @@ fn chat_composer(covered: Covered, ignore: bool) -> (egui::Rect, egui::Rect) {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.chat_active_channel = "global".into();
+    state.chat.chat_active_channel = "global".into();
     let mut out = None;
     for _ in 0..4 {
         out = Some(chat_frame(&ctx, &theme, &mut state, covered, ignore));

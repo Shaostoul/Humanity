@@ -1160,7 +1160,7 @@ impl MusicRuntime {
 /// Is any chat video's sound playing: on the app's screen (inline, docked or in its Full window) or
 /// on a screen in the world?
 fn chat_video_sound(state: &EngineState) -> bool {
-    state.gui_state.chat_video.sounding() || state.screens.surfaces.iter().any(|s| s.core.chat_video_sounding())
+    state.gui_state.chat.chat_video.sounding() || state.screens.surfaces.iter().any(|s| s.core.chat_video_sounding())
 }
 
 /// Is a call or a voice room live, or a call ringing either way (ringing out before it connects, or

@@ -213,7 +213,7 @@ fn picture_of(state: &GuiState, sender: &str, item: &Item, acts: &mut Vec<Act>) 
         return Picture::None;
     }
     if crate::engine::protected::hides_pictures_from(state, sender) {
-        return Picture::Hidden(state.protected.preset.as_ref().map(|p| p.picture_hidden_line.clone()).unwrap_or_default());
+        return Picture::Hidden(state.chat.protected.preset.as_ref().map(|p| p.picture_hidden_line.clone()).unwrap_or_default());
     }
     let key = if item.cover.is_some() { tiles::cover_key(state, item) } else { tiles::cache_key(state, item) };
     match tiles::show_of(state, item) {
@@ -221,7 +221,7 @@ fn picture_of(state: &GuiState, sender: &str, item: &Item, acts: &mut Vec<Act>) 
         tiles::Show::Label(names) => Picture::Ask { line: format!("Labelled: {}.", names.join(", ")), key: tiles::cache_key(state, item) },
         tiles::Show::Ask => Picture::Ask { line: format!("Pictures from {} show only when you choose.", item.by_name()), key: tiles::cache_key(state, item) },
         tiles::Show::TooBig => Picture::None,
-        tiles::Show::Load => match state.image_cache.get_texture(&key) {
+        tiles::Show::Load => match state.chat.image_cache.get_texture(&key) {
             Some(tex) => {
                 let [w, h] = tex.resolution();
                 Picture::Ready(tex.id(), egui::vec2(w as f32, h as f32))
@@ -374,7 +374,7 @@ pub fn apply(state: &mut GuiState) {
                     }
                 }
             }
-            Act::Allow(key) => state.image_cache.allow(&key),
+            Act::Allow(key) => state.chat.image_cache.allow(&key),
         }
     }
 }

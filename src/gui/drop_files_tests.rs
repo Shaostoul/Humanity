@@ -149,9 +149,9 @@ fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
     let mut state = GuiState::default();
     state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
-    state.chat_active_channel = "dm:ann".into();
-    state.chat_dms.push(crate::gui::ChatDm { user_key: "ann".into(), user_name: "Ann".into(), last_message: String::new(), timestamp: String::new(), unread: false });
-    state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
+    state.chat.chat_active_channel = "dm:ann".into();
+    state.chat.chat_dms.push(crate::gui::ChatDm { user_key: "ann".into(), user_name: "Ann".into(), last_message: String::new(), timestamp: String::new(), unread: false });
+    state.chat.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
         ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);
@@ -184,9 +184,9 @@ fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
     let mut state = GuiState::default();
     state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
-    state.chat_active_channel = "global".into();
-    state.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
-    state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
+    state.chat.chat_active_channel = "global".into();
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
+    state.chat.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
         ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);
@@ -217,9 +217,9 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let mut state = GuiState::default();
     state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
-    state.chat_active_channel = "announcements".into();
-    state.chat_channels.push(crate::gui::ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });
-    state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
+    state.chat.chat_active_channel = "announcements".into();
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });
+    state.chat.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
         ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);

@@ -647,14 +647,14 @@ pub(crate) fn unsent(page: &OrgsPage) -> bool {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut page = std::mem::take(&mut state.orgs_page);
+    let mut page = std::mem::take(&mut state.chat.orgs_page);
     page.ensure_store(state);
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| draw_body(ui, theme, state, &mut page));
     }));
     let open = page.open_in_calendar.take();
     let chat = page.open_chat.take();
-    state.orgs_page = page;
+    state.chat.orgs_page = page;
     if let Some((org_id, day)) = open {
         crate::gui::calendar_orgs::open_day(state, &org_id, day);
     }

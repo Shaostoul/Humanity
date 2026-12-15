@@ -102,9 +102,9 @@ fn known_people_are_found_by_code() {
     let f = fixture();
     let (ana, ben, cy) = (key_of(&f["keys"][0]), key_of(&f["keys"][1]), key_of(&f["keys"][2]));
     let mut state = GuiState::default();
-    state.chat_users.push(crate::gui::ChatUser { name: "Ana".into(), public_key: ana.clone(), role: String::new(), status: "online".into() });
-    state.chat_friends.push(crate::gui::ChatUser { name: "Ben".into(), public_key: ben.clone(), role: String::new(), status: "offline".into() });
-    state.chat_dms.push(crate::gui::ChatDm { user_name: "Cy".into(), user_key: cy.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Ana".into(), public_key: ana.clone(), role: String::new(), status: "online".into() });
+    state.chat.chat_friends.push(crate::gui::ChatUser { name: "Ben".into(), public_key: ben.clone(), role: String::new(), status: "offline".into() });
+    state.chat.chat_dms.push(crate::gui::ChatDm { user_name: "Cy".into(), user_key: cy.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
     assert_eq!(known(&state, "2gbQypG7iyWWdpwEJyFu7e"), Some((ana, "Ana".into())));
     assert_eq!(known(&state, "2kuYC3LnpS6MjUmKzyKvZC"), Some((ben, "Ben".into())), "a friend not listed by the server is found by code");
     assert_eq!(known(&state, "MaWd4GLMy98Y4hWrke2Q2P"), Some((cy.clone(), "Cy".into())));
@@ -131,10 +131,10 @@ fn a_lookup_opens_only_the_key_of_its_code() {
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(LOOKUP_ID), lookup));
         let _ = ctx.run_pass(egui::RawInput::default(), |ctx| poll(ctx, &mut state));
         if opens {
-            assert!(state.chat_user_modal_open && state.chat_user_modal_key == ana, "the asked code's own key opens its card");
+            assert!(state.chat.chat_user_modal_open && state.chat.chat_user_modal_key == ana, "the asked code's own key opens its card");
             assert!(ctx.data(|d| d.get_temp::<String>(egui::Id::unique(FROM_CODE_ID))).is_some_and(|k| k == ana), "marked as opened from the code");
         } else {
-            assert!(!state.chat_user_modal_open, "a key whose code is not the one asked opened a card");
+            assert!(!state.chat.chat_user_modal_open, "a key whose code is not the one asked opened a card");
         }
     }
 }

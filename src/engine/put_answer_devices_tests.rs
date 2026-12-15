@@ -58,21 +58,21 @@ fn every_self_copy_waits_for_the_servers_answer() {
     let (ben, cy) = (identity(181), identity(182));
     let (mut gs, sent) = app(seed.secret(), &me, "n5", &[ben.clone(), cy.clone()]);
     let (b0, c0) = (SentPass { serial: "31".repeat(16), may: intended_may_wire(FriendTicks::default()) }, SentPass { serial: "32".repeat(16), may: intended_may_wire(FriendTicks::default()) });
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, c0.clone());
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, c0.clone());
 
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Message, false);
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["note", "withdraw", "theirs"], "the note, the withdrawal, then the new pass, and no self-copy yet");
     let new = pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret());
     assert_eq!((new.may.as_str(), revoked(&out)), ("trade", vec![b0.serial.clone()]), "the new pass allows trades only; the old one is withdrawn");
-    assert!(gs.dm_store.as_ref().unwrap().passes_sent_to(&ben.1).is_empty(), "the new pass counts as given only once taken (10l)");
+    assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1).is_empty(), "the new pass counts as given only once taken (10l)");
     confirmed(&mut gs, &b0.serial); // the server confirms, so it is not resent below
     answer(&mut gs, &puts_to(&out, &ben.1)[0], true, "");
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["ours"], "taken: exactly one self-copy");
     assert_eq!(pass_in(&out[0], seed.secret()), new, "carrying the new pass");
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [new], "and it is recorded");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [new], "and it is recorded");
 
     // Refused: nothing recorded, never a self-copy, still owed, sent again with the same choice.
     crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Trade, false);
@@ -82,7 +82,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     confirmed(&mut gs, &c0.serial);
     answer(&mut gs, &puts_to(&out, &cy.1)[0], false, "rate");
     assert!(frames(&sent).is_empty(), "refused: no self-copy ever goes");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&cy.1).is_empty() && store.owed_passes().contains(&cy.1), "nothing recorded, and Cy is still owed a pass");
     sweep(&mut gs);
     let again = frames(&sent);
@@ -121,14 +121,14 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     let dflt = FriendTicks::default();
     let passes: Vec<SentPass> = [&ben, &cy, &eve, &fay].iter().enumerate().map(|(i, p)| {
         let pass = SentPass { serial: format!("{:02x}", 0x40 + i).repeat(16), may: intended_may_wire(dflt) };
-        gs.dm_store.as_mut().unwrap().record_pass_sent(&p.1, pass.clone());
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&p.1, pass.clone());
         pass
     }).collect();
-    gs.dm_store.as_mut().unwrap().set_following(&fay.1, true);
+    gs.chat.dm_store.as_mut().unwrap().set_following(&fay.1, true);
 
     confirmed(&mut gs, &passes[0].serial);
     confirmed(&mut gs, &passes[3].serial);
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ben.1).is_empty(), "the pass leaves the record here too");
     assert!(store.pending_withdrawals().is_empty(), "nothing for this device to withdraw");
     assert!(store.changed_elsewhere(&ben.1) && store.changed_elsewhere(&fay.1), "marked: changed on my other device");
@@ -138,16 +138,16 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     let rows = crate::gui::pages::safety::chosen_rows(&gs);
     assert!(rows.iter().any(|(k, _, _, updating)| k == &ben.1 && *updating), "People I choose keeps Ben, updating their pass");
     assert!(!rows.iter().any(|(k, ..)| k == &fay.1), "but not Fay, who is no longer a mutual follow");
-    gs.dm_store.as_ref().unwrap().save();
+    gs.chat.dm_store.as_ref().unwrap().save();
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
-    gs.dm_store = Some(DmStore::load(&seed, &me, &server));
+    gs.chat.dm_store = Some(DmStore::load(&seed, &me, &server));
     sweep(&mut gs);
-    assert!(puts_to(&frames(&sent), &ben.1).is_empty() && gs.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "and after a restart");
+    assert!(puts_to(&frames(&sent), &ben.1).is_empty() && gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "and after a restart");
 
     // An echo of a pass to Ben from the device that knows: adopted, and the mark is gone.
     let (cert, b1) = my_pass(seed.secret(), &me, &ben.1, &"51".repeat(16), FriendTicks { message: true, call: false, trade: false });
     crate::engine::dm::ingest_dm(&mut gs, &echo(&me, &ben.1, &cert));
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!((store.passes_sent_to(&ben.1), store.changed_elsewhere(&ben.1)), ([b1].as_slice(), false), "an echo clears the mark");
 
     // Cy: the person's own tick here clears it, and his pass goes at once with what is ticked.
@@ -155,20 +155,20 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Call, true);
     let to_cy = puts_to(&frames(&sent), &cy.1);
     assert_eq!(to_cy.len(), 1, "a tick here sends Cy a pass");
-    assert!(pass_in(&to_cy[0], cy.0.secret()).may.contains("call") && !gs.dm_store.as_ref().unwrap().changed_elsewhere(&cy.1));
+    assert!(pass_in(&to_cy[0], cy.0.secret()).may.contains("call") && !gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&cy.1));
 
     // Eve: a pass of this device's on its way when hers was withdrawn elsewhere goes too.
     crate::engine::reach::set_tick(&mut gs, &eve.1, ReachKind::Call, true);
     let to_eve = puts_to(&frames(&sent), &eve.1);
     let e1 = pass_in(&to_eve[0], eve.0.secret());
     confirmed(&mut gs, &passes[2].serial);
-    assert!(gs.dm_store.as_ref().unwrap().pending_withdrawals().contains(&e1.serial), "the pass on its way is withdrawn");
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals().contains(&e1.serial), "the pass on its way is withdrawn");
     assert_eq!(revoked(&frames(&sent)), [e1.serial.clone()]);
     answer(&mut gs, &to_eve[0], true, "");
-    assert!(gs.dm_store.as_ref().unwrap().passes_sent_to(&eve.1).is_empty(), "its late answer records nothing");
+    assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&eve.1).is_empty(), "its late answer records nothing");
 
-    assert!(gs.dm_store.as_mut().unwrap().set_pass_server("did:hum:another"));
-    assert!(!gs.dm_store.as_ref().unwrap().changed_elsewhere(&eve.1), "a new server identity clears the mark");
+    assert!(gs.chat.dm_store.as_mut().unwrap().set_pass_server("did:hum:another"));
+    assert!(!gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&eve.1), "a new server identity clears the mark");
     tidy(&gs);
 }
 
@@ -187,28 +187,28 @@ fn an_unanswered_pass_withdrawn_elsewhere_marks_the_friend_and_a_tick_frees_the_
     let gil = identity(177);
     let (mut gs, sent) = app(seed.secret(), &me, "r3u", &[gil.clone()]);
     let g0 = SentPass { serial: "91".repeat(16), may: intended_may_wire(FriendTicks::default()) };
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&gil.1, g0.clone());
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&gil.1, g0.clone());
     crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Message, false);
     let to_gil = puts_to(&frames(&sent), &gil.1);
     let g1 = pass_in(&to_gil[0], gil.0.secret());
     confirmed(&mut gs, &g0.serial);
-    assert!(!gs.dm_store.as_ref().unwrap().changed_elsewhere(&gil.1), "g0 was this device's own withdrawal: no mark");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&gil.1), "g0 was this device's own withdrawal: no mark");
 
     confirmed(&mut gs, &g1.serial);
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.changed_elsewhere(&gil.1), "marked when an unanswered pass is withdrawn elsewhere");
     assert!(store.passes_unanswered_to(&gil.1).is_empty() && store.pending_withdrawals().is_empty());
     answer(&mut gs, &to_gil[0], true, "");
-    assert!(gs.dm_store.as_ref().unwrap().passes_sent_to(&gil.1).is_empty(), "G1's late answer records nothing");
+    assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&gil.1).is_empty(), "G1's late answer records nothing");
     sweep(&mut gs);
     assert!(puts_to(&frames(&sent), &gil.1).is_empty(), "the sweep leaves him alone");
 
     crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Trade, false);
     let to_gil = puts_to(&frames(&sent), &gil.1);
-    let want = gs.dm_store.as_ref().unwrap().intended_may_wire(&gil.1);
+    let want = gs.chat.dm_store.as_ref().unwrap().intended_may_wire(&gil.1);
     assert_eq!(to_gil.len(), 1, "a tick here issues a pass");
     assert_eq!(pass_in(&to_gil[0], gil.0.secret()).may, want, "exactly what is ticked");
-    assert!(!gs.dm_store.as_ref().unwrap().changed_elsewhere(&gil.1), "and frees the row");
+    assert!(!gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&gil.1), "and frees the row");
     tidy(&gs);
 }
 
@@ -226,8 +226,8 @@ fn an_untick_always_takes_back_what_it_unticked() {
     let (mut gs, sent) = app(seed.secret(), &me, "r4", &[ben.clone(), cy.clone()]);
     let p0 = SentPass { serial: "61".repeat(16), may: intended_may_wire(FriendTicks::default()) };
     let q0 = SentPass { serial: "62".repeat(16), may: intended_may_wire(FriendTicks::default()) };
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, q0.clone());
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, q0.clone());
 
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Call, true);
     let to_ben = puts_to(&frames(&sent), &ben.1);
@@ -237,16 +237,16 @@ fn an_untick_always_takes_back_what_it_unticked() {
     assert_eq!(revoked(&out), [p1.serial.clone()], "P1 is taken back");
     assert!(puts_to(&out, &ben.1).is_empty(), "P0 is in step again: no new pass");
     answer(&mut gs, &to_ben[0], true, "");
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [p0], "P1's answer records nothing; P0 stands");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [p0], "P1's answer records nothing; P0 stands");
     confirmed(&mut gs, &p1.serial);
 
     crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Call, true);
     let q1 = pass_in(&puts_to(&frames(&sent), &cy.1)[0], cy.0.secret());
     crate::engine::dm::pace_owed_passes(&mut gs, Instant::now() + Duration::from_secs(31));
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_unanswered_to(&cy.1), [q1.clone()], "unanswered: perhaps given");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_unanswered_to(&cy.1), [q1.clone()], "unanswered: perhaps given");
     crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Call, false);
     assert_eq!(revoked(&frames(&sent)), [q1.serial], "an unanswered pass that allows calls is taken back too");
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&cy.1), [q0]);
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&cy.1), [q0]);
     tidy(&gs);
 }
 
@@ -263,14 +263,14 @@ fn an_echo_of_a_pass_this_device_is_withdrawing_is_ignored() {
     let (mut gs, sent) = app(seed.secret(), &me, "r5", &[ben.clone()]);
     let with_call = FriendTicks { call: true, ..FriendTicks::default() };
     let (cert, p) = my_pass(seed.secret(), &me, &ben.1, &"71".repeat(16), with_call);
-    gs.dm_store.as_mut().unwrap().set_ticks(&ben.1, with_call);
-    gs.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p.clone());
+    gs.chat.dm_store.as_mut().unwrap().set_ticks(&ben.1, with_call);
+    gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p.clone());
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Call, false);
-    assert!(gs.dm_store.as_ref().unwrap().pending_withdrawals().contains(&p.serial), "being withdrawn");
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals().contains(&p.serial), "being withdrawn");
     let _ = frames(&sent);
 
     crate::engine::dm::ingest_dm(&mut gs, &echo(&me, &ben.1, &cert));
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.ticks(&ben.1), FriendTicks::default(), "the late echo brings back nothing");
     assert!(!store.passes_sent_to(&ben.1).iter().any(|x| x.serial == p.serial), "not the pass either");
     assert!(store.pending_withdrawals().contains(&p.serial) && revoked(&frames(&sent)).is_empty(), "and the withdrawal stands");
@@ -302,11 +302,11 @@ fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
     assert!(frames(&sent).is_empty(), "and sends nothing");
 
     crate::engine::dm::set_follow(&mut gs, &ann.1, false);
-    assert!(!gs.pending_puts.has_peer(&ann.1), "Unfollow drops the send still waiting");
+    assert!(!gs.chat.pending_puts.has_peer(&ann.1), "Unfollow drops the send still waiting");
     let pass = pass_in(&first[0], ann.0.secret());
-    assert!(gs.dm_store.as_ref().unwrap().pending_withdrawals().contains(&pass.serial), "and withdraws its pass, which may have arrived");
+    assert!(gs.chat.dm_store.as_ref().unwrap().pending_withdrawals().contains(&pass.serial), "and withdraws its pass, which may have arrived");
     answer(&mut gs, &first[0], true, "");
-    let store = gs.dm_store.as_ref().unwrap();
+    let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ann.1).is_empty() && !store.is_following(&ann.1), "its late answer records nothing and follows no one");
     let _ = frames(&sent);
     send_contact_request(&mut gs, &ann.1).unwrap();
@@ -317,9 +317,9 @@ fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
     let (to_bo, to_cy) = (puts_to(&out, &bo.1), puts_to(&out, &cy.1));
     assert_eq!(send_contact_request(&mut gs, &cy.1), Err(STILL_WAITING.to_string()), "a request while a pass to them waits");
     crate::engine::block::block(&mut gs, &bo.1);
-    assert!(!gs.pending_puts.has_peer(&bo.1), "Block drops the send still waiting");
+    assert!(!gs.chat.pending_puts.has_peer(&bo.1), "Block drops the send still waiting");
     answer(&mut gs, &to_bo[0], true, "");
-    assert!(gs.dm_store.as_ref().unwrap().passes_sent_to(&bo.1).is_empty(), "its late answer records nothing");
+    assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&bo.1).is_empty(), "its late answer records nothing");
     answer(&mut gs, &to_cy[0], true, "");
     tidy(&gs);
 }

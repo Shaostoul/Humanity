@@ -185,7 +185,7 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
         Show::Hidden
     } else if let (FileVerdict::Never, Some(line)) = (verdict, person_line.clone()) {
         Show::Refused(line)
-    } else if state.image_cache.is_allowed(&key) {
+    } else if state.chat.image_cache.is_allowed(&key) {
         Show::Load
     } else if let ImageRoute::AskFirst { host, .. } = route {
         Show::AskOtherWebsite(host)

@@ -125,7 +125,7 @@ fn paint_frame_graph(painter: &Painter, rect: Rect, theme: &Theme, times: &[f32]
 
 fn network<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> PaintedCard<'a> {
     let mut card = header(card, theme, t("diagnostics.network"), "F3");
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
     let (txt, col) = if connected {
         (t("diagnostics.connected"), theme.success())
     } else {
@@ -142,11 +142,11 @@ fn network<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> Painte
         .trim_end_matches('/');
     let host_short = if host.len() > 22 { format!("{}...", humanity_core::text::prefix(&host, 22)) } else { host.to_string() };
     card = row(card, theme, t("diagnostics.server"), if host_short.is_empty() { t("diagnostics.no_server").to_string() } else { host_short });
-    card = row(card, theme, t("diagnostics.members"), state.chat_users.len().to_string());
-    card = row(card, theme, t("diagnostics.msgs_in"), state.ws_msgs_in.to_string());
+    card = row(card, theme, t("diagnostics.members"), state.chat.chat_users.len().to_string());
+    card = row(card, theme, t("diagnostics.msgs_in"), state.chat.ws_msgs_in.to_string());
     // Background connections (multi-connection stage 3+): one row per
     // parked/background server so the overlay shows the WHOLE mesh.
-    for conn in &state.connections {
+    for conn in &state.chat.connections {
         let short = {
             let h = conn
                 .url

@@ -30,17 +30,17 @@ fn now_ms() -> u64 {
 /// Load the reasons (`data/safety/report_reasons.json`) the first time a dialog opens, and try
 /// again on the next one if they could not be read.
 pub(crate) fn ensure_reasons(gs: &mut GuiState) {
-    if !gs.reports.reasons.is_empty() {
+    if !gs.chat.reports.reasons.is_empty() {
         return;
     }
     match report::load_reasons(&humanity_core::storage::data_dir()) {
         Ok(reasons) => {
-            gs.reports.reasons = reasons;
-            gs.reports.reasons_error = None;
+            gs.chat.reports.reasons = reasons;
+            gs.chat.reports.reasons_error = None;
         }
         Err(e) => {
             log::warn!("{e}");
-            gs.reports.reasons_error = Some(e);
+            gs.chat.reports.reasons_error = Some(e);
         }
     }
 }
@@ -49,11 +49,11 @@ pub(crate) fn ensure_reasons(gs: &mut GuiState) {
 /// dialog opens, and try again on the next one if it could not be read. Without it the dialog
 /// simply has no such block: a report never waits on this file.
 pub(crate) fn ensure_outside_help(gs: &mut GuiState) {
-    if gs.reports.outside_help.is_some() {
+    if gs.chat.reports.outside_help.is_some() {
         return;
     }
     match outside_help::load(&humanity_core::storage::data_dir()) {
-        Ok(help) => gs.reports.outside_help = Some(help),
+        Ok(help) => gs.chat.reports.outside_help = Some(help),
         Err(e) => log::warn!("{e}"),
     }
 }
@@ -109,7 +109,7 @@ pub(crate) fn open_for_dm(gs: &mut GuiState, peer: &str, pressed_ts: Option<u64>
     crate::engine::dm::ensure_dm_store(gs);
     let me = gs.profile.profile_public_key.clone();
     let candidates = gs
-        .dm_store
+        .chat.dm_store
         .as_ref()
         .map(|s| report::dm_candidates(s.conversation(peer), peer, &me, pressed_ts))
         .unwrap_or_default();
@@ -159,10 +159,10 @@ fn open(gs: &mut GuiState, mut dialog: ReportDialog) {
     // Another country (10e-ii; this app reads no OS locale, so there is no language step). The
     // person's location is never looked up.
     ensure_outside_help(gs);
-    if let Some(help) = gs.reports.outside_help.as_ref() {
+    if let Some(help) = gs.chat.reports.outside_help.as_ref() {
         dialog.country = outside_help::first_country(help, &gs.settings.outside_help_country);
     }
-    gs.reports.dialog = Some(dialog);
+    gs.chat.reports.dialog = Some(dialog);
 }
 
 // ── Sending ─────────────────────────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ pub(crate) fn draft_of(d: &ReportDialog, ts: u64) -> ReportDraft {
 /// The signed `report_v2` frame for the open dialog, and who to block as it goes (None unless
 /// "Also block them" is ticked).
 pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<String>), DraftProblem> {
-    let d = gs.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget)?;
+    let d = gs.chat.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget)?;
     // Locked: the draft is still checked first, so its own problem is the one said (as before).
     let Some(keys) = gs.identity.identity_keys.as_ref() else {
         report::check_draft(&draft_of(d, ts), &gs.profile.profile_public_key)?;
@@ -196,36 +196,36 @@ pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<Str
 /// the dialog closes, and with "Also block them" ticked the person is blocked too. When it cannot
 /// go, the dialog stays open and says why.
 pub(crate) fn send(gs: &mut GuiState) {
-    if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
-        if let Some(d) = gs.reports.dialog.as_mut() {
+    if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
+        if let Some(d) = gs.chat.reports.dialog.as_mut() {
             d.problem = "Not connected to the server, so nothing was sent. Connect and send it again.".to_string();
         }
         return;
     }
     // Step F's recovery-phrase guard on the note we wrote (the evidence is the other person's).
-    let note = gs.reports.dialog.as_ref().map(|d| d.note.clone()).unwrap_or_default();
+    let note = gs.chat.reports.dialog.as_ref().map(|d| d.note.clone()).unwrap_or_default();
     if crate::engine::warnings::holds_own_phrase(gs, &[&note]) {
-        if let Some(d) = gs.reports.dialog.as_mut() {
+        if let Some(d) = gs.chat.reports.dialog.as_mut() {
             d.problem = crate::net::warnings::GUARD_LINE.to_string();
         }
         return;
     }
     match crate::engine::group_report::prepare(gs, now_ms()) {
         Ok(out) => {
-            if let (Some((creator, put)), Some(client)) = (out.to_creator.as_ref(), gs.ws_client.as_ref()) {
+            if let (Some((creator, put)), Some(client)) = (out.to_creator.as_ref(), gs.chat.ws_client.as_ref()) {
                 client.send(&put.to_string());
                 crate::engine::group_report::note_sent(gs, creator);
             }
-            if let (Some(frame), Some(client)) = (out.to_admins.as_ref(), gs.ws_client.as_ref()) {
+            if let (Some(frame), Some(client)) = (out.to_admins.as_ref(), gs.chat.ws_client.as_ref()) {
                 client.send(frame);
             }
-            gs.reports.dialog = None;
+            gs.chat.reports.dialog = None;
             if let Some(key) = out.block {
                 crate::engine::block::block(gs, &key); // step C: nothing is sent to them
             }
         }
         Err(problem) => {
-            if let Some(d) = gs.reports.dialog.as_mut() {
+            if let Some(d) = gs.chat.reports.dialog.as_mut() {
                 d.problem = problem;
             }
         }
@@ -244,10 +244,10 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             true
         }
         Some("reports") => {
-            gs.reports.list = report::parse_reports(frame);
-            gs.reports.list_is_decided = match frame.get("state").and_then(|s| s.as_str()) {
+            gs.chat.reports.list = report::parse_reports(frame);
+            gs.chat.reports.list_is_decided = match frame.get("state").and_then(|s| s.as_str()) {
                 Some(state) => state == "decided",
-                None => gs.reports.asked_decided,
+                None => gs.chat.reports.asked_decided,
             };
             crate::engine::held::note_reports_frame(gs, frame); // whether Hide and keep can seal here
             true
@@ -264,31 +264,31 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 
 /// Ask this server for its open or decided reports (as `show_decided` says).
 pub(crate) fn request_list(gs: &mut GuiState) {
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.reports.status = "Not connected to the server.".to_string();
-        gs.reports.requested = false; // the page asks again once a socket is up
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
+        gs.chat.reports.status = "Not connected to the server.".to_string();
+        gs.chat.reports.requested = false; // the page asks again once a socket is up
         return;
     };
-    client.send(&report::list_frame(gs.reports.show_decided));
-    gs.reports.status.clear();
-    gs.reports.requested = true;
-    gs.reports.asked_decided = gs.reports.show_decided;
+    client.send(&report::list_frame(gs.chat.reports.show_decided));
+    gs.chat.reports.status.clear();
+    gs.chat.reports.requested = true;
+    gs.chat.reports.asked_decided = gs.chat.reports.show_decided;
 }
 
 /// A decision on a report, carried out by the relay through its moderation path; then the list
 /// is asked for again, so the report moves to Decided once the relay has recorded it.
 pub(crate) fn decide(gs: &mut GuiState, id: &serde_json::Value, decision: report::Decision, note: &str) {
-    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.reports.status = "Not connected to the server, so no decision was sent.".to_string();
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
+        gs.chat.reports.status = "Not connected to the server, so no decision was sent.".to_string();
         return;
     };
     if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
-        gs.reports.status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        gs.chat.reports.status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
         return;
     }
     client.send(&report::decide_frame(id, decision, note.trim()));
     request_list(gs);
-    gs.reports.status = format!("Sent: {}.", decision.label());
+    gs.chat.reports.status = format!("Sent: {}.", decision.label());
 }
 
 /// Each test was seen red once on purpose, recorded at the test.
@@ -316,9 +316,9 @@ mod tests {
         gs.profile.profile_public_key = me.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        gs.dm_store = Some(DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example")));
-        gs.block_list = Some(crate::net::block_list::BlockList::in_temp(keys, me, tag));
-        gs.reports.reasons = report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
+        gs.chat.dm_store = Some(DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example")));
+        gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(keys, me, tag));
+        gs.chat.reports.reasons = report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
         gs
     }
 
@@ -326,7 +326,7 @@ mod tests {
     fn receive(gs: &mut GuiState, from_seed: &[u8], from: &str, to: &str, ts: u64, text: &str) {
         let inner = dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(from_seed).unwrap(), from, to, ts, text).unwrap();
         let verified = dm_pq::parse_verify_inner(&inner).unwrap();
-        assert!(gs.dm_store.as_mut().unwrap().insert(&verified));
+        assert!(gs.chat.dm_store.as_mut().unwrap().insert(&verified));
     }
 
     /// A DM report end to end, short of the socket: the store keeps each message's signature,
@@ -345,12 +345,12 @@ mod tests {
         receive(&mut gs, dana_seed.secret(), &dana, &me, 2_000, "I know where you live");
 
         open_for_dm(&mut gs, &dana, None);
-        let d = gs.reports.dialog.as_ref().expect("the dialog is open");
+        let d = gs.chat.reports.dialog.as_ref().expect("the dialog is open");
         assert_eq!((d.context, d.also_block), (Some(ReportContext::Dm), true), "a DM report blocks them too by default");
         assert_eq!(d.candidates.iter().map(|c| (c.text.as_str(), c.ticked)).collect::<Vec<_>>(), [("I know where you live", true), ("you will regret this", false)]);
 
-        gs.reports.dialog.as_mut().unwrap().candidates[1].ticked = true;
-        gs.reports.dialog.as_mut().unwrap().reason = "harassment".into();
+        gs.chat.reports.dialog.as_mut().unwrap().candidates[1].ticked = true;
+        gs.chat.reports.dialog.as_mut().unwrap().reason = "harassment".into();
         let (frame, block) = prepare_send(&gs, 3_000).expect("a frame");
         assert_eq!(block.as_deref(), Some(dana.as_str()));
         let v: serde_json::Value = serde_json::from_str(&frame).unwrap();
@@ -363,7 +363,7 @@ mod tests {
             let sig = B64.decode(item["sig"].as_str().unwrap()).unwrap();
             assert!(verify_dilithium(&dana_key, preimage.as_bytes(), &sig).is_ok(), "the item proves Dana wrote it to us");
         }
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// A message's menu opens the right kind of report. Seen red 2026-10-09 three times: by
@@ -388,34 +388,34 @@ mod tests {
         };
 
         open_for_message(&mut gs, &msg(&format!("dm:{dana}"), 10, "older"));
-        let d = gs.reports.dialog.take().unwrap();
+        let d = gs.chat.reports.dialog.take().unwrap();
         assert_eq!(d.context, Some(ReportContext::Dm));
         assert_eq!(d.candidates.iter().map(|c| c.ticked).collect::<Vec<_>>(), [false, true], "the message pressed on is ticked");
 
         open_for_message(&mut gs, &msg("global", 30, "buy now"));
-        let d = gs.reports.dialog.take().unwrap();
+        let d = gs.chat.reports.dialog.take().unwrap();
         assert_eq!((d.context, d.also_block), (Some(ReportContext::Post), false));
         assert_eq!(d.fixed, Some(Evidence::Post { from: dana.clone(), timestamp: 30 }));
 
         open_for_message(&mut gs, &msg("p2pgroup:g1", 40, "in the group"));
-        let d = gs.reports.dialog.take().unwrap();
+        let d = gs.chat.reports.dialog.take().unwrap();
         assert_eq!(d.context, Some(ReportContext::Group));
         assert_eq!(d.fixed, Some(Evidence::GroupText { from: dana.clone(), ts: 40, text: "in the group".into() }));
 
         // A group message with a file: reported without it (its text holds the file's key).
         let att = dm_pq::DmAttachment { url: "u".into(), k: "k".into(), n: "n".into(), name: "a.jpg".into(), mime: "image/jpeg".into(), size: 1 };
         open_for_message(&mut gs, &msg("p2pgroup:g1", 50, &dm_pq::build_file_marker(&att)));
-        let d = gs.reports.dialog.take().unwrap();
+        let d = gs.chat.reports.dialog.take().unwrap();
         assert_eq!((d.context, d.fixed, d.fixed_text.as_str()), (Some(ReportContext::Group), None, ""), "the file's key is not handed over");
 
         // A group author known only by fingerprint so far: no report, a notice instead.
         let unresolved = crate::gui::ChatMessage { sender_key: "ab12cd34ef56".into(), ..msg("p2pgroup:g1", 60, "hi") };
         open_for_message(&mut gs, &unresolved);
-        assert!(gs.reports.dialog.is_none() && gs.pending_notices.len() == 1, "a fingerprint is not a key to report");
+        assert!(gs.chat.reports.dialog.is_none() && gs.pending_notices.len() == 1, "a fingerprint is not a key to report");
 
         open_for_person(&mut gs, &me);
-        assert!(gs.reports.dialog.is_none(), "never a report of ourselves");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        assert!(gs.chat.reports.dialog.is_none(), "never a report of ourselves");
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// The help outside this server (10e-ii) opens on the country last picked on this device, else
@@ -430,15 +430,15 @@ mod tests {
         let listed = help.countries[0].clone();
         gs.settings.outside_help_country = listed.code.clone();
         open_for_person(&mut gs, &dana);
-        assert!(gs.reports.outside_help.is_some(), "the file loads with the dialog");
-        assert_eq!(gs.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(listed.code.as_str()), "the saved pick");
+        assert!(gs.chat.reports.outside_help.is_some(), "the file loads with the dialog");
+        assert_eq!(gs.chat.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(listed.code.as_str()), "the saved pick");
 
-        gs.reports.dialog = None;
+        gs.chat.reports.dialog = None;
         gs.settings.outside_help_country.clear();
         open_for_person(&mut gs, &dana);
-        assert_eq!(gs.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(outside_help::OTHER), "nothing picked: Another country");
+        assert_eq!(gs.chat.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(outside_help::OTHER), "nothing picked: Another country");
 
-        let d = gs.reports.dialog.as_mut().unwrap();
+        let d = gs.chat.reports.dialog.as_mut().unwrap();
         d.country = listed.code.clone();
         d.reason = "child_danger".into();
         let (frame, _) = prepare_send(&gs, 4_000).expect("a frame");
@@ -447,7 +447,7 @@ mod tests {
         keys.sort_unstable();
         assert_eq!(keys, ["context", "evidence", "note", "reason", "sig", "target", "ts", "type"], "10e's fields and nothing else");
         assert!(!frame.contains(&listed.name), "the country is not in the report");
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
     }
 
     /// The relay's two answers. Seen red 2026-10-09 with the `reports` arm removed from
@@ -457,9 +457,9 @@ mod tests {
         let mut gs = GuiState::default();
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "report_received", "id": 3 })));
         assert_eq!(gs.pending_notices, [RECEIVED_LINE]);
-        gs.reports.asked_decided = true;
+        gs.chat.reports.asked_decided = true;
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "reports", "items": [ { "id": 3, "target": "t", "reason": "spam" } ] })));
-        assert_eq!((gs.reports.list.len(), gs.reports.list_is_decided), (1, true));
+        assert_eq!((gs.chat.reports.list.len(), gs.chat.reports.list_is_decided), (1, true));
         assert!(!on_frame(&mut gs, &serde_json::json!({ "type": "something_else" })), "other frames go on to the pump's log");
     }
 }

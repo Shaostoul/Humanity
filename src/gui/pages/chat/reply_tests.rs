@@ -11,10 +11,10 @@ fn app(channel: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.servers.server_url = "https://chat.example".into();
     gs.profile.profile_public_key = "me".into();
     gs.profile.user_name = "Me".into();
-    gs.chat_active_channel = channel.into();
+    gs.chat.chat_active_channel = channel.into();
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
+    gs.chat.ws_client = Some(client);
+    gs.chat.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
     (gs, sent)
 }
 
@@ -33,36 +33,36 @@ fn message(channel: &str, from: &str, content: &str) -> ChatMessage {
 fn a_reply_to_a_private_message_never_reaches_a_public_channel() {
     let secret = "the meeting is at the old mill, bring the spare key";
     let (mut gs, sent) = app("p2pgroup:g1");
-    gs.chat_reply_to = Some(context_for(&message("p2pgroup:g1", "ann", secret), "p2pgroup:g1", 41));
-    assert!(gs.chat_reply_to.as_ref().unwrap().private, "a group message is private");
-    gs.chat_active_channel = "global".into(); // moved, by any path that does not clear it
+    gs.chat.chat_reply_to = Some(context_for(&message("p2pgroup:g1", "ann", secret), "p2pgroup:g1", 41));
+    assert!(gs.chat.chat_reply_to.as_ref().unwrap().private, "a group message is private");
+    gs.chat.chat_active_channel = "global".into(); // moved, by any path that does not clear it
     assert!(super::super::send_composed_content(&mut gs, "hello all"));
     let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect();
     let chat = frames.iter().find(|f| f["type"] == "chat").expect("the public send");
     assert!(chat.get("reply_to").is_none(), "the public send carries no reply: {chat}");
     assert!(frames.iter().all(|f| !f.to_string().contains("old mill")), "none of the group's words leave");
-    assert!(gs.chat_messages.last().is_some_and(|m| m.reply_to.is_none()), "nor does the echo show one");
+    assert!(gs.chat.chat_messages.last().is_some_and(|m| m.reply_to.is_none()), "nor does the echo show one");
 
     // The same conversation, a DM this time: the reply shows on our own copy and goes nowhere.
     let (mut gs, _sent) = app("dm:ann");
-    gs.chat_reply_to = Some(context_for(&message("dm:ann", "ann", secret), "dm:ann", 41));
+    gs.chat.chat_reply_to = Some(context_for(&message("dm:ann", "ann", secret), "dm:ann", 41));
     assert!(wire_reply(&gs, "dm:ann").is_none(), "a DM's reply never goes on the wire");
     assert!(made_in(&gs, "dm:ann").is_some(), "but it is the reply of this conversation");
 
     // A public reply in its own channel still goes with its send.
     let (mut gs, sent) = app("global");
-    gs.chat_reply_to = Some(context_for(&message("global", "bo", "who has the map?"), "global", 41));
+    gs.chat.chat_reply_to = Some(context_for(&message("global", "bo", "who has the map?"), "global", 41));
     assert!(super::super::send_composed_content(&mut gs, "I do"));
     let chat: serde_json::Value = sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).find(|f: &serde_json::Value| f["type"] == "chat").unwrap();
     assert_eq!(chat["reply_to"]["content"], "who has the map?", "a public reply keeps its quote");
 
     // Opening another conversation drops the target.
-    gs.chat_reply_to = Some(context_for(&message("global", "bo", "x"), "global", 41));
+    gs.chat.chat_reply_to = Some(context_for(&message("global", "bo", "x"), "global", 41));
     drop_if_elsewhere(&mut gs);
-    assert!(gs.chat_reply_to.is_some(), "still here: kept");
-    gs.chat_active_channel = "dm:bo".into();
+    assert!(gs.chat.chat_reply_to.is_some(), "still here: kept");
+    gs.chat.chat_active_channel = "dm:bo".into();
     drop_if_elsewhere(&mut gs);
-    assert!(gs.chat_reply_to.is_none(), "another conversation: dropped");
+    assert!(gs.chat.chat_reply_to.is_none(), "another conversation: dropped");
 }
 
 /// WHAT A PREVIEW KEEPS (the review, item 1): never a file marker or any part of it (its key opens
@@ -123,7 +123,7 @@ fn a_typed_claim_goes_to_the_server_alone() {
             let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect();
             let claim = frames.iter().find(|f| f["type"] == "owner_claim").map(|c| (c["code"].as_str().map(str::to_string), c["typed"].as_bool()));
             let leaked: Vec<String> = frames.iter().filter(|f| f["type"] != "owner_claim" && f.to_string().contains("0123ABCD")).map(|f| f["type"].to_string()).collect();
-            let local = gs.chat_messages.iter().any(|m| m.content.contains("0123ABCD"));
+            let local = gs.chat.chat_messages.iter().any(|m| m.content.contains("0123ABCD"));
             if !cleared || claim != Some((Some("0123ABCD4567EF89".to_string()), Some(true))) || !leaked.is_empty() || local {
                 wrong.push(format!("{channel} {line:?}: draft cleared {cleared}, the server's claim {claim:?}, the code in {leaked:?}, a local copy {local}"));
             }
@@ -131,7 +131,7 @@ fn a_typed_claim_goes_to_the_server_alone() {
         let (mut gs, sent) = app(channel);
         assert!(super::super::send_composed_content(&mut gs, "/claim 0123ABCD4567EF89 please"), "{channel}: the help line clears the draft");
         let frames: Vec<String> = sent.try_iter().collect();
-        if !frames.is_empty() || !gs.chat_messages.iter().any(|m| m.content == humanity_core::i18n::t("owner.claim_help")) {
+        if !frames.is_empty() || !gs.chat.chat_messages.iter().any(|m| m.content == humanity_core::i18n::t("owner.claim_help")) {
             wrong.push(format!("{channel}: a malformed claim sent {frames:?} or showed no help"));
         }
     }

@@ -86,9 +86,9 @@ pub(crate) fn due_now(gs: &mut GuiState, now_ms: i64, offset: &dyn Fn(i64) -> i6
     let cals = calendar_orgs::calendars(gs);
     let empty = Book::default();
     for c in cals.iter().filter(|c| !c.is_mine()) {
-        let Some(st) = gs.orgs_page.folded(&c.id) else { continue };
+        let Some(st) = gs.chat.orgs_page.folded(&c.id) else { continue };
         let Some(did) = st.member(&me).map(|m| m.did.as_str()) else { continue };
-        let book = gs.orgs_page.answers(&c.id).unwrap_or(&empty);
+        let book = gs.chat.orgs_page.answers(&c.id).unwrap_or(&empty);
         for (id, record) in &st.events {
             let Some(minutes) = gs.tools.calendar.org_remind(&c.id, id).unwrap_or(org_default) else { continue };
             let f = record.event.fields();
@@ -136,7 +136,7 @@ pub(crate) fn pump(state: &mut EngineState) {
         // The first look of the run waits a minute for the server's switches (quiet hours) unless
         // they are here already: a reminder never waits for them (scope device), so this keeps one
         // from ringing in quiet hours in the second before they arrive.
-        None if !state.gui_state.notif_prefs_loaded => {
+        None if !state.gui_state.chat.notif_prefs_loaded => {
             state.gui_state.updates.notify.reminders_next = Some(now + EVERY);
             return;
         }

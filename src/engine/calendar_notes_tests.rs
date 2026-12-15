@@ -70,12 +70,12 @@ fn my_events_words_never_reach_a_server() {
     assert_eq!((gone[0].deleted, gone[0].title.as_str()), (true, ""), "a deletion carries no words");
 
     // No server connected: kept, and sent on the next connection.
-    gs.ws_client = None;
+    gs.chat.ws_client = None;
     gs.tools.calendar.save_event(garden('b', "Cart day"), 3_000).expect("kept");
     pump(&mut gs);
     assert_eq!(gs.tools.calendar.unsent(), ["b".repeat(32)], "kept for the next connection");
     let (client, sent2) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
+    gs.chat.ws_client = Some(client);
     pump(&mut gs);
     assert!(frames(&sent2).is_empty(), "one try a change: nothing goes until the next member list");
     flush(&mut gs);
@@ -106,8 +106,8 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
     let inner = open(&put, seed.secret());
     assert!(!crate::engine::dm::ingest_dm(&mut phone, &inner), "a calendar note is never a message");
     assert_eq!(phone.tools.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport"), "my phone has it");
-    assert!(phone.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
-    assert!(phone.dm_store.as_ref().unwrap().conversations().is_empty(), "nor list a conversation for it");
+    assert!(phone.chat.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
+    assert!(phone.chat.dm_store.as_ref().unwrap().conversations().is_empty(), "nor list a conversation for it");
     pump(&mut phone);
     assert!(frames(&phone_sent).is_empty(), "what arrived is not sent back");
 
@@ -138,7 +138,7 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
     let before = laptop.tools.calendar.records().len();
     assert!(!crate::engine::dm::ingest_dm(&mut laptop, &from_eve), "never shown either");
     assert_eq!(laptop.tools.calendar.records().len(), before, "a calendar note from someone else changes nothing");
-    assert!(laptop.dm_store.as_ref().unwrap().conversation(&eve).is_empty(), "nor is it kept as her message");
+    assert!(laptop.chat.dm_store.as_ref().unwrap().conversation(&eve).is_empty(), "nor is it kept as her message");
     // And Eve cannot sign a note as me: the signature check refuses it before anything reads it.
     assert!(parse_verify_inner(&build_signed_inner(&eve_seed, &me, &me, 10, &text).unwrap()).is_err());
     tidy(&laptop);

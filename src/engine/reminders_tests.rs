@@ -32,7 +32,7 @@ fn unlocked(seed: u8) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
     s.profile.profile_public_key = format!("{seed:02x}").repeat(32);
-    s.notif_prefs_loaded = true;
+    s.chat.notif_prefs_loaded = true;
     s
 }
 
@@ -112,10 +112,10 @@ fn a_ten_minute_reminder_rings_once_at_its_time_and_not_again_after_a_restart() 
 #[test]
 fn an_organisations_event_rings_only_after_going_or_maybe() {
     let (mut me, mut bo) = (person(73), person(74));
-    me.notif_prefs_loaded = true;
+    me.chat.notif_prefs_loaded = true;
     let choir = org_of_two(&mut bo, &mut me, "Choir");
     for event in [org_at_t('c', "Rehearsal"), org_at_t('d', "Concert"), org_at_t('e', "Social")] {
-        bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event }).unwrap();
+        bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event }).unwrap();
     }
     share(&bo, &mut me, &choir);
     let (rehearsal, concert, social) = ("c".repeat(32), "d".repeat(32), "e".repeat(32));
@@ -148,8 +148,8 @@ fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
     let mut g = unlocked(43);
     crate::gui::calendar_mine::sync(&mut g);
     g.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
-    g.notif_dnd_start = Some("22:00".into());
-    g.notif_dnd_end = Some("07:00".into());
+    g.chat.notif_dnd_start = Some("22:00".into());
+    g.chat.notif_dnd_end = Some("07:00".into());
     assert!(look_at(&mut g, T - 60 * MIN, 1380, None).is_empty(), "held in quiet hours (23:00)");
     assert!(look_at(&mut g, T - 59 * MIN, 1381, None).is_empty(), "still held a minute on");
     assert_eq!(look_at(&mut g, T - 30 * MIN, 420, None).len(), 1, "rings once quiet hours end (07:00)");
@@ -163,7 +163,7 @@ fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
     h.settings.notifications.mutes.unmute_everything();
     h.settings.notifications.mutes.mute_server("", now_s, 0);
     h.settings.notifications.mutes.mute_person("cal:mine/2026-12-19/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/0", now_s, 0);
-    h.notif_prefs_loaded = false;
+    h.chat.notif_prefs_loaded = false;
     assert_eq!(look(&mut h, T - 50 * MIN, None).len(), 1, "unmuted: rings, whatever else is muted, the server's switches not here");
 }
 
@@ -174,17 +174,17 @@ fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
 #[test]
 fn no_frame_to_any_server_carries_a_reminder_or_its_time() {
     let (mut me, mut bo) = (person(75), person(76));
-    me.notif_prefs_loaded = true;
+    me.chat.notif_prefs_loaded = true;
     let choir = org_of_two(&mut bo, &mut me, "Choir");
-    bo.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: org_at_t('c', "Rehearsal") }).unwrap();
+    bo.chat.orgs_page.sign(&seed(&bo), &choir, Act::Event { event: org_at_t('c', "Rehearsal") }).unwrap();
     share(&bo, &mut me, &choir);
     calendar_orgs::answer(&mut me, &choir, &"c".repeat(32), 0, Say::Yes).unwrap();
     me.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    me.ws_client = Some(client);
-    let queued = me.orgs_page.outbox_len();
+    me.chat.ws_client = Some(client);
+    let queued = me.chat.orgs_page.outbox_len();
     assert_eq!(look(&mut me, T - 60 * MIN, Some(60)).len(), 2, "both ring");
     let frames: Vec<String> = sent.try_iter().collect();
     assert!(frames.is_empty(), "nothing sent: {frames:?}");
-    assert_eq!(me.orgs_page.outbox_len(), queued, "nothing queued for the members");
+    assert_eq!(me.chat.orgs_page.outbox_len(), queued, "nothing queued for the members");
 }

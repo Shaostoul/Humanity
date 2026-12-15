@@ -255,7 +255,7 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
         }
     }
     // Keep the status fresh while the panel is open: every 10 s, every 2 s during a drill.
-    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let drilling = p.status.as_ref().is_some_and(|s| s["stream"]["drill"]["running"].as_bool().unwrap_or(false));
     let every = if drilling { 2 } else { 10 };
     if connected && p.rx.is_none() && p.last_fetch.map_or(true, |t| t.elapsed().as_secs() >= every) {

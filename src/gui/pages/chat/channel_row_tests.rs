@@ -23,17 +23,17 @@ fn two_servers(active: &str) -> GuiState {
     s.profile.profile_public_key = "me".into();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
-    s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
+    s.chat.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     let room = |id: &str, voice: bool| ChatChannel { id: id.into(), name: id.into(), voice_enabled: voice, ..Default::default() };
     let rooms_of = |url: &str| if url == HOME { vec![room("alpha", false), room("beta", true)] } else { vec![room("delta", false), room("epsilon", true)] };
     let other = if active == HOME { OTHER } else { HOME };
     s.servers.server_url = active.into();
-    s.connected_server_url = active.into();
-    s.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
-    s.chat_channels = rooms_of(active);
-    s.chat_active_channel = "nowhere".into(); // no row is the open room, so no row is lit
-    s.connections.push(ServerConnection { url: other.into(), display_url: other.into(), identified: true, channels: rooms_of(other), ..Default::default() });
-    s.chat_server_folds.insert(norm_server_url(other), false);
+    s.chat.connected_server_url = active.into();
+    s.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+    s.chat.chat_channels = rooms_of(active);
+    s.chat.chat_active_channel = "nowhere".into(); // no row is the open room, so no row is lit
+    s.chat.connections.push(ServerConnection { url: other.into(), display_url: other.into(), identified: true, channels: rooms_of(other), ..Default::default() });
+    s.chat.chat_server_folds.insert(norm_server_url(other), false);
     s
 }
 
@@ -169,20 +169,20 @@ fn every_sidebar_row_is_a_line_of_body_text_tall() {
         let mut state = two_servers(HOME);
         // Two people in #beta's voice, two groups, and two Commons rooms (rooms both servers mark
         // federated, the two servers linked), every section open.
-        if let Some(beta) = state.chat_channels.iter_mut().find(|c| c.id == "beta") {
+        if let Some(beta) = state.chat.chat_channels.iter_mut().find(|c| c.id == "beta") {
             beta.voice_participants = vec![("k1".into(), "Bea".into()), ("k2".into(), "Cy".into())];
         }
         let group = |id: &str, name: &str| crate::net::api_v2::P2pGroupInfo { group_id: id.into(), name: name.into(), members: vec!["me".into()], is_creator: false };
-        state.p2p_groups = vec![group("g1", "Garden club"), group("g2", "Hikers")];
+        state.chat.p2p_groups = vec![group("g1", "Garden club"), group("g2", "Hikers")];
         let fed = |id: &str| ChatChannel { id: id.into(), name: id.into(), federated: true, ..Default::default() };
-        state.chat_channels.extend([fed("gamma"), fed("zeta")]);
-        state.connections[0].channels.extend([fed("gamma"), fed("zeta")]);
-        state.federation_links.link_for_tests(HOME, OTHER);
+        state.chat.chat_channels.extend([fed("gamma"), fed("zeta")]);
+        state.chat.connections[0].channels.extend([fed("gamma"), fed("zeta")]);
+        state.chat.federation_links.link_for_tests(HOME, OTHER);
         let person = |name: &str| crate::gui::ChatUser { name: name.into(), public_key: format!("key_{name}"), role: String::new(), status: "online".into() };
-        state.chat_users = vec![person("Dana"), person("Eli")];
-        state.chat_groups_collapsed = false;
-        state.chat_commons_collapsed = false;
-        state.chat_members_collapsed = false;
+        state.chat.chat_users = vec![person("Dana"), person("Eli")];
+        state.chat.chat_groups_collapsed = false;
+        state.chat.chat_commons_collapsed = false;
+        state.chat.chat_members_collapsed = false;
 
         let (shapes, ppp) = draw_at(&mut state, percent, left_panel::draw_left_panel);
         let (members, _) = draw_at(&mut state, percent, right_panel::draw_right_panel);

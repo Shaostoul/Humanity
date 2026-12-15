@@ -157,7 +157,7 @@ pub(crate) fn finish(state: &mut GuiState, channel: &str, limit: u64, read: Vec<
     if ready.is_empty() {
         return;
     }
-    if state.chat_active_channel != channel {
+    if state.chat.chat_active_channel != channel {
         state.pending_notices.push(super::attach_send::left_before_the_rest(ready.len()));
         for path in &ready {
             let _ = std::fs::remove_file(path);
@@ -170,7 +170,7 @@ pub(crate) fn finish(state: &mut GuiState, channel: &str, limit: u64, read: Vec<
 /// Nothing chosen earlier is still on its way (no attach step open, nothing queued, no upload
 /// running), so the copies kept for it may go.
 fn idle(state: &GuiState) -> bool {
-    state.tools.files_flow.step.is_none() && state.tools.files_flow.queue.is_none() && state.clipboard_upload.is_none()
+    state.tools.files_flow.step.is_none() && state.tools.files_flow.queue.is_none() && state.chat.clipboard_upload.is_none()
 }
 
 /// Attach was pressed on the phone: open Android's picker for the conversation on screen, whose cap

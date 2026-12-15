@@ -85,10 +85,10 @@ fn app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), &gs.profile.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server(DID);
-    gs.dm_store = Some(store);
+    gs.chat.dm_store = Some(store);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.reports.reasons_error = Some("not needed here".into());
+    gs.chat.ws_client = Some(client);
+    gs.chat.reports.reasons_error = Some("not needed here".into());
     (gs, sent)
 }
 
@@ -105,11 +105,11 @@ fn held_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// An open report about Tom's post, as the relay lists it.
 fn post_report(gs: &mut GuiState) {
-    gs.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [{
+    gs.chat.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [{
         "id": 5, "target": "k2", "target_name": "Tom", "context": "post", "reason": "child_danger", "reason_label": "A child in danger", "created_at": 1,
         "evidence": [{ "kind": "post", "from": "k2", "timestamp": 42, "text": "the post", "checked": true }]
     }] }));
-    gs.reports.requested = true;
+    gs.chat.reports.requested = true;
 }
 
 const NO_OWNER: &str = "This server has no owner set, so there is nobody a copy could be sealed to. Nothing was kept.";
@@ -126,14 +126,14 @@ fn hide_and_keep_shows_why_not_or_sends_a_signed_decision() {
     let page = Page::new();
     let (mut gs, sent) = app("held_decide");
     post_report(&mut gs);
-    gs.reports.held.keep = Some((false, NO_OWNER.to_string()));
+    gs.chat.reports.held.keep = Some((false, NO_OWNER.to_string()));
     let out = page.draw(&mut gs, reports_page);
     assert!(shows(&out, NO_OWNER), "the relay's sentence is shown");
     assert!(shows(&out, t("held.instead")) && shows(&out, t("held.no_owner_today")), "with what works instead and what to do today");
     assert!(!exact(&out, t("held.decide_label")), "no Hide and keep button when nothing could be kept");
     assert!(exact(&out, "Delete post"), "Delete the post is still there");
 
-    gs.reports.held.keep = Some((true, String::new()));
+    gs.chat.reports.held.keep = Some((true, String::new()));
     let out = page.draw(&mut gs, reports_page);
     assert!(!shows(&out, NO_OWNER));
     let _ = sent_frames(&sent);
@@ -174,7 +174,7 @@ fn list(owner: bool, can_keep: bool) -> serde_json::Value {
 fn held_copies_show_no_contents_and_owner_actions_only_for_the_owner() {
     let page = Page::new();
     let (mut gs, sent) = app("held_list");
-    gs.reports.held.requested = true;
+    gs.chat.reports.held.requested = true;
     assert!(crate::engine::held::on_frame(&mut gs, &list(false, true)));
     let out = page.draw(&mut gs, held_page);
     assert!(shows(&out, &tf("held.item_line", &[("id", &1), ("report", &5)])), "the item and its report");
@@ -206,8 +206,8 @@ fn held_copies_show_no_contents_and_owner_actions_only_for_the_owner() {
     assert!(shows(&out, &question) && question.contains("cannot be undone"), "it asks first, saying it cannot be undone: {question}");
     page.click(&mut gs, t("held.destroy_yes"), held_page);
     assert!(sent_frames(&sent).is_empty(), "no reason, nothing signed");
-    assert_eq!(gs.reports.held.status, t("held.reason_needed"));
-    gs.reports.held.reasons.insert(1, "a request from law enforcement".into());
+    assert_eq!(gs.chat.reports.held.status, t("held.reason_needed"));
+    gs.chat.reports.held.reasons.insert(1, "a request from law enforcement".into());
     crate::engine::held::ask(&mut gs, 1, Confirm::Destroy);
     page.click(&mut gs, t("held.destroy_yes"), held_page);
     let frames = sent_frames(&sent);
@@ -215,7 +215,7 @@ fn held_copies_show_no_contents_and_owner_actions_only_for_the_owner() {
     let o = crate::net::held::tests::submission_object(&act["action"]);
     let payload = format!("{:?}", humanity_protocol::encoding::from_canonical_bytes(&o.payload).unwrap());
     assert!(o.verify_signature().is_ok() && payload.contains("held_destroy") && payload.contains("law enforcement"), "{payload}");
-    assert!(gs.reports.held.confirm.is_none());
+    assert!(gs.chat.reports.held.confirm.is_none());
 
     page.click(&mut gs, t("held.export"), held_page);
     let out = page.draw(&mut gs, held_page);
@@ -278,14 +278,14 @@ fn export_writes_only_to_the_chosen_file_and_never_to_screen() {
     let (mut gs, sent) = app("held_export_gui");
     let kp = owner_keys(9);
     assert_eq!(kp.public_key(), humanity_protocol::pq_crypto::KyberKeypair::from_seed(&humanity_protocol::pq_crypto::derive_kyber_seed(&SEED)).unwrap().public_key());
-    gs.reports.held.requested = true;
+    gs.chat.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &list(true, true));
-    gs.reports.held.reasons.insert(1, "a CyberTipline report".into());
+    gs.chat.reports.held.reasons.insert(1, "a CyberTipline report".into());
     let folder = humanity_core::test_temp::dir("held_export_gui");
     // The item as the list shows the test package (net/held_tests.rs `package`: report 4, author
     // "aa", post time 42): what opens must be the item chosen (the third review's W7, the fourth
     // review's finding 8). Round 4 left this list at report 5, so this test failed from W7 on.
-    let mut item = gs.reports.held.list.as_ref().unwrap().items[0].clone();
+    let mut item = gs.chat.reports.held.list.as_ref().unwrap().items[0].clone();
     (item.report_id, item.author, item.stamp) = (4, "aa".into(), 42);
     crate::engine::held::export(&mut gs, &item, folder.path());
     let frames = sent_frames(&sent);
@@ -294,22 +294,22 @@ fn export_writes_only_to_the_chosen_file_and_never_to_screen() {
     gs.servers.server_url = serve_parts(package(&kp, "pkg"), grant);
     crate::engine::held::on_frame(&mut gs, &list(true, true)); // the relay's answer: granted
     let start = std::time::Instant::now();
-    while gs.reports.held.running.is_some() && start.elapsed() < std::time::Duration::from_secs(20) {
+    while gs.chat.reports.held.running.is_some() && start.elapsed() < std::time::Duration::from_secs(20) {
         crate::engine::held::poll(&mut gs);
         std::thread::yield_now();
     }
     let file = folder.path().join("held-item-1.zip");
-    assert!(file.is_file(), "the zip is in the chosen folder: {}", gs.reports.held.status);
+    assert!(file.is_file(), "the zip is in the chosen folder: {}", gs.chat.reports.held.status);
     let in_folder: Vec<_> = std::fs::read_dir(folder.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(in_folder.len(), 1, "and nothing else was written there");
     let zip = unzip(&std::fs::read(&file).unwrap());
     assert_eq!(zip[1].1, WORDS.as_bytes());
     assert_eq!((zip[2].1.as_slice(), zip[3].1.as_slice()), (PIC, PDF));
-    assert!(gs.reports.held.status.contains("held-item-1.zip"), "the page says where it went: {}", gs.reports.held.status);
+    assert!(gs.chat.reports.held.status.contains("held-item-1.zip"), "the page says where it went: {}", gs.chat.reports.held.status);
     let out = page.draw(&mut gs, held_page);
     let drawn = all_drawn(&out);
     assert!(drawn.contains("held-item-1.zip"));
     for secret in [WORDS, std::str::from_utf8(PIC).unwrap(), std::str::from_utf8(PDF).unwrap(), "HELD-"] {
-        assert!(!drawn.contains(secret) && !gs.reports.held.status.contains(secret), "none of the post's words are drawn ({secret})");
+        assert!(!drawn.contains(secret) && !gs.chat.reports.held.status.contains(secret), "none of the post's words are drawn ({secret})");
     }
 }

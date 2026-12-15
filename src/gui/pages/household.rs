@@ -209,7 +209,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &L
         return;
     }
     // Permits are kept per server, so with no server there is nothing to list.
-    if !state.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(state) {
+    if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(state) {
         say(ui, theme, NOT_CONNECTED, theme.text_secondary());
         return;
     }
@@ -239,7 +239,7 @@ fn says_something(r: &FriendRow) -> bool {
 /// The plot of the latest permit to `key` that might still stand: what Take back names when the
 /// session has no plot of its own (outside the shared world).
 fn standing_plot(state: &GuiState, key: &str, now: u64) -> Option<String> {
-    let store = state.dm_store.as_ref()?;
+    let store = state.chat.dm_store.as_ref()?;
     store
         .permits_given()
         .iter()
@@ -254,7 +254,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     let my_plot = state.household.my_plot.clone();
     // Under the protected setup the card offers no Give or Renew at all (they are refused anyway;
     // 2026-10-12 review: it offered them and refused only after the press). Take back stays.
-    let protected = !state.protected.setup.permit_allowed();
+    let protected = !state.chat.protected.setup.permit_allowed();
     let giving = in_world && my_plot.is_some() && !protected;
     match (&my_plot, in_world) {
         (Some(p), true) => {

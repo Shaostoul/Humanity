@@ -31,18 +31,18 @@ fn now_ms() -> i64 {
 }
 
 fn connected(gs: &GuiState) -> bool {
-    gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
+    gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
 }
 
 fn send(gs: &GuiState, frame: &str) {
-    if let Some(c) = gs.ws_client.as_ref() {
+    if let Some(c) = gs.chat.ws_client.as_ref() {
         c.send(frame);
     }
 }
 
 /// Whether I am this server's owner: the held items list says so, or my role does.
 pub(crate) fn i_am_owner(gs: &GuiState) -> bool {
-    gs.reports.held.list.as_ref().is_some_and(|l| l.i_am_owner) || gs.chat_users.iter().any(|u| u.public_key == gs.profile.profile_public_key && crate::net::roles::is_owner_role(&u.role))
+    gs.chat.reports.held.list.as_ref().is_some_and(|l| l.i_am_owner) || gs.chat.chat_users.iter().any(|u| u.public_key == gs.profile.profile_public_key && crate::net::roles::is_owner_role(&u.role))
 }
 
 /// This server's address as the refusals are kept under (per server and key: the sixth review's L1).
@@ -53,13 +53,13 @@ fn server_of(gs: &GuiState) -> String {
 /// Whether `key` is refused on this server: its typed groups did not match here, and the app has
 /// not restarted since (whatever servers it switched between meanwhile).
 pub(crate) fn is_refused(gs: &GuiState, key: &str) -> bool {
-    gs.reports.owner.refused.contains(&server_of(gs), key)
+    gs.chat.reports.owner.refused.contains(&server_of(gs), key)
 }
 
 /// Every key the member list shows with the owner role, once each (this device's own key too,
 /// when it is the owner): the owner as this device knows it.
 fn listed_owners(gs: &GuiState) -> Vec<String> {
-    let mut owners: Vec<String> = gs.chat_users.iter().filter(|u| crate::net::roles::is_owner_role(&u.role)).map(|u| u.public_key.clone()).collect();
+    let mut owners: Vec<String> = gs.chat.chat_users.iter().filter(|u| crate::net::roles::is_owner_role(&u.role)).map(|u| u.public_key.clone()).collect();
     owners.sort();
     owners.dedup();
     owners
@@ -67,21 +67,21 @@ fn listed_owners(gs: &GuiState) -> Vec<String> {
 
 /// The member list came (or changed): a check that waited for it is taken again.
 pub(crate) fn on_users(gs: &mut GuiState) {
-    if let Some(check) = gs.reports.owner.waiting_check.take() {
+    if let Some(check) = gs.chat.reports.owner.waiting_check.take() {
         on_check(gs, check);
     }
 }
 
 /// A person's name as the member list shows it, else the start of their key.
 pub(crate) fn name_of(gs: &GuiState, key: &str) -> String {
-    gs.chat_users.iter().find(|u| u.public_key == key).map(|u| u.name.clone()).unwrap_or_else(|| key.chars().take(12).collect())
+    gs.chat.chat_users.iter().find(|u| u.public_key == key).map(|u| u.name.clone()).unwrap_or_else(|| key.chars().take(12).collect())
 }
 
 /// The relay's owner frames: `owner_state`, `owner_reply`, `owner_change_ready`. False for any
 /// other frame.
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     if let Some(has_owner) = owner::parse_state(frame) {
-        gs.reports.owner.has_owner = Some(has_owner);
+        gs.chat.reports.owner.has_owner = Some(has_owner);
         return true;
     }
     if let Some(reply) = owner::parse_reply(frame) {
@@ -116,7 +116,7 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
         owner::CheckGate::Draw => {}
         owner::CheckGate::Wait => {
             log::info!("owner: a check waits until the member list says who this server's owner is");
-            gs.reports.owner.waiting_check = Some(check);
+            gs.chat.reports.owner.waiting_check = Some(check);
             return;
         }
         owner::CheckGate::Refuse(why) => {
@@ -125,7 +125,7 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
         }
     }
     let mine = owner::is_own_change(&check, &gs.profile.profile_public_key);
-    if let Some(prev) = gs.reports.owner.sent_answer.clone().filter(|a| a.grant == check.grant && a.round == check.round) {
+    if let Some(prev) = gs.chat.reports.owner.sent_answer.clone().filter(|a| a.grant == check.grant && a.round == check.round) {
         if prev.acked {
             return;
         }
@@ -135,16 +135,16 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
             }
             return;
         }
-        gs.reports.owner.sent_answer = None;
+        gs.chat.reports.owner.sent_answer = None;
         start_check(gs, check);
         return;
     }
-    gs.reports.owner.check_words.clear();
+    gs.chat.reports.owner.check_words.clear();
     if mine {
-        gs.reports.owner.status = t("owner.check_own").to_string();
+        gs.chat.reports.owner.status = t("owner.check_own").to_string();
         start_check(gs, check);
     } else {
-        gs.reports.owner.check = Some(check);
+        gs.chat.reports.owner.check = Some(check);
     }
 }
 
@@ -153,15 +153,15 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
 /// (never a body); `poll` signs and sends the acceptance, or the decline with why.
 pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
     let Some(keys) = gs.identity.identity_keys.clone() else {
-        gs.reports.owner.check_words = t("held.need_key").to_string();
+        gs.chat.reports.owner.check_words = t("held.need_key").to_string();
         return;
     };
     let me = gs.profile.profile_public_key.clone();
     let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
-    gs.reports.owner.check_job = Some(rx);
-    gs.reports.owner.check = Some(check.clone());
-    gs.reports.owner.check_words = tf("owner.checking", &[("done", &0), ("items", &check.items.len())]);
+    gs.chat.reports.owner.check_job = Some(rx);
+    gs.chat.reports.owner.check = Some(check.clone());
+    gs.chat.reports.owner.check_words = tf("owner.checking", &[("done", &0), ("items", &check.items.len())]);
     std::thread::spawn(move || {
         let result = keys.kyber_keypair().and_then(|kyber| {
             let caller = crate::net::held::Caller::new(&me, &keys);
@@ -175,55 +175,55 @@ pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
 
 /// Decline the change the prompt shows: it is rolled back, everything kept as it was.
 pub(crate) fn decline_check(gs: &mut GuiState) {
-    let Some(check) = gs.reports.owner.check.take() else { return };
+    let Some(check) = gs.chat.reports.owner.check.take() else { return };
     if connected(gs) {
         send(gs, &owner::decline_frame(&check.grant, ""));
-        gs.reports.owner.sent_answer = Some(sent(&check, false, "", false));
+        gs.chat.reports.owner.sent_answer = Some(sent(&check, false, "", false));
     }
-    gs.reports.owner.check_job = None;
-    gs.reports.owner.check_words = t("owner.declined").to_string();
+    gs.chat.reports.owner.check_job = None;
+    gs.chat.reports.owner.check_words = t("owner.declined").to_string();
 }
 
 /// The check thread's progress and end: sign and send the acceptance, or the decline with why.
 fn poll_check(gs: &mut GuiState) {
     let mut done = None;
-    if let Some(rx) = gs.reports.owner.check_job.as_ref() {
+    if let Some(rx) = gs.chat.reports.owner.check_job.as_ref() {
         for msg in rx.try_iter() {
             match msg {
                 owner::CheckMsg::Progress(n) => {
-                    let items = gs.reports.owner.check.as_ref().map(|c| c.items.len()).unwrap_or(0);
-                    gs.reports.owner.check_words = tf("owner.checking", &[("done", &n), ("items", &items)]);
+                    let items = gs.chat.reports.owner.check.as_ref().map(|c| c.items.len()).unwrap_or(0);
+                    gs.chat.reports.owner.check_words = tf("owner.checking", &[("done", &n), ("items", &items)]);
                 }
                 owner::CheckMsg::Done(r) => done = Some(r),
             }
         }
     }
     let Some(result) = done else { return };
-    gs.reports.owner.check_job = None;
-    let Some(check) = gs.reports.owner.check.take() else { return };
+    gs.chat.reports.owner.check_job = None;
+    let Some(check) = gs.chat.reports.owner.check.take() else { return };
     let accepted = result.and_then(|digest| {
         let keys = gs.identity.identity_keys.as_ref().ok_or_else(|| t("held.need_key").to_string())?;
-        let did = gs.dm_store.as_ref().and_then(|s| s.pass_server()).ok_or_else(|| t("held.no_server_did").to_string())?;
+        let did = gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()).ok_or_else(|| t("held.no_server_did").to_string())?;
         owner::sign_accept(keys, did, &check.grant, &digest, now_ms() as u64).map(|signed| owner::accept_frame(&signed))
     });
     if !connected(gs) {
         // Not answered: the check stays, and the relay asks again when this device reconnects (the
         // second review, W6: a dropped socket used to mark it answered).
-        gs.reports.owner.check = Some(check);
-        gs.reports.owner.check_words = t("held.not_connected").to_string();
+        gs.chat.reports.owner.check = Some(check);
+        gs.chat.reports.owner.check_words = t("held.not_connected").to_string();
         return;
     }
     let mine = owner::is_own_change(&check, &gs.profile.profile_public_key);
     match accepted {
         Ok(frame) => {
             send(gs, &frame);
-            gs.reports.owner.sent_answer = Some(sent(&check, true, "", mine));
-            gs.reports.owner.check_words = t("owner.check_sent").to_string();
+            gs.chat.reports.owner.sent_answer = Some(sent(&check, true, "", mine));
+            gs.chat.reports.owner.check_words = t("owner.check_sent").to_string();
         }
         Err(why) => {
             send(gs, &owner::decline_frame(&check.grant, &why));
-            gs.reports.owner.sent_answer = Some(sent(&check, false, &why, mine));
-            gs.reports.owner.check_words = tf("owner.check_failed", &[("why", &why.trim_end().trim_end_matches('.'))]);
+            gs.chat.reports.owner.sent_answer = Some(sent(&check, false, &why, mine));
+            gs.chat.reports.owner.check_words = tf("owner.check_failed", &[("why", &why.trim_end().trim_end_matches('.'))]);
         }
     }
 }
@@ -236,7 +236,7 @@ fn sent(check: &owner::Check, accepted: bool, why: &str, mine: bool) -> owner::S
 fn on_reply(gs: &mut GuiState, reply: owner::Reply) {
     if reply.kind == "accept" {
         // The relay's answer to this device's acceptance or decline: only now is it answered (W5).
-        let o = &mut gs.reports.owner;
+        let o = &mut gs.chat.reports.owner;
         if let Some(a) = o.sent_answer.as_mut() {
             a.acked = true;
         }
@@ -249,7 +249,7 @@ fn on_reply(gs: &mut GuiState, reply: owner::Reply) {
         }
         return;
     }
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     // The owner's own check, when it was the last acceptance, is acknowledged by the change's outcome.
     if reply.kind != "claim" {
         if let Some(a) = o.sent_answer.as_mut().filter(|a| a.mine) {
@@ -262,7 +262,7 @@ fn on_reply(gs: &mut GuiState, reply: owner::Reply) {
         if reply.ok {
             o.code.clear();
             o.has_owner = Some(true);
-            gs.reports.held.requested = false; // the owner's Held copies, asked for again
+            gs.chat.reports.held.requested = false; // the owner's Held copies, asked for again
         }
         return;
     }
@@ -287,12 +287,12 @@ fn on_reply(gs: &mut GuiState, reply: owner::Reply) {
 /// the re-seal on a thread of its own.
 fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
     let me = gs.profile.profile_public_key.clone();
-    let Some(p) = gs.reports.owner.pending.clone().filter(|p| !p.started) else { return };
+    let Some(p) = gs.chat.reports.owner.pending.clone().filter(|p| !p.started) else { return };
     if let Err(why) = owner::check_ready(&ready, p.change, &me, &p.target, &p.grant) {
         return stop(gs, &why);
     }
     let Some(keys) = gs.identity.identity_keys.clone() else { return stop(gs, t("held.need_key")) };
-    if let Some(p) = gs.reports.owner.pending.as_mut() {
+    if let Some(p) = gs.chat.reports.owner.pending.as_mut() {
         p.started = true;
     }
     // Each recipient's name for the words, and the key this device pinned for them, if any.
@@ -305,8 +305,8 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
         .collect();
     let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
-    gs.reports.owner.job = Some(rx);
-    gs.reports.owner.status = t("owner.waiting").to_string();
+    gs.chat.reports.owner.job = Some(rx);
+    gs.chat.reports.owner.status = t("owner.waiting").to_string();
     std::thread::spawn(move || {
         let result = run(&keys, &base, &me, &ready, &names, &pins, &tx);
         let _ = tx.send(JobMsg::Done(result));
@@ -350,7 +350,7 @@ fn stop(gs: &mut GuiState, why: &str) {
     if connected(gs) {
         send(gs, &owner::cancel_frame());
     }
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     // The words end with "Nothing was changed.", so a sentence's own full stop is dropped first.
     o.status = tf("owner.failed", &[("why", &why.trim_end().trim_end_matches('.'))]);
     o.pending = None;
@@ -364,7 +364,7 @@ fn stop(gs: &mut GuiState, why: &str) {
 pub(crate) fn typed_claim(gs: &mut GuiState, line: &str) -> bool {
     match owner::typed_claim(line) {
         Some(owner::TypedClaim::Code(code)) => {
-            if let Some(c) = gs.ws_client.as_ref() {
+            if let Some(c) = gs.chat.ws_client.as_ref() {
                 c.send(&owner::typed_claim_frame(&code));
             }
             true
@@ -380,22 +380,22 @@ pub(crate) fn typed_claim(gs: &mut GuiState, line: &str) -> bool {
 /// Claim ownership with the pasted code.
 pub(crate) fn claim(gs: &mut GuiState) {
     if !connected(gs) {
-        gs.reports.owner.claim_words = t("held.not_connected").to_string();
+        gs.chat.reports.owner.claim_words = t("held.not_connected").to_string();
         return;
     }
-    let code = gs.reports.owner.code.trim().to_string();
+    let code = gs.chat.reports.owner.code.trim().to_string();
     if code.is_empty() {
-        gs.reports.owner.claim_words = t("owner.claim_code_needed").to_string();
+        gs.chat.reports.owner.claim_words = t("owner.claim_code_needed").to_string();
         return;
     }
     send(gs, &owner::claim_frame(&code));
-    gs.reports.owner.claim_words = t("owner.claim_sent").to_string();
-    gs.reports.owner.claim_ok = false;
+    gs.chat.reports.owner.claim_words = t("owner.claim_sent").to_string();
+    gs.chat.reports.owner.claim_ok = false;
 }
 
 /// Choose `key` (named `name`) and check their key card on this device, on a thread of its own.
 pub(crate) fn pick(gs: &mut GuiState, key: &str, name: &str) {
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     o.picked = Some((key.to_string(), name.to_string()));
     o.card = None;
     o.confirm.clear();
@@ -407,21 +407,21 @@ pub(crate) fn pick(gs: &mut GuiState, key: &str, name: &str) {
     // (the third review's W1), nor a key confirmed before. A key whose groups did not match this
     // session gets no fresh draw (the fifth review's H1 (c)): the picker shows the warning instead.
     if is_refused(gs, key) {
-        gs.reports.owner.asked = None;
-        gs.reports.owner.fp_ok = None;
-        gs.reports.owner.status = mismatch_words(name);
+        gs.chat.reports.owner.asked = None;
+        gs.chat.reports.owner.fp_ok = None;
+        gs.chat.reports.owner.status = mismatch_words(name);
     } else {
         ask_groups(gs, key);
     }
     let pinned = gs.identity.key_cards.pins.as_ref().and_then(|p| p.changed(key).or(p.pinned(key))).map(|pin| pin.kyber.clone());
     if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.changed(key).is_some()) {
-        gs.reports.owner.card = Some(CardCheck::Changed);
-        gs.reports.owner.card_job = None;
+        gs.chat.reports.owner.card = Some(CardCheck::Changed);
+        gs.chat.reports.owner.card_job = None;
         return;
     }
     let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
-    gs.reports.owner.card_job = Some((key.to_string(), rx));
+    gs.chat.reports.owner.card_job = Some((key.to_string(), rx));
     let key = key.to_string();
     std::thread::spawn(move || {
         let check = match owner::fetch_card(&base, &key) {
@@ -437,7 +437,7 @@ pub(crate) fn pick(gs: &mut GuiState, key: &str, name: &str) {
 /// next handover or naming asks again. Never for a refused key (the caller checks).
 fn ask_groups(gs: &mut GuiState, key: &str) {
     debug_assert!(!is_refused(gs, key), "a refused key gets no fresh draw");
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     o.asked = Some(humanity_protocol::key_card::confirm_positions());
     o.fp_confirm.clear();
     o.fp_ok = None;
@@ -463,9 +463,9 @@ pub(crate) fn mismatch_words(name: &str) -> String {
 /// wrong set never reads like an empty one, and no fresh draw follows.
 pub(crate) fn check_groups(gs: &mut GuiState) -> Option<String> {
     use humanity_protocol::key_card::Typed;
-    let Some((key, name)) = gs.reports.owner.picked.clone() else { return Some(t("owner.need_pick").to_string()) };
+    let Some((key, name)) = gs.chat.reports.owner.picked.clone() else { return Some(t("owner.need_pick").to_string()) };
     let server = server_of(gs);
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     if o.refused.contains(&server, &key) {
         return Some(mismatch_words(&name));
     }
@@ -493,7 +493,7 @@ pub(crate) fn check_groups(gs: &mut GuiState) -> Option<String> {
 
 /// Check these groups: judge them now and show the answer (the whole fingerprint once they match).
 pub(crate) fn check_groups_now(gs: &mut GuiState) {
-    gs.reports.owner.status = match check_groups(gs) {
+    gs.chat.reports.owner.status = match check_groups(gs) {
         None => String::new(),
         Some(why) => why,
     };
@@ -503,7 +503,7 @@ pub(crate) fn check_groups_now(gs: &mut GuiState) {
 /// member except Remove successor, which names the successor.
 fn refusal(gs: &mut GuiState, change: Change) -> Option<String> {
     let server = server_of(gs);
-    let o = &gs.reports.owner;
+    let o = &gs.chat.reports.owner;
     if !connected(gs) {
         return Some(t("held.not_connected").to_string());
     }
@@ -535,7 +535,7 @@ fn refusal(gs: &mut GuiState, change: Change) -> Option<String> {
             return Some(why);
         }
     }
-    let o = &gs.reports.owner;
+    let o = &gs.chat.reports.owner;
     if o.reason.trim().is_empty() {
         return Some(t("owner.reason_needed").to_string());
     }
@@ -545,32 +545,32 @@ fn refusal(gs: &mut GuiState, change: Change) -> Option<String> {
 /// Sign `change` and send it; the page shows the words why not.
 pub(crate) fn begin(gs: &mut GuiState, change: Change) {
     if let Some(why) = refusal(gs, change) {
-        gs.reports.owner.status = why;
+        gs.chat.reports.owner.status = why;
         return;
     }
     let (target, target_name) = if change == Change::SuccessorRemove {
-        match gs.reports.held.list.as_ref().and_then(|l| l.successor.clone()) {
+        match gs.chat.reports.held.list.as_ref().and_then(|l| l.successor.clone()) {
             Some(s) => (s.key, s.name),
             None => {
-                gs.reports.owner.status = t("owner.no_successor_to_remove").to_string();
+                gs.chat.reports.owner.status = t("owner.no_successor_to_remove").to_string();
                 return;
             }
         }
     } else {
-        gs.reports.owner.picked.clone().unwrap_or_default()
+        gs.chat.reports.owner.picked.clone().unwrap_or_default()
     };
     let Some(keys) = gs.identity.identity_keys.as_ref() else {
-        gs.reports.owner.status = t("held.need_key").to_string();
+        gs.chat.reports.owner.status = t("held.need_key").to_string();
         return;
     };
-    let Some(did) = gs.dm_store.as_ref().and_then(|s| s.pass_server()) else {
-        gs.reports.owner.status = t("held.no_server_did").to_string();
+    let Some(did) = gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()) else {
+        gs.chat.reports.owner.status = t("held.no_server_did").to_string();
         return;
     };
-    let signed = match owner::sign(keys, did, change, &target, &gs.reports.owner.reason, now_ms() as u64) {
+    let signed = match owner::sign(keys, did, change, &target, &gs.chat.reports.owner.reason, now_ms() as u64) {
         Ok(s) => s,
         Err(e) => {
-            gs.reports.owner.status = tf("held.sign_failed", &[("why", &e)]);
+            gs.chat.reports.owner.status = tf("held.sign_failed", &[("why", &e)]);
             return;
         }
     };
@@ -580,7 +580,7 @@ pub(crate) fn begin(gs: &mut GuiState, change: Change) {
     if change != Change::SuccessorRemove {
         ask_groups(gs, &target);
     }
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     o.status = t("owner.waiting").to_string();
     o.progress = None;
     o.pending = Some(PendingChange { change, target, target_name, grant: signed.object_id, sent_at_ms: now_ms(), started: false });
@@ -591,7 +591,7 @@ pub(crate) fn cancel(gs: &mut GuiState) {
     if connected(gs) {
         send(gs, &owner::cancel_frame());
     }
-    let o = &mut gs.reports.owner;
+    let o = &mut gs.chat.reports.owner;
     o.pending = None;
     o.job = None;
     o.progress = None;
@@ -602,25 +602,25 @@ pub(crate) fn cancel(gs: &mut GuiState) {
 /// finish sent), or an answer that never came.
 pub(crate) fn poll(gs: &mut GuiState) {
     poll_check(gs);
-    if let Some((key, rx)) = gs.reports.owner.card_job.as_ref() {
+    if let Some((key, rx)) = gs.chat.reports.owner.card_job.as_ref() {
         match rx.try_recv() {
             Ok(check) => {
-                if gs.reports.owner.picked.as_ref().is_some_and(|(k, _)| k == key) {
-                    gs.reports.owner.card = Some(check);
+                if gs.chat.reports.owner.picked.as_ref().is_some_and(|(k, _)| k == key) {
+                    gs.chat.reports.owner.card = Some(check);
                 }
-                gs.reports.owner.card_job = None;
+                gs.chat.reports.owner.card_job = None;
             }
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => gs.reports.owner.card_job = None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => gs.chat.reports.owner.card_job = None,
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
     let mut done = None;
-    if let Some(rx) = gs.reports.owner.job.as_ref() {
+    if let Some(rx) = gs.chat.reports.owner.job.as_ref() {
         for msg in rx.try_iter() {
             match msg {
                 JobMsg::Progress(p) => {
-                    gs.reports.owner.progress = Some(p);
-                    gs.reports.owner.status = tf("owner.sealing", &[("items_done", &p.items_done), ("items", &p.items), ("parts_done", &p.parts_done), ("parts", &p.parts)]);
+                    gs.chat.reports.owner.progress = Some(p);
+                    gs.chat.reports.owner.status = tf("owner.sealing", &[("items_done", &p.items_done), ("items", &p.items), ("parts_done", &p.parts_done), ("parts", &p.parts)]);
                 }
                 JobMsg::Done(result) => done = Some(result),
             }
@@ -628,11 +628,11 @@ pub(crate) fn poll(gs: &mut GuiState) {
     }
     match done {
         Some(Ok(())) => {
-            gs.reports.owner.job = None;
-            let grant = gs.reports.owner.pending.as_ref().map(|p| p.grant.clone()).unwrap_or_default();
+            gs.chat.reports.owner.job = None;
+            let grant = gs.chat.reports.owner.pending.as_ref().map(|p| p.grant.clone()).unwrap_or_default();
             if connected(gs) {
                 send(gs, &owner::finish_frame(&grant));
-                gs.reports.owner.status = t("owner.finishing").to_string();
+                gs.chat.reports.owner.status = t("owner.finishing").to_string();
             } else {
                 stop(gs, t("held.not_connected"));
             }
@@ -640,9 +640,9 @@ pub(crate) fn poll(gs: &mut GuiState) {
         Some(Err(why)) => stop(gs, &why),
         None => {}
     }
-    if gs.reports.owner.pending.as_ref().is_some_and(|p| !p.started && now_ms() - p.sent_at_ms > ANSWER_WAIT_MS) {
-        gs.reports.owner.pending = None;
-        gs.reports.owner.status = t("held.no_answer").to_string();
+    if gs.chat.reports.owner.pending.as_ref().is_some_and(|p| !p.started && now_ms() - p.sent_at_ms > ANSWER_WAIT_MS) {
+        gs.chat.reports.owner.pending = None;
+        gs.chat.reports.owner.status = t("held.no_answer").to_string();
     }
 }
 

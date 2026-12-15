@@ -96,7 +96,7 @@ fn add_to_files_asks_about_a_file_it_could_not_check() {
     // What that upload sends, through the simulated server: the bytes as picked, the flag, the choice.
     let form = add::Form { anyway: true, remove: true, ..add::Form::new(add::Source::Picked { path: path.to_path_buf(), name: "garden.jpg".into(), len: bytes.len() as u64 }) };
     let fake = Fake::new(8192);
-    state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
     for e in &state.tools.files.uploads {
         e.run.ctl.cancel(); // the one started above, to a closed port on this machine
     }
@@ -184,7 +184,7 @@ fn an_upload_that_could_not_be_checked_is_asked_about() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
+    state.chat.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
     let (path, bytes) = fixture_copy("jpeg-lost-sync.jpg", "keep_ask_attach", "jpg");
     let to = AttachTo { id: 7, filename: "7_dusk.glb".into(), role: FileRole::File };
     let fake = Fake::new(8192);
@@ -252,7 +252,7 @@ fn the_servers_422_at_the_finish_is_asked_about() {
     for route in ["Add to Files", "an item's Edit"] {
         let mut state = page_state(demo_answer(), true);
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-        state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
+        state.chat.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
         let fake = refusing();
         start(&mut state, route, fake.clone());
         super::uploads_tests::until(&ctx, &mut state, "the upload ends", ended);
@@ -301,8 +301,8 @@ fn the_servers_422_at_the_finish_is_asked_about() {
     // The protected setup sends no file with its details: the server's words, nothing asked.
     let mut state = page_state(demo_answer(), true);
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
-    state.protected.setup.on = true;
+    state.chat.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
+    state.chat.protected.setup.on = true;
     let fake = refusing();
     start(&mut state, "Add to Files", fake.clone());
     super::uploads_tests::until(&ctx, &mut state, "the protected upload ends", ended);
@@ -359,10 +359,10 @@ fn shared_files_asks_at_the_servers_422() {
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.servers.server_url = base.clone();
         let here = crate::gui::pages::chat::norm_server_url(&base);
-        state.upload_token = Some((here.clone(), TOKEN.to_string()));
+        state.chat.upload_token = Some((here.clone(), TOKEN.to_string()));
         state.tools.files.shared.shared_server = here;
         state.tools.files.shared.shared_loaded = true;
-        state.protected.setup.on = answer == "protected";
+        state.chat.protected.setup.on = answer == "protected";
         let (path, bytes) = fixture_copy("jpeg-phone.jpg", "keep_ask_shared_422", "jpg");
         state.tools.files.shared.shared_step = Some(super::shared_upload_step::start(&state, path.to_path_buf(), "garden.jpg".into()));
         // The step shows what the photo holds; Upload sends it cleaned.

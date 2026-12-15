@@ -16,7 +16,7 @@ use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (
 const VIEWER: &str = "hos_image_viewer_window";
 
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
-    let url = match state.image_viewer_url.clone() {
+    let url = match state.chat.image_viewer_url.clone() {
         Some(u) => u,
         None => return,
     };
@@ -28,7 +28,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let screen = ctx.content_rect();
     let shade = crate::gui::layers::shade(ctx, egui::Id::unique(VIEWER), crate::gui::layers::Close::Any, Color32::from_rgba_unmultiplied(0, 0, 0, 230)); // theme-exempt: full-screen image lightbox always dims to near-black so the photo pops, regardless of theme
     if shade.wants_close() {
-        state.image_viewer_url = None;
+        state.chat.image_viewer_url = None;
         return;
     }
 
@@ -50,7 +50,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             ui.set_max_height(screen.height() * 0.9);
 
             // Status-driven body
-            let status = state.image_cache.status(&url);
+            let status = state.chat.image_cache.status(&url);
             match status {
                 ImageStatus::Ready { width, height } => {
                     let max_w = (screen.width() * 0.85).min(1600.0);
@@ -61,7 +61,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         h = max_h;
                         w = max_h * aspect;
                     }
-                    if let Some(tex) = state.image_cache.get_texture(&url) {
+                    if let Some(tex) = state.chat.image_cache.get_texture(&url) {
                         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
                         let mut mesh = egui::Mesh::with_texture(tex.id());
                         mesh.add_rect_with_uv(
@@ -154,11 +154,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .corner_radius(CornerRadius::same(theme.border_radius as u8));
                     if ui.add(dl_btn).clicked() {
                         let dest = default_downloads_dir().join(filename_from_url(&url));
-                        state.image_cache.download(&url, dest);
+                        state.chat.image_cache.download(&url, dest);
                     }
 
                     // If this URL was already downloaded, show the saved path.
-                    if let Some(path) = state.image_cache.downloaded_path(&url) {
+                    if let Some(path) = state.chat.image_cache.downloaded_path(&url) {
                         ui.label(
                             RichText::new(format!("Saved to {}", path.display()))
                                 .size(theme.font_size_small)
@@ -190,7 +190,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     }
 
     if should_close {
-        state.image_viewer_url = None;
+        state.chat.image_viewer_url = None;
     }
 }
 
@@ -223,15 +223,15 @@ mod tests {
         let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let mut state = GuiState::default();
-        state.image_viewer_url = Some("https://example.com/first.png".into());
+        state.chat.image_viewer_url = Some("https://example.com/first.png".into());
         frame(&ctx, &theme, &mut state, vec![]);
         frame(&ctx, &theme, &mut state, vec![]);
         let corner = egui::pos2(6.0, 6.0);
         frame(&ctx, &theme, &mut state, click(corner, true));
         frame(&ctx, &theme, &mut state, click(corner, false));
-        assert!(state.image_viewer_url.is_none(), "a click on the dimmed screen closes the picture");
+        assert!(state.chat.image_viewer_url.is_none(), "a click on the dimmed screen closes the picture");
 
-        state.image_viewer_url = Some("https://example.com/second.png".into());
+        state.chat.image_viewer_url = Some("https://example.com/second.png".into());
         for _ in 0..3 {
             frame(&ctx, &theme, &mut state, vec![]);
         }

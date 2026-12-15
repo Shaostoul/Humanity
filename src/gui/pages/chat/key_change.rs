@@ -25,7 +25,7 @@ pub(super) fn draw_key_change_notice(ui: &mut egui::Ui, theme: &Theme, state: &m
                 .show(ui, theme);
         });
     if accept && crate::engine::key_cards::accept(state, peer) {
-        state.ws_status = humanity_core::i18n::t("chat.key_change.accepted").to_string();
+        state.chat.ws_status = humanity_core::i18n::t("chat.key_change.accepted").to_string();
     }
 }
 

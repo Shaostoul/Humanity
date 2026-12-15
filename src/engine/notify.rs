@@ -38,15 +38,15 @@ pub(crate) const FEDERATED_LIVE_MS: u64 = 5 * 60 * 1000;
 fn is_friend(gs: &GuiState, server: &str, key: &str) -> bool {
     let norm = crate::gui::pages::chat::norm_server_url;
     if norm(&gs.servers.server_url) == server {
-        return gs.chat_following_keys.contains(key) && gs.chat_followers.contains(key);
+        return gs.chat.chat_following_keys.contains(key) && gs.chat.chat_followers.contains(key);
     }
-    gs.connections.iter().find(|c| norm(&c.url) == server).is_some_and(|c| c.following_keys.contains(key) && c.followers.contains(key))
+    gs.chat.connections.iter().find(|c| norm(&c.url) == server).is_some_and(|c| c.following_keys.contains(key) && c.followers.contains(key))
 }
 
 /// Ask the server for this person's synced switches. At every sign-in, so quiet hours are known
 /// before the first live message (until they are, nothing notifies: `Why::NotLoaded`).
 pub(crate) fn ask_prefs(gs: &GuiState) {
-    if let Some(c) = gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(c) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         c.send(&serde_json::json!({ "type": "get_notification_prefs" }).to_string());
     }
 }
@@ -79,9 +79,9 @@ pub(crate) fn room_line(
         "room_line"
     };
     let room_name = gs
-        .chat_channels
+        .chat.chat_channels
         .iter()
-        .chain(gs.connections.iter().flat_map(|c| c.channels.iter()))
+        .chain(gs.chat.connections.iter().flat_map(|c| c.channels.iter()))
         .find(|c| c.id == room)
         .map(|c| c.name.clone())
         .unwrap_or_else(|| room.to_string());
@@ -237,11 +237,11 @@ pub(crate) fn requested(store: Option<&crate::net::dm_store::DmStore>, key: &str
 /// Is `c`'s conversation the one showing: the Chat page (or the in-world chat panel) open on it,
 /// on the server it came through? A shared room's Commons view shows it from any server.
 pub(crate) fn on_screen(gs: &GuiState, c: &Candidate) -> bool {
-    let chat_showing = gs.active_page == crate::gui::GuiPage::Chat || gs.chat_input_active;
+    let chat_showing = gs.active_page == crate::gui::GuiPage::Chat || gs.chat.chat_input_active;
     if !chat_showing {
         return false;
     }
-    let active = gs.chat_active_channel.as_str();
+    let active = gs.chat.chat_active_channel.as_str();
     let same_server = c.server == crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     (same_server && active == c.conversation)
         || c.room.as_deref().is_some_and(|r| crate::gui::pages::chat::commons_room_of(active) == Some(r))
@@ -266,14 +266,14 @@ pub(crate) fn outcome(state: &EngineState, c: &Candidate, now: i64) -> n::Outcom
 pub(crate) fn outcome_at(gs: &GuiState, c: &Candidate, now: i64, minute: u16, focused: bool) -> n::Outcome {
     let file = n::data::get();
     let synced = n::Synced {
-        dm: gs.notif_dm_enabled,
-        mentions: gs.notif_mentions_enabled,
-        tasks: gs.notif_tasks_enabled,
-        quiet_start: gs.notif_dnd_start.as_deref(),
-        quiet_end: gs.notif_dnd_end.as_deref(),
-        quiet_friends: gs.notif_quiet_friends,
-        quiet_mentions: gs.notif_quiet_mentions,
-        loaded: gs.notif_prefs_loaded,
+        dm: gs.chat.notif_dm_enabled,
+        mentions: gs.chat.notif_mentions_enabled,
+        tasks: gs.chat.notif_tasks_enabled,
+        quiet_start: gs.chat.notif_dnd_start.as_deref(),
+        quiet_end: gs.chat.notif_dnd_end.as_deref(),
+        quiet_friends: gs.chat.notif_quiet_friends,
+        quiet_mentions: gs.chat.notif_quiet_mentions,
+        loaded: gs.chat.notif_prefs_loaded,
     };
     let at = n::Moment {
         now,
@@ -545,18 +545,18 @@ mod tests {
     fn on_screen_is_the_open_conversation_on_its_own_server() {
         let mut g = gs();
         let c = Candidate { kind: "dm".into(), server: "https://a.example".into(), conversation: "dm:k1".into(), ..Default::default() };
-        g.chat_active_channel = "dm:k1".into();
+        g.chat.chat_active_channel = "dm:k1".into();
         g.active_page = crate::gui::GuiPage::None;
         assert!(!on_screen(&g, &c), "Chat closed: not on screen");
-        g.chat_input_active = true;
+        g.chat.chat_input_active = true;
         assert!(on_screen(&g, &c), "the in-world chat panel shows it");
-        g.chat_input_active = false;
+        g.chat.chat_input_active = false;
         g.active_page = crate::gui::GuiPage::Chat;
         assert!(on_screen(&g, &c));
         let other = Candidate { server: "https://b.example".into(), ..c.clone() };
         assert!(!on_screen(&g, &other), "the same peer's DM from another server is another store");
         let room = Candidate { kind: "mention".into(), server: "https://b.example".into(), room: Some("global".into()), conversation: "global".into(), ..Default::default() };
-        g.chat_active_channel = "commons:global".into();
+        g.chat.chat_active_channel = "commons:global".into();
         assert!(on_screen(&g, &room), "the Commons view shows a shared room from any server");
     }
 
@@ -585,15 +585,15 @@ mod tests {
     fn a_commons_room_is_one_conversation_whichever_carrier_brings_it() {
         let mut g = gs();
         let (client, _sent) = crate::net::ws_client::WsClient::recording();
-        g.ws_client = Some(client);
-        g.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), federated: true, ..Default::default() });
-        g.connections.push(crate::gui::ServerConnection {
+        g.chat.ws_client = Some(client);
+        g.chat.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), federated: true, ..Default::default() });
+        g.chat.connections.push(crate::gui::ServerConnection {
             url: "https://b.example".into(),
             identified: true,
             channels: vec![crate::gui::ChatChannel { id: "global".into(), name: "global".into(), federated: true, ..Default::default() }],
             ..Default::default()
         });
-        g.federation_links.link_for_tests("https://a.example", "https://b.example");
+        g.chat.federation_links.link_for_tests("https://a.example", "https://b.example");
         let a = room_line(&g, "https://a.example", "Ann", "global", "k2", "Ben", "@ann look", None).expect("A's copy");
         let b = room_line(&g, "https://b.example/", "Ann", "global", "k2", "Ben", "@ann look", None).expect("B's copy");
         assert!(a.commons && b.commons, "both carriers' copies are the Commons room");
@@ -604,7 +604,7 @@ mod tests {
         rt.list.add(&b, n::Show::Name, 101);
         assert_eq!((rt.list.len(), rt.list.unseen()), (1, 1), "one entry, one on the bell");
         // Unlinked, the same room name on two servers stays two rooms.
-        g.federation_links = Default::default();
+        g.chat.federation_links = Default::default();
         let a2 = room_line(&g, "https://a.example", "Ann", "global", "k2", "Ben", "@ann look", None).unwrap();
         let b2 = room_line(&g, "https://b.example", "Ann", "global", "k2", "Ben", "@ann look", None).unwrap();
         assert!(!a2.commons && !b2.commons);
@@ -721,9 +721,9 @@ mod tests {
             sig_b64: String::new(),
             cert: None,
         };
-        g.chat_following_keys.insert("k2".into());
+        g.chat.chat_following_keys.insert("k2".into());
         assert!(!dm(&g, "https://a.example", &inner("k2")).from_friend, "I follow them; they do not follow me");
-        g.chat_followers.insert("k2".into());
+        g.chat.chat_followers.insert("k2".into());
         assert!(dm(&g, "https://a.example/", &inner("k2")).from_friend);
         assert!(!dm(&g, "https://b.example", &inner("k2")).from_friend, "a friend here is not one on another server's store");
         let r = contact_request(&g, "https://a.example/", "k5");

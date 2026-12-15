@@ -59,18 +59,18 @@ pub(crate) fn ensure_block_list(gs: &mut GuiState) -> bool {
     if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile.profile_public_key) {
+    if gs.chat.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
-    gs.block_list = Some(BlockList::load(keys, &gs.profile.profile_public_key));
+    gs.chat.block_list = Some(BlockList::load(keys, &gs.profile.profile_public_key));
     true
 }
 
 /// Is `key` someone we blocked? Never our own key, never an empty one. Read on every message
 /// drawn, so it does no loading (`ensure_block_list` runs with the DM store, engine/dm.rs).
 pub(crate) fn is_blocked(gs: &GuiState, key: &str) -> bool {
-    !key.is_empty() && key != gs.profile.profile_public_key && gs.block_list.as_ref().is_some_and(|l| l.is_blocked(key))
+    !key.is_empty() && key != gs.profile.profile_public_key && gs.chat.block_list.as_ref().is_some_and(|l| l.is_blocked(key))
 }
 
 /// Is `player` someone we blocked? Their figure is not drawn and their name is not shown in the
@@ -92,7 +92,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return true;
     }
     if inner.from == gs.profile.profile_public_key && is_blocked(gs, &inner.to) {
-        let Some(store) = gs.dm_store.as_mut() else { return false };
+        let Some(store) = gs.chat.dm_store.as_mut() else { return false };
         if !own_echo_for_blocked(store, inner) {
             return false;
         }
@@ -161,7 +161,7 @@ fn apply_note(gs: &mut GuiState, inner: &DmInner) -> Option<BlockNote> {
     if !ensure_block_list(gs) {
         return None;
     }
-    let list = gs.block_list.as_mut()?;
+    let list = gs.chat.block_list.as_mut()?;
     if !list.first_sight(&inner.dedupe_key()) {
         return None; // the echo of a note we sent, or one delivered again
     }
@@ -231,7 +231,7 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
         return;
     }
     let at = now_ms();
-    let Some(list) = gs.block_list.as_mut() else { return };
+    let Some(list) = gs.chat.block_list.as_mut() else { return };
     if !list.block(key, at) {
         return; // already blocked
     }
@@ -248,7 +248,7 @@ pub(crate) fn unblock(gs: &mut GuiState, key: &str) {
     if !ensure_block_list(gs) {
         return;
     }
-    let Some(list) = gs.block_list.as_mut() else { return };
+    let Some(list) = gs.chat.block_list.as_mut() else { return };
     if !list.unblock(key) {
         return;
     }
@@ -280,8 +280,8 @@ pub(crate) fn enforce_on_store(store: &mut DmStore, key: &str) -> bool {
 /// or on another device) could not, so a block reaches every server the next time we are on it.
 pub(crate) fn sweep(gs: &mut GuiState) {
     flush_notes(gs);
-    let keys: Vec<String> = gs.block_list.as_ref().map(|l| l.entries().into_iter().map(|(k, _)| k).collect()).unwrap_or_default();
-    let Some(store) = gs.dm_store.as_mut() else { return };
+    let keys: Vec<String> = gs.chat.block_list.as_ref().map(|l| l.entries().into_iter().map(|(k, _)| k).collect()).unwrap_or_default();
+    let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let mut changed = false;
     for key in &keys {
         changed |= enforce_on_store(store, key);
@@ -300,11 +300,11 @@ fn take_back(gs: &mut GuiState, key: &str) {
     crate::engine::protected::forget(gs, key);
     // A pass or request to them still waiting for its answer is dropped (10m R6): its answer
     // records nothing (the pass it carried is withdrawn with the rest below).
-    gs.pending_puts.drop_peer(key);
+    gs.chat.pending_puts.drop_peer(key);
     if !crate::engine::dm::ensure_dm_store(gs) {
         return; // not on a server yet: `sweep` does it on the next member list
     }
-    if let Some(store) = gs.dm_store.as_mut() {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
         if enforce_on_store(store, key) {
             store.save();
         }
@@ -318,7 +318,7 @@ fn take_back(gs: &mut GuiState, key: &str) {
 /// in or out or under way (its connection is closed, with no hangup sent), and trade requests
 /// from them waiting on us.
 fn forget_live(gs: &mut GuiState, key: &str) {
-    gs.chat_typing_users.remove(key);
+    gs.chat.chat_typing_users.remove(key);
     if gs.calls.call_incoming.as_ref().is_some_and(|(k, _)| k == key) {
         gs.calls.call_incoming = None;
     }
@@ -361,7 +361,7 @@ pub(crate) fn note_put_text(gs: &GuiState, text: &str, at: u64) -> Option<(serde
 /// Send `note` now if any server is connected; otherwise keep it for the next connection.
 fn send_or_queue(gs: &mut GuiState, note: &BlockNote, at: u64) {
     if send_note(gs, note, at) == 0 {
-        if let Some(list) = gs.block_list.as_mut() {
+        if let Some(list) = gs.chat.block_list.as_mut() {
             list.queue(note, at);
             list.save();
         }
@@ -371,14 +371,14 @@ fn send_or_queue(gs: &mut GuiState, note: &BlockNote, at: u64) {
 /// Send the notes made while no server was connected (on every member list, so on every new
 /// connection). Any that still cannot go out wait for the next one.
 pub(crate) fn flush_notes(gs: &mut GuiState) {
-    let waiting = gs.block_list.as_mut().map(|l| l.take_pending()).unwrap_or_default();
+    let waiting = gs.chat.block_list.as_mut().map(|l| l.take_pending()).unwrap_or_default();
     if waiting.is_empty() {
         return;
     }
     for pending in waiting {
         send_or_queue(gs, &pending.note(), pending.at);
     }
-    if let Some(list) = gs.block_list.as_ref() {
+    if let Some(list) = gs.chat.block_list.as_ref() {
         list.save();
     }
 }
@@ -388,13 +388,13 @@ pub(crate) fn flush_notes(gs: &mut GuiState) {
 /// whichever server it uses. Returns how many servers it went to; 0 sends nothing and remembers
 /// nothing, so the caller can keep it for later.
 fn send_note(gs: &mut GuiState, note: &BlockNote, at: u64) -> usize {
-    let connected = gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
-        || gs.connections.iter().any(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected()));
+    let connected = gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected())
+        || gs.chat.connections.iter().any(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected()));
     if !connected {
         return 0;
     }
     let Some((put, id)) = note_put(gs, note, at) else { return 0 };
-    if let Some(list) = gs.block_list.as_mut() {
+    if let Some(list) = gs.chat.block_list.as_mut() {
         list.first_sight(&id); // our own note: its echo is not applied a second time
         list.save();
     }
@@ -421,18 +421,18 @@ pub(crate) fn to_my_mailboxes_after_a_while(gs: &GuiState, text: &str) -> usize 
 /// server connected and identified ([`to_my_mailboxes`] sends to exactly these). A sender checks it
 /// before sealing, so a note is never sealed for nowhere (engine/synced_folders.rs).
 pub(crate) fn my_mailboxes(gs: &GuiState) -> usize {
-    let main = gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) as usize;
-    main + gs.connections.iter().filter(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected())).count()
+    let main = gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) as usize;
+    main + gs.chat.connections.iter().filter(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected())).count()
 }
 
 fn to_my_mailboxes_as(gs: &GuiState, text: &str, now: bool) -> usize {
     let send = |c: &crate::net::ws_client::WsClient| if now { c.send_now(text) } else { c.send(text) };
     let mut sent = 0;
-    if let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) {
+    if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
         send(client);
         sent += 1;
     }
-    for conn in gs.connections.iter().filter(|c| c.identified) {
+    for conn in gs.chat.connections.iter().filter(|c| c.identified) {
         if let Some(ws) = conn.ws.as_ref().filter(|w| w.is_connected()) {
             send(ws);
             sent += 1;
@@ -477,16 +477,16 @@ pub(crate) mod tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
-        gs.dm_store = Some(store);
-        gs.block_list = Some(BlockList::in_temp(keys, me, tag));
+        gs.chat.dm_store = Some(store);
+        gs.chat.block_list = Some(BlockList::in_temp(keys, me, tag));
         // This connection's mailbox has been read (10n N7), so the pass sweep runs.
-        gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+        gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
         gs
     }
 
     pub(crate) fn tidy(gs: &GuiState) {
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
-        gs.block_list.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
     }
 
     fn default_pass(serial: &str) -> SentPass {
@@ -506,7 +506,7 @@ pub(crate) mod tests {
         let (_b, ben) = identity(142);
         let mut gs = app(&me, &seed, "block-take-back");
         {
-            let store = gs.dm_store.as_mut().unwrap();
+            let store = gs.chat.dm_store.as_mut().unwrap();
             store.record_pass_sent(&ben, default_pass(&"a1".repeat(16)));
             store.record_pass_sent(&ben, default_pass(&"a2".repeat(16)));
             store.set_following(&ben, true);
@@ -514,28 +514,28 @@ pub(crate) mod tests {
             store.set_ticks(&ben, crate::net::reach::FriendTicks { message: false, call: true, trade: true });
             store.add_request(crate::net::reach::ContactRequest { key: ben.clone(), ts: 1, pass: String::new() });
         }
-        gs.chat_typing_users.insert(ben.clone(), ("Ben".into(), std::time::Instant::now()));
+        gs.chat.chat_typing_users.insert(ben.clone(), ("Ben".into(), std::time::Instant::now()));
         gs.calls.call_incoming = Some((ben.clone(), "Ben".into()));
         gs.market.trades.push(crate::gui::GuiTrade { id: "t1".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "pending".into(), ..Default::default() });
         gs.market.trades.push(crate::gui::GuiTrade { id: "t2".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "active".into(), ..Default::default() });
 
         block(&mut gs, &ben);
         assert!(is_blocked(&gs, &ben));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.cert_sent_to(&ben), "every pass we gave is withdrawn");
         assert_eq!(store.pending_withdrawals(), ["a1".repeat(16), "a2".repeat(16)], "and waits for the relay (cert_revoke for each serial)");
         assert!(!store.is_following(&ben), "we no longer follow them");
         assert!(!store.is_friend(&ben), "so they are no friend");
         assert_eq!(store.ticks(&ben), crate::net::reach::FriendTicks::default(), "Block clears the choice");
         assert!(store.requests().is_empty(), "their request is gone");
-        assert!(gs.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
+        assert!(gs.chat.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
         assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
         assert_eq!(gs.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
-        assert_eq!(gs.block_list.as_ref().unwrap().entries().len(), 1);
+        assert_eq!(gs.chat.block_list.as_ref().unwrap().entries().len(), 1);
 
         unblock(&mut gs, &ben);
         assert!(!is_blocked(&gs, &ben));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.is_following(&ben) && !store.cert_sent_to(&ben), "unblock gives back neither the follow nor a pass");
         tidy(&gs);
     }
@@ -551,29 +551,29 @@ pub(crate) mod tests {
         let (ben_seed, ben) = identity(144);
         let mut gs = app(&me, &seed, "block-dm");
         // Messages from anyone are let through here, so it is the block alone that stops Ben's.
-        gs.dm_store.as_mut().unwrap().set_reach_settings(crate::net::reach::ReachSettings {
+        gs.chat.dm_store.as_mut().unwrap().set_reach_settings(crate::net::reach::ReachSettings {
             message: crate::net::reach::Audience::Anyone,
             ..Default::default()
         });
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 1, "before")), "before the block, his DM is a DM");
-        assert!(gs.chat_dms.iter().any(|d| d.user_key == ben));
+        assert!(gs.chat.chat_dms.iter().any(|d| d.user_key == ben));
         block(&mut gs, &ben);
         gs.pending_notices.clear();
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 2, "after")), "a blocked key's DM is not ingested");
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(store.conversation(&ben).iter().all(|m| m.text != "after"), "and not stored");
         assert!(store.requests().is_empty(), "nor listed as a request");
         assert!(gs.pending_notices.is_empty(), "and nothing is said");
-        assert!(gs.chat_dms.iter().all(|d| d.user_key != ben), "their conversation leaves the sidebar");
+        assert!(gs.chat.chat_dms.iter().all(|d| d.user_key != ben), "their conversation leaves the sidebar");
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 3, crate::net::dm_pq::CTL_FOLLOW)));
-        assert!(!gs.dm_store.as_ref().unwrap().is_follower(&ben), "a follow notice from them is dropped");
+        assert!(!gs.chat.dm_store.as_ref().unwrap().is_follower(&ben), "a follow notice from them is dropped");
         let pass = humanity_protocol::pq_crypto::build_friend_cert(ben_seed.secret(), SERVER, &ben, &me, &"c1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let mut gift = inner(&ben, &me, 4, crate::net::dm_pq::CTL_FRIEND_CERT);
         gift.cert = Some(pass);
         crate::engine::dm::ingest_dm(&mut gs, &gift);
-        assert_eq!(gs.dm_store.as_ref().unwrap().cert_for(&ben), None, "a pass they send is not kept");
+        assert_eq!(gs.chat.dm_store.as_ref().unwrap().cert_for(&ben), None, "a pass they send is not kept");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&me, &ben, 5, "my own words")), "our own self-copy to them is still ours");
         tidy(&gs);
     }
@@ -592,9 +592,9 @@ pub(crate) mod tests {
         let pass = humanity_protocol::pq_crypto::build_friend_cert(ann_seed.secret(), SERVER, &ann, &me, &"d1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let request = inner(&ann, &me, 7, &crate::net::reach::contact_request_text("Ann", &pass));
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &request));
-        assert!(gs.dm_store.as_ref().unwrap().requests().is_empty(), "a blocked key's contact request is never listed");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().is_empty(), "a blocked key's contact request is never listed");
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ann, &me, 8, "a stranger's words")));
-        assert!(gs.dm_store.as_ref().unwrap().requests().is_empty(), "nor is a DM their settings would have refused");
+        assert!(gs.chat.dm_store.as_ref().unwrap().requests().is_empty(), "nor is a DM their settings would have refused");
         assert!(gs.pending_notices.is_empty(), "and nothing is said");
         tidy(&gs);
     }
@@ -656,7 +656,7 @@ pub(crate) mod tests {
         let (_e, eve) = identity(149);
         let phone = app(&me, &seed, "block-phone");
         let mut desk = app(&me, &seed, "block-desk");
-        desk.dm_store.as_mut().unwrap().record_pass_sent("cy", default_pass(&"e1".repeat(16)));
+        desk.chat.dm_store.as_mut().unwrap().record_pass_sent("cy", default_pass(&"e1".repeat(16)));
 
         let (put, id) = note_put(&phone, &BlockNote::Block("cy".into()), 1_000).expect("a note can be sealed");
         assert_eq!((put["type"].as_str(), put["to"].as_str()), (Some("dm_put"), Some(me.as_str())), "to ourselves only");
@@ -667,8 +667,8 @@ pub(crate) mod tests {
 
         assert!(!crate::engine::dm::ingest_dm(&mut desk, &opened), "a note is never a message");
         assert!(is_blocked(&desk, "cy"), "our other device blocks them too");
-        assert_eq!(desk.block_list.as_ref().unwrap().blocked_at("cy"), Some(1_000), "dated by the note's signed time");
-        let store = desk.dm_store.as_ref().unwrap();
+        assert_eq!(desk.chat.block_list.as_ref().unwrap().blocked_at("cy"), Some(1_000), "dated by the note's signed time");
+        let store = desk.chat.dm_store.as_ref().unwrap();
         assert!(!store.cert_sent_to("cy") && store.pending_withdrawals() == ["e1".repeat(16)], "and takes back the pass it gave");
         assert!(store.conversation(&me).is_empty(), "nothing is stored as a message");
 
@@ -683,7 +683,7 @@ pub(crate) mod tests {
         crate::engine::dm::ingest_dm(&mut desk, &inner(&eve, &me, 3_000, "[[hum:block:v1]]dee"));
         assert!(!is_blocked(&desk, "dee"), "and so is one written by someone else");
         assert!(!crate::engine::dm::ingest_dm(&mut desk, &inner(&eve, &me, 3_001, "[[hum:unblock:v1]]")), "a malformed note is still never a message");
-        assert!(desk.dm_store.as_ref().unwrap().conversation(&eve).is_empty());
+        assert!(desk.chat.dm_store.as_ref().unwrap().conversation(&eve).is_empty());
         tidy(&phone);
         tidy(&desk);
     }
@@ -696,11 +696,11 @@ pub(crate) mod tests {
     fn the_sweep_takes_back_what_a_block_made_elsewhere_could_not() {
         let (seed, me) = identity(150);
         let mut gs = app(&me, &seed, "block-sweep");
-        gs.block_list.as_mut().unwrap().block("fay", 10);
-        gs.dm_store.as_mut().unwrap().record_pass_sent("fay", default_pass(&"f1".repeat(16)));
-        gs.dm_store.as_mut().unwrap().set_following("fay", true);
+        gs.chat.block_list.as_mut().unwrap().block("fay", 10);
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent("fay", default_pass(&"f1".repeat(16)));
+        gs.chat.dm_store.as_mut().unwrap().set_following("fay", true);
         crate::engine::dm::sweep_friend_passes(&mut gs);
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.cert_sent_to("fay"), "the sweep takes back a pass given on this server");
         assert!(!store.is_following("fay"));
         tidy(&gs);
@@ -722,11 +722,11 @@ pub(crate) mod tests {
         let mut echo = inner(&me, &gus, 20, CTL_FRIEND_CERT);
         echo.cert = Some(pass);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &echo));
-        let store = gs.dm_store.as_ref().unwrap();
+        let store = gs.chat.dm_store.as_ref().unwrap();
         assert!(!store.cert_sent_to(&gus), "a pass our other device gave them is withdrawn again");
         assert!(store.pending_withdrawals().contains(&"a7".repeat(16)), "its serial goes to the relay");
         crate::engine::dm::ingest_dm(&mut gs, &inner(&me, &gus, 21, CTL_FOLLOW));
-        assert!(!gs.dm_store.as_ref().unwrap().is_following(&gus), "nor does our follow come back");
+        assert!(!gs.chat.dm_store.as_ref().unwrap().is_following(&gus), "nor does our follow come back");
         assert!(is_blocked(&gs, &gus), "the block wins");
         tidy(&gs);
     }
@@ -740,11 +740,11 @@ pub(crate) mod tests {
     fn notes_made_offline_wait_for_the_next_connection() {
         let (seed, me) = identity(153);
         let mut gs = app(&me, &seed, "block-offline");
-        let waiting = |gs: &GuiState| gs.block_list.as_ref().unwrap().pending().to_vec();
+        let waiting = |gs: &GuiState| gs.chat.block_list.as_ref().unwrap().pending().to_vec();
         block(&mut gs, "hal");
         let kinds = |w: &[crate::net::block_list::PendingNote]| w.iter().map(|p| (p.key.clone(), p.block)).collect::<Vec<_>>();
         assert_eq!(kinds(&waiting(&gs)), [("hal".to_string(), true)], "an offline block keeps its note");
-        assert_eq!(Some(waiting(&gs)[0].at), gs.block_list.as_ref().unwrap().blocked_at("hal"), "signed with the block's date");
+        assert_eq!(Some(waiting(&gs)[0].at), gs.chat.block_list.as_ref().unwrap().blocked_at("hal"), "signed with the block's date");
         unblock(&mut gs, "hal");
         assert_eq!(kinds(&waiting(&gs)), [("hal".to_string(), false)], "the newer change replaces it");
         crate::engine::dm::sweep_friend_passes(&mut gs);

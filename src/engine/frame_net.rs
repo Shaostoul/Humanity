@@ -25,12 +25,12 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // or Generate New Identity).
     let seed_unlocked = state.gui_state.identity.identity_keys.is_some();
     if !seed_unlocked
-        && state.gui_state.ws_client.is_none()
+        && state.gui_state.chat.ws_client.is_none()
         && !state.gui_state.identity.encrypted_private_key.is_empty()
-        && state.gui_state.ws_status != "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect"
+        && state.gui_state.chat.ws_status != "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect"
     {
         // Surface the actionable reason once.
-        state.gui_state.ws_status = "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect".to_string();
+        state.gui_state.chat.ws_status = "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect".to_string();
     }
     // The decision, tested, lives in gui/connections.rs `may_auto_connect`: an
     // unlocked identity, onboarding done, no Disconnect, no pending backoff, and
@@ -57,14 +57,14 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         }
         let key_card = state.gui_state.identity.own_key_card.clone();
 
-        state.gui_state.ws_client = Some(
+        state.gui_state.chat.ws_client = Some(
             crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &key_card),
         );
-        state.gui_state.connected_server_url = address;
+        state.gui_state.chat.connected_server_url = address;
         // Fresh socket: identify handshake not yet complete (v0.794).
-        state.gui_state.ws_identified = false;
-        state.gui_state.dm_fetch = Default::default();
-        state.gui_state.ws_status = "Connecting...".to_string();
+        state.gui_state.chat.ws_identified = false;
+        state.gui_state.chat.dm_fetch = Default::default();
+        state.gui_state.chat.ws_status = "Connecting...".to_string();
     }
 
     // ── Poll WebSocket messages from relay server ──
@@ -78,11 +78,11 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // ── WebSocket auto-reconnect with exponential backoff ──
     // The decision, tested, is gui/connections.rs `backoff_reconnect_runs` (BUG-160).
     if state.gui_state.backoff_reconnect_runs() {
-        state.gui_state.ws_reconnect_timer -= dt;
-        let secs_left = state.gui_state.ws_reconnect_timer.ceil() as u32;
-        state.gui_state.ws_status = format!("Reconnecting in {}s...", secs_left.max(1));
+        state.gui_state.chat.ws_reconnect_timer -= dt;
+        let secs_left = state.gui_state.chat.ws_reconnect_timer.ceil() as u32;
+        state.gui_state.chat.ws_status = format!("Reconnecting in {}s...", secs_left.max(1));
 
-        if state.gui_state.ws_reconnect_timer <= 0.0 {
+        if state.gui_state.chat.ws_reconnect_timer <= 0.0 {
             // Attempt reconnect, to the dropped connection's own server
             // (`dial_address`), never to an address still being typed.
             let address = state.gui_state.dial_address().unwrap_or_default().to_string();
@@ -93,23 +93,23 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             } else {
                 state.gui_state.profile.profile_public_key.clone()
             };
-            log::info!("Attempting WebSocket reconnect (attempt {})", state.gui_state.ws_reconnect_attempts + 1);
+            log::info!("Attempting WebSocket reconnect (attempt {})", state.gui_state.chat.ws_reconnect_attempts + 1);
             // Full-PQ: backoff reconnect must also carry the
             // key card, else DMs break after any drop.
-            state.gui_state.ws_client = Some(
+            state.gui_state.chat.ws_client = Some(
                 crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &state.gui_state.identity.own_key_card),
             );
-            state.gui_state.connected_server_url = address;
+            state.gui_state.chat.connected_server_url = address;
             // Fresh socket: identify handshake not yet complete (v0.794).
-            state.gui_state.ws_identified = false;
-            state.gui_state.dm_fetch = Default::default();
-            state.gui_state.ws_reconnect_attempts += 1;
+            state.gui_state.chat.ws_identified = false;
+            state.gui_state.chat.dm_fetch = Default::default();
+            state.gui_state.chat.ws_reconnect_attempts += 1;
             // Clear the rate-limit guard now that we are actually retrying: if this
             // attempt is throttled again, the system handler re-arms it. (v0.544)
-            state.gui_state.ws_rate_limited = false;
+            state.gui_state.chat.ws_rate_limited = false;
             // Exponential backoff: 5s -> 10s -> 20s -> 40s -> 60s (max)
-            state.gui_state.ws_reconnect_delay = (state.gui_state.ws_reconnect_delay * 2.0).min(60.0);
-            state.gui_state.ws_status = "Reconnecting...".to_string();
+            state.gui_state.chat.ws_reconnect_delay = (state.gui_state.chat.ws_reconnect_delay * 2.0).min(60.0);
+            state.gui_state.chat.ws_status = "Reconnecting...".to_string();
         }
     }
 
@@ -118,16 +118,16 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // merely opened (2026-11-29, the sixth review: a server failing every sign-in, a database
     // fault, was redialled every 5 s). Skipped while rate-limited too (v0.544): the socket OPENS
     // before the identify that gets throttled.
-    if !state.gui_state.ws_rate_limited
-        && state.gui_state.ws_identified
-        && state.gui_state.ws_client.as_ref().map_or(false, |c| c.is_connected())
+    if !state.gui_state.chat.ws_rate_limited
+        && state.gui_state.chat.ws_identified
+        && state.gui_state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
     {
-        if state.gui_state.ws_reconnect_attempts > 0 {
-            log::info!("WebSocket reconnected after {} attempts", state.gui_state.ws_reconnect_attempts);
+        if state.gui_state.chat.ws_reconnect_attempts > 0 {
+            log::info!("WebSocket reconnected after {} attempts", state.gui_state.chat.ws_reconnect_attempts);
         }
-        state.gui_state.ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS;
-        state.gui_state.ws_reconnect_attempts = 0;
-        state.gui_state.ws_reconnect_timer = 0.0;
+        state.gui_state.chat.ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS;
+        state.gui_state.chat.ws_reconnect_attempts = 0;
+        state.gui_state.chat.ws_reconnect_timer = 0.0;
         // The server we are CONNECTED to is by definition a
         // server worth keeping: make sure it is in the saved
         // list. The operator's original home server never
@@ -136,9 +136,9 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         // (report 2026-08-14).
         let url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
         if !url.is_empty()
-            && !state.gui_state.chat_servers.iter().any(|s| s.url == url)
+            && !state.gui_state.chat.chat_servers.iter().any(|s| s.url == url)
         {
-            state.gui_state.chat_servers.push(crate::gui::ChatServer {
+            state.gui_state.chat.chat_servers.push(crate::gui::ChatServer {
                 id: format!("srv_{}", url),
                 name: crate::gui::pages::chat::server_display_name(&url),
                 url,
@@ -160,7 +160,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     {
         let ws_connected = state
             .gui_state
-            .ws_client
+            .chat.ws_client
             .as_ref()
             .map_or(false, |c| c.is_connected());
         let have_key = !state.gui_state.profile.profile_public_key.is_empty();
@@ -173,7 +173,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             // base, /ws suffix dropped), not a hardcoded host. Call
             // credentials ride the chat socket (step E).
             let relay_base = {
-                let ws_url = state.gui_state.connected_server_url.trim();
+                let ws_url = state.gui_state.chat.connected_server_url.trim();
                 let ws_url = ws_url.trim_end_matches('/');
                 let ws_url = ws_url.strip_suffix("/ws").unwrap_or(ws_url);
                 if let Some(rest) = ws_url.strip_prefix("wss://") {
@@ -205,7 +205,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                 (w.poll_outbound(), w.poll_events())
             };
             for json in outbound {
-                if let Some(ref ws) = state.gui_state.ws_client {
+                if let Some(ref ws) = state.gui_state.chat.ws_client {
                     // A dc_offer carries the target's friendship pass (passes v2, engine/dm.rs).
                     ws.send(&crate::engine::dm::with_pass_on_offer(&state.gui_state, json));
                 }

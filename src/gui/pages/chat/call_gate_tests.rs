@@ -135,10 +135,10 @@ impl Screen {
 fn with_card() -> GuiState {
     let mut state = GuiState::default();
     state.profile.profile_public_key = "my_key".into();
-    state.connected_server_url = "https://village.example".into();
-    state.chat_user_modal_open = true;
-    state.chat_user_modal_key = "pat_key".into();
-    state.chat_users.push(crate::gui::ChatUser { name: "Pat".into(), public_key: "pat_key".into(), role: String::new(), status: String::new() });
+    state.chat.connected_server_url = "https://village.example".into();
+    state.chat.chat_user_modal_open = true;
+    state.chat.chat_user_modal_key = "pat_key".into();
+    state.chat.chat_users.push(crate::gui::ChatUser { name: "Pat".into(), public_key: "pat_key".into(), role: String::new(), status: String::new() });
     state
 }
 
@@ -263,7 +263,7 @@ fn a_phones_accept_waits_and_keeps_the_call_ringing() {
     let _mic = phone();
     let mut s = Screen::new();
     let mut state = with_card();
-    state.chat_user_modal_open = false;
+    state.chat.chat_user_modal_open = false;
     state.calls.call_incoming = Some(("pat_key".into(), "Pat".into()));
     s.tap(&mut state, "Accept");
     assert!(state.calls.call_active.is_none(), "a phone's Accept answered before the microphone was allowed");
@@ -281,8 +281,8 @@ fn a_phones_accept_waits_and_keeps_the_call_ringing() {
 fn a_phones_voice_room_join_waits_for_the_microphone() {
     let mic = phone();
     let mut state = with_card();
-    state.chat_user_modal_open = false;
-    state.chat_channels.push(crate::gui::ChatChannel { id: "square".into(), name: "square".into(), ..Default::default() });
+    state.chat.chat_user_modal_open = false;
+    state.chat.chat_channels.push(crate::gui::ChatChannel { id: "square".into(), name: "square".into(), ..Default::default() });
     super::super::set_voice_room(&mut state, "square", true);
     assert!(state.calls.voice_active_room.is_none(), "a phone joined a voice room");
     assert_eq!(state.calls.call_gate.step(), Step::Why);

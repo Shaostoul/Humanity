@@ -41,10 +41,10 @@ fn a_file_its_sender_could_not_check_says_so() {
     let p = plan(&gs, &msg, &att);
     assert!(p.unchecked, "the plan reads the marker's unchecked");
     let ctx = crate::gui::headless::context();
-    let texts = painted_texts(&ctx, &mut gs.image_cache, &att, &p);
+    let texts = painted_texts(&ctx, &mut gs.chat.image_cache, &att, &p);
     assert!(texts.iter().any(|t| t == crate::net::files_policy::UNCHECKED_LINE), "the unchecked line is under it: {texts:?}");
     let checked = Plan { unchecked: false, ..p.clone() };
-    let texts = painted_texts(&ctx, &mut gs.image_cache, &att, &checked);
+    let texts = painted_texts(&ctx, &mut gs.chat.image_cache, &att, &checked);
     assert!(!texts.iter().any(|t| t == crate::net::files_policy::UNCHECKED_LINE), "none under a checked file");
 }
 

@@ -54,18 +54,18 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     store.set_following(&peer.1, true);
     store.set_follower(&peer.1, true);
     store.record_pass_sent(&peer.1, SentPass { serial: "11".repeat(16), may: "invite,message".into() });
-    gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &key, tag));
+    gs.chat.dm_store = Some(store);
+    gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &key, tag));
     gs.identity.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(peer.0.secret()).unwrap().public_base64());
     if peer_online {
-        gs.chat_users.push(crate::gui::ChatUser { name: peer_name.into(), public_key: peer.1.clone(), role: String::new(), status: "online".into() });
+        gs.chat.chat_users.push(crate::gui::ChatUser { name: peer_name.into(), public_key: peer.1.clone(), role: String::new(), status: "online".into() });
     } else {
         // Their name is known from the conversation, not from the list of people online.
-        gs.chat_dms.push(crate::gui::ChatDm { user_name: peer_name.into(), user_key: peer.1.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
+        gs.chat.chat_dms.push(crate::gui::ChatDm { user_name: peer_name.into(), user_key: peer.1.clone(), last_message: String::new(), timestamp: String::new(), unread: false });
     }
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    gs.ws_client = Some(client);
-    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.chat.ws_client = Some(client);
+    gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
     gs.tools.files_flow.transfers.bind = Some("127.0.0.1:0".into());
     let dir = std::env::temp_dir().join(format!("hum_engine_transfer_{tag}_{nanos}"));
     std::fs::create_dir_all(&dir).unwrap();
@@ -74,8 +74,8 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
 
 fn tidy(apps: &[&App]) {
     for a in apps {
-        a.gs.dm_store.as_ref().unwrap().remove_file_for_test();
-        a.gs.block_list.as_ref().unwrap().remove_file_for_test();
+        a.gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+        a.gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
         let _ = std::fs::remove_dir_all(&a.dir);
     }
 }
@@ -191,9 +191,9 @@ fn an_offer_goes_as_a_sealed_note_and_is_listed_not_shown() {
 
     let theirs = rec(&rae, &id);
     assert!(!theirs.outgoing && !theirs.here && theirs.stage == Stage::Offered);
-    assert!(rae.gs.dm_store.as_ref().unwrap().conversation(&sam.key).is_empty(), "never shown as a message");
+    assert!(rae.gs.chat.dm_store.as_ref().unwrap().conversation(&sam.key).is_empty(), "never shown as a message");
     assert!(rae.gs.pending_notices.iter().any(|n| n.starts_with("Sam wants to send you clip.mp4")), "{:?}", rae.gs.pending_notices);
-    assert!(rae.gs.chat_dms.iter().any(|d| d.user_key == sam.key), "their conversation is listed, to be opened");
+    assert!(rae.gs.chat.chat_dms.iter().any(|d| d.user_key == sam.key), "their conversation is listed, to be opened");
     tidy(&[&sam, &rae]);
 }
 
@@ -310,7 +310,7 @@ fn an_accepted_transfer_is_dialled_only_while_the_sender_is_online_and_not_pause
     assert!(frames(&rae.sent).is_empty(), "nothing while Sam is away");
     assert_eq!(words(&rae, &id, "Sam"), "Waiting for Sam to come online");
 
-    rae.gs.chat_users.push(crate::gui::ChatUser { name: "Sam".into(), public_key: sam.key.clone(), role: String::new(), status: "online".into() });
+    rae.gs.chat.chat_users.push(crate::gui::ChatUser { name: "Sam".into(), public_key: sam.key.clone(), role: String::new(), status: "online".into() });
     pump(&mut rae.gs);
     let asked = frames(&rae.sent);
     let pass = rec(&rae, &id).offer.pass;
@@ -748,7 +748,7 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     deliver(&rae, &mut sam);
 
     // Both chats go offline.
-    let (sam_socket, rae_socket) = (sam.gs.ws_client.take(), rae.gs.ws_client.take());
+    let (sam_socket, rae_socket) = (sam.gs.chat.ws_client.take(), rae.gs.chat.ws_client.take());
     cancel(&mut sam.gs, &one);
     on_end(&mut sam.gs, &two, End::Failed("clip.mp4 could not be read on this device any more.".into()));
     cancel(&mut rae.gs, &three);
@@ -766,13 +766,13 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     pump(&mut sam.gs);
 
     // Connected again, the new connection's mailbox not yet read: nothing yet.
-    sam.gs.ws_client = sam_socket;
-    rae.gs.ws_client = rae_socket;
-    sam.gs.dm_fetch = MailboxFetch::default();
+    sam.gs.chat.ws_client = sam_socket;
+    rae.gs.chat.ws_client = rae_socket;
+    sam.gs.chat.dm_fetch = MailboxFetch::default();
     pump(&mut sam.gs);
     assert!(frames(&sam.sent).is_empty(), "nothing before the mailbox is read");
 
-    sam.gs.dm_fetch = MailboxFetch::already_read();
+    sam.gs.chat.dm_fetch = MailboxFetch::already_read();
     pump(&mut sam.gs);
     pump(&mut rae.gs);
     let out = deliver(&sam, &mut rae);

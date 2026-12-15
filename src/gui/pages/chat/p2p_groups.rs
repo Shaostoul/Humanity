@@ -51,13 +51,13 @@ pub(crate) fn refresh_p2p_groups(state: &mut GuiState) {
     match crate::net::api_v2::fetch_p2p_groups(&server_url, &keys) {
         Ok(list) => {
             log::info!("refresh_p2p_groups: {} groups", list.len());
-            state.p2p_groups = list;
+            state.chat.p2p_groups = list;
         }
         Err(e) => {
             log::warn!("refresh_p2p_groups: fetch failed: {e}");
         }
     }
-    state.p2p_groups_last_fetch = Some(std::time::Instant::now());
+    state.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
 }
 
 // ─────────────────────────── P2P Group (inline chat) ─────────────────────
@@ -111,7 +111,7 @@ fn replace_p2p_messages(
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
     let pending: Vec<ChatMessage> = state
-        .chat_messages
+        .chat.chat_messages
         .iter()
         .filter(|m| {
             if m.channel != channel || now_ms.saturating_sub(m.timestamp_ms) >= 20_000 {
@@ -135,7 +135,7 @@ fn replace_p2p_messages(
         .cloned()
         .collect();
 
-    state.chat_messages.retain(|m| m.channel != channel);
+    state.chat.chat_messages.retain(|m| m.channel != channel);
     for m in msgs {
         // inc-2: mark every poll-loaded object_id seen so a mesh push that
         // arrives AFTER the poll already rendered this object (peer's relay POST
@@ -144,14 +144,14 @@ fn replace_p2p_messages(
         // log and never consults the seen-set, so this can't suppress the poll.
         #[cfg(feature = "native")]
         if !m.object_id.is_empty() {
-            state.p2p_group_seen_obj_ids.insert(m.object_id.clone());
+            state.chat.p2p_group_seen_obj_ids.insert(m.object_id.clone());
         }
         let is_me = !my_fp.is_empty() && m.author_fp == my_fp;
         let sender_key = if is_me {
             my_key.clone()
         } else {
             state
-                .p2p_group_fp_to_key
+                .chat.p2p_group_fp_to_key
                 .get(&m.author_fp)
                 .cloned()
                 .unwrap_or_else(|| m.author_fp.clone())
@@ -160,7 +160,7 @@ fn replace_p2p_messages(
             if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
         } else {
             state
-                .p2p_group_fp_to_name
+                .chat.p2p_group_fp_to_name
                 .get(&m.author_fp)
                 .cloned()
                 .unwrap_or_else(|| format!("{}…", humanity_core::text::prefix(&m.author_fp, 12)))
@@ -169,7 +169,7 @@ fn replace_p2p_messages(
         // which the local send-echo uses) so a message keeps ONE timestamp
         // format — fixes the echo's HH:MM flipping to HH:MM:SS on reconcile.
         let ts_str = format_timestamp(m.created_at as u64);
-        state.chat_messages.push(ChatMessage {
+        state.chat.chat_messages.push(ChatMessage {
             sender_name,
             sender_key,
             content: m.text,
@@ -183,13 +183,13 @@ fn replace_p2p_messages(
     }
     // Re-add my preserved local echoes (just-sent, not yet in the reload).
     for p in pending {
-        state.chat_messages.push(p);
+        state.chat.chat_messages.push(p);
     }
     // Global sort by ms keeps each channel's relative order correct (the
     // renderer filters by channel + iterates in vec order). Cross-channel
     // interleave is irrelevant since only one channel renders at a time.
-    state.chat_messages.sort_by_key(|m| m.timestamp_ms);
-    while state.chat_messages.len() > 400 { state.chat_messages.remove(0); }
+    state.chat.chat_messages.sort_by_key(|m| m.timestamp_ms);
+    while state.chat.chat_messages.len() > 400 { state.chat.chat_messages.remove(0); }
 
     // inc-2: bound the dedup set so a very long single-group session can't grow
     // it without limit. HashSet has no ordering to evict by, and the poll just
@@ -199,8 +199,8 @@ fn replace_p2p_messages(
     // the next 2s poll collapses it. (In practice this branch ~never fires —
     // the set is reset on every group switch.)
     #[cfg(feature = "native")]
-    if state.p2p_group_seen_obj_ids.len() > 4000 {
-        state.p2p_group_seen_obj_ids.clear();
+    if state.chat.p2p_group_seen_obj_ids.len() > 4000 {
+        state.chat.p2p_group_seen_obj_ids.clear();
     }
 }
 
@@ -214,24 +214,24 @@ pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
-    state.p2p_group_active_id = group_id.to_string();
-    state.p2p_group_last_fetch = Some(std::time::Instant::now());
+    state.chat.p2p_group_active_id = group_id.to_string();
+    state.chat.p2p_group_last_fetch = Some(std::time::Instant::now());
     if fresh {
         // Clear cached state so a stale prior group's key/maps can't leak into
         // the loading view; show the spinner hint until the worker returns.
-        state.p2p_group_chat_epoch = 0;
-        state.p2p_group_chat_epoch_key = None;
-        state.p2p_group_fp_to_key.clear();
-        state.p2p_group_fp_to_name.clear();
-        state.p2p_group_loading = true;
+        state.chat.p2p_group_chat_epoch = 0;
+        state.chat.p2p_group_chat_epoch_key = None;
+        state.chat.p2p_group_fp_to_key.clear();
+        state.chat.p2p_group_fp_to_name.clear();
+        state.chat.p2p_group_loading = true;
         // inc-2: fresh dedup set per opened group (mirror web's clear on switch),
         // so object_ids from a prior group can't suppress a new group's messages.
         #[cfg(feature = "native")]
-        state.p2p_group_seen_obj_ids.clear();
+        state.chat.p2p_group_seen_obj_ids.clear();
     }
     let (tx, rx) = std::sync::mpsc::channel();
     let gid = group_id.to_string();
@@ -239,7 +239,7 @@ pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool
         let load = crate::net::api_v2::load_group_blocking(&server_url, &keys, &gid);
         let _ = tx.send(load); // receiver may be gone if the user switched away
     });
-    state.p2p_group_loader = Some((group_id.to_string(), rx));
+    state.chat.p2p_group_loader = Some((group_id.to_string(), rx));
 }
 
 /// Apply a finished background `GroupLoad` to state (main thread): cache the
@@ -248,28 +248,28 @@ pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool
 // `pub(super)` only because its caller (the left rail's Groups section) stayed
 // in `chat.rs`; it was private when the two lived in one file.
 pub(super) fn apply_group_load(state: &mut GuiState, load: crate::net::api_v2::GroupLoad) {
-    if state.p2p_group_active_id != load.group_id {
+    if state.chat.p2p_group_active_id != load.group_id {
         return; // stale — user switched away before this returned
     }
     let channel = format!("p2pgroup:{}", load.group_id);
-    state.p2p_group_chat_epoch = load.epoch;
-    state.p2p_group_chat_epoch_key = load.epoch_key;
+    state.chat.p2p_group_chat_epoch = load.epoch;
+    state.chat.p2p_group_chat_epoch_key = load.epoch_key;
     // Rebuild the fp → pubkey / name maps (name resolved here on the main
     // thread, where chat_users is available).
-    state.p2p_group_fp_to_key.clear();
-    state.p2p_group_fp_to_name.clear();
+    state.chat.p2p_group_fp_to_key.clear();
+    state.chat.p2p_group_fp_to_name.clear();
     for (fp, pubkey_hex) in &load.members {
         let name = state
-            .chat_users
+            .chat.chat_users
             .iter()
             .find(|u| u.public_key == *pubkey_hex)
             .map(|u| u.name.clone())
             .unwrap_or_else(|| format!("{}…", humanity_core::text::prefix(&pubkey_hex, 8)));
-        state.p2p_group_fp_to_name.insert(fp.clone(), name);
-        state.p2p_group_fp_to_key.insert(fp.clone(), pubkey_hex.clone());
+        state.chat.p2p_group_fp_to_name.insert(fp.clone(), name);
+        state.chat.p2p_group_fp_to_key.insert(fp.clone(), pubkey_hex.clone());
     }
     replace_p2p_messages(state, &channel, load.messages);
-    state.p2p_group_loading = false;
+    state.chat.p2p_group_loading = false;
     // inc-2: now that the roster is known, open/maintain DataChannels to every
     // member so subsequent messages arrive P2P (low-latency). Runs on every load
     // (initial + each 2s refresh) so the mesh tracks roster changes; offer_to is
@@ -282,7 +282,7 @@ pub(super) fn apply_group_load(state: &mut GuiState, load: crate::net::api_v2::G
 /// counts). Keeps the list fresh when membership changes on another client and
 /// lets us detect when the open group was disbanded/left elsewhere.
 pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
-    if state.p2p_groups_list_loader.is_some() {
+    if state.chat.p2p_groups_list_loader.is_some() {
         return; // one in flight already
     }
     let server_url = state.servers.server_url.clone();
@@ -296,7 +296,7 @@ pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
             let _ = tx.send(list);
         }
     });
-    state.p2p_groups_list_loader = Some(rx);
+    state.chat.p2p_groups_list_loader = Some(rx);
 }
 
 /// Drain any finished background loaders (called once at the top of draw).
@@ -304,43 +304,43 @@ pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
 /// that vanished from the list (disbanded or left on another device).
 pub(crate) fn drain_p2p_loaders(state: &mut GuiState) {
     // (1) Active-group load.
-    if let Some((_gid, rx)) = &state.p2p_group_loader {
+    if let Some((_gid, rx)) = &state.chat.p2p_group_loader {
         match rx.try_recv() {
             Ok(load) => {
-                state.p2p_group_loader = None;
+                state.chat.p2p_group_loader = None;
                 apply_group_load(state, load);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.p2p_group_loader = None; // worker died without sending
+                state.chat.p2p_group_loader = None; // worker died without sending
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
     // (2) Group-list refresh.
-    if let Some(rx) = &state.p2p_groups_list_loader {
+    if let Some(rx) = &state.chat.p2p_groups_list_loader {
         match rx.try_recv() {
             Ok(list) => {
-                state.p2p_groups_list_loader = None;
-                state.p2p_groups = list;
+                state.chat.p2p_groups_list_loader = None;
+                state.chat.p2p_groups = list;
                 // If the open group is gone (disbanded or we left it elsewhere),
                 // exit to #global and drop its decrypted history.
                 if let Some(agid) = state
-                    .chat_active_channel
+                    .chat.chat_active_channel
                     .strip_prefix("p2pgroup:")
                     .map(|s| s.to_string())
                 {
-                    if !state.p2p_groups.iter().any(|g| g.group_id == agid) {
+                    if !state.chat.p2p_groups.iter().any(|g| g.group_id == agid) {
                         let channel = format!("p2pgroup:{}", agid);
-                        state.chat_messages.retain(|m| m.channel != channel);
-                        state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
-                        state.p2p_group_active_id.clear();
-                        state.p2p_group_chat_epoch_key = None;
-                        state.p2p_group_loading = false;
+                        state.chat.chat_messages.retain(|m| m.channel != channel);
+                        state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+                        state.chat.p2p_group_active_id.clear();
+                        state.chat.p2p_group_chat_epoch_key = None;
+                        state.chat.p2p_group_loading = false;
                     }
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.p2p_groups_list_loader = None;
+                state.chat.p2p_groups_list_loader = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
@@ -375,7 +375,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return None;
         }
     };
@@ -391,11 +391,11 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
     match crate::net::api_v2::submit_group_invite_v1(&server_url, &keys, group_id, expires_at, &secret_hash) {
         Ok(invite_id) => {
             let ticket = crate::net::api_v2::encode_invite_ticket(group_id, group_name, &invite_id, &secret);
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.invite_copied").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.invite_copied").to_string();
             Some(ticket)
         }
         Err(e) => {
-            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.invite_failed", &[("error", &e)]);
+            state.chat.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.invite_failed", &[("error", &e)]);
             None
         }
     }
@@ -413,20 +413,20 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
     }
     let server_url = state.servers.server_url.clone();
     let Some(keys) = state.identity.identity_keys.clone() else {
-        state.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
+        state.chat.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
         return;
     };
     match crate::net::api_v2::join_group_by_ticket(&server_url, &keys, ticket) {
         Ok((group_id, name)) => {
             log::info!("Joined P2P group: {} ({})", name, group_id);
             humanity_core::debug::push_debug(format!("Joined P2P group '{}'", name));
-            state.join_group_status.clear();
-            state.join_group_result = Some(if name.is_empty() { humanity_core::i18n::t("chat.p2p_groups.unnamed").to_string() } else { name });
+            state.chat.join_group_status.clear();
+            state.chat.join_group_result = Some(if name.is_empty() { humanity_core::i18n::t("chat.p2p_groups.unnamed").to_string() } else { name });
             // Refresh so the joined group appears in the left-panel list once the user clicks Done.
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.join_group_status = humanity_core::i18n::tf("chat.p2p_groups.join_failed", &[("error", &e)]);
+            state.chat.join_group_status = humanity_core::i18n::tf("chat.p2p_groups.join_failed", &[("error", &e)]);
             log::error!("join P2P group failed: {e}");
         }
     }
@@ -443,7 +443,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
@@ -451,17 +451,17 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
         Ok(()) => {
             // Drop any cached messages for this group + leave the view.
             let channel = format!("p2pgroup:{}", group_id);
-            state.chat_messages.retain(|m| m.channel != channel);
-            state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
-            state.p2p_group_active_id.clear();
-            state.p2p_group_chat_epoch_key = None;
-            state.p2p_group_loader = None; // cancel any in-flight load for the left group
-            state.p2p_group_loading = false;
-            state.p2p_group_invite_status.clear();
+            state.chat.chat_messages.retain(|m| m.channel != channel);
+            state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+            state.chat.p2p_group_active_id.clear();
+            state.chat.p2p_group_chat_epoch_key = None;
+            state.chat.p2p_group_loader = None; // cancel any in-flight load for the left group
+            state.chat.p2p_group_loading = false;
+            state.chat.p2p_group_invite_status.clear();
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.leave_failed", &[("error", &e)]);
+            state.chat.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.leave_failed", &[("error", &e)]);
         }
     }
 }
@@ -475,24 +475,24 @@ pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
     match crate::net::api_v2::submit_group_disband(&server_url, &keys, group_id) {
         Ok(()) => {
             let channel = format!("p2pgroup:{}", group_id);
-            state.chat_messages.retain(|m| m.channel != channel);
-            state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
-            state.p2p_group_active_id.clear();
-            state.p2p_group_chat_epoch_key = None;
-            state.p2p_group_loader = None; // cancel any in-flight load for the disbanded group
-            state.p2p_group_loading = false;
-            state.p2p_group_invite_status.clear();
+            state.chat.chat_messages.retain(|m| m.channel != channel);
+            state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+            state.chat.p2p_group_active_id.clear();
+            state.chat.p2p_group_chat_epoch_key = None;
+            state.chat.p2p_group_loader = None; // cancel any in-flight load for the disbanded group
+            state.chat.p2p_group_loading = false;
+            state.chat.p2p_group_invite_status.clear();
             refresh_p2p_groups(state);
         }
         Err(e) => {
-            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.disband_failed", &[("error", &e)]);
+            state.chat.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.disband_failed", &[("error", &e)]);
         }
     }
 }
@@ -519,20 +519,20 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
-            state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
+            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return false;
         }
     };
-    let key = match state.p2p_group_chat_epoch_key.clone() {
+    let key = match state.chat.p2p_group_chat_epoch_key.clone() {
         Some(k) => k,
         None => {
-            state.p2p_group_invite_status =
+            state.chat.p2p_group_invite_status =
                 humanity_core::i18n::t("chat.p2p_groups.no_epoch_key").to_string();
             return false;
         }
     };
-    let epoch = state.p2p_group_chat_epoch.max(1);
-    state.p2p_group_invite_status.clear();
+    let epoch = state.chat.p2p_group_chat_epoch.max(1);
+    state.chat.p2p_group_invite_status.clear();
     let content = content.to_string();
 
     // inc-2: build+sign the group_msg_v1 ONCE on the main thread so we have its
@@ -546,7 +546,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         Ok(pair) => pair,
         Err(e) => {
             log::warn!("group message build failed: {e}");
-            state.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.send_failed", &[("error", &e)]);
+            state.chat.p2p_group_invite_status = humanity_core::i18n::tf("chat.p2p_groups.send_failed", &[("error", &e)]);
             return false;
         }
     };
@@ -555,7 +555,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
     // relay (durable cache + offline backfill). Mark our own object seen so the
     // 2s poll doesn't re-handle it as if it were a peer push. (This whole file is
     // native-gated, so the mesh handle + seen-set always exist here.)
-    state.p2p_group_seen_obj_ids.insert(object_id.clone());
+    state.chat.p2p_group_seen_obj_ids.insert(object_id.clone());
     broadcast_group_obj(state, &gid, &submission_json);
 
     // Relay POST on a BACKGROUND thread so the UI never blocks on the round-trip.
@@ -589,7 +589,7 @@ pub(crate) fn ensure_group_mesh(state: &GuiState) {
         None => return, // manager not started yet (pre-connect)
     };
     // The roster (fp → pubkey hex) is populated by apply_group_load.
-    for peer_hex in state.p2p_group_fp_to_key.values() {
+    for peer_hex in state.chat.p2p_group_fp_to_key.values() {
         if peer_hex.is_empty() || *peer_hex == state.profile.profile_public_key {
             continue; // skip self
         }
@@ -605,7 +605,7 @@ pub(crate) fn ensure_group_mesh(state: &GuiState) {
 #[cfg(feature = "native")]
 pub(crate) fn broadcast_group_obj(state: &GuiState, group_id: &str, submission_json: &str) {
     // Only broadcast for the group we actually have a roster for (the active one).
-    if state.p2p_group_active_id != group_id {
+    if state.chat.p2p_group_active_id != group_id {
         return;
     }
     let webrtc = match &state.calls.webrtc {
@@ -623,7 +623,7 @@ pub(crate) fn broadcast_group_obj(state: &GuiState, group_id: &str, submission_j
         "submission": submission_val,
     })
     .to_string();
-    for peer_hex in state.p2p_group_fp_to_key.values() {
+    for peer_hex in state.chat.p2p_group_fp_to_key.values() {
         if peer_hex.is_empty() || *peer_hex == state.profile.profile_public_key {
             continue;
         }
@@ -681,20 +681,20 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
     if verified.object_type != "group_msg_v1" {
         return true;
     }
-    if verified.references.first().map(|s| s.as_str()) != Some(state.p2p_group_active_id.as_str())
-        || state.p2p_group_active_id.is_empty()
+    if verified.references.first().map(|s| s.as_str()) != Some(state.chat.p2p_group_active_id.as_str())
+        || state.chat.p2p_group_active_id.is_empty()
     {
         return true; // for a different/inactive group — ignore
     }
 
     // (3) Dedup by the locally-recomputed object_id (push or a prior poll).
-    if state.p2p_group_seen_obj_ids.contains(&verified.object_id) {
+    if state.chat.p2p_group_seen_obj_ids.contains(&verified.object_id) {
         return true;
     }
 
     // (5) Membership gate: the author must be in the active roster. fp_to_key's
     //     keys are author fingerprints; its values are the roster pubkey hexes.
-    if !state.p2p_group_fp_to_key.contains_key(&verified.author_fp) {
+    if !state.chat.p2p_group_fp_to_key.contains_key(&verified.author_fp) {
         log::debug!("p2p_group_obj: author not in roster, dropping");
         return true;
     }
@@ -704,7 +704,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
     //     epoch correctness the message carries its own epoch; for inc-2 we open
     //     under the active key and drop on mismatch (the poll's full multi-epoch
     //     load reconciles older epochs).
-    let epoch_key = match &state.p2p_group_chat_epoch_key {
+    let epoch_key = match &state.chat.p2p_group_chat_epoch_key {
         Some(k) => k.clone(),
         None => return true,
     };
@@ -720,7 +720,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
     // Passed every gate — render it. Resolve sender from the roster exactly like
     // replace_p2p_messages does (fp → name / pubkey hex), and use the standard
     // "HH:MM UTC" formatter so the timestamp matches the poll-rendered copy.
-    state.p2p_group_seen_obj_ids.insert(verified.object_id.clone());
+    state.chat.p2p_group_seen_obj_ids.insert(verified.object_id.clone());
 
     let my_key = state.profile.profile_public_key.clone();
     let is_me = verified.author_pubkey_hex == my_key;
@@ -728,7 +728,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
         my_key.clone()
     } else {
         state
-            .p2p_group_fp_to_key
+            .chat.p2p_group_fp_to_key
             .get(&verified.author_fp)
             .cloned()
             .unwrap_or_else(|| verified.author_pubkey_hex.clone())
@@ -737,7 +737,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
         if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
     } else {
         state
-            .p2p_group_fp_to_name
+            .chat.p2p_group_fp_to_name
             .get(&verified.author_fp)
             .cloned()
             .unwrap_or_else(|| {
@@ -745,8 +745,8 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
             })
     };
     let created_ms = verified.created_at.max(0) as u64;
-    let channel = format!("p2pgroup:{}", state.p2p_group_active_id);
-    state.chat_messages.push(ChatMessage {
+    let channel = format!("p2pgroup:{}", state.chat.p2p_group_active_id);
+    state.chat.chat_messages.push(ChatMessage {
         sender_name,
         sender_key,
         content: text,
@@ -757,9 +757,9 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
         group_object_id: verified.object_id.clone(), // a report to the creator names it (10j)
         ..Default::default()
     });
-    state.chat_messages.sort_by_key(|m| m.timestamp_ms);
-    while state.chat_messages.len() > 400 {
-        state.chat_messages.remove(0);
+    state.chat.chat_messages.sort_by_key(|m| m.timestamp_ms);
+    while state.chat.chat_messages.len() > 400 {
+        state.chat.chat_messages.remove(0);
     }
     true
 }

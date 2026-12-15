@@ -870,7 +870,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
             gui.copresence_solo = true;
         }
         "server" => {
-            if !gui.ws_client.as_ref().is_some_and(|w| w.is_connected()) {
+            if !gui.chat.ws_client.as_ref().is_some_and(|w| w.is_connected()) {
                 return Err("Connect to a server in Chat first.".into());
             }
             if crate::gui::pages::where_you_live::server_slot(gui).is_none() {

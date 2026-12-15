@@ -24,11 +24,11 @@ fn user(name: &str, k: &str, status: &str) -> ChatUser {
 fn village() -> GuiState {
     let mut s = GuiState::default();
     s.profile.profile_public_key = key(1);
-    s.connected_server_url = "https://united-humanity.us".into();
-    s.chat_users = vec![user("Me", &key(1), "online"), user("Ana", &key(2), "online"), user("Ben", &key(3), "offline"), user("Cora", &key(4), "online"), user("Dan", &key(5), "offline")];
-    s.chat_friends = vec![user("Ben", &key(3), "offline"), user("Cora", &key(4), "online")];
-    s.chat_channels = vec![crate::gui::state_types::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() }];
-    s.chat_active_channel = "global".into();
+    s.chat.connected_server_url = "https://united-humanity.us".into();
+    s.chat.chat_users = vec![user("Me", &key(1), "online"), user("Ana", &key(2), "online"), user("Ben", &key(3), "offline"), user("Cora", &key(4), "online"), user("Dan", &key(5), "offline")];
+    s.chat.chat_friends = vec![user("Ben", &key(3), "offline"), user("Cora", &key(4), "online")];
+    s.chat.chat_channels = vec![crate::gui::state_types::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() }];
+    s.chat.chat_active_channel = "global".into();
     s
 }
 
@@ -68,12 +68,12 @@ fn the_search_keeps_the_names_that_hold_it() {
 #[test]
 fn each_person_once_and_the_conversation_first() {
     let mut s = village();
-    s.chat_users.push(user("Ana", &key(2), "online"));
-    s.chat_friends.push(user("Ana", &key(2), "online"));
+    s.chat.chat_users.push(user("Ana", &key(2), "online"));
+    s.chat.chat_friends.push(user("Ana", &key(2), "online"));
     assert_eq!(rows(&s, "").iter().filter(|r| r.key == key(2)).count(), 1, "Ana is listed once");
 
-    s.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden".into(), members: vec![key(1), key(5), key(6)], is_creator: false }];
-    s.chat_active_channel = "p2pgroup:g1".into();
+    s.chat.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden".into(), members: vec![key(1), key(5), key(6)], is_creator: false }];
+    s.chat.chat_active_channel = "p2pgroup:g1".into();
     assert_eq!(here_of(&s), Here::Group("Garden".into()));
     let here: Vec<Row> = rows(&s, "").into_iter().filter(|r| r.section == Section::Here).collect();
     let mut keys: Vec<String> = here.iter().map(|r| r.key.clone()).collect();
@@ -81,7 +81,7 @@ fn each_person_once_and_the_conversation_first() {
     assert_eq!(keys, [key(5), key(6)], "the group's members, me left out");
     assert!(here.iter().all(|r| !r.name.is_empty()), "a member with no known name is listed by their key's start");
 
-    s.chat_active_channel = format!("dm:{}", key(3));
+    s.chat.chat_active_channel = format!("dm:{}", key(3));
     assert_eq!(here_of(&s), Here::Conversation);
     assert_eq!(names(&rows(&s, "")[..1]), ["Ben"], "the conversation's other person first");
 }
@@ -170,10 +170,10 @@ fn the_people_button_opens_a_searchable_list() {
     let cora = drawn_text(&out, "Cora").unwrap();
     let _ = frame(&ctx, tap(cora.center()), &mut draw);
     drop(draw);
-    assert!(s.chat_user_modal_open && s.chat_user_modal_key == key(4), "a row's tap opens that person's card");
+    assert!(s.chat.chat_user_modal_open && s.chat.chat_user_modal_key == key(4), "a row's tap opens that person's card");
 
     // Close comes back to the conversation.
-    s.chat_user_modal_open = false;
+    s.chat.chat_user_modal_open = false;
     let mut draw = |ctx: &egui::Context| super::super::phone::columns(ctx, &theme, &mut s);
     let out = settle(&ctx, &mut draw);
     let close = drawn_text(&out, t("chat.phone.close")).expect("the list has Close");
@@ -197,13 +197,13 @@ fn add_sends_the_request_only_when_tapped() {
     let mut s = crate::engine::reach::tests::app(&ann, &ann_seed, "people-add");
     s.profile.user_name = "Ann".into();
     s.identity.peer_kyber_keys.insert(ben.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ben_seed.secret()).unwrap().public_base64());
-    s.chat_users.push(user("Ben", &ben, "online"));
+    s.chat.chat_users.push(user("Ben", &ben, "online"));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
-    s.ws_client = Some(client);
+    s.chat.ws_client = Some(client);
     let (ctx, theme) = headless();
     let code = add_link::code_of_key(&ben).unwrap();
     let _ = ctx.run_pass(egui::RawInput::default(), |ctx| add_link::open_code(ctx, &mut s, &code));
-    assert!(s.chat_user_modal_open && s.chat_user_modal_key == ben, "Ben's code opens his card");
+    assert!(s.chat.chat_user_modal_open && s.chat.chat_user_modal_key == ben, "Ben's code opens his card");
 
     let puts = |sent: &std::sync::mpsc::Receiver<String>| -> Vec<serde_json::Value> {
         sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|v| v["type"] == "dm_put").collect()
@@ -225,7 +225,7 @@ fn add_sends_the_request_only_when_tapped() {
     assert_eq!(sent_puts[0]["to"].as_str(), Some(ben.as_str()), "to Ben");
     assert_eq!(card_actions::standing(&s, &ben), card_actions::Standing::Asked);
     assert!(drawn_text(&out, t("chat.card.request_sent_button")).is_some(), "the card says Request sent");
-    s.dm_store.as_ref().unwrap().remove_file_for_test();
+    s.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// A GROUP'S INVITATION IS DRAWN WITH JOIN AND NEVER AS ITS TICKET: the message round trips to the

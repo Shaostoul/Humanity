@@ -115,14 +115,14 @@ fn opening(address: &str) -> GuiState {
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();
     state.servers.server_url = address.to_string();
-    state.connected_server_url = address.to_string();
+    state.chat.connected_server_url = address.to_string();
     let socket = crate::net::ws_client::WsClient::connect_with_key_card(
         &derive_ws_url(address),
         &state.profile.user_name,
         &state.profile.profile_public_key,
         &state.identity.own_key_card,
     );
-    state.ws_client = Some(socket);
+    state.chat.ws_client = Some(socket);
     state
 }
 
@@ -144,8 +144,8 @@ fn connecting_elsewhere_leaves_the_server_you_left_reconnecting_after_a_drop() {
     let (ctx, theme) = headless();
     retype(&ctx, &theme, &mut state, a, b);
     click(&ctx, &theme, &mut state, "Connect");
-    assert_eq!(state.connected_server_url, *b, "Connect did not dial the typed address");
-    let parked = state.connections.iter_mut().find(|c| c.url == norm_server_url(a)).expect("A was parked, socket and all");
+    assert_eq!(state.chat.connected_server_url, *b, "Connect did not dial the typed address");
+    let parked = state.chat.connections.iter_mut().find(|c| c.url == norm_server_url(a)).expect("A was parked, socket and all");
     // A's socket drops, as at a relay restart: the pump lets it go and counts down.
     parked.ws.as_mut().expect("A's socket went with it").disconnect();
     let redialled = (0..240).any(|_| {

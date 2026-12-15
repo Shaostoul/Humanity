@@ -53,8 +53,8 @@ impl GuiState {
         }
         self.world_running = self.world_entered && !self.picker_open();
         // Not while a popup asks for a decision (BUG-316): the question first.
-        if self.world_running && !self.decision_open && !self.held_world_notices.is_empty() {
-            let held = std::mem::take(&mut self.held_world_notices);
+        if self.world_running && !self.decision_open && !self.chat.held_world_notices.is_empty() {
+            let held = std::mem::take(&mut self.chat.held_world_notices);
             self.pending_notices.extend(held);
         }
         self.world_running
@@ -80,14 +80,14 @@ impl GuiState {
     pub fn world_notice(&mut self, msg: String) {
         if self.world_running && !self.decision_open {
             self.pending_notices.push(msg);
-        } else if !self.held_world_notices.contains(&msg) {
-            self.held_world_notices.push(msg);
+        } else if !self.chat.held_world_notices.contains(&msg) {
+            self.chat.held_world_notices.push(msg);
         }
     }
 
     /// A save was put on the world: what the world before it said while held was about a world
     /// that is gone.
     pub fn drop_held_world_notices(&mut self) {
-        self.held_world_notices.clear();
+        self.chat.held_world_notices.clear();
     }
 }

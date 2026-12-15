@@ -238,11 +238,11 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
     let room = |id: &str| crate::gui::ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
     let mut state = GuiState::default();
     state.servers.server_url = "https://example.test".into();
-    state.connected_server_url = "https://example.test".into();
-    state.chat_channels = vec![room("global"), room("ops")];
-    state.chat_active_channel = "dm:abcd".into();
+    state.chat.connected_server_url = "https://example.test".into();
+    state.chat.chat_channels = vec![room("global"), room("ops")];
+    state.chat.chat_active_channel = "dm:abcd".into();
     assert!(!prefs::remember_room(&mut state), "a conversation is never kept");
-    state.chat_active_channel = "ops".into();
+    state.chat.chat_active_channel = "ops".into();
     assert!(prefs::remember_room(&mut state), "a listed room is noted");
     assert!(state.settings_dirty, "and the config is saved at the frame's end");
     let text = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("the config writes");
@@ -253,16 +253,16 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
         s
     };
     let mut after = restart();
-    assert_eq!(after.chat_active_channel, "ops", "the restarted app opens the room it had");
-    after.connected_server_url = "https://example.test".into();
-    after.chat_channels = vec![room("global"), room("ops")];
+    assert_eq!(after.chat.chat_active_channel, "ops", "the restarted app opens the room it had");
+    after.chat.connected_server_url = "https://example.test".into();
+    after.chat.chat_channels = vec![room("global"), room("ops")];
     prefs::remember_room(&mut after);
-    assert_eq!(after.chat_active_channel, "ops", "the server still lists it: it stays");
+    assert_eq!(after.chat.chat_active_channel, "ops", "the server still lists it: it stays");
     let mut gone = restart();
-    gone.connected_server_url = "https://example.test".into();
-    gone.chat_channels = vec![room("global")];
+    gone.chat.connected_server_url = "https://example.test".into();
+    gone.chat.chat_channels = vec![room("global")];
     prefs::remember_room(&mut gone);
-    assert_eq!(gone.chat_active_channel, "global", "a room the server no longer lists opens #global");
+    assert_eq!(gone.chat.chat_active_channel, "global", "a room the server no longer lists opens #global");
     assert!(gone.nav.last_rooms.is_empty(), "and is forgotten");
 }
 

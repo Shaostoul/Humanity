@@ -57,12 +57,12 @@ fn app(tag: &str) -> GuiState {
     store.set_follower("ann", true);
     store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
     store.set_following("ivy", true);
-    gs.dm_store = Some(store);
+    gs.chat.dm_store = Some(store);
     gs
 }
 
 fn tidy(gs: &GuiState) {
-    gs.dm_store.as_ref().unwrap().remove_file_for_test();
+    gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
 /// Poll `cache` until the job for `key` has finished (a few seconds at most).
@@ -221,16 +221,16 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     let ctx = crate::gui::headless::context();
     let stranger = carrying("p2pgroup:g1", "cy", "Cy", &att);
     let p = plan(&gs, &stranger, &att);
-    let (texts, _) = draw_frame(&ctx, &mut gs.image_cache, "Cy", &att, &p);
+    let (texts, _) = draw_frame(&ctx, &mut gs.chat.image_cache, "Cy", &att, &p);
     assert!(texts.iter().any(|t| t == "Cy sent a file. You accept files only from friends. Accept this one?"), "{texts:?}");
     assert!(texts.iter().any(|t| t == "Click to accept map.png."), "{texts:?}");
-    assert!(matches!(gs.image_cache.status(&p.key), ImageStatus::Idle), "nothing is fetched before Accept");
+    assert!(matches!(gs.chat.image_cache.status(&p.key), ImageStatus::Idle), "nothing is fetched before Accept");
 
     // Accepting files from anyone: a stranger's picture still waits for the pictures rule's click.
     gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
     assert_eq!(show(&gs, "p2pgroup:g1", "cy", &att), Show::AskNotFriend, "a stranger's picture waits for a click");
     let p = plan(&gs, &stranger, &att);
-    let (texts, _) = draw_frame(&ctx, &mut gs.image_cache, "Cy", &att, &p);
+    let (texts, _) = draw_frame(&ctx, &mut gs.chat.image_cache, "Cy", &att, &p);
     assert!(texts.iter().any(|t| t == "Cy is not your friend. Pictures show only when you choose."), "{texts:?}");
     assert!(texts.iter().any(|t| t == "Click to show map.png."), "{texts:?}");
     // Pictures without asking from nobody: a friend's waits too; files from nobody: not even a
@@ -243,7 +243,7 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     gs.settings.files_in_messages = Default::default();
 
     // The click lets it load.
-    gs.image_cache.allow(&cache_key(&att));
+    gs.chat.image_cache.allow(&cache_key(&att));
     assert_eq!(show(&gs, "p2pgroup:g1", "cy", &att), Show::Load, "after the click it loads");
 
     // Ciphertext on another website waits for the click that names it, even from a friend.
@@ -251,8 +251,8 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     assert_eq!(show(&gs, "p2pgroup:g1", "ann", &away), Show::AskOtherWebsite("tracker.example".into()));
 
     // The protected setup's rule comes first: a stranger's is left out, even after the click.
-    gs.protected.setup.on = true;
-    gs.protected.setup.pictures_hidden = true;
+    gs.chat.protected.setup.on = true;
+    gs.chat.protected.setup.pictures_hidden = true;
     assert_eq!(show(&gs, "p2pgroup:g1", "cy", &att), Show::Hidden, "a stranger's is left out, clicked or not");
     assert_eq!(show(&gs, "dm:ivy", "ivy", &att), Show::Hidden, "a one-way follow's too");
     assert_eq!(show(&gs, "p2pgroup:g1", "ann", &att), Show::Load, "a friend's still loads");
@@ -261,9 +261,9 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     // Its pictures rule is always Nobody (2026-10-11): a friend's picture not yet clicked waits.
     assert_eq!(show(&gs, "p2pgroup:g1", "ann", &fresh), Show::AskPicture, "a friend's new picture waits under the protected setup");
     let hidden = plan(&gs, &carrying("p2pgroup:g1", "cy", "Cy", &fresh), &fresh);
-    let (texts, meshes) = draw_frame(&ctx, &mut gs.image_cache, "Cy", &fresh, &hidden);
+    let (texts, meshes) = draw_frame(&ctx, &mut gs.chat.image_cache, "Cy", &fresh, &hidden);
     assert!(texts.is_empty() && meshes.iter().all(|t| *t == egui::TextureId::default()), "nothing drawn: {texts:?}");
-    assert!(matches!(gs.image_cache.status(&hidden.key), ImageStatus::Idle), "nothing fetched");
+    assert!(matches!(gs.chat.image_cache.status(&hidden.key), ImageStatus::Idle), "nothing fetched");
     tidy(&gs);
 }
 
@@ -298,7 +298,7 @@ fn a_private_file_follows_the_senders_profile_card() {
         Show::NotAccepted("You chose to be asked about every file from X. Accept this one?".into()),
         "always ask: a friend's too"
     );
-    gs.image_cache.allow(&cache_key(&small));
+    gs.chat.image_cache.allow(&cache_key(&small));
     assert_eq!(show(&gs, "ann", &small), Show::Load, "after Accept it loads");
 
     gs.settings.person_controls.set("me", "ann", Controls { files: FilesChoice::Never, ..Default::default() });
@@ -307,16 +307,16 @@ fn a_private_file_follows_the_senders_profile_card() {
     let p = plan(&gs, &carrying("dm:ann", "ann", "X", &big), &big);
     assert_eq!(p.show, never);
     let ctx = crate::gui::headless::context();
-    let (texts, _) = draw_frame(&ctx, &mut gs.image_cache, "X", &big, &p);
+    let (texts, _) = draw_frame(&ctx, &mut gs.chat.image_cache, "X", &big, &p);
     assert!(texts.iter().any(|t| t == "You chose not to take files from X."), "{texts:?}");
     assert!(!texts.iter().any(|t| t.starts_with("Click to")), "never: no Accept to press: {texts:?}");
-    assert!(matches!(gs.image_cache.status(&p.key), ImageStatus::Idle), "nothing fetched");
+    assert!(matches!(gs.chat.image_cache.status(&p.key), ImageStatus::Idle), "nothing fetched");
 
     gs.settings.person_controls.set("me", "me", Controls { files: FilesChoice::Never, ..Default::default() });
     assert_eq!(show(&gs, "me", &big), Show::Load, "our own files are never asked about");
 
-    gs.protected.setup.on = true;
-    gs.protected.setup.pictures_hidden = true;
+    gs.chat.protected.setup.on = true;
+    gs.chat.protected.setup.pictures_hidden = true;
     assert_eq!(show(&gs, "cy", &small), Show::Hidden, "the protected setup comes first");
     tidy(&gs);
 }

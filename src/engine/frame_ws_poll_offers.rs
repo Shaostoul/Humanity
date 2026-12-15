@@ -29,18 +29,18 @@ pub(crate) fn dc_offer_reason(
     }
     let me = gs.profile.profile_public_key.clone();
     let sender_is_friend = crate::engine::dm::ensure_dm_store(gs)
-        && gs.dm_store.as_ref().map_or(false, |s| {
+        && gs.chat.dm_store.as_ref().map_or(false, |s| {
             holds_friendship(s.is_following(from), s.cert_for(from), from, &me)
         });
     let group_members: Vec<&str> = gs
-        .p2p_groups
+        .chat.p2p_groups
         .iter()
         .flat_map(|g| g.members.iter().map(String::as_str))
-        .chain(gs.p2p_group_fp_to_key.values().map(String::as_str))
+        .chain(gs.chat.p2p_group_fp_to_key.values().map(String::as_str))
         .collect();
     let voice_room_peers: Vec<&str> = match gs.calls.voice_active_room.as_deref() {
         Some(room) => gs
-            .chat_channels
+            .chat.chat_channels
             .iter()
             .filter(|c| c.id == room)
             .flat_map(|c| c.voice_participants.iter().map(|(k, _)| k.as_str()))
@@ -94,13 +94,13 @@ mod dc_offer_tests {
         assert_eq!(super::dc_offer_reason(&mut gs, "stranger"), None, "a stranger gets no answer");
         assert_eq!(super::dc_offer_reason(&mut gs, "me"), Some(OfferReason::OwnDevice));
 
-        gs.p2p_groups.push(crate::net::api_v2::P2pGroupInfo {
+        gs.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo {
             group_id: "g".into(),
             name: "Garden".into(),
             members: vec!["me".into(), "g1".into()],
             is_creator: false,
         });
-        gs.p2p_group_fp_to_key.insert("fp".into(), "g2".into());
+        gs.chat.p2p_group_fp_to_key.insert("fp".into(), "g2".into());
         assert_eq!(super::dc_offer_reason(&mut gs, "g1"), Some(OfferReason::GroupMember), "a member of a group we are in");
         assert_eq!(super::dc_offer_reason(&mut gs, "g2"), Some(OfferReason::GroupMember), "on the open group's roster");
 
@@ -108,7 +108,7 @@ mod dc_offer_tests {
         assert_eq!(super::dc_offer_reason(&mut gs, "c1"), Some(OfferReason::CallOrRoom));
 
         // Someone in a voice room counts only while we are in that room.
-        gs.chat_channels.push(ChatChannel {
+        gs.chat.chat_channels.push(ChatChannel {
             id: "lounge".into(),
             voice_participants: vec![("r1".into(), "Ar".into())],
             ..Default::default()
@@ -131,8 +131,8 @@ mod dc_offer_tests {
         let mut gs = app();
         let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[71u8; 32]).unwrap(), "me", "dc-offer");
         list.block("g1", 1);
-        gs.block_list = Some(list);
-        gs.p2p_groups.push(crate::net::api_v2::P2pGroupInfo {
+        gs.chat.block_list = Some(list);
+        gs.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo {
             group_id: "g".into(),
             name: "Garden".into(),
             members: vec!["me".into(), "g1".into(), "g3".into()],

@@ -10,9 +10,9 @@ fn protected_app() -> GuiState {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
     assert!(crate::engine::protected::ensure_preset(&mut gs), "the preset loads");
-    let preset = gs.protected.preset.clone().unwrap();
+    let preset = gs.chat.protected.preset.clone().unwrap();
     let pin = crate::net::protected::PinVerifier::with_salt("1234", &[5u8; 16], 1_000);
-    gs.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, "me", Vec::new());
+    gs.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, "me", Vec::new());
     gs
 }
 
@@ -46,7 +46,7 @@ fn a_non_friends_sounds_videos_and_documents_are_left_out_too() {
     assert!(withheld(&gs, &from("stranger", "see https://example.org/about and bring snacks")).is_none(), "no picture, no file: untouched");
     assert!(withheld(&gs, &from("me", media)).is_none(), "our own: untouched");
 
-    gs.protected.setup = Default::default();
+    gs.chat.protected.setup = Default::default();
     assert!(withheld(&gs, &from("stranger", media)).is_none(), "setup off: untouched");
 }
 

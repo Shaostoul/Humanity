@@ -938,10 +938,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // verify-copresence's guest leg walks the game into the home that came back, then judges the
     // welcome stands it off the plot again. Permanent dev tooling.
     if let Some(hold) = grab("drop_link").as_deref().and_then(drop_link_hold) {
-        if let Some(ws) = state.gui_state.ws_client.as_mut() {
+        if let Some(ws) = state.gui_state.chat.ws_client.as_mut() {
             ws.disconnect();
         }
-        state.gui_state.ws_reconnect_delay = hold;
+        state.gui_state.chat.ws_reconnect_delay = hold;
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
     // {"die":"<cause>"} (2026-10-04, the Death setting): the player dies of that cause, through
@@ -1504,7 +1504,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(spec) = grab("accept_request") {
         match parse_accept_request(&spec) {
             Some(key) => {
-                let waiting = state.gui_state.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == key));
+                let waiting = state.gui_state.chat.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == key));
                 crate::engine::reach::accept_request(&mut state.gui_state, &key);
                 log::info!("Showcase: accept_request -> {} ({})", humanity_core::text::prefix(&key, 12), if waiting { "accepted" } else { "no such request waits" });
             }
@@ -5294,7 +5294,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     let (home_plot, ship_plots) = crate::engine::home_plot::probe_json(state.gui_state.ship_structure.as_ref());
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
-        "ws_identified": state.gui_state.ws_identified,
+        "ws_identified": state.gui_state.chat.ws_identified,
         "game_joined": state.game_joined,
         "copresence_active": state.gui_state.copresence_active,
         "home_plot": home_plot,
@@ -6633,7 +6633,7 @@ mod household_ipc_tests {
         store.keep_permit(held.clone());
         let given = GivenPermit { to: bo.clone(), plot: "p2".into(), serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
         store.record_given(given.clone(), now);
-        gs.dm_store = Some(store);
+        gs.chat.dm_store = Some(store);
         gs.household = Household { my_plot: Some("p2".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("p1".into()), ..Default::default() };
         gs.household.verdicts.insert(PermitKey::of(&held), Judged { verdict: Verdict::Works, at: 1.0 });
         gs.ship_structure = Some(ship);
@@ -6673,7 +6673,7 @@ mod household_ipc_tests {
         for m in mouths["p3"].as_array().unwrap() {
             assert_eq!((m["doors"].as_u64(), m["others_only"].as_bool(), m["open"].as_f64()), (Some(2), Some(true), Some(0.0)), "p3: {m}");
         }
-        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 
         let rec = body_of("poll_remote_players_request") + &body_of("recorder_done");
         let wired = "\"household\": crate::engine::household_world::probe_json(state)";

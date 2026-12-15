@@ -252,11 +252,11 @@ fn draw_now(asked: bool, g: &crate::gui::GuiState) -> bool {
 fn fingerprint(g: &crate::gui::GuiState) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    g.ws_msgs_in.hash(&mut h);
-    g.ws_status.hash(&mut h);
-    g.ws_identified.hash(&mut h);
-    g.ws_client.is_some().hash(&mut h);
-    g.history_rx.is_some().hash(&mut h);
+    g.chat.ws_msgs_in.hash(&mut h);
+    g.chat.ws_status.hash(&mut h);
+    g.chat.ws_identified.hash(&mut h);
+    g.chat.ws_client.is_some().hash(&mut h);
+    g.chat.history_rx.is_some().hash(&mut h);
     g.calls.webrtc.is_some().hash(&mut h);
     // A call's state and its connection coming up arrive as WebRTC events, not chat messages
     // (BUG-455): the call bar's "connecting" changes with them.
@@ -264,7 +264,7 @@ fn fingerprint(g: &crate::gui::GuiState) -> u64 {
     g.calls.call_active.hash(&mut h);
     g.calls.call_incoming.hash(&mut h);
     g.calls.call_outgoing.hash(&mut h);
-    for c in &g.connections {
+    for c in &g.chat.connections {
         c.msgs_in.hash(&mut h);
     }
     h.finish()

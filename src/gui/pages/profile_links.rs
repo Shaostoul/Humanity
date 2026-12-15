@@ -348,7 +348,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Save to server, as the Network Profile's (the whole profile goes, links included), and how the
 /// last save went.
 fn save_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let can_save = state.servers.server_connected && state.ws_client.is_some();
+    let can_save = state.servers.server_connected && state.chat.ws_client.is_some();
     ui.horizontal(|ui| {
         if widgets::Button::primary(t("profile_links.save_to_server")).disabled(!can_save).hint("profile_links.save_to_server_hint").show(ui, theme) {
             ask_save(state);
@@ -447,7 +447,7 @@ pub fn ask_for(state: &mut GuiState, key: &str, name: &str) {
     if name.trim().is_empty() || key == state.profile.profile_public_key {
         return;
     }
-    let Some(client) = state.ws_client.as_ref() else {
+    let Some(client) = state.chat.ws_client.as_ref() else {
         return;
     };
     let mut ask = serde_json::json!({ "type": "profile_request", "name": name });
@@ -459,7 +459,7 @@ pub fn ask_for(state: &mut GuiState, key: &str, name: &str) {
 
 /// A `profile_data` frame about someone else: kept when it is the person whose card is open.
 pub fn take_viewed(state: &mut GuiState, val: &serde_json::Value) {
-    if !state.chat_user_modal_open {
+    if !state.chat.chat_user_modal_open {
         return;
     }
     let Some(name) = val.get("name").and_then(serde_json::Value::as_str) else {
@@ -481,9 +481,9 @@ pub fn take_viewed(state: &mut GuiState, val: &serde_json::Value) {
 
 /// Whether the person `key` shows as live now: the member list's time, or their card's answer.
 pub fn live_now(state: &GuiState, key: &str, now: u64) -> bool {
-    let from_list = profile_links::live_shown(state.chat_live.get(key).copied(), now);
-    let from_card = state.chat_user_modal_open
-        && state.chat_user_modal_key == key
+    let from_list = profile_links::live_shown(state.chat.chat_live.get(key).copied(), now);
+    let from_card = state.chat.chat_user_modal_open
+        && state.chat.chat_user_modal_key == key
         && state.profile.viewed_profile_links.as_ref().is_some_and(|v| profile_links::live_shown(v.public.live.max(v.friends.live), now));
     from_list || from_card
 }

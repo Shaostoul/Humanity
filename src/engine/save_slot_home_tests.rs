@@ -119,7 +119,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "AB".repeat(32);
     gui.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
-    gui.connected_server_url = "https://a.example/".into();
+    gui.chat.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
     crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
     let look = Look::of_world(&world);
@@ -146,7 +146,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     };
 
     // The switch.
-    gui.connected_server_url = "https://b.example/".into();
+    gui.chat.connected_server_url = "https://b.example/".into();
     let b = wanted(&gui);
     assert_eq!(b, server("https://b.example"));
     if join_step(&gate(&gui)) == JoinStep::Join {
@@ -228,7 +228,7 @@ fn the_look_crosses_at_every_entry() {
 fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "ab".repeat(32);
-    gui.connected_server_url = "https://a.example".into();
+    gui.chat.connected_server_url = "https://a.example".into();
     gui.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
     gui.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {

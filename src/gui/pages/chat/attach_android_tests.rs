@@ -96,7 +96,7 @@ fn temp_files(tag: &str, names: &[&str]) -> Vec<PathBuf> {
 fn what_was_read_goes_to_the_attach_step() {
     let files = temp_files("handoff", &["one.jpg", "two.jpg"]);
     let mut state = GuiState::default();
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     let read = vec![
         Read::Ready(files[0].clone()),
         Read::TooLarge { name: "film.mp4".into(), len: 900 * 1024 * 1024 },
@@ -119,7 +119,7 @@ fn what_was_read_goes_to_the_attach_step() {
 fn files_read_after_leaving_the_conversation_are_not_sent() {
     let files = temp_files("left", &["one.jpg", "two.jpg"]);
     let mut state = GuiState::default();
-    state.chat_active_channel = "general".into();
+    state.chat.chat_active_channel = "general".into();
     finish(&mut state, "dm:somebody", 6 * 1024 * 1024, files.iter().cloned().map(Read::Ready).collect());
     assert!(state.tools.files_flow.queue.is_none() && state.tools.files_flow.step.is_none(), "nothing is queued for another conversation: {:?}", state.tools.files_flow.queue);
     assert!(files.iter().all(|f| !f.exists()), "the copies are deleted");

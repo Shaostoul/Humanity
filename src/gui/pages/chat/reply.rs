@@ -72,7 +72,7 @@ pub(crate) fn context_for(msg: &ChatMessage, conversation: &str, timestamp_ms: u
 
 /// The reply target, when it was started in `channel` (the conversation a send goes to).
 pub(crate) fn made_in(state: &GuiState, channel: &str) -> Option<crate::gui::ReplyContext> {
-    state.chat_reply_to.clone().filter(|r| r.conversation == channel)
+    state.chat.chat_reply_to.clone().filter(|r| r.conversation == channel)
 }
 
 /// The reply a send to `channel` may put on the wire: one started in that same conversation, and
@@ -85,8 +85,8 @@ pub(crate) fn wire_reply(state: &GuiState, channel: &str) -> Option<crate::gui::
 /// Drop the reply target once another conversation is open, however it was opened (a row of the
 /// left rail, the in-world panel, a notice, a link): a reply belongs to where it was started.
 pub(crate) fn drop_if_elsewhere(state: &mut GuiState) {
-    if state.chat_reply_to.as_ref().is_some_and(|r| r.conversation != state.chat_active_channel) {
-        state.chat_reply_to = None;
+    if state.chat.chat_reply_to.as_ref().is_some_and(|r| r.conversation != state.chat.chat_active_channel) {
+        state.chat.chat_reply_to = None;
     }
 }
 
