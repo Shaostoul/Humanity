@@ -143,7 +143,11 @@ blahaj = { version = "0.7" }
 # API we use. It moves when wgpu and cpal do; windows-core below moves with it.
 # Win32_Globalization (2026-12-08): the person's display languages, which the first run's language
 # step preselects from (humanity_core::i18n `device_languages`).
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Globalization", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
+# Win32_System_Pipes, Win32_System_IO and Win32_Security_Authorization (2026-12-15): the base
+# service's local pipe (src/base/pipe_server.rs, src/net/local_pipe.rs): a named pipe only this account
+# may open, and the check of the process at its other end. Parts of the crate already compiled here, so
+# no new dependency (a crate such as interprocess was not needed for one named pipe and one socket).
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Globalization", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power", "Win32_System_Pipes", "Win32_System_IO", "Win32_Security_Authorization"] }
 
 [package]
 name = "humanity-engine"

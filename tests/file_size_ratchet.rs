@@ -40,6 +40,10 @@ fn repo() -> &'static Path {
 ///   each (the ratchet asked at 3_888, 2_909, 2_179 and 1_599 along the way; 1_048 lines left, set
 ///   here at measured + 3%). That was the named next extraction below; a new field goes in its area's
 ///   file, never back into `GuiState`.
+/// - 2026-12-15: `src/lib.rs` 1_310 -> 1_245. The logger and the panic hook (`LogTee`, the env_logger
+///   set-up, run.log and crash.log) moved into `src/log_files.rs` `init`, so the base service sets up its
+///   own base.log the same way without reaching lib.rs, which the crate plan files under the engine
+///   (docs/design/base-service.md, rung 0; 1_208 lines left that day).
 /// - 2026-12-08: `gui/mod.rs` 4_800 -> 4_380. Voice messages added a `GuiState` field and took the
 ///   file 4 lines over, so the Settings page's state (`SettingsCategory`, `SettingsState`, its
 ///   `Default` and the three helpers that `Default` calls, which had stayed behind as serde
@@ -482,7 +486,7 @@ fn repo() -> &'static Path {
 ///   budgets are the plan's, 1_650 and 2_500, which leave the lanes that must
 ///   touch them (1A, 1G, 2A) their room and no more.
 const BUDGETS: &[(&str, usize)] = &[
-    ("src/lib.rs", 1_310),
+    ("src/lib.rs", 1_245),
     ("src/engine/frame_sky_body.rs", 1_850),
     ("src/engine/frame_ws_poll.rs", 1_800),
     ("src/engine/frame_shells.rs", 1_300),

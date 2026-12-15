@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2031 Rust files (971,940 lines) under `src/` and `crates/*/src/`; 217 JavaScript files (124,443 lines) under `web/`.
+2038 Rust files (973,958 lines) under `src/` and `crates/*/src/`; 217 JavaScript files (124,446 lines) under `web/`.
 
 ## Folders
 
@@ -25,7 +25,7 @@
 - `crates/humanity-core/src/storage/` (2 files): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files.
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
-- `crates/humanity-protocol/src/` (54 files)
+- `crates/humanity-protocol/src/` (55 files)
 - `crates/humanity-ship/src/` (49 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
@@ -51,6 +51,7 @@
 - `src/` (12 files)
 - `src/ai/` (16 files): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
 - `src/assets/` (4 files): Asset manager, loads and caches game data with hot-reload support.
+- `src/base/` (5 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (7 files): Persistent configuration for the native desktop app.
 - `src/engine/` (250 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (26 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
@@ -93,7 +94,7 @@
 - `src/map_packs/` (5 files): The map packs, fetched when the Maps page first needs them (2026-12-09; docs/design/platforms.md S8, docs/design/mobile-pilot.md gap C2 (...
 - `src/media/` (13 files): Purpose-built media player core (in-world screens ladder, rung 5).
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
-- `src/net/` (80 files): Multiplayer networking: WebSocket client and ECS state synchronization.
+- `src/net/` (81 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (14 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
 - `src/relay/` (100 files): Humanity Network relay server.
 - `src/relay/admin/` (8 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
@@ -334,7 +335,7 @@
 - `http_client.rs` (280): The one way this code builds an async HTTP client (reqwest), and the TLS every Rust connection of this project speaks (2026-12-06: reqwest 0.12 to 0.13, then the provider moved from ring to aws-lc-... Main items: crypto_provider, tls_config, turn_tls_config, turn_tls_config_trusting, client_builder, client.
 - `kdf.rs` (236): Argon2id-based key derivation function. Main items: KdfParams, derive_key, derive_key_with_params, pbkdf2_sha256, SALT_LEN, DERIVED_KEY_LEN.
 - `key_card.rs` (693): Key cards (2026-10-22, docs/design/key-cards.md): a small object, signed by a person's own Dilithium3 (ML-DSA-65) identity key, that says which Kyber768 (ML-KEM-768) key to seal things to for them. Main items: KeyCard, Keep, Seen, Refusal, Asked, Typed, card_text, sign_card (+37 more).
-- `lib.rs` (119): What the app and the server both speak.
+- `lib.rs` (122): What the app and the server both speak.
 - `market_payloads.rs` (1039): Payload validators for the Market's signed-object kinds (v0.1140): `provider_v1` (schemas/provider.toml) and `offering_v1` (schemas/offering.toml). Main items: decimal_text, shared_categories, validate_provider_v1, validate_offering_v1, PROVIDER_KINDS, CONTACT_CHANNELS, LOCATION_MODES, PRICE_MODES (+8 more).
 - `merkle_disclosure.rs` (244): Merkle-tree selective disclosure (Phase 6b PR 2). Main items: PathStep, leaf_hash, build_root, build_path, verify_path, HASH_LEN.
 - `moderation.rs` (576): Signed moderation objects: `mod_action_v1` and `space_policy_v1`. Main items: ModError, ModAction, SpacePolicy, held_target_kind, mod_action_payload, build_mod_action_v1, space_policy_payload, build_space_policy_v1 (+6 more).
@@ -343,6 +344,7 @@
 - `org_chat.rs` (255): An organisation's chat (organisations rung 3g, 2026-12-14, docs/design/organisations.md section 8c.2): the `say` light item of an organisation's note, its strict reader, who a line is taken from, a... Main items: Line, Kept, Chat, text_problem, read_list, of_note, with_lines, merged (+4 more).
 - `org.rs` (1731): Organisations (rung 1, 2026-11-14, docs/design/organisations.md): a group with members, roles and permissions, invitations the invitee accepts, a directory with privacy levels and an audit log ever... Main items: Role, Directory, Listing, Founding, OrgEvent, Act, RoleBook, Refusal (+51 more).
 - `picture_decode.rs` (151): ONE LIMITED PICTURE DECODE for every picture that comes from other people or from the network (2026-11-30, docs/BUGS.md BUG-442). Main items: PictureError, limits, limits_within, cleaned, picture_dimensions, open_decoder_within, decode_picture_within, decode_picture (+3 more).
+- `pipe.rs` (254): The messages on the local pipe between the base service and the programs that talk to it (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: ToBase, Show, FromBase, write_frame, read_frame, pipe_check_preimage, parse_nonce, MAX_FRAME_BYTES (+2 more).
 - `pq_crypto.rs` (2140): Post-quantum cryptography primitives. Main items: DilithiumKeypair, KyberKeypair, FriendCertError, FriendMay, FriendPass, PlotPermitError, FilePassError, FilePass (+74 more).
 - `profile_copy_fixtures.rs` (123): Child of profile_copy.rs (#[path], so `use super::*` reaches everything it has): the shared fixture both apps read (BUG-191), moved out of profile_copy_tests.rs for the relay's tests that read it (... Main items: FxCase, fx_cases, fx_key, copy_of_frame, FIXTURE, FX_SIGNER, FX_NOW_MS, FX_TIMES.
 - `profile_copy.rs` (404): The copy of a person's profile that other servers keep (BUG-191, 2026-10-12, docs/design/bug-191-profile-copies-plan.md sections 3.1 to 3.4): what it may hold, the words its owner's app signs, the... Main items: PublicCopy, listed, unlisted, kept_for_friends, withdrawal, is_withdrawal, public_copy, copy_text (+26 more).
@@ -660,10 +662,10 @@
 ## src/
 
 - `android.rs` (363): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
-- `config.rs` (3702): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, play_mode_allows (+16 more).
-- `lib.rs` (1296): HumanityOS Game Engine Main items: drone_dock_visible, run, run_android, start_logging.
-- `log_files.rs` (99): The app's log files and where they are (2026-12-05). Main items: log_dir, start_run_log, RUN, PREVIOUS, CRASH.
-- `main.rs` (277): HumanityOS, One binary to rule them all.
+- `config.rs` (3729): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, play_mode_allows (+17 more).
+- `lib.rs` (1208): HumanityOS Game Engine Main items: drone_dock_visible, run, run_android, start_logging.
+- `log_files.rs` (236): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
+- `main.rs` (322): HumanityOS, One binary to rule them all.
 - `release_update.rs` (617): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+5 more).
 - `save_load.rs` (3596): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+32 more).
 - `updater.rs` (4205): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, LeftOutStep, Updater (+6 more).
@@ -692,6 +694,14 @@
 - `model_physics.rs` (169): A model's physics, from the `physics.ron` beside it (docs/design/simready-props.md, section 6). Main items: ModelPhysics, ModelBody, ModelCollider, ModelJoint.
 - `ron_edit.rs` (1430): Comment-preserving targeted-field RON value rewriter. Main items: RonEditError, FieldSpan, set_top_level_field, set_or_append_top_level_field, append_top_level_field, get_top_level_field_span, top_level_fields.
 - `skin.rs` (277): glTF skins: the skinned model reader (character animation rung 1, 2026-11-08; docs/design/character-animation.md section 2.2). Main items: read_skinned_gltf, unorm16_weights.
+
+## src/base/
+
+- `cli.rs` (242): The base service's commands for a second launch (docs/design/base-service.md, rung 0): what `HumanityOS --open <page>`, `--close <page>`, `--base-stop` and `--base-check` do. Main items: open, close, stop, check.
+- `mod.rs` (389): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15). Main items: BaseEvent, config_dir, address, run_background, handler, sign_check, selftest, verify_check (+2 more).
+- `pipe_server.rs` (296): The local pipe's server half: the base service listening for the person's other programs (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Handler, BindError, Listener, converse.
+- `tool_window.rs` (265): A tool window: one page of the app in a window of its own, drawn by the base service (docs/design/base-service.md, sections 2 and 8; rung 0, 2026-12-15: the Chat window). Main items: ToolWindow.
+- tests: `tests.rs`
 
 ## src/config/
 
@@ -1645,12 +1655,13 @@
 - `identity.rs` (656): The recovery phrase, and the keys made from the 32 bytes it writes down. Main items: PqIdentity, DeviceLink, seed_from_phrase, wallet_secret_from_seed, wallet_signing_key, wallet_pubkey_hex, wallet_address, derive_pq_identity (+15 more).
 - `kept_files.rs` (261): Keeping a copy of the private files a person opened (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 4; the operator's answer 9 of 2026-10-11). Main items: KeptFiles, kept_dir, used, clear, evict.
 - `key_pins.rs` (293): The key cards this app has checked and pinned (2026-10-22, docs/design/key-cards.md). Main items: Pin, KeyPins.
-- `keys.rs` (281): The key holder: the one place the identity's secret lives (2026-12-14; docs/design/base-service.md, section 8, "Preparing the code", prep A, seam 1). Main items: Signing, IdentityKeys.
+- `keys.rs` (285): The key holder: the one place the identity's secret lives (2026-12-14; docs/design/base-service.md, section 8, "Preparing the code", prep A, seam 1). Main items: Signing, IdentityKeys.
 - `live_viewer.rs` (263): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, EndReason, ViewerShared, LiveViewer.
 - `live_weather.rs` (561): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
 - `live.rs` (475): Live video publisher (v0.853.0), the thing that makes Studio's "Go Live" real. Main items: LiveConfig, LiveStats, LivePublisher, TAG_KEYFRAME.
+- `local_pipe.rs` (317): The local pipe's address and its client half (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Address, Client, address_for.
 - `mailbox_fetch.rs` (314): One connection's own mailbox fetch (section 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10), without a socket. Main items: Live, MailboxFetch, Page.
-- `mod.rs` (268): Multiplayer networking: WebSocket client and ECS state synchronization.
+- `mod.rs` (272): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `ogg_opus.rs` (473): Ogg Opus files (RFC 7845, inside the Ogg container of RFC 3533): the one format a voice message is, which the desktop and phone app and the website both write and both play (2026-12-08, docs/design... Main items: Head, Writer, Stream, crc32, packet_samples, read, SAMPLE_RATE, MAX_PACKET_SAMPLES (+3 more).
 - `outside_help.rs` (295): Help outside this server, in the report dialog (step D follow-up of docs/design/blocking-and-safe-mode.md, section 10e-ii, 2026-10-10): the native client's rules, with no socket and no GUI so each... Main items: Link, AlsoLine, Country, Fallback, OutsideHelp, ChildLine, HelpView, shows_for (+12 more).
 - `owner.rs` (789): The server's owner in the desktop app (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"): Claim ownership, Hand over ownership and the named Successor, the client's rules with... Main items: Change, Successor, OwnerLogLine, Reply, Recipient, ReadyItem, Ready, TypedClaim (+47 more).
@@ -2198,7 +2209,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (13645): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (13648): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (162): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

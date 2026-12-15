@@ -11,7 +11,7 @@
 //! and how much of it goes (`Part`):
 //! - "Since you opened the app": this run's log, run.log. On when the panel opens.
 //! - "The time before this one": the run before, run.prev.log (each start moves the last run.log
-//!   there, lib.rs `init_logging`). On when it is there. This is the crash case: a person whose app
+//!   there, log_files.rs `init`). On when it is there. This is the crash case: a person whose app
 //!   closed by itself opens it again to send the log, and what went wrong is in this one. Until
 //!   2026-12-05 there was only run.log, emptied at every start, so that log was already gone.
 //! - "Crash record": the end of crash.log, every panic appended across runs. On when it holds any.

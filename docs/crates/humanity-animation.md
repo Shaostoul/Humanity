@@ -43,7 +43,7 @@ because animation never reaches the server: the relay build never compiles it (t
 - **Size:** 6,441 lines in 17 files, 580 of them in 2 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 21.
-- **May be used by** (the plan): engine. **Used today by:** engine 140.
+- **May be used by** (the plan): engine, app. **Used today by:** engine 140.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 21 tests, and this runs exactly them, checked against every test's name:
 

@@ -289,6 +289,13 @@ crawled and held the frame's uploads behind it).
 A quick boot after a release build, world entry, and where a boot failure is written:
 `docs/ai/renderer.md`, "Verify by booting and entering the world".
 
+**The release build a rig boots is `cargo build --features native --release`, never `just build-game`**
+(2026-12-15). `build-game` bumps the version first (`docs/ai/release.md`), which writes a release
+stamp into Cargo.toml, Cargo.lock, the web pages and the script-versions table, and then archives the
+exe and refreshes the operator's taskbar copy from whatever the shared checkout holds. A session that
+only wanted an exe to measure had to stop it and restore twelve files by hand. `just deliver` is the
+same without the bump, for putting a build in the operator's hands; a rig needs neither.
+
 ## Seeing the live 3D game
 
 **Seeing the live 3D game (not just egui pages).** `just snapshots`/`just snapshot <name>` above render 2D egui UI headlessly, useful for pages, but they can't show the actual running 3D scene (lighting, placed geometry, the mothership). For that, drop `debug/screenshot_request.json` (any content) into the repo root while `HumanityOS` is running; the render loop notices it within one frame (an EMPTY file a quarter second later, in case its text is still being written: `REQUEST_EMPTY_GRACE` in `src/engine/ipc.rs`, shared by every dev request), writes a real capture of the current viewport to `debug/screenshot_N.png` (N monotonic per session), deletes the request file, and writes `debug/screenshot_done.json` as `{"ok":true,"path":...}` or `{"ok":false,"error":...}` if the backend's swapchain doesn't support the capture. Read the PNG with the Read tool like any other image. (v0.639) A request of `{"find": "<text>"}` also gets back where THAT captured frame drew the text (the done file's `find`: `found`, `text`, `rect_px`, `pos_px`, in window pixels; `src/engine/capture_find.rs`, 2026-11-21): a window capture waits 16 settled frames (1 to 3 s on a busy machine), so a separate ui `find` before or after it is about other frames, and a rig judging something in the picture by a drawn label's place asks the capture itself.

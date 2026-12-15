@@ -26,7 +26,7 @@ so an edit to it rebuilds only the GUI and the engine above it. The server build
 - **Size:** 25,075 lines in 52 files, 6,978 of them in 15 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `kira` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 109, engine 33.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 109, engine 33.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 136 tests, and this runs exactly them, checked against every test's name:
 

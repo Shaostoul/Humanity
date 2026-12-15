@@ -152,7 +152,9 @@
         "engine/household",
         "engine/low_impact",
         "engine/quiet_allow",
-        "engine/mine_tasks", "engine/calendar_notes", "engine/synced_folders",
+        "engine/mine_tasks",
+        "engine/calendar_notes",
+        "engine/synced_folders",
         "engine/org_mail",
         "engine/org_door",
         "engine/org_chat"
@@ -172,14 +174,13 @@
     },
     {
       "name": "humanity-engine",
-      "why": "THE FRAME: the main loop (lib.rs), engine/, saving and loading, the binary, and the three save_load test files at the top of src/. The most edited code, so it sits on top where an edit re-checks the least.",
+      "why": "THE FRAME: the main loop (lib.rs), engine/, saving and loading, and the three save_load test files at the top of src/. The most edited code, so it sits on top where an edit re-checks the least.",
       "paths": [
         "engine",
         "save_load",
         "wasm_entry",
         "android",
         "lib.rs",
-        "main.rs",
         "save_load_body_tests",
         "save_load_slot_tests",
         "save_load_farm_tests"
@@ -196,6 +197,44 @@
         "humanity-gui",
         "humanity-music",
         "humanity-animation"
+      ]
+    },
+    {
+      "name": "humanity-base",
+      "why": "The base service, HumanityOS --background (docs/design/base-service.md, section 8, code homes; rung 0, 2026-12-15): the local pipe's server, the tool windows, and from rung 1 the tray, the duties, the signing policy and the only code that loads the key. A sibling of the game, never under it: the game's crates may not use it, so nothing running inside the game can reach the key. Desktop only.",
+      "paths": [
+        "base"
+      ],
+      "uses": [
+        "humanity-core",
+        "humanity-protocol",
+        "humanity-net",
+        "humanity-gui",
+        "humanity-dm"
+      ]
+    },
+    {
+      "name": "humanity-app",
+      "why": "The program file, main.rs: reads the command line and starts the base service, the game or the server (docs/design/base-service.md, section 8, code homes, 2026-12-15). The thin top: it may use every crate, and none uses it.",
+      "paths": [
+        "main.rs"
+      ],
+      "uses": [
+        "humanity-core",
+        "humanity-protocol",
+        "humanity-ship",
+        "humanity-terrain",
+        "humanity-systems",
+        "humanity-music",
+        "humanity-animation",
+        "humanity-ai-protocol",
+        "humanity-dm",
+        "humanity-relay",
+        "humanity-net",
+        "humanity-renderer",
+        "humanity-gui",
+        "humanity-engine",
+        "humanity-base"
       ]
     }
   ],

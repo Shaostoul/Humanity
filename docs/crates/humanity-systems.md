@@ -23,7 +23,7 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 13, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 506, ship 29, terrain 7.
-- **May be used by** (the plan): relay, gui, engine. **Used today by:** engine 686, gui 213, relay 10.
+- **May be used by** (the plan): relay, gui, engine, base, app. **Used today by:** engine 686, gui 213, relay 10.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 964 tests, and this runs exactly them, checked against every test's name:
 

@@ -154,7 +154,7 @@ pub fn log_event(line: &str) -> Option<(&str, &str, &str)> {
     Some((level, module, rest[close + 1..].trim()))
 }
 
-/// The logger's feed (lib.rs `LogTee`): each warning or error line it writes becomes a `log`
+/// The logger's feed (src/log_files.rs `LogTee`, the app's logs only): each warning or error line it writes becomes a `log`
 /// event, the same words run.log holds.
 pub fn note_log_bytes(buf: &[u8]) {
     if DIR.get().is_none() {

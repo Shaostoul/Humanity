@@ -45,7 +45,7 @@ run ([ecs-and-systems.md](ecs-and-systems.md)).
    checks out (never in a rig or a portable copy), then `engine::boot_ledger::EngineBoot::start`
    and `humanity_engine::run()`.
 2. **`src/lib.rs` `native_app::run`** calls `init_logging` (run.log, the run before it as
-   run.prev.log, crash.log, the panic hook, the play journal) and starts winit's event loop
+   run.prev.log, crash.log, the panic hook, the play journal: `src/log_files.rs` `init` since 2026-12-15) and starts winit's event loop
    (`engine::tray_window::event_loop`, which adds the tray's wake-up). A phone enters through
    `run_android` instead (`src/android.rs`).
 3. **`App::resumed`** (lib.rs, the first call; later calls are a phone returning to the screen,

@@ -34,6 +34,12 @@ pub mod assets;
 #[cfg(feature = "native")]
 pub mod engine;
 
+/// The base service, `HumanityOS --background` (docs/design/base-service.md; rung 0, 2026-12-15): the
+/// local pipe's server, the key, the tool windows. Its own crate in the plan (humanity-base): the game
+/// never names it. Desktop only: a phone stays one program.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub mod base;
+
 #[cfg(feature = "relay")]
 pub mod relay;
 
@@ -289,104 +295,10 @@ mod native_app {
 
 
 
-    /// Tee writer (v0.601): env_logger pipes every log line here; we write it to the crash-safe log
-    /// FILE (flushed each line so nothing is lost on a hard crash) AND stderr (visible in a dev/console
-    /// build). Shared via Arc so the panic hook can append to the same file.
-    struct LogTee {
-        file: std::sync::Arc<std::sync::Mutex<std::fs::File>>,
-    }
-    impl std::io::Write for LogTee {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            if let Ok(mut f) = self.file.lock() {
-                let _ = std::io::Write::write_all(&mut *f, buf);
-                let _ = std::io::Write::flush(&mut *f);
-            }
-            let _ = std::io::Write::write_all(&mut std::io::stderr(), buf);
-            // Warnings and errors also go to the play journal's `log` kind (crates/humanity-core/src/play_journal.rs).
-            humanity_core::play_journal::note_log_bytes(buf);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            if let Ok(mut f) = self.file.lock() {
-                let _ = std::io::Write::flush(&mut *f);
-            }
-            Ok(())
-        }
-    }
-
-    /// Crash-safe logging (v0.601): a file logger at `<logs>/run.log` (tee'd to stderr) PLUS a panic
-    /// hook that writes the panic message + location + backtrace to the log AND a persistent
-    /// `crash.log` (appended across launches). So when the windowed exe crashes there is NO console
-    /// to read -- the cause is already on disk. The operator says "it crashed"; I read run.log.
-    ///
-    /// The run before this one is kept (2026-12-05): each start first moves the last run's run.log
-    /// to `run.prev.log` (one generation, replaced at the next start), then begins an empty run.log
-    /// (log_files.rs `start_run_log`; the folder is log_files.rs `log_dir`). So after a crash and a
-    /// relaunch the crashed run is run.prev.log, its panic at its end, and "Send my log" offers it
-    /// (gui/pages/send_log.rs). Until then every start emptied run.log, and the log of a crash was
-    /// gone the moment the app was opened again to send it.
-    ///
-    /// Once per process (2026-12-04, BUG-462): on a phone the connection can start with no window
-    /// after a restart (engine/connection_only.rs), and the windowed app that takes over later in
-    /// the same process keeps its log, so run.log holds both, in order. The move to run.prev.log
-    /// happens here too, so only a new process moves the log aside, never the takeover.
+    /// The log files and the panic hook, once per process: the app's run.log, run.prev.log and
+    /// crash.log (log_files.rs `init`, which holds their story; the base service writes its own).
     pub(crate) fn init_logging() {
-        static ONCE: std::sync::Once = std::sync::Once::new();
-        ONCE.call_once(init_logging_now);
-    }
-
-    fn init_logging_now() {
-        let dir = crate::log_files::log_dir();
-        let _ = std::fs::create_dir_all(&dir);
-        let run_path = dir.join(crate::log_files::RUN);
-        let crash_path = dir.join(crate::log_files::CRASH);
-        let Ok(file) = crate::log_files::start_run_log(&dir) else {
-            env_logger::init(); // fall back to plain stderr if the file can't be opened
-            return;
-        };
-        let shared = std::sync::Arc::new(std::sync::Mutex::new(file));
-        let tee = LogTee { file: shared.clone() };
-        let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
-            .format_timestamp_millis()
-            // Quiet the DX12/naga shader-source dumps: at info level wgpu_hal
-            // logs the ENTIRE generated HLSL for every pipeline (megabytes of
-            // formatting during boot, and it buries real log lines).
-            .filter_module("wgpu_hal::dx12::device", log::LevelFilter::Warn)
-            .filter_module("wgpu_hal::vulkan::instance", log::LevelFilter::Warn)
-            .filter_module("naga", log::LevelFilter::Warn)
-            .target(env_logger::Target::Pipe(Box::new(tee)))
-            .try_init();
-        // PANIC HOOK: capture the full panic to disk before the process dies.
-        let panic_file = shared.clone();
-        let crash = crash_path.clone();
-        let default_hook = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            let bt = std::backtrace::Backtrace::force_capture();
-            let body = format!(
-                "\n========== PANIC (HumanityOS v{}) ==========\n{}\n--- backtrace ---\n{}\n============================================\n",
-                env!("CARGO_PKG_VERSION"),
-                info,
-                bt
-            );
-            if let Ok(mut f) = panic_file.lock() {
-                let _ = std::io::Write::write_all(&mut *f, body.as_bytes());
-                let _ = std::io::Write::flush(&mut *f);
-            }
-            if let Ok(mut cf) = std::fs::OpenOptions::new().create(true).append(true).open(&crash) {
-                let _ = std::io::Write::write_all(&mut cf, body.as_bytes());
-                let _ = std::io::Write::flush(&mut cf);
-            }
-            eprintln!("{body}");
-            humanity_core::play_journal::note_panic(&info.to_string()); // written at once
-            default_hook(info);
-        }));
-        // The play journal beside the logs folder (docs/design/play-journal.md).
-        humanity_core::play_journal::start(&dir);
-        log::info!("===== HumanityOS v{} starting =====", env!("CARGO_PKG_VERSION"));
-        log::info!("log file:  {}", run_path.display());
-        log::info!("crash log: {}", crash_path.display());
-        log::info!("last run:  {}", dir.join(crate::log_files::PREVIOUS).display());
-        log::info!("os: {} arch: {}", std::env::consts::OS, std::env::consts::ARCH);
+        crate::log_files::init(crate::log_files::APP_LOGS);
     }
 
     /// Run the engine standalone — opens a window, renders a test scene.

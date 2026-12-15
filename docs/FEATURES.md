@@ -3931,8 +3931,9 @@ terminal. Before this the only way to get a phone's log was a USB cable and Andr
   the last), `chat/attach_send_tests.rs` `bytes_for_a_dm_go_sealed_under_their_name`, and the phone
   sweep's held scene `send_log_panel`.
 - Native: `src/gui/pages/send_log.rs`, `src/gui/pages/send_log/scrub.rs`, `src/log_files.rs` (the
-  file names, the folder, and the move to `run.prev.log` at each start, called by lib.rs
-  `init_logging`)
+  file names, the folder, the move to `run.prev.log` at each start, and since 2026-12-15 the logger and
+  the panic hook themselves, `init`, which lib.rs `init_logging` calls; the base service writes
+  base.log, base.prev.log and base-crash.log through the same `init`)
 - Web: none, on purpose. The website has no log files (a browser tab writes none, and its console
   is the browser's own), so there is nothing there to send.
 
@@ -7611,7 +7612,9 @@ A file logger that tees every log line to disk (flushed per line) plus a panic h
 that crashes leaves the cause on disk even with no console. Truncated `run.log` per launch + an appended
 persistent `crash.log`, under `%APPDATA%/HumanityOS/logs` (Windows) / `~/.local/share/HumanityOS/logs`
 (Linux).
-- Native: `src/lib.rs` (`init_logging`, the `std::panic::set_hook` panic hook, `log_dir`)
+- Native: `src/log_files.rs` (`init`, the `std::panic::set_hook` panic hook, `log_dir`; moved from
+  `src/lib.rs` on 2026-12-15 so the base service sets up its own logs the same way), called by lib.rs
+  `init_logging`
 
 ---
 

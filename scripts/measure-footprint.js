@@ -23,8 +23,17 @@
 // for that program to close, and it never runs in low impact (the numbers would be low impact's).
 // One booted HumanityOS at a time, through the machine guard every rig shares.
 //
+// THE BASE SERVICE (--base, 2026-12-15: docs/design/base-service.md, rung 0, "the skeleton, measured").
+// Instead of the app, the same rig boots `HumanityOS --background` and measures it in three states:
+// no window open, with the Chat tool window open, and after that window closed (does the memory come
+// back?), plus the pipe: N pings and N pipe checks, each one signed round trip with the person's key
+// (here a throwaway identity seeded into the rig's own sandbox, never the person's), verified by the
+// asking program (`--base-check`, which prints one JSON line). The window is opened and closed over
+// the pipe the way a second launch does (`--open chat`, `--close chat`), and hidden from the screen
+// (the rig's HUMANITY_NO_FOCUS). The base service writes logs/base.log, kept with the evidence.
+//
 // Usage:
-//   node scripts/measure-footprint.js [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
+//   node scripts/measure-footprint.js [--base] [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
 //                                     [--wait-min N] [--allow-other-build "<reason>"]
 // Writes .probe-rig/footprint/runs/<stamp>/manifest.json and prints a table.
 // Exit 0 = every state measured. 1 = refused (nothing booted). 2 = a state could not be reached.
@@ -57,6 +66,10 @@ const RIG = path.join(REPO, ".probe-rig", "footprint");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
 const LOG = path.join(RIG, "logs", "run.log");
+const BASE = args.includes("--base");
+const BASE_LOG = path.join(RIG, "logs", "base.log");
+// How many pings and pipe checks the base mode times.
+const ROUNDS = 50;
 const TIMEOUT_MS = 15 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (m) => console.log(`[footprint] ${m}`);
@@ -276,4 +289,142 @@ async function main() {
   log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, run.log)`);
   process.exit(run.error || builtin || run.states.length < 4 ? 2 : 0);
 }
-main();
+
+// ── the base service (--base) ───────────────────────────────────────────────────────────────────
+/** A throwaway identity for the sandbox, so the base service has a key to sign the pipe checks with:
+ *  32 random bytes as the plaintext key the app loads without asking (AppConfig's needs_key_migration
+ *  path), in the rig's own config.json. Any identity file a run of the app left in the sandbox goes,
+ *  or its encrypted key would win and the base service would start locked. */
+function seedSandboxIdentity() {
+  const cfgPath = path.join(RIG, "config.json");
+  let cfg = {};
+  try {
+    cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  } catch {}
+  cfg.private_key_hex = require("crypto").randomBytes(32).toString("hex");
+  delete cfg.public_key_hex;
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  for (const f of fs.readdirSync(RIG)) {
+    if (/^identity(\.kept-\d+)?\.json$/.test(f)) fs.rmSync(path.join(RIG, f), { force: true });
+  }
+}
+const baseLogText = () => (fs.existsSync(BASE_LOG) ? fs.readFileSync(BASE_LOG, "utf8") : "");
+/** One short command of the rig's copy of the exe (a second launch): its exit code and what it printed. */
+function cli(cmdArgs) {
+  const res = require("child_process").spawnSync(path.join(RIG, PLAT.EXE_NAME), cmdArgs, {
+    cwd: RIG,
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_NO_HANDOFF: "1" },
+    encoding: "utf8",
+    timeout: 90000,
+    windowsHide: true,
+  });
+  return { status: res.status, out: (res.stdout || "").trim(), err: res.error ? res.error.message : null };
+}
+async function mainBase() {
+  setupRig();
+  seedSandboxIdentity();
+  if (fs.existsSync(BASE_LOG)) fs.truncateSync(BASE_LOG, 0);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
+  const OUT = path.join(RUNS, `base-${stamp}`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const run = {
+    kind: `${RIG_NAME} --base`,
+    stamp,
+    exe: EXE,
+    exe_mb: Math.round(fs.statSync(EXE).size / 1048576),
+    binary: bootRecord(FRESH, path.join(RIG, PLAT.EXE_NAME)),
+    ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}),
+    machine: { platform: process.platform, cores: os.cpus().length, cpu: os.cpus()[0] && os.cpus()[0].model, ram_mb: Math.round(os.totalmem() / 1048576) },
+    settle_s: SETTLE_MS / 1000,
+    sample_s: SAMPLE_S,
+    states: [],
+    pipe: null,
+    window_open_ms: null,
+    error: null,
+  };
+  const save = () => fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(run, null, 2));
+  let base = null;
+  const watchdog = setTimeout(() => {
+    log(`TIMEOUT after ${TIMEOUT_MS / 60000} min`);
+    run.error = "timeout";
+    save();
+    if (base) forceKill(base);
+    process.exit(2);
+  }, TIMEOUT_MS);
+  try {
+    base = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), ["--background"], {
+      fresh: FRESH,
+      rigName: "measure-footprint",
+      log,
+      cwd: RIG,
+      detached: true,
+      stdio: "ignore",
+      env: { ...process.env, HUMANITY_NO_FOCUS: "1" },
+      lowImpact: BOOT_PLAN.lowImpact,
+    });
+    base.child.unref();
+    const pid = base.child.pid;
+    const t0 = Date.now();
+    while (!/\[Base\] ready/.test(baseLogText())) {
+      if (/PANIC/.test(baseLogText())) throw new Error("PANIC in the base service (see base.log)");
+      if (base.exited()) throw new Error(`the base service ended before it was ready: ${base.describe()}`);
+      if (Date.now() - t0 > 60000) throw new Error("the base service was not ready in 60 s");
+      await sleep(200);
+    }
+    log(`the base service is ready after ${Date.now() - t0} ms (process ${pid})`);
+    await sleep(SETTLE_MS);
+    run.states.push(await sample(pid, "base service, no window"));
+
+    // The pipe: pings and signed round trips, measured by the asking program.
+    const check = cli(["--base-check", String(ROUNDS)]);
+    try {
+      run.pipe = JSON.parse(check.out.split(/\r?\n/).pop());
+    } catch {
+      throw new Error(`--base-check printed no JSON (exit ${check.status}): ${check.out} ${check.err || ""}`);
+    }
+    if (check.status !== 0) throw new Error(`--base-check exited ${check.status}: ${check.out}`);
+    log(`pipe: ping median ${run.pipe.ping_ms.median} ms, signed round trip median ${run.pipe.signed_round_trip_ms.median} ms (max ${run.pipe.signed_round_trip_ms.max}), verify median ${run.pipe.verify_ms.median} ms, ${ROUNDS} each`);
+
+    // The Chat tool window, opened over the pipe as a second launch would.
+    const tOpen = Date.now();
+    const opened = cli(["--open", "chat"]);
+    run.window_open_ms = Date.now() - tOpen;
+    if (opened.status !== 0) throw new Error(`--open chat exited ${opened.status}: ${opened.out}`);
+    log(`${opened.out} (${run.window_open_ms} ms, the launch included)`);
+    await sleep(SETTLE_MS);
+    run.states.push(await sample(pid, "base service + the Chat window"));
+
+    const closed = cli(["--close", "chat"]);
+    if (closed.status !== 0) throw new Error(`--close chat exited ${closed.status}: ${closed.out}`);
+    await sleep(SETTLE_MS);
+    run.states.push(await sample(pid, "base service, after the window closed"));
+
+    const stopped = cli(["--base-stop"]);
+    if (stopped.status !== 0) log(`--base-stop exited ${stopped.status}: ${stopped.out}`);
+    base.expectExit();
+    if (!(await waitExit(base, 20000))) {
+      log("still running 20 s after the stop: forcing it");
+      forceKill(base);
+    }
+  } catch (e) {
+    log(`ERROR: ${e.message}`);
+    run.error = e.message;
+    if (base && !base.exited()) forceKill(base);
+  }
+  clearTimeout(watchdog);
+  if (fs.existsSync(BASE_LOG)) fs.copyFileSync(BASE_LOG, path.join(OUT, "base.log"));
+  save();
+  if (OTHER_BUILD) log(otherBuildNotice(OTHER_BUILD));
+  console.log("");
+  console.log("| State | RAM held (MB) | Private (MB) | Processor (% of one core) | Video memory (MB) | Shared GPU memory (MB) | GPU, busiest engine (%) |");
+  console.log("|---|---|---|---|---|---|---|");
+  for (const s of run.states) {
+    console.log(`| ${s.state} | ${s.working_set_mb} | ${s.private_mb} | ${s.cpu_pct_of_one_core} | ${s.gpu_dedicated_mb ?? "-"} | ${s.gpu_shared_mb ?? "-"} | ${s.gpu_busiest_pct ?? "-"}${s.gpu_busiest ? " (" + s.gpu_busiest + ")" : ""} |`);
+  }
+  if (run.pipe && run.pipe.ok) console.log(`\npipe (${ROUNDS} each): connect ${run.pipe.connect_ms.toFixed(2)} ms; ping ${JSON.stringify(run.pipe.ping_ms)}; signed round trip ${JSON.stringify(run.pipe.signed_round_trip_ms)}; verify ${JSON.stringify(run.pipe.verify_ms)}`);
+  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, base.log)`);
+  process.exit(run.error || run.states.length < 3 ? 2 : 0);
+}
+
+if (BASE) mainBase();
+else main();

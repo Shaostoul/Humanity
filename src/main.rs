@@ -4,6 +4,10 @@
 //!   Default (native feature):  Full desktop app (renderer + relay + game)
 //!   --headless:                Server-only mode (relay, no GPU)
 //!   --sim soak | ladder:       The homestead's systems stepped with no window or GPU (native)
+//!   --background:              The base service: the key, the local pipe, tool windows (desktop)
+//!   --open <page>:             Ask the base service for a tool window, starting it if needed
+//!   --close <page>:            Close that tool window
+//!   --base-stop | --base-check [N] | --base-selftest:  the base service's other commands
 //!
 //! On desktop startup, checks for a newer versioned exe and delegates to it.
 
@@ -34,6 +38,47 @@ fn main() {
     #[cfg(feature = "native")]
     if args.iter().any(|a| a == "--sim") {
         std::process::exit(humanity_engine::engine::sim_soak::cli_main(&args));
+    }
+
+    // ── The base service and its commands (docs/design/base-service.md, rung 0, 2026-12-15):
+    //    `--background` runs it; `--open <page>`, `--close <page>`, `--base-stop` and `--base-check [N]` reach it over
+    //    the local pipe from a second launch; `--base-selftest` runs both halves of the pipe in this
+    //    one process (CI runs it on Linux). Before the hand-off to a newer exe: at rung 0 the base
+    //    service is this file's own. A desktop only: a phone stays one program. ──
+    #[cfg(all(feature = "native", not(target_os = "android")))]
+    {
+        use humanity_engine::base;
+        if args.iter().any(|a| a == "--background") {
+            std::process::exit(base::run_background());
+        }
+        if args.iter().any(|a| a == "--base-selftest") {
+            std::process::exit(base::selftest());
+        }
+        if let Some(i) = args.iter().position(|a| a == "--close") {
+            std::process::exit(base::cli::close(args.get(i + 1).map(|s| s.as_str()).unwrap_or("")));
+        }
+        if args.iter().any(|a| a == "--base-stop") {
+            std::process::exit(base::cli::stop());
+        }
+        if let Some(i) = args.iter().position(|a| a == "--base-check") {
+            let rounds = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(20);
+            std::process::exit(base::cli::check(rounds));
+        }
+        if let Some(i) = args.iter().position(|a| a == "--open") {
+            let page = args.get(i + 1).cloned().unwrap_or_default();
+            // The window appears as this launch would: a person's launch brings it forward, a
+            // script's never takes the focus, and a developer's rig hides it from the screen
+            // (engine/launch_focus.rs, engine/rig_window.rs decide, as for the app's own window).
+            use humanity_protocol::pipe::Show;
+            let show = if !humanity_engine::engine::launch_focus::launch_in_background() {
+                Show::Focus
+            } else if humanity_engine::engine::rig_window::hide_from_screen() {
+                Show::Hidden
+            } else {
+                Show::Behind
+            };
+            std::process::exit(base::cli::open(&page, show));
+        }
     }
 
     // ── Operator-only release-signing tooling (native builds). Runs + exits

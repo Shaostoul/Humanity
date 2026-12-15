@@ -65,6 +65,10 @@ pub enum Signing {
     Pass,
     /// A report of a message, a person or a group.
     Report,
+    /// The base service's answer to a program checking it over the local pipe (base-service.md,
+    /// rung 0): `hum/base-pipe-check/v1` over a hash of two nonces, bytes no side chooses alone and no
+    /// other signature shares (humanity_protocol::pipe).
+    PipeCheck,
 }
 
 /// The identity's secret, wiped when dropped.

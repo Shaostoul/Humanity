@@ -71,6 +71,9 @@ pub mod org_answers;
 /// lines a device keeps. web/shared/org-chat.js is its twin.
 pub mod org_chat;
 pub mod pq_crypto;
+/// The messages on the local pipe between the base service and the programs that talk to it
+/// (docs/design/base-service.md, rung 0, 2026-12-15): the frame, the hello, and the pipe check.
+pub mod pipe;
 /// The copy of a person's profile that other servers keep (BUG-191, 2026-10-12): the public copy
 /// rule, the words its owner's app signs, the limits, when to ask, and the time on it. Shared by
 /// the relay and the desktop app; web/shared/profile-copy.js is its twin.

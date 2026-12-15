@@ -4913,6 +4913,9 @@ window.HOS_I18N_EN = {
     "send_original_hint": "Sends the picture exactly as it is, at full size. It uses more data, for you and for everyone who opens it.",
     "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
   },
+  "base": {
+    "window_chat": "Chat - HumanityOS"
+  },
   "bugs": {
     "report_a_bug": "Report a Bug",
     "refresh_hint": "Loads the list of reports again from the server.",

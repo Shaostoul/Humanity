@@ -50,7 +50,7 @@ pub(super) fn sample_log() -> String {
     .join("\n")
 }
 
-/// A crash as the panic hook writes one (lib.rs `init_logging_now`), with the person's folder, an
+/// A crash as the panic hook writes one (log_files.rs `init_now`), with the person's folder, an
 /// address and a server token in it.
 fn sample_crash() -> String {
     [

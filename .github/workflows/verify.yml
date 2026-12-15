@@ -162,6 +162,13 @@ jobs:
 
       - name: cargo build --features native (library and binary, debug)
         run: cargo build --features native --lib --bins
+      # The base service's pipe on Linux (rung 0, 2026-12-15; docs/design/base-service.md): both
+      # halves of the real socket in one process, the private folder and its permissions, the refused
+      # second claim, the version check, a ping, a signed pipe check verified, a refused page, a stop.
+      - name: The base service's pipe selftest (HumanityOS --base-selftest; no window, no GPU)
+        timeout-minutes: 2
+        run: ./target/debug/HumanityOS --base-selftest
+
 
       - uses: actions/setup-node@v4
         with:

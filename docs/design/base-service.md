@@ -1,7 +1,7 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
-**Status: planned 2026-12-13; the preparation in section 8 under way since 2026-12-14 (seams 1 to 3
-and preps B to E done; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
+**Status: planned 2026-12-13; the preparation in section 8 done 2026-12-14 to 12-15 (seams 1 to 3,
+preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built").** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -31,7 +31,7 @@ and closing to the tray), `src/notifications/stay_connected.rs` and
 `crates/humanity-core/src/auto_unlock.rs` and `src/config/identity_file.rs` (how the identity unlocks),
 `src/net/synced_folders.rs` and `src/engine/synced_folders.rs`, `scripts/backup-relay-from-vps.ps1`
 (today's backup pull, run by a Windows scheduled task), `data/gui/navigation.json` (the pages).
-**Planned new files:** `src/base/` (the service, its duties, its windows, the pipe),
+**New files:** `src/base/` (built at rung 0: the service, its windows, the pipe; its duties to come),
 `data/base/duties.toml` (the duties), `src/gui/pages/settings/base_service.rs` (the Settings rows).
 
 ## 1. What it is for
@@ -243,8 +243,9 @@ closed; push notifications cover it), the phone (its own service).
 5. **Event-driven, never a busy loop:** with no window open it sleeps until a socket, a timer or the pipe
    wakes it. Today's hidden-tray tick reads the sockets four times a second; the base service must not.
    **Budget, measured by a rig before each rung lands:** with no window open, under 50 MB of memory and
-   no processor use between network events; each duty and each tool window states what it adds. (A
-   target to confirm in rung 1, not a measurement yet.)
+   no processor use between network events; each duty and each tool window states what it adds.
+   Measured at rung 0 (2026-12-15): 21 MB held, 10 MB of it private, no processor use, with no window
+   open (section 8, "Rung 0, built").
 6. **One page, one piece of code:** a tool window draws the same page function the game draws; a page
    that needs something only the game has says so (its `light` flag), never a second copy of it.
 7. **No caches across runs** (CLAUDE.md's no-caches rule).
@@ -552,6 +553,67 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    game-only share is a large part of the first download, a separate game file becomes worth weighing
    for tools first.
 
+   **Rung 0, built and measured 2026-12-15.** `src/base/` is the base service: `mod.rs` (its start: the
+   logs, the identity unlocked by the app's own rules, the pipe claimed, then winit's event loop with
+   no window, sleeping until a program asks), `pipe_server.rs` (the pipe's server half),
+   `tool_window.rs` (a window drawing one page, Chat, on the pages-only GPU, drawn only when egui asks)
+   and `cli.rs` (a second launch's commands: `HumanityOS --open chat`, `--close chat`, `--base-stop`,
+   `--base-check [N]`, and `--base-selftest`, which Verify's Linux job runs on every push). The pipe's
+   messages are `crates/humanity-protocol/src/pipe.rs`; its address and client half, which the game
+   will use from rung 1, are `src/net/local_pipe.rs`. The pipe is one person's and one data folder's
+   (its name hashes both); on Windows only this account may open it, remote clients are refused, and
+   each end checks the process at the other is this account's and this same program; on Linux and
+   macOS the socket lives in a folder only this account can enter (the peer's account is checked from
+   rung 1). The signed round trip is a pipe check: the asking program sends a nonce, the base service
+   adds its own and signs a domain-separated hash of both (`Signing::PipeCheck`,
+   `hum/base-pipe-check/v1`), and the asker verifies it, so the check can never be passed off as a chat,
+   request or object signature. At rung 0 the base service writes no settings
+   (`config::hold_settings_saves`), runs no connection, no tray and no duty; it writes `base.log`,
+   `base.prev.log` and `base-crash.log` beside the app's logs (`src/log_files.rs`, where the logger
+   moved from lib.rs so both programs set it up the same way). The crate plan gained `humanity-base`
+   (`src/base/`, a sibling of the game that the game may not use) and `humanity-app` (`src/main.rs`,
+   the top), with cards in `docs/crates/`.
+
+   **Measured** (`node scripts/measure-footprint.js --base`: the release build in the rig's sandbox
+   with a throwaway identity seeded into its own config.json, the operator's PC, i7-8700K, 32 GB,
+   RTX 4070; each state left 20 s and sampled over 10 s; the Chat window opened and closed over the
+   pipe, hidden from the screen):
+
+   | State | RAM held | Private memory | Processor | Video memory (+ shared) |
+   |---|---|---|---|---|
+   | Base service, no window | 21 MB | 10 MB | 0% | none |
+   | With the Chat window open | 392 MB | 348 MB | 0% | 184 MB (+92 MB) |
+   | After the window closed | 52 MB | 20 MB | 0% | 0 MB |
+
+   The pipe, 50 rounds each, timed by the asking program: connecting 0.57 ms; a ping 0.026 ms (median;
+   0.053 at most); a signed round trip 1.7 ms (median; 1.1 to 5.5); verifying it 0.35 ms. The base
+   service is ready 75 ms after it starts (206 ms counted from outside, the process start included);
+   opening the Chat window takes 1.1 s, 0.77 s of it asking Windows for the graphics adapter.
+
+   **How much of the exe only the game uses** (the release exe's symbols read from its PDB through
+   Windows' DbgHelp, each sized by the gap to the next, and filed under the crate and module its
+   demangled name is for; a generic instance counts for the type it was made for). The exe is 146 MB:
+   104.5 MB of code, 37.5 MB of read-only data (9.3 MB of it files from the repo built in: fonts, maps,
+   shaders, the words), 3.7 MB of unwind tables. Of the code, 21.7 MB (21%) is the game's alone: the
+   systems 6.0 MB, ship 4.8, the engine 4.7, the 3D renderer 2.3, terrain 0.9, animation 0.8, and the
+   game's own screens 2.1 (Play's pages, the HUD, the escape menu, Title, the world's panels). With the
+   game's built-in shaders and maps and its image decoders, about 26 MB of the 146 MB. The server a
+   person can host from the app is 16.5 MB (16%), the tool pages 9.2 MB, and the rest is shared: the
+   GUI's widgets, the network, the protocol, the core, and the libraries both programs draw and talk
+   with (wgpu, naga, egui, the media and call code, TLS). The first Windows download is 623 MB (the
+   zip of v0.1589.10), so the game-only code is about 4% of it: **one file stays**, and the size is in
+   the data, which rung 3 already moves into the game's pack.
+
+   **What it settles, and what it leaves.** Rule 5's budget holds with room to spare (21 MB against
+   50), and closing a tool window gives its video memory back at once and nearly all its memory (20 MB
+   private after one open and close, against 10 before: the graphics driver's code stays loaded). But a
+   tool window does not yet "hold only its page": the Chat window costs 371 MB of memory and 184 MB of
+   video memory, nearly what today's whole Title screen holds (prep D: 437 MB and 216 MB). It builds a
+   whole `GuiState`, loads the app's config and data, its fonts, and a graphics device of its own;
+   where those megabytes go, and what Chat really needs, is rung 2's first job. Left for rung 1: the
+   base service's own below-normal priority (rule 8; in the rig the share guard gives it), the peer
+   check on Linux and macOS, and the settings it may write. Checked against the code 2026-12-15.
+
 1. **The base service with one duty.** `--background` with no window, the tray icon, the pipe (one
    base service per person, "open the game"), the unlock rules, the Settings section replacing today's
    sign-in switch and tray option, the messages, mentions and calls duty, and the game started as
@@ -663,6 +725,10 @@ later (CLAUDE.md: fix the doc in the same change):
 
 ## 11. Where to look
 
+- The base service itself (rung 0): `src/base/` (`mod.rs`, `pipe_server.rs`, `tool_window.rs`, `cli.rs`,
+  `tests.rs`); the pipe: `crates/humanity-protocol/src/pipe.rs` (the messages) and `src/net/local_pipe.rs`
+  (the address and the client); its card, `docs/crates/humanity-base.md`; its logs, `src/log_files.rs`
+  `BASE_LOGS`; its measurement, `node scripts/measure-footprint.js --base`.
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
 - The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.

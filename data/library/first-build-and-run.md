@@ -154,7 +154,7 @@ The app writes `run.log` in its logs folder (`log_dir` in `src/log_files.rs`):
 `HUMANITY_DATA_DIR` does **not** move the logs: a sandboxed start and your own HumanityOS write the
 same folder. Each start renames the previous `run.log` to `run.prev.log`; a crash also writes
 `crash.log` there. The same lines are copied to the terminal's error output (`LogTee` in
-`src/lib.rs`), but `run.log` is the place to read them.
+`src/log_files.rs`), but `run.log` is the place to read them.
 
 ```bash
 grep -n "starting =====\|Data directory\|shader compiler\|first frame drawn\|window: \|\[Audio\]" "$APPDATA/HumanityOS/logs/run.log"

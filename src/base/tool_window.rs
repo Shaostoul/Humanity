@@ -1,0 +1,264 @@
+//! A tool window: one page of the app in a window of its own, drawn by the base service
+//! (docs/design/base-service.md, sections 2 and 8; rung 0, 2026-12-15: the Chat window).
+//!
+//! ONE PAGE, ONE PIECE OF CODE (rule 6): the window draws the very function the app draws
+//! (`gui::pages::chat::draw`), with the person's settings and theme, never a copy of the page.
+//!
+//! ONLY WHAT A PAGE NEEDS. The pages' GPU alone (renderer/pages_gpu.rs: the device and the window's
+//! surface, no world renderer, no bakes), egui, the fonts, and a `GuiState` filled from the person's
+//! settings. Drawn when something changes, the way the phone draws (engine/redraw.rs): on input, on
+//! a resize, or when the page asks for a repaint after a delay (a blinking cursor); otherwise the
+//! window costs nothing between events.
+//!
+//! THE DEVICE. The window opens the device with itself (`Renderer::native_pages_gpu`); closing the
+//! window drops it, so a base service with no window holds no GPU memory at all. A second page's
+//! window (rung 2) takes its surface from the same instance and device
+//! (`renderer::surface::kept_instance`), so the tool windows share one device.
+//!
+//! NOT YET (rung 0): no connection (rung 1 moves it into the base service), so the page shows Chat
+//! the way the app does before it connects; and no settings are saved from here (the base service
+//! holds the settings store until rung 1).
+
+use crate::gui::theme::{load_theme, Theme};
+use crate::gui::GuiState;
+use crate::renderer::pages_gpu::PagesGpu;
+use humanity_protocol::pipe::Show;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use winit::event::WindowEvent;
+use winit::event_loop::ActiveEventLoop;
+use winit::window::{Window, WindowId};
+
+/// The window's first size, in logical points: room for the chat's server rail, a channel list
+/// and the messages. The person resizes it like any window.
+const FIRST_SIZE: (f64, f64) = (1000.0, 720.0);
+
+pub struct ToolWindow {
+    /// The page it draws (`chat`).
+    pub page: String,
+    window: Arc<Window>,
+    gpu: PagesGpu,
+    ctx: egui::Context,
+    egui_state: egui_winit::State,
+    renderer: egui_wgpu::Renderer,
+    theme: Theme,
+    state: GuiState,
+    /// When the page asked to be drawn again (None: only when something happens).
+    repaint_at: Option<Instant>,
+}
+
+impl ToolWindow {
+    /// Open the window for `page`, draw its first frame while it is still hidden (so it never
+    /// shows a blank or white window), then show it as `show` says.
+    pub fn open(event_loop: &ActiveEventLoop, page: &str, show: Show) -> Result<ToolWindow, String> {
+        let t = Instant::now();
+        let title = match page {
+            "chat" => humanity_core::i18n::t("base.window_chat").to_string(),
+            other => other.to_string(),
+        };
+        let attrs = Window::default_attributes()
+            .with_title(title)
+            .with_inner_size(winit::dpi::LogicalSize::new(FIRST_SIZE.0, FIRST_SIZE.1))
+            .with_active(show == Show::Focus)
+            .with_visible(false);
+        let window = Arc::new(event_loop.create_window(attrs).map_err(|e| format!("the window: {e}"))?);
+        let gpu = pollster::block_on(crate::renderer::Renderer::native_pages_gpu(window.clone(), false)).map_err(|e| format!("no GPU could draw the page: {e:?}"))?;
+        let ctx = egui::Context::default();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = load_theme();
+        theme.apply_to_egui(&ctx);
+        let egui_state = egui_winit::State::new(ctx.clone(), ctx.viewport_id(), &window, None, None, None);
+        let mut renderer = egui_wgpu::Renderer::new(&gpu.device, gpu.config.format, egui_wgpu::RendererOptions { msaa_samples: 1, dithering: false, ..Default::default() }); // display-format: a tool window has no scene target; egui draws straight to the window
+        // The 3D model viewer draws through a paint callback (a model attached in chat), as in the app.
+        renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(&gpu.device, &gpu.queue, gpu.config.format)); // display-format: the model view draws inside egui's pass on the window
+        let mut state = GuiState::default();
+        crate::config::AppConfig::load().apply_to_gui_state(&mut state);
+        let mut w = ToolWindow { page: page.to_string(), window, gpu, ctx, egui_state, renderer, theme, state, repaint_at: None };
+        // Two frames before it shows: egui sizes its areas on the first and places them on the second.
+        w.draw();
+        w.draw();
+        show_window(&w.window, show);
+        log::info!("[Base] the {page} window opened in {:.0} ms ({show:?})", t.elapsed().as_secs_f64() * 1000.0);
+        Ok(w)
+    }
+
+    pub fn id(&self) -> WindowId {
+        self.window.id()
+    }
+
+    /// Asked to open again while open: show it as asked (a person's request brings it forward).
+    pub fn bring_forward(&self, show: Show) {
+        if show == Show::Focus {
+            self.window.set_minimized(false);
+            self.window.focus_window();
+        }
+    }
+
+    /// When this window wants its next frame without any event (None: it does not).
+    pub fn repaint_at(&self) -> Option<Instant> {
+        self.repaint_at
+    }
+
+    /// Ask for the frame the page scheduled, once its time has come.
+    pub fn request_redraw_if_due(&self) {
+        if self.repaint_at.is_some_and(|at| at <= Instant::now()) {
+            self.window.request_redraw();
+        }
+    }
+
+    pub fn on_window_event(&mut self, event: WindowEvent) {
+        match &event {
+            WindowEvent::RedrawRequested => {
+                self.draw();
+                return;
+            }
+            WindowEvent::Resized(size) => self.gpu.resize(size.width.max(1), size.height.max(1)),
+            _ => {}
+        }
+        if self.egui_state.on_window_event(&self.window, &event).repaint {
+            self.window.request_redraw();
+        }
+    }
+
+    /// One frame: the page laid out by egui, painted on the surface, and the next repaint noted.
+    fn draw(&mut self) {
+        self.gpu.apply_pending_surface_config();
+        let mut input = self.egui_state.take_egui_input(&self.window);
+        // The person's Font Size, as the app applies it before every pass. A size changed here is
+        // not saved (rung 0 writes no settings).
+        crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut self.state.prefs.settings.font_size, &self.state.prefs.keybinds);
+        let page = self.page.clone();
+        let theme = &self.theme;
+        let state = &mut self.state;
+        let mut output = self.ctx.run_pass(input, |ctx| {
+            if page == "chat" {
+                crate::gui::pages::chat::draw(ctx, theme, state);
+            }
+        });
+        self.egui_state.handle_platform_output(&self.window, output.platform_output);
+        self.repaint_at = output.viewport_output.get(&egui::ViewportId::ROOT).and_then(|v| {
+            let delay = v.repaint_delay;
+            (delay != Duration::MAX).then(|| Instant::now() + delay)
+        });
+
+        let jobs = self.ctx.tessellate(output.shapes, output.pixels_per_point);
+        // Taken, not borrowed: since egui 0.36 a debug build checks that no frame's texture changes
+        // are dropped unapplied.
+        for (id, deltas) in output.textures_delta.set.drain() {
+            deltas.iter().for_each(|delta| self.renderer.update_texture(&self.gpu.device, &self.gpu.queue, id, delta));
+        }
+        let screen = egui_wgpu::ScreenDescriptor { size_in_pixels: [self.gpu.config.width, self.gpu.config.height], pixels_per_point: output.pixels_per_point };
+        // The theme's page colour, in the linear light the sRGB surface expects (egui's Rgba converts).
+        let clear = egui::Rgba::from(self.theme.bg_primary());
+        let clear = wgpu::Color { r: clear.r() as f64, g: clear.g() as f64, b: clear.b() as f64, a: 1.0 };
+        match self.gpu.acquire_surface_cleared(clear) {
+            Ok((frame, view)) => {
+                let mut encoder = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("tool window egui") });
+                let extra = self.renderer.update_buffers(&self.gpu.device, &self.gpu.queue, &mut encoder, &jobs, &screen);
+                {
+                    let mut pass = encoder
+                        .begin_render_pass(&wgpu::RenderPassDescriptor {
+                            label: Some("tool window egui pass"),
+                            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                                view: &view,
+                                depth_slice: None,
+                                resolve_target: None,
+                                ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                            })],
+                            ..Default::default()
+                        })
+                        .forget_lifetime();
+                    self.renderer.render(&mut pass, &jobs, &screen);
+                }
+                self.gpu.queue.submit(extra.into_iter().chain(std::iter::once(encoder.finish())));
+                self.gpu.queue.present(frame); // wgpu 30: the queue presents
+            }
+            // Lost or outdated (a resize or a minimise in between): the next event draws again.
+            Err(e) => log::debug!("[Base] the {} window skipped a frame: {e:?}", self.page),
+        }
+        for id in output.textures_delta.free.drain() {
+            self.renderer.free_texture(&id);
+        }
+    }
+}
+
+/// Show a window the way the asker said (`Show`'s notes). Behind and Hidden never activate it.
+fn show_window(window: &Window, show: Show) {
+    match show {
+        Show::Focus => window.set_visible(true),
+        Show::Behind => platform::show_behind(window, false),
+        Show::Hidden => platform::show_behind(window, true),
+    }
+}
+
+#[cfg(windows)]
+mod platform {
+    //! Showing without activating, as the app's own background boots do (engine/launch_focus.rs,
+    //! engine/rig_window.rs): winit's `set_visible` always activates on Windows, so the window is shown
+    //! with SW_SHOWNOACTIVATE at the bottom of the Z order; a hidden one is first cloaked from the
+    //! screen by the compositor and given a tool window's style (no taskbar button, not in Alt+Tab),
+    //! and is still drawn. The base service may not use the engine's copies (the crate plan), so
+    //! these few calls are its own; rung 1 moves the shared ones to one home both programs use.
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use winit::window::Window;
+
+    const SW_SHOWNOACTIVATE: i32 = 4;
+    const HWND_BOTTOM: isize = 1;
+    const SWP_NOSIZE: u32 = 0x1;
+    const SWP_NOMOVE: u32 = 0x2;
+    const SWP_NOACTIVATE: u32 = 0x10;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_TOOLWINDOW: u32 = 0x80;
+    const WS_EX_APPWINDOW: u32 = 0x40000;
+    const DWMWA_CLOAK: u32 = 13;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
+        fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+        fn GetWindowLongW(hwnd: isize, index: i32) -> i32;
+        fn SetWindowLongW(hwnd: isize, index: i32, value: i32) -> i32;
+    }
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(hwnd: isize, attribute: u32, value: *const core::ffi::c_void, size: u32) -> i32;
+    }
+
+    pub fn show_behind(window: &Window, hide: bool) {
+        let Ok(handle) = window.window_handle() else {
+            log::warn!("[Base] no window handle: the window is shown the ordinary way");
+            return window.set_visible(true);
+        };
+        let RawWindowHandle::Win32(h) = handle.as_raw() else {
+            return window.set_visible(true);
+        };
+        let hwnd = h.hwnd.get();
+        unsafe {
+            if hide {
+                let on: i32 = 1;
+                let hr = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &on as *const i32 as *const core::ffi::c_void, 4);
+                if hr < 0 {
+                    log::warn!("[Base] the compositor refused the cloak (HRESULT 0x{:08X}): the window will show behind the others", hr as u32);
+                }
+                let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+                SetWindowLongW(hwnd, GWL_EXSTYLE, ((ex | WS_EX_TOOLWINDOW) & !WS_EX_APPWINDOW) as i32);
+            }
+            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+mod platform {
+    //! Elsewhere winit has no "show without activating"; the window is shown the ordinary way, and a
+    //! hidden one is minimised as it shows. (The Linux laptop's rigs: docs/ai/linux-dev-box.md.)
+    use winit::window::Window;
+
+    pub fn show_behind(window: &Window, hide: bool) {
+        window.set_visible(true);
+        if hide {
+            window.set_minimized(true);
+        }
+    }
+}

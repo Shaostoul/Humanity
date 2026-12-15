@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep under way since 2026-12-14)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2362,7 +2362,14 @@ seam 3, one server link (`WsClient`, `tests/server_link_lint.rs`), prep C (`src/
 base service's, the game's and both, listed in the design) and prep E (the `base` lane) landed;
 prep B carved `GuiState`'s 875 fields into 18 areas (`src/gui/areas/`, one commit each: 409 the base
 service's, 412 the game's, 54 shared); prep D measured today's program (`just measure-footprint`:
-hidden after playing it still holds 1.2 GB of RAM and 2.9 GB of video memory). Next: rung 0. Hardware stays designed only.
+hidden after playing it still holds 1.2 GB of RAM and 2.9 GB of video memory). **Rung 0 built and
+measured 2026-12-15** (`src/base/`, `HumanityOS --background`; design section 8, "Rung 0, built"): with no
+window the base service holds 21 MB (10 MB private) and uses no processor; a signed round trip over the
+pipe takes 1.7 ms; the Chat tool window costs 371 MB and 184 MB of video memory, nearly today's whole
+Title screen, which is rung 2's first job; the game's own code is about 26 MB of the 146 MB exe, about
+4% of the first download, so one file stays. Next: rung 1 (the tray, one base service per person, the
+unlock rules and Settings, the messages duty, the game as `--play` without the key). Hardware stays
+designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

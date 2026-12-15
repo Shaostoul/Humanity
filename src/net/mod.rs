@@ -18,6 +18,10 @@ pub mod part_file;
 pub mod sync;
 #[cfg(feature = "native")]
 pub mod ws_client;
+/// The local pipe to the base service: its address and its client half (base-service.md, rung 0).
+/// Desktop only: a phone stays one program.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub mod local_pipe;
 /// Mail to my own mailbox waits a random while before it goes, so my copy of a message never lands
 /// beside the recipient's on the relay (2026-11-06, BUG-259); held by `ws_client::WsClient::send`.
 #[cfg(feature = "native")]

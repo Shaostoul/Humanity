@@ -19,7 +19,7 @@ static check cannot see.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/celestial.rs` 1,945 of 1,950, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 743 of 750, `renderer/mod.rs` 2,705 of 2,800, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,956 of 6,400, `renderer/scene_draw.rs` 665 of 750, `renderer/surface.rs` 355 of 500, `renderer/overlay_draw.rs` 390 of 550, `renderer/material_bind_groups.rs` 231 of 350, `renderer/view_depth.rs` 160 of 250, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `wasm` 10.
 - **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 88, terrain 38.
-- **May be used by** (the plan): gui, engine. **Used today by:** engine 398, gui 72.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** engine 398, gui 72, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 620 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -35,7 +35,7 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 | `renderer::camera::CameraMode` | 31 | engine 31 |
 | `renderer::mesh::Mesh` | 28 | engine 28 |
 | `renderer::RenderObject` | 21 | engine 21 |
-| `renderer::Renderer` | 16 | engine 15, gui 1 |
+| `renderer::Renderer` | 17 | engine 15, base 1, gui 1 |
 | `renderer::line::push_circle` | 13 | engine 13 |
 | `renderer::light::RoomLight` | 11 | engine 11 |
 | `renderer::line::LineVertex` | 11 | engine 11 |
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 | `assets::AssetManager` | 6 | engine 6 |
 | `renderer::billboard_bake::BakeCpuModel` | 6 | engine 6 |
 
-And 144 more items, 253 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
+And 144 more items, 254 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
 <!-- end generated -->
 
 ## Rules

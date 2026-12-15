@@ -2460,14 +2460,41 @@ impl crate::gui::GuiState {
     /// Save the settings now, waiting for the disk: for a choice that must be on disk before the
     /// next step (the account erased, a server joined, the identity stored).
     pub fn save_settings(&self) {
+        if settings_saves_held() {
+            return;
+        }
         AppConfig::from_gui_state(self).save();
     }
 
     /// Save the settings on the save writer's thread, never waiting for the disk, in order with every
     /// other save ([`AppConfig::save_soon`]): the frame's settings changes (engine/frame_tail.rs).
     pub fn save_settings_soon(&self) {
+        if settings_saves_held() {
+            return;
+        }
         AppConfig::from_gui_state(self).save_soon();
     }
+}
+
+/// Whether this program has been told not to write config.json ([`hold_settings_saves`]).
+static SETTINGS_SAVES_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Stop this program writing the person's settings: the store above then saves nothing, saying so
+/// once in the log (docs/design/base-service.md, rung 0, 2026-12-15). The base service holds it until
+/// rung 1 makes it the one writer of config.json: until then the app writes it, and two programs
+/// writing one file would undo each other's changes (the design's "Before rung 1", item 1). For the
+/// rest of the process; `why` goes in the log.
+pub fn hold_settings_saves(why: &str) {
+    SETTINGS_SAVES_HELD.store(true, std::sync::atomic::Ordering::SeqCst);
+    log::info!("settings: this program writes no settings ({why})");
+}
+
+fn settings_saves_held() -> bool {
+    let held = SETTINGS_SAVES_HELD.load(std::sync::atomic::Ordering::SeqCst);
+    if held {
+        log::debug!("settings: a save was asked for and not written (the saves are held)");
+    }
+    held
 }
 
 #[cfg(test)]

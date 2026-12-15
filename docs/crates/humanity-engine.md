@@ -27,13 +27,12 @@ edit re-checks the least.
   - `feature = "wasm"`: `wasm_entry.rs`
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
-  - the binary: `main.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 127,511 lines in 260 files, 21,071 of them in 72 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `lib.rs` 1,295 of 1,310, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_ws_poll.rs` 1,774 of 1,800, `engine/frame_sky_body.rs` 1,810 of 1,850, `engine/map_rig.rs` 242 of 250, `engine/map_rig_ship.rs` 109 of 115, `engine/map_feed.rs` 188 of 200, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 385 of 450.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 44, `relay` 5, `wasm` 1.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 873, gui 834, systems 686, renderer 398, ship 393, terrain 176, animation 140, net 110, music 33, protocol 15, relay 12.
-- **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
+- **Size:** 127,146 lines in 259 files, 21,071 of them in 72 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_ws_poll.rs` 1,774 of 1,800, `engine/frame_sky_body.rs` 1,810 of 1,850, `lib.rs` 1,207 of 1,245, `engine/map_rig.rs` 242 of 250, `engine/map_rig_ship.rs` 109 of 115, `engine/map_feed.rs` 188 of 200, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 385 of 450.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 35, `relay` 2, `wasm` 1.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 870, gui 825, systems 686, renderer 398, ship 393, terrain 176, animation 140, net 110, music 33, protocol 14, relay 8.
+- **May be used by** (the plan): app. **Used today by:** app 5.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 954 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -41,7 +40,17 @@ edit re-checks the least.
 just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:: --skip engine::block:: --skip engine::calendar_notes:: --skip engine::choice:: --skip engine::dm:: --skip engine::file_transfer:: --skip engine::friend_code:: --skip engine::group_report:: --skip engine::held:: --skip engine::household:: --skip engine::key_cards:: --skip engine::low_impact:: --skip engine::mine_tasks:: --skip engine::org_chat:: --skip engine::org_door:: --skip engine::org_mail:: --skip engine::owner:: --skip engine::protected:: --skip engine::put_answer:: --skip engine::quiet_allow:: --skip engine::reach:: --skip engine::report:: --skip engine::synced_folders:: --skip engine::warnings:: --skip gui::pages::chat::attach_android::
 ```
 
-**Interface:** no other crate references anything in it.
+**Interface: the items other crates reference, most first** (non-test code; a `use a::{x, y}` group counts once, as `a`; an item is a path up to its first capitalised name):
+
+| Item | References | From |
+|---|---:|---|
+| `engine::boot_ledger::EngineBoot` | 1 | app 1 |
+| `engine::launch_focus::launch_in_background` | 1 | app 1 |
+| `engine::rig_window::hide_from_screen` | 1 | app 1 |
+| `engine::sim_soak::cli_main` | 1 | app 1 |
+| `run` | 1 | app 1 |
+
+All 5 items shown.
 <!-- end generated -->
 
 ## Rules
