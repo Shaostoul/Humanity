@@ -319,10 +319,10 @@ fn the_world_is_never_a_step() {
 #[test]
 fn on_a_phone_entering_the_world_opens_play_and_a_desktop_enters() {
     let mut s = on(&[GuiPage::Chat]);
-    s.launcher_open_select = true;
+    s.player.launcher_open_select = true;
     s.enter_world_if(false);
     assert_eq!(s.active_page, GuiPage::Play, "a phone stays on the pages");
-    assert!(!s.launcher_open_select, "and no character picker is asked for");
+    assert!(!s.player.launcher_open_select, "and no character picker is asked for");
     s.enter_world_if(false);
     assert_eq!(s.active_page, GuiPage::Play, "asking again on Play stays there");
     let mut d = on(&[GuiPage::Chat]);

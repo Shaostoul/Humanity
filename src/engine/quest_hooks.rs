@@ -42,7 +42,7 @@ pub(crate) fn report(gui: &mut crate::gui::GuiState, data: &humanity_core::hot_r
 /// stem>" (the Library's slug is the file's stem with hyphens, `library_slug_of_file`) and
 /// "how_to:<id>". Pure on the GuiState.
 pub(crate) fn learned(gui: &mut crate::gui::GuiState) -> Vec<String> {
-    let mut pages: Vec<String> = std::mem::take(&mut gui.quest_learned);
+    let mut pages: Vec<String> = std::mem::take(&mut gui.player.quest_learned);
     pages.extend(std::mem::take(&mut gui.tools.how_to.opened).into_iter().map(|id| format!("how_to:{id}")));
     pages
 }
@@ -68,10 +68,10 @@ pub(crate) fn views_that_came_on_screen(gui: &mut crate::gui::GuiState) -> Vec<&
 pub(crate) fn off_the_record<R>(gui: &mut crate::gui::GuiState, draw: impl FnOnce(&mut crate::gui::GuiState) -> R) -> R {
     let opened = std::mem::take(&mut gui.world.views_on_screen);
     // A wall's Library opening its own document is not the player opening a guide (E3).
-    let learned = std::mem::take(&mut gui.quest_learned);
+    let learned = std::mem::take(&mut gui.player.quest_learned);
     let out = draw(gui);
     gui.world.views_on_screen = opened;
-    gui.quest_learned = learned;
+    gui.player.quest_learned = learned;
     out
 }
 

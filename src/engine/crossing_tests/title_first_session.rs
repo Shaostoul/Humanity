@@ -54,8 +54,8 @@ fn entering_from_onboarding_starts_alone_in_your_own_home() {
     assert_eq!(state.active_page, GuiPage::None, "Enter goes into the world");
     assert!(state.world_people.copresence_solo, "a new player is joined to the shared world without being asked: copresence_solo is false");
     assert_eq!(join_step(&in_world_gate(state.world_people.copresence_solo)), JoinStep::Wait, "the join gate joins the shared world");
-    assert_eq!(state.launcher_last_world, "home:", "no pairing recorded, so Play opens the picker: {:?}", state.launcher_last_world);
-    assert_eq!(state.launcher_where_kind, LauncherWhere::Home);
+    assert_eq!(state.player.launcher_last_world, "home:", "no pairing recorded, so Play opens the picker: {:?}", state.player.launcher_last_world);
+    assert_eq!(state.player.launcher_where_kind, LauncherWhere::Home);
     // And it outlives the session.
     let back = relaunch(&state);
     assert!(back.world_people.copresence_solo, "after a relaunch the game joins the shared world");
@@ -73,7 +73,7 @@ fn skipping_setup_starts_alone_in_your_own_home() {
     assert!(state.onboarding_complete);
     assert_eq!(state.active_page, GuiPage::None);
     assert!(state.world_people.copresence_solo, "skipping setup leaves the shared world one identity away: copresence_solo is false");
-    assert_eq!(state.launcher_last_world, "home:", "{:?}", state.launcher_last_world);
+    assert_eq!(state.player.launcher_last_world, "home:", "{:?}", state.player.launcher_last_world);
 }
 
 /// "Skip (stay offline)" after a successful Connect: the player chose not to use the
@@ -90,7 +90,7 @@ fn skip_stay_offline_after_connecting_still_starts_alone() {
     finish_onboarding(&mut state);
     assert_eq!(state.active_page, GuiPage::None, "Skip then Enter lands on {:?}, not in the world", state.active_page);
     assert!(state.world_people.copresence_solo, "Skip (stay offline) after a Connect joins the shared world: copresence_solo is false");
-    assert_eq!(state.launcher_last_world, "home:");
+    assert_eq!(state.player.launcher_last_world, "home:");
 }
 
 /// The one exception: the player pressed Connect, reached the server and pressed
@@ -126,7 +126,7 @@ fn connecting_and_continuing_keeps_the_servers_shared_world() {
     assert_eq!(state.active_page, GuiPage::Chat);
     assert!(!state.world_people.copresence_solo, "a player who chose a server is kept out of its world");
     assert_eq!(join_step(&in_world_gate(state.world_people.copresence_solo)), JoinStep::Join);
-    assert!(state.launcher_last_world.is_empty(), "a home pairing was recorded over the server choice: {:?}", state.launcher_last_world);
+    assert!(state.player.launcher_last_world.is_empty(), "a home pairing was recorded over the server choice: {:?}", state.player.launcher_last_world);
 }
 
 /// RELAUNCH (Friction 10): the player's last pairing was their own home. After a restart
@@ -140,17 +140,17 @@ fn connecting_and_continuing_keeps_the_servers_shared_world() {
 fn a_relaunch_keeps_a_home_player_out_of_the_shared_world() {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.launcher_where_kind = LauncherWhere::Home;
+    state.player.launcher_where_kind = LauncherWhere::Home;
     state.world_people.copresence_solo = true;
     state.record_pairing();
     let mut back = relaunch(&state);
-    assert_eq!(back.launcher_last_world, "home:", "the pairing is in the config");
+    assert_eq!(back.player.launcher_last_world, "home:", "the pairing is in the config");
     assert!(back.world_people.copresence_solo, "after a relaunch, Esc into the world joins the shared world: copresence_solo is false");
     assert_eq!(join_step(&in_world_gate(back.world_people.copresence_solo)), JoinStep::Wait);
     // Play: the recorded pairing, not the picker, and still alone.
     assert!(back.apply_last_pairing(), "Play opens the picker");
     assert!(back.world_people.copresence_solo, "Play joins the shared world");
-    assert_eq!(back.launcher_where_kind, LauncherWhere::Home);
+    assert_eq!(back.player.launcher_where_kind, LauncherWhere::Home);
 }
 
 /// The other pairings keep what they always did: a server pairing is that server's shared
@@ -162,14 +162,14 @@ fn a_relaunch_keeps_a_home_player_out_of_the_shared_world() {
 #[test]
 fn a_relaunch_after_a_server_or_no_pairing_keeps_the_shared_world() {
     let mut state = GuiState::default();
-    state.launcher_where_kind = LauncherWhere::Server;
-    state.launcher_selected_server = Some("__connected__".to_string());
+    state.player.launcher_where_kind = LauncherWhere::Server;
+    state.player.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();
     let back = relaunch(&state);
-    assert_eq!(back.launcher_last_world, "server:__connected__");
+    assert_eq!(back.player.launcher_last_world, "server:__connected__");
     assert!(!back.world_people.copresence_solo, "a server pairing comes back solo");
     let back = relaunch(&GuiState::default());
-    assert!(back.launcher_last_world.is_empty());
+    assert!(back.player.launcher_last_world.is_empty());
     assert!(!back.world_people.copresence_solo, "no pairing comes back solo, which would keep every rig out of the shared world");
 }
 
@@ -192,8 +192,8 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     state.onboarding_complete = true;
     state.profile.profile_public_key = "AB".repeat(32);
     state.servers.server_url = "https://server.example/".into();
-    state.launcher_where_kind = LauncherWhere::Server;
-    state.launcher_selected_server = Some("__connected__".to_string());
+    state.player.launcher_where_kind = LauncherWhere::Server;
+    state.player.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();
     let config = as_loaded(&state);
     // Your own home, with its gold; the server's save, a Cabin with its water.
@@ -218,7 +218,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     assert!(crate::save_load::applies_progress(&save, true), "a server's save keeps its progress whatever the fresh-home setting says");
 
     // A home pairing boots your own home.
-    state.launcher_where_kind = LauncherWhere::Home;
+    state.player.launcher_where_kind = LauncherWhere::Home;
     state.record_pairing();
     let home = as_loaded(&state);
     let boot = crate::engine::save_slot::boot(&saves, &data_dir, Some(&home));

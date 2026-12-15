@@ -86,10 +86,10 @@ pub(crate) fn run(state: &mut EngineState) {
                     );
                 }
                 crate::engine::home_plot::JoinStep::Join => {
-                    let name = if state.gui_state.character_name.trim().is_empty() {
+                    let name = if state.gui_state.player.character_name.trim().is_empty() {
                         "Wanderer".to_string()
                     } else {
-                        state.gui_state.character_name.clone()
+                        state.gui_state.player.character_name.clone()
                     };
                     // character_mode is reserved for the open/closed-server model
                     // (relay ignores extra fields today; envelope right from day one).
@@ -99,7 +99,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         "character_mode": "local",
                         // How this player looks to the others (2026-09-29), with what
                         // they wear (2026-11-09, the look).
-                        "appearance": humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.appearance, &state.gui_state.outfit.equipped).to_json(),
+                        "appearance": humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.player.appearance, &state.gui_state.player.outfit.equipped).to_json(),
                     });
                     // Our ship and our own door, for the plot (increment 1b).
                     // Never a join without a ship (round 4).

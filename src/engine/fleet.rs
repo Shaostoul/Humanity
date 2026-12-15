@@ -405,7 +405,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
             qty: taken,
             wear: give.wear,
             quality: give.quality,
-            creative: gs.creative_mode,
+            creative: gs.player.creative_mode,
             age_s,
         });
         gs.homes.fleet.status = format!("Giving {taken} {} to the fleet...", give.name);

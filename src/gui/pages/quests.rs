@@ -51,22 +51,22 @@ const STRIPE: f32 = 3.0;
 /// The Play hub's Quests card (pages/play.rs, 2026-11-11): the first quest under way and its
 /// step, then how many more wait and how many are done, read from what GuiState holds.
 pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
-    let done = state.quests.iter().filter(|q| q.completed).count();
+    let done = state.player.quests.iter().filter(|q| q.completed).count();
     let mut lines = Vec::new();
     // The HUD's quest first (P2), then how many others are under way.
-    match crate::gui::pages::hud::hud_quest(&state.quests) {
+    match crate::gui::pages::hud::hud_quest(&state.player.quests) {
         Some(q) => {
             let (step, total) = ((q.step_index + 1).min(q.step_total.max(1)).to_string(), q.step_total.max(1).to_string());
             lines.push(tf("play.hub.quests_now", &[("quest", &q.name), ("step", &step), ("total", &total)]));
-            let more = state.quests.iter().filter(|q| !q.completed).count().saturating_sub(1);
+            let more = state.player.quests.iter().filter(|q| !q.completed).count().saturating_sub(1);
             if more > 0 {
                 lines.push(tf("play.hub.quests_more", &[("count", &more.to_string())]));
             }
         }
         None => lines.push(t("play.hub.quests_none").to_string()),
     }
-    if !state.quests_available.is_empty() {
-        lines.push(tf("play.hub.quests_available", &[("count", &state.quests_available.len().to_string())]));
+    if !state.player.quests_available.is_empty() {
+        lines.push(tf("play.hub.quests_available", &[("count", &state.player.quests_available.len().to_string())]));
     }
     if done > 0 {
         lines.push(tf("play.hub.quests_done", &[("count", &done.to_string())]));
@@ -113,13 +113,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// heading came off when the page went sim-only: the page title plus its
 /// subtitle now say the same thing once instead of twice.
 fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let has_active = state.quests.iter().any(|q| !q.completed);
-    let has_completed = state.quests.iter().any(|q| q.completed);
+    let has_active = state.player.quests.iter().any(|q| !q.completed);
+    let has_completed = state.player.quests.iter().any(|q| q.completed);
 
     // Empty only when there is nothing at all to show. The available list has
     // to count here too, otherwise a fresh session with acceptable quests but
     // no accepted ones bails out above the Accept buttons.
-    if !has_active && !has_completed && state.quests_available.is_empty() {
+    if !has_active && !has_completed && state.player.quests_available.is_empty() {
         widgets::card(ui, theme, |ui| {
             ui.label(
                 RichText::new(t("quests.empty"))
@@ -136,7 +136,7 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The quest whose "Show on HUD" was pressed (P2): the frame applies it to the tracker.
     let mut track: Option<String> = None;
     let avail = ui.available_width();
-    if avail >= TWO_COLUMNS_FROM && (has_completed || !state.quests_available.is_empty()) {
+    if avail >= TWO_COLUMNS_FROM && (has_completed || !state.player.quests_available.is_empty()) {
         let gap = theme.spacing_xl;
         let main = avail - SIDE_COLUMN_WIDTH - gap;
         ui.horizontal_top(|ui| {
@@ -157,7 +157,7 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         draw_completed(ui, theme, state, &mut open);
     }
     if open.is_some() {
-        state.quest_chain_open = open;
+        state.player.quest_chain_open = open;
     }
     if track.is_some() {
         state.acting.pending_track_quest = track;
@@ -174,7 +174,7 @@ fn heading(ui: &mut egui::Ui, theme: &Theme, key: &'static str) {
 /// the step it is on as the focus, its rewards.
 fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Option<String>, track: &mut Option<String>) {
     heading(ui, theme, "quests.active");
-    if !state.quests.iter().any(|q| !q.completed) {
+    if !state.player.quests.iter().any(|q| !q.completed) {
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(t("quests.none_active")).size(theme.font_size_small).color(theme.text_muted()));
@@ -184,7 +184,7 @@ fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Op
     }
     // Several quests under way (finishing one starts every quest that needs it) sit side by
     // side where there is room; one alone is held to a readable width.
-    let active: Vec<&crate::gui::GuiQuest> = state.quests.iter().filter(|q| !q.completed).collect();
+    let active: Vec<&crate::gui::GuiQuest> = state.player.quests.iter().filter(|q| !q.completed).collect();
     let width = ui.available_width();
     let across = ((width / CARD_MIN_WIDTH) as usize).clamp(1, MAX_ACROSS).min(active.len());
     if across > 1 {
@@ -359,11 +359,11 @@ pub(super) fn reward_list(items: &[(String, u32)], xp: &[(String, u32)]) -> Stri
 /// Accept button; the frame bridge applies it to the live tracker. A click on
 /// the card opens its chain.
 fn draw_available(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &mut Option<String>) {
-    if state.quests_available.is_empty() {
+    if state.player.quests_available.is_empty() {
         return;
     }
     heading(ui, theme, "quests.available");
-    let available = state.quests_available.clone();
+    let available = state.player.quests_available.clone();
     for q in &available {
         let card = widgets::card_clickable(ui, theme, |ui| {
             ui.set_width(ui.available_width());
@@ -401,13 +401,13 @@ fn draw_available(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: 
 
 /// Completed quests, one row each; a click on one opens its chain.
 fn draw_completed(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Option<String>) {
-    if !state.quests.iter().any(|q| q.completed) {
+    if !state.player.quests.iter().any(|q| q.completed) {
         return;
     }
     heading(ui, theme, "quests.completed");
     widgets::card(ui, theme, |ui| {
         ui.set_width(ui.available_width());
-        for q in state.quests.iter().filter(|q| q.completed) {
+        for q in state.player.quests.iter().filter(|q| q.completed) {
             let row = ui
                 .horizontal(|ui| {
                     // A painted tick, centred on the text line; the U+2713

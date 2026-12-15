@@ -2655,9 +2655,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // Creative/Dev preset it on but keep this toggle live so resource
             // consumption can be tested without leaving the mode.
             if state.settings.play_mode.allows(crate::config::Capability::FreeResources) {
-                widgets::toggle(ui, theme, "Creative mode", &mut state.creative_mode);
+                widgets::toggle(ui, theme, "Creative mode", &mut state.player.creative_mode);
                 ui.label(
-                    RichText::new(if state.creative_mode {
+                    RichText::new(if state.player.creative_mode {
                         "Creative: plant + craft freely, nothing consumed."
                     } else {
                         "Survival: planting + crafting consume seeds + materials."
@@ -2933,7 +2933,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 let slots = state.equipment_slots.clone();
                 ui.horizontal_wrapped(|ui| {
                     for (slot_id, label) in &slots {
-                        let worn: Option<String> = state.outfit.equipped.get(slot_id).cloned();
+                        let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
                         let display = worn.as_ref().map(|id| state.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
                         if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
                             state.acting.pending_unequip = Some(slot_id.clone());

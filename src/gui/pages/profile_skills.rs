@@ -174,29 +174,29 @@ fn stage_name(stage: &str) -> &'static str {
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) -> Option<String> {
     ui.label(RichText::new(t("skills_page.intro")).size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_sm);
-    if !state.practice.rules.is_empty() {
+    if !state.player.practice.rules.is_empty() {
         let header = egui::CollapsingHeader::new(RichText::new(t("skills_page.how_title")).strong().color(theme.text_primary()))
             .id_salt("skills_how_practice_counts")
             .default_open(false)
             .show(ui, |ui| {
-                for line in &state.practice.rules {
+                for line in &state.player.practice.rules {
                     ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
                 }
             });
         header.header_response.hint("skills_page.how_hint");
         ui.add_space(theme.spacing_sm);
     }
-    if state.skills.is_empty() {
+    if state.player.skills.is_empty() {
         ui.label(RichText::new(t("skills_page.enter_world")).size(theme.font_size_body).color(theme.text_muted()));
         return None;
     }
     // GuiState::skills is sorted by family order, then name: each run of one family is a group.
     let mut open = None;
     let mut start = 0;
-    while start < state.skills.len() {
-        let family = state.skills[start].family.clone();
-        let end = state.skills[start..].iter().position(|s| s.family != family).map_or(state.skills.len(), |n| start + n);
-        if let Some(slug) = draw_family(ui, theme, &family, &state.skills[start..end]) {
+    while start < state.player.skills.len() {
+        let family = state.player.skills[start].family.clone();
+        let end = state.player.skills[start..].iter().position(|s| s.family != family).map_or(state.player.skills.len(), |n| start + n);
+        if let Some(slug) = draw_family(ui, theme, &family, &state.player.skills[start..end]) {
             open = Some(slug);
         }
         start = end;

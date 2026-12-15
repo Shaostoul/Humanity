@@ -46,17 +46,17 @@ fn drawn(state: &GuiState, names: &[&str]) -> String {
 #[test]
 fn the_hud_shows_the_tracked_quest_with_two_and_three_running() {
     let mut state = GuiState::default();
-    state.quests = vec![running("Water", false), running("Food", true)];
+    state.player.quests = vec![running("Water", false), running("Food", true)];
     assert_eq!(drawn(&state, &["Water", "Food"]), "Food", "two running, the second tracked");
 
-    state.quests = vec![running("Water", false), running("Food", false), running("Warmth", false)];
+    state.player.quests = vec![running("Water", false), running("Food", false), running("Warmth", false)];
     assert_eq!(drawn(&state, &["Water", "Food", "Warmth"]), "Warmth", "three running, none marked: the most recent");
 
-    state.quests = vec![running("Water", true), running("Food", false), running("Warmth", false)];
+    state.player.quests = vec![running("Water", true), running("Food", false), running("Warmth", false)];
     assert_eq!(drawn(&state, &["Water", "Food", "Warmth"]), "Water", "three running, the first tracked");
 
     let mut done = running("Rest", true);
     done.completed = true;
-    state.quests = vec![running("Water", false), running("Food", false), done];
+    state.player.quests = vec![running("Water", false), running("Food", false), done];
     assert_eq!(drawn(&state, &["Water", "Food", "Rest"]), "Food", "a finished quest is never the HUD's");
 }

@@ -118,7 +118,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let mut data = data_store();
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "AB".repeat(32);
-    gui.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
     gui.chat.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
     crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
@@ -158,7 +158,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     assert_eq!(join_step(&gate(&gui)), JoinStep::Join, "server B's own save is live, and the join goes");
     assert_eq!(join_start(), serde_json::json!("homestead"), "the join names server B's own save's start");
     // Your own home never joins a server's world.
-    gui.launcher_last_world = "home:My Homestead".into();
+    gui.player.launcher_last_world = "home:My Homestead".into();
     assert!(!slot_ready(&gui), "your own home's pairing joined a server's world");
 }
 
@@ -198,7 +198,7 @@ fn the_look_crosses_at_every_entry() {
         world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.get("chest").map(String::as_str),
         Some("work_jacket")
     );
-    assert_eq!((gui.character_name.as_str(), gui.appearance.height_scale), ("Ann", 1.2), "the editing copies wear it too");
+    assert_eq!((gui.player.character_name.as_str(), gui.player.appearance.height_scale), ("Ann", 1.2), "the editing copies wear it too");
     // Only the look: the backpack is the server save's (the Cabin's water), not your own home's.
     let cabin_kit: Vec<String> = starts.get("cabin").unwrap().kit.iter().map(|(id, _)| id.clone()).collect();
     let carried: Vec<String> = world
@@ -230,7 +230,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     gui.profile.profile_public_key = "ab".repeat(32);
     gui.chat.connected_server_url = "https://a.example".into();
     gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
-    gui.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
+    gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {
         plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
         starts: Vec::new(),
@@ -240,7 +240,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     };
     let taken = take_answer(&mut gui, answer.clone());
     let Some((slot, choice)) = taken else { panic!("a home chosen as a guest was not taken: {taken:?}") };
-    assert_eq!(slot, gui.save_slot, "the choice is for this identity's save on this server");
+    assert_eq!(slot, gui.player.save_slot, "the choice is for this identity's save on this server");
     assert_eq!((choice.start.as_str(), choice.household.as_str()), ("cabin", "solo"));
     let hash = gui.build.ship_structure.as_ref().unwrap().ship_hash();
     assert_eq!(choice.place, Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: hash, plot: "c2".into() }));

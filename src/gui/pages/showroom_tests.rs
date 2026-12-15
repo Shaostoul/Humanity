@@ -26,11 +26,11 @@ fn the_starts() -> Starts {
 fn new_home_state() -> GuiState {
     let mut gs = GuiState::default();
     gs.build.showroom_mode = 0;
-    gs.launcher_homes_loaded = true;
-    gs.character_name = "Wanderer".into();
-    gs.launcher_who = String::new();
-    gs.launcher_where_kind = LauncherWhere::Home;
-    gs.launcher_selected_world = String::new();
+    gs.player.launcher_homes_loaded = true;
+    gs.player.character_name = "Wanderer".into();
+    gs.player.launcher_who = String::new();
+    gs.player.launcher_where_kind = LauncherWhere::Home;
+    gs.player.launcher_selected_world = String::new();
     gs
 }
 
@@ -40,15 +40,15 @@ fn new_home_state() -> GuiState {
 fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.build.showroom_mode = 0;
-    gs.launcher_homes_loaded = true;
-    gs.character_name = "Wanderer".into();
+    gs.player.launcher_homes_loaded = true;
+    gs.player.character_name = "Wanderer".into();
     gs.servers.server_url = "https://ship.example".into();
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
     gs.chat.ws_client = Some(ws);
     gs.chat.ws_identified = true;
     gs.profile.profile_public_key = "ab".repeat(32);
-    gs.launcher_where_kind = LauncherWhere::Server;
-    gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
+    gs.player.launcher_where_kind = LauncherWhere::Server;
+    gs.player.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
     let cache_id = format!("{CONNECTED_SERVER_ID}:{}", gs.servers.server_url);
     gs.servers.server_info_cache.insert(cache_id, crate::gui::ServerInfo::default());
     (gs, sent)
@@ -63,15 +63,15 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
 pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClient) {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     gs.build.showroom_mode = 0;
-    gs.launcher_homes = vec![crate::gui::LauncherHome {
+    gs.player.launcher_homes = vec![crate::gui::LauncherHome {
         world: "My Homestead".into(),
         character: "Shaostoul".into(),
         design: "homestead".into(),
         timestamp: now.saturating_sub(26 * 3600),
     }];
-    gs.launcher_homes_loaded = true;
-    gs.launcher_who = "My Homestead".into();
-    gs.character_name = "Shaostoul".into();
+    gs.player.launcher_homes_loaded = true;
+    gs.player.launcher_who = "My Homestead".into();
+    gs.player.character_name = "Shaostoul".into();
     gs.servers.server_url = "https://united-humanity.us".into();
     gs.chat.ws_client = Some(ws);
     gs.chat.ws_identified = true;
@@ -85,8 +85,8 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
         voice_channels: Vec::new(),
     };
     gs.chat.chat_servers = vec![saved("public.guide", "https://public.guide"), saved("Super Secret Invite Only Server", "http://127.0.0.1:3210")];
-    gs.launcher_where_kind = LauncherWhere::Server;
-    gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
+    gs.player.launcher_where_kind = LauncherWhere::Server;
+    gs.player.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
     gs.servers.server_info_cache.insert(
         format!("{CONNECTED_SERVER_ID}:{}", gs.servers.server_url),
         crate::gui::ServerInfo {
@@ -527,9 +527,9 @@ fn every_control_on_the_picker_answers_a_click() {
     let homestead_cabin = starts.get("cabin").expect("the cabin").sentence.clone();
 
     click_at_size(&ctx, &theme, &mut gs, w, h, "public.guide", 0);
-    assert_eq!(gs.launcher_selected_server.as_deref(), Some("srv_https://public.guide"), "the public.guide card selects that server");
+    assert_eq!(gs.player.launcher_selected_server.as_deref(), Some("srv_https://public.guide"), "the public.guide card selects that server");
     click_at_size(&ctx, &theme, &mut gs, w, h, "united-humanity.us", 0);
-    assert_eq!(gs.launcher_selected_server.as_deref(), Some(CONNECTED_SERVER_ID), "the live server's card selects it back");
+    assert_eq!(gs.player.launcher_selected_server.as_deref(), Some(CONNECTED_SERVER_ID), "the live server's card selects it back");
 
     let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     assert_eq!(present(&out, &[t("characters.address").to_string() + ":"]), Vec::<String>::new(), "the address is folded away at first");
@@ -553,12 +553,12 @@ fn every_control_on_the_picker_answers_a_click() {
     gs.build.showroom_confirm = false;
 
     click_at_size(&ctx, &theme, &mut gs, w, h, "My Homestead", 0);
-    assert_eq!(gs.launcher_where_kind, LauncherWhere::Home, "the home's card selects your own home");
-    assert_eq!(gs.launcher_selected_world, "My Homestead");
+    assert_eq!(gs.player.launcher_where_kind, LauncherWhere::Home, "the home's card selects your own home");
+    assert_eq!(gs.player.launcher_selected_world, "My Homestead");
 
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.new_character"), 0);
-    assert!(gs.launcher_who.is_empty(), "+ New character picks a new one");
-    assert_eq!(gs.character_name, t("characters.default_name"));
+    assert!(gs.player.launcher_who.is_empty(), "+ New character picks a new one");
+    assert_eq!(gs.player.character_name, t("characters.default_name"));
 
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.edit_look"), 0);
     assert_eq!(gs.build.showroom_mode, 1, "Edit look opens the editor");

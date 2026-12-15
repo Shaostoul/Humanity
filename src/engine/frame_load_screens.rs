@@ -22,7 +22,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if state.gui_state.active_page == GuiPage::None
         && !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
     {
-        state.gui_state.launcher_open_select = false;
+        state.gui_state.player.launcher_open_select = false;
         state.gui_state.go(GuiPage::Play, crate::gui::How::Beside);
     }
 
@@ -46,12 +46,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // -- a gate inside load_world would never fire again). The showroom is
     // the single unified two-pane character/server surface; the old flat
     // launcher page is gone.
-    if state.gui_state.launcher_open_select && state.world_loaded {
-        state.gui_state.launcher_open_select = false;
+    if state.gui_state.player.launcher_open_select && state.world_loaded {
+        state.gui_state.player.launcher_open_select = false;
         // Rescan the saves and re-derive the WHO/WHERE selection from
         // the last pairing, so the picker always opens on rows that
         // still exist (showroom::load_homes -> preselect).
-        state.gui_state.launcher_homes_loaded = false;
+        state.gui_state.player.launcher_homes_loaded = false;
         state.gui_state.enter_world();
         open_showroom(state, 0); // mode 0 = the Play picker
     }

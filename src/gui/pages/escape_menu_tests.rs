@@ -295,7 +295,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     let play = at(&out, &play_words);
     r.click(play);
     assert_eq!(r.state.active_page, GuiPage::Play, "a tap on Play opens Play's page");
-    assert!(!r.state.launcher_open_select, "a tap does not go in");
+    assert!(!r.state.player.launcher_open_select, "a tap does not go in");
     // A long press: held still for two seconds, then let go.
     let mut r = Rows::new(TV);
     let out = r.frame(Vec::new());
@@ -304,7 +304,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     r.press(play, true);
     r.wait(2.0);
     assert_eq!(r.state.active_page, GuiPage::Chat, "a press held 2 s on Play never goes into the world");
-    assert!(!r.state.launcher_open_select, "nor opens the character picker");
+    assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
     r.press(play, false);
     r.frame(Vec::new());
     assert_eq!(r.state.active_page, GuiPage::Play, "letting go of a long press opens Play's page, as a tap does");
@@ -349,7 +349,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     let button = at(&out, &open_inventory);
     r.click(button);
     assert_eq!(r.state.active_page, GuiPage::Inventory, "Open Inventory opens the Inventory page");
-    assert!(!r.state.launcher_open_select, "and does not go into the world");
+    assert!(!r.state.player.launcher_open_select, "and does not go into the world");
 }
 
 /// The rows at a Font Size in a window of `px` pixels: the words drawn in each of the two rows,

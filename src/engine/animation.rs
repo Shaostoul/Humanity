@@ -793,15 +793,15 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             rt.report.error = None;
             // The character page's body chooser lists the bodies a look can choose, and draws the
             // chosen body's shape sliders.
-            state.gui_state.characters.body_choices = lib.characters.bodies.keys().cloned().collect();
-            state.gui_state.characters.body_sliders = lib.bodies.iter().filter(|b| lib.characters.bodies.contains_key(&b.choice)).map(|b| (b.choice.clone(), b.slider_blocks.clone())).collect();
+            state.gui_state.player.characters.body_choices = lib.characters.bodies.keys().cloned().collect();
+            state.gui_state.player.characters.body_sliders = lib.bodies.iter().filter(|b| lib.characters.bodies.contains_key(&b.choice)).map(|b| (b.choice.clone(), b.slider_blocks.clone())).collect();
             // The look (2026-11-09): each body's detail sliders in the page's groups, and the hair
             // styles, brows and lashes a character can wear.
-            state.gui_state.characters.detail_sliders = match lib.look.as_ref() {
+            state.gui_state.player.characters.detail_sliders = match lib.look.as_ref() {
                 Some(look) => lib.characters.bodies.keys().map(|choice| (choice.clone(), detail_blocks(look, choice))).collect(),
                 None => Default::default(),
             };
-            state.gui_state.characters.wearables = match lib.look.as_ref() {
+            state.gui_state.player.characters.wearables = match lib.look.as_ref() {
                 Some(look) => [("hair", humanity_animation::GarmentKind::Hair), ("brows", humanity_animation::GarmentKind::Brows), ("lashes", humanity_animation::GarmentKind::Lashes)]
                     .into_iter()
                     .map(|(name, kind)| (name.to_string(), look.garments.iter().filter(|g| g.def.kind == kind).map(|g| g.def.id.clone()).collect()))
@@ -1413,8 +1413,8 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     let lib = state.animation.lib.clone();
     let mut out = Vec::new();
     let me = |key: FigureKey, feet: Vec3, facing: f32, up: Vec3, crouch: bool, airborne: bool| {
-        let app = &state.gui_state.appearance;
-        let outfit = humanity_core::cosmetics::resolve_outfit_colors(&state.gui_state.outfit, &state.cosmetics);
+        let app = &state.gui_state.player.appearance;
+        let outfit = humanity_core::cosmetics::resolve_outfit_colors(&state.gui_state.player.outfit, &state.cosmetics);
         Person {
             key,
             feet,
@@ -1431,7 +1431,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             crouch,
             airborne,
             detail: app.detail.clone(),
-            dress: my_dress(app, &state.gui_state.outfit),
+            dress: my_dress(app, &state.gui_state.player.outfit),
             act: None,
             look: None,
             first_person: false, mirror_only: false,
@@ -1467,7 +1467,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         // hands closes the left hand on its shaft too.
         if let Some(lib) = lib.as_deref() {
             let equip = state.data_store.get::<humanity_systems::economy::EquipmentRegistry>("equipment_registry");
-            let grip_of = |slot: &str| state.gui_state.outfit.equipped.get(slot).and_then(|id| equip.and_then(|r| r.get(id))).and_then(|d| lib.grips.index(&d.grip));
+            let grip_of = |slot: &str| state.gui_state.player.outfit.equipped.get(slot).and_then(|id| equip.and_then(|r| r.get(id))).and_then(|d| lib.grips.index(&d.grip));
             let (r, l) = (grip_of("grip_r"), grip_of("grip_l"));
             p.second_hand = r.and_then(|g| lib.grips.grips[g].second_hand_m);
             p.held = [if p.second_hand.is_some() { r } else { l }, r];
@@ -2052,7 +2052,7 @@ pub(crate) fn draw_people(
     let _cost = humanity_core::frame_costs::stage("cpu.animation");
     ensure_loaded(state);
     publish_my_height(state);
-    let show_skeletons = state.gui_state.characters.show_skeletons;
+    let show_skeletons = state.gui_state.player.characters.show_skeletons;
     let dt = if dt.is_finite() { dt.clamp(0.0, 0.25) } else { 0.0 };
     state.animation.clock += dt;
     // The crowd's walkers take their step on the navigation mesh before anyone is placed (crowd
@@ -2075,7 +2075,7 @@ pub(crate) fn draw_people(
     // footing, on a planet the drawn terrain, in the showroom the podium; nothing in open space.
     // With the feet off the ground is still read while the foot probe runs, so the A/B's red arm
     // measures the same drawn feet against the same ground.
-    let feet_on = state.gui_state.characters.feet_on_world;
+    let feet_on = state.gui_state.player.characters.feet_on_world;
     let need_ground = feet_on || state.animation.probe.is_some();
     let simplified = state.gui_state.settings.level("animation") == "simplified";
     let built = if need_ground && !showroom && state.aboard_station {
@@ -2986,13 +2986,13 @@ pub(crate) fn draw_people(
 /// look changes, and every frame with the reuse switch off.
 fn publish_my_height(state: &mut EngineState) {
     let Some(lib) = state.animation.lib.as_ref() else { return };
-    let app = &state.gui_state.appearance;
+    let app = &state.gui_state.player.appearance;
     let bi = lib.body_for(Some(&app.body_type), "player", stagger(FigureKey::Me));
     let h = app.height_scale.clamp(0.5, 2.0);
     if humanity_core::reuse::enabled() {
         if let Some((b, hh, s, m)) = &state.animation.my_height {
             if *b == bi && *hh == h && *s == app.shape {
-                state.gui_state.characters.my_height_m = Some(*m);
+                state.gui_state.player.characters.my_height_m = Some(*m);
                 return;
             }
         }
@@ -3002,7 +3002,7 @@ fn publish_my_height(state: &mut EngineState) {
     let m = body.standing_height_m(&weights, scale);
     let shape = app.shape.clone();
     state.animation.my_height = Some((bi, h, shape, m));
-    state.gui_state.characters.my_height_m = Some(m);
+    state.gui_state.player.characters.my_height_m = Some(m);
 }
 
 #[cfg(test)]

@@ -126,7 +126,7 @@ fn demo_state() -> GuiState {
     // resources. Set explicitly since fresh installs start in Normal (2026-10-04), so the
     // snapshots do not change with that default (scripts/lib/rig-gameplay.js pins the same).
     s.settings.play_mode = crate::config::PlayMode::Dev;
-    s.creative_mode = true;
+    s.player.creative_mode = true;
     // Returning-user state so the title screen shows the loaded hub, not first-run onboarding.
     s.onboarding_complete = true;
     // Start the inventory trees expanded so snapshots show the nested contents.
@@ -250,11 +250,11 @@ fn demo_state() -> GuiState {
     ];
 
     // ── Skills + quests ──
-    s.skills = snapshot_skills();
-    s.practice.rules = snapshot_practice_rules();
+    s.player.skills = snapshot_skills();
+    s.player.practice.rules = snapshot_practice_rules();
     // The opening as the operator was playing it on 2026-10-30: First Steps, on its second step
     // of eight, made the way the quest mirror makes it, from the shipped quests.
-    s.quests = vec![snapshot_quest(&shipped_quests(), "gs_first_steps", 1)];
+    s.player.quests = vec![snapshot_quest(&shipped_quests(), "gs_first_steps", 1)];
 
     // ── Chat ──
     s.chat.ws_status = "Connected".into();
@@ -1071,7 +1071,7 @@ fn settings_panel(
                 severity: 2,
             }],
         };
-        state.quests = vec![crate::gui::GuiQuest {
+        state.player.quests = vec![crate::gui::GuiQuest {
             name: "First Steps".to_string(),
             step_index: 1,
             step_total: 4,
@@ -6038,27 +6038,27 @@ fn snapshot_maps_galaxy() {
 fn snapshot_showroom_picker() {
     render_page_png("showroom_picker", 1280, 900, |ctx, theme, state| {
         state.build.showroom_mode = 0;
-        state.launcher_open_select = true;
+        state.player.launcher_open_select = true;
         // Seed the WHERE column instead of letting the page rescan the saves
         // directory. Left to itself it read the saves of whatever machine ran
         // the test (the operator's own "My Homestead", "1 days ago"), so the
         // picture changed with the day and with the machine. One home, played
         // 26 hours ago, selected the way `preselect` would select it.
-        if !state.launcher_homes_loaded {
+        if !state.player.launcher_homes_loaded {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
-            state.launcher_homes = vec![crate::gui::LauncherHome {
+            state.player.launcher_homes = vec![crate::gui::LauncherHome {
                 world: "My Homestead".into(),
                 character: "Wanderer".into(),
                 design: "fibonacci".into(),
                 timestamp: now.saturating_sub(26 * 3600),
             }];
-            state.launcher_homes_loaded = true;
-            state.launcher_who = "My Homestead".into();
-            state.launcher_where_kind = crate::gui::LauncherWhere::Home;
-            state.launcher_selected_world = "My Homestead".into();
+            state.player.launcher_homes_loaded = true;
+            state.player.launcher_who = "My Homestead".into();
+            state.player.launcher_where_kind = crate::gui::LauncherWhere::Home;
+            state.player.launcher_selected_world = "My Homestead".into();
         }
         crate::gui::pages::showroom::draw(ctx, theme, state);
     });
@@ -6090,21 +6090,21 @@ fn snapshot_picker_where_you_live() {
         state.build.showroom_mode = 0;
         if let Some(ws) = ws.borrow_mut().take() {
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            state.launcher_homes = vec![crate::gui::LauncherHome {
+            state.player.launcher_homes = vec![crate::gui::LauncherHome {
                 world: "My Homestead".into(),
                 character: "Wanderer".into(),
                 design: "homestead".into(),
                 timestamp: now.saturating_sub(26 * 3600),
             }];
-            state.launcher_homes_loaded = true;
-            state.launcher_who = "My Homestead".into();
-            state.character_name = "Wanderer".into();
+            state.player.launcher_homes_loaded = true;
+            state.player.launcher_who = "My Homestead".into();
+            state.player.character_name = "Wanderer".into();
             // Connected to united-humanity.us (demo_state's saved server), signed in.
             state.servers.server_url = "https://united-humanity.us".into();
             state.chat.ws_client = Some(ws);
             state.chat.ws_identified = true;
-            state.launcher_where_kind = crate::gui::LauncherWhere::Server;
-            state.launcher_selected_server = Some("srv_united".into());
+            state.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
+            state.player.launcher_selected_server = Some("srv_united".into());
             state.servers.server_info_cache.insert(
                 "srv_united".into(),
                 crate::gui::ServerInfo {
@@ -6164,12 +6164,12 @@ fn snapshot_picker_new_home() {
     assert_eq!(wyl::draft_choice(&starts).start, "cabin", "the Cabin is picked");
     render_page_png("picker_new_home", 1280, 1000, |ctx, theme, state| {
         state.build.showroom_mode = 0;
-        state.launcher_homes.clear();
-        state.launcher_homes_loaded = true;
-        state.launcher_who.clear();
-        state.character_name = "Wanderer".into();
-        state.launcher_where_kind = crate::gui::LauncherWhere::Home;
-        state.launcher_selected_world.clear();
+        state.player.launcher_homes.clear();
+        state.player.launcher_homes_loaded = true;
+        state.player.launcher_who.clear();
+        state.player.character_name = "Wanderer".into();
+        state.player.launcher_where_kind = crate::gui::LauncherWhere::Home;
+        state.player.launcher_selected_world.clear();
         crate::gui::pages::showroom::draw(ctx, theme, state);
     });
 }
@@ -6247,11 +6247,11 @@ fn snapshot_character_shape() {
         |ctx, theme, state| {
             state.build.showroom_mode = 1;
             state.build.showroom_return_to_picker = true;
-            state.character_name = "Wanderer".into();
-            state.characters.body_choices = choices.clone();
-            state.characters.body_sliders = sliders.clone();
-            state.appearance.body_type = "female".into();
-            state.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
+            state.player.character_name = "Wanderer".into();
+            state.player.characters.body_choices = choices.clone();
+            state.player.characters.body_sliders = sliders.clone();
+            state.player.appearance.body_type = "female".into();
+            state.player.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))
                 .collect();
@@ -6300,13 +6300,13 @@ fn snapshot_character_look() {
         |ctx, theme, state| {
             state.build.showroom_mode = 1;
             state.build.showroom_return_to_picker = true;
-            state.character_name = "Wanderer".into();
-            state.characters.body_choices = vec!["female".into(), "male".into()];
-            state.characters.detail_sliders = details.clone();
-            state.characters.wearables = wearables.clone();
-            state.appearance.body_type = "female".into();
-            state.appearance.hair_style = "bob01".into();
-            state.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            state.player.character_name = "Wanderer".into();
+            state.player.characters.body_choices = vec!["female".into(), "male".into()];
+            state.player.characters.detail_sliders = details.clone();
+            state.player.characters.wearables = wearables.clone();
+            state.player.appearance.body_type = "female".into();
+            state.player.appearance.hair_style = "bob01".into();
+            state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
             crate::gui::pages::showroom::draw(ctx, theme, state);
         },
         |_, out| {
@@ -6884,8 +6884,8 @@ fn snapshot_quests_branches() {
     let reg = shipped_quests();
     let tracker = after_the_habitat(&reg);
     render_page_png("quests_branches", 1280, 900, |ctx, theme, state| {
-        state.quests = tracker.active_quests.iter().map(|a| snapshot_quest(&reg, &a.quest_id, a.current_step)).collect();
-        state.quests.extend(tracker.completed_quests.iter().map(|c| GuiQuest::completed(Some(&reg), c)));
+        state.player.quests = tracker.active_quests.iter().map(|a| snapshot_quest(&reg, &a.quest_id, a.current_step)).collect();
+        state.player.quests.extend(tracker.completed_quests.iter().map(|c| GuiQuest::completed(Some(&reg), c)));
         crate::gui::pages::quests::draw(ctx, theme, state);
     });
 }
@@ -6911,9 +6911,9 @@ fn survival_quests_state(state: &mut crate::gui::GuiState) {
         q.tracked = tracked;
         q
     };
-    state.quests = vec![quest("water_first", 4, Some(5.0), false), quest("food_first", 2, None, true), quest("rest_first", 1, Some(20.0), false)];
-    state.quests.push(GuiQuest::completed(Some(&reg), "gs_first_steps"));
-    state.quests_available = ["aid_first", "clean_first"]
+    state.player.quests = vec![quest("water_first", 4, Some(5.0), false), quest("food_first", 2, None, true), quest("rest_first", 1, Some(20.0), false)];
+    state.player.quests.push(GuiQuest::completed(Some(&reg), "gs_first_steps"));
+    state.player.quests_available = ["aid_first", "clean_first"]
         .iter()
         .map(|id| {
             let d = reg.get(id).unwrap();
@@ -6948,8 +6948,8 @@ fn quest_chain_png(name: &str, h: u32, tracker: humanity_systems::quests::QuestT
     let reg = shipped_quests();
     let view = snapshot_words(|w| humanity_systems::quests::chain::build(&reg, &tracker, focus, reveal, w)).expect("the chain");
     render_page_png(name, 1280, h, |ctx, theme, state| {
-        state.quest_chain_open = Some(focus.to_string());
-        state.quest_chain = Some(view.clone());
+        state.player.quest_chain_open = Some(focus.to_string());
+        state.player.quest_chain = Some(view.clone());
         crate::gui::pages::quests::draw(ctx, theme, state);
     });
 }
@@ -7600,8 +7600,8 @@ fn snapshot_popup_over_menus() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_play_page() {
     render_page_png("play_page", 1280, 720, |ctx, theme, state| {
-        state.launcher_last_character = "Ana".to_string();
-        state.launcher_last_world = "home:".to_string();
+        state.player.launcher_last_character = "Ana".to_string();
+        state.player.launcher_last_world = "home:".to_string();
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Play);
     });
 }
@@ -7930,8 +7930,8 @@ fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
     humanity_core::platform::device::set_phone_preview(true);
     let _off = PreviewOff;
     render_page_png_at(name, 824, 1830, 200.0, |ctx, theme, state| {
-        state.launcher_last_character = "Ana".to_string();
-        state.launcher_last_world = "home:".to_string();
+        state.player.launcher_last_character = "Ana".to_string();
+        state.player.launcher_last_world = "home:".to_string();
         wip_strip_frame(ctx, theme, state, page);
     });
 }

@@ -854,7 +854,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         let (lvl, max) = recipe
             .skill_required
             .as_ref()
-            .and_then(|s| state.skills.iter().find(|k| &k.id == s))
+            .and_then(|s| state.player.skills.iter().find(|k| &k.id == s))
             .map_or((1, 1), |k| (k.level, k.mastery_level));
         let f = skill_factor(lvl, max);
         let q = &state.quality_levels;
@@ -948,7 +948,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
 /// the ECS PlayerSkills), 0 if the skill isn't tracked yet (no XP earned).
 fn player_skill_level(state: &GuiState, skill_id: &str) -> u32 {
     state
-        .skills
+        .player.skills
         .iter()
         .find(|s| s.id == skill_id)
         .map(|s| s.level)
@@ -958,7 +958,7 @@ fn player_skill_level(state: &GuiState, skill_id: &str) -> u32 {
 /// Display name for a skill id — the live skill's name if the player has it,
 /// else a capitalised fallback of the id (so under-level requirements still read).
 fn skill_display_name(state: &GuiState, skill_id: &str) -> String {
-    if let Some(s) = state.skills.iter().find(|s| s.id == skill_id) {
+    if let Some(s) = state.player.skills.iter().find(|s| s.id == skill_id) {
         return s.name.clone();
     }
     let mut chars = skill_id.chars();
@@ -1038,7 +1038,7 @@ fn count_in_inventory(state: &GuiState, item_id: &str) -> u32 {
 pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
     let total = state.acting.craft_recipes.len();
     let mut lines = vec![tf("play.hub.crafting_recipes", &[("count", &total.to_string())])];
-    if state.creative_mode {
+    if state.player.creative_mode {
         lines.push(t("play.hub.crafting_creative").to_string());
     } else if total > 0 {
         let ready = state.acting.craft_recipes.iter().filter(|r| r.inputs.iter().all(|(id, n)| count_in_inventory(state, id) >= *n)).count();

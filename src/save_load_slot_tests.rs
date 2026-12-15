@@ -215,7 +215,7 @@ fn a_restore_reloads_the_active_slot() {
     assert!(restored_save_waiting(), "a restore of the live server save holds the saves until it is loaded");
     assert!(line.starts_with("Restored. Your home is being loaded back"), "{line}");
     assert!(!saves.join(format!("{stem}.json")).exists(), "not put beside your own home as a new character");
-    assert!(gui.launcher_pending_load.is_none(), "a server's save is never looked up by name");
+    assert!(gui.player.launcher_pending_load.is_none(), "a server's save is never looked up by name");
     let loaded = take_pending_load(&mut gui).expect("the restored server save is loaded into the game");
     assert_eq!(loaded.inventory, before.inventory, "the snapshot's backpack");
     assert!(take_pending_load(&mut gui).is_none(), "loaded once");
@@ -231,9 +231,9 @@ fn a_restore_reloads_the_active_slot() {
     own.path = home.clone();
     set_active_home(own);
     restore_snapshot_into_game(&mut gui, &snap, &home).unwrap();
-    assert_eq!(gui.launcher_pending_load.as_deref(), Some("My Homestead"));
+    assert_eq!(gui.player.launcher_pending_load.as_deref(), Some("My Homestead"));
     assert_eq!(take_pending_load(&mut gui).map(|s| s.name), Some("My Homestead".to_string()));
-    assert!(gui.launcher_pending_load.is_none(), "the same save is not loaded a second time by its name");
+    assert!(gui.player.launcher_pending_load.is_none(), "the same save is not loaded a second time by its name");
     apply_identity(&mut world, &WorldSave::new_offline("x", "homestead"));
 }
 

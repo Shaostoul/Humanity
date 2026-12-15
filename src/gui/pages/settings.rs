@@ -3360,7 +3360,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                 // NOT touch the Vitals drain slider below -- vitals stay a
                 // separate knob you pair with Creative if you want needs
                 // paused (per the mode's own description).
-                state.creative_mode =
+                state.player.creative_mode =
                     mode.allows(crate::config::Capability::FreeResources);
                 state.settings_dirty = true; // persists play_mode to config.json
             }
@@ -3905,7 +3905,7 @@ pub(crate) fn restore_snapshot_into_game(
         // Your own home is also found by its name, by the loader lib.rs has until it takes the
         // path (the same save: `take_pending_load` drops this when it takes the path).
         if !active.is_server() {
-            gui.launcher_pending_load = Some(restored.name.clone());
+            gui.player.launcher_pending_load = Some(restored.name.clone());
         }
         // With "Start every session from the default home" on (off by default
         // since 2026-10-04) the load applies only the character, so say so:

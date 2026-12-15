@@ -521,9 +521,8 @@ pub struct GuiState {
     pub ingame_chat_panel_height: f32,
     /// People, creatures and talk in the world (src/gui/areas/world_people.rs; docs/design/base-service.md, prep B).
     pub world_people: crate::gui::areas::world_people::WorldPeopleArea,
-    /// Ship homes increment 6 (engine/save_slot.rs): which save is live (your own home, or one server's), and
-    /// the connected server's last `game_home` answer (where you live there, and what is free).
-    pub save_slot: humanity_systems::persistence::SaveSlot,
+    /// Characters, the Play picker, saves, skills and quests (src/gui/areas/player.rs; docs/design/base-service.md, prep B).
+    pub player: crate::gui::areas::player::PlayerArea,
     /// Homes, gardens, farming, mining and vehicles (src/gui/areas/homes.rs; docs/design/base-service.md, prep B).
     pub homes: crate::gui::areas::homes::HomesArea,
     /// Acting in the world: the requests the frame takes (src/gui/areas/acting.rs; docs/design/base-service.md, prep B).
@@ -643,20 +642,6 @@ pub struct GuiState {
     // Skills
 
     // ── Map state ──
-    /// Creative mode: resource-consuming actions (planting seeds, fertilizing,
-    /// crafting) skip the inventory requirement and consumption. OFF = survival
-    /// (consume normally). Bridged to the DataStore "creative_mode" slot each
-    /// frame so the farming + crafting + vehicle systems read it.
-    ///
-    /// OWNED by the play mode since task #50 (see `crate::config::PlayMode`):
-    /// Normal FORCES it off every frame (the lib.rs bridge enforces survival);
-    /// picking Creative/Dev presets it on, after which the Inventory page's
-    /// toggle remains a live fine-tune inside those modes (testing real
-    /// consumption while in Dev is legitimate). The default follows the
-    /// default play mode (Normal since 2026-10-04: off);
-    /// AppConfig::apply_to_gui_state re-presets it from the persisted mode at
-    /// startup.
-    pub creative_mode: bool,
     /// The Dev page's open part, an id from `pages::dev_tab::SECTIONS` (the Dev row's items open
     /// them since navigation rung 2; the Humanity page has no parts since then).
     pub active_dev_section: String,
@@ -712,26 +697,6 @@ pub struct GuiState {
     // ── Mining / drones state ──
 
     // ── Skills / progression state ──
-    /// Every skill with the player's level and XP, for the Skills section and the Crafting page:
-    /// built from PlayerSkills only on a frame that draws one of them (engine/skills_mirror.rs).
-    pub skills: Vec<GuiSkill>,
-    /// Practice quality in words (skills rung 2): the rules, the HUD's teacher lines, a guide read.
-    pub practice: crate::gui::state_types::PracticeGui,
-    /// Player quests (active + completed), synced from the ECS QuestTracker each
-    /// frame for the profile Quests panel.
-    pub quests: Vec<GuiQuest>,
-    /// Acceptable-but-unaccepted quests (v0.747.x, rung 4). Before this, quests
-    /// with no `after` were unreachable authored content.
-    pub quests_available: Vec<GuiAvailableQuest>,
-    /// Guides and how-tos opened this frame ("library:<file>", "how_to:<id>"), for Learn steps.
-    pub quest_learned: Vec<String>,
-    /// The quest whose chain window is open (a click on its card on the Quests page), and its
-    /// chain, which the quest mirror builds only while that window is open on the Quests page,
-    /// the main screen's or a wall screen's (`engine::screens::page_drawn`;
-    /// `systems::quests::chain`, 2026-10-30): everything in Dev, what the player has reached
-    /// otherwise.
-    pub quest_chain_open: Option<String>,
-    pub quest_chain: Option<humanity_systems::quests::chain::ChainView>,
 
     // ── Bridged game state (written by lib.rs each frame) ──
 
@@ -938,25 +903,6 @@ pub struct GuiState {
     /// zeroed so a room is lit ONLY by local placed lights -- the "turn off GI and still see" test.
     /// Default true. Toggled in the wall editor.
     pub gi_enabled: bool,
-    /// The avatar appearance being edited (the live preview source). Synced to the ECS
-    /// player Appearance on confirm so it persists in the save.
-    pub appearance: humanity_core::ecs::components::Appearance,
-    /// reuse: a request: set when the appearance edits change; the main loop rebuilds the avatar.
-    pub appearance_dirty: bool,
-    /// The characters' bodies and animation as the pages see them (body choices and sliders, the
-    /// player's height, Show skeletons, Feet on the world): `gui/characters.rs`.
-    pub characters: characters::CharactersGui,
-    /// The equipped cosmetic outfit being edited in the wardrobe (synced to the ECS player
-    /// on confirm). slot id -> cosmetic id.
-    pub outfit: humanity_core::ecs::components::Outfit,
-    /// reuse: a request: set when the outfit changes; the main loop rebuilds the avatar.
-    pub outfit_dirty: bool,
-    /// Cosmetic catalog mirror for the wardrobe UI: (id, name, slot).
-    pub cosmetics_list: Vec<(String, String, String)>,
-    /// The GAME character's name being edited in the showroom (v0.448). DECOUPLED from the
-    /// chat profile name (`profile_name` / `user_name`): a character is a local save, not
-    /// your network identity. Synced to the player's ECS Name + saved on confirm.
-    pub character_name: String,
     /// reuse: a request: settings were changed this frame (signals lib.rs to apply them).
     pub settings_dirty: bool,
     /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
@@ -1013,39 +959,6 @@ pub struct GuiState {
     //    ONE pairing: a WHO (character) entering a WHERE (a local home world or
     //    a server world). Play repeats the last pairing, Characters always
     //    opens the picker. See pages/showroom.rs (mode 0).
-    /// Local saves as (character, home) rows, rescanned each time the picker
-    /// opens. Each save is a self-custodial home plus the character in it.
-    pub launcher_homes: Vec<LauncherHome>,
-    /// False until the picker has scanned the saves directory this opening.
-    /// Reset to false every time the picker is opened so the rows are fresh
-    /// (a save made in-session shows up).
-    pub launcher_homes_loaded: bool,
-    /// WHO: the save name the selected character lives in ("" = the "+ New
-    /// character" row). A character IS its save until the character/world file
-    /// split, so its home's name is the only stable id it has today.
-    pub launcher_who: String,
-    /// WHERE: which kind of world the picker has selected.
-    pub launcher_where_kind: LauncherWhere,
-    /// WHERE, home half: the selected save name ("" = a fresh homestead).
-    pub launcher_selected_world: String,
-    /// WHERE, server half: the selected server's id (or the virtual row id for
-    /// the connection you are live on), so the card can describe it.
-    pub launcher_selected_server: Option<String>,
-    /// The WHO of the last successful Enter, persisted to
-    /// `AppConfig.default_character`. Play replays it with `launcher_last_world`.
-    pub launcher_last_character: String,
-    /// The WHERE of the last successful Enter, persisted to
-    /// `AppConfig.last_world` as "home:<save name>" or "server:<id>". Empty
-    /// means no pairing yet, so Play opens the picker instead of entering.
-    pub launcher_last_world: String,
-    /// A save the picker asked to load; lib.rs applies it to the live player
-    /// after the world loads, then clears this.
-    pub launcher_pending_load: Option<String>,
-    /// One-shot signal (v0.476): Play wants the picker (the showroom in mode
-    /// 0). Distinguishes "Play -> show the picker" from "Esc -> plain
-    /// first-person". lib.rs only opens the showroom when this is set, then
-    /// clears it -- so Esc to FPS never surfaces the picker.
-    pub launcher_open_select: bool,
 
     // ── Channel edit modal ──
     /// Whether the slash commands help modal is visible.
@@ -1139,12 +1052,12 @@ impl GuiState {
     /// (docs/design/play-characters.md, open question 1: automatic last
     /// pairing, no manual default toggle). The caller persists the config.
     pub fn record_pairing(&mut self) {
-        self.launcher_last_character = self.launcher_who.clone();
-        self.launcher_last_world = match self.launcher_where_kind {
+        self.player.launcher_last_character = self.player.launcher_who.clone();
+        self.player.launcher_last_world = match self.player.launcher_where_kind {
             // "home:" with an empty name is the fresh homestead, which is a
             // real pairing: the empty STRING is what means "nothing recorded".
-            LauncherWhere::Home => format!("home:{}", self.launcher_selected_world),
-            LauncherWhere::Server => match &self.launcher_selected_server {
+            LauncherWhere::Home => format!("home:{}", self.player.launcher_selected_world),
+            LauncherWhere::Server => match &self.player.launcher_selected_server {
                 Some(id) => format!("server:{id}"),
                 None => String::new(),
             },
@@ -1158,30 +1071,30 @@ impl GuiState {
     /// run, or a pairing shape this build no longer understands), which is the
     /// caller's signal to open the picker instead.
     pub fn apply_last_pairing(&mut self) -> bool {
-        let last = self.launcher_last_world.clone();
+        let last = self.player.launcher_last_world.clone();
         if let Some(id) = last.strip_prefix("server:") {
             if id.is_empty() {
                 return false;
             }
-            self.launcher_where_kind = LauncherWhere::Server;
-            self.launcher_selected_server = Some(id.to_string());
+            self.player.launcher_where_kind = LauncherWhere::Server;
+            self.player.launcher_selected_server = Some(id.to_string());
             // Shared: the co-presence gate joins the server world.
             self.world_people.copresence_solo = false;
         } else if let Some(world) = last.strip_prefix("home:") {
-            self.launcher_where_kind = LauncherWhere::Home;
-            self.launcher_selected_world = world.to_string();
+            self.player.launcher_where_kind = LauncherWhere::Home;
+            self.player.launcher_selected_world = world.to_string();
             // Solo: no game_join, no avatar in the shared world.
             self.world_people.copresence_solo = true;
         } else {
             return false;
         }
-        self.launcher_who = self.launcher_last_character.clone();
+        self.player.launcher_who = self.player.launcher_last_character.clone();
         // A home pairing loads its character's save by name. A server pairing loads none: the
         // server's own save (made fresh, ship homes increment 6) is taken up by
         // engine/save_slot.rs `follow`, and loading your own home's save there would carry your
         // own home's things into the server's world.
-        if !self.launcher_who.is_empty() && self.launcher_where_kind == LauncherWhere::Home {
-            self.launcher_pending_load = Some(self.launcher_who.clone());
+        if !self.player.launcher_who.is_empty() && self.player.launcher_where_kind == LauncherWhere::Home {
+            self.player.launcher_pending_load = Some(self.player.launcher_who.clone());
         }
         true
     }
@@ -1368,7 +1281,7 @@ impl Default for GuiState {
             hud_chat_feed_visible: true,
             ingame_chat_panel_height: 160.0,
             world_people: Default::default(),
-            save_slot: Default::default(),
+            player: Default::default(),
             homes: Default::default(),
             acting: Default::default(),
             cheat_spawn_filter: String::new(),
@@ -1416,7 +1329,6 @@ impl Default for GuiState {
             // (see lib.rs `load_default_player_skills`). Empty at construction.
 
             // Free resources only in a mode that gives them: none in the default (Normal).
-            creative_mode: crate::config::PlayMode::default().allows(crate::config::Capability::FreeResources),
             // Must be an id that EXISTS in profile_page.rs's section_nav list, or the
             // Profile page opens with no sidebar item highlighted (the old
             // "inventory" default was removed from the list long ago).
@@ -1443,13 +1355,6 @@ impl Default for GuiState {
             // Crafting defaults
             cheat_stock_materials: false,
             cheat_grow_crops: false,
-            skills: Vec::new(),
-            practice: Default::default(),
-            quests: Vec::new(),
-            quests_available: Vec::new(),
-            quest_learned: Vec::new(),
-            quest_chain_open: None,
-            quest_chain: None,
 
             quality_levels: Default::default(),
             item_registry: Default::default(),
@@ -1587,13 +1492,6 @@ impl Default for GuiState {
             screenshot_custom_width: "3840".to_string(),
             screenshot_custom_height: "2160".to_string(),
             gi_enabled: true,
-            appearance: humanity_core::ecs::components::Appearance::default(),
-            appearance_dirty: false,
-            characters: Default::default(),
-            outfit: humanity_core::ecs::components::Outfit::default(),
-            outfit_dirty: false,
-            cosmetics_list: Vec::new(),
-            character_name: "Wanderer".to_string(),
             settings_dirty: false,
             pending_theme_save: false,
             quit_requested: false,
@@ -1605,16 +1503,6 @@ impl Default for GuiState {
             // A loaded config overwrites this with the user's stored choice.
             // Game admin (game-world bans, separate from chat bans)
             // The Play picker (WHO/WHERE pairing)
-            launcher_homes: Vec::new(),
-            launcher_homes_loaded: false,
-            launcher_who: String::new(),
-            launcher_where_kind: LauncherWhere::Home,
-            launcher_selected_world: String::new(),
-            launcher_selected_server: None,
-            launcher_last_character: String::new(),
-            launcher_last_world: String::new(),
-            launcher_pending_load: None,
-            launcher_open_select: false,
             show_help_modal: false,
             debug_console_visible: false,
             debug_log: Vec::new(),

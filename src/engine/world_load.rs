@@ -528,15 +528,15 @@ pub(crate) fn load_world(state: &mut EngineState) {
             .next()
             .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
-        state.gui_state.character_name = cname;
+        state.gui_state.player.character_name = cname;
         state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
-        state.gui_state.cosmetics_list = state
+        state.gui_state.player.cosmetics_list = state
             .cosmetics
             .iter()
             .map(|c| (c.id.clone(), c.name.clone(), c.slot.clone()))
             .collect();
-        state.gui_state.appearance = app.clone();
-        state.gui_state.outfit = outfit.clone();
+        state.gui_state.player.appearance = app.clone();
+        state.gui_state.player.outfit = outfit.clone();
         state.avatar_base = base;
         state.fps_spawn = state.camera.position; // the first-person spawn set above
         state.showroom_return_pos = state.camera.position;
@@ -564,7 +564,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
             let body = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, 30.0, 24, 32));
             state.showroom_body = Some(body);
         }
-        state.gui_state.appearance_dirty = false;
+        state.gui_state.player.appearance_dirty = false;
         state.gui_state.build.showroom_confirm = false;
 
         // load_world NO LONGER opens the character-select showroom (v0.476).

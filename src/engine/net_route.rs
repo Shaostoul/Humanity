@@ -635,19 +635,19 @@ const PLAYER_NAMEPLATE_OVER_HEAD_M: f32 = 0.15;
 /// once every `LOOK_EVERY_S` seconds, so changes made sooner wait and go out as one, the latest (the
 /// relay refuses sooner ones too, and passes it only to the players who can see us).
 fn drive_look_send(state: &mut EngineState) {
-    if !state.gui_state.characters.look_send {
+    if !state.gui_state.player.characters.look_send {
         return;
     }
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     let now = START.get_or_init(std::time::Instant::now).elapsed().as_secs_f64();
-    if !humanity_core::player_look::look_due(state.gui_state.characters.look_sent_at, now) {
+    if !humanity_core::player_look::look_due(state.gui_state.player.characters.look_sent_at, now) {
         return;
     }
     let Some(ws) = state.gui_state.chat.ws_client.as_ref() else { return };
-    let look = humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.appearance, &state.gui_state.outfit.equipped);
+    let look = humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.player.appearance, &state.gui_state.player.outfit.equipped);
     ws.send(&serde_json::json!({ "type": "game_look", "appearance": look.to_json() }).to_string());
-    state.gui_state.characters.look_send = false;
-    state.gui_state.characters.look_sent_at = Some(now);
+    state.gui_state.player.characters.look_send = false;
+    state.gui_state.player.characters.look_sent_at = Some(now);
 }
 
 pub(crate) fn drive_position_send(state: &mut EngineState, in_world: bool, dt: f32, real_dt: f32) {

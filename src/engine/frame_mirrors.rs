@@ -105,7 +105,7 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         let quest_reg =
             state.data_store.get::<QuestRegistry>("quest_registry");
-        state.gui_state.quests.clear();
+        state.gui_state.player.quests.clear();
         let now_s = humanity_systems::time::elapsed_now(&state.data_store);
         for (tracker, _ctrl, vitals, intake) in state
             .game_world
@@ -127,27 +127,27 @@ pub(crate) fn run(state: &mut EngineState) {
                         .and_then(|r| r.get(&active.quest_id))
                         .and_then(|d| d.steps.get(active.current_step))
                         .and_then(|s| crate::gui::keep_line(&s.objective, active.current_step, &active.progress, &body));
-                    state.gui_state.quests.push(q);
+                    state.gui_state.player.quests.push(q);
                 }
             });
             for cid in &tracker.completed_quests {
-                state.gui_state.quests.push(crate::gui::GuiQuest::completed(quest_reg, cid));
+                state.gui_state.player.quests.push(crate::gui::GuiQuest::completed(quest_reg, cid));
             }
             // The chain window (2026-10-30), built only while it is open on the Quests
             // page (the main screen's, or a wall screen's framed last tick): every
             // step in Dev, only what the player has reached otherwise.
             if !crate::engine::screens::page_drawn(state.gui_state.active_page, &state.screens.framed_pages, GuiPage::Quests) {
-                state.gui_state.quest_chain_open = None;
+                state.gui_state.player.quest_chain_open = None;
             }
             let reveal = if state.gui_state.cheats_active(&state.theme) { humanity_systems::quests::chain::Reveal::All } else { humanity_systems::quests::chain::Reveal::Learned };
-            state.gui_state.quest_chain = state.gui_state.quest_chain_open.as_deref().zip(quest_reg).and_then(|(id, reg)| {
+            state.gui_state.player.quest_chain = state.gui_state.player.quest_chain_open.as_deref().zip(quest_reg).and_then(|(id, reg)| {
                 humanity_systems::quests::chain::with_store_words(&state.data_store, |w| humanity_systems::quests::chain::build(reg, tracker, id, reveal, w))
             });
             // Available quests (v0.748, ladder rung 4): accept-able
             // content the chaining alone never reached: quests whose
             // `after` is met (none, or finished) that aren't active
             // or done. Sorted for a stable list.
-            state.gui_state.quests_available.clear();
+            state.gui_state.player.quests_available.clear();
             if let Some(reg) = quest_reg {
                 // Another start's opening is never offered (increment 6: each start
                 // has its own, and none has an `after`).
@@ -171,7 +171,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     })
                     .collect();
                 avail.sort_by(|a, b| a.name.cmp(&b.name));
-                state.gui_state.quests_available = avail;
+                state.gui_state.player.quests_available = avail;
             }
             break;
         }

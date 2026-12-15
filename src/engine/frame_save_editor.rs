@@ -83,14 +83,14 @@ pub(crate) fn run(state: &mut EngineState) {
     // ── Character-select showroom sync (v0.441): apply the panel's edits ──
     // Rebuild the avatar when appearance changed (it is the tail of
     // placeholder_objects, so truncate to its start + re-place).
-    if state.gui_state.appearance_dirty || state.gui_state.outfit_dirty {
-        state.gui_state.appearance_dirty = false;
-        state.gui_state.outfit_dirty = false;
+    if state.gui_state.player.appearance_dirty || state.gui_state.player.outfit_dirty {
+        state.gui_state.player.appearance_dirty = false;
+        state.gui_state.player.outfit_dirty = false;
         state.placeholder_objects.truncate(state.avatar_obj_start);
         let base = state.avatar_base;
-        let app = state.gui_state.appearance.clone();
+        let app = state.gui_state.player.appearance.clone();
         let colors = humanity_core::cosmetics::resolve_outfit_colors(
-            &state.gui_state.outfit,
+            &state.gui_state.player.outfit,
             &state.cosmetics,
         );
         place_avatar(state, base, &app, &colors);
@@ -481,18 +481,18 @@ pub(crate) fn run(state: &mut EngineState) {
         // world means shared. The co-presence gate reads this flag;
         // flipping to solo while joined sends game_leave.
         state.gui_state.world_people.copresence_solo =
-            state.gui_state.launcher_where_kind == crate::gui::LauncherWhere::Home;
+            state.gui_state.player.launcher_where_kind == crate::gui::LauncherWhere::Home;
         // Automatic last pairing (docs/design/play-characters.md): every
         // successful Enter is what Play repeats, so there is no default
         // toggle to find and no dead end to escape.
         state.gui_state.record_pairing();
         state.gui_state.save_settings();
-        let app = state.gui_state.appearance.clone();
-        let outfit = state.gui_state.outfit.clone();
-        let cname = if state.gui_state.character_name.trim().is_empty() {
+        let app = state.gui_state.player.appearance.clone();
+        let outfit = state.gui_state.player.outfit.clone();
+        let cname = if state.gui_state.player.character_name.trim().is_empty() {
             "Wanderer".to_string()
         } else {
-            state.gui_state.character_name.clone()
+            state.gui_state.player.character_name.clone()
         };
         for (n, a, o, _c) in state.game_world.world.query_mut::<(
             &mut humanity_core::ecs::components::Name,

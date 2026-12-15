@@ -30,7 +30,7 @@ fn ask(gs: &mut GuiState, id: &str, qty: u32) {
 fn here() -> GuiState {
     let mut gs = GuiState::default();
     gs.chat.connected_server_url = "wss://here".into();
-    gs.creative_mode = false;
+    gs.player.creative_mode = false;
     gs
 }
 
@@ -319,7 +319,7 @@ fn the_game_reads_what_the_relay_really_sends() {
     assert_eq!(bread(&world, p), 4, "two loaves left the backpack, once: {answer}");
 
     // A Creative-mode give is sent marked, and the relay records it at 0.
-    gs.creative_mode = true;
+    gs.player.creative_mode = true;
     gs.homes.fleet.outbox.push(FleetGive { give_id: "give-c".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, wear: 0, quality: 0 });
     process_outbox(&mut gs, &mut world);
     let msg = send_due(&mut gs, &mut world, 1.0).expect("sent");

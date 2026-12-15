@@ -400,7 +400,7 @@ impl RoutineRun {
             },
             ActKind::Read => match what.strip_prefix("how_to:") {
                 Some(id) => gui.tools.how_to.open(id),
-                None => gui.quest_learned.push(what.to_string()),
+                None => gui.player.quest_learned.push(what.to_string()),
             },
             ActKind::Craft => gui.acting.pending_craft_recipe = Some(what.to_string()),
             ActKind::Plant => gui.acting.pending_plant_seed = Some(what.to_string()),

@@ -807,9 +807,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         // Opened just now (a new slug in the reader): a quest's Learn step
                                         // (2026-11-20, E3) counts the opening, by the guide's file stem.
                                         if s.opened.as_ref().is_none_or(|(open, _)| open != &e.slug) {
-                                            state.quest_learned.push(format!("library:{}", e.slug.replace('-', "_")));
+                                            state.player.quest_learned.push(format!("library:{}", e.slug.replace('-', "_")));
                                         }
-                                        if note_read(ui, s, &e.slug, body, state.practice.reading.as_ref(), end) {
+                                        if note_read(ui, s, &e.slug, body, state.player.practice.reading.as_ref(), end) {
                                             guide_read = Some(e.slug.clone());
                                         }
                                     }
@@ -1210,7 +1210,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         state.back();
     }
     if guide_read.is_some() {
-        state.practice.guide_read = guide_read;
+        state.player.practice.guide_read = guide_read;
     }
     // A pick on the shelves of a phone opens the reader to show it.
     if pane == Some(0) && lib_state(|s| s.sel != sel_before) {

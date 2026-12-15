@@ -1140,8 +1140,8 @@ pub fn take_pending_load(gui: &mut crate::gui::GuiState) -> Option<WorldSave> {
         match persistence::load_world(&path) {
             Ok(save) => {
                 // The same save, also asked for by name for the older loader: not twice.
-                if gui.launcher_pending_load.as_deref() == Some(save.name.as_str()) {
-                    gui.launcher_pending_load = None;
+                if gui.player.launcher_pending_load.as_deref() == Some(save.name.as_str()) {
+                    gui.player.launcher_pending_load = None;
                 }
                 return Some(save);
             }
@@ -1151,7 +1151,7 @@ pub fn take_pending_load(gui: &mut crate::gui::GuiState) -> Option<WorldSave> {
             }
         }
     }
-    let name = gui.launcher_pending_load.take()?;
+    let name = gui.player.launcher_pending_load.take()?;
     let found = std::fs::read_dir(persistence::saves_dir())
         .ok()?
         .filter_map(|e| e.ok())
@@ -1243,13 +1243,13 @@ pub fn settle_save_on_world(
             *f = true;
         }
     }
-    gui.appearance = save.appearance.clone();
-    gui.outfit = save.outfit.clone();
+    gui.player.appearance = save.appearance.clone();
+    gui.player.outfit = save.outfit.clone();
     if !save.character_name.is_empty() {
-        gui.character_name = save.character_name.clone();
+        gui.player.character_name = save.character_name.clone();
     }
-    gui.appearance_dirty = true;
-    gui.outfit_dirty = true;
+    gui.player.appearance_dirty = true;
+    gui.player.outfit_dirty = true;
 }
 
 /// Whether the periodic save of the offline home is due: at most once per `interval_secs` of

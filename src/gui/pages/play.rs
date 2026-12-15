@@ -140,10 +140,10 @@ pub fn summary(state: &GuiState, b: &NavButton) -> Vec<String> {
 /// once the picker has counted them (it scans the saves each time it opens; the hub never does).
 fn characters_summary(state: &GuiState) -> Vec<String> {
     let mut lines = Vec::new();
-    let who = state.launcher_last_character.as_str();
+    let who = state.player.launcher_last_character.as_str();
     lines.push(if who.is_empty() { t("play.hub.characters_none").to_string() } else { tf("play.hub.characters_last", &[("character", &who)]) });
-    if state.launcher_homes_loaded {
-        let n = state.launcher_homes.len().to_string();
+    if state.player.launcher_homes_loaded {
+        let n = state.player.launcher_homes.len().to_string();
         lines.push(tf("play.hub.characters_saved", &[("count", &n)]));
     }
     lines.push(t("play.hub.characters_open").to_string());
@@ -162,7 +162,7 @@ pub fn open_card(state: &mut GuiState, b: &NavButton) {
 
 /// Who and where was played last, in words: what Enter the world goes into.
 pub fn last_played(state: &GuiState) -> String {
-    let last = state.launcher_last_world.as_str();
+    let last = state.player.launcher_last_world.as_str();
     let world = if let Some(home) = last.strip_prefix("home:") {
         // "home:" with no name is the fresh homestead, a real pairing (GuiState::record_pairing).
         if home.is_empty() { t("play.world_home").to_string() } else { home.to_string() }
@@ -171,7 +171,7 @@ pub fn last_played(state: &GuiState) -> String {
     } else {
         return t("play.none").to_string();
     };
-    let who = state.launcher_last_character.as_str();
+    let who = state.player.launcher_last_character.as_str();
     if who.is_empty() {
         tf("play.last_no_character", &[("world", &world)])
     } else {
@@ -192,8 +192,8 @@ pub fn enter_world(state: &mut GuiState, picker: bool) {
     // shared from the world kind; with nothing recorded the picker opens instead (the showroom is
     // opened by lib.rs's per-frame handler when launcher_open_select is set).
     if picker || !state.apply_last_pairing() {
-        state.launcher_open_select = true;
-        state.launcher_homes_loaded = false; // rescan the saves
+        state.player.launcher_open_select = true;
+        state.player.launcher_homes_loaded = false; // rescan the saves
     }
     state.enter_world();
 }

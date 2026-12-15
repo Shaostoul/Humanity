@@ -178,7 +178,7 @@ fn a_fresh_server_save_carries_only_the_look() {
         world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.get("chest").map(String::as_str),
         Some("work_jacket")
     );
-    assert_eq!(gui.character_name, "Ann");
+    assert_eq!(gui.player.character_name, "Ann");
 
     // The file the server's save is kept in says the same, and is the live save now.
     let path = humanity_systems::persistence::slot_path(&saves, &slot);
@@ -195,7 +195,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!(on_disk.character_name, "Ann");
     let active = humanity_systems::persistence::live_save::active_home();
     assert_eq!((active.slot, active.path, active.start.as_str()), (slot.clone(), path, "cabin"));
-    assert_eq!(gui.save_slot, slot);
+    assert_eq!(gui.player.save_slot, slot);
 }
 
 /// THE SAVE FOLLOWS THE PAIRING, NEVER A STEP OUT. The picker's pairing says which save is live:
@@ -216,23 +216,23 @@ fn the_slot_follows_the_pairing_not_a_step_out() {
     gui.chat.connected_server_url = String::new();
     let official = SaveSlot::Server { server: "https://united-humanity.us".into(), identity: "ab".repeat(32) };
 
-    gui.launcher_last_world = "home:My Homestead".into();
+    gui.player.launcher_last_world = "home:My Homestead".into();
     assert_eq!(wanted(&gui), SaveSlot::Offline, "a home pairing is your own home");
-    gui.launcher_last_world = "server:official".into();
+    gui.player.launcher_last_world = "server:official".into();
     assert_eq!(wanted(&gui), official, "a server pairing is that server's save for you");
-    gui.launcher_last_world = String::new();
+    gui.player.launcher_last_world = String::new();
     assert_eq!(wanted(&gui), official, "no pairing yet (a rig's fresh folder) is the server's, as copresence starts");
 
     // Steps out of the shared world, never the save.
-    gui.launcher_last_world = "server:official".into();
+    gui.player.launcher_last_world = "server:official".into();
     gui.world_people.copresence_solo = true;
     assert_eq!(wanted(&gui), official, "a step out for Dev travel swapped the server's save for your own home");
-    gui.launcher_last_world = "home:My Homestead".into();
+    gui.player.launcher_last_world = "home:My Homestead".into();
     gui.world_people.copresence_solo = false;
     assert_eq!(wanted(&gui), SaveSlot::Offline, "your own home stays yours whatever the join gate says");
 
     // The connected server's save, whichever it is; none without an identity.
-    gui.launcher_last_world = "server:other".into();
+    gui.player.launcher_last_world = "server:other".into();
     gui.chat.connected_server_url = "https://other.example.test/".into();
     assert_eq!(
         wanted(&gui),

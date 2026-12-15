@@ -31,13 +31,13 @@ const INDENT: f32 = 26.0;
 const LINE: f32 = 1.5;
 
 pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(open) = state.quest_chain_open.clone() else {
+    let Some(open) = state.player.quest_chain_open.clone() else {
         // Closed: the next opening scrolls to its quest again.
         ctx.data_mut(|d| d.remove::<(String, u32)>(scrolled_key()));
         return;
     };
     // The chain arrives the frame after the click: the quest mirror builds it (lib.rs).
-    let Some(view) = state.quest_chain.as_ref().filter(|v| v.focus == open).cloned() else { return };
+    let Some(view) = state.player.quest_chain.as_ref().filter(|v| v.focus == open).cloned() else { return };
     let mut keep = true;
     let title = tf("quests.chain_title", &[("chain", &view.root.name)]);
     widgets::dialog::dialog_scrolling(ctx, theme, "quest_chain_window", &title, &mut keep, |ui| {
@@ -48,8 +48,8 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         quest(ui, theme, &view, &view.root);
     });
     if !keep {
-        state.quest_chain_open = None;
-        state.quest_chain = None;
+        state.player.quest_chain_open = None;
+        state.player.quest_chain = None;
         ctx.data_mut(|d| d.remove::<(String, u32)>(scrolled_key()));
     }
 }

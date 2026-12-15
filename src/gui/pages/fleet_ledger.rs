@@ -633,7 +633,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(format!("of {free}")).color(theme.text_secondary()));
     });
     widgets::body_hint(ui, theme, &format!("The fleet values {} at {} each: {} for {}.", picked.1, credits(picked.2), credits(picked.2 * f64::from(state.homes.fleet.give_qty)), state.homes.fleet.give_qty));
-    if state.creative_mode {
+    if state.player.creative_mode {
         widgets::body_hint(
             ui,
             theme,

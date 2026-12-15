@@ -434,13 +434,13 @@ mod native_app {
             .next()
             .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
-        state.gui_state.character_name = name;
-        state.gui_state.appearance = app.clone();
-        state.gui_state.outfit = outfit;
+        state.gui_state.player.character_name = name;
+        state.gui_state.player.appearance = app.clone();
+        state.gui_state.player.outfit = outfit;
         state.gui_state.build.showroom_mode = mode;
         state.gui_state.build.showroom_active = true;
-        state.gui_state.appearance_dirty = true; // rebuild the avatar to match the player
-        state.gui_state.outfit_dirty = true;
+        state.gui_state.player.appearance_dirty = true; // rebuild the avatar to match the player
+        state.gui_state.player.outfit_dirty = true;
         state.showroom_return_pos = state.camera.position;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::Orbit);
         state.camera.orbit_target = state.avatar_base + Vec3::new(0.0, 0.9 * app.height_scale, 0.0);

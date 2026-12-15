@@ -43,9 +43,9 @@ impl GuiState {
     /// relaunch stays out of the shared world too. Chat still connects by itself as before;
     /// joining a server's world is a pick in Characters (Open Net).
     pub fn start_at_home_alone(&mut self) {
-        self.launcher_where_kind = LauncherWhere::Home;
-        self.launcher_selected_world.clear();
-        self.launcher_who.clear();
+        self.player.launcher_where_kind = LauncherWhere::Home;
+        self.player.launcher_selected_world.clear();
+        self.player.launcher_who.clear();
         self.world_people.copresence_solo = true;
         self.record_pairing();
     }

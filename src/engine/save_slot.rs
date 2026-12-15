@@ -76,12 +76,12 @@ impl Look {
             *o = self.outfit.clone();
         }
         if !self.name.is_empty() {
-            gui.character_name = self.name.clone();
+            gui.player.character_name = self.name.clone();
         }
-        gui.appearance = self.appearance.clone();
-        gui.outfit = self.outfit.clone();
-        gui.appearance_dirty = true;
-        gui.outfit_dirty = true;
+        gui.player.appearance = self.appearance.clone();
+        gui.player.outfit = self.outfit.clone();
+        gui.player.appearance_dirty = true;
+        gui.player.outfit_dirty = true;
     }
 }
 
@@ -98,7 +98,7 @@ impl Look {
 /// again (Connect), when a fresh save is made.
 pub fn wanted(gui: &GuiState) -> SaveSlot {
     let server = gui.active_server_key();
-    slot_for(&gui.launcher_last_world, &gui.profile.profile_public_key, &server, gui.account_erased_here(&server))
+    slot_for(&gui.player.launcher_last_world, &gui.profile.profile_public_key, &server, gui.account_erased_here(&server))
 }
 
 /// The save the config asks for at startup (`wanted`, from the config before it is applied: its
@@ -194,7 +194,7 @@ fn read_save(path: &Path) -> Option<WorldSave> {
 /// (paired with a home, or no identity) never joins a server's world with your own things.
 pub fn slot_ready(gui: &GuiState) -> bool {
     let want = wanted(gui);
-    matches!(want, SaveSlot::Server { .. }) && gui.save_slot == want
+    matches!(want, SaveSlot::Server { .. }) && gui.player.save_slot == want
 }
 
 /// Whether the live save may be swapped now (pure): the world has loaded (the home is built on
@@ -396,7 +396,7 @@ pub fn take_up_before_home(
     let (save, path, fresh) = open_slot(saves_dir, data_dir, starts, slot, start, household, look)?;
     let applied = what_to_apply(data_dir, starts, &save, gui.settings.fresh_world_each_launch);
     set_active_home(ActiveHome::of_save(slot.clone(), path.clone(), &save));
-    gui.save_slot = slot.clone();
+    gui.player.save_slot = slot.clone();
     crate::save_load::put_save_on_world(world, data, gui, data_dir, &applied, true);
     Ok(TakenUp { save, applied, path, fresh })
 }
@@ -456,7 +456,7 @@ pub(crate) fn follow(state: &mut EngineState) {
     let saves = humanity_systems::persistence::saves_dir();
     let unmade = |slot: &SaveSlot| !humanity_systems::persistence::slot_path(&saves, slot).exists();
     let chosen = choice_for(&want).filter(|_| unmade(&want));
-    let swap = want != state.gui_state.save_slot;
+    let swap = want != state.gui_state.player.save_slot;
     if !swap && chosen.is_none() {
         return;
     }
@@ -804,7 +804,7 @@ pub fn after_choice(live: bool, exists: bool, joined: bool, last_welcome: Option
 /// A home chosen on the server whose save is `slot` (`on_game_message`): what the save there says
 /// from now on (`after_choice`). The live save keeps the place at once in every case.
 pub(crate) fn took_home(state: &mut EngineState, slot: &SaveSlot, choice: Choice) {
-    let live = state.gui_state.save_slot == *slot;
+    let live = state.gui_state.player.save_slot == *slot;
     let path = humanity_systems::persistence::slot_path(&humanity_systems::persistence::saves_dir(), slot);
     if live {
         let mut active = active_home();
@@ -861,8 +861,8 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
     match pairing {
         "home" => {
             let own = read_save(&humanity_systems::persistence::slot_path(&humanity_systems::persistence::saves_dir(), &SaveSlot::Offline));
-            gui.launcher_where_kind = crate::gui::LauncherWhere::Home;
-            gui.launcher_selected_world = own.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+            gui.player.launcher_where_kind = crate::gui::LauncherWhere::Home;
+            gui.player.launcher_selected_world = own.as_ref().map(|s| s.name.clone()).unwrap_or_default();
             if own.is_none() {
                 let c = crate::gui::pages::where_you_live::draft_choice(crate::gui::pages::where_you_live::starts());
                 choose_new_home(&c.start, &c.household);
@@ -876,15 +876,15 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
             if crate::gui::pages::where_you_live::server_slot(gui).is_none() {
                 return Err("A server keeps your home there under your identity: make one first (Settings > Identity).".into());
             }
-            gui.launcher_where_kind = crate::gui::LauncherWhere::Server;
-            gui.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());
+            gui.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
+            gui.player.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());
             gui.world_people.copresence_solo = false;
         }
         other => return Err(format!("'{other}' is not a pairing: home or server")),
     }
     gui.record_pairing();
     gui.save_settings();
-    log::info!("Paired with {pairing}: {}", gui.launcher_last_world);
+    log::info!("Paired with {pairing}: {}", gui.player.launcher_last_world);
     Ok(())
 }
 

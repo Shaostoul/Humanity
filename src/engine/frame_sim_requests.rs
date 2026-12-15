@@ -189,13 +189,13 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         .play_mode
         .allows(crate::config::Capability::FreeResources)
     {
-        gui.creative_mode = false;
+        gui.player.creative_mode = false;
     }
     if let Some(slot) =
         data.get::<std::sync::Mutex<bool>>("creative_mode")
     {
         if let Ok(mut s) = slot.lock() {
-            *s = gui.creative_mode;
+            *s = gui.player.creative_mode;
         }
     }
     // Per-area irrigation: mirror the garden edit modal's water sliders

@@ -630,7 +630,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 .world
                 .get::<&humanity_core::ecs::components::Outfit>(e)
             {
-                state.gui_state.outfit = (*outfit).clone();
+                state.gui_state.player.outfit = (*outfit).clone();
             }
         }
     }

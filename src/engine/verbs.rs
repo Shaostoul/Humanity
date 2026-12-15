@@ -230,7 +230,7 @@ impl Verb {
             }
             Verb::Enter => {
                 if !state.gui_state.apply_last_pairing() {
-                    state.gui_state.launcher_open_select = true;
+                    state.gui_state.player.launcher_open_select = true;
                 }
                 state.gui_state.enter_world();
                 None

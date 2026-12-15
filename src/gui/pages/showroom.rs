@@ -204,7 +204,7 @@ struct Pairing {
 
 fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Rescan the saves once per opening; the openers clear the flag.
-    if !state.launcher_homes_loaded {
+    if !state.player.launcher_homes_loaded {
         load_homes(state);
     }
 
@@ -348,8 +348,8 @@ fn load_homes(state: &mut GuiState) {
     // Most recently played first, so the fallback preselect lands on the home
     // you were last in.
     homes.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-    state.launcher_homes = homes;
-    state.launcher_homes_loaded = true;
+    state.player.launcher_homes = homes;
+    state.player.launcher_homes_loaded = true;
     preselect(state);
 }
 
@@ -357,19 +357,19 @@ fn load_homes(state: &mut GuiState) {
 /// most recent home paired with itself, else the first-run "new character into
 /// a new home" pair. A row that vanished from disk never survives the fallback.
 fn preselect(state: &mut GuiState) {
-    let newest = state.launcher_homes.first().map(|h| h.world.clone());
-    let last_char = state.launcher_last_character.clone();
-    let last_where = state.launcher_last_world.clone();
+    let newest = state.player.launcher_homes.first().map(|h| h.world.clone());
+    let last_char = state.player.launcher_last_character.clone();
+    let last_where = state.player.launcher_last_world.clone();
     // "" is the new-character row, which always exists; any other WHO must
     // still have its save on disk.
-    let char_ok = last_char.is_empty() || state.launcher_homes.iter().any(|h| h.world == last_char);
+    let char_ok = last_char.is_empty() || state.player.launcher_homes.iter().any(|h| h.world == last_char);
     if char_ok {
         if let Some(id) = last_where.strip_prefix("server:") {
             if !id.is_empty() {
-                state.launcher_who = last_char;
-                state.launcher_where_kind = LauncherWhere::Server;
-                state.launcher_selected_server = Some(id.to_string());
-                state.launcher_selected_world = String::new();
+                state.player.launcher_who = last_char;
+                state.player.launcher_where_kind = LauncherWhere::Server;
+                state.player.launcher_selected_server = Some(id.to_string());
+                state.player.launcher_selected_world = String::new();
                 return;
             }
         }
@@ -379,20 +379,20 @@ fn preselect(state: &mut GuiState) {
             let row_ok = if world.is_empty() {
                 newest.is_none()
             } else {
-                state.launcher_homes.iter().any(|h| h.world == world)
+                state.player.launcher_homes.iter().any(|h| h.world == world)
             };
             if row_ok {
-                state.launcher_who = last_char;
-                state.launcher_where_kind = LauncherWhere::Home;
-                state.launcher_selected_world = world.to_string();
+                state.player.launcher_who = last_char;
+                state.player.launcher_where_kind = LauncherWhere::Home;
+                state.player.launcher_selected_world = world.to_string();
                 return;
             }
         }
     }
     let world = newest.unwrap_or_default();
-    state.launcher_who = world.clone();
-    state.launcher_where_kind = LauncherWhere::Home;
-    state.launcher_selected_world = world;
+    state.player.launcher_who = world.clone();
+    state.player.launcher_where_kind = LauncherWhere::Home;
+    state.player.launcher_selected_world = world;
 }
 
 /// WHO column: the hint, then one card per local character (its name, and the home it lives in)
@@ -401,9 +401,9 @@ fn preselect(state: &mut GuiState) {
 /// IS its save file until the character/world split, so a card is keyed by the name of the home
 /// it lives in (docs/design/character-and-save-custody.md).
 fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let homes = state.launcher_homes.clone();
-    let who = state.launcher_who.clone();
-    let live_name = display_name(&state.character_name);
+    let homes = state.player.launcher_homes.clone();
+    let who = state.player.launcher_who.clone();
+    let live_name = display_name(&state.player.character_name);
 
     // Deferred so the card closures never mutate state while it is snapshotted.
     let mut pick: Option<String> = None;
@@ -449,7 +449,7 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .color(theme.text_secondary()),
     );
     // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
-    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.character_name).desired_width(f32::INFINITY).layouter(&mut widgets::emoji::text_box::one_line), ui)
+    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.player.character_name).desired_width(f32::INFINITY).layouter(&mut widgets::emoji::text_box::one_line), ui)
         .response
         .response
         .hint("characters.name_hint");
@@ -462,25 +462,25 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     if let Some(world) = pick {
-        state.launcher_who = world.clone();
+        state.player.launcher_who = world.clone();
         // Pairing validity, first increment: a character stays bound to its own
         // home until the file split, so picking WHO carries the home half of
         // WHERE with it. A selected server is left alone (any character may
         // visit an Open Net server).
-        state.launcher_selected_world = world.clone();
+        state.player.launcher_selected_world = world.clone();
         // Preview this character on the 3D stage (lib.rs applies the save).
-        state.launcher_pending_load = Some(world);
+        state.player.launcher_pending_load = Some(world);
     }
     if new_character {
-        state.launcher_who.clear();
-        state.launcher_selected_world.clear();
-        state.character_name = t("characters.default_name").to_string();
+        state.player.launcher_who.clear();
+        state.player.launcher_selected_world.clear();
+        state.player.character_name = t("characters.default_name").to_string();
         // A new character starts from the default body, not the last one you
         // previewed, so the stage shows what you are actually about to be.
-        state.appearance = Default::default();
-        state.outfit = Default::default();
-        state.appearance_dirty = true;
-        state.outfit_dirty = true;
+        state.player.appearance = Default::default();
+        state.player.outfit = Default::default();
+        state.player.appearance_dirty = true;
+        state.player.outfit_dirty = true;
     }
     if edit_look {
         state.build.showroom_mode = 1;
@@ -495,11 +495,11 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_where_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (f32, f32) {
     // The Dev play mode also lists the drafts for developers among the kinds of home (Start::dev).
     let dev = state.settings.play_mode.allows(crate::config::Capability::DevTools);
-    let homes = state.launcher_homes.clone();
-    let who_is_new = state.launcher_who.is_empty();
-    let kind = state.launcher_where_kind;
-    let sel_world = state.launcher_selected_world.clone();
-    let sel_server = state.launcher_selected_server.clone();
+    let homes = state.player.launcher_homes.clone();
+    let who_is_new = state.player.launcher_who.is_empty();
+    let kind = state.player.launcher_where_kind;
+    let sel_world = state.player.launcher_selected_world.clone();
+    let sel_server = state.player.launcher_selected_server.clone();
     let servers = server_rows(state);
     // Each server's address without its scheme ("public.guide", "127.0.0.1:3210").
     let addresses: Vec<String> = servers
@@ -601,12 +601,12 @@ fn draw_where_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> 
     });
 
     if let Some(world) = pick_world {
-        state.launcher_where_kind = LauncherWhere::Home;
-        state.launcher_selected_world = world;
+        state.player.launcher_where_kind = LauncherWhere::Home;
+        state.player.launcher_selected_world = world;
     }
     if let Some(id) = pick_server {
-        state.launcher_where_kind = LauncherWhere::Server;
-        state.launcher_selected_server = Some(id);
+        state.player.launcher_where_kind = LauncherWhere::Server;
+        state.player.launcher_selected_server = Some(id);
     }
     (scroll.content_size.y, scroll.inner_rect.height())
 }
@@ -674,19 +674,19 @@ fn is_live_url(state: &GuiState, url: &str) -> bool {
 /// blocked reasons are the first-increment pairing rules from
 /// docs/design/play-characters.md, section 3.
 fn pairing(state: &GuiState) -> Pairing {
-    let who = display_name(&state.character_name);
-    match state.launcher_where_kind {
+    let who = display_name(&state.player.character_name);
+    match state.player.launcher_where_kind {
         LauncherWhere::Home => {
-            let world = if state.launcher_selected_world.is_empty() {
+            let world = if state.player.launcher_selected_world.is_empty() {
                 new_home_name()
             } else {
-                state.launcher_selected_world.clone()
+                state.player.launcher_selected_world.clone()
             };
             // A character and its home are ONE file today, so the only home a
             // character can enter is its own.
-            let blocked = if state.launcher_selected_world == state.launcher_who {
+            let blocked = if state.player.launcher_selected_world == state.player.launcher_who {
                 None
-            } else if state.launcher_who.is_empty() {
+            } else if state.player.launcher_who.is_empty() {
                 Some(t("characters.blocked_new").to_string())
             } else {
                 Some(t("characters.blocked_move").to_string())
@@ -694,7 +694,7 @@ fn pairing(state: &GuiState) -> Pairing {
             Pairing { who, world, shared: false, blocked }
         }
         LauncherWhere::Server => {
-            let Some(id) = state.launcher_selected_server.as_deref() else {
+            let Some(id) = state.player.launcher_selected_server.as_deref() else {
                 return Pairing {
                     who,
                     world: t("characters.a_server").to_string(),
@@ -877,7 +877,7 @@ fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// (`persistence::live_save::choose_new_home`), which `save_slot::follow` makes once lib.rs records the pairing.
 /// Returns the choice remembered.
 fn remember_new_home(state: &GuiState) -> Option<wyl::Choice> {
-    let new_home = state.launcher_where_kind == LauncherWhere::Home && state.launcher_selected_world.is_empty();
+    let new_home = state.player.launcher_where_kind == LauncherWhere::Home && state.player.launcher_selected_world.is_empty();
     if !new_home || own_home().is_some() {
         return None;
     }
@@ -929,7 +929,7 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_primary()),
             );
             ui.add_space(theme.spacing_sm);
-            let name = display_name(&state.character_name);
+            let name = display_name(&state.player.character_name);
             card_title(ui, theme, &name);
             ui.add_space(theme.spacing_xs);
             hint(
@@ -966,7 +966,7 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // in-world mirror, where there is no WHO column.
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("characters.name")).color(theme.text_secondary()));
-                        ui.text_edit_singleline(&mut state.character_name).hint("characters.name_in_mirror_hint");
+                        ui.text_edit_singleline(&mut state.player.character_name).hint("characters.name_in_mirror_hint");
                     });
                     ui.add_space(theme.spacing_sm);
                     draw_appearance(ui, theme, state);
@@ -981,7 +981,7 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 if widgets::Button::primary(t("characters.done")).hint("characters.done_hint").show(ui, theme) {
                     // The look goes to the shared world now (the look, 2026-11-09): once, when
                     // Done is pressed, never while a slider is dragged.
-                    state.characters.look_send = true;
+                    state.player.characters.look_send = true;
                     if from_picker {
                         state.build.showroom_return_to_picker = false;
                         state.build.showroom_mode = 0;
@@ -1158,33 +1158,33 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.appearance")).strong().color(theme.text_primary()));
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.skin")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.appearance.skin_tone).hint("characters.skin_hint").changed() {
-            state.appearance_dirty = true;
+        if ui.color_edit_button_rgb(&mut state.player.appearance.skin_tone).hint("characters.skin_hint").changed() {
+            state.player.appearance_dirty = true;
         }
     });
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.hair")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.appearance.hair_color).hint("characters.hair_hint").changed() {
-            state.appearance_dirty = true;
+        if ui.color_edit_button_rgb(&mut state.player.appearance.hair_color).hint("characters.hair_hint").changed() {
+            state.player.appearance_dirty = true;
         }
     });
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.eyes")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.appearance.eye_color).hint("characters.eyes_hint").changed() {
-            state.appearance_dirty = true;
+        if ui.color_edit_button_rgb(&mut state.player.appearance.eye_color).hint("characters.eyes_hint").changed() {
+            state.player.appearance_dirty = true;
         }
     });
     // The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
     // male MakeHuman body), published by engine::animation; everyone you meet sees the one chosen.
-    if !state.characters.body_choices.is_empty() {
+    if !state.player.characters.body_choices.is_empty() {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
-            for id in state.characters.body_choices.clone() {
-                let selected = state.appearance.body_type == id;
+            for id in state.player.characters.body_choices.clone() {
+                let selected = state.player.appearance.body_type == id;
                 let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
                 if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
-                    state.appearance.body_type = id;
-                    state.appearance_dirty = true;
+                    state.player.appearance.body_type = id;
+                    state.player.appearance_dirty = true;
                 }
             }
         });
@@ -1192,17 +1192,17 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
     // with the look's height, build and ancestry, measured from the body (engine::animation
     // publishes it), in place of the bare multiplier the slider carries underneath.
-    let metres = state.characters.my_height_m;
+    let metres = state.player.characters.my_height_m;
     let mut height_changed = false;
     widgets::settings_row(ui, theme, t("characters.height"), |ui| {
-        height_changed = widgets::with_hint(ui, "characters.height_hint", |ui| widgets::custom_slider_capped(ui, theme, &mut state.appearance.height_scale, 0.8..=1.2, 64.0));
+        height_changed = widgets::with_hint(ui, "characters.height_hint", |ui| widgets::custom_slider_capped(ui, theme, &mut state.player.appearance.height_scale, 0.8..=1.2, 64.0));
         if let Some(m) = metres {
             let words = humanity_core::i18n::tf("characters.height_metres", &[("m", &format!("{m:.2}"))]);
             ui.label(RichText::new(words).color(theme.text_muted()).size(theme.font_size_small)).hint("characters.height_metres_hint");
         }
     });
     if height_changed {
-        state.appearance_dirty = true;
+        state.player.appearance_dirty = true;
     }
     draw_body_shape(ui, theme, state);
     draw_wearables(ui, theme, state);
@@ -1223,7 +1223,7 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// empties it and puts the height back to the body's own.
 fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t_dyn, t_marked};
-    let blocks = match state.characters.body_sliders.get(&state.appearance.body_type).or_else(|| state.characters.body_sliders.values().next()) {
+    let blocks = match state.player.characters.body_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.body_sliders.values().next()) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
     };
@@ -1251,9 +1251,9 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.add_space(theme.spacing_xs);
     if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
-        state.appearance.shape.clear();
-        state.appearance.height_scale = 1.0;
-        state.appearance_dirty = true;
+        state.player.appearance.shape.clear();
+        state.player.appearance.height_scale = 1.0;
+        state.player.appearance_dirty = true;
     }
 }
 
@@ -1267,15 +1267,15 @@ const WEAR_NONE: &str = "none";
 /// "None" wears none. Everyone you meet sees what you choose.
 fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t_dyn;
-    let lists = state.characters.wearables.clone();
+    let lists = state.player.characters.wearables.clone();
     if lists.is_empty() {
         return;
     }
     for (kind, ids) in &lists {
         let current = match kind.as_str() {
-            "hair" => state.appearance.hair_style.clone(),
-            "brows" => state.appearance.brows.clone(),
-            "lashes" => state.appearance.lashes.clone(),
+            "hair" => state.player.appearance.hair_style.clone(),
+            "brows" => state.player.appearance.brows.clone(),
+            "lashes" => state.player.appearance.lashes.clone(),
             _ => continue,
         };
         let mut chosen: Option<String> = None;
@@ -1297,11 +1297,11 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
         if let Some(c) = chosen.filter(|c| *c != current) {
             match kind.as_str() {
-                "hair" => state.appearance.hair_style = c,
-                "brows" => state.appearance.brows = c,
-                _ => state.appearance.lashes = c,
+                "hair" => state.player.appearance.hair_style = c,
+                "brows" => state.player.appearance.brows = c,
+                _ => state.player.appearance.lashes = c,
             }
-            state.appearance_dirty = true;
+            state.player.appearance_dirty = true;
         }
     }
 }
@@ -1315,7 +1315,7 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// is pressed); each group has its own reset, and one resets them all.
 fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t_dyn, t_marked};
-    let blocks = match state.characters.detail_sliders.get(&state.appearance.body_type).or_else(|| state.characters.detail_sliders.values().next()) {
+    let blocks = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
     };
@@ -1324,7 +1324,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
     for block in &blocks {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);
-        let set = block.sliders.iter().filter(|s| state.appearance.detail.get(&s.id).is_some_and(|v| *v != 0.0)).count();
+        let set = block.sliders.iter().filter(|s| state.player.appearance.detail.get(&s.id).is_some_and(|v| *v != 0.0)).count();
         let mut title = t_dyn(&format!("characters.detail_group_{}", block.group)).to_string();
         if set > 0 {
             title = tf("characters.detail_group_set", &[("group", &title), ("n", &set)]);
@@ -1335,17 +1335,17 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             if ui.button(t("characters.detail_reset_group")).hint("characters.detail_reset_group_hint").clicked() {
                 for s in &block.sliders {
-                    state.appearance.detail.remove(&s.id);
+                    state.player.appearance.detail.remove(&s.id);
                 }
-                state.appearance_dirty = true;
+                state.player.appearance_dirty = true;
             }
         });
         r.header_response.hint_dyn(&hint_key);
     }
     ui.add_space(theme.spacing_xs);
-    if !state.appearance.detail.is_empty() && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
-        state.appearance.detail.clear();
-        state.appearance_dirty = true;
+    if !state.player.appearance.detail.is_empty() && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
+        state.player.appearance.detail.clear();
+        state.player.appearance_dirty = true;
     }
 }
 
@@ -1354,7 +1354,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &humanity_core::player_look::DetailSliderView, hint_key: &str) {
     use humanity_core::i18n::t_dyn;
     let range = if s.single { 0.0..=1.0 } else { -1.0..=1.0 };
-    let mut v = state.appearance.detail.get(&s.id).copied().unwrap_or(0.0);
+    let mut v = state.player.appearance.detail.get(&s.id).copied().unwrap_or(0.0);
     let mut changed = false;
     widgets::settings_row(ui, theme, t_dyn(&format!("characters.detail_{}", s.id)), |ui| {
         let gap = ui.spacing().item_spacing.x;
@@ -1373,11 +1373,11 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
         // To a hundredth, as the look carries it; 0 is the body as made and leaves the look.
         let q = (v * 100.0).round() / 100.0;
         if q == 0.0 {
-            state.appearance.detail.remove(&s.id);
+            state.player.appearance.detail.remove(&s.id);
         } else {
-            state.appearance.detail.insert(s.id.clone(), q);
+            state.player.appearance.detail.insert(s.id.clone(), q);
         }
-        state.appearance_dirty = true;
+        state.player.appearance_dirty = true;
     }
 }
 
@@ -1386,15 +1386,15 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
 fn draw_shape_range(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str) {
     use humanity_core::i18n::t_dyn;
     let key = format!("characters.shape_{id}");
-    let mut v = state.appearance.shape.get(id).copied().unwrap_or(humanity_core::player_look::SHAPE_MIDDLE);
+    let mut v = state.player.appearance.shape.get(id).copied().unwrap_or(humanity_core::player_look::SHAPE_MIDDLE);
     let mut changed = false;
     widgets::settings_row(ui, theme, t_dyn(&key), |ui| {
         changed = shape_track(ui, theme, Some(t_dyn(&format!("{key}_low"))), &mut v, &format!("{key}_hint"));
         ui.add(egui::Label::new(RichText::new(t_dyn(&format!("{key}_high"))).size(theme.font_size_small).color(theme.text_muted())).truncate());
     });
     if changed {
-        state.appearance.shape.insert(id.to_string(), v.clamp(0.0, 1.0));
-        state.appearance_dirty = true;
+        state.player.appearance.shape.insert(id.to_string(), v.clamp(0.0, 1.0));
+        state.player.appearance_dirty = true;
     }
 }
 
@@ -1421,7 +1421,7 @@ fn shape_track(ui: &mut egui::Ui, theme: &Theme, low: Option<&str>, v: &mut f32,
 /// one moves the others in proportion, so they always add up to 100%, as MakeHuman's own do.
 fn draw_shape_shares(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, parts: &[String]) {
     use humanity_core::i18n::t_dyn;
-    let raw: Vec<Option<f32>> = parts.iter().map(|p| state.appearance.shape.get(p).copied()).collect();
+    let raw: Vec<Option<f32>> = parts.iter().map(|p| state.player.appearance.shape.get(p).copied()).collect();
     let mut shares = humanity_core::player_look::blend_shares(&raw);
     let mut moved: Option<(usize, f32)> = None;
     for (k, id) in parts.iter().enumerate() {
@@ -1438,9 +1438,9 @@ fn draw_shape_shares(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, par
     if let Some((k, v)) = moved {
         rebalance_shares(&mut shares, k, v);
         for (id, s) in parts.iter().zip(&shares) {
-            state.appearance.shape.insert(id.clone(), *s);
+            state.player.appearance.shape.insert(id.clone(), *s);
         }
-        state.appearance_dirty = true;
+        state.player.appearance_dirty = true;
     }
 }
 
@@ -1468,10 +1468,10 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.wardrobe")).strong().color(theme.text_primary()));
     let slot_ids: Vec<String> = state.equipment_slots.iter().map(|(id, _)| id.clone()).collect();
     for slot in slot_ids.iter().map(|s| s.as_str()) {
-        let current = state.outfit.equipped.get(slot).cloned();
+        let current = state.player.outfit.equipped.get(slot).cloned();
         // Cosmetics available for this slot (id, name).
         let items: Vec<(String, String)> = state
-            .cosmetics_list
+            .player.cosmetics_list
             .iter()
             .filter(|(_, _, s)| s == slot)
             .map(|(id, name, _)| (id.clone(), name.clone()))
@@ -1483,14 +1483,14 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(cap(slot)).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
             if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.none_hint").clicked() {
-                state.outfit.equipped.remove(slot);
-                state.outfit_dirty = true;
+                state.player.outfit.equipped.remove(slot);
+                state.player.outfit_dirty = true;
             }
             for (id, name) in &items {
                 let selected = current.as_deref() == Some(id.as_str());
                 if ui.selectable_label(selected, name).hint("characters.wear_hint").clicked() {
-                    state.outfit.equipped.insert(slot.to_string(), id.clone());
-                    state.outfit_dirty = true;
+                    state.player.outfit.equipped.insert(slot.to_string(), id.clone());
+                    state.player.outfit_dirty = true;
                 }
             }
         });

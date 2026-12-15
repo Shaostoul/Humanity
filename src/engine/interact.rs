@@ -776,7 +776,7 @@ pub(crate) fn tick(state: &mut EngineState, dt: f32) {
         return;
     }
     let def = &lib.anchors.anchors[e.placed.anchor];
-    let body = lib.body_for(Some(&state.gui_state.appearance.body_type), "player", 0.0);
+    let body = lib.body_for(Some(&state.gui_state.player.appearance.body_type), "player", 0.0);
     let clips = &lib.bodies[body.min(lib.bodies.len() - 1)].clips;
     if state.controller.wants_move() && e.phase != Phase::Exit {
         e.leave = true;

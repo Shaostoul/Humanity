@@ -69,7 +69,7 @@ pub(crate) fn run(state: &mut EngineState) {
     quality::publish_mode(&state.data_store, mode);
     let helpers = helpers_near(state);
     quality::publish_helpers(&state.data_store, helpers.clone());
-    if let Some(slug) = state.gui_state.practice.guide_read.take() {
+    if let Some(slug) = state.gui_state.player.practice.guide_read.take() {
         quality::note_guide_read(&state.data_store, &slug);
     }
     let Some(q) = state.data_store.get::<PracticeQuality>(quality::DATA_KEY) else { return };
@@ -96,7 +96,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.toast(text, crate::gui::ToastKind::Info, ui_now);
     }
 
-    state.gui_state.practice.reading = Some(q.reading.clone());
+    state.gui_state.player.practice.reading = Some(q.reading.clone());
     // The Skills section's words only while the sheet is drawn (here or on a wall screen): the HUD's
     // teacher line below is the only part every frame needs. The sheet's own rule
     // (skills_mirror::sheet_drawn, 2026-11-21): this asked for the Profile alias, which the main
@@ -105,7 +105,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let gs = &state.gui_state;
     let page_open = crate::engine::skills_mirror::sheet_drawn(gs.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
     if page_open {
-        state.gui_state.practice.rules = crate::gui::pages::profile_skills::rule_lines(&rules);
+        state.gui_state.player.practice.rules = crate::gui::pages::profile_skills::rule_lines(&rules);
     }
     let stage_ids = if page_open { state.data_store.get::<SkillRegistry>("skill_registry").map(|r| r.stage_ids.clone()).unwrap_or_default() } else { Vec::new() };
     let titles: HashMap<&str, &str> = if page_open {
@@ -126,7 +126,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 now: game_now,
                 title_of: &title_of,
             };
-            for sk in state.gui_state.skills.iter_mut() {
+            for sk in state.gui_state.player.skills.iter_mut() {
                 sk.fill_practice(&facts);
             }
         }
@@ -140,5 +140,5 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         break;
     }
-    state.gui_state.practice.beside = beside_lines;
+    state.gui_state.player.practice.beside = beside_lines;
 }

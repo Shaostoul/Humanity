@@ -296,7 +296,7 @@ impl GuiState {
     /// for a phone's answer without the process-wide phone preview.
     pub(crate) fn enter_world_if(&mut self, world: bool) {
         if !world {
-            self.launcher_open_select = false;
+            self.player.launcher_open_select = false;
             if self.active_page != GuiPage::Play {
                 self.go(GuiPage::Play, How::Beside);
             }

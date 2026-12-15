@@ -16,3 +16,4 @@ pub mod build;
 pub mod acting;
 pub mod world_people;
 pub mod homes;
+pub mod player;

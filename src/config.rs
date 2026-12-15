@@ -1936,8 +1936,8 @@ impl AppConfig {
             nav_two_tier: state.nav_two_tier,
             nav_top_category: state.nav_top_category.clone(),
             default_page: crate::gui::dispatch::page_id(state.default_page).to_string(),
-            default_character: state.launcher_last_character.clone(),
-            last_world: state.launcher_last_world.clone(),
+            default_character: state.player.launcher_last_character.clone(),
+            last_world: state.player.launcher_last_world.clone(),
         }
     }
 
@@ -2291,7 +2291,7 @@ impl AppConfig {
         // fine-tune on top of this preset.
         state.settings.play_mode = self.play_mode;
         state.settings.hud_vitals = self.hud_vitals;
-        state.creative_mode = self.play_mode.allows(Capability::FreeResources);
+        state.player.creative_mode = self.play_mode.allows(Capability::FreeResources);
         // v0.488 voice input prefs.
         state.audio_input_device = self.voice_input_device.clone();
         state.audio_output_device = self.voice_output_device.clone();
@@ -2339,8 +2339,8 @@ impl AppConfig {
         // The last pairing Play repeats. An empty `last_world` (every config
         // written before the WHO/WHERE restructure) means "no pairing yet", so
         // Play opens the picker and the next Enter records one.
-        state.launcher_last_character = self.default_character.clone();
-        state.launcher_last_world = self.last_world.clone();
+        state.player.launcher_last_character = self.default_character.clone();
+        state.player.launcher_last_world = self.last_world.clone();
         // The solo start a relaunch keeps (first-hour audit 2026-10-04, Blocker 1 and Friction
         // 10). A home pairing plays SOLO, so whatever takes the player into the world after a
         // relaunch (Esc, the hub's Enter World, Play) keeps them in their own home and the join
@@ -2581,7 +2581,7 @@ mod play_mode_tests {
         let gui = crate::gui::GuiState::default();
         assert_eq!(gui.settings.play_mode, PlayMode::Normal);
         assert!(!gui.settings.fresh_world_each_launch, "GuiState keeps progress between launches by default");
-        assert!(!gui.creative_mode, "Normal mode starts with no free resources");
+        assert!(!gui.player.creative_mode, "Normal mode starts with no free resources");
     }
 
     /// THE OPERATOR'S OWN SETUP KEEPS DEV: his config.json holds "play_mode": "Dev" and
@@ -2606,7 +2606,7 @@ mod play_mode_tests {
         cfg.apply_to_gui_state(&mut gui);
         assert_eq!(gui.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
         assert!(gui.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
-        assert!(gui.creative_mode, "the Dev mode gives free resources");
+        assert!(gui.player.creative_mode, "the Dev mode gives free resources");
         assert_eq!(gui.servers.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
         assert!(saved.contains("\"play_mode\": \"Dev\""), "the save writes the Dev mode");

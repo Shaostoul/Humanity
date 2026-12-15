@@ -310,7 +310,7 @@ fn the_panel_shows_the_ledger_in_words() {
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "fleet is stocked").is_some(), "after the switch the panel says the fleet is stocked");
     // Creative mode on: the give form says gifts are recorded but not counted.
-    gs.creative_mode = true;
+    gs.player.creative_mode = true;
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "Creative mode is on").is_some(), "Creative mode is named at the give form");
 }

@@ -215,7 +215,7 @@ impl EngineState {
         // The proof a rig waits for (debug/low_impact.json) and the run.log line. A no-op in
         // a normal game.
         if opts.services { crate::engine::low_impact::write_confirmation(); }
-        gui_state.save_slot = boot_slot;
+        gui_state.player.save_slot = boot_slot;
         // No identity here but a kept copy of one: the first screen offers it back (2026-12-01).
         crate::gui::widgets::identity_restore::on_start(&mut gui_state);
         // The protected setup has its own file, read whether or not config.json exists or reads (10h).

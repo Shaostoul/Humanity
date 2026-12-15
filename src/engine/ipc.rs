@@ -341,7 +341,7 @@ pub(crate) fn auto_seed_showcase(state: &mut EngineState) {
     if let Err(why) = showcase_gate(
         &state.game_world.world,
         state.gui_state.settings.play_mode,
-        state.gui_state.creative_mode,
+        state.gui_state.player.creative_mode,
     ) {
         diag(why);
         return;
@@ -1095,9 +1095,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"body":"female"} / {"body":"male"} (2026-11-09): the body the player's look chooses, as the
     // character page's chooser sets it, so a rig shows each body in third person.
     if let Some(v) = grab("body") {
-        if state.gui_state.appearance.body_type != v {
-            state.gui_state.appearance.body_type = v.clone();
-            state.gui_state.appearance_dirty = true;
+        if state.gui_state.player.appearance.body_type != v {
+            state.gui_state.player.appearance.body_type = v.clone();
+            state.gui_state.player.appearance_dirty = true;
             log::info!("Showcase: body -> {v}");
         }
     }
@@ -1106,9 +1106,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(v) = grab("look_height") {
         match v.trim().parse::<f32>() {
             Ok(h) if h.is_finite() && (0.5..=2.0).contains(&h) => {
-                if state.gui_state.appearance.height_scale != h {
-                    state.gui_state.appearance.height_scale = h;
-                    state.gui_state.appearance_dirty = true;
+                if state.gui_state.player.appearance.height_scale != h {
+                    state.gui_state.player.appearance.height_scale = h;
+                    state.gui_state.player.appearance_dirty = true;
                     log::info!("Showcase: look_height -> {h}");
                 }
             }
@@ -1134,10 +1134,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
         }
         if ok {
-            if state.gui_state.appearance.shape != shape {
+            if state.gui_state.player.appearance.shape != shape {
                 log::info!("Showcase: shape -> {shape:?}");
-                state.gui_state.appearance.shape = shape;
-                state.gui_state.appearance_dirty = true;
+                state.gui_state.player.appearance.shape = shape;
+                state.gui_state.player.appearance_dirty = true;
             }
         } else {
             log::warn!("Showcase: shape wants \"id=value,...\" (values 0 to 1) or \"default\", not {v:?}");
@@ -1163,8 +1163,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // and bones on top of everything.
     if let Some(v) = grab("skeletons") {
         let on = v == "1";
-        if state.gui_state.characters.show_skeletons != on {
-            state.gui_state.characters.show_skeletons = on;
+        if state.gui_state.player.characters.show_skeletons != on {
+            state.gui_state.player.characters.show_skeletons = on;
             log::info!("Showcase: skeletons -> {on}");
         }
     }
@@ -1179,8 +1179,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // against rung 1's pose as the clips made it.
     if let Some(v) = grab("feet") {
         let on = v != "0";
-        if state.gui_state.characters.feet_on_world != on {
-            state.gui_state.characters.feet_on_world = on;
+        if state.gui_state.player.characters.feet_on_world != on {
+            state.gui_state.player.characters.feet_on_world = on;
             log::info!("Showcase: feet -> {on}");
         }
     }
@@ -1227,31 +1227,31 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
         }
         detail.remove("");
-        state.gui_state.appearance.detail = detail;
-        state.gui_state.appearance_dirty = true;
-        log::info!("Showcase: look_detail -> {} sliders", state.gui_state.appearance.detail.len());
+        state.gui_state.player.appearance.detail = detail;
+        state.gui_state.player.appearance_dirty = true;
+        log::info!("Showcase: look_detail -> {} sliders", state.gui_state.player.appearance.detail.len());
     }
     if let Some(v) = grab("look_wear") {
         for kv in v.split(',') {
             let Some((k, x)) = kv.split_once('=') else { continue };
             let x = humanity_core::player_look::clean_shape_id(x.trim());
             match k.trim() {
-                "hair" => state.gui_state.appearance.hair_style = x,
-                "brows" => state.gui_state.appearance.brows = x,
-                "lashes" => state.gui_state.appearance.lashes = x,
+                "hair" => state.gui_state.player.appearance.hair_style = x,
+                "brows" => state.gui_state.player.appearance.brows = x,
+                "lashes" => state.gui_state.player.appearance.lashes = x,
                 k if k.starts_with("wear:") => {
                     let slot = k["wear:".len()..].to_string();
                     if x.is_empty() {
-                        state.gui_state.outfit.equipped.remove(&slot);
+                        state.gui_state.player.outfit.equipped.remove(&slot);
                     } else {
-                        state.gui_state.outfit.equipped.insert(slot, x);
+                        state.gui_state.player.outfit.equipped.insert(slot, x);
                     }
-                    state.gui_state.outfit_dirty = true;
+                    state.gui_state.player.outfit_dirty = true;
                 }
                 _ => {}
             }
         }
-        state.gui_state.appearance_dirty = true;
+        state.gui_state.player.appearance_dirty = true;
         log::info!("Showcase: look_wear -> {v}");
     }
     // {"crowd_crouch":"1"}: every dev stand-in crouches (as another player's crouch arrives), "0"
@@ -4963,7 +4963,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         state.gui_state.profile.user_name = n.to_string();
     }
     if let Some(n) = req.get("character_name").and_then(|v| v.as_str()) {
-        state.gui_state.character_name = n.to_string();
+        state.gui_state.player.character_name = n.to_string();
     }
     if state.gui_state.profile.user_name.trim().is_empty() {
         // The auto-connect gate requires a non-empty chat name.
@@ -4982,7 +4982,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     log::info!(
         "Autopilot: {} as '{}' (chat name '{}') on {} (identity {}...)",
         if enter { "entering the world" } else { "connecting from the title screen" },
-        state.gui_state.character_name,
+        state.gui_state.player.character_name,
         state.gui_state.profile.user_name,
         state.gui_state.servers.server_url,
         key_prefix
@@ -4991,7 +4991,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         "ok": true,
         "server_url": state.gui_state.servers.server_url,
         "user_name": state.gui_state.profile.user_name,
-        "character_name": state.gui_state.character_name,
+        "character_name": state.gui_state.player.character_name,
         "public_key_prefix": key_prefix,
         "entered": enter,
     });
@@ -5451,9 +5451,9 @@ pub(crate) fn home_session_core(
     });
     let server_save = crate::gui::pages::where_you_live::server_slot(gs).map(|s| save_file_json(&humanity_systems::persistence::slot_path(saves_dir, &s)));
     serde_json::json!({
-        "slot": word(&gs.save_slot),
+        "slot": word(&gs.player.save_slot),
         "wanted": word(&crate::engine::save_slot::wanted(gs)),
-        "pairing": gs.launcher_last_world,
+        "pairing": gs.player.launcher_last_world,
         "path": active.path.display().to_string(),
         "server": active.server,
         "start": active.start,
@@ -6796,8 +6796,8 @@ mod home_session_ipc_tests {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = me.clone();
         gs.servers.server_url = server.clone();
-        gs.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
-        gs.save_slot = slot.clone();
+        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+        gs.player.save_slot = slot.clone();
         gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;
         gs.homes.fleet.counter_status = "You ate a crew meal from the ship's stores.".into();
