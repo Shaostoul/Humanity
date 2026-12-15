@@ -134,7 +134,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         // appeared there (only explicitly-added ones did), so
         // switching away meant hunting for a way back
         // (report 2026-08-14).
-        let url = state.gui_state.server_url.trim_end_matches('/').to_string();
+        let url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
         if !url.is_empty()
             && !state.gui_state.chat_servers.iter().any(|s| s.url == url)
         {

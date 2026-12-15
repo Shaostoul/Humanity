@@ -42,7 +42,7 @@ use super::*;
 /// (`attach_send::upload_flagged`) pattern — fine for occasional refreshes (create/join/first-render); promote
 /// to a background tokio task if it ever feels janky.
 pub(crate) fn refresh_p2p_groups(state: &mut GuiState) {
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.as_ref() {
         Some(s) => s.clone(),
         _ => return,
@@ -176,7 +176,7 @@ fn replace_p2p_messages(
             timestamp: ts_str,
             timestamp_ms: m.created_at as u64,
             channel: channel.to_string(),
-            server: norm_server_url(&state.server_url),
+            server: norm_server_url(&state.servers.server_url),
             group_object_id: m.object_id, // a report to the creator names it (10j)
             ..Default::default()
         });
@@ -210,7 +210,7 @@ fn replace_p2p_messages(
 /// state + shows "Loading…"); false for a periodic refresh (keeps the current
 /// view until new data arrives, so polling doesn't flicker).
 pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool) {
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
@@ -285,7 +285,7 @@ pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
     if state.p2p_groups_list_loader.is_some() {
         return; // one in flight already
     }
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => return,
@@ -371,7 +371,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
     if !crate::engine::protected::allows(state, invite) {
         return None;
     }
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
@@ -411,7 +411,7 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
     if !crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::JoinGroup(ticket.to_string())) {
         return;
     }
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let Some(keys) = state.identity.identity_keys.clone() else {
         state.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
         return;
@@ -439,7 +439,7 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
 // `pub(crate)` for the Groups section's row menu in `chat.rs` and the
 // protected setup's review step (engine/protected.rs).
 pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
@@ -471,7 +471,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
 // `pub(super)` only because its caller (the Groups section's row menu) stayed
 // in `chat.rs`.
 pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
@@ -515,7 +515,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         Some(g) => g.to_string(),
         None => return false,
     };
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
@@ -753,7 +753,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
         timestamp: format_timestamp(created_ms),
         timestamp_ms: created_ms,
         channel,
-        server: norm_server_url(&state.server_url),
+        server: norm_server_url(&state.servers.server_url),
         group_object_id: verified.object_id.clone(), // a report to the creator names it (10j)
         ..Default::default()
     });

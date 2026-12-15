@@ -134,7 +134,7 @@ fn network<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> Painte
     card = card.pair(small(theme, t("diagnostics.status"), theme.text_secondary()), small(theme, txt, col));
     // Server host only (the full URL is long); strip the scheme for brevity.
     let host = state
-        .server_url
+        .servers.server_url
         .trim_start_matches("https://")
         .trim_start_matches("http://")
         .trim_start_matches("wss://")

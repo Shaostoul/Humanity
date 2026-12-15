@@ -61,7 +61,7 @@ fn exact(out: &egui::FullOutput, t: &str) -> bool {
 pub(crate) fn page_state(answer: ListAnswer, signed_in: bool) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = SERVER.to_string();
+    state.servers.server_url = SERVER.to_string();
     state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
@@ -123,7 +123,7 @@ pub(crate) fn demo_answer() -> ListAnswer {
 fn an_empty_page_says_so() {
     let (ctx, theme) = ctx_and_theme();
     let mut none = GuiState::default();
-    none.server_url.clear();
+    none.servers.server_url.clear();
     assert!(shows(&settled(&ctx, &theme, &mut none), "Connect to a server first"), "with no server it says to connect");
 
     let mut state = page_state(ListAnswer { members_view: true, ..Default::default() }, true);
@@ -791,7 +791,7 @@ fn what_is_posted_and_where() {
     add::post_published(&mut state, &answer, "global", "https://another.example");
     assert!(state.files.status.contains("Not posted in #global: the chat is on another server now."), "{}", state.files.status);
     state.files.status.clear();
-    let here = crate::gui::pages::chat::norm_server_url(&state.server_url);
+    let here = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
     add::post_published(&mut state, &answer, "global", &here);
     assert!(state.files.status.contains("Not posted in #global: the chat is not connected to its server."), "offline: {}", state.files.status);
 }

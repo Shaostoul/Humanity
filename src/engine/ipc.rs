@@ -4957,7 +4957,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         state.gui_state.apply_pq_identity();
     }
     if let Some(url) = req.get("server_url").and_then(|v| v.as_str()) {
-        state.gui_state.server_url = url.to_string();
+        state.gui_state.servers.server_url = url.to_string();
     }
     if let Some(n) = req.get("user_name").and_then(|v| v.as_str()) {
         state.gui_state.profile.user_name = n.to_string();
@@ -4984,12 +4984,12 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         if enter { "entering the world" } else { "connecting from the title screen" },
         state.gui_state.character_name,
         state.gui_state.profile.user_name,
-        state.gui_state.server_url,
+        state.gui_state.servers.server_url,
         key_prefix
     );
     let done = serde_json::json!({
         "ok": true,
-        "server_url": state.gui_state.server_url,
+        "server_url": state.gui_state.servers.server_url,
         "user_name": state.gui_state.profile.user_name,
         "character_name": state.gui_state.character_name,
         "public_key_prefix": key_prefix,
@@ -6795,7 +6795,7 @@ mod home_session_ipc_tests {
 
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = me.clone();
-        gs.server_url = server.clone();
+        gs.servers.server_url = server.clone();
         gs.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
         gs.save_slot = slot.clone();
         gs.ship_structure = Some(ship);

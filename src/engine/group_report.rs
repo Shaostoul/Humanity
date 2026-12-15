@@ -69,7 +69,7 @@ pub(crate) fn start_finding(gs: &mut GuiState) {
         creator_found(gs, &gid, Some(known));
         return;
     }
-    let server = gs.server_url.clone();
+    let server = gs.servers.server_url.clone();
     // The group's object answers only its members' signed reads (BUG-284); without a seed here the
     // lookup finds nothing, as when the record does not load.
     let Some(keys) = gs.identity.identity_keys.clone() else {
@@ -274,7 +274,7 @@ fn start_checks(gs: &mut GuiState) {
             continue;
         }
         let (tx, rx) = channel();
-        let (http, keys, me, known, id) = (gs.server_url.clone(), keys.clone(), me.clone(), known.clone(), p.id.clone());
+        let (http, keys, me, known, id) = (gs.servers.server_url.clone(), keys.clone(), me.clone(), known.clone(), p.id.clone());
         std::thread::spawn(move || {
             let _ = tx.send(check(&http, &keys, &me, &p, known));
         });
@@ -356,7 +356,7 @@ pub(crate) fn remove(gs: &mut GuiState, id: &str) {
         gs.pending_notices.push(DraftProblem::Locked.sentence().to_string());
         return;
     };
-    let server = gs.server_url.clone();
+    let server = gs.servers.server_url.clone();
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let _ = tx.send(crate::net::group_remove::remove_member(&mut crate::net::group_remove::Http(&server, &keys), &keys, &rec.group_id, &rec.target));

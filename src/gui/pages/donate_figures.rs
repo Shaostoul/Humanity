@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn the_donate_page_shows_the_channels_the_costs_and_the_covered_sentence() {
         let mut state = GuiState::default();
-        state.server_url = "https://united-humanity.us".to_string();
+        state.servers.server_url = "https://united-humanity.us".to_string();
         let served = serde_json::json!({ "enabled": true, "channels": figures().channels, "costs": figures().costs });
         state.apply_server_funding("https://united-humanity.us", Some(&served));
         assert_eq!(state.governance.donate_figures, figures(), "the served figures land on the page state");
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn nothing_shows_when_none_are_published() {
         let mut state = GuiState::default();
-        state.server_url = "https://united-humanity.us".to_string();
+        state.servers.server_url = "https://united-humanity.us".to_string();
         state.apply_server_funding("https://united-humanity.us", Some(&serde_json::json!({ "enabled": true, "goal_usd": 100.0 })));
         assert!(state.governance.donate_figures.is_empty());
         assert!(!page_shows(&mut state, "This month"), "the card is drawn with no figures");

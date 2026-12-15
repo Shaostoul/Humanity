@@ -206,7 +206,7 @@ impl Row {
 /// back to what was shown. Returns how many lines were new here.
 pub(crate) fn take_lines(gs: &mut GuiState, channel: &str, messages: &[Value]) -> usize {
     let me = gs.profile.profile_public_key.clone();
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     let rows: Vec<Row> = messages.iter().map(Row::of).collect();
     let gap = gap_before(gs, channel, &rows, messages.len());
     let editing = gs.chat_edit_target.as_ref().map(|(ts, _)| *ts);

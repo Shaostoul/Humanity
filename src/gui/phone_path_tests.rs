@@ -281,7 +281,7 @@ fn scenes() -> Vec<Scene> {
         first_run("first_run_ready", |s| s.onboarding_step = 3),
         // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
         first_run("first_run_stay_connected", |s| {
-            s.server_connected = true;
+            s.servers.server_connected = true;
             s.onboarding_step = crate::gui::pages::title::stay::STEP;
         }),
         // A server's join link asking "Join <name>?" (2026-11-30, gap C10), over a page and over the
@@ -404,8 +404,8 @@ fn scenes() -> Vec<Scene> {
     // Whether each is open lives in egui's memory, so the draw opens it each frame.
     let village = |s: &mut GuiState| {
         s.connected_server_url = "https://united-humanity.us".into();
-        s.server_url = "https://united-humanity.us".into();
-        s.server_connected = true;
+        s.servers.server_url = "https://united-humanity.us".into();
+        s.servers.server_connected = true;
         s.chat_active_channel = "general".into();
         s.profile.profile_public_key = "ab".repeat(32);
         s.profile.user_name = "Tester".into();
@@ -462,8 +462,8 @@ fn scenes() -> Vec<Scene> {
             held: true,
             setup: Box::new(move |s| {
                 s.active_page = GuiPage::Title;
-                s.admin_console.operator.view = Some(Ok(crate::gui::pages::server_settings::operator::sample(filled)));
-                s.admin_console.operator.keeps_open = filled;
+                s.servers.admin_console.operator.view = Some(Ok(crate::gui::pages::server_settings::operator::sample(filled)));
+                s.servers.admin_console.operator.keeps_open = filled;
             }),
             draw: Box::new(|ctx, theme, state| {
                 ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
@@ -492,7 +492,7 @@ fn scenes() -> Vec<Scene> {
                 // (folded, its default) stands at the bottom of every page as it does on his phone.
                 setup: Box::new(move |s| {
                     s.connected_server_url = "https://united-humanity.us".into();
-                    s.server_connected = true;
+                    s.servers.server_connected = true;
                     s.chat_active_channel = "general".into();
                     s.go(page, crate::gui::How::Replace);
                     // The How-to page reads its library on a worker: read it here, so the sweep
@@ -586,7 +586,7 @@ fn scenes() -> Vec<Scene> {
         held: true,
         setup: Box::new(|s| {
             s.connected_server_url = "https://united-humanity.us".into();
-            s.server_connected = true;
+            s.servers.server_connected = true;
             s.chat_active_channel = "general".into();
             s.go(GuiPage::Notes, crate::gui::How::Replace);
             s.go(GuiPage::Menu, crate::gui::How::From);
@@ -604,7 +604,7 @@ fn scenes() -> Vec<Scene> {
         held: true,
         setup: Box::new(|s| {
             s.active_page = GuiPage::Title;
-            s.server_url = "https://chat.example".into();
+            s.servers.server_url = "https://chat.example".into();
             s.upload_token = Some(("https://chat.example".into(), "tok".into()));
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third"), ("c", "")] {
                 s.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });

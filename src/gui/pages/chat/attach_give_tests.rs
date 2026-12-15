@@ -74,7 +74,7 @@ fn a_gift_never_goes_public() {
 #[test]
 fn the_give_job_is_private_whatever_is_on_screen() {
     let mut gs = GuiState::default();
-    gs.server_url = "https://chat.example".into();
+    gs.servers.server_url = "https://chat.example".into();
     gs.upload_token = Some(("https://chat.example".into(), "tok".into()));
     gs.chat_active_channel = "global".into();
     let j = give_job(&gs, "live-backgrounds.tar.gz", b"\x1f\x8bx".to_vec()).expect("a job");

@@ -48,7 +48,7 @@ fn tap(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, pos: egui::Pos2
 fn at_the_offer() -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = false;
-    state.server_connected = true;
+    state.servers.server_connected = true;
     state.onboarding_step = after_identity(&state);
     state
 }
@@ -60,12 +60,12 @@ fn at_the_offer() -> GuiState {
 #[test]
 fn the_offer_comes_only_on_a_phone_after_a_server_was_chosen() {
     let mut state = GuiState::default();
-    state.server_connected = true;
+    state.servers.server_connected = true;
     humanity_core::platform::device::set_phone_preview_here(Some(false));
     assert_eq!(after_identity(&state), READY, "a desktop is never offered staying connected");
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     assert_eq!(after_identity(&state), STEP, "a phone with a server chosen is offered staying connected");
-    state.server_connected = false;
+    state.servers.server_connected = false;
     assert_eq!(after_identity(&state), READY, "with no server chosen nothing could arrive: no offer");
     humanity_core::platform::device::set_phone_preview_here(None);
 }

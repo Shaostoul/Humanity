@@ -199,7 +199,7 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
     let (ctx, theme) = ctx_and_theme();
     let (base, seen) = http_server(vec![(Duration::ZERO, 409, r#"{"error":"Another piece of this upload is being written.","busy":true}"#), (Duration::ZERO, 200, r#"{"ok":true}"#)]);
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.clone();
+    state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base, TOKEN.to_string()));
@@ -241,7 +241,7 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
 /// publish with), and an upload of `tag` through the simulated server gone to be published.
 fn publishing_upload(ctx: &egui::Context, base: &str, tag: &str) -> (GuiState, u64, humanity_core::test_temp::TempPath) {
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.to_string();
+    state.servers.server_url = base.to_string();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));
@@ -327,7 +327,7 @@ fn typing_a_server_address_never_abandons_uploads() {
     let (_f, form) = picked("r4_typing", 20_000, "Typing");
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
     for typed in ["h", "ht", "https://another.example"] {
-        state.server_url = typed.to_string();
+        state.servers.server_url = typed.to_string();
         state.hold_dialling_until_connect(); // what the field's edit does (BUG-160)
         sync_server(&mut state); // what every frame runs (poll_upload)
         uploading::poll(&ctx, &mut state);
@@ -400,7 +400,7 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
     let ctx = crate::gui::headless::context();
     let (base, _seen) = http_server(vec![(Duration::ZERO, 200, r#"{"ok":true,"item":{"id":52,"url":"/uploads/1700_clip.webm"}}"#)]);
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.to_string();
+    state.servers.server_url = base.to_string();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));

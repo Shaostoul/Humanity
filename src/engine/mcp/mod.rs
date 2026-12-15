@@ -294,7 +294,7 @@ pub(crate) fn frame_tick(state: &mut EngineState) {
         return;
     }
     FRAME.fetch_add(1, Ordering::SeqCst);
-    let url = &state.gui_state.server_url;
+    let url = &state.gui_state.servers.server_url;
     LAST_SERVER.with(|last| {
         let mut last = last.borrow_mut();
         if last.as_deref() != Some(url.as_str()) {
@@ -326,7 +326,7 @@ fn new_token() -> Result<String, String> {
 fn start(state: &EngineState) {
     let portable = humanity_core::storage::mode() == humanity_core::storage::StorageMode::Portable;
     let switch = std::env::var(ENV_SWITCH).ok();
-    match decide(switch.as_deref(), portable, &state.gui_state.server_url) {
+    match decide(switch.as_deref(), portable, &state.gui_state.servers.server_url) {
         Start::Off => {}
         Start::Refused(why) => {
             log::warn!("Dev MCP: {ENV_SWITCH} is set but the endpoint is NOT started: {why}");

@@ -42,8 +42,8 @@ fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (Gu
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.profile.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("https://household-{tag}-{nanos}.example");
-    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://household-{tag}-{nanos}.example");
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     for (s, k, name) in friends {
         befriend(&mut gs, &mut store, s, k, name, me);
@@ -177,7 +177,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     assert_eq!((inner.from.as_str(), inner.to.as_str()), (ada.as_str(), bo.as_str()));
     let p = crate::net::household::parse_note(&inner.text).expect("a permit note");
     // The permit names the address Ada's app opened (C8), never what the server says it is.
-    let opened = humanity_protocol::signed_request::audience_of(&gs.server_url).expect("the app's address");
+    let opened = humanity_protocol::signed_request::audience_of(&gs.servers.server_url).expect("the app's address");
     assert_eq!((p.issuer.as_str(), p.aud.as_str(), p.plot.as_str(), p.grantee.clone()), (ada.as_str(), opened.as_str(), "p2", plot_owner_id(&bo)));
     assert!((now() + 30 * DAY).abs_diff(p.expiry) <= 5, "30 days from now: {}", p.expiry);
     let rows = given_to(&gs, &bo);

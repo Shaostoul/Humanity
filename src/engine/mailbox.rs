@@ -139,7 +139,7 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
             crate::engine::dm::ensure_dm_store(gs);
             let listed_before = crate::engine::notify::requested(gs.dm_store.as_ref(), &inner.from);
             let was_new = crate::engine::dm::ingest_dm(gs, &inner);
-            let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
             if was_new {
                 Some(crate::engine::notify::dm(gs, &server, &inner))
             } else if !listed_before && crate::engine::notify::requested(gs.dm_store.as_ref(), &inner.from) {

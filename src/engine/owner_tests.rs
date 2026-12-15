@@ -158,7 +158,7 @@ fn a_handover_rewraps_every_header_for_the_new_owner_and_fetches_no_body() {
     let (me, bea) = (owner_keys(9), owner_keys(7));
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(key_of(7), card_of(7, 200));
-    gs.server_url = serve(fake.clone());
+    gs.servers.server_url = serve(fake.clone());
 
     pick(&mut gs, &key_of(7), "Bea");
     poll_until(&mut gs, |gs| gs.reports.owner.card.is_some());
@@ -358,7 +358,7 @@ fn the_owners_own_check_survives_a_reload_and_a_dropped_socket() {
 fn a_ready_naming_other_recipients_is_refused_and_cancelled() {
     let (mut gs, sent) = owner_app("owner_bad_ready");
     let fake = Arc::new(Mutex::new(Fake::default()));
-    gs.server_url = serve(fake.clone());
+    gs.servers.server_url = serve(fake.clone());
     gs.reports.owner.picked = Some((key_of(7), "Bea".into()));
     gs.reports.owner.card = Some(CardCheck::Good { at: 200, kyber: owner_keys(7).public_key() });
     type_groups(&mut gs, &key_of(7));
@@ -399,7 +399,7 @@ fn a_ready_naming_other_recipients_is_refused_and_cancelled() {
 fn every_change_asks_four_groups_whoever_the_person() {
     let (mut gs, sent) = owner_app("owner_pinned");
     let fake = Arc::new(Mutex::new(Fake::default()));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     crate::engine::key_cards::ensure_pins(&mut gs);
     let card = humanity_protocol::key_card::sign_card(&[7; 32], 200).unwrap();
     gs.identity.key_cards.pins.as_mut().expect("pins").take(&card);
@@ -448,7 +448,7 @@ fn every_change_asks_four_groups_whoever_the_person() {
 fn a_name_an_honest_relay_could_not_list_is_refused() {
     let (mut gs, sent) = owner_app("owner_badname");
     let fake = Arc::new(Mutex::new(Fake::default()));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     let decorated = format!("Bea ({})", humanity_protocol::key_card::fingerprint(&key_of(7)));
     assert_eq!(crate::net::owner::shown_name(&decorated), t("owner.name_refused"));
     assert_eq!(crate::net::owner::shown_name("Bea"), "Bea");
@@ -483,7 +483,7 @@ fn groups_read_from_beas_own_screen_refuse_the_relays_key() {
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
     fake.lock().unwrap().cards.insert(key_of(7), card_of(7, 200));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     pick(&mut gs, &r, "Bea");
     poll_until(&mut gs, |gs| gs.reports.owner.card.is_some());
     assert!(matches!(gs.reports.owner.card, Some(CardCheck::Good { .. })), "R's own card checks out for R: {:?}", gs.reports.owner.card);
@@ -569,18 +569,18 @@ fn a_refused_key_stays_refused_on_its_server_across_a_switch() {
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
     let (a, b) = (serve(fake.clone()), serve(fake));
-    gs.server_url = a.clone();
+    gs.servers.server_url = a.clone();
     pick(&mut gs, &r, "Bea");
     gs.reports.owner.fp_confirm = asked_groups(&gs, 7); // what the real Bea reads from her own screen
     check_groups_now(&mut gs);
     let warning = crate::engine::owner::mismatch_words("Bea");
     assert_eq!(gs.reports.owner.status, warning, "R is refused on server A");
     gs.reports.forget_server();
-    gs.server_url = b;
+    gs.servers.server_url = b;
     pick(&mut gs, &r, "Bea");
     assert!(gs.reports.owner.asked.is_some(), "on another server the key is asked as usual");
     gs.reports.forget_server();
-    gs.server_url = a;
+    gs.servers.server_url = a;
     pick(&mut gs, &r, "Bea");
     assert!(gs.reports.owner.asked.is_none() && gs.reports.owner.status == warning, "back on its server, the key is still refused");
 }

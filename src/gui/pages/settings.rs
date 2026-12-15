@@ -647,7 +647,7 @@ mod erase_memory_note_tests {
         o.remove("erased_accounts_cap");
         let mut state = GuiState::default();
         state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": old }));
-        assert!(state.server_settings.is_some(), "the older relay's settings still parse");
+        assert!(state.servers.server_settings.is_some(), "the older relay's settings still parse");
         let note = erase_memory_note(state.identity.erase_memory_days);
         assert!(note.is_none(), "an older relay was promised to remember: {note:?}");
 
@@ -732,7 +732,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // one broadcast message that every connected client's task
                 // cloned before it was filtered down to us, against a 128 KB
                 // socket ceiling. An export is a file download, so it is one.
-                match (state.identity.identity_keys.clone(), state.server_url.clone()) {
+                match (state.identity.identity_keys.clone(), state.servers.server_url.clone()) {
                     (Some(seed), server) if !server.is_empty() => {
                         let key = state.profile.profile_public_key.clone();
                         let (tx, rx) = std::sync::mpsc::channel();

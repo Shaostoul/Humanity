@@ -576,7 +576,7 @@ pub(crate) fn post_text(item: &api::Item, base: &str) -> String {
 pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, channel: &str, server: &str) {
     let Some(item) = answer.get("item").and_then(api::Item::from_json) else { return };
     let name = state.chat_channels.iter().find(|c| c.id == channel).map(|c| format!("#{}", c.name)).unwrap_or_else(|| format!("#{channel}"));
-    let here = crate::gui::pages::chat::norm_server_url(&state.server_url);
+    let here = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
     // The chat's own send echoes a message locally even with no connection, so the connection is
     // checked first: "Posted" must mean the server has it.
     let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());

@@ -362,8 +362,8 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
         // Online status
         ui.add_space(theme.spacing_sm);
-        let status_color = if state.server_connected { theme.success() } else { theme.text_muted() };
-        let status_text = if state.server_connected { "Online" } else { "Offline" };
+        let status_color = if state.servers.server_connected { theme.success() } else { theme.text_muted() };
+        let status_text = if state.servers.server_connected { "Online" } else { "Offline" };
         ui.horizontal(|ui| {
             ui.label(RichText::new("Status:").color(theme.text_secondary()));
             let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
@@ -380,7 +380,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // the note says so (`checked_mine`), so it never takes the rest of the save down with it.
         ui.add_space(theme.spacing_md);
         ui.horizontal(|ui| {
-            let can_save = state.server_connected && state.ws_client.is_some();
+            let can_save = state.servers.server_connected && state.ws_client.is_some();
             let saved = can_save && widgets::Button::primary("Save to server").show(ui, theme);
             // A bio past the limit is never cut and never sent: the page says why.
             let saved = match (saved, bio_refusal(&state.profile.profile_network_bio)) {

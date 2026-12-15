@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 fn signed_out_on(base: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = base.to_string();
+    state.servers.server_url = base.to_string();
     sync_server(&mut state);
     state.files.requested = true;
     apply_list(&mut state.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
@@ -42,7 +42,7 @@ fn signed_in_on(base: &str, role: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let (seed, key) = seed_and_key();
     let mut state = GuiState::default();
-    state.server_url = base.to_string();
+    state.servers.server_url = base.to_string();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;

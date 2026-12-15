@@ -105,7 +105,7 @@ pub(crate) fn code_of_hash(hash: &str) -> Option<String> {
 /// My own link on the server this app is on, and whether that server can be reached from another
 /// network (a code for a server on this computer or a home network opens only there).
 pub(crate) fn mine(state: &GuiState) -> Option<(String, bool)> {
-    let origin = super::super::channel_link::server_origin(&state.server_url)?;
+    let origin = super::super::channel_link::server_origin(&state.servers.server_url)?;
     let public = url::Url::parse(&origin).ok().and_then(|u| u.host_str().map(super::super::channel_link::is_public_host)).unwrap_or(false);
     Some((link(&origin, &state.profile.profile_public_key)?, public))
 }
@@ -150,7 +150,7 @@ pub(crate) fn open_code(ctx: &egui::Context, state: &mut GuiState, code: &str) {
         open_card(ctx, state, &key, &name);
         return;
     }
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
     if base.is_empty() {
         state.toast(t("chat.add_link.no_server"), ToastKind::Error, now);
         return;

@@ -139,7 +139,7 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
     let dm_channel = format!("dm:{peer}");
     gui_state.chat_messages.retain(|m| m.channel != dm_channel);
     let Some(store) = gui_state.dm_store.as_ref() else { return };
-    let server = crate::gui::pages::chat::norm_server_url(&gui_state.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gui_state.servers.server_url);
     let msgs: Vec<crate::gui::ChatMessage> = store
         .conversation(peer)
         .iter()
@@ -314,7 +314,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         if let Some(store) = gui_state.dm_store.as_mut() {
             store.mark_read(&peer, inner.ts);
         }
-        let server = crate::gui::pages::chat::norm_server_url(&gui_state.server_url);
+        let server = crate::gui::pages::chat::norm_server_url(&gui_state.servers.server_url);
         gui_state.chat_messages.push(crate::gui::ChatMessage {
             sender_name: if is_from_me {
                 if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
@@ -621,7 +621,7 @@ pub(crate) fn send_held(gui_state: &mut GuiState, peer: &str, mut theirs: serde_
 pub(crate) fn pass_audience(gui_state: &GuiState) -> Option<String> {
     use crate::gui::pages::host_node::{own_node_pass_name, OwnNodePass};
     let opened = humanity_protocol::signed_request::audience_of(&crate::gui::pages::chat::norm_server_url(gui_state.dial_address()?))?;
-    match own_node_pass_name(&opened, &gui_state.host_node.public) {
+    match own_node_pass_name(&opened, &gui_state.servers.host_node.public) {
         OwnNodePass::NotOwnNode => Some(opened),
         OwnNodePass::Name(name) => Some(name),
         OwnNodePass::NoPass => None,

@@ -331,7 +331,7 @@ fn poll_dev_request(state: &mut EngineState) {
             save_settings(state);
         }
         "notice" => {
-            let server = crate::gui::pages::chat::norm_server_url(&state.gui_state.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&state.gui_state.servers.server_url);
             let room = s("room");
             let kind = if s("kind").is_empty() { "mention".to_string() } else { s("kind") };
             let c = n::Candidate {

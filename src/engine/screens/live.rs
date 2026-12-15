@@ -389,7 +389,7 @@ impl LiveProvider {
     /// the Watch page does (`pages::watch::start_watching`). Only ever
     /// called when [`live_status`] said `connect`.
     fn start_viewer(&mut self, gui_state: &GuiState) {
-        let server = gui_state.server_url.trim_end_matches('/').to_string();
+        let server = gui_state.servers.server_url.trim_end_matches('/').to_string();
         // One line per socket opened: the rig reads this to prove a screen
         // with no server opened NONE.
         log::info!("[Screens] watch:{}: opening a viewer on {server}", self.stream);
@@ -418,7 +418,7 @@ impl ScreenProvider for LiveProvider {
         // fault. With no server the answer is "do not connect at all": the
         // composed address would have no host name, and retrying it forever
         // is what put a parse error on the operator's wall.
-        let status = self.status_for(&gui_state.server_url);
+        let status = self.status_for(&gui_state.servers.server_url);
         self.message = Some(status.clone());
         if !status.connect {
             // The server went away (or was never set). Drop any viewer we
@@ -478,7 +478,7 @@ impl ScreenProvider for LiveProvider {
         // Nothing live on the surface: the status page, redrawn only when
         // its text changes. Re-decided here because the leg above may have
         // just recorded a fault, and the page must describe THIS tick.
-        let status = self.status_for(&gui_state.server_url);
+        let status = self.status_for(&gui_state.servers.server_url);
         self.message = Some(status.clone());
         let key = format!("{}\n{}", status.heading, status.detail);
         let same_words = self.shown == Shown::Status(key.clone());

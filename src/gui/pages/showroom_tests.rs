@@ -42,15 +42,15 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.showroom_mode = 0;
     gs.launcher_homes_loaded = true;
     gs.character_name = "Wanderer".into();
-    gs.server_url = "https://ship.example".into();
+    gs.servers.server_url = "https://ship.example".into();
     let (ws, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(ws);
     gs.ws_identified = true;
     gs.profile.profile_public_key = "ab".repeat(32);
     gs.launcher_where_kind = LauncherWhere::Server;
     gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
-    let cache_id = format!("{CONNECTED_SERVER_ID}:{}", gs.server_url);
-    gs.server_info_cache.insert(cache_id, crate::gui::ServerInfo::default());
+    let cache_id = format!("{CONNECTED_SERVER_ID}:{}", gs.servers.server_url);
+    gs.servers.server_info_cache.insert(cache_id, crate::gui::ServerInfo::default());
     (gs, sent)
 }
 
@@ -72,7 +72,7 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
     gs.launcher_homes_loaded = true;
     gs.launcher_who = "My Homestead".into();
     gs.character_name = "Shaostoul".into();
-    gs.server_url = "https://united-humanity.us".into();
+    gs.servers.server_url = "https://united-humanity.us".into();
     gs.ws_client = Some(ws);
     gs.ws_identified = true;
     gs.profile.profile_public_key = "ab".repeat(32);
@@ -87,8 +87,8 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
     gs.chat_servers = vec![saved("public.guide", "https://public.guide"), saved("Super Secret Invite Only Server", "http://127.0.0.1:3210")];
     gs.launcher_where_kind = LauncherWhere::Server;
     gs.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
-    gs.server_info_cache.insert(
-        format!("{CONNECTED_SERVER_ID}:{}", gs.server_url),
+    gs.servers.server_info_cache.insert(
+        format!("{CONNECTED_SERVER_ID}:{}", gs.servers.server_url),
         crate::gui::ServerInfo {
             name: "HumanityOS".into(),
             description: "Official server for HumanityOS ran by Michael Boisson aka Shaostoul.".into(),

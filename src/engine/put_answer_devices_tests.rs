@@ -139,7 +139,7 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     assert!(rows.iter().any(|(k, _, _, updating)| k == &ben.1 && *updating), "People I choose keeps Ben, updating their pass");
     assert!(!rows.iter().any(|(k, ..)| k == &fay.1), "but not Fay, who is no longer a mutual follow");
     gs.dm_store.as_ref().unwrap().save();
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     gs.dm_store = Some(DmStore::load(&seed, &me, &server));
     sweep(&mut gs);
     assert!(puts_to(&frames(&sent), &ben.1).is_empty() && gs.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "and after a restart");

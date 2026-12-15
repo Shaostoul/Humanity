@@ -13,7 +13,7 @@ const SERVER: &str = "https://files.example";
 /// her profile holding `word`.
 fn app(word: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.server_url = SERVER.into();
+    gs.servers.server_url = SERVER.into();
     gs.profile.profile_public_key = "me".into();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Ada");
     gs.ws_client = Some(client);
@@ -163,7 +163,7 @@ fn a_device_that_chose_publishes_its_choice_on_a_server_with_no_profile() {
     own_profile::pump(&mut gs);
     assert!(updates(&sent).is_empty(), "the first server holds it already");
 
-    gs.server_url = TWO.into();
+    gs.servers.server_url = TWO.into();
     own_profile::keep_copy(&mut gs, TWO, no_profile_copy());
     own_profile::pump(&mut gs);
     let f = updates(&sent).pop().expect("the choice is published there");
@@ -227,16 +227,16 @@ fn switching_between_two_servers_flips_nothing() {
     own_profile::keep_copy(&mut gs, TWO, server_copy("friends"));
     own_profile::pump(&mut gs);
 
-    gs.server_url = TWO.into();
+    gs.servers.server_url = TWO.into();
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "switching to the second server flips nothing");
     assert_eq!(updates(&sent).pop().expect("the choice goes there")["accepts_files"], "anyone");
 
     // No answer from the second server; back to the first, and to the second again.
-    gs.server_url = SERVER.into();
+    gs.servers.server_url = SERVER.into();
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "nor back");
-    gs.server_url = TWO.into();
+    gs.servers.server_url = TWO.into();
     gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
     assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone);

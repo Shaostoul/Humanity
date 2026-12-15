@@ -26,7 +26,7 @@ fn anns_own_copy() -> serde_json::Value {
 /// Ann signed in on `server`, her socket recording what it sends.
 fn ann_on(server: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.server_url = server.to_string();
+    gs.servers.server_url = server.to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Ann");
     gs.ws_client = Some(client);
     gs.ws_identified = true;
@@ -183,7 +183,7 @@ fn each_server_has_its_own_copy_and_a_save_waits_for_it() {
     pump(&mut gs);
     assert_eq!(gs.profile.profile_network_bio, "Beekeeper");
 
-    gs.server_url = TWO.into(); // the switch: a parked socket, no fresh connect
+    gs.servers.server_url = TWO.into(); // the switch: a parked socket, no fresh connect
     pump(&mut gs);
     assert_eq!(gs.profile.profile_network_bio, "Ann on two", "the second server's profile is shown");
     want_save(&mut gs);
@@ -194,7 +194,7 @@ fn each_server_has_its_own_copy_and_a_save_waits_for_it() {
 
     // A third server has sent no copy: asked for, and the save waits.
     let three = "https://three.example";
-    gs.server_url = three.into();
+    gs.servers.server_url = three.into();
     gs.profile.profile_network_bio = "Typed for three".into();
     want_save(&mut gs);
     pump(&mut gs);
@@ -537,7 +537,7 @@ fn the_desktop_signs_the_fixtures_copies_byte_for_byte() {
         let frame = &case["frame"];
         let now_ms = case["now_ms"].as_u64().expect("the clock");
         let mut gs = GuiState::default();
-        gs.server_url = ONE.to_string();
+        gs.servers.server_url = ONE.to_string();
         gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         gs.profile.profile_public_key = key.clone();
         let signed = take_own_copy_at(&mut gs, ONE, frame, "ann", now_ms).unwrap_or_else(|| panic!("case {i}: asked, so signed"));
@@ -727,7 +727,7 @@ fn the_links_are_saved_in_two_sets_and_an_edit_stays() {
 #[test]
 fn under_a_placeholder_name_nothing_is_asked_for_or_sent() {
     let mut gs = GuiState::default();
-    gs.server_url = ONE.to_string();
+    gs.servers.server_url = ONE.to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("Player");
     gs.ws_client = Some(client);
     gs.ws_identified = true;
@@ -774,7 +774,7 @@ fn a_link_set_the_server_would_refuse_goes_as_the_server_holds_it() {
 #[test]
 fn the_other_devices_are_named_under_unfollow_and_block() {
     let mut gs = GuiState::default();
-    gs.server_url = ONE.to_string();
+    gs.servers.server_url = ONE.to_string();
     assert!(other_devices_words(&gs).is_none(), "no list yet: no words");
     let list = serde_json::json!({ "type": "device_list", "devices": [
         { "public_key": "aaaaaaaaaaaaaaaa", "label": "Laptop", "is_current": true, "registered_at": 1, "is_online": true },
@@ -785,9 +785,9 @@ fn the_other_devices_are_named_under_unfollow_and_block() {
     assert_eq!(gs.profile.own_profile.other_devices.as_ref().map(|(_, n)| n.clone()), Some(vec!["Phone".to_string(), "cccccccc".to_string()]), "this device is not one of the others");
     let words = other_devices_words(&gs).expect("words with other devices");
     assert!(words.contains("Phone, cccccccc"), "{words}");
-    gs.server_url = TWO.to_string();
+    gs.servers.server_url = TWO.to_string();
     assert!(other_devices_words(&gs).is_none(), "another server's list says nothing here");
-    gs.server_url = ONE.to_string();
+    gs.servers.server_url = ONE.to_string();
     note_devices(&mut gs, &serde_json::json!({ "type": "device_list", "devices": [{ "public_key": "aaaaaaaaaaaaaaaa", "is_current": true }] }));
     assert!(other_devices_words(&gs).is_none(), "only this device: no words");
 }
@@ -803,7 +803,7 @@ fn the_other_devices_are_named_under_unfollow_and_block() {
 #[test]
 fn the_name_the_server_settled_on_counts_not_the_one_offered() {
     let mut gs = GuiState::default();
-    gs.server_url = ONE.to_string();
+    gs.servers.server_url = ONE.to_string();
     gs.profile.profile_public_key = "ann_key".to_string();
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("DesktopUser_1234");
     gs.ws_client = Some(client);

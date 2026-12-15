@@ -747,7 +747,7 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
     // creator-signed invite_v1, all via POST /api/v2/objects.
     // Replaces the legacy WS group_create path (which never
     // produced a working invite URL).
-    let server_url = state.server_url.clone();
+    let server_url = state.servers.server_url.clone();
     let name = group_name;
     let keys = state.identity.identity_keys.clone();
     match keys {

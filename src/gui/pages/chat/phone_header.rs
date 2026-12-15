@@ -90,7 +90,7 @@ fn open_of(state: &GuiState) -> Open {
         let linked = super::commons_carriers(state, &room);
         let mut names: Vec<String> = Vec::new();
         if linked.active && state.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
-            names.push(super::server_display_name(&state.server_url));
+            names.push(super::server_display_name(&state.servers.server_url));
         }
         for &i in &linked.parked {
             if state.connections[i].identified {

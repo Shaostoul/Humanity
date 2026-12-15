@@ -108,7 +108,7 @@ fn seller_label(l: &GuiListing) -> String {
 /// worker-thread + mpsc pattern as Server Settings' federation panel). The
 /// review LIST rides REST like web does; creates/deletes ride the WS.
 fn spawn_reviews_fetch(state: &mut GuiState, listing_id: &str) {
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
     let id = listing_id.to_string();
     let (tx, rx) = std::sync::mpsc::channel();
     state.market.listing_reviews_rx = Some(rx);

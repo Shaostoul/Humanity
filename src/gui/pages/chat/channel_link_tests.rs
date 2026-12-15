@@ -73,7 +73,7 @@ fn two_servers() -> GuiState {
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     let room = |id: &str, name: &str| ChatChannel { id: id.into(), name: name.into(), ..Default::default() };
-    s.server_url = HOME.into();
+    s.servers.server_url = HOME.into();
     s.connected_server_url = HOME.into();
     s.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
     s.chat_channels = vec![room("global", "global"), room("feedback", "feedback"), room("fire-disciples", "Fire Disciples")];
@@ -187,9 +187,9 @@ fn copy_link_copies_the_room_address_on_its_own_server() {
     assert_eq!(copied(&outs), vec!["https://home.example/chat#fire-disciples".to_string()], "the header's Copy link copies the open channel");
 
     let mut state = two_servers();
-    state.server_url = "http://127.0.0.1:3210".into();
-    state.connected_server_url = state.server_url.clone();
-    state.chat_servers[0].url = state.server_url.clone();
+    state.servers.server_url = "http://127.0.0.1:3210".into();
+    state.connected_server_url = state.servers.server_url.clone();
+    state.chat_servers[0].url = state.servers.server_url.clone();
     let outs = press(&ctx, &theme, &mut state, View::Chat, copy, egui::PointerButton::Primary);
     assert_eq!(copied(&outs), vec!["http://127.0.0.1:3210/chat#global".to_string()], "a server with no public address is copied all the same");
     let said = humanity_core::i18n::tf("chat.copy_link_done_private", &[("link", &"http://127.0.0.1:3210/chat#global")]);
@@ -216,9 +216,9 @@ fn open_server_menu(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// The server the app is on moved to an address with no public name (this computer).
 fn on_this_computer(state: &mut GuiState) {
-    state.server_url = "http://127.0.0.1:3210".into();
-    state.connected_server_url = state.server_url.clone();
-    state.chat_servers[0].url = state.server_url.clone();
+    state.servers.server_url = "http://127.0.0.1:3210".into();
+    state.connected_server_url = state.servers.server_url.clone();
+    state.chat_servers[0].url = state.servers.server_url.clone();
 }
 
 /// BUG-245: THE INVITE LINK IS THE SERVER'S OWN CHAT ADDRESS. The server cog's Copy invite link and

@@ -87,7 +87,7 @@ fn connected(gs: &GuiState) -> bool {
 /// the one the socket dials, else the address in Settings (2026-11-30 review: the address field
 /// can hold one being typed).
 fn dialled(gs: &GuiState) -> String {
-    let url = gs.ws_client.as_ref().map(|c| c.server_url().to_string()).unwrap_or_else(|| gs.server_url.clone());
+    let url = gs.ws_client.as_ref().map(|c| c.server_url().to_string()).unwrap_or_else(|| gs.servers.server_url.clone());
     let u = url.trim().to_ascii_lowercase();
     let u = ["https://", "http://", "wss://", "ws://"].iter().find_map(|p| u.strip_prefix(p)).unwrap_or(&u);
     let u = u.trim_end_matches('/');

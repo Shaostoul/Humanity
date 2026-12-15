@@ -151,7 +151,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         Some("game_banned_list") => {
             if let Some(arr) = v.get("users") {
                 if let Ok(bans) = serde_json::from_value::<Vec<crate::relay::storage::GameBan>>(arr.clone()) {
-                    state.gui_state.game_bans = bans;
+                    state.gui_state.servers.game_bans = bans;
                 }
             }
         }
@@ -184,7 +184,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             }
             let msg = v.get("message").and_then(|x| x.as_str())
                 .unwrap_or("You are banned from the game world. Chat is unaffected.");
-            state.gui_state.game_admin_status = if reason.is_empty() {
+            state.gui_state.servers.game_admin_status = if reason.is_empty() {
                 msg.to_string()
             } else {
                 format!("{msg} ({reason})")
@@ -195,7 +195,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         // releasing a player's plot: both are shown under the admin controls.
         Some("game_admin_error") | Some("game_admin_notice") => {
             if let Some(m) = v.get("message").and_then(|x| x.as_str()) {
-                state.gui_state.game_admin_status = m.to_string();
+                state.gui_state.servers.game_admin_status = m.to_string();
             }
         }
         _ => {}
@@ -974,11 +974,11 @@ pub(crate) fn reload_planet_defs(state: &mut EngineState) {
 pub(crate) fn chat_history_pump(state: &mut EngineState) {
     if !state.gui_state.history_fetched
         && state.gui_state.ws_client.as_ref().map_or(false, |c| c.is_connected())
-        && !state.gui_state.server_url.is_empty()
+        && !state.gui_state.servers.server_url.is_empty()
         && state.gui_state.history_rx.is_none()
     {
         state.gui_state.history_fetched = true;
-        let base_url = state.gui_state.server_url.trim_end_matches('/').to_string();
+        let base_url = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
         let Some(channel) = crate::gui::pages::chat::room_history::history_channel(&state.gui_state) else {
             return; // history_fetched stays true; nothing to ask the server for here
         };

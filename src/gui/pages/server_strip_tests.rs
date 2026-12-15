@@ -73,14 +73,14 @@ fn two_servers() -> GuiState {
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     // OTHER first, as it was before the person came to HOME: then parked.
-    s.server_url = OTHER.into();
+    s.servers.server_url = OTHER.into();
     s.connected_server_url = OTHER.into();
     s.chat_channels.push(ChatChannel { id: "local".into(), name: "local".into(), local_only: true, ..Default::default() });
     s.chat_active_channel = "local".into();
     s.chat_messages.push(ChatMessage { sender_name: "Bela".into(), content: "hello from the second server".into(), channel: "local".into(), timestamp_ms: 1, ..Default::default() });
     s.park_active_connection();
     // HOME, active.
-    s.server_url = HOME.into();
+    s.servers.server_url = HOME.into();
     s.connected_server_url = HOME.into();
     s.chat_messages.push(ChatMessage { sender_name: "Ada".into(), content: "hello from home".into(), channel: "global".into(), timestamp_ms: 2, ..Default::default() });
     s
@@ -93,7 +93,7 @@ fn after_switch(s: &GuiState) -> String {
     format!(
         "on {} (field {}), room {}, messages {:?}, status {:?}, identified {}, parked {:?}",
         s.active_server(),
-        s.server_url,
+        s.servers.server_url,
         s.chat_active_channel,
         s.chat_messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>(),
         s.ws_status,

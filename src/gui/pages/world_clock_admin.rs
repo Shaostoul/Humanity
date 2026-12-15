@@ -42,11 +42,11 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
 
     let lettuce = example_crop_growth_days();
-    let current = state.server_settings.as_ref().map(|s| s.world_time_scale as f32);
+    let current = state.servers.server_settings.as_ref().map(|s| s.world_time_scale as f32);
     // An applied choice is done once the server says it back.
-    if let (Some(d), Some(c)) = (state.game_admin_clock_draft, current) {
+    if let (Some(d), Some(c)) = (state.servers.game_admin_clock_draft, current) {
         if (d - c).abs() < 1e-3 {
-            state.game_admin_clock_draft = None;
+            state.servers.game_admin_clock_draft = None;
         }
     }
     match current {
@@ -63,7 +63,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     ui.add_space(theme.spacing_xs);
 
-    let mut chosen = shown_speed(state.game_admin_clock_draft, current);
+    let mut chosen = shown_speed(state.servers.game_admin_clock_draft, current);
     let mut picked = false;
     ui.horizontal_wrapped(|ui| {
         for (speed, name) in time::TIME_SPEED_PRESETS {
@@ -81,7 +81,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         picked = true;
     }
     if picked {
-        state.game_admin_clock_draft = Some(chosen);
+        state.servers.game_admin_clock_draft = Some(chosen);
     }
     let differs = current.map_or(true, |c| (c - chosen).abs() >= 1e-3);
     if differs {
@@ -98,7 +98,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             // Only a message that went out is reported as asked (the plot form's rule).
-            state.game_admin_status = if send_world_clock(state, chosen) {
+            state.servers.game_admin_status = if send_world_clock(state, chosen) {
                 format!("Asked the server to run the shared world at {}x.", speed_text(chosen))
             } else {
                 "Not connected to the server.".into()
@@ -372,14 +372,14 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.server_settings = Some(crate::relay::storage::ServerSettings::default());
+        state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
         assert!(state.ws_client.is_none());
         click(&ctx, &theme, &mut state, "A day an hour (24x)");
-        assert_eq!(state.game_admin_clock_draft, Some(24.0), "the admin's pick");
+        assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "the admin's pick");
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "If applied: at 24x a day passes in 60 minutes").is_some(), "the section says what 24x means");
         click(&ctx, &theme, &mut state, "Apply to the shared world");
-        assert_eq!(state.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.game_admin_status);
-        assert_eq!(state.game_admin_clock_draft, Some(24.0), "and keeps the choice");
+        assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.servers.game_admin_status);
+        assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "and keeps the choice");
     }
 }

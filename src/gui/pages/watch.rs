@@ -202,7 +202,7 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Open a viewer for `stream_id`, replacing any current one. pub(crate):
 /// the Chat live strip starts a watch with one click too (v0.1150).
 pub(crate) fn start_watching(state: &mut GuiState, stream_id: &str) {
-    let server = state.server_url.trim_end_matches('/').to_string();
+    let server = state.servers.server_url.trim_end_matches('/').to_string();
     state.watch_texture = None;
     state.watch_viewer = Some(crate::net::live_viewer::LiveViewer::start(&server, stream_id));
 }
@@ -220,7 +220,7 @@ pub(crate) fn poll_directory(ctx: &egui::Context, state: &mut GuiState) {
     let now = ctx.input(|i| i.time);
     if state.watch_streams_rx.is_none() && now - state.watch_last_fetch > DIRECTORY_REFRESH_SECS {
         state.watch_last_fetch = now;
-        let base = state.server_url.trim_end_matches('/').to_string();
+        let base = state.servers.server_url.trim_end_matches('/').to_string();
         let (tx, rx) = std::sync::mpsc::channel();
         state.watch_streams_rx = Some(rx);
         std::thread::spawn(move || {

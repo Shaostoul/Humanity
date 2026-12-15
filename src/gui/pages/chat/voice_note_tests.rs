@@ -23,7 +23,7 @@ fn tone(ms: u64) -> Vec<f32> {
 /// Me, signed in on the server, in a direct message with Pat.
 fn in_dm() -> GuiState {
     let mut gs = GuiState::default();
-    gs.server_url = SERVER.into();
+    gs.servers.server_url = SERVER.into();
     gs.profile.profile_public_key = "me".into();
     gs.chat_active_channel = DM.into();
     gs.upload_token = Some((SERVER.into(), "tok".into()));
@@ -433,7 +433,7 @@ fn a_voice_message_is_flagged_to_the_relay_and_nothing_else_is() {
     use crate::engine::block::tests::{app, identity, tidy};
     let ((sa, ka), (sb, kb)) = (identity(121), identity(122));
     let mut gs = app(&ka, &sa, "voice-flag");
-    gs.server_url = "https://recording.invalid".to_string();
+    gs.servers.server_url = "https://recording.invalid".to_string();
     gs.identity.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap().public_base64());
     gs.chat_active_channel = format!("dm:{kb}");
     let (client, sent) = crate::net::ws_client::WsClient::recording();

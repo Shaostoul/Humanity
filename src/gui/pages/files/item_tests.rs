@@ -74,7 +74,7 @@ pub(crate) fn answer_of(items: Vec<Item>) -> ListAnswer {
 pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = base.to_string();
+    state.servers.server_url = base.to_string();
     state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
@@ -459,7 +459,7 @@ fn add_a_file_uploads_then_attaches() {
 fn copy_link_is_the_items_page_address() {
     assert_eq!(item_link("https://united-humanity.us", 12), "https://united-humanity.us/files/12", "the item's own page");
     let mut wss = GuiState::default();
-    wss.server_url = "wss://united-humanity.us/ws".into();
+    wss.servers.server_url = "wss://united-humanity.us/ws".into();
     assert_eq!(item_link(&super::super::base_of(&wss), 12), "https://united-humanity.us/files/12", "from a server known by its socket");
 
     let (ctx, theme) = ctx_and_theme();

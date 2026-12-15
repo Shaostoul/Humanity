@@ -152,7 +152,7 @@ fn saved_name(state: &GuiState, server: &str) -> String {
 /// `/api/server-info`, when the app has it; else the name this person saved it under, unless
 /// that is just its host. Empty when there is neither: the strip shows the host alone.
 pub(crate) fn server_name(state: &GuiState, server: &str) -> String {
-    let own = state.server_info_cache.get(&info_key(server)).map(|i| i.name.trim().to_string()).unwrap_or_default();
+    let own = state.servers.server_info_cache.get(&info_key(server)).map(|i| i.name.trim().to_string()).unwrap_or_default();
     if !own.is_empty() {
         return own;
     }
@@ -237,7 +237,7 @@ fn learn_name(ctx: &egui::Context, state: &mut GuiState, server: &str) {
         match got {
             Some(Ok(Ok(mut info))) => {
                 info.fetched_at = Some(std::time::Instant::now());
-                state.server_info_cache.insert(info_key(&asked_for), info);
+                state.servers.server_info_cache.insert(info_key(&asked_for), info);
                 ask.pending = None;
             }
             Some(Err(std::sync::mpsc::TryRecvError::Empty)) => {}
@@ -245,7 +245,7 @@ fn learn_name(ctx: &egui::Context, state: &mut GuiState, server: &str) {
             _ => ask.pending = None,
         }
     }
-    let known = state.server_info_cache.contains_key(&info_key(server));
+    let known = state.servers.server_info_cache.contains_key(&info_key(server));
     if ask.pending.is_none() && state.ws_identified && !server.is_empty() && !known && !ask.asked.iter().any(|s| s == server) {
         let api = format!("{}/api/server-info", crate::gui::widgets::image_cache::http_base(server));
         let (tx, rx) = std::sync::mpsc::channel();

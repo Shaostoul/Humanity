@@ -24,28 +24,28 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::section_header(ui, theme, t("server_rules.title"));
     widgets::body_hint(ui, theme, t("server_rules.explainer"));
     ui.add_space(theme.spacing_sm);
-    let current = state.server_settings.as_ref().map(|s| s.gameplay_rules.clone());
+    let current = state.servers.server_settings.as_ref().map(|s| s.gameplay_rules.clone());
     // A pick that came true on the server is no longer a pick.
-    if state.admin_console.rules_draft.is_some() && state.admin_console.rules_draft == current {
-        state.admin_console.rules_draft = None;
+    if state.servers.admin_console.rules_draft.is_some() && state.servers.admin_console.rules_draft == current {
+        state.servers.admin_console.rules_draft = None;
     }
     match &current {
         Some(c) => ui.label(RichText::new(tf("server_rules.now", &[("preset", &super::settings_gameplay::preset_name(&c.preset))])).size(theme.font_size_small).color(theme.text_primary())),
         None => ui.label(RichText::new(t("server_rules.not_connected")).size(theme.font_size_small).color(theme.text_secondary())),
     };
-    let chosen = state.admin_console.rules_draft.clone().or_else(|| current.clone()).unwrap_or_default();
+    let chosen = state.servers.admin_console.rules_draft.clone().or_else(|| current.clone()).unwrap_or_default();
     // The presets, then Custom, each saying what it changes.
     ui.horizontal_wrapped(|ui| {
         for p in &gameplay_rules::presets().presets {
             let selected = chosen.preset == p.id;
             if ui.radio(selected, RichText::new(t_dyn(&p.words)).color(theme.text_primary())).hint("server_rules.preset_hint").clicked() && !selected {
-                state.admin_console.rules_draft = GameplayRules::preset(&p.id);
+                state.servers.admin_console.rules_draft = GameplayRules::preset(&p.id);
             }
         }
         let custom = chosen.preset == CUSTOM;
         if ui.radio(custom, RichText::new(t("gameplay.preset.custom")).color(theme.text_primary())).hint("server_rules.preset_hint").clicked() && !custom {
             // Custom starts from the levels in play, so it changes nothing until a level is picked.
-            state.admin_console.rules_draft = Some(GameplayRules::custom(chosen.levels_in_play()));
+            state.servers.admin_console.rules_draft = Some(GameplayRules::custom(chosen.levels_in_play()));
         }
     });
     let says = match gameplay_rules::preset(&chosen.preset) {
@@ -60,7 +60,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let differs = current.as_ref() != Some(&chosen);
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary(t("server_rules.apply")).hint("server_rules.apply_hint").show(ui, theme) {
-            state.game_admin_status = if send(state, &chosen) {
+            state.servers.game_admin_status = if send(state, &chosen) {
                 tf("server_rules.asked", &[("preset", &super::settings_gameplay::preset_name(&chosen.preset))])
             } else {
                 t("server_rules.not_sent").to_string()
@@ -81,7 +81,7 @@ fn draw_custom(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, chosen: &
                 if ui.radio(selected, RichText::new(t_dyn(&l.words)).color(theme.text_primary())).hint_dyn(&l.says).clicked() && !selected {
                     let mut next = chosen.clone();
                     next.levels.insert(s.id.clone(), l.id.clone());
-                    state.admin_console.rules_draft = Some(next);
+                    state.servers.admin_console.rules_draft = Some(next);
                 }
             }
         });
@@ -143,13 +143,13 @@ mod tests {
     #[test]
     fn the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update() {
         let mut state = GuiState::default();
-        state.server_settings = Some(crate::relay::storage::ServerSettings::default());
+        state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
         let out = frame(&mut state, None);
         let now = tf("server_rules.now", &[("preset", &t("gameplay.preset.forgiving"))]);
         assert!(!crate::gui::widgets::tint_section::texts_at(&out, &now).is_empty(), "the panel says the server plays Forgiving");
         let at = crate::gui::widgets::tint_section::texts_at(&out, t("gameplay.preset.realistic"))[0];
         frame(&mut state, Some(at.left_center() - egui::vec2(10.0, 0.0)));
-        let pick = state.admin_console.rules_draft.clone().expect("a click on Realistic picks it");
+        let pick = state.servers.admin_console.rules_draft.clone().expect("a click on Realistic picks it");
         assert_eq!(pick.preset, "realistic");
         let sent: crate::relay::relay::RelayMessage = serde_json::from_value(update_frame(&pick)).expect("the relay reads the update");
         let crate::relay::relay::RelayMessage::ServerSettingsUpdate { gameplay_rules, .. } = sent else { panic!("not a settings update") };
@@ -158,7 +158,7 @@ mod tests {
         let out = frame(&mut state, None);
         let at = crate::gui::widgets::tint_section::texts_at(&out, t("gameplay.preset.custom"))[0];
         let out = { frame(&mut state, Some(at.left_center() - egui::vec2(10.0, 0.0))); frame(&mut state, None) };
-        let custom = state.admin_console.rules_draft.clone().expect("Custom picked");
+        let custom = state.servers.admin_console.rules_draft.clone().expect("Custom picked");
         assert_eq!((custom.preset.as_str(), &custom.levels), (CUSTOM, &pick.levels_in_play()), "Custom starts from the levels in play");
         for s in &gameplay_levels::file().settings {
             let drawn = !crate::gui::widgets::tint_section::texts_at(&out, t_dyn(&s.words)).is_empty();

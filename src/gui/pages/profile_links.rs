@@ -348,7 +348,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Save to server, as the Network Profile's (the whole profile goes, links included), and how the
 /// last save went.
 fn save_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let can_save = state.server_connected && state.ws_client.is_some();
+    let can_save = state.servers.server_connected && state.ws_client.is_some();
     ui.horizontal(|ui| {
         if widgets::Button::primary(t("profile_links.save_to_server")).disabled(!can_save).hint("profile_links.save_to_server_hint").show(ui, theme) {
             ask_save(state);

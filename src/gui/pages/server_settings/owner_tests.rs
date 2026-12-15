@@ -201,7 +201,7 @@ fn each_owner_control_sends_its_frame_and_only_for_the_owner() {
     let (mut gs, sent) = owner_app("owner_controls_gui");
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(key_of(7), card_of(7, 200));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     gs.reports.held.requested = true;
 
     gs.chat_users[0].role = "admin".into();
@@ -285,7 +285,7 @@ fn the_owners_page_shows_positions_only_and_a_mismatch_warns_and_blocks() {
     gs.chat_users[1].public_key = r.clone(); // "Bea" is the relay's own key
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(r.clone(), card_of(3, 200));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     gs.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &held_list(true, None));
 
@@ -343,7 +343,7 @@ fn a_card_that_does_not_check_out_refuses_the_change_in_words() {
     swapped.key = key_of(7);
     let fake = Arc::new(Mutex::new(Fake::default()));
     fake.lock().unwrap().cards.insert(key_of(7), humanity_protocol::key_card::card_json(&swapped));
-    gs.server_url = serve(fake);
+    gs.servers.server_url = serve(fake);
     gs.reports.held.requested = true;
     crate::engine::held::on_frame(&mut gs, &held_list(true, None));
 

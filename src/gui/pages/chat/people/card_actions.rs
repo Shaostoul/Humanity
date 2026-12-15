@@ -219,7 +219,7 @@ pub(crate) fn invite_to_group(ctx: &egui::Context, state: &mut GuiState, key: &s
 
 /// Send `key` the link of `room` on this server, in your conversation with them, which opens.
 pub(crate) fn invite_to_room(state: &mut GuiState, key: &str, name: &str, room: &str) -> bool {
-    let Some((link, _)) = super::super::channel_link::channel_address(&state.server_url, room) else { return false };
+    let Some((link, _)) = super::super::channel_link::channel_address(&state.servers.server_url, room) else { return false };
     open_conversation(state, key, name);
     let text = tf("chat.card.invite_room_text", &[("room", &room), ("link", &link)]);
     let sent = super::super::send_composed_content(state, &text);

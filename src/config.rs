@@ -1721,7 +1721,7 @@ impl AppConfig {
     /// Build an AppConfig snapshot from the current GuiState.
     pub fn from_gui_state(state: &crate::gui::GuiState) -> Self {
         Self {
-            server_url: state.server_url.clone(),
+            server_url: state.servers.server_url.clone(),
             user_name: state.profile.user_name.clone(),
             public_key_hex: state.profile.profile_public_key.clone(),
             // v0.197.0: context_real removed from GuiState. Always
@@ -1785,14 +1785,14 @@ impl AppConfig {
                 .iter()
                 .map(|s| SavedServer { name: s.name.clone(), url: s.url.clone() })
                 .collect(),
-            host_node_autostart: state.host_node.autostart,
-            host_node_port: state.host_node.port.clone(),
-            host_node_db: state.host_node.db.clone(),
-            host_node_name: state.host_node.name.clone(),
-            host_node_public: state.host_node.public.clone(),
-            host_node_local_only: state.host_node.local_only,
-            host_node_lan_too: state.host_node.lan_too,
-            host_node_tailnet: state.host_node.tailnet,
+            host_node_autostart: state.servers.host_node.autostart,
+            host_node_port: state.servers.host_node.port.clone(),
+            host_node_db: state.servers.host_node.db.clone(),
+            host_node_name: state.servers.host_node.name.clone(),
+            host_node_public: state.servers.host_node.public.clone(),
+            host_node_local_only: state.servers.host_node.local_only,
+            host_node_lan_too: state.servers.host_node.lan_too,
+            host_node_tailnet: state.servers.host_node.tailnet,
             server_folds: state.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
             account_erased_on: state.identity.account_erased_on.clone(),
             render_distance: state.settings.render_distance,
@@ -1947,7 +1947,7 @@ impl AppConfig {
         // The saved address is the address (BUG-160): an empty one is no server, which the
         // person chose by clearing the Chat page's Server field, and a restart keeps it (a
         // config that never held one reads as the official server, `default_server_url`).
-        state.server_url = self.server_url.clone();
+        state.servers.server_url = self.server_url.clone();
         // Only overwrite if config has non-empty values (preserve defaults)
         if !self.user_name.is_empty() {
             state.profile.user_name = self.user_name.clone();
@@ -2039,14 +2039,14 @@ impl AppConfig {
                 });
             }
         }
-        state.host_node.autostart = self.host_node_autostart;
-        state.host_node.port = self.host_node_port.clone();
-        state.host_node.db = self.host_node_db.clone();
-        state.host_node.name = self.host_node_name.clone();
-        state.host_node.public = self.host_node_public.clone();
-        state.host_node.local_only = self.host_node_local_only;
-        state.host_node.lan_too = self.host_node_lan_too;
-        state.host_node.tailnet = self.host_node_tailnet;
+        state.servers.host_node.autostart = self.host_node_autostart;
+        state.servers.host_node.port = self.host_node_port.clone();
+        state.servers.host_node.db = self.host_node_db.clone();
+        state.servers.host_node.name = self.host_node_name.clone();
+        state.servers.host_node.public = self.host_node_public.clone();
+        state.servers.host_node.local_only = self.host_node_local_only;
+        state.servers.host_node.lan_too = self.host_node_lan_too;
+        state.servers.host_node.tailnet = self.host_node_tailnet;
         state.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
         state.identity.account_erased_on = self.account_erased_on.clone();
         state.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
@@ -2607,7 +2607,7 @@ mod play_mode_tests {
         assert_eq!(gui.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
         assert!(gui.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
         assert!(gui.creative_mode, "the Dev mode gives free resources");
-        assert_eq!(gui.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
+        assert_eq!(gui.servers.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
         assert!(saved.contains("\"play_mode\": \"Dev\""), "the save writes the Dev mode");
         assert!(saved.contains("\"fresh_world_each_launch\": true"), "the save writes the fresh-home switch");
@@ -3457,7 +3457,7 @@ mod server_address_tests {
         let mut s = GuiState::default();
         s.onboarding_complete = true;
         s.profile.user_name = "Ada".to_string();
-        s.server_url = address.to_string();
+        s.servers.server_url = address.to_string();
         s
     }
 
@@ -3481,11 +3481,11 @@ mod server_address_tests {
     #[test]
     fn a_cleared_server_address_survives_a_restart() {
         let after = restart(&player(""));
-        assert_eq!(after.server_url, "", "a restart put a server in the cleared address");
+        assert_eq!(after.servers.server_url, "", "a restart put a server in the cleared address");
         assert!(!after.may_auto_connect(), "a restart with no server dialled one by itself");
         // The same restart with an address dials it: nothing else here holds the auto-connect.
         let on = restart(&player("https://a.example"));
-        assert_eq!(on.server_url, "https://a.example");
+        assert_eq!(on.servers.server_url, "https://a.example");
         assert!(on.may_auto_connect(), "the setup itself must allow a connect");
     }
 
@@ -3499,11 +3499,11 @@ mod server_address_tests {
     /// with no server" (left: "", right: "https://united-humanity.us").
     #[test]
     fn a_fresh_install_starts_on_the_official_server() {
-        assert_eq!(GuiState::default().server_url, OFFICIAL_SERVER, "with no config file");
+        assert_eq!(GuiState::default().servers.server_url, OFFICIAL_SERVER, "with no config file");
         for cfg in [serde_json::from_str::<AppConfig>("{}").expect("an empty config loads"), AppConfig::default()] {
             let mut state = GuiState::default();
             cfg.apply_to_gui_state(&mut state);
-            assert_eq!(state.server_url, OFFICIAL_SERVER, "a config that never held an address came back with no server");
+            assert_eq!(state.servers.server_url, OFFICIAL_SERVER, "a config that never held an address came back with no server");
         }
     }
 

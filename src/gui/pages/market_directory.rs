@@ -531,7 +531,7 @@ fn enum_label(s: &str) -> String {
 /// SIDEBAR is shared with the classifieds tab; `filter_label` is the selected
 /// label there ("" = All), which we map back to a vocabulary id.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
     let reality = if state.nav_top_category == "sim" { "sim" } else { "real" };
     let filter_cat_id: Option<String> = if state.market.listing_filter_category.is_empty() {
         None

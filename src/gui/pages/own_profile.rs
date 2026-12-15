@@ -185,7 +185,7 @@ impl FriendsOnly {
 
 /// The normalised address of the server the app is on.
 pub(crate) fn current_server(state: &GuiState) -> String {
-    crate::gui::pages::chat::norm_server_url(&state.server_url)
+    crate::gui::pages::chat::norm_server_url(&state.servers.server_url)
 }
 
 /// Whether a `profile_data` frame names the person this socket signed in as. Names are matched

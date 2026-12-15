@@ -246,7 +246,7 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let collapsed = state.chat_members_collapsed;
     let member_count = state.chat_users.len();
-    let server_name = server_display_name(&state.server_url);
+    let server_name = server_display_name(&state.servers.server_url);
 
     if section_header(ui, theme, &format!("{} ({})", server_name, member_count), collapsed, theme.bg_tertiary()) {
         state.chat_members_collapsed = !state.chat_members_collapsed;

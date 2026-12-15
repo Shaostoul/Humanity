@@ -87,7 +87,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
             if code_shaped(&code) {
                 // The code is the server's: its line is marked as the server's words.
                 let line = code_line(&code);
-                gs.server_settings_status = humanity_core::i18n::tf("chat.from_server", &[("text", &line)]);
+                gs.servers.server_settings_status = humanity_core::i18n::tf("chat.from_server", &[("text", &line)]);
                 server_line(gs, &line);
             } else {
                 log::warn!("Dropped a friend code that is not shaped like one.");
@@ -148,7 +148,7 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
 pub(crate) fn system_line(gs: &mut GuiState, voice: crate::gui::AppVoice) {
     let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
     let channel = crate::gui::pages::chat::notice_channel(&gs.chat_active_channel);
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     gs.chat_messages.push(crate::gui::app_row(voice, channel, server, now_ms));
 }
 
@@ -166,7 +166,7 @@ pub(crate) fn server_line(gs: &mut GuiState, text: &str) {
         timestamp_ms: now_ms,
         // Never into an open P2P group or DM (it would vanish on reload).
         channel: crate::gui::pages::chat::notice_channel(&gs.chat_active_channel),
-        server: crate::gui::pages::chat::norm_server_url(&gs.server_url),
+        server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url),
         origin: crate::gui::LineOrigin::Server,
         ..Default::default()
     });

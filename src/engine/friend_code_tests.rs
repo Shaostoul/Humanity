@@ -28,8 +28,8 @@ fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver
     gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("https://{tag}-{nanos}.example");
-    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://{tag}-{nanos}.example");
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     gs.dm_store = Some(store);
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
@@ -114,7 +114,7 @@ fn a_redeemed_code_follows_its_owner_through_follows_gate() {
     note_sent(&mut gs, "/friend-code");
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "friend_code_response", "code": "Q7RT2ZKP", "target": me })));
     assert!(gs.chat_messages.iter().any(|m| m.content.starts_with("Your friend code: Q7RT2ZKP.")), "the code is shown");
-    assert!(gs.server_settings_status.contains("Q7RT2ZKP") && gs.server_settings_status.starts_with("From this server:"));
+    assert!(gs.servers.server_settings_status.contains("Q7RT2ZKP") && gs.servers.server_settings_status.starts_with("From this server:"));
     assert!(gs.chat_messages.iter().any(|m| m.content.starts_with("Your friend code: Q7RT2ZKP.") && m.origin == crate::gui::LineOrigin::Server), "under the server's mark");
     assert!(!on_frame(&mut gs, &serde_json::json!({ "type": "something_else" })), "another frame is not taken");
     tidy(&gs);
@@ -161,7 +161,7 @@ fn a_friend_code_answer_nobody_asked_for_is_dropped() {
     assert!(on_frame(&mut gs, &result(&ann)), "taken off the wire");
     assert!(!gs.dm_store.as_ref().unwrap().is_following(&ann), "an unasked result follows nobody");
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "friend_code_response", "code": "Q7RT2ZKP" })));
-    assert!(gs.chat_messages.is_empty() && gs.server_settings_status.is_empty(), "and nothing is drawn: {:?}", gs.chat_messages.iter().map(|m| &m.content).collect::<Vec<_>>());
+    assert!(gs.chat_messages.is_empty() && gs.servers.server_settings_status.is_empty(), "and nothing is drawn: {:?}", gs.chat_messages.iter().map(|m| &m.content).collect::<Vec<_>>());
     // Asked once: one answer, not two.
     note_sent(&mut gs, "/redeem AB12CD34");
     on_frame(&mut gs, &serde_json::json!({ "type": "friend_code_result", "success": false, "message": "no" }));

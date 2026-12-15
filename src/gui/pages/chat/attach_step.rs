@@ -254,7 +254,7 @@ pub(crate) fn route_pick(state: &mut GuiState, path: &std::path::Path) -> Picked
 /// upload's would be (nothing is uploaded, so no token).
 fn placeholder_job(state: &GuiState, filename: &str, path: &std::path::Path, len: u64, limit: u64) -> AttachJob {
     AttachJob {
-        server: state.server_url.clone(),
+        server: state.servers.server_url.clone(),
         token: String::new(),
         filename: filename.to_string(),
         mime: mime_for_filename(filename).to_string(),
@@ -353,7 +353,7 @@ pub(crate) fn accepts_from_answer(answer: &serde_json::Value) -> Option<(String,
 /// frame_ws_poll.rs into [`take_profile_answer`]. Their name is the people list's; with no name
 /// yet, or no signed-in socket, nothing is asked and the next frame tries again.
 fn ask_accepts(state: &mut GuiState, peer: &str) {
-    let server = norm_server_url(&state.server_url);
+    let server = norm_server_url(&state.servers.server_url);
     if server.is_empty() || peer.is_empty() || !state.ws_identified {
         return;
     }
@@ -376,7 +376,7 @@ fn ask_accepts(state: &mut GuiState, peer: &str) {
 /// `profile_data`): when it is about someone this app asked about for a DM, their word is kept for
 /// the sender's line. Any other answer (a profile card's, say) changes nothing here.
 pub(crate) fn take_profile_answer(state: &mut GuiState, answer: &serde_json::Value) {
-    let server = norm_server_url(&state.server_url);
+    let server = norm_server_url(&state.servers.server_url);
     let Some(name) = answer.get("name").and_then(|n| n.as_str()) else { return };
     let Some(peer) = state.files_flow.asking.remove(&(server.clone(), name.to_lowercase())) else { return };
     if let Some(found) = accepts_from_answer(answer) {
@@ -386,7 +386,7 @@ pub(crate) fn take_profile_answer(state: &mut GuiState, answer: &serde_json::Val
 
 /// The sender's line for a DM to `peer`, from what their server said, when it applies.
 pub(crate) fn sender_line_for(state: &GuiState, peer: &str) -> Option<String> {
-    let (name, word) = state.files_flow.accepts.get(&(norm_server_url(&state.server_url), peer.to_string()))?;
+    let (name, word) = state.files_flow.accepts.get(&(norm_server_url(&state.servers.server_url), peer.to_string()))?;
     let name = if name.is_empty() { "They" } else { name.as_str() };
     policy::sender_line(name, word, crate::engine::protected::picture_friend(state, peer))
 }

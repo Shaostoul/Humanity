@@ -62,13 +62,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_xs);
 
-    if server_base(state).is_some() && state.admin_console.registry.is_none() && state.admin_console.registry_status.is_empty() {
+    if server_base(state).is_some() && state.servers.admin_console.registry.is_none() && state.servers.admin_console.registry_status.is_empty() {
         fetch_registry(state);
     }
-    if !state.admin_console.registry_status.is_empty() {
-        ui.label(RichText::new(&state.admin_console.registry_status).size(theme.font_size_small).color(theme.text_muted()));
+    if !state.servers.admin_console.registry_status.is_empty() {
+        ui.label(RichText::new(&state.servers.admin_console.registry_status).size(theme.font_size_small).color(theme.text_muted()));
     }
-    let Some(registry) = state.admin_console.registry.clone() else {
+    let Some(registry) = state.servers.admin_console.registry.clone() else {
         if widgets::Button::secondary("Load the list").show(ui, theme) {
             fetch_registry(state);
         }
@@ -77,9 +77,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.horizontal(|ui| {
         ui.label(RichText::new("Find:").size(theme.font_size_small).color(theme.text_secondary()));
-        ui.add(egui::TextEdit::singleline(&mut state.admin_console.filter).desired_width(220.0).hint_text("ban, channel, alert..."));
+        ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.filter).desired_width(220.0).hint_text("ban, channel, alert..."));
     });
-    let filter = state.admin_console.filter.trim().to_lowercase();
+    let filter = state.servers.admin_console.filter.trim().to_lowercase();
 
     let mut to_run: Option<(String, Value, Option<String>)> = None;
     let mut to_chat: Option<String> = None;
@@ -111,17 +111,17 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         if !danger_words.is_empty() {
                             ui.label(RichText::new(danger_words).size(theme.font_size_small).color(danger_colour));
                         }
-                        let open = state.admin_console.open_action.as_deref() == Some(a.id.as_str());
+                        let open = state.servers.admin_console.open_action.as_deref() == Some(a.id.as_str());
                         if widgets::Button::ghost(if open { "Close" } else { "Open" }).show(ui, theme) {
-                            state.admin_console.open_action = if open { None } else { Some(a.id.clone()) };
-                            state.admin_console.confirm_typed.clear();
+                            state.servers.admin_console.open_action = if open { None } else { Some(a.id.clone()) };
+                            state.servers.admin_console.confirm_typed.clear();
                         }
                     });
                     ui.label(RichText::new(&a.description).size(theme.font_size_small).color(theme.text_secondary()));
-                    if state.admin_console.open_action.as_deref() == Some(a.id.as_str()) {
+                    if state.servers.admin_console.open_action.as_deref() == Some(a.id.as_str()) {
                         draw_form(ui, theme, state, a, &mut to_run, &mut to_chat);
                     }
-                    if let Some((ok, words)) = state.admin_console.results.get(&a.id) {
+                    if let Some((ok, words)) = state.servers.admin_console.results.get(&a.id) {
                         ui.label(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.success() } else { theme.danger() }));
                     }
                     ui.add_space(theme.spacing_xs);
@@ -148,7 +148,7 @@ fn draw_form(
     to_run: &mut Option<(String, Value, Option<String>)>,
     to_chat: &mut Option<String>,
 ) {
-    let form = state.admin_console.forms.entry(a.id.clone()).or_default();
+    let form = state.servers.admin_console.forms.entry(a.id.clone()).or_default();
     egui::Grid::new(format!("admin_form_{}", a.id)).num_columns(2).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for i in &a.inputs {
             ui.label(RichText::new(format!("{}{}", i.label, if i.required { "" } else { " (optional)" })).size(theme.font_size_small).color(theme.text_secondary()));
@@ -188,18 +188,18 @@ fn draw_form(
     if a.is_destructive() {
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("This cannot be undone. Type {word} to go ahead:")).size(theme.font_size_small).color(theme.danger()));
-            ui.add(egui::TextEdit::singleline(&mut state.admin_console.confirm_typed).desired_width(120.0));
+            ui.add(egui::TextEdit::singleline(&mut state.servers.admin_console.confirm_typed).desired_width(120.0));
         });
     }
-    let confirmed = !a.is_destructive() || state.admin_console.confirm_typed.trim() == word;
-    let form = state.admin_console.forms.get(&a.id).cloned().unwrap_or_default();
+    let confirmed = !a.is_destructive() || state.servers.admin_console.confirm_typed.trim() == word;
+    let form = state.servers.admin_console.forms.get(&a.id).cloned().unwrap_or_default();
     ui.horizontal(|ui| {
         if a.runs_here() {
             if widgets::Button::primary("Run").disabled(!confirmed).tooltip("Send it to the server now, signed with your key.").show(ui, theme) {
                 match inputs_from_form(a, &form) {
                     Ok(inputs) => *to_run = Some((a.id.clone(), inputs, a.is_destructive().then(|| word.clone()))),
                     Err(why) => {
-                        state.admin_console.results.insert(a.id.clone(), (false, why));
+                        state.servers.admin_console.results.insert(a.id.clone(), (false, why));
                     }
                 }
             }
@@ -208,13 +208,13 @@ fn draw_form(
                 match inputs_from_form(a, &form) {
                     Ok(Value::Object(m)) => {
                         if let Some(text) = a.chat_text(&m) {
-                            state.admin_console.results.insert(a.id.clone(), (true, format!("Sent {text} in #{}: the answer appears in Chat.", state.chat_active_channel)));
+                            state.servers.admin_console.results.insert(a.id.clone(), (true, format!("Sent {text} in #{}: the answer appears in Chat.", state.chat_active_channel)));
                             *to_chat = Some(text);
                         }
                     }
                     Ok(_) => {}
                     Err(why) => {
-                        state.admin_console.results.insert(a.id.clone(), (false, why));
+                        state.servers.admin_console.results.insert(a.id.clone(), (false, why));
                     }
                 }
             }
@@ -235,13 +235,13 @@ fn draw_log(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         "Every change made through these actions and the panels above: when, which admin, what, and whether \
          it worked. It never holds a password, token or address, and never the member an action was about.",
     );
-    if widgets::Button::secondary(if state.admin_console.log.is_some() { "Refresh" } else { "Show the log" }).show(ui, theme) {
+    if widgets::Button::secondary(if state.servers.admin_console.log.is_some() { "Refresh" } else { "Show the log" }).show(ui, theme) {
         run_action(state, "log.recent", json!({}), None);
     }
-    if !state.admin_console.log_status.is_empty() && state.admin_console.log.is_none() {
-        ui.label(RichText::new(&state.admin_console.log_status).size(theme.font_size_small).color(theme.text_muted()));
+    if !state.servers.admin_console.log_status.is_empty() && state.servers.admin_console.log.is_none() {
+        ui.label(RichText::new(&state.servers.admin_console.log_status).size(theme.font_size_small).color(theme.text_muted()));
     }
-    if let Some(entries) = &state.admin_console.log {
+    if let Some(entries) = &state.servers.admin_console.log {
         if entries.is_empty() {
             widgets::body_hint(ui, theme, "Nothing has been changed through the admin actions yet.");
         }

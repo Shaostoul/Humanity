@@ -55,7 +55,7 @@ fn target_server(state: &GuiState) -> String {
             return state.connections[ci].url.clone();
         }
     }
-    super::norm_server_url(&state.server_url)
+    super::norm_server_url(&state.servers.server_url)
 }
 
 /// The longest line I may post in the open view, or None where no limit applies. Before a server
@@ -190,7 +190,7 @@ mod tests {
 
     fn room_state(server: &str) -> GuiState {
         let mut gs = GuiState::default();
-        gs.server_url = server.to_string();
+        gs.servers.server_url = server.to_string();
         gs.chat_active_channel = "global".to_string();
         gs.profile.profile_public_key = "me".to_string();
         gs
@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn the_limit_is_the_one_the_server_told_and_only_where_it_applies() {
         let mut gs = room_state("wss://public.guide/ws");
-        let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+        let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
         assert_eq!(limit_here(&gs), Some(2_000), "before the server says, the website's guess");
         on_my_limits(&mut gs, &server, &serde_json::json!({ "type": "my_limits", "max_chars": 280 }));
         assert_eq!(limit_here(&gs), Some(280));
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn a_refused_line_says_why_and_a_returned_one_is_posted() {
         let mut gs = room_state("wss://public.guide/ws");
-        let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+        let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
         for ts in [1_000, 2_000] {
             gs.chat_messages.push(ChatMessage { sender_key: "me".into(), content: format!("line {ts}"), timestamp_ms: ts, send_state: LineSend::Sending, ..Default::default() });
         }

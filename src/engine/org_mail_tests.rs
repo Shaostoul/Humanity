@@ -523,7 +523,7 @@ fn nodes_for(ids: &[(crate::net::keys::IdentityKeys, String)]) -> Vec<Node> {
         .map(|(seed, key)| {
             let others: Vec<(&[u8], &str)> = ids.iter().filter(|(_, k)| k != key).map(|(s, k)| (s.secret().as_slice(), k.as_str())).collect();
             let (mut gs, sent) = app((seed).secret(), key, &others);
-            gs.server_url = "https://door-join.example".into();
+            gs.servers.server_url = "https://door-join.example".into();
             gs.orgs_page.door_live.today = Some(DAY);
             Node { gs, sent, seed: seed.clone(), key: key.clone(), online: true, puts: None }
         })
@@ -787,10 +787,10 @@ fn send_my_pass_again_reaches_a_member_who_lost_it() {
     let ((sa, ka), (sb, kb)) = (identity(161), identity(162));
     let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (mut b, sent_b) = app(sb.secret(), &kb, &[(sa.secret(), &ka)]);
-    a.server_url = "https://door-join.example".into();
+    a.servers.server_url = "https://door-join.example".into();
     a.orgs_page.door_live.today = Some(DAY);
     b.orgs_page.door_live.today = Some(DAY);
-    b.server_url = "https://door-join.example".into();
+    b.servers.server_url = "https://door-join.example".into();
     let org = a.orgs_page.found(&sa, "Cart crew", "", Directory::Members).unwrap();
     let (inv, _) = a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
     deliver(&mut a, &sent_a, &mut b, &kb, sb.secret());

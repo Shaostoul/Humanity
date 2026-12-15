@@ -43,10 +43,10 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     // The gameplay rules everyone in the shared world plays by (2026-11-21, Forgiving by default).
     super::gameplay_rules_admin::draw(ui, theme, state);
-    if !state.game_admin_status.is_empty() {
+    if !state.servers.game_admin_status.is_empty() {
         ui.add_space(theme.spacing_sm);
         ui.label(
-            RichText::new(state.game_admin_status.clone())
+            RichText::new(state.servers.game_admin_status.clone())
                 .size(theme.font_size_small)
                 .color(theme.accent()),
         );
@@ -88,32 +88,32 @@ fn draw_ban_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     widgets::form_row(ui, theme, "Public key", |ui| {
         ui.add(
-            egui::TextEdit::singleline(&mut state.game_admin_target_key)
+            egui::TextEdit::singleline(&mut state.servers.game_admin_target_key)
                 .desired_width(360.0)
                 .hint_text("player public key (hex)"),
         );
     });
     widgets::form_row(ui, theme, "Reason", |ui| {
         ui.add(
-            egui::TextEdit::singleline(&mut state.game_admin_ban_reason)
+            egui::TextEdit::singleline(&mut state.servers.game_admin_ban_reason)
                 .desired_width(360.0)
                 .hint_text("why (shown to admins; optional)"),
         );
     });
     ui.add_space(theme.spacing_sm);
 
-    let target_valid = !state.game_admin_target_key.trim().is_empty();
+    let target_valid = !state.servers.game_admin_target_key.trim().is_empty();
     ui.add_enabled_ui(target_valid, |ui| {
         if widgets::Button::danger("Game-ban player")
             .tooltip("Block this player from the 3D world. Does NOT affect their chat access.")
             .show(ui, theme)
         {
-            let target = state.game_admin_target_key.trim().to_string();
-            let reason = state.game_admin_ban_reason.trim().to_string();
+            let target = state.servers.game_admin_target_key.trim().to_string();
+            let reason = state.servers.game_admin_ban_reason.trim().to_string();
             send_game_ban(state, &target, &reason);
-            state.game_admin_status = format!("Sent a game ban for {target}. Chat is unaffected.");
-            state.game_admin_target_key.clear();
-            state.game_admin_ban_reason.clear();
+            state.servers.game_admin_status = format!("Sent a game ban for {target}. Chat is unaffected.");
+            state.servers.game_admin_target_key.clear();
+            state.servers.game_admin_ban_reason.clear();
         }
     });
 }
@@ -123,9 +123,9 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Auto-request once per session so the list isn't empty on first open.
     // game_bans_requested is reset on disconnect (lib.rs).
-    if !state.game_bans_requested {
+    if !state.servers.game_bans_requested {
         send_game_banned_list_request(state);
-        state.game_bans_requested = true;
+        state.servers.game_bans_requested = true;
     }
 
     ui.horizontal(|ui| {
@@ -134,22 +134,22 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_game_banned_list_request(state);
-            state.game_admin_status = "Requested the latest game-ban list.".into();
+            state.servers.game_admin_status = "Requested the latest game-ban list.".into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} game-banned", state.game_bans.len()),
+            format!("{} game-banned", state.servers.game_bans.len()),
         );
     });
     ui.add_space(theme.spacing_sm);
 
-    if state.game_bans.is_empty() {
+    if state.servers.game_bans.is_empty() {
         widgets::body_hint(ui, theme, "No one is game-banned. A clean slate.");
         return;
     }
 
-    let bans = state.game_bans.clone();
+    let bans = state.servers.game_bans.clone();
     let mut unban_key: Option<String> = None;
     for b in &bans {
         widgets::card(ui, theme, |ui| {
@@ -209,7 +209,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_game_unban(state, &key);
-        state.game_admin_status = "Sent a game unban; the list will refresh.".into();
+        state.servers.game_admin_status = "Sent a game unban; the list will refresh.".into();
     }
 }
 
@@ -235,27 +235,27 @@ fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     widgets::form_row(ui, theme, "Plot or key", |ui| {
         ui.add(
-            egui::TextEdit::singleline(&mut state.game_admin_plot_key)
+            egui::TextEdit::singleline(&mut state.servers.game_admin_plot_key)
                 .desired_width(360.0)
                 .hint_text("plot id (p1) or player public key (hex)"),
         );
     });
     ui.add_space(theme.spacing_sm);
-    let target_valid = !state.game_admin_plot_key.trim().is_empty();
+    let target_valid = !state.servers.game_admin_plot_key.trim().is_empty();
     ui.add_enabled_ui(target_valid, |ui| {
         if widgets::Button::secondary("Release plot")
             .tooltip("Give this plot back for the next player who joins without one.")
             .show(ui, theme)
         {
-            let target = state.game_admin_plot_key.trim().to_string();
+            let target = state.servers.game_admin_plot_key.trim().to_string();
             // Only a message that went out is reported as asked, and only then is the field
             // cleared (the third review: with the link down this said "Asked the server" and
             // threw the key away, while the web window said "Not connected").
             if send_release_plot(state, &target) {
-                state.game_admin_status = "Asked the server to release that plot.".into();
-                state.game_admin_plot_key.clear();
+                state.servers.game_admin_status = "Asked the server to release that plot.".into();
+                state.servers.game_admin_plot_key.clear();
             } else {
-                state.game_admin_status = "Not connected to the server.".into();
+                state.servers.game_admin_status = "Not connected to the server.".into();
             }
         }
     });
@@ -360,14 +360,14 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
         assert!(state.ws_client.is_none());
-        state.game_admin_plot_key = "p1".into();
+        state.servers.game_admin_plot_key = "p1".into();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         let pos = find_text_in_shapes(&out.shapes, "Release plot").expect("the button is drawn").rect.center();
         let m = egui::Modifiers::default();
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(pos)]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert_eq!(state.game_admin_status, "Not connected to the server.", "with no connection the form says: {}", state.game_admin_status);
-        assert_eq!(state.game_admin_plot_key, "p1", "and keeps what was typed");
+        assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the form says: {}", state.servers.game_admin_status);
+        assert_eq!(state.servers.game_admin_plot_key, "p1", "and keeps what was typed");
     }
 }

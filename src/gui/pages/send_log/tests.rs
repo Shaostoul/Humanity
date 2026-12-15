@@ -247,7 +247,7 @@ fn only_the_end_of_a_long_log_is_read() {
 #[test]
 fn a_send_that_cannot_go_says_why() {
     let mut gs = GuiState::default();
-    gs.server_url = "https://chat.example".into();
+    gs.servers.server_url = "https://chat.example".into();
     assert_eq!(send(&mut gs, "peer", "Ana", "x".into(), "2026-12-03"), Err(t("send_log.not_signed_in").to_string()));
     assert!(gs.clipboard_upload.is_none(), "an upload was started without a sign-in");
 

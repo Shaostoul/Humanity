@@ -11,7 +11,7 @@ const FAKE_URL: &str = "/uploads/0123abcd.enc";
 /// A signed-in app viewing `channel`, with no seed (so the phrase guard has nothing to match).
 fn viewing(channel: &str) -> GuiState {
     let mut gs = GuiState::default();
-    gs.server_url = "https://chat.example".into();
+    gs.servers.server_url = "https://chat.example".into();
     gs.profile.profile_public_key = "me".into();
     gs.chat_active_channel = channel.into();
     // Signed in: the server sent this connection its upload token (2026-10-11).
@@ -163,7 +163,7 @@ fn nothing_over_the_size_cap_is_uploaded_on_any_path() {
         assert!(run(picture, |_, _, _| panic!("{channel}: a picture went at its full size over the cap")).is_err(), "{channel}");
         assert!(paste_job(&gs, big.clone()).is_none(), "{channel}: a pasted image over the cap");
         let job = AttachJob {
-            server: gs.server_url.clone(),
+            server: gs.servers.server_url.clone(),
             token: "tok".into(),
             filename: "big.png".into(),
             mime: "image/png".into(),
@@ -302,13 +302,13 @@ fn the_limits_belong_to_one_server_and_one_identity() {
     note_upload_limit(&mut gs, &serde_json::json!({ "peers": [{ "public_key": "me", "upload_limit_mb": 300, "private_limit_mb": 20 }] }));
     assert_eq!(Limits::of(&gs).private, Some(20 * mb), "told here");
 
-    gs.server_url = "https://other.example".into();
+    gs.servers.server_url = "https://other.example".into();
     assert_eq!(Limits::of(&gs).private, None, "another server: the fallback");
     assert_eq!(room_limit_here(&gs), None);
     note_upload_limit(&mut gs, &serde_json::json!({ "peers": [{ "public_key": "me", "upload_limit_mb": 50 }] }));
     assert_eq!(Limits::of(&gs), Limits { room: Some(50 * mb), private: None }, "its own list starts again: nothing of the first server's");
 
-    gs.server_url = "https://chat.example".into();
+    gs.servers.server_url = "https://chat.example".into();
     note_upload_limit(&mut gs, &serde_json::json!({ "peers": [{ "public_key": "me", "private_limit_mb": 20 }] }));
     gs.profile.profile_public_key = "restored".into();
     assert_eq!(Limits::of(&gs), Limits::default(), "another identity: the fallback");
@@ -379,7 +379,7 @@ fn every_upload_carries_this_connections_token_for_this_server() {
     let job = attach_job(&mut gs, "note.txt", b"hello".to_vec()).expect("a small file goes");
     assert_eq!(job.token, "mine", "carrying my token");
 
-    gs.server_url = "https://other.example".into();
+    gs.servers.server_url = "https://other.example".into();
     assert_eq!(upload_token_here(&gs), None, "on another server the token does not count");
     assert!(attach_job(&mut gs, "note.txt", b"hello".to_vec()).is_none(), "so nothing is sent there");
     assert_eq!(gs.ws_status, NOT_SIGNED_IN_YET, "and the person is told why");

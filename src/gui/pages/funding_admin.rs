@@ -25,12 +25,12 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::section_header(ui, theme, t("funding_admin.title"));
     widgets::body_hint(ui, theme, t("funding_admin.explainer"));
     ui.add_space(theme.spacing_sm);
-    let Some(current) = state.server_settings.as_ref().map(|s| s.funding_figures.clone()) else {
+    let Some(current) = state.servers.server_settings.as_ref().map(|s| s.funding_figures.clone()) else {
         widgets::body_hint(ui, theme, t("funding_admin.not_connected"));
         return;
     };
     // The working copy: the admin's draft, or the server's figures.
-    let mut d = state.admin_console.funding_draft.clone().unwrap_or_else(|| current.clone());
+    let mut d = state.servers.admin_console.funding_draft.clone().unwrap_or_else(|| current.clone());
 
     ui.label(RichText::new(t("funding_admin.channels_heading")).color(theme.text_secondary()));
     let mut drop_channel = None;
@@ -87,15 +87,15 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary(t("funding_admin.save")).hint("funding_admin.save_hint").show(ui, theme) {
             let ok = send(state, &d);
-            state.admin_console.results.insert("funding".into(), (ok, t(if ok { "funding_admin.asked" } else { "funding_admin.not_sent" }).to_string()));
+            state.servers.admin_console.results.insert("funding".into(), (ok, t(if ok { "funding_admin.asked" } else { "funding_admin.not_sent" }).to_string()));
         }
     });
-    if let Some((ok, words)) = state.admin_console.results.get("funding") {
+    if let Some((ok, words)) = state.servers.admin_console.results.get("funding") {
         ui.label(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.accent() } else { theme.text_secondary() }));
     }
     widgets::body_hint(ui, theme, t("funding_admin.note"));
     // A draft that came true on the server is no longer a draft.
-    state.admin_console.funding_draft = if differs { Some(d) } else { None };
+    state.servers.admin_console.funding_draft = if differs { Some(d) } else { None };
 }
 
 /// A monthly amount: dollars, 0 to the relay's ceiling.
@@ -165,13 +165,13 @@ mod tests {
         assert!(!crate::gui::widgets::tint_section::texts_at(&out, t("funding_admin.not_connected")).is_empty(), "no server, no editor");
         let mut settings = crate::relay::storage::ServerSettings::default();
         settings.funding_figures = FundingFigures { channels: vec![FundingChannel { name: "Patreon".into(), link: "https://www.patreon.com/x".into(), monthly_usd: 20.0, as_of: "2026-11-22".into() }], costs: vec![] };
-        state.server_settings = Some(settings);
+        state.servers.server_settings = Some(settings);
         let out = frame(&mut state, None);
         assert!(!crate::gui::widgets::tint_section::texts_at(&out, "as of 2026-11-22").is_empty(), "the row's date is shown");
-        assert!(state.admin_console.funding_draft.is_none(), "an untouched panel has no draft");
+        assert!(state.servers.admin_console.funding_draft.is_none(), "an untouched panel has no draft");
         let at = crate::gui::widgets::tint_section::texts_at(&out, t("funding_admin.add_channel"))[0];
         frame(&mut state, Some(at.center()));
-        let draft = state.admin_console.funding_draft.clone().expect("the click added a channel");
+        let draft = state.servers.admin_console.funding_draft.clone().expect("the click added a channel");
         assert_eq!(draft.channels.len(), 2, "the new row is in the draft");
         let sent: crate::relay::relay::RelayMessage = serde_json::from_value(update_frame(&draft)).expect("the relay reads the update");
         let crate::relay::relay::RelayMessage::ServerSettingsUpdate { funding_figures, .. } = sent else { panic!("not a settings update") };

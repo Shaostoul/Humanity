@@ -192,12 +192,12 @@ fn add_to_my_servers_replaces_the_nodes_old_loopback_entry() {
     let mut gs = GuiState::default();
     let server = |url: &str| crate::gui::ChatServer { id: format!("srv_{url}"), name: "x".into(), url: url.into(), connected: false, channels: Vec::new(), voice_channels: Vec::new() };
     gs.chat_servers = vec![server("https://united-humanity.us"), server("http://127.0.0.1:3210")];
-    gs.server_url = "http://127.0.0.1:3210".to_string();
+    gs.servers.server_url = "http://127.0.0.1:3210".to_string();
     add_to_my_servers(&mut gs, &n);
     let urls: Vec<&str> = gs.chat_servers.iter().map(|s| s.url.as_str()).collect();
     assert_eq!(urls.len(), 2, "the old entry is replaced, not kept beside the door: {urls:?}");
     assert_eq!(urls, ["https://united-humanity.us", "http://127.0.0.1:3211"], "in its place");
-    assert_eq!(gs.server_url, "http://127.0.0.1:3211", "the server in use follows");
+    assert_eq!(gs.servers.server_url, "http://127.0.0.1:3211", "the server in use follows");
     add_to_my_servers(&mut gs, &n);
     assert_eq!(gs.chat_servers.len(), 2, "once");
 }

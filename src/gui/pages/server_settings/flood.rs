@@ -66,13 +66,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::body_hint(ui, theme, t("flood.connect_first"));
         return;
     }
-    if state.admin_console.flood.is_none() && state.admin_console.flood_status.1.is_empty() {
-        state.admin_console.flood_status = (true, t("flood.loading").to_string());
+    if state.servers.admin_console.flood.is_none() && state.servers.admin_console.flood_status.1.is_empty() {
+        state.servers.admin_console.flood_status = (true, t("flood.loading").to_string());
         run_action(state, "flood.status", json!({}), None);
     }
 
     let mut to_run: Vec<(&'static str, Value)> = Vec::new();
-    let view = state.admin_console.flood.clone().unwrap_or(Value::Null);
+    let view = state.servers.admin_console.flood.clone().unwrap_or(Value::Null);
     if !view.is_null() {
         let a = &view["attack"];
         let line = if a["on"] == true {
@@ -133,15 +133,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         egui::Grid::new("flood_limits").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
             for (field, label, hint) in LIMITS {
                 ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_secondary())).hint(hint);
-                number_box(ui, &mut state.admin_console.flood_drafts, field, &settings[field], hint);
+                number_box(ui, &mut state.servers.admin_console.flood_drafts, field, &settings[field], hint);
                 ui.end_row();
             }
         });
         if widgets::Button::primary(t("flood.save_limits")).hint("flood.save_limits_hint").show(ui, theme) {
-            let inputs = typed_numbers(&state.admin_console.flood_drafts, LIMITS.iter().map(|(f, _, _)| (*f, *f)));
+            let inputs = typed_numbers(&state.servers.admin_console.flood_drafts, LIMITS.iter().map(|(f, _, _)| (*f, *f)));
             to_run.push(("flood.limits", inputs));
             for (f, _, _) in LIMITS {
-                state.admin_console.flood_drafts.remove(f);
+                state.servers.admin_console.flood_drafts.remove(f);
             }
         }
 
@@ -160,14 +160,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_primary()));
                 let sign_key = format!("{tier}.sign_ins_per_minute");
                 let msg_key = format!("{tier}.messages_per_minute");
-                number_box(ui, &mut state.admin_console.flood_drafts, &sign_key, &now["sign_ins_per_minute"], "flood.sign_ins_hint");
-                number_box(ui, &mut state.admin_console.flood_drafts, &msg_key, &now["messages_per_minute"], "flood.messages_hint");
+                number_box(ui, &mut state.servers.admin_console.flood_drafts, &sign_key, &now["sign_ins_per_minute"], "flood.sign_ins_hint");
+                number_box(ui, &mut state.servers.admin_console.flood_drafts, &msg_key, &now["messages_per_minute"], "flood.messages_hint");
                 if widgets::Button::secondary(t("flood.save_tier")).hint("flood.save_tier_hint").show(ui, theme) {
-                    let mut inputs = typed_numbers(&state.admin_console.flood_drafts, [(sign_key.as_str(), "sign_ins_per_minute"), (msg_key.as_str(), "messages_per_minute")]);
+                    let mut inputs = typed_numbers(&state.servers.admin_console.flood_drafts, [(sign_key.as_str(), "sign_ins_per_minute"), (msg_key.as_str(), "messages_per_minute")]);
                     inputs["tier"] = json!(tier);
                     to_run.push(("flood.allowance", inputs));
-                    state.admin_console.flood_drafts.remove(&sign_key);
-                    state.admin_console.flood_drafts.remove(&msg_key);
+                    state.servers.admin_console.flood_drafts.remove(&sign_key);
+                    state.servers.admin_console.flood_drafts.remove(&msg_key);
                 }
                 ui.end_row();
             }
@@ -177,7 +177,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     for (action, inputs) in to_run {
         run_action(state, action, inputs, None);
     }
-    let (ok, words) = state.admin_console.flood_status.clone();
+    let (ok, words) = state.servers.admin_console.flood_status.clone();
     if !words.is_empty() {
         ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
     }

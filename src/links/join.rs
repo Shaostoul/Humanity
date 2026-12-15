@@ -73,10 +73,10 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
     }
     if !state.onboarding_complete {
         // The first run: the server step with this address in it; its Connect is the next tap.
-        state.server_url = ask.server.clone();
-        state.server_connected = false;
-        state.server_check_error.clear();
-        state.server_check_rx = None;
+        state.servers.server_url = ask.server.clone();
+        state.servers.server_connected = false;
+        state.servers.server_check_error.clear();
+        state.servers.server_check_rx = None;
         state.hold_dialling_until_connect();
         // The language step stays first (2026-12-08, mobile-pilot.md C10 (b)): a village's link
         // that opens the app for the first time must not skip it. The address waits in the server
@@ -100,7 +100,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         });
         state.settings_dirty = true;
     }
-    if norm(&state.server_url) != url || state.ws_client.is_none() {
+    if norm(&state.servers.server_url) != url || state.ws_client.is_none() {
         log::info!("links: joining the server a link named, at the person's yes");
         state.switch_to_server(&url, &ask.name);
     }

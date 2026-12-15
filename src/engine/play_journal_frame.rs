@@ -98,7 +98,7 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
         room,
         dead: gs.death_pack.note.is_some(),
         landings: state.controller.landings_taken(),
-        connected: gs.server_connected.then(|| gs.server_url.clone()),
+        connected: gs.servers.server_connected.then(|| gs.servers.server_url.clone()),
         frame_ms,
         hitch_allowed: w.next_hitch.map_or(true, |t| at >= t),
     };

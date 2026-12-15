@@ -47,7 +47,7 @@ pub(crate) fn i_am_owner(gs: &GuiState) -> bool {
 
 /// This server's address as the refusals are kept under (per server and key: the sixth review's L1).
 fn server_of(gs: &GuiState) -> String {
-    crate::gui::pages::chat::norm_server_url(&gs.server_url)
+    crate::gui::pages::chat::norm_server_url(&gs.servers.server_url)
 }
 
 /// Whether `key` is refused on this server: its typed groups did not match here, and the app has
@@ -157,7 +157,7 @@ pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
         return;
     };
     let me = gs.profile.profile_public_key.clone();
-    let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
+    let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.owner.check_job = Some(rx);
     gs.reports.owner.check = Some(check.clone());
@@ -303,7 +303,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
         .iter()
         .filter_map(|r| gs.identity.key_cards.pins.as_ref().and_then(|p| p.pinned(&r.key)).map(|pin| (r.key.clone(), pin.kyber.clone())))
         .collect();
-    let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
+    let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.owner.job = Some(rx);
     gs.reports.owner.status = t("owner.waiting").to_string();
@@ -419,7 +419,7 @@ pub(crate) fn pick(gs: &mut GuiState, key: &str, name: &str) {
         gs.reports.owner.card_job = None;
         return;
     }
-    let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
+    let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.owner.card_job = Some((key.to_string(), rx));
     let key = key.to_string();

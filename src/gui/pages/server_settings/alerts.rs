@@ -77,14 +77,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
 
     let connected = server_base(state).is_some();
-    if connected && state.admin_console.alerts.is_none() && state.admin_console.alerts_status.1.is_empty() {
-        state.admin_console.alerts_status = (true, "Loading...".into());
+    if connected && state.servers.admin_console.alerts.is_none() && state.servers.admin_console.alerts_status.1.is_empty() {
+        state.servers.admin_console.alerts_status = (true, "Loading...".into());
         run_action(state, "alerts.list", json!({}), None);
     }
 
     // What was clicked this frame, run after the drawing (the rows borrow the view).
     let mut to_run: Vec<(&'static str, Value)> = Vec::new();
-    let view = state.admin_console.alerts.clone();
+    let view = state.servers.admin_console.alerts.clone();
     if let Some(v) = &view {
         let channels = v["channels"].as_array().cloned().unwrap_or_default();
         if channels.is_empty() {
@@ -109,27 +109,27 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     to_run.push(("alerts.test", json!({ "index": i })));
                 }
                 if widgets::Button::ghost("Change").tooltip("Rename it, or give it a new address or token.").show(ui, theme) {
-                    state.admin_console.alert_edit = Some((i, AlertDraft { kind: kind.clone(), ..Default::default() }));
+                    state.servers.admin_console.alert_edit = Some((i, AlertDraft { kind: kind.clone(), ..Default::default() }));
                 }
                 let key = format!("alerts.remove:{i}");
-                if state.admin_console.confirm.as_deref() == Some(key.as_str()) {
+                if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
                     if widgets::Button::danger("Really remove?").show(ui, theme) {
                         to_run.push(("alerts.remove", json!({ "index": i })));
-                        state.admin_console.confirm = None;
+                        state.servers.admin_console.confirm = None;
                     }
                     if widgets::Button::secondary("Cancel").show(ui, theme) {
-                        state.admin_console.confirm = None;
+                        state.servers.admin_console.confirm = None;
                     }
                 } else if widgets::Button::ghost("Remove").tooltip("Forget this channel and its address. Asks once.").show(ui, theme) {
-                    state.admin_console.confirm = Some(key);
+                    state.servers.admin_console.confirm = Some(key);
                 }
             });
             // The change form, under its row.
-            let editing = state.admin_console.alert_edit.as_ref().is_some_and(|(e, _)| *e == i);
+            let editing = state.servers.admin_console.alert_edit.as_ref().is_some_and(|(e, _)| *e == i);
             if editing {
                 let mut save = false;
                 let mut cancel = false;
-                if let Some((_, d)) = state.admin_console.alert_edit.as_mut() {
+                if let Some((_, d)) = state.servers.admin_console.alert_edit.as_mut() {
                     ui.horizontal_wrapped(|ui| {
                         ui.add_space(theme.spacing_lg);
                         ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(120.0).hint_text("new name"));
@@ -142,12 +142,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     });
                 }
                 if save {
-                    if let Some((idx, d)) = state.admin_console.alert_edit.clone() {
+                    if let Some((idx, d)) = state.servers.admin_console.alert_edit.clone() {
                         to_run.push(("alerts.update", update_inputs(idx, &d)));
                     }
                 }
                 if cancel {
-                    state.admin_console.alert_edit = None;
+                    state.servers.admin_console.alert_edit = None;
                 }
             }
         }
@@ -158,7 +158,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut add = false;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Add:").size(theme.font_size_small).color(theme.text_secondary()));
-        let d = &mut state.admin_console.alert_draft;
+        let d = &mut state.servers.admin_console.alert_draft;
         egui::ComboBox::from_id_salt("alert_add_kind").selected_text(d.kind.clone()).width(90.0).show_ui(ui, |ui| {
             for k in crate::relay::admin::alerts::KINDS {
                 ui.selectable_value(&mut d.kind, (*k).to_string(), *k);
@@ -174,17 +174,17 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         add = widgets::Button::primary("Add channel").disabled(!ready || !connected).tooltip("Save it on the server. Send it a test afterwards.").show(ui, theme);
     });
     if add {
-        let inputs = add_inputs(&state.admin_console.alert_draft);
+        let inputs = add_inputs(&state.servers.admin_console.alert_draft);
         to_run.push(("alerts.add", inputs));
-        let kind = state.admin_console.alert_draft.kind.clone();
-        state.admin_console.alert_draft = AlertDraft { kind, ..Default::default() };
+        let kind = state.servers.admin_console.alert_draft.kind.clone();
+        state.servers.admin_console.alert_draft = AlertDraft { kind, ..Default::default() };
     }
 
     for (action, inputs) in to_run {
         run_action(state, action, inputs, None);
     }
 
-    let (ok, words) = state.admin_console.alerts_status.clone();
+    let (ok, words) = state.servers.admin_console.alerts_status.clone();
     if !words.is_empty() {
         ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
     }

@@ -619,7 +619,7 @@ fn draw_where_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> 
 /// Returns (row id, display name, connected).
 fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
     let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    let primary_url = state.server_url.trim_end_matches('/').to_string();
+    let primary_url = state.servers.server_url.trim_end_matches('/').to_string();
     let already_saved = state
         .chat_servers
         .iter()
@@ -628,7 +628,7 @@ fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
     if ws_connected && !primary_url.is_empty() && !already_saved {
         rows.push((
             CONNECTED_SERVER_ID.to_string(),
-            crate::gui::pages::chat::server_display_name(&state.server_url),
+            crate::gui::pages::chat::server_display_name(&state.servers.server_url),
             true,
         ));
     }
@@ -651,8 +651,8 @@ fn resolve_server(state: &GuiState, id: &str) -> Option<(String, String, bool)> 
     let live = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if id == CONNECTED_SERVER_ID {
         return Some((
-            crate::gui::pages::chat::server_display_name(&state.server_url),
-            state.server_url.clone(),
+            crate::gui::pages::chat::server_display_name(&state.servers.server_url),
+            state.servers.server_url.clone(),
             live,
         ));
     }
@@ -666,8 +666,8 @@ fn resolve_server(state: &GuiState, id: &str) -> Option<(String, String, bool)> 
 /// the live connection to a different saved server from here is the
 /// multiplayer-future step.
 fn is_live_url(state: &GuiState, url: &str) -> bool {
-    !state.server_url.is_empty()
-        && url.trim_end_matches('/') == state.server_url.trim_end_matches('/')
+    !state.servers.server_url.is_empty()
+        && url.trim_end_matches('/') == state.servers.server_url.trim_end_matches('/')
 }
 
 /// Compose the current selection into the pairing the Enter bar states. The
@@ -748,7 +748,7 @@ fn draw_server_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: 
         id.to_string()
     };
     fetch_server_info(state, &cache_id, &svr_url);
-    let info = state.server_info_cache.get(&cache_id).cloned();
+    let info = state.servers.server_info_cache.get(&cache_id).cloned();
     let live = is_live_url(state, &svr_url);
 
     egui::Frame::NONE
@@ -1016,11 +1016,11 @@ pub(crate) fn server_info_kept(reuse: bool, age_s: Option<f32>) -> bool {
 /// result channel in state; drain_server_info lands it into the cache. No-op if
 /// already cached or a fetch for this id is already in flight.
 fn fetch_server_info(state: &mut GuiState, server_id: &str, url: &str) {
-    let age_s = state.server_info_cache.get(server_id).map(|i| i.fetched_at.map_or(f32::MAX, |t| t.elapsed().as_secs_f32()));
+    let age_s = state.servers.server_info_cache.get(server_id).map(|i| i.fetched_at.map_or(f32::MAX, |t| t.elapsed().as_secs_f32()));
     if server_info_kept(humanity_core::reuse::enabled(), age_s) {
         return;
     }
-    if state.server_info_loader.as_ref().map_or(false, |(id, _)| id == server_id) {
+    if state.servers.server_info_loader.as_ref().map_or(false, |(id, _)| id == server_id) {
         return;
     }
     let api = format!("{}/api/server-info", url.trim_end_matches('/'));
@@ -1033,13 +1033,13 @@ fn fetch_server_info(state: &mut GuiState, server_id: &str, url: &str) {
         })();
         let _ = tx.send(result);
     });
-    state.server_info_loader = Some((server_id.to_string(), rx));
+    state.servers.server_info_loader = Some((server_id.to_string(), rx));
 }
 
 /// Land a finished server-info fetch into the cache. Called once per frame.
 fn drain_server_info(state: &mut GuiState) {
     let mut done: Option<(String, Result<crate::gui::ServerInfo, String>)> = None;
-    if let Some((id, rx)) = &state.server_info_loader {
+    if let Some((id, rx)) = &state.servers.server_info_loader {
         match rx.try_recv() {
             Ok(res) => done = Some((id.clone(), res)),
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -1049,10 +1049,10 @@ fn drain_server_info(state: &mut GuiState) {
         }
     }
     if let Some((id, res)) = done {
-        state.server_info_loader = None;
+        state.servers.server_info_loader = None;
         if let Ok(mut info) = res {
             info.fetched_at = Some(std::time::Instant::now());
-            state.server_info_cache.insert(id, info);
+            state.servers.server_info_cache.insert(id, info);
         }
         // On error we just leave it uncached; a later reselect retries.
     }

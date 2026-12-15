@@ -17,7 +17,7 @@ use egui::{RichText, Vec2};
 /// Background fetch of the aggregated stats (public endpoint; same
 /// worker-thread + mpsc pattern as the other relay-fed pages).
 fn spawn_civ_fetch(state: &mut GuiState) {
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
     let (tx, rx) = std::sync::mpsc::channel();
     state.governance.civ_stats_rx = Some(rx);
     state.governance.civ_stats_loaded = true;

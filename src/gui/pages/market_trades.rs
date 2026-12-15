@@ -1482,7 +1482,7 @@ pub(crate) mod trade_moves_tests {
         assert!(list_request_due(&mut synced, true), "asked again after the reconnect");
 
         let mut gs = GuiState::default();
-        gs.server_url = "https://a.example".into();
+        gs.servers.server_url = "https://a.example".into();
         gs.market.trades.push(GuiTrade { id: "t-1".into(), ..Default::default() });
         gs.market.trades_synced = true;
         gs.park_active_connection();

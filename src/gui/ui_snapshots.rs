@@ -1233,7 +1233,7 @@ fn snapshot_chat_search() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_chat_muted_server() {
     render_page_png("chat_muted_server", 1280, 900, |ctx, theme, state| {
-        let url = state.server_url.clone();
+        let url = state.servers.server_url.clone();
         let key = crate::gui::pages::chat::norm_server_url(&url);
         if state.settings.notifications.mutes.servers.is_empty() {
             state.settings.notifications.mutes.mute_server(&key, crate::notifications::now_secs(), 0);
@@ -2045,7 +2045,7 @@ fn snapshot_chat_media_card() {
     render_page_png("chat_media_card", 1280, 720, |ctx, theme, state| {
         if !state.files.cards.contains_key(&41) {
             const SERVER: &str = "http://127.0.0.1:9";
-            state.server_url = SERVER.into();
+            state.servers.server_url = SERVER.into();
             state.connected_server_url = SERVER.into();
             crate::gui::pages::files::sync_server(state);
             state.files.requested = true;
@@ -2379,7 +2379,7 @@ fn snapshot_reports_hold_waiting() {
     render_page_png("admin_erase_confirm", 960, 640, |ctx, theme, state| {
         if state.identity.admin_erase.confirm.is_none() {
             state.profile.profile_public_key = "me".to_string();
-            state.server_settings_tab = 1;
+            state.servers.server_settings_tab = 1;
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
             state.chat_users = vec![
                 user("Sam", "me", "admin"),
@@ -2405,13 +2405,13 @@ fn snapshot_reports_hold_waiting() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_admin_alerts() {
     render_page_png("admin_alerts", 960, 520, |ctx, theme, state| {
-        state.admin_console.alerts = Some(serde_json::json!({ "channels": [
+        state.servers.admin_console.alerts = Some(serde_json::json!({ "channels": [
             { "index": 0, "kind": "ntfy", "label": "my phone", "enabled": true,
               "address": { "set": true, "host": "ntfy.sh", "ends": "k3Fz" }, "chat_id": { "set": false } },
             { "index": 1, "kind": "discord", "label": "ops channel", "enabled": false,
               "address": { "set": true, "host": "discord.com", "ends": "Q9xw" }, "chat_id": { "set": false } } ] }));
-        state.admin_console.alerts_status = (true, "Sent a test to the ntfy channel \"my phone\": it answered 200, so it arrived. Check that you see it.".into());
-        state.admin_console.alert_draft.kind = "telegram".into();
+        state.servers.admin_console.alerts_status = (true, "Sent a test to the ntfy channel \"my phone\": it answered 200, so it arrived. Check that you see it.".into());
+        state.servers.admin_console.alert_draft.kind = "telegram".into();
         settings_panel(ctx, theme, state, crate::gui::pages::server_settings::alerts::draw);
     });
 }
@@ -2423,7 +2423,7 @@ fn snapshot_reports_hold_waiting() {
     fn snapshot_admin_federation() {
     render_page_png("admin_federation", 1100, 560, |ctx, theme, state| {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
-        state.admin_console.federation = Some(serde_json::json!({
+        state.servers.admin_console.federation = Some(serde_json::json!({
             "peers": [
                 { "server_id": "https://public.guide", "name": "public.guide", "url": "https://public.guide", "trust_tier": 3,
                   "accord_compliant": true, "paused": false, "linked": true, "linked_secs": 26_000, "last_seen": now - 40_000, "status": "online" },
@@ -2438,7 +2438,7 @@ fn snapshot_reports_hold_waiting() {
                 { "id": "dev", "name": "dev", "federated": false, "can_federate": true } ],
             "own_key": "ab".repeat(1952),
         }));
-        state.admin_console.federation_status = (true, "3 peers, 1 linked now.".into());
+        state.servers.admin_console.federation_status = (true, "3 peers, 1 linked now.".into());
         settings_panel(ctx, theme, state, crate::gui::pages::server_settings::federation::draw);
     });
 }
@@ -2450,13 +2450,13 @@ fn snapshot_reports_hold_waiting() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_admin_every_action() {
     render_page_png("admin_every_action", 1000, 1300, |ctx, theme, state| {
-        if state.admin_console.registry.is_none() {
-            state.admin_console.registry = Some(crate::relay::admin::registry().clone());
-            state.admin_console.filter = "channel".into();
-            state.admin_console.open_action = Some("channels.delete".into());
-            state.admin_console.confirm_typed = "DEL".into();
+        if state.servers.admin_console.registry.is_none() {
+            state.servers.admin_console.registry = Some(crate::relay::admin::registry().clone());
+            state.servers.admin_console.filter = "channel".into();
+            state.servers.admin_console.open_action = Some("channels.delete".into());
+            state.servers.admin_console.confirm_typed = "DEL".into();
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
-            state.admin_console.log = Some(vec![
+            state.servers.admin_console.log = Some(vec![
                 serde_json::json!({ "at": now - 120_000, "who": "Ada", "label": "Add an alert channel", "summary": "Added the ntfy channel \"my phone\".", "ok": true }),
                 serde_json::json!({ "at": now - 60_000, "who": "Ada", "label": "Send a test alert", "summary": "Refused: The discord channel \"ops\" answered 404: nothing there.", "ok": false }),
                 serde_json::json!({ "at": now - 5_000, "who": "a former admin", "label": "Pause a peer", "summary": "Paused peer https://b.example.", "ok": true }),
@@ -2945,7 +2945,7 @@ fn snapshot_files_shared_files() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             state.files.place = media::Place::SharedFiles;
             let shared = &mut state.files.shared;
-            shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.server_url);
+            shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
             shared.shared_loaded = true;
             shared.shared_status = "3 file(s) on the server".into();
             let row = |url: &str, name: &str, size: i64, key: &str, who: &str| SharedFileRow { url: url.into(), name: name.into(), size_bytes: size, uploader_key: key.into(), uploader_name: who.into() };
@@ -4221,7 +4221,7 @@ fn snapshot_onboarding_ready() {
         state.onboarding_complete = false;
         state.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
-        state.server_connected = false;
+        state.servers.server_connected = false;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -4285,8 +4285,8 @@ fn snapshot_governance() {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
-            state.server_connected = true;
-            state.governance.governance_fetched_for = state.server_url.trim_end_matches('/').to_string();
+            state.servers.server_connected = true;
+            state.governance.governance_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
             state.governance.governance_show_propose = true;
             state.governance.governance_filter_tab = 1; // "All" so the closed one shows too
             state.governance.governance_proposals = vec![
@@ -4797,7 +4797,7 @@ fn rooms_with_active(name: &str, home_active: bool) {
             state.chat_servers = vec![saved("united-humanity.us", HOME), saved("public.guide", OTHER)];
             let (active, active_rooms, other, parked_rooms) =
                 if home_active { (HOME, home_rooms, OTHER, other_rooms) } else { (OTHER, other_rooms, HOME, home_rooms) };
-            state.server_url = active.into();
+            state.servers.server_url = active.into();
             state.connected_server_url = active.into();
             state.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
             state.chat_channels = active_rooms;
@@ -4882,7 +4882,7 @@ fn snapshot_chat_voice_messages() {
         if state.chat_active_channel != "dm:dlth3:pat" {
             state.profile.profile_public_key = "dlth3:me".into();
             state.profile.profile_name = "Me".into();
-            state.server_url = "https://chat.example".into();
+            state.servers.server_url = "https://chat.example".into();
             state.upload_token = Some(("https://chat.example".into(), "tok".into()));
             state.chat_dms = vec![ChatDm { user_name: "Pat".into(), user_key: "dlth3:pat".into(), last_message: String::new(), timestamp: String::new(), unread: false }];
             state.chat_active_channel = "dm:dlth3:pat".into();
@@ -5364,10 +5364,10 @@ fn snapshot_relay_control_health() {
             mk("united-humanity", "https://united-humanity.us", true),
             mk("localhost", "http://localhost:3210", false),
         ];
-        state.server_url = "https://united-humanity.us".into();
-        state.relay_cc_selected = Some("https://united-humanity.us".into());
-        state.relay_cc_tab = 0;
-        state.relay_admin_stats = Some(crate::gui::RelayAdminStats {
+        state.servers.server_url = "https://united-humanity.us".into();
+        state.servers.relay_cc_selected = Some("https://united-humanity.us".into());
+        state.servers.relay_cc_tab = 0;
+        state.servers.relay_admin_stats = Some(crate::gui::RelayAdminStats {
             user_count: 128,
             online_count: 7,
             total_messages: 20_431,
@@ -5401,10 +5401,10 @@ fn snapshot_relay_control_actions() {
             url: "https://united-humanity.us".into(),
             connected: true,
         }];
-        state.server_url = "https://united-humanity.us".into();
-        state.relay_cc_selected = Some("https://united-humanity.us".into());
-        state.relay_cc_tab = 1;
-        state.relay_admin_stats = Some(crate::gui::RelayAdminStats {
+        state.servers.server_url = "https://united-humanity.us".into();
+        state.servers.relay_cc_selected = Some("https://united-humanity.us".into());
+        state.servers.relay_cc_tab = 1;
+        state.servers.relay_admin_stats = Some(crate::gui::RelayAdminStats {
             watchdog_state: "up".into(),
             backup_age_secs: Some(1800),
             ..Default::default()
@@ -5430,8 +5430,8 @@ fn snapshot_relay_control_host_node() {
     render_page_png("relay_control_host_node", 1100, 900, |ctx, theme, state| {
         // No saved servers and no connected relay: the empty-selection path.
         state.chat_servers.clear();
-        state.server_url.clear();
-        state.relay_cc_selected = None;
+        state.servers.server_url.clear();
+        state.servers.relay_cc_selected = None;
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });
     crate::gui::pages::host_node::reset_for_snapshot();
@@ -5451,8 +5451,8 @@ fn snapshot_relay_control_host_node_running() {
     );
     render_page_png("relay_control_host_node_running", 1100, 900, |ctx, theme, state| {
         state.chat_servers.clear();
-        state.server_url.clear();
-        state.relay_cc_selected = None;
+        state.servers.server_url.clear();
+        state.servers.relay_cc_selected = None;
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });
     // The node state is process-global; leaving it Running would put a "this PC"
@@ -6100,12 +6100,12 @@ fn snapshot_picker_where_you_live() {
             state.launcher_who = "My Homestead".into();
             state.character_name = "Wanderer".into();
             // Connected to united-humanity.us (demo_state's saved server), signed in.
-            state.server_url = "https://united-humanity.us".into();
+            state.servers.server_url = "https://united-humanity.us".into();
             state.ws_client = Some(ws);
             state.ws_identified = true;
             state.launcher_where_kind = crate::gui::LauncherWhere::Server;
             state.launcher_selected_server = Some("srv_united".into());
-            state.server_info_cache.insert(
+            state.servers.server_info_cache.insert(
                 "srv_united".into(),
                 crate::gui::ServerInfo {
                     name: "United Humanity".into(),
@@ -6369,7 +6369,7 @@ fn snapshot_market_publish() {
         // is irrelevant to layout; publishing is never triggered here).
         if state.identity.identity_keys.is_none() {
             state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-            state.server_url = "https://united-humanity.us".into();
+            state.servers.server_url = "https://united-humanity.us".into();
             crate::gui::pages::market_publish::open(None);
         }
         crate::gui::pages::market::draw(ctx, theme, state);
@@ -6502,11 +6502,11 @@ fn snapshot_settings_gameplay_joined() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_rules() {
     render_page_png("server_settings_rules", 960, 1900, |ctx, theme, state| {
-        if state.server_settings.is_none() {
-            state.server_settings = Some(crate::relay::storage::ServerSettings::default());
+        if state.servers.server_settings.is_none() {
+            state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
             let mut levels = crate::relay::storage::GameplayRules::preset("realistic").unwrap().levels_in_play();
             levels.insert("body_heat".into(), "forgiving".into());
-            state.admin_console.rules_draft = Some(crate::relay::storage::GameplayRules::custom(levels));
+            state.servers.admin_console.rules_draft = Some(crate::relay::storage::GameplayRules::custom(levels));
         }
         theme.apply_to_egui(ctx);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
@@ -7974,7 +7974,7 @@ fn snapshot_phone_send_log() {
     humanity_core::platform::device::set_phone_preview(true);
     let _off = PreviewOff;
     render_page_png_at("phone_send_log", 824, 1830, 200.0, |ctx, theme, state| {
-        state.server_url = "https://chat.example".into();
+        state.servers.server_url = "https://chat.example".into();
         state.upload_token = Some(("https://chat.example".into(), "tok".into()));
         if state.chat_dms.is_empty() {
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third")] {
@@ -8185,7 +8185,7 @@ fn snapshot_owner_mismatch() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         owner_snapshot_state(state);
         if let Some((key, name)) = state.reports.owner.picked.clone() {
-            let server = crate::gui::pages::chat::norm_server_url(&state.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
             state.reports.owner.refused.insert(&server, &key);
             state.reports.owner.asked = None;
             state.reports.owner.status = crate::engine::owner::mismatch_words(&name);

@@ -67,11 +67,11 @@ fn a_link_round_trips() {
     }
     let mut state = GuiState::default();
     state.profile.profile_public_key = key_of(&f["keys"][0]);
-    state.server_url = "wss://united-humanity.us/ws".into();
+    state.servers.server_url = "wss://united-humanity.us/ws".into();
     let (mine_link, public) = mine(&state).expect("a link on a server");
     assert_eq!(mine_link, "https://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu7e");
     assert!(public, "united-humanity.us is public");
-    state.server_url = "http://192.168.1.5:8080".into();
+    state.servers.server_url = "http://192.168.1.5:8080".into();
     assert_eq!(mine(&state).map(|m| m.1), Some(false), "a home network's server is not public");
 }
 

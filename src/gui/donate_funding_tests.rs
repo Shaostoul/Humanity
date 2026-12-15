@@ -7,7 +7,7 @@ use super::{DonateAddress, GuiState};
 #[test]
 fn funding_result_from_the_connected_server_lands_and_absent_funding_clears() {
     let mut state = GuiState::default();
-    state.server_url = "https://united-humanity.us/".to_string();
+    state.servers.server_url = "https://united-humanity.us/".to_string();
     let funding = serde_json::json!({
         "goal_usd": 100000.0, "goal_label": "Full-time development",
         "addresses": [{"network": "GitHub Sponsors", "type": "url",
@@ -28,7 +28,7 @@ fn funding_result_from_the_connected_server_lands_and_absent_funding_clears() {
 #[test]
 fn late_result_from_a_previous_server_is_discarded() {
     let mut state = GuiState::default();
-    state.server_url = "https://server-b.example".to_string();
+    state.servers.server_url = "https://server-b.example".to_string();
     let funding_a = serde_json::json!({
         "addresses": [{"network": "Bitcoin (BTC)", "type": "address", "value": "bc1qA", "label": ""}]
     });

@@ -194,7 +194,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     // Her app, signed in to this relay, the item on its page.
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = r.base.clone();
+    state.servers.server_url = r.base.clone();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;
@@ -326,7 +326,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     // Her app, signed in to this relay, the item's edit form open.
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = r.base.clone();
+    state.servers.server_url = r.base.clone();
     state.profile.profile_public_key = key.clone();
     sync_server(&mut state);
     state.files.requested = true;

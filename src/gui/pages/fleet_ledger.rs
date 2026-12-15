@@ -468,7 +468,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // The server's settings, when this game has them, say the mode as it is NOW (an admin's
         // change reaches every connected app as `server_settings_state`); the ledger says it as
         // it was when the ledger was sent.
-        let supply = state.server_settings.as_ref().map_or_else(|| l.supply.clone(), |s| s.fleet_supply_mode.clone());
+        let supply = state.servers.server_settings.as_ref().map_or_else(|| l.supply.clone(), |s| s.fleet_supply_mode.clone());
         draw_ledger(ui, theme, &l, &supply);
     } else if joined {
         widgets::body_hint(ui, theme, "Asking the server for your ledger...");
@@ -667,7 +667,7 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
          included. A change applies at once and never touches anyone's ledger.",
     );
     ui.add_space(theme.spacing_sm);
-    let current = state.server_settings.as_ref().map(|s| s.fleet_supply_mode.clone());
+    let current = state.servers.server_settings.as_ref().map(|s| s.fleet_supply_mode.clone());
     if let (Some(d), Some(c)) = (state.fleet.admin_draft.as_ref(), current.as_ref()) {
         if d == c {
             state.fleet.admin_draft = None;
@@ -688,7 +688,7 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let differs = current.as_deref() != Some(chosen.as_str());
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary("Apply to the fleet").tooltip("Run the fleet's stores this way, for every player, from now on.").show(ui, theme) {
-            state.game_admin_status = if send(state, &serde_json::json!({ "type": "server_settings_update", "fleet_supply_mode": chosen })) {
+            state.servers.game_admin_status = if send(state, &serde_json::json!({ "type": "server_settings_update", "fleet_supply_mode": chosen })) {
                 format!("Asked the server to make the fleet {}.", chosen)
             } else {
                 "Not connected to the server.".into()
@@ -700,7 +700,7 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary("Show the fleet's totals").tooltip("Everything every player has used from the fleet and given it, summed. Names no one.").show(ui, theme) {
             if !send(state, &serde_json::json!({ "type": "game_fleet_totals_request" })) {
-                state.game_admin_status = "Not connected to the server.".into();
+                state.servers.game_admin_status = "Not connected to the server.".into();
             }
         }
         if let Some(t) = state.fleet.totals {

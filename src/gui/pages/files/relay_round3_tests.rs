@@ -227,7 +227,7 @@ fn the_servers_unfinished_upload_is_listed_and_cancelled_on_the_real_relay() {
     assert_eq!(listed, vec![(id.clone(), "clip.mp4".to_string(), size as i64, 1024 * 1024)], "the relay's answer lists it");
 
     let mut state = super::tests::page_state(Default::default(), false);
-    state.server_url = r.base.clone();
+    state.servers.server_url = r.base.clone();
     sync_server(&mut state);
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.files.mine = Some(parsed);
@@ -265,7 +265,7 @@ fn upload_whole(r: &Relay, tag: &str, n: usize) -> (String, String) {
 /// Cancel the server's upload `id` from the page, as its Cancel does, and read the answer.
 fn cancel_from_the_page(r: &Relay, id: &str) -> GuiState {
     let mut state = super::tests::page_state(Default::default(), false);
-    state.server_url = r.base.clone();
+    state.servers.server_url = r.base.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));

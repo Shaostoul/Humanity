@@ -164,7 +164,7 @@ pub(crate) fn given_note_json(att: &DmAttachment, o: &GivenFrom) -> String {
 pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> Plan {
     let key = cache_key(att);
     // The server this message came through, as for any picture in a message.
-    let server = if msg.server.is_empty() { state.server_url.as_str() } else { msg.server.as_str() };
+    let server = if msg.server.is_empty() { state.servers.server_url.as_str() } else { msg.server.as_str() };
     let route = route_image(&att.url, server);
     let url = route.url().to_string();
     let own = !msg.sender_key.is_empty() && msg.sender_key == state.profile.profile_public_key;

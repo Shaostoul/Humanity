@@ -100,9 +100,9 @@ pub(crate) static DRAFTS: &[Draft] = &[
         name: "server settings or a new channel",
         files: &["src/gui/pages/server_settings.rs"],
         unsent: |gs| {
-            let new_channel = words(&gs.server_settings_new_channel.name) || words(&gs.server_settings_new_channel.description);
+            let new_channel = words(&gs.servers.server_settings_new_channel.name) || words(&gs.servers.server_settings_new_channel.description);
             // A copy being edited whose saved settings are not known counts (fail safe).
-            let edited = match (&gs.server_settings_draft, &gs.server_settings) {
+            let edited = match (&gs.servers.server_settings_draft, &gs.servers.server_settings) {
                 (Some(draft), Some(saved)) => draft != saved,
                 (Some(_), None) => true,
                 (None, _) => false,
@@ -244,9 +244,9 @@ mod tests {
     fn an_edit_whose_saved_copy_is_unknown_counts() {
         let mut state = crate::gui::GuiState::default();
         let saved = crate::relay::storage::ServerSettings::default();
-        state.server_settings_draft = Some(saved.clone());
+        state.servers.server_settings_draft = Some(saved.clone());
         assert!(unsent_words(&state), "server settings being edited with no saved copy to compare were taken for nothing typed");
-        state.server_settings = Some(saved);
+        state.servers.server_settings = Some(saved);
         assert!(!unsent_words(&state), "server settings opened and not changed were taken for words left behind");
     }
 }

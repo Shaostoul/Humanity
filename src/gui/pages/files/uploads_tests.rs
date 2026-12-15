@@ -115,7 +115,7 @@ fn put_on_media_during_an_upload_never_touches_it() {
     // A server that holds every publish unanswered, so the rows stay where this test looks.
     let (base, _) = http_server(vec![(Duration::from_secs(60), 200, "{}"); 2]);
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.clone();
+    state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
@@ -207,7 +207,7 @@ fn cancel_during_a_publish_then_a_switch_still_takes_it_off() {
         (Duration::ZERO, 200, r#"{"ok":true}"#),
     ]);
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.clone();
+    state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.upload_token = Some((base.clone(), TOKEN.to_string()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
@@ -218,7 +218,7 @@ fn cancel_during_a_publish_then_a_switch_still_takes_it_off() {
     uploading::cancel(&mut state, local);
     assert!(state.files.unfinished.is_empty(), "the record goes at the press");
     // Another server, at once: the page forgets this one's state, its jobs included.
-    state.server_url = SERVER.to_string();
+    state.servers.server_url = SERVER.to_string();
     assert!(sync_server(&mut state));
     let deadline = Instant::now() + Duration::from_secs(10);
     while !seen.lock().unwrap().iter().any(|r| r.starts_with("POST /api/files/remove")) {

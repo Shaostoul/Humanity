@@ -16,27 +16,27 @@ use crate::gui::{AdminReply, GuiState};
 /// The connected server's web address, or None while the app is not connected to one.
 pub(crate) fn server_base(state: &GuiState) -> Option<String> {
     let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    (connected && !state.server_url.is_empty()).then(|| state.server_url.trim_end_matches('/').to_string())
+    (connected && !state.servers.server_url.is_empty()).then(|| state.servers.server_url.trim_end_matches('/').to_string())
 }
 
 /// The views belong to one server: talking to another drops them.
 fn track_server(state: &mut GuiState, base: &str) {
-    if state.admin_console.server != base {
-        state.admin_console.forget_views();
-        state.admin_console.server = base.to_string();
+    if state.servers.admin_console.server != base {
+        state.servers.admin_console.forget_views();
+        state.servers.admin_console.server = base.to_string();
     }
 }
 
 /// Fetch the server's registry (`GET /api/admin/actions`).
 pub(crate) fn fetch_registry(state: &mut GuiState) {
     let Some(base) = server_base(state) else {
-        state.admin_console.registry_status = "Connect to the server first.".into();
+        state.servers.admin_console.registry_status = "Connect to the server first.".into();
         return;
     };
     track_server(state, &base);
-    let tx = state.admin_console.tx.clone();
-    state.admin_console.in_flight += 1;
-    state.admin_console.registry_status = "Loading...".into();
+    let tx = state.servers.admin_console.tx.clone();
+    state.servers.admin_console.in_flight += 1;
+    state.servers.admin_console.registry_status = "Loading...".into();
     std::thread::spawn(move || {
         let result = (|| -> Result<crate::relay::admin::Registry, String> {
             let body = match crate::net::http::get(&format!("{base}/api/admin/actions")).call() {
@@ -61,8 +61,8 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
     track_server(state, &base);
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
-    let tx = state.admin_console.tx.clone();
-    state.admin_console.in_flight += 1;
+    let tx = state.servers.admin_console.tx.clone();
+    state.servers.admin_console.in_flight += 1;
     let action = action.to_string();
     std::thread::spawn(move || {
         let result = (|| -> Result<Value, String> {
@@ -96,7 +96,7 @@ fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
     // A list answers with what the panel then draws, so its sentence would only repeat it (the
     // website does the same, web/pages/server-settings-console.js `run`).
     let message = if ok && (action.ends_with(".list") || action == "flood.status") { String::new() } else { message };
-    let c = &mut state.admin_console;
+    let c = &mut state.servers.admin_console;
     if action.starts_with("alerts.") {
         c.alerts_status = (ok, message.clone());
     } else if action.starts_with("federation.") {
@@ -112,11 +112,11 @@ fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
 /// Take in every answer that has arrived. Called each frame a console panel is drawn.
 pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
     loop {
-        let reply = match state.admin_console.rx.try_recv() {
+        let reply = match state.servers.admin_console.rx.try_recv() {
             Ok(r) => r,
             Err(_) => break,
         };
-        let c = &mut state.admin_console;
+        let c = &mut state.servers.admin_console;
         c.in_flight = c.in_flight.saturating_sub(1);
         match reply {
             AdminReply::Registry { server, result } => {
@@ -161,13 +161,13 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                 // A change refreshes the admin log if it is open.
                 let changed = ok && !action.ends_with(".list") && action != "log.recent" && action != "flood.status";
                 note(state, &action, ok, message);
-                if changed && state.admin_console.log.is_some() {
+                if changed && state.servers.admin_console.log.is_some() {
                     run_action(state, "log.recent", json!({}), None);
                 }
             }
         }
     }
-    if state.admin_console.in_flight > 0 {
+    if state.servers.admin_console.in_flight > 0 {
         ctx.request_repaint_after(Duration::from_millis(200));
     }
 }

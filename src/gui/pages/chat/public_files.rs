@@ -56,7 +56,7 @@ impl Posted {
     /// a stranger's DM holds its links (chat/warnings.rs): the address stays a held link, the card
     /// coming once the person presses the link line's Open (the website does the same).
     pub(crate) fn of(state: &GuiState, msg: &ChatMessage, skip: bool) -> Posted {
-        let server = if msg.server.is_empty() { state.server_url.clone() } else { msg.server.clone() };
+        let server = if msg.server.is_empty() { state.servers.server_url.clone() } else { msg.server.clone() };
         if skip {
             return Posted { files: Vec::new(), items: Vec::new(), server };
         }

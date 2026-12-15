@@ -223,7 +223,7 @@ pub(crate) fn open_entry(state: &mut GuiState, e: &Entry) {
         return;
     }
     let norm = crate::gui::pages::chat::norm_server_url;
-    if norm(&state.server_url) != e.server {
+    if norm(&state.servers.server_url) != e.server {
         match state.chat_servers.iter().find(|s| norm(&s.url) == e.server).map(|s| (s.url.clone(), s.name.clone())) {
             Some((url, name)) => {
                 state.switch_to_server(&url, &name);

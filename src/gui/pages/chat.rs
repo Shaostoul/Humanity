@@ -560,7 +560,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     let linked = commons_carriers(state, &room);
                     let mut carriers: Vec<String> = Vec::new();
                     if linked.active && state.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
-                        carriers.push(server_display_name(&state.server_url));
+                        carriers.push(server_display_name(&state.servers.server_url));
                     }
                     for &i in &linked.parked {
                         if state.connections[i].identified {
@@ -1448,7 +1448,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 // Surface the reason INSIDE the conversation so it can't
                 // be missed, and keep the draft in the composer. The app's own voice, built only
                 // from its words and typed arguments (state_types/app_voice.rs, the eighth review).
-                let server = norm_server_url(&state.server_url);
+                let server = norm_server_url(&state.servers.server_url);
                 state.chat_messages.push(crate::gui::app_row(human, channel.clone(), server, ts));
                 log::warn!("DM not sent ({reason}); fail closed, no plaintext path exists.");
                 return false;
@@ -1627,7 +1627,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         // carrier view (which filters by room) shows it.
         channel: wire_channel,
         reply_to: local_reply_to,
-        server: norm_server_url(&state.server_url),
+        server: norm_server_url(&state.servers.server_url),
         send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
@@ -2785,7 +2785,7 @@ mod scratchpad_tests {
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
         state.apply_pq_identity();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        state.server_url = format!("https://scratch-{nanos}.example");
+        state.servers.server_url = format!("https://scratch-{nanos}.example");
         state.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile.profile_public_key, "scratch"));
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.ws_client = Some(client);

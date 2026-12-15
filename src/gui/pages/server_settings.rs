@@ -119,7 +119,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     draw_tab_bar(ui, theme, state, is_mod);
                     ui.add_space(theme.spacing_md);
 
-                    match state.server_settings_tab {
+                    match state.servers.server_settings_tab {
                         0 => {
                             owner::draw_claim(ui, theme, state); // only while the server has no owner
                             owner::draw_check(ui, theme, state); // a change waiting for this device to check the copies
@@ -136,20 +136,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         }
                         1 => draw_members_tab(ui, theme, state, is_mod),
-                        _ => state.server_settings_tab = 0,
+                        _ => state.servers.server_settings_tab = 0,
                     }
 
-                    if !state.server_settings_status.is_empty() {
+                    if !state.servers.server_settings_status.is_empty() {
                         ui.vertical_centered(|ui| {
                             ui.set_max_width(720.0);
-                            let kind = if state.server_settings_status.starts_with("Error")
-                                || state.server_settings_status.starts_with("Failed")
+                            let kind = if state.servers.server_settings_status.starts_with("Error")
+                                || state.servers.server_settings_status.starts_with("Failed")
                             {
                                 widgets::AlertKind::Error
                             } else {
                                 widgets::AlertKind::Success
                             };
-                            widgets::alert(ui, theme, kind, &state.server_settings_status);
+                            widgets::alert(ui, theme, kind, &state.servers.server_settings_status);
                         });
                         ui.add_space(theme.spacing_md);
                     }
@@ -179,9 +179,9 @@ fn draw_tab_bar(
             ];
             for (label, idx, enabled) in tabs {
                 if !*enabled { continue; }
-                let active = state.server_settings_tab == *idx;
+                let active = state.servers.server_settings_tab == *idx;
                 if widgets::Button::secondary(*label).active(active).show(ui, theme) {
-                    state.server_settings_tab = *idx;
+                    state.servers.server_settings_tab = *idx;
                 }
             }
         });
@@ -210,7 +210,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if !state.back_out() {
                 state.go(GuiPage::Chat, crate::gui::How::Beside);
             }
-            state.server_settings_status.clear();
+            state.servers.server_settings_status.clear();
         }
     });
     ui.add_space(theme.spacing_md);
@@ -297,7 +297,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
         // invite link (chat/channel_link.rs). BUG-245: it was https://united-humanity.us/chat for
         // every server, and for a group https://united-humanity.us/chat/group/<id>, an address
         // neither app opens (a group's invite is its ticket, on the group's cog in the chat).
-        let link = crate::gui::pages::chat::channel_link::invite_address(&state.server_url);
+        let link = crate::gui::pages::chat::channel_link::invite_address(&state.servers.server_url);
         if let Some((invite_url, public)) = link {
             kv_row(ui, theme, t("chat.invite_link_label"), invite_url);
             if !public {
@@ -305,7 +305,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary(t("chat.copy_invite_link")).hint("chat.copy_invite_link_hint").show(ui, theme) {
-                let url = state.server_url.clone();
+                let url = state.servers.server_url.clone();
                 crate::gui::pages::chat::channel_link::copy_invite_link(ui.ctx(), state, &url);
             }
         }
@@ -332,7 +332,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 .show(ui, theme)
             {
                 send_slash(state, "/link");
-                state.server_settings_status = "Sent: /link - the code appears privately in Chat.".into();
+                state.servers.server_settings_status = "Sent: /link - the code appears privately in Chat.".into();
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary("Generate friend code")
@@ -343,7 +343,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                 // The protected setup locks making a code as it locks redeeming one: the code lets
                 // someone else start a friendship without asking (engine/friend_code.rs).
                 if crate::engine::friend_code::request_code(state) {
-                    state.server_settings_status = "Sent: /friend-code - the code appears privately in Chat.".into();
+                    state.servers.server_settings_status = "Sent: /friend-code - the code appears privately in Chat.".into();
                 }
             }
         });
@@ -355,26 +355,26 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                     .color(theme.text_secondary()),
             );
             ui.add(
-                egui::TextEdit::singleline(&mut state.redeem_code_draft)
+                egui::TextEdit::singleline(&mut state.servers.redeem_code_draft)
                     .desired_width(120.0)
                     .hint_text("8-char code"),
             );
-            let code_ok = !state.redeem_code_draft.trim().is_empty();
+            let code_ok = !state.servers.redeem_code_draft.trim().is_empty();
             ui.add_enabled_ui(code_ok, |ui| {
                 if widgets::Button::secondary("Redeem")
                     .tooltip("Redeem a friend code someone shared with you - you'll \
                               follow each other automatically.")
                     .show(ui, theme)
                 {
-                    let code = state.redeem_code_draft.trim().to_string();
+                    let code = state.servers.redeem_code_draft.trim().to_string();
                     let cmd = format!("/redeem {}", code);
                     // Step G: redeeming makes a friend, so the protected setup asks its PIN
                     // first; a right PIN sends it (engine/protected.rs `perform`).
                     if crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::RedeemFriendCode(code)) {
                         send_slash(state, &cmd);
-                        state.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
+                        state.servers.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
                     }
-                    state.redeem_code_draft.clear();
+                    state.servers.redeem_code_draft.clear();
                 }
             });
         });
@@ -386,11 +386,11 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                     .color(theme.text_secondary()),
             );
             ui.add(
-                egui::TextEdit::singleline(&mut state.revoke_key_draft)
+                egui::TextEdit::singleline(&mut state.servers.revoke_key_draft)
                     .desired_width(160.0)
                     .hint_text("key prefix (8+ chars)"),
             );
-            let key_ok = state.revoke_key_draft.trim().len() >= 4;
+            let key_ok = state.servers.revoke_key_draft.trim().len() >= 4;
             ui.add_enabled_ui(key_ok, |ui| {
                 if widgets::Button::danger("Revoke")
                     .tooltip("Remove a stolen or lost device from your name. Paste the \
@@ -398,10 +398,10 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                               or your other device's Settings).")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/revoke {}", state.revoke_key_draft.trim());
+                    let cmd = format!("/revoke {}", state.servers.revoke_key_draft.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
-                    state.revoke_key_draft.clear();
+                    state.servers.server_settings_status = format!("Sent: {} - result appears in Chat.", cmd);
+                    state.servers.revoke_key_draft.clear();
                 }
             });
         });
@@ -434,7 +434,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         widgets::form_row(ui, theme, "Target user", |ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut state.server_settings_target_user)
+                egui::TextEdit::singleline(&mut state.servers.server_settings_target_user)
                     .desired_width(220.0)
                     .hint_text("username"),
             );
@@ -442,7 +442,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(theme.spacing_sm);
 
-        let target_valid = !state.server_settings_target_user.trim().is_empty();
+        let target_valid = !state.servers.server_settings_target_user.trim().is_empty();
         ui.add_enabled_ui(target_valid, |ui| {
             ui.horizontal(|ui| {
                 if widgets::Button::secondary("Mute")
@@ -450,18 +450,18 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               Reversible, click Unmute to restore.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/mute {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/mute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary("Unmute")
                     .tooltip("Restore the user's ability to send messages.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/unmute {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/unmute {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::danger("Kick")
@@ -469,9 +469,9 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               persistent block, admin-only).")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/kick {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/kick {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
             });
         });
@@ -500,7 +500,7 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/pin");
-                state.server_settings_status = "Sent: /pin".into();
+                state.servers.server_settings_status = "Sent: /pin".into();
             }
         });
 
@@ -517,23 +517,23 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             // /reports-clear had no button anywhere (v0.722 commands-to-buttons
             // pass). Admin-only server-side; the relay rejects others politely.
-            if state.server_settings_confirm_action.as_deref() == Some("/reports-clear") {
+            if state.servers.server_settings_confirm_action.as_deref() == Some("/reports-clear") {
                 if widgets::Button::danger("Really clear ALL reports?")
                     .tooltip("Click to confirm. This empties the whole report queue.")
                     .show(ui, theme)
                 {
                     send_slash(state, "/reports-clear");
-                    state.server_settings_status = "Sent: /reports-clear".into();
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_status = "Sent: /reports-clear".into();
+                    state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary("Cancel").show(ui, theme) {
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_confirm_action = None;
                 }
             } else if widgets::Button::secondary("Clear all reports")
                 .tooltip("Empty the report queue (admin only). Asks to confirm.")
                 .show(ui, theme)
             {
-                state.server_settings_confirm_action = Some("/reports-clear".to_string());
+                state.servers.server_settings_confirm_action = Some("/reports-clear".to_string());
             }
         });
 
@@ -557,10 +557,10 @@ fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Worker thread + mpsc, same pattern as the Files page's shared-files fetch —
 /// never blocks the UI thread.
 fn spawn_system_health_fetch(state: &mut GuiState) {
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.system_health_rx = Some(rx);
-    state.system_health_status = "Loading...".to_string();
+    state.servers.system_health_rx = Some(rx);
+    state.servers.system_health_status = "Loading...".to_string();
     std::thread::spawn(move || {
         let fetch = || -> Result<crate::gui::SystemHealth, String> {
             let h_body = crate::net::http::get(&format!("{base}/health"))
@@ -609,24 +609,24 @@ fn humanize_uptime(secs: u64) -> String {
 /// build is it running". Auto-fetches on first view; Refresh re-polls.
 fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Drain a finished fetch.
-    if let Some(rx) = &state.system_health_rx {
+    if let Some(rx) = &state.servers.system_health_rx {
         match rx.try_recv() {
             Ok(Ok(health)) => {
-                state.system_health = Some(health);
-                state.system_health_status.clear();
-                state.system_health_rx = None;
+                state.servers.system_health = Some(health);
+                state.servers.system_health_status.clear();
+                state.servers.system_health_rx = None;
             }
             Ok(Err(e)) => {
-                state.system_health_status = e;
-                state.system_health_rx = None;
+                state.servers.system_health_status = e;
+                state.servers.system_health_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 // Keep frames coming while the worker runs.
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.system_health_status = "Fetch thread died.".to_string();
-                state.system_health_rx = None;
+                state.servers.system_health_status = "Fetch thread died.".to_string();
+                state.servers.system_health_rx = None;
             }
         }
     }
@@ -635,9 +635,9 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // still works manually any time).
     let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
     if ws_connected
-        && state.system_health.is_none()
-        && state.system_health_rx.is_none()
-        && state.system_health_status.is_empty()
+        && state.servers.system_health.is_none()
+        && state.servers.system_health_rx.is_none()
+        && state.servers.system_health_status.is_empty()
     {
         spawn_system_health_fetch(state);
     }
@@ -649,12 +649,12 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             "Live read-only snapshot of {} (its public /health + /api/stats). \
              The version is the deployed build's git commit - compare it against \
              the newest release to spot a stale deploy.",
-            state.server_url.trim_end_matches('/')
+            state.servers.server_url.trim_end_matches('/')
         ),
     );
     ui.add_space(theme.spacing_xs);
 
-    if let Some(h) = state.system_health.clone() {
+    if let Some(h) = state.servers.system_health.clone() {
         egui::Grid::new("system_health_grid")
             .num_columns(2)
             .spacing([theme.spacing_xl, theme.spacing_xs])
@@ -688,9 +688,9 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             });
         ui.add_space(theme.spacing_xs);
     }
-    if !state.system_health_status.is_empty() {
+    if !state.servers.system_health_status.is_empty() {
         ui.label(
-            RichText::new(&state.system_health_status)
+            RichText::new(&state.servers.system_health_status)
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -764,7 +764,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/lockdown");
-                state.server_settings_status = "Sent: /lockdown, registration toggle requested.".into();
+                state.servers.server_settings_status = "Sent: /lockdown, registration toggle requested.".into();
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary("Generate invite code")
@@ -773,7 +773,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/invite");
-                state.server_settings_status = "Sent: /invite, code will appear in the active channel.".into();
+                state.servers.server_settings_status = "Sent: /invite, code will appear in the active channel.".into();
             }
         });
 
@@ -833,15 +833,15 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                  Verify gives a green check next to their name. Promote to mod grants \
                  moderator-tier permissions. Ban is permanent, they can't rejoin without \
                  admin reversal.",
-                if state.server_settings_target_user.trim().is_empty() {
+                if state.servers.server_settings_target_user.trim().is_empty() {
                     "(empty)".to_string()
                 } else {
-                    state.server_settings_target_user.trim().to_string()
+                    state.servers.server_settings_target_user.trim().to_string()
                 }
             ),
         );
         ui.add_space(theme.spacing_xs);
-        let user_valid = !state.server_settings_target_user.trim().is_empty();
+        let user_valid = !state.servers.server_settings_target_user.trim().is_empty();
         ui.add_enabled_ui(user_valid, |ui| {
             ui.horizontal(|ui| {
                 if widgets::Button::secondary("Verify")
@@ -849,9 +849,9 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               identities to help others trust them at a glance.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/verify {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/verify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary("Promote to mod")
@@ -860,9 +860,9 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               them to demote others.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/mod {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/mod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::danger("Ban")
@@ -870,9 +870,9 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               added to the ban list. Reversible only by another admin.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/ban {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/ban {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
             });
             // Second row (v0.722 commands-to-buttons pass): the reversals +
@@ -884,18 +884,18 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               member role).")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/unverify {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/unverify {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary("Remove mod")
                     .tooltip("Demote the user from moderator back to a regular member.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/unmod {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/unmod {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::secondary("Mark as donor")
@@ -903,33 +903,33 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                               the server.")
                     .show(ui, theme)
                 {
-                    let cmd = format!("/donor {}", state.server_settings_target_user.trim());
+                    let cmd = format!("/donor {}", state.servers.server_settings_target_user.trim());
                     send_slash(state, &cmd);
-                    state.server_settings_status = format!("Sent: {}", cmd);
+                    state.servers.server_settings_status = format!("Sent: {}", cmd);
                 }
                 ui.add_space(theme.spacing_sm);
                 // /name-release deletes EVERY key association for the name —
                 // account recovery / squatter cleanup. Destructive, so confirm.
-                if state.server_settings_confirm_action.as_deref() == Some("/name-release") {
+                if state.servers.server_settings_confirm_action.as_deref() == Some("/name-release") {
                     if widgets::Button::danger("Really release the name?")
                         .tooltip("Click to confirm. Every device key registered to this name \
                                   is unlinked; the name becomes claimable again.")
                         .show(ui, theme)
                     {
-                        let cmd = format!("/name-release {}", state.server_settings_target_user.trim());
+                        let cmd = format!("/name-release {}", state.servers.server_settings_target_user.trim());
                         send_slash(state, &cmd);
-                        state.server_settings_status = format!("Sent: {}", cmd);
-                        state.server_settings_confirm_action = None;
+                        state.servers.server_settings_status = format!("Sent: {}", cmd);
+                        state.servers.server_settings_confirm_action = None;
                     }
                     if widgets::Button::secondary("Cancel").show(ui, theme) {
-                        state.server_settings_confirm_action = None;
+                        state.servers.server_settings_confirm_action = None;
                     }
                 } else if widgets::Button::danger("Release name")
                     .tooltip("Unlink every device key from this name so it can be registered \
                               fresh (account recovery / squatted-name cleanup). Asks to confirm.")
                     .show(ui, theme)
                 {
-                    state.server_settings_confirm_action = Some("/name-release".to_string());
+                    state.servers.server_settings_confirm_action = Some("/name-release".to_string());
                 }
             });
         });
@@ -960,44 +960,44 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         ui.add_space(theme.spacing_xs);
         ui.horizontal(|ui| {
-            if state.server_settings_confirm_action.as_deref() == Some("/wipe") {
+            if state.servers.server_settings_confirm_action.as_deref() == Some("/wipe") {
                 if widgets::Button::danger("Really wipe this channel?")
                     .tooltip("Click to confirm. The active channel's message history is \
                               permanently deleted.")
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe");
-                    state.server_settings_status = "Sent: /wipe (active channel history cleared).".into();
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_status = "Sent: /wipe (active channel history cleared).".into();
+                    state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary("Cancel").show(ui, theme) {
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_confirm_action = None;
                 }
             } else if widgets::Button::danger("Wipe active channel")
                 .tooltip("Permanently clear the open channel's message history. Asks to confirm.")
                 .show(ui, theme)
             {
-                state.server_settings_confirm_action = Some("/wipe".to_string());
+                state.servers.server_settings_confirm_action = Some("/wipe".to_string());
             }
             ui.add_space(theme.spacing_sm);
-            if state.server_settings_confirm_action.as_deref() == Some("/wipe-all") {
+            if state.servers.server_settings_confirm_action.as_deref() == Some("/wipe-all") {
                 if widgets::Button::danger("Really wipe EVERY channel?")
                     .tooltip("Click to confirm. ALL channels' message history is permanently \
                               deleted server-wide.")
                     .show(ui, theme)
                 {
                     send_slash(state, "/wipe-all");
-                    state.server_settings_status = "Sent: /wipe-all (all channel history cleared).".into();
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_status = "Sent: /wipe-all (all channel history cleared).".into();
+                    state.servers.server_settings_confirm_action = None;
                 }
                 if widgets::Button::secondary("Cancel").show(ui, theme) {
-                    state.server_settings_confirm_action = None;
+                    state.servers.server_settings_confirm_action = None;
                 }
             } else if widgets::Button::danger("Wipe ALL channels")
                 .tooltip("Permanently clear every channel's history server-wide. Asks to confirm.")
                 .show(ui, theme)
             {
-                state.server_settings_confirm_action = Some("/wipe-all".to_string());
+                state.servers.server_settings_confirm_action = Some("/wipe-all".to_string());
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary("Clean up names")
@@ -1007,7 +1007,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show(ui, theme)
             {
                 send_slash(state, "/gc");
-                state.server_settings_status = "Sent: /gc (inactive-name cleanup requested).".into();
+                state.servers.server_settings_status = "Sent: /gc (inactive-name cleanup requested).".into();
             }
         });
 
@@ -1209,7 +1209,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_banned_list_request(state);
-            state.server_settings_status = "Requested the latest ban list.".into();
+            state.servers.server_settings_status = "Requested the latest ban list.".into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
@@ -1282,7 +1282,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_unban(state, &key);
-        state.server_settings_status = "Sent unban, the ban list will refresh.".into();
+        state.servers.server_settings_status = "Sent unban, the ban list will refresh.".into();
     }
 }
 
@@ -1309,9 +1309,9 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_xs);
 
-    if !state.backup_list_requested {
+    if !state.servers.backup_list_requested {
         send_backup_list_request(state);
-        state.backup_list_requested = true;
+        state.servers.backup_list_requested = true;
     }
 
     let run_tip = format!(
@@ -1327,7 +1327,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if let Some(ref client) = state.ws_client {
                 if client.is_connected() {
                     client.send(&serde_json::json!({ "type": "backup_run" }).to_string());
-                    state.server_settings_status = "Backup requested, the confirmation arrives in chat.".into();
+                    state.servers.server_settings_status = "Backup requested, the confirmation arrives in chat.".into();
                 }
             }
         }
@@ -1337,17 +1337,17 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_backup_list_request(state);
-            state.server_settings_status = "Requested the latest backup list.".into();
+            state.servers.server_settings_status = "Requested the latest backup list.".into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} backup file(s)", state.backup_list.len()),
+            format!("{} backup file(s)", state.servers.backup_list.len()),
         );
     });
     ui.add_space(theme.spacing_sm);
 
-    if state.backup_list.is_empty() {
+    if state.servers.backup_list.is_empty() {
         widgets::body_hint(
             ui, theme,
             "No backups listed yet. On a fresh host that is normal - press Back up now.",
@@ -1359,7 +1359,7 @@ fn draw_backups_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    for b in &state.backup_list {
+    for b in &state.servers.backup_list {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.add_sized(
@@ -1470,7 +1470,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_muted_list_request(state);
-            state.server_settings_status = "Requested the latest mute list.".into();
+            state.servers.server_settings_status = "Requested the latest mute list.".into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
@@ -1538,7 +1538,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unmute_key {
         send_unmute(state, &key);
-        state.server_settings_status = "Sent unmute, the mute list will refresh.".into();
+        state.servers.server_settings_status = "Sent unmute, the mute list will refresh.".into();
     }
 }
 
@@ -1605,7 +1605,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The peers come from the Federation section's view (the server's federation.list, which
     // that section loads); until it has loaded, say where they are.
     {
-        let view = state.admin_console.federation.as_ref();
+        let view = state.servers.admin_console.federation.as_ref();
         let peers: Vec<String> = view
             .and_then(|v| v["peers"].as_array())
             .map(|ps| ps.iter().filter(|p| p["federates"] == true).filter_map(|p| p["name"].as_str().map(str::to_string)).collect())
@@ -1639,7 +1639,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     for (ci, ch) in channels.iter().enumerate() {
         // Pull or seed the draft for this channel.
-        let draft = state.server_settings_channel_drafts
+        let draft = state.servers.server_settings_channel_drafts
             .entry(ch.id.clone())
             .or_insert_with(|| crate::gui::ChannelDraft {
                 name: ch.name.clone(),
@@ -1732,7 +1732,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some((name, pos)) = reorder {
         let cmd = format!("/channel-reorder {} {}", name, pos);
         send_slash(state, &cmd);
-        state.server_settings_status = format!("Sent: {}", cmd);
+        state.servers.server_settings_status = format!("Sent: {}", cmd);
     }
 
     ui.add_space(theme.spacing_sm);
@@ -1742,7 +1742,7 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // "+ new channel" sticky row at bottom.
     widgets::subsection_label(ui, theme, "+ New channel");
     ui.add_space(theme.spacing_xs);
-    let new_draft = &mut state.server_settings_new_channel;
+    let new_draft = &mut state.servers.server_settings_new_channel;
     let mut create_clicked = false;
     let mut _row_changed_unused = false;
     ui.horizontal(|ui| {
@@ -1782,28 +1782,28 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Step F's recovery-phrase guard: a channel name or description holding it is not sent.
     let create_clicked = create_clicked && {
-        let draft = &state.server_settings_new_channel;
+        let draft = &state.servers.server_settings_new_channel;
         let held = crate::engine::warnings::holds_own_phrase(state, &[&draft.name, &draft.description]);
         if held {
-            state.server_settings_status = crate::net::warnings::GUARD_LINE.to_string();
+            state.servers.server_settings_status = crate::net::warnings::GUARD_LINE.to_string();
         }
         !held
     };
     if create_clicked {
-        let name = state.server_settings_new_channel.name.trim().to_string();
-        let desc = state.server_settings_new_channel.description.trim().to_string();
+        let name = state.servers.server_settings_new_channel.name.trim().to_string();
+        let desc = state.servers.server_settings_new_channel.description.trim().to_string();
         // The relay's /channel-create (it never handled a `channel_create` message, so this
         // button made nothing until 2026-11-02). It reads and posts at Members to begin with.
         let cmd = if desc.is_empty() { format!("/channel-create {name}") } else { format!("/channel-create {name} {desc}") };
         send_slash(state, &cmd);
-        state.server_settings_new_channel = crate::gui::ChannelDraft::default();
-        state.server_settings_status = format!("Channel '{}' creation requested.", name);
+        state.servers.server_settings_new_channel = crate::gui::ChannelDraft::default();
+        state.servers.server_settings_status = format!("Channel '{}' creation requested.", name);
     }
 
     // Apply pending row actions.
     if let Some(id) = save_id {
         // Step F's recovery-phrase guard: a draft holding it is neither applied nor sent.
-        let draft = state.server_settings_channel_drafts.get(&id).cloned();
+        let draft = state.servers.server_settings_channel_drafts.get(&id).cloned();
         if let Some(draft) = draft.filter(|d| !crate::engine::warnings::guard_stops(state, &[&d.name, &d.description])) {
             // 1. Apply locally so the chat UI updates immediately.
             if let Some(ch) = state.chat_channels.iter_mut().find(|c| c.id == id) {
@@ -1832,14 +1832,14 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     client.send(&msg.to_string());
                 }
             }
-            state.server_settings_status = format!("Channel '{}' update applied.", draft.name);
+            state.servers.server_settings_status = format!("Channel '{}' update applied.", draft.name);
         }
     }
     if let Some(id) = delete_id {
         // The relay's /channel-delete (it never handled a `channel_delete` message either).
         send_slash(state, &format!("/channel-delete {id}"));
-        state.server_settings_status = format!("Channel deletion requested for '{}'.", id);
-        state.server_settings_channel_drafts.remove(&id);
+        state.servers.server_settings_status = format!("Channel deletion requested for '{}'.", id);
+        state.servers.server_settings_channel_drafts.remove(&id);
     }
 }
 
@@ -1882,15 +1882,15 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // settings arrive, a draft with no unsaved edits follows them, and one with edits is kept
     // (`draft_after_settings_arrive`). Two admins editing at once: "Revert to server state"
     // is the escape hatch.
-    let Some(cached) = state.server_settings.clone() else {
+    let Some(cached) = state.servers.server_settings.clone() else {
         widgets::body_hint(ui, theme, "Waiting for this server's settings. Nothing here can be changed until they arrive.");
         return;
     };
-    state.server_settings_draft = crate::gui::connections::page_draft(state.server_settings_draft.as_ref(), Some(&cached));
-    let effective = state.server_settings_draft.clone().unwrap_or_else(|| cached.clone());
+    state.servers.server_settings_draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached));
+    let effective = state.servers.server_settings_draft.clone().unwrap_or_else(|| cached.clone());
 
     // Last-updated badge (informational).
-    if let Some(ref s) = state.server_settings {
+    if let Some(ref s) = state.servers.server_settings {
         let updated_text = if s.updated_at == 0 {
             "Never modified, defaults active.".to_string()
         } else {
@@ -1909,7 +1909,7 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         // local, build the UI against it, write back at the end; Save
         // sends the WS update, Revert resets the draft from cache.
         let _ = effective; // draft is now the single source for the inputs
-        let mut draft = state.server_settings_draft.clone().unwrap_or_else(|| cached.clone());
+        let mut draft = state.servers.server_settings_draft.clone().unwrap_or_else(|| cached.clone());
         // The world clock's speed has its own control and Apply (Shared world
         // clock, world_clock_admin.rs), and this Save does not send it: follow
         // the server's, so a clock change never reads as an unsaved edit here.
@@ -2081,7 +2081,7 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         // Persist the (possibly-edited) draft back to state. Without this
         // every frame would overwrite the user's typing with the prior frame's
         // value because the local `draft` is dropped at end of this block.
-        state.server_settings_draft = Some(draft.clone());
+        state.servers.server_settings_draft = Some(draft.clone());
 
         if save_clicked {
             // Same payload builder the Roles-grid "Server master" row uses
@@ -2106,7 +2106,7 @@ const CHANGED_UNDERNEATH_NOTE: &str = "This server's settings changed while you 
 
 /// `CHANGED_UNDERNEATH_NOTE` above a section's Save button, while it has unsaved edits.
 pub(crate) fn draw_changed_underneath_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, dirty: bool) {
-    if dirty && state.server_settings_changed_underneath {
+    if dirty && state.servers.server_settings_changed_underneath {
         ui.label(RichText::new(CHANGED_UNDERNEATH_NOTE).size(theme.font_size_small).color(theme.warning()));
     }
 }
@@ -2207,9 +2207,9 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // connections.rs `page_draft`): toggles edited over defaults would save them.
             // A dash is "-": the v0.364 em-dash sweep had turned the old one into ", ",
             // which drew a stray comma in every empty cell.
-            let known = state.server_settings.clone().zip(crate::gui::connections::page_draft(
-                state.server_settings_draft.as_ref(),
-                state.server_settings.as_ref(),
+            let known = state.servers.server_settings.clone().zip(crate::gui::connections::page_draft(
+                state.servers.server_settings_draft.as_ref(),
+                state.servers.server_settings.as_ref(),
             ));
             if known.is_none() {
                 ui.label(RichText::new("Server master").size(theme.font_size_body).color(theme.accent()).strong());
@@ -2260,7 +2260,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.end_row();
                 // Persist edits so next frame — and the Server-policy
                 // "Save Changes" button — see them (shared draft).
-                state.server_settings_draft = Some(ss_draft);
+                state.servers.server_settings_draft = Some(ss_draft);
             }
 
             for role in &roles {
@@ -2431,7 +2431,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 r
             };
         } else {
-            state.server_settings_status =
+            state.servers.server_settings_status =
                 "Role id must be non-empty alphanumeric (a-z 0-9 _ -) and have a label.".into();
         }
     }
@@ -2467,13 +2467,13 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Made from the server's real settings only (gui/connections.rs `page_draft`): until they
     // arrive the soft gates show dashes and cannot be saved, while the daemon controls,
     // which do not use them, work as usual.
-    let cached = state.server_settings.clone();
-    let mut draft = crate::gui::connections::page_draft(state.server_settings_draft.as_ref(), cached.as_ref());
+    let cached = state.servers.server_settings.clone();
+    let mut draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), cached.as_ref());
     if draft.is_none() {
         widgets::body_hint(ui, theme, "The feature switches appear once this server's settings arrive.");
     }
 
-    let services = state.service_state.clone();
+    let services = state.servers.service_state.clone();
     if services.is_empty() {
         widgets::body_hint(
             ui, theme,
@@ -2550,7 +2550,7 @@ fn draw_services_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Persist the (possibly-edited) draft back to state so the soft
     // checkbox isn't reverted next frame.
     if draft.is_some() {
-        state.server_settings_draft = draft.clone();
+        state.servers.server_settings_draft = draft.clone();
     }
 
     ui.add_space(theme.spacing_sm);
@@ -2620,9 +2620,9 @@ pub(crate) fn send_server_settings_update(
     if let Some(ref client) = state.ws_client {
         if client.is_connected() {
             client.send(&settings_update_frame(draft).to_string());
-            state.server_settings_status = "Server policy update sent.".into();
+            state.servers.server_settings_status = "Server policy update sent.".into();
         } else {
-            state.server_settings_status = "Not connected, can't save.".into();
+            state.servers.server_settings_status = "Not connected, can't save.".into();
         }
     }
 }
@@ -3104,10 +3104,10 @@ fn resolve_scope(state: &GuiState) -> (String, String) {
 }
 
 fn resolve_server_url(state: &GuiState) -> String {
-    if state.server_url.is_empty() {
+    if state.servers.server_url.is_empty() {
         "HumanityOS".to_string()
     } else {
-        state.server_url.clone()
+        state.servers.server_url.clone()
     }
 }
 
@@ -3282,11 +3282,11 @@ mod tests {
 
         click_in_channels(&ctx, &theme, &mut state, t("chat.level_members")); // the first: Who can read
         click_in_channels(&ctx, &theme, &mut state, t("chat.level_anyone"));
-        assert_eq!(state.server_settings_channel_drafts["lounge"].read_level, ReadLevel::Anyone, "Anyone is chosen to read");
+        assert_eq!(state.servers.server_settings_channel_drafts["lounge"].read_level, ReadLevel::Anyone, "Anyone is chosen to read");
 
         click_in_channels(&ctx, &theme, &mut state, t("chat.level_members")); // now only Who can post says Members
         click_in_channels(&ctx, &theme, &mut state, t("chat.level_mods"));
-        assert_eq!(state.server_settings_channel_drafts["lounge"].post_level, PostLevel::Mods, "Moderators and admins post");
+        assert_eq!(state.servers.server_settings_channel_drafts["lounge"].post_level, PostLevel::Mods, "Moderators and admins post");
 
         click_in_channels(&ctx, &theme, &mut state, "Save");
         let ch = &state.chat_channels[0];
@@ -3309,8 +3309,8 @@ mod tests {
         theme.apply_to_egui(&ctx);
         crate::config::keep_saves_off_disk();
         let mut state = GuiState::default();
-        state.server_url = "https://home.example".into();
-        state.connected_server_url = state.server_url.clone();
+        state.servers.server_url = "https://home.example".into();
+        state.connected_server_url = state.servers.server_url.clone();
         state.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
         state.p2p_groups = vec![crate::net::api_v2::P2pGroupInfo { group_id: "g1".into(), name: "Garden club".into(), members: vec!["me".into()], is_creator: false }];
         // The one way the old scope could be taken: a card open on a key equal to a group's id.

@@ -325,7 +325,7 @@ fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Re
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let base = state.server_url.trim_end_matches('/').to_string();
+    let base = state.servers.server_url.trim_end_matches('/').to_string();
 
     // ── Staleness guard (adversarial review 2026-07-01): proposals belonging
     // to a DIFFERENT server are cleared before anything renders. Without this,
@@ -423,7 +423,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // server can never block loading the new one.
     let fetch_wanted = state.governance.governance_fetched_for != base || state.governance.governance_refresh;
     let fetching_this_server = state.governance.governance_rx.as_ref().map_or(false, |(u, _)| *u == base);
-    if state.server_connected && !base.is_empty() && fetch_wanted && !fetching_this_server {
+    if state.servers.server_connected && !base.is_empty() && fetch_wanted && !fetching_this_server {
         let (tx, rx) = std::sync::mpsc::channel();
         let url = base.clone();
         std::thread::spawn(move || {
@@ -557,7 +557,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         });
                         ui.add_space(theme.spacing_sm);
                         let ready = can_sign
-                            && state.server_connected
+                            && state.servers.server_connected
                             && state.governance.governance_propose_rx.is_none()
                             && !state.governance.governance_new_title.trim().is_empty()
                             && !state.governance.governance_new_body.trim().is_empty();
@@ -596,7 +596,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_md);
 
                 // ── Proposal feed ──
-                if !state.server_connected {
+                if !state.servers.server_connected {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
                             RichText::new(t("governance.not_connected_feed"))
@@ -615,7 +615,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // The feed renders ONLY while connected: proposals held from
                 // before a disconnect must not present live vote buttons (the
                 // vote would go nowhere or to the wrong server).
-                let proposals = if state.server_connected {
+                let proposals = if state.servers.server_connected {
                     state.governance.governance_proposals.clone()
                 } else {
                     Vec::new()
@@ -793,7 +793,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // server_connected: a vote must only ever go to the server whose proposal
     // list is on screen.
     if let Some((pid, choice)) = vote_click {
-        if !state.server_connected {
+        if !state.servers.server_connected {
             state.governance.governance_vote_status = t("governance.not_connected_vote").to_string();
         } else if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();

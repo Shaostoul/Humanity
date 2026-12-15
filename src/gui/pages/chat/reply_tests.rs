@@ -8,7 +8,7 @@ use super::*;
 /// seed, so nothing is signed and the phrase guard has nothing to match.
 fn app(channel: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
-    gs.server_url = "https://chat.example".into();
+    gs.servers.server_url = "https://chat.example".into();
     gs.profile.profile_public_key = "me".into();
     gs.profile.user_name = "Me".into();
     gs.chat_active_channel = channel.into();

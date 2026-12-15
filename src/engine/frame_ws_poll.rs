@@ -297,7 +297,7 @@ pub(crate) fn on_frame(
             // sees live broadcasts (history arrives via REST), so an old line never
             // notifies again; the rule drops my own, a muted room, the room's level,
             // quiet hours (engine/notify.rs).
-            let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
             let reply_from = reply_to.as_ref().map(|r| r.sender_key.as_str());
             if let Some(c) = crate::engine::notify::room_line(gs, &server, &gs.profile.user_name, &channel, &sender_key, &sender_name, &content, reply_from) {
                 out.push(Deferred::Notify(c));
@@ -311,7 +311,7 @@ pub(crate) fn on_frame(
                     timestamp_ms: timestamp,
                     channel,
                     reply_to,
-                    server: crate::gui::pages::chat::norm_server_url(&gs.server_url),
+                    server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url),
                     ..Default::default()
                 },
             );
@@ -328,7 +328,7 @@ pub(crate) fn on_frame(
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
             crate::gui::pages::own_profile::note_settled_name(gs, &val); // and the name this socket was settled on
             gs.ws_status = "Connected".to_string();
-            gs.server_connected = true;
+            gs.servers.server_connected = true;
             // First post-bind message: the identify handshake is
             // complete, game messages will now be routed (v0.794).
             // Every new socket resets the flag, so false here
@@ -356,7 +356,7 @@ pub(crate) fn on_frame(
             // its receiver -- the late send fails harmlessly) rather than left to
             // land its result under the wrong server.
             {
-                let url = gs.server_url.trim_end_matches('/').to_string();
+                let url = gs.servers.server_url.trim_end_matches('/').to_string();
                 if gs.governance.donate_funding_server != url {
                     gs.governance.donate_funding_server.clear();
                     gs.governance.donate_addresses_server.clear();
@@ -571,7 +571,7 @@ pub(crate) fn on_frame(
                 match serde_json::from_value::<Vec<crate::relay::services::ServiceInfo>>(arr.clone()) {
                     Ok(svcs) => {
                         log::info!("Received {} service states", svcs.len());
-                        gs.service_state = svcs;
+                        gs.servers.service_state = svcs;
                     }
                     Err(e) => log::warn!("Failed to parse service_state: {e}"),
                 }
@@ -585,7 +585,7 @@ pub(crate) fn on_frame(
                 match serde_json::from_value::<Vec<crate::relay::storage::backups::BackupEntry>>(arr.clone()) {
                     Ok(backups) => {
                         log::info!("Received {} backups", backups.len());
-                        gs.backup_list = backups;
+                        gs.servers.backup_list = backups;
                     }
                     Err(e) => log::warn!("Failed to parse backup_list: {e}"),
                 }
@@ -740,11 +740,11 @@ pub(crate) fn on_frame(
         // How long my lines may be here, and a line of mine the server refused (2026-10-24,
         // gui/pages/chat/line_limit.rs).
         Some("my_limits") => {
-            let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
             crate::gui::pages::chat::line_limit::on_my_limits(gs, &server, &val);
         }
         Some("chat_refused") => {
-            let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+            let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
             crate::gui::pages::chat::line_limit::on_refused(gs, &server, &val, None);
         }
         Some("voice_channel_list") => {
@@ -849,7 +849,7 @@ pub(crate) fn on_frame(
                 // saved nowhere went on 2026-11-28 (BUG-427).
                 // Filed as this server's copy; when the server asks, the copy other
                 // servers keep goes back signed on this socket (BUG-191).
-                let server = gs.server_url.clone();
+                let server = gs.servers.server_url.clone();
                 if let Some(signed) = own_profile::take_own_copy(gs, &server, &val, &socket_name) {
                     if let Some(ws) = gs.ws_client.as_ref() { ws.send(&signed); }
                 }
@@ -1277,7 +1277,7 @@ pub(crate) fn on_frame(
                     // A shared room's line to the notification rule (rung 2): a
                     // mention of me, or every line in a room set to it; live only
                     // (engine/notify.rs `federated_line`).
-                    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+                    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
                     let now_ms = (crate::notifications::now_secs().max(0) as u64) * 1000;
                     if let Some(c) = crate::engine::notify::federated_line(gs, &server, &gs.profile.user_name, &val, now_ms) {
                         out.push(Deferred::Notify(c));
@@ -1302,7 +1302,7 @@ pub(crate) fn on_frame(
                         timestamp: ts_str,
                         timestamp_ms: ts,
                         channel,
-                        server: crate::gui::pages::chat::norm_server_url(&gs.server_url),
+                        server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url),
                         origin_server: server_id,
                         ..Default::default()
                     });
@@ -1459,7 +1459,7 @@ pub(crate) fn on_frame(
 
             // Reconnect with new name (full fresh handshake so
             // server sends channel_list, dm_list, group_list, etc.)
-            let url = gs.server_url.clone();
+            let url = gs.servers.server_url.clone();
             let ws_url = url.replace("https://", "wss://").replace("http://", "ws://");
             let ws_url = format!("{}/ws", ws_url.trim_end_matches('/'));
             // Full-PQ: keep advertising our Kyber key on the
@@ -1477,7 +1477,7 @@ pub(crate) fn on_frame(
         }
         // A task given to me, or one of mine changed (notifications rung 3).
         Some("task_notice") => {
-            let server = gs.server_url.clone();
+            let server = gs.servers.server_url.clone();
             if let Some(c) = crate::engine::notify::task(gs, &server, &val) {
                 out.push(Deferred::Notify(c));
             }

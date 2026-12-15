@@ -18,7 +18,7 @@ const CY: &str = "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4
 fn room_app() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
-    gs.server_url = "http://127.0.0.1:9".into();
+    gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.profile.profile_public_key = ME.into();
     gs.chat_active_channel = "global".into();
     gs.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });

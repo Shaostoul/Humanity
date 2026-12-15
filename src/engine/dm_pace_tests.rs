@@ -49,8 +49,8 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
     gs.profile.profile_public_key = me.clone();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("https://pace-{nanos}.example");
-    let mut store = DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://pace-{nanos}.example");
+    let mut store = DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     let mut friends = Vec::new();
     for n in 201..211u8 {

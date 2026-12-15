@@ -50,7 +50,7 @@ fn carrying(channel: &str, from: &str, name: &str, att: &DmAttachment) -> ChatMe
 fn app(tag: &str) -> GuiState {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
-    gs.server_url = SERVER.into();
+    gs.servers.server_url = SERVER.into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", &format!("wss://{tag}-{nanos}.example"));
     store.set_following("ann", true);

@@ -165,7 +165,7 @@ impl GuiState {
         // Key by the URL the socket was DIALED for, never the server_url
         // input draft (the user may have edited it since connecting).
         let dialed = if self.connected_server_url.trim().is_empty() {
-            self.server_url.clone()
+            self.servers.server_url.clone()
         } else {
             self.connected_server_url.clone()
         };
@@ -215,10 +215,10 @@ impl GuiState {
             self.connections.push(conn);
         }
         self.ws_status = "Not connected".to_string();
-        self.server_connected = false;
+        self.servers.server_connected = false;
         // The switch puts a chosen server in the Server field (Connect's, or a saved server's
         // row): an address typed there is no longer being typed. Nothing of it was parked.
-        self.server_field_draft = false;
+        self.servers.server_field_draft = false;
         self.reset_per_server_transients();
     }
 
@@ -232,8 +232,8 @@ impl GuiState {
             return false;
         };
         let conn = self.connections.swap_remove(pos);
-        self.server_url = conn.display_url.clone();
-        self.server_field_draft = false;
+        self.servers.server_url = conn.display_url.clone();
+        self.servers.server_field_draft = false;
         self.connected_server_url = conn.display_url;
         self.ws_client = conn.ws;
         self.ws_status = conn.status;
@@ -259,7 +259,7 @@ impl GuiState {
         self.chat_following_keys = conn.following_keys;
         self.chat_followers = conn.followers;
         self.chat_sent_timestamps = conn.sent_timestamps;
-        self.server_connected = self.ws_identified;
+        self.servers.server_connected = self.ws_identified;
         self.reset_per_server_transients();
         // The restored socket is already signed in, so no new channel list (where the mailbox
         // fetch goes out) is coming: its own fetch state comes back with it, read or still in
@@ -297,7 +297,7 @@ impl GuiState {
             // #local is an ordinary row now (docs/design/chat-channels.md section 5).
             Switched::Restored
         } else {
-            self.server_url = url.to_string();
+            self.servers.server_url = url.to_string();
             let ws_url = pages::chat::derive_ws_url(url);
             // A key is always there once an identity is unlocked; the random one only keeps a
             // half-set-up state from dialling with an empty key.
@@ -332,18 +332,18 @@ impl GuiState {
     fn reset_per_server_transients(&mut self) {
         self.chat_banned_requested = false;
         self.chat_muted_requested = false;
-        self.game_bans_requested = false;
-        self.backup_list_requested = false;
+        self.servers.game_bans_requested = false;
+        self.servers.backup_list_requested = false;
         self.reports.forget_server(); // the Reports list is this server's (step D)
         self.identity.admin_erase = Default::default(); // an open erase confirm names this server's member (10i)
         self.chat_roles.clear();
         self.chat_banned_users.clear();
         self.chat_muted_users.clear();
-        self.server_settings = None;
-        self.server_settings_requested = false;
+        self.servers.server_settings = None;
+        self.servers.server_settings_requested = false;
         self.identity.erase_memory_days = None;
-        self.server_settings_draft = None;
-        self.server_settings_changed_underneath = false;
+        self.servers.server_settings_draft = None;
+        self.servers.server_settings_changed_underneath = false;
         self.chat_typing_users.clear();
         self.history_rx = None;
         self.chat_reply_to = None;
@@ -407,7 +407,7 @@ impl GuiState {
         self.upload_token = None; // ended with the socket on the server (BUG-446)
         // The self-dropped-socket path that clears this (engine/frame_ws_poll.rs) never runs once
         // `ws_client` is None, so an unanswered request would otherwise stay marked as made.
-        self.server_settings_requested = false;
+        self.servers.server_settings_requested = false;
     }
 
     /// The ACTIVE server confirmed it erased our account (relay `account_erased`; BUG-135):
@@ -417,7 +417,7 @@ impl GuiState {
     /// shared world (engine/account_erase.rs).
     pub fn account_erased_on_active(&mut self, outcome: EraseOutcome) {
         let dialed = if self.connected_server_url.trim().is_empty() {
-            self.server_url.clone()
+            self.servers.server_url.clone()
         } else {
             self.connected_server_url.clone()
         };
@@ -477,7 +477,7 @@ impl GuiState {
     /// save slot is for. A GuiState question, so here since the crate split's rung 0, part B
     /// (2026-10-31); it was engine/home_plot.rs's.
     pub fn active_server_key(&self) -> String {
-        let dialed = if self.connected_server_url.trim().is_empty() { &self.server_url } else { &self.connected_server_url };
+        let dialed = if self.connected_server_url.trim().is_empty() { &self.servers.server_url } else { &self.connected_server_url };
         crate::gui::pages::chat::norm_server_url(dialed)
     }
 
@@ -502,15 +502,15 @@ impl GuiState {
     /// person chooses by clearing the Chat page's Server field, is no server, and nothing dials
     /// one by itself; an address of only spaces is none either.
     pub fn has_server(&self) -> bool {
-        !self.server_url.trim().is_empty()
+        !self.servers.server_url.trim().is_empty()
     }
 
     /// Whether the Server field holds an address the person typed that is not the connected
     /// server's: a draft, which only Connect dials (`hold_dialling_until_connect`). An edit typed
     /// back to the connected address holds nothing.
     pub fn typed_address_held(&self) -> bool {
-        self.server_field_draft
-            && pages::chat::norm_server_url(&self.server_url) != pages::chat::norm_server_url(&self.connected_server_url)
+        self.servers.server_field_draft
+            && pages::chat::norm_server_url(&self.servers.server_url) != pages::chat::norm_server_url(&self.connected_server_url)
     }
 
     /// The address the app dials by itself (lib.rs: the auto-connect and the backoff reconnect;
@@ -524,7 +524,7 @@ impl GuiState {
         let address = if self.typed_address_held() {
             self.connected_server_url.as_str()
         } else if self.has_server() {
-            self.server_url.as_str()
+            self.servers.server_url.as_str()
         } else {
             return None;
         };
@@ -596,7 +596,7 @@ impl GuiState {
     /// a saved server's row lift it, and so does the connection coming up
     /// (`active_socket_up`), when the form it was typed in is no longer shown.
     pub fn hold_dialling_until_connect(&mut self) {
-        self.server_field_draft = true;
+        self.servers.server_field_draft = true;
     }
 
     /// The active socket is up, so the Chat page's connect form is not shown (engine/
@@ -606,10 +606,10 @@ impl GuiState {
     /// active server (the messages it files, its DM store, the saved servers), which must not
     /// name a draft while this server's messages arrive.
     pub fn active_socket_up(&mut self) {
-        if self.server_field_draft {
-            self.server_field_draft = false;
+        if self.servers.server_field_draft {
+            self.servers.server_field_draft = false;
             if !self.connected_server_url.trim().is_empty() {
-                self.server_url = self.connected_server_url.clone();
+                self.servers.server_url = self.connected_server_url.clone();
             }
         }
     }
@@ -652,12 +652,12 @@ impl GuiState {
         self.chat_banned_requested = false;
         self.chat_muted_requested = false;
         // Same for the Game Admin game-ban list (v0.474), and the Backups panel (v0.938).
-        self.game_bans_requested = false;
-        self.backup_list_requested = false;
+        self.servers.game_bans_requested = false;
+        self.servers.backup_list_requested = false;
         // The Reports list (step D) is asked for again on the next socket.
         self.reports.requested = false;
         // And the server's settings, if the answer to the last request never arrived.
-        self.server_settings_requested = false;
+        self.servers.server_settings_requested = false;
         if !self.ws_manually_disconnected {
             log::info!(
                 "WebSocket disconnected, will reconnect in {}s (attempt {})",
@@ -710,15 +710,15 @@ impl GuiState {
                     settings.max_chars_unverified, settings.max_chars_verified,
                     settings.max_chars_mod, settings.max_chars_admin
                 );
-                let before = self.server_settings.take();
-                self.server_settings_changed_underneath = changed_under_edits(
-                    self.server_settings_draft.as_ref(),
+                let before = self.servers.server_settings.take();
+                self.servers.server_settings_changed_underneath = changed_under_edits(
+                    self.servers.server_settings_draft.as_ref(),
                     before.as_ref(),
                     &settings,
-                    self.server_settings_changed_underneath,
+                    self.servers.server_settings_changed_underneath,
                 );
-                self.server_settings_draft = draft_after_settings_arrive(self.server_settings_draft.take(), before.as_ref(), &settings);
-                self.server_settings = Some(settings);
+                self.servers.server_settings_draft = draft_after_settings_arrive(self.servers.server_settings_draft.take(), before.as_ref(), &settings);
+                self.servers.server_settings = Some(settings);
             }
             Err(e) => log::warn!("Failed to parse server_settings_state: {e}"),
         }
@@ -738,7 +738,7 @@ impl GuiState {
         }
         if let Some(ref client) = self.ws_client {
             client.send(&serde_json::json!({ "type": "server_settings_request" }).to_string());
-            self.server_settings_requested = true;
+            self.servers.server_settings_requested = true;
         }
     }
 
@@ -752,7 +752,7 @@ impl GuiState {
         let first_on_socket = !self.ws_identified;
         self.ws_identified = true;
         if first_on_socket {
-            self.server_settings_requested = false;
+            self.servers.server_settings_requested = false;
             // The person's own copy from before this socket may be stale (another device saved
             // while it was down): this socket's copy follows its sign-in, and a save waits for it
             // (pages/own_profile.rs).
@@ -764,14 +764,14 @@ impl GuiState {
 
     /// Whether `ask_server_settings_once` sends the request this frame.
     pub(crate) fn server_settings_wanted(&self) -> bool {
-        should_ask_server_settings(self.ws_identified, self.server_settings_requested)
+        should_ask_server_settings(self.ws_identified, self.servers.server_settings_requested)
     }
 
     /// The Server Settings page's Save and Revert drop the working copy, and with it the note
     /// that the server's settings changed under its edits: the next copy is made from them.
     pub fn discard_server_settings_draft(&mut self) {
-        self.server_settings_draft = None;
-        self.server_settings_changed_underneath = false;
+        self.servers.server_settings_draft = None;
+        self.servers.server_settings_changed_underneath = false;
     }
 }
 
@@ -859,7 +859,7 @@ mod park_unpark_tests {
 
     fn connected_state(url: &str) -> GuiState {
         let mut state = GuiState::default();
-        state.server_url = url.to_string();
+        state.servers.server_url = url.to_string();
         state.connected_server_url = url.to_string();
         state.chat_messages.push(ChatMessage {
             sender_name: "Ada".into(),
@@ -900,7 +900,7 @@ mod park_unpark_tests {
         assert!(!state.ws_identified);
 
         // Visit another server, then come back.
-        state.server_url = "https://b.example".to_string();
+        state.servers.server_url = "https://b.example".to_string();
         state.connected_server_url = "https://b.example".to_string();
         assert!(state.unpark_connection("https://a.example"), "trailing-slash difference must still match");
         assert_eq!(state.connections.len(), 0);
@@ -952,7 +952,7 @@ mod park_unpark_tests {
     fn park_keys_by_dialed_url_not_the_edited_input_draft() {
         let mut state = connected_state("https://a.example");
         // User typed a new address into the input without connecting yet.
-        state.server_url = "https://c.example".to_string();
+        state.servers.server_url = "https://c.example".to_string();
         state.park_active_connection();
         assert!(state.unpark_connection("https://a.example"), "parked under what was dialed");
         assert_eq!(state.chat_messages.len(), 1);
@@ -966,7 +966,7 @@ mod park_unpark_tests {
 
         let mut state = connected_state("https://a.example");
         state.chat_banned_requested = true;
-        state.server_settings_draft = None;
+        state.servers.server_settings_draft = None;
         state.park_active_connection();
         assert!(!state.chat_banned_requested, "admin refetch latch reset for the next server");
         assert!(!state.unpark_connection("https://never-visited.example"));
@@ -1027,7 +1027,7 @@ mod park_unpark_tests {
         state.park_active_connection();
         forgotten(&state.household);
 
-        state.server_url = "https://b.example".to_string();
+        state.servers.server_url = "https://b.example".to_string();
         state.connected_server_url = "https://b.example".to_string();
         state.household = session();
         assert!(state.unpark_connection("https://a.example"));
@@ -1047,7 +1047,7 @@ mod erased_account_tests {
     fn on(url: &str) -> GuiState {
         let mut state = GuiState::default();
         state.profile.profile_public_key = KEY.to_string();
-        state.server_url = url.to_string();
+        state.servers.server_url = url.to_string();
         state.connected_server_url = url.to_string();
         state
     }
@@ -1080,7 +1080,7 @@ mod erased_account_tests {
     #[test]
     fn the_erased_server_is_the_dialed_one_and_only_for_that_identity() {
         let mut state = on("https://a.example");
-        state.server_url = "https://typing-another.example".to_string();
+        state.servers.server_url = "https://typing-another.example".to_string();
         state.account_erased_on_active(EraseOutcome::Erased);
         assert!(state.account_erased_here("https://a.example"));
         assert!(!state.account_erased_here("https://typing-another.example"));
@@ -1356,7 +1356,7 @@ mod erased_account_tests {
         assert!(state.may_auto_connect(), "the setup itself must allow a connect");
         state.identity.account_erased_on.insert(erased_entry(KEY, "https://a.example/"), EraseOutcome::Unfinished);
         assert!(!state.may_auto_connect(), "the auto-connect would sign up again on the erased server");
-        state.server_url = "https://b.example".to_string();
+        state.servers.server_url = "https://b.example".to_string();
         assert!(state.may_auto_connect(), "another server is still dialed");
         // A locked identity never dials, erased or not.
         state.identity.identity_keys = None;
@@ -1419,10 +1419,10 @@ mod settings_draft_tests {
         // Through the state, as the frame does it: a copy made before a Save, the relay's
         // broadcast of the saved settings, and the page then shows them, not the old ones.
         let mut state = GuiState::default();
-        state.server_settings = Some(older.clone());
-        state.server_settings_draft = Some(older.clone());
+        state.servers.server_settings = Some(older.clone());
+        state.servers.server_settings_draft = Some(older.clone());
         state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": real() }));
-        assert_eq!(state.server_settings_draft, Some(real()), "after the settings arrived the page still showed the old ones as unsaved changes");
+        assert_eq!(state.servers.server_settings_draft, Some(real()), "after the settings arrived the page still showed the old ones as unsaved changes");
     }
 
     /// Final review of 085441749, findings 1 and 2: the settings were asked for only while
@@ -1439,13 +1439,13 @@ mod settings_draft_tests {
     fn every_new_sign_in_asks_for_the_settings_known_or_not() {
         // Known from an earlier socket, asked there; a new socket signs in.
         let mut state = GuiState::default();
-        state.server_settings = Some(real());
-        state.server_settings_requested = true;
+        state.servers.server_settings = Some(real());
+        state.servers.server_settings_requested = true;
         state.ws_identified = false;
         assert!(state.socket_signed_in(), "the first sign-in on a socket was not reported as first");
         assert!(state.server_settings_wanted(), "a newly signed-in socket did not ask for the settings because an earlier socket had them");
         // Once asked on this socket, not again every frame; a later peer_list is not a new sign-in.
-        state.server_settings_requested = true;
+        state.servers.server_settings_requested = true;
         assert!(!state.socket_signed_in());
         assert!(!state.server_settings_wanted(), "asked twice on one socket");
     }
@@ -1480,9 +1480,9 @@ mod settings_draft_tests {
         // Asked, the answer lost, then Disconnect: Connect's socket asks again.
         let mut state = GuiState::default();
         state.ws_identified = true;
-        state.server_settings_requested = true;
+        state.servers.server_settings_requested = true;
         state.disconnect_active();
-        assert!(!state.server_settings_requested, "Disconnect left the request marked as made, so the page could wait for the whole session");
+        assert!(!state.servers.server_settings_requested, "Disconnect left the request marked as made, so the page could wait for the whole session");
     }
 
     /// Final review of 085441749, finding 2, second half: when the server's settings arrive and
@@ -1508,13 +1508,13 @@ mod settings_draft_tests {
 
         // Through the state: the edits kept, the note shown, and dropped with the copy.
         let mut state = GuiState::default();
-        state.server_settings = Some(older.clone());
-        state.server_settings_draft = Some(edited.clone());
+        state.servers.server_settings = Some(older.clone());
+        state.servers.server_settings_draft = Some(edited.clone());
         state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": real() }));
-        assert_eq!(state.server_settings_draft, Some(edited), "unsaved edits were overwritten");
-        assert!(state.server_settings_changed_underneath, "the page did not say the server's settings changed under unsaved edits");
+        assert_eq!(state.servers.server_settings_draft, Some(edited), "unsaved edits were overwritten");
+        assert!(state.servers.server_settings_changed_underneath, "the page did not say the server's settings changed under unsaved edits");
         state.discard_server_settings_draft();
-        assert!(!state.server_settings_changed_underneath, "the note outlived the copy it was about");
+        assert!(!state.servers.server_settings_changed_underneath, "the note outlived the copy it was about");
     }
 
     /// The shared world's clock has its own Apply (Shared world clock), which sends only the
@@ -1560,15 +1560,15 @@ mod no_server_tests {
     #[test]
     fn the_backoff_reconnect_never_dials_an_empty_address() {
         let mut state = GuiState::default();
-        state.server_url = "https://a.example".to_string();
+        state.servers.server_url = "https://a.example".to_string();
         state.ws_reconnect_timer = 5.0; // a dropped socket's countdown (engine/frame_ws_poll.rs)
         assert!(state.backoff_reconnect_runs(), "the setup itself must run the countdown");
-        state.server_url.clear();
+        state.servers.server_url.clear();
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran with no server set");
-        state.server_url = "  ".to_string();
+        state.servers.server_url = "  ".to_string();
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran with a blank address");
         // A Disconnect holds it off, as before.
-        state.server_url = "https://a.example".to_string();
+        state.servers.server_url = "https://a.example".to_string();
         state.ws_manually_disconnected = true;
         assert!(!state.backoff_reconnect_runs(), "the backoff reconnect ran after a Disconnect");
     }

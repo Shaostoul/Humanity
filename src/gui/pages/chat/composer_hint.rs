@@ -27,7 +27,7 @@ pub(super) fn words(state: &mut GuiState) -> String {
         // where the message will actually go. The send's own route
         // (chat/commons.rs), so the two cannot disagree.
         let via = match commons_route(state, room) {
-            (true, _) => Some(server_display_name(&state.server_url)),
+            (true, _) => Some(server_display_name(&state.servers.server_url)),
             (false, Some(i)) => Some(server_display_name(&state.connections[i].url)),
             (false, None) => None,
         };

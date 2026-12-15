@@ -35,8 +35,8 @@ fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.profile.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("https://household-page-{tag}-{nanos}.example");
-    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://household-page-{tag}-{nanos}.example");
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     gs.dm_store = Some(store);
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));

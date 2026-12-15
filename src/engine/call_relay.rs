@@ -300,7 +300,7 @@ mod tests {
     fn a_ring_to_someone_offline_ends_at_once_and_says_so() {
         crate::config::keep_saves_off_disk();
         let mut gs = app();
-        gs.server_url = "ws://127.0.0.1:9/ws".into();
+        gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
         gs.calls.call_outgoing = Some(("ab".into(), "Ann".into()));
         gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
         let mut world = hecs::World::new();

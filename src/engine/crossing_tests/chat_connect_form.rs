@@ -59,7 +59,7 @@ fn typing_into_the_empty_server_field_waits_for_connect() {
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     frame(&ctx, &theme, &mut state, vec![egui::Event::Text("h".into())]);
-    assert_eq!(state.server_url, "h", "the letter did not reach the field");
+    assert_eq!(state.servers.server_url, "h", "the letter did not reach the field");
     assert!(!state.may_auto_connect(), "the first letter typed after a restart with no server was dialled");
     assert!(!state.may_dial_saved_servers(), "typing an address started the background links");
 }
@@ -93,7 +93,7 @@ fn retype(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, from: &str, 
     click(ctx, theme, state, from);
     press(ctx, theme, state, egui::Key::A, egui::Modifiers::COMMAND);
     frame(ctx, theme, state, vec![egui::Event::Text(to.into())]);
-    assert_eq!(state.server_url, to, "the address did not reach the field");
+    assert_eq!(state.servers.server_url, to, "the address did not reach the field");
 }
 
 /// `n` different addresses on this machine where nothing listens (ports opened together,
@@ -114,7 +114,7 @@ fn opening(address: &str) -> GuiState {
     state.profile.user_name = "Ada".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();
-    state.server_url = address.to_string();
+    state.servers.server_url = address.to_string();
     state.connected_server_url = address.to_string();
     let socket = crate::net::ws_client::WsClient::connect_with_key_card(
         &derive_ws_url(address),
@@ -170,9 +170,9 @@ fn an_edit_typed_and_deleted_leaves_the_connection_reconnecting_after_a_drop() {
     let (ctx, theme) = headless();
     click(&ctx, &theme, &mut state, &a);
     frame(&ctx, &theme, &mut state, vec![egui::Event::Text("x".into())]);
-    assert_ne!(state.server_url, a, "the letter did not reach the field");
+    assert_ne!(state.servers.server_url, a, "the letter did not reach the field");
     press(&ctx, &theme, &mut state, egui::Key::Backspace, egui::Modifiers::default());
-    assert_eq!(state.server_url, a, "the letter was not deleted");
+    assert_eq!(state.servers.server_url, a, "the letter was not deleted");
     state.active_socket_dropped();
     assert!(state.backoff_reconnect_runs(), "an edit of the Server field, typed and deleted, left the connection with no reconnect after its drop");
     assert_eq!(state.dial_address(), Some(a.as_str()), "the reconnect does not dial the connection's own server");
@@ -199,6 +199,6 @@ fn an_address_typed_during_a_reconnect_waits_and_the_connection_still_reconnects
     assert_eq!(state.dial_address(), Some(a.as_str()), "the reconnect would dial the address being typed");
     // A's socket opens again (engine/frame_ws_poll.rs runs this every frame it is up).
     state.active_socket_up();
-    assert_eq!(state.server_url, *a, "with A up again the field still names the abandoned draft");
+    assert_eq!(state.servers.server_url, *a, "with A up again the field still names the abandoned draft");
     assert!(!state.typed_address_held());
 }

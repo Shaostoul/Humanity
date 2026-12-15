@@ -161,7 +161,7 @@ fn a_valid_card_is_accepted_from_any_server() {
     answered(&mut gs, &[fixture["card"].clone()]);
     let signer = fixture["card"]["key"].as_str().unwrap().to_string();
     assert!(gs.identity.peer_kyber_keys.contains_key(&signer), "the fixture's card, from server A");
-    gs.server_url = "https://another.example".into();
+    gs.servers.server_url = "https://another.example".into();
     gs.dm_store = None;
     let bo = sign_card(&[34; 32], AT).unwrap();
     answered(&mut gs, &[card_json(&bo)]);

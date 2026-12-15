@@ -51,8 +51,8 @@ fn app(who: &(crate::net::keys::IdentityKeys, String), p: &People, tag: &str, cr
     gs.profile.profile_public_key = who.1.clone();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(who.0.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("wss://{tag}-{nanos}.example");
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    gs.servers.server_url = format!("wss://{tag}-{nanos}.example");
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     gs.dm_store = Some(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, &server));
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(who.0.secret()).unwrap(), &who.1, tag));
     gs.reports.reasons = crate::net::report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
@@ -255,7 +255,7 @@ fn a_report_arriving_waits_for_its_check_and_is_then_kept_or_dropped() {
     assert_eq!(waiting.len(), 1, "it waits for its check");
 
     // Its check: kept, said once.
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     let kept = gr::resolve(&p.ben.1, &waiting[0], &gs.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
     apply_check(&mut gs, "wss://another.example", &waiting[0].id, CheckOutcome::Kept(kept.clone()));
     assert_eq!(gs.dm_store.as_ref().unwrap().pending_group_reports().len(), 1, "an answer for another server changes nothing here");
@@ -301,7 +301,7 @@ fn the_creators_three_actions_remove_block_and_dismiss() {
     assert!(take_into(gs.dm_store.as_mut().unwrap(), &p.ben.1, &inner));
     let waiting = gs.dm_store.as_ref().unwrap().pending_group_reports()[0].clone();
     let kept = gr::resolve(&p.ben.1, &waiting, &gs.p2p_groups, &[], &std::collections::HashMap::new()).unwrap();
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     apply_check(&mut gs, &server, &waiting.id, CheckOutcome::Kept(kept));
     let id = waiting.id.clone();
 

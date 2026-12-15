@@ -118,7 +118,7 @@ fn a_files_name_is_shown_as_it_is_and_saved_with_its_ending() {
 /// A state whose Files page is for the test's server, holding item 7 (Ann's) as if it had come.
 fn with_item() -> GuiState {
     let mut state = GuiState::default();
-    state.server_url = SERVER.into();
+    state.servers.server_url = SERVER.into();
     state.connected_server_url = SERVER.into();
     crate::gui::pages::files::sync_server(&mut state);
     state.files.cards.insert(7, CardState::Ready(rich_item(("ann", "Ann"))));

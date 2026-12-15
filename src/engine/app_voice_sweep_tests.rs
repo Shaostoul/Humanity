@@ -77,7 +77,7 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
     // A closed local port: no frame's follow-up (the donation figures' fetch) reaches out.
-    gs.server_url = "ws://127.0.0.1:9/ws".into();
+    gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
     gs.chat_active_channel = "general".into();
     gs.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
@@ -125,7 +125,7 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
 fn a_reaction_never_lands_on_an_app_line() {
     crate::config::keep_saves_off_disk();
     let mut gs = GuiState::default();
-    gs.server_url = "ws://127.0.0.1:9/ws".into();
+    gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
     gs.chat_active_channel = "general".into();
     crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
     let ts = gs.chat_messages.last().unwrap().timestamp_ms;

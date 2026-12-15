@@ -8,3 +8,4 @@ pub mod market;
 pub mod identity;
 pub mod governance;
 pub mod profile;
+pub mod servers;

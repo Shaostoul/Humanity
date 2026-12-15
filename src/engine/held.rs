@@ -170,7 +170,7 @@ fn start_pending(gs: &mut GuiState) {
     p.started = true;
     let p = p.clone();
     let me = gs.profile.profile_public_key.clone();
-    let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
+    let base = crate::gui::widgets::image_cache::http_base(&gs.servers.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
     gs.reports.held.running = Some(rx);
     std::thread::spawn(move || {

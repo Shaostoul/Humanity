@@ -187,7 +187,7 @@ fn start_refresh(server: String) -> std::sync::mpsc::Receiver<ListResult> {
 /// Every frame the place is shown: forget another server's list, read what came back, and ask
 /// for the list once.
 fn poll(state: &mut GuiState) {
-    let server = state.server_url.clone();
+    let server = state.servers.server_url.clone();
     let here = crate::gui::pages::chat::norm_server_url(&server);
     let protected = crate::engine::protected::is_on(state);
     let fs = &mut state.files.shared;
@@ -272,7 +272,7 @@ pub(crate) fn rows_of(state: &GuiState, mine: bool) -> Vec<SharedFileRow> {
 
 fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bool) {
     poll(state);
-    let server = state.server_url.clone();
+    let server = state.servers.server_url.clone();
     // This connection's upload token: every upload carries it (2026-10-11).
     let upload_token = crate::gui::pages::chat::upload_token_here(state);
     // My own upload limit on this server (its peer list says; 2026-10-10), the chat's fallback until then.
@@ -430,7 +430,7 @@ fn draw_file_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
         super::viewer::nothing_chosen(ui, theme, CHOOSE_LINE);
         return;
     };
-    let server = state.server_url.clone();
+    let server = state.servers.server_url.clone();
     let card = crate::gui::pages::chat::public_files::Card::of(&row.url, &server);
     let bg = theme.bg_card();
     // A third of the way down, as the other places' middle panes show a file.
@@ -490,7 +490,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
         let fs = &mut state.files.shared;
         if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
-            let server = state.server_url.clone();
+            let server = state.servers.server_url.clone();
             std::thread::spawn(move || {
                 let _ = tx.send(delete_shared_blocking(&server, &filename, &my_key, &keys));
             });

@@ -111,11 +111,11 @@ fn fetch(panel: &mut OperatorPanel, base: String) {
 /// Take in what has arrived: the route's answer, and the save's.
 fn poll(state: &mut GuiState, ctx: &egui::Context) {
     if let Some(base) = admin_api::server_base(state) {
-        if state.admin_console.operator.server != base {
-            fetch(&mut state.admin_console.operator, base);
+        if state.servers.admin_console.operator.server != base {
+            fetch(&mut state.servers.admin_console.operator, base);
         }
     }
-    let p = &mut state.admin_console.operator;
+    let p = &mut state.servers.admin_console.operator;
     if let Some(rx) = &p.rx {
         match rx.try_recv() {
             Ok(v) => {
@@ -126,10 +126,10 @@ fn poll(state: &mut GuiState, ctx: &egui::Context) {
             Err(std::sync::mpsc::TryRecvError::Disconnected) => p.rx = None,
         }
     }
-    if state.admin_console.operator.saving {
+    if state.servers.admin_console.operator.saving {
         admin_api::drain(state, ctx);
-        if let Some((ok, words)) = state.admin_console.results.get(ACTION).cloned() {
-            let p = &mut state.admin_console.operator;
+        if let Some((ok, words)) = state.servers.admin_console.results.get(ACTION).cloned() {
+            let p = &mut state.servers.admin_console.operator;
             p.saving = false;
             if ok {
                 p.said = Some((true, t("server_operator.saved").to_string()));
@@ -174,24 +174,24 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role:
     widgets::tinted_section(ui, theme, t("server_operator.title"), theme.accent(), super::SECTION_MAX_WIDTH, |ui, theme| {
         wrapped(ui, theme, t("server_operator.intro"), theme.text_muted(), theme.font_size_small);
         ui.add_space(theme.spacing_sm);
-        let view = state.admin_console.operator.view.clone();
+        let view = state.servers.admin_console.operator.view.clone();
         match view {
-            None if state.admin_console.operator.rx.is_some() => wrapped(ui, theme, t("server_operator.loading"), theme.text_muted(), theme.font_size_body),
+            None if state.servers.admin_console.operator.rx.is_some() => wrapped(ui, theme, t("server_operator.loading"), theme.text_muted(), theme.font_size_body),
             None => wrapped(ui, theme, t("server_operator.not_connected"), theme.text_muted(), theme.font_size_body),
             Some(Err(why)) => wrapped(ui, theme, &why, theme.text_secondary(), theme.font_size_body),
             Some(Ok(served)) => {
                 who(ui, theme, &served, is_owner);
                 ui.add_space(theme.spacing_sm);
-                let open = state.admin_console.operator.keeps_open;
+                let open = state.servers.admin_console.operator.keeps_open;
                 let (label, hint) = if open {
                     (t("server_operator.keeps_hide"), "server_operator.keeps_hide_hint")
                 } else {
                     (t("server_operator.keeps_show"), "server_operator.keeps_show_hint")
                 };
                 if widgets::Button::secondary(label).hint(hint).show(ui, theme) {
-                    state.admin_console.operator.keeps_open = !open;
+                    state.servers.admin_console.operator.keeps_open = !open;
                 }
-                if state.admin_console.operator.keeps_open {
+                if state.servers.admin_console.operator.keeps_open {
                     ui.add_space(theme.spacing_sm);
                     keeps(ui, theme, &served);
                 }
@@ -303,7 +303,7 @@ fn form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, current: &Server
     ui.add(egui::Label::new(RichText::new(t("server_operator.edit_title")).size(theme.font_size_body).color(theme.text_primary()).strong()).wrap());
     wrapped(ui, theme, t("server_operator.edit_owner_only"), theme.text_muted(), theme.font_size_small);
     ui.add_space(theme.spacing_xs);
-    let mut d = state.admin_console.operator.draft.clone().unwrap_or_else(|| current.clone());
+    let mut d = state.servers.admin_console.operator.draft.clone().unwrap_or_else(|| current.clone());
     let text_box = |ui: &mut egui::Ui, label: &str, value: &mut String, placeholder: &str, max: usize, hint: &'static str| {
         wrapped(ui, theme, label, theme.text_secondary(), theme.font_size_small);
         let r = ui.add(egui::TextEdit::singleline(value).touch(ui).desired_width(f32::INFINITY).char_limit(max).hint_text(placeholder)).hint(hint);
@@ -332,17 +332,17 @@ fn form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, current: &Server
     }
     ui.add_space(theme.spacing_sm);
     let differs = !same(&d, current);
-    let saving = state.admin_console.operator.saving;
+    let saving = state.servers.admin_console.operator.saving;
     ui.add_enabled_ui(differs && !saving, |ui| {
         if widgets::Button::primary(t("server_operator.save")).hint("server_operator.save_hint").show(ui, theme) {
             save(state, &d);
         }
     });
-    let said = if saving { Some((true, t("server_operator.asked").to_string())) } else { state.admin_console.operator.said.clone() };
+    let said = if saving { Some((true, t("server_operator.asked").to_string())) } else { state.servers.admin_console.operator.said.clone() };
     if let Some((ok, words)) = said {
         wrapped(ui, theme, &words, if ok { theme.accent() } else { theme.warning() }, theme.font_size_small);
     }
-    state.admin_console.operator.draft = if differs { Some(d) } else { None };
+    state.servers.admin_console.operator.draft = if differs { Some(d) } else { None };
 }
 
 /// Whether the form says what the server says (the day is the relay's).
@@ -353,12 +353,12 @@ fn same(a: &ServerOperator, b: &ServerOperator) -> bool {
 /// Send `operator.set` with the form's record.
 fn save(state: &mut GuiState, d: &ServerOperator) {
     if admin_api::server_base(state).is_none() {
-        state.admin_console.operator.said = Some((false, t("server_operator.not_sent").to_string()));
+        state.servers.admin_console.operator.said = Some((false, t("server_operator.not_sent").to_string()));
         return;
     }
-    state.admin_console.results.remove(ACTION);
-    state.admin_console.operator.said = None;
-    state.admin_console.operator.saving = true;
+    state.servers.admin_console.results.remove(ACTION);
+    state.servers.admin_console.operator.said = None;
+    state.servers.admin_console.operator.saving = true;
     admin_api::run_action(state, ACTION, inputs(d), None);
 }
 
@@ -422,7 +422,7 @@ mod tests {
         let out = frame(&mut state, "member", None);
         assert!(!texts_at(&out, t("server_operator.not_connected")).is_empty(), "no server: says to connect");
 
-        state.admin_console.operator.view = Some(Ok(served(ServerOperator::default())));
+        state.servers.admin_console.operator.view = Some(Ok(served(ServerOperator::default())));
         let out = frame(&mut state, "member", None);
         assert!(!texts_at(&out, t("server_operator.not_said")).is_empty(), "an unfilled server says so");
         assert!(texts_at(&out, t("server_operator.edit_title")).is_empty(), "a member gets no form");
@@ -431,8 +431,8 @@ mod tests {
         assert!(!texts_at(&out, t("server_operator.edit_title")).is_empty(), "the owner gets the form");
 
         let op = crate::relay::storage::server_operator::checked("Ana Santos", "ana@example.org", "Philippines", "ph-npc", "2026-11-30").unwrap();
-        state.admin_console.operator.view = Some(Ok(served(op)));
-        state.admin_console.operator.keeps_open = true;
+        state.servers.admin_console.operator.view = Some(Ok(served(op)));
+        state.servers.admin_console.operator.keeps_open = true;
         let out = frame(&mut state, "member", None);
         assert!(texts_at(&out, t("server_operator.not_said")).is_empty(), "a filled server does not say it is unfilled");
         assert!(!texts_at(&out, "Ana Santos").is_empty() && !texts_at(&out, "ana@example.org").is_empty(), "the name and the address");
@@ -450,11 +450,11 @@ mod tests {
     #[test]
     fn the_owners_form_becomes_the_registry_run() {
         let mut state = GuiState::default();
-        state.admin_console.operator.view = Some(Ok(served(ServerOperator::default())));
+        state.servers.admin_console.operator.view = Some(Ok(served(ServerOperator::default())));
         let out = frame(&mut state, "owner", None);
         let at = texts_at(&out, "Singapore")[0];
         frame(&mut state, "owner", Some(at.center()));
-        let draft = state.admin_console.operator.draft.clone().expect("the click picked Singapore");
+        let draft = state.servers.admin_console.operator.draft.clone().expect("the click picked Singapore");
         assert_eq!(draft.regulators, vec!["sg-pdpc"]);
 
         let mut d = draft;
@@ -467,7 +467,7 @@ mod tests {
         assert!(same(&d, &back), "the relay reads the same record back");
 
         save(&mut state, &d);
-        assert_eq!(state.admin_console.operator.said, Some((false, t("server_operator.not_sent").to_string())), "no connection: not sent");
-        assert!(!state.admin_console.operator.saving);
+        assert_eq!(state.servers.admin_console.operator.said, Some((false, t("server_operator.not_sent").to_string())), "no connection: not sent");
+        assert!(!state.servers.admin_console.operator.saving);
     }
 }

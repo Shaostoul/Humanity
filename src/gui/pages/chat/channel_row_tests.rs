@@ -27,7 +27,7 @@ fn two_servers(active: &str) -> GuiState {
     let room = |id: &str, voice: bool| ChatChannel { id: id.into(), name: id.into(), voice_enabled: voice, ..Default::default() };
     let rooms_of = |url: &str| if url == HOME { vec![room("alpha", false), room("beta", true)] } else { vec![room("delta", false), room("epsilon", true)] };
     let other = if active == HOME { OTHER } else { HOME };
-    s.server_url = active.into();
+    s.servers.server_url = active.into();
     s.connected_server_url = active.into();
     s.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
     s.chat_channels = rooms_of(active);

@@ -95,7 +95,7 @@ fn ready_state() -> GuiState {
 #[test]
 fn a_join_link_never_connects_without_the_persons_yes() {
     let mut state = ready_state();
-    state.server_url = "https://home.example".into();
+    state.servers.server_url = "https://home.example".into();
     let servers_before = state.chat_servers.len();
     let link = format!("humanityos://join?server={}&name=Village", CLOSED.replace(':', "%3A").replace('/', "%2F"));
     arrive(&mut state, Arrival::Link(link.clone()));
@@ -104,7 +104,7 @@ fn a_join_link_never_connects_without_the_persons_yes() {
     assert_eq!(ask.name, "Village");
     assert!(ask.named_by_link);
     assert!(state.ws_client.is_none(), "a join link must not dial before the yes");
-    assert_eq!(state.server_url, "https://home.example", "nor change the server");
+    assert_eq!(state.servers.server_url, "https://home.example", "nor change the server");
     assert_eq!(state.chat_servers.len(), servers_before, "nor save it");
     answer(&mut state, Answer::NotNow);
     assert!(state.links.join_ask.is_none(), "Not now forgets the link");
@@ -113,7 +113,7 @@ fn a_join_link_never_connects_without_the_persons_yes() {
     arrive(&mut state, Arrival::Link(link));
     answer(&mut state, Answer::Join);
     assert!(state.chat_servers.iter().any(|s| s.url == CLOSED && s.name == "Village"), "Join saves the server");
-    assert_eq!(state.server_url, CLOSED, "Join switches to it");
+    assert_eq!(state.servers.server_url, CLOSED, "Join switches to it");
     assert!(state.ws_client.is_some(), "Join dials it");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat, "and opens Chat");
 }
@@ -131,9 +131,9 @@ fn a_join_link_during_the_first_run_fills_the_server_step() {
     assert_eq!(ask.name, "village.example", "with no name in the link, the address's host");
     assert!(!ask.named_by_link);
     answer(&mut state, Answer::Join);
-    assert_eq!(state.server_url, VILLAGE);
+    assert_eq!(state.servers.server_url, VILLAGE);
     assert_eq!(state.onboarding_step, 1, "the server step, with the address in it");
-    assert!(!state.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
+    assert!(!state.servers.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
 }
 
 /// A join link that opens the app for the first time (the village's way in, mobile-pilot.md C10)
@@ -150,8 +150,8 @@ fn a_join_link_on_the_language_step_leaves_the_language_first() {
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     answer(&mut state, Answer::Join);
     assert_eq!(state.onboarding_step, language, "the language step stays first");
-    assert_eq!(state.server_url, VILLAGE, "the server step's address waits filled in");
-    assert!(!state.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
+    assert_eq!(state.servers.server_url, VILLAGE, "the server step's address waits filled in");
+    assert!(!state.servers.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
 }
 
 /// What a notice's tap carries (Arrive.java's array) reaches the conversation it names: the extras
@@ -170,7 +170,7 @@ fn a_notices_extras_reach_the_conversation_they_name() {
     assert_eq!(Arrival::from_java(&parts(&["mystery"])), None);
 
     let mut state = ready_state();
-    state.server_url = VILLAGE.into();
+    state.servers.server_url = VILLAGE.into();
     state.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{VILLAGE}"), name: "Village".into(), url: VILLAGE.into(), connected: true, channels: Vec::new(), voice_channels: Vec::new() });
     state.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), ..Default::default() });
     state.chat_active_channel = "general".into();
@@ -225,7 +225,7 @@ fn the_router_reads_a_persons_add_link_in_both_forms() {
 fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
     let ctx = crate::gui::headless::context();
     let mut state = ready_state();
-    state.server_url = "https://home.example".into();
+    state.servers.server_url = "https://home.example".into();
     state.identity.passphrase_needed = true;
     arrive(&mut state, Arrival::Link(format!("{VILLAGE}/add#00000000000000000000")));
     pump(&ctx, &mut state, true);
@@ -243,7 +243,7 @@ fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
     arrive(&mut state, Arrival::Link(format!("{CLOSED}/add#00000000000000000000")));
     pump(&ctx, &mut state, true);
     assert!(state.links.join_ask.is_none(), "a saved server needs no join question");
-    assert_eq!(state.server_url, CLOSED, "the saved server is switched to");
+    assert_eq!(state.servers.server_url, CLOSED, "the saved server is switched to");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
     assert!(state.links.add.is_none(), "the add was opened");
     let bad = humanity_core::i18n::t("chat.add_link.bad_code");

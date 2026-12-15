@@ -306,7 +306,7 @@ fn the_panel_shows_the_ledger_in_words() {
     // stocked".
     let mut s = crate::relay::storage::ServerSettings::default();
     s.fleet_supply_mode = "stocked".into();
-    gs.server_settings = Some(s);
+    gs.servers.server_settings = Some(s);
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "fleet is stocked").is_some(), "after the switch the panel says the fleet is stocked");
     // Creative mode on: the give form says gifts are recorded but not counted.
@@ -400,13 +400,13 @@ fn admin_click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &
 fn picking_a_fleet_mode_and_applying_with_no_connection_says_so() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = GuiState::default();
-    state.server_settings = Some(crate::relay::storage::ServerSettings::default());
+    state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
     let out = admin_frame(&ctx, &theme, &mut state, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "Now: Unlimited (never runs out)").is_some(), "the section says the server's mode");
     admin_click(&ctx, &theme, &mut state, "Stocked (realistic: stores can run empty)");
     assert_eq!(state.fleet.admin_draft.as_deref(), Some("stocked"), "the admin's pick");
     admin_click(&ctx, &theme, &mut state, "Apply to the fleet");
-    assert_eq!(state.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.game_admin_status);
+    assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.servers.game_admin_status);
     assert_eq!(state.fleet.admin_draft.as_deref(), Some("stocked"), "and keeps the pick");
 }
 

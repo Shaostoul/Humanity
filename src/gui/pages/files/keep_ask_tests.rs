@@ -357,7 +357,7 @@ fn shared_files_asks_at_the_servers_422() {
         let (base, seen) = super::uploads_tests::http_server(vec![(zero, 422, words), (zero, 200, r#"{"url":"/uploads/1_garden.jpg"}"#), (zero, 200, r#"{"files":[]}"#)]);
         let mut state = page_state(demo_answer(), true);
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-        state.server_url = base.clone();
+        state.servers.server_url = base.clone();
         let here = crate::gui::pages::chat::norm_server_url(&base);
         state.upload_token = Some((here.clone(), TOKEN.to_string()));
         state.files.shared.shared_server = here;

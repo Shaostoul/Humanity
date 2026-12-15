@@ -200,7 +200,7 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     let (ctx, theme) = ctx_and_theme();
     let (base, _seen) = http_server(vec![(Duration::ZERO, 200, r#"{"ok":true,"item":{"id":51,"title":"Dusk","url":"/uploads/1700_dusk.webm"}}"#)]);
     let mut state = page_state(demo_answer(), true);
-    state.server_url = base.clone();
+    state.servers.server_url = base.clone();
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.clone(), crate::gui::pages::files::resumable::tests::TOKEN.to_string()));

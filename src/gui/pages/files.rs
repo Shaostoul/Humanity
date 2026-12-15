@@ -928,7 +928,7 @@ pub(crate) fn members_only_server(state: &GuiState) -> bool {
     if !state.files.list.media_visibility.is_empty() {
         return state.files.list.media_visibility != "public";
     }
-    state.server_settings.as_ref().is_some_and(|s| s.media_visibility != "public")
+    state.servers.server_settings.as_ref().is_some_and(|s| s.media_visibility != "public")
 }
 
 /// The line for someone who gets only the public view.

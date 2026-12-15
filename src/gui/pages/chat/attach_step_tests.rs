@@ -47,7 +47,7 @@ fn the_step_asks_only_when_it_has_something_to_say() {
 /// A signed-in app in a DM with Ann, uploads to a closed local port (so nothing leaves the machine).
 fn app() -> GuiState {
     let mut gs = GuiState::default();
-    gs.server_url = "http://127.0.0.1:9".into();
+    gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.profile.profile_public_key = "me".into();
     gs.chat_active_channel = "dm:ann".into();
     gs.upload_token = Some((norm_server_url("http://127.0.0.1:9"), "tok".into()));

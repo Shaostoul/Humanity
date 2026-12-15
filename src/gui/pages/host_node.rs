@@ -253,25 +253,25 @@ pub fn autostart_on_first_click(state: &crate::gui::GuiState) {
 /// opens the app through a script of their own (a launcher, a .bat) gets the
 /// node the moment they click into the window, or with Start.
 fn autostart(n: &mut LocalNode, state: &GuiState, background: bool) {
-    if !state.host_node.autostart {
+    if !state.servers.host_node.autostart {
         return;
     }
     if matches!(n.status, NodeStatus::Running | NodeStatus::Starting) {
         return;
     }
-    if !state.host_node.port.trim().is_empty() {
-        n.port_input = state.host_node.port.clone();
+    if !state.servers.host_node.port.trim().is_empty() {
+        n.port_input = state.servers.host_node.port.clone();
     }
-    if !state.host_node.db.trim().is_empty() {
-        n.db_input = state.host_node.db.clone();
+    if !state.servers.host_node.db.trim().is_empty() {
+        n.db_input = state.servers.host_node.db.clone();
     }
-    if !state.host_node.name.trim().is_empty() {
-        n.name_input = state.host_node.name.clone();
+    if !state.servers.host_node.name.trim().is_empty() {
+        n.name_input = state.servers.host_node.name.clone();
     }
-    n.public_input = state.host_node.public.clone();
-    n.local_only = state.host_node.local_only;
-    n.lan_too = state.host_node.lan_too;
-    n.tailnet = state.host_node.tailnet;
+    n.public_input = state.servers.host_node.public.clone();
+    n.local_only = state.servers.host_node.local_only;
+    n.lan_too = state.servers.host_node.lan_too;
+    n.tailnet = state.servers.host_node.tailnet;
     if background {
         n.autostart_waiting = true;
         n.message = "Your saved node has not started yet: a program opened this copy of \
@@ -1200,7 +1200,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             // Autostart: the field-test failure was simply "the node is not
             // running after an app restart". Starting the node turns this on
             // (Stop turns it off); the checkbox is the manual override.
-            let mut auto = state.host_node.autostart;
+            let mut auto = state.servers.host_node.autostart;
             if ui
                 .checkbox(&mut auto, "Start this node automatically when the app opens")
                 .on_hover_text(
@@ -1209,7 +1209,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                 )
                 .changed()
             {
-                state.host_node.autostart = auto;
+                state.servers.host_node.autostart = auto;
                 state.save_settings();
             }
             ui.add_space(theme.spacing_xs);
@@ -1223,14 +1223,14 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                     if n.status != NodeStatus::Failed {
                         // Remember the running shape + arm autostart so an
                         // app restart brings this server back by itself.
-                        state.host_node.autostart = true;
-                        state.host_node.port = n.port_input.clone();
-                        state.host_node.db = db_to_save(&n.db_input);
-                        state.host_node.name = n.name_input.clone();
-                        state.host_node.public = n.public_input.clone();
-                        state.host_node.local_only = n.local_only;
-                        state.host_node.lan_too = n.lan_too;
-                        state.host_node.tailnet = n.tailnet;
+                        state.servers.host_node.autostart = true;
+                        state.servers.host_node.port = n.port_input.clone();
+                        state.servers.host_node.db = db_to_save(&n.db_input);
+                        state.servers.host_node.name = n.name_input.clone();
+                        state.servers.host_node.public = n.public_input.clone();
+                        state.servers.host_node.local_only = n.local_only;
+                        state.servers.host_node.lan_too = n.lan_too;
+                        state.servers.host_node.tailnet = n.tailnet;
                         state.save_settings();
                     }
                 }
@@ -1288,8 +1288,8 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
     let norm = crate::gui::pages::chat::norm_server_url;
     let old: Vec<String> = ["127.0.0.1", "localhost", "[::1]"].iter().map(|h| norm(&format!("http://{h}:{}", n.running_port))).collect();
     let was_old = |u: &str| old.contains(&norm(u));
-    if was_old(&state.server_url) {
-        state.server_url = url.clone();
+    if was_old(&state.servers.server_url) {
+        state.servers.server_url = url.clone();
         state.settings_dirty = true;
     }
     if let Some(i) = state.chat_servers.iter().position(|s| was_old(&s.url)) {
@@ -1474,7 +1474,7 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
             stop(n);
             // An explicit Stop means "I do not want this running": disarm
             // autostart too, or the next launch would resurrect it.
-            state.host_node.autostart = false;
+            state.servers.host_node.autostart = false;
             state.save_settings();
         }
         if widgets::Button::secondary("Add to my servers")
@@ -1578,8 +1578,8 @@ mod tests {
         // And the next launch's autostart reads nothing as that launch's default. Launched in the
         // background, it fills the form and holds the start back, so nothing listens here.
         let mut s = crate::gui::GuiState::default();
-        s.host_node.autostart = true;
-        s.host_node.db = db_to_save(&default_db_path());
+        s.servers.host_node.autostart = true;
+        s.servers.host_node.db = db_to_save(&default_db_path());
         let mut n = LocalNode::new();
         n.db_input = "a form left over from earlier".to_string();
         autostart(&mut n, &s, true);
@@ -1926,11 +1926,11 @@ mod tests {
     /// visible, and nothing ever listens, let alone on the wildcard.
     fn saved_node_on(port: u16) -> GuiState {
         let mut s = GuiState::default();
-        s.host_node.autostart = true;
-        s.host_node.port = port.to_string();
-        s.host_node.db = scratch_db();
-        s.host_node.name = "Test node".to_string();
-        s.host_node.local_only = true;
+        s.servers.host_node.autostart = true;
+        s.servers.host_node.port = port.to_string();
+        s.servers.host_node.db = scratch_db();
+        s.servers.host_node.name = "Test node".to_string();
+        s.servers.host_node.local_only = true;
         s
     }
 

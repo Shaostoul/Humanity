@@ -37,7 +37,7 @@ pub(crate) const FEDERATED_LIVE_MS: u64 = 5 * 60 * 1000;
 /// `DmStore::is_friend`, mirrored on GuiState for the active server and on each parked link)?
 fn is_friend(gs: &GuiState, server: &str, key: &str) -> bool {
     let norm = crate::gui::pages::chat::norm_server_url;
-    if norm(&gs.server_url) == server {
+    if norm(&gs.servers.server_url) == server {
         return gs.chat_following_keys.contains(key) && gs.chat_followers.contains(key);
     }
     gs.connections.iter().find(|c| norm(&c.url) == server).is_some_and(|c| c.following_keys.contains(key) && c.followers.contains(key))
@@ -156,7 +156,7 @@ pub(crate) fn dm(gs: &GuiState, server: &str, inner: &crate::net::dm_pq::DmInner
 /// A call candidate (rung 3), for a ring that rings here (`call_relay::on_ring`: let through by
 /// "who can reach me", and the person idle). It says who, and nothing else: a call has no message.
 pub(crate) fn call(gs: &GuiState, from: &str, from_name: &str) -> Candidate {
-    let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     Candidate {
         kind: "call".into(),
         from_me: from == gs.profile.profile_public_key,
@@ -242,7 +242,7 @@ pub(crate) fn on_screen(gs: &GuiState, c: &Candidate) -> bool {
         return false;
     }
     let active = gs.chat_active_channel.as_str();
-    let same_server = c.server == crate::gui::pages::chat::norm_server_url(&gs.server_url);
+    let same_server = c.server == crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     (same_server && active == c.conversation)
         || c.room.as_deref().is_some_and(|r| crate::gui::pages::chat::commons_room_of(active) == Some(r))
 }
@@ -508,7 +508,7 @@ mod tests {
 
     fn gs() -> GuiState {
         let mut gs = GuiState::default();
-        gs.server_url = "https://a.example".into();
+        gs.servers.server_url = "https://a.example".into();
         gs.profile.user_name = "Ann".into();
         gs.profile.profile_public_key = "me".into();
         gs

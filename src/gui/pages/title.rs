@@ -265,9 +265,9 @@ fn derive_health_url(url: &str) -> String {
 /// `/health`. Before BUG-160's follow-up an empty field was checked as "/health", which fails,
 /// while the step said the official server was the default.
 fn choose_server_to_check(state: &mut GuiState) -> String {
-    state.server_url = connect_target(&state.server_url).to_string();
-    state.server_field_draft = false;
-    derive_health_url(&state.server_url)
+    state.servers.server_url = connect_target(&state.servers.server_url).to_string();
+    state.servers.server_field_draft = false;
+    derive_health_url(&state.servers.server_url)
 }
 
 /// What the server step says under its field: the empty field's suggestion is the official
@@ -293,23 +293,23 @@ thread_local! {
 /// checking. Extracted so the receive-and-apply logic is unit-testable
 /// without a real network call or a real egui frame.
 fn poll_server_check(state: &mut GuiState) {
-    let Some(rx) = state.server_check_rx.as_ref() else { return };
+    let Some(rx) = state.servers.server_check_rx.as_ref() else { return };
     match rx.try_recv() {
         Ok(Ok(())) => {
-            state.server_connected = true;
-            state.server_check_error.clear();
-            state.server_check_rx = None;
+            state.servers.server_connected = true;
+            state.servers.server_check_error.clear();
+            state.servers.server_check_rx = None;
         }
         Ok(Err(e)) => {
-            state.server_connected = false;
-            state.server_check_error = e;
-            state.server_check_rx = None;
+            state.servers.server_connected = false;
+            state.servers.server_check_error = e;
+            state.servers.server_check_rx = None;
         }
         Err(std::sync::mpsc::TryRecvError::Empty) => {} // still checking
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-            state.server_connected = false;
-            state.server_check_error = "Check failed unexpectedly (no response).".to_string();
-            state.server_check_rx = None;
+            state.servers.server_connected = false;
+            state.servers.server_check_error = "Check failed unexpectedly (no response).".to_string();
+            state.servers.server_check_rx = None;
         }
     }
 }
@@ -337,7 +337,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(side_pad(ui));
         let response = ui.add_sized(
             Vec2::new(field_width(ui), 30.0),
-            egui::TextEdit::singleline(&mut state.server_url).touch(ui)
+            egui::TextEdit::singleline(&mut state.servers.server_url).touch(ui)
                 .hint_text(OFFICIAL_SERVER),
         );
         // Above a phone's keyboard once it opens (gui/visible_area.rs).
@@ -346,9 +346,9 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // The URL changed -- any in-flight or previous check result is
             // for a different address now, so drop it rather than apply a
             // stale outcome to the newly-typed URL.
-            state.server_connected = false;
-            state.server_check_error.clear();
-            state.server_check_rx = None;
+            state.servers.server_connected = false;
+            state.servers.server_check_error.clear();
+            state.servers.server_check_rx = None;
             // As on the Chat page, an address typed here is dialled by Connect, never by
             // itself once setup is done (BUG-160): Skip leaves it undialled.
             state.hold_dialling_until_connect();
@@ -361,27 +361,27 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(16.0);
 
-    if state.server_connected {
+    if state.servers.server_connected {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             ui.label(RichText::new("Reachable!").size(14.0).color(theme.success()));
         });
-    } else if state.server_check_rx.is_some() {
+    } else if state.servers.server_check_rx.is_some() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             ui.label(RichText::new("Checking...").size(14.0).color(theme.text_muted()));
         });
-    } else if !state.server_check_error.is_empty() {
+    } else if !state.servers.server_check_error.is_empty() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
-            ui.label(RichText::new(&state.server_check_error).size(12.0).color(theme.danger()));
+            ui.label(RichText::new(&state.servers.server_check_error).size(12.0).color(theme.danger()));
         });
     }
 
     ui.add_space(20.0);
     ui.vertical_centered(|ui| {
-        if !state.server_connected {
-            let checking = state.server_check_rx.is_some();
+        if !state.servers.server_connected {
+            let checking = state.servers.server_check_rx.is_some();
             if widgets::primary_button(ui, theme, if checking { "  Checking...  " } else { "  Connect  " }) && !checking {
                 // A real lightweight reachability probe (GET .../health, the
                 // same endpoint every relay exposes) on a background thread --
@@ -389,8 +389,8 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // full WS identify handshake (that genuinely can't happen
                 // until onboarding completes and identity exists).
                 let (tx, rx) = std::sync::mpsc::channel();
-                state.server_check_rx = Some(rx);
-                state.server_check_error.clear();
+                state.servers.server_check_rx = Some(rx);
+                state.servers.server_check_error.clear();
                 let health_url = choose_server_to_check(state);
                 #[cfg(test)]
                 CHECKS_STARTED.with(|checks| checks.borrow_mut().push(health_url.clone()));
@@ -443,57 +443,57 @@ mod server_check_tests {
     #[test]
     fn poll_is_a_no_op_when_idle() {
         let mut state = GuiState::default();
-        assert!(state.server_check_rx.is_none());
+        assert!(state.servers.server_check_rx.is_none());
         poll_server_check(&mut state);
-        assert!(!state.server_connected);
-        assert!(state.server_check_error.is_empty());
+        assert!(!state.servers.server_connected);
+        assert!(state.servers.server_check_error.is_empty());
     }
 
     #[test]
     fn poll_applies_a_success_result() {
         let mut state = GuiState::default();
         let (tx, rx) = std::sync::mpsc::channel();
-        state.server_check_rx = Some(rx);
-        state.server_check_error = "stale error from a previous check".to_string();
+        state.servers.server_check_rx = Some(rx);
+        state.servers.server_check_error = "stale error from a previous check".to_string();
         tx.send(Ok(())).unwrap();
         poll_server_check(&mut state);
-        assert!(state.server_connected);
-        assert!(state.server_check_error.is_empty(), "a fresh success must clear a stale error");
-        assert!(state.server_check_rx.is_none(), "the receiver is consumed once the result lands");
+        assert!(state.servers.server_connected);
+        assert!(state.servers.server_check_error.is_empty(), "a fresh success must clear a stale error");
+        assert!(state.servers.server_check_rx.is_none(), "the receiver is consumed once the result lands");
     }
 
     #[test]
     fn poll_applies_a_failure_result_without_faking_connected() {
         let mut state = GuiState::default();
         let (tx, rx) = std::sync::mpsc::channel();
-        state.server_check_rx = Some(rx);
+        state.servers.server_check_rx = Some(rx);
         tx.send(Err("Could not reach https://bad.example/health: timeout".to_string())).unwrap();
         poll_server_check(&mut state);
-        assert!(!state.server_connected, "a failed reachability check must never flip server_connected true");
-        assert_eq!(state.server_check_error, "Could not reach https://bad.example/health: timeout");
-        assert!(state.server_check_rx.is_none());
+        assert!(!state.servers.server_connected, "a failed reachability check must never flip server_connected true");
+        assert_eq!(state.servers.server_check_error, "Could not reach https://bad.example/health: timeout");
+        assert!(state.servers.server_check_rx.is_none());
     }
 
     #[test]
     fn poll_leaves_state_untouched_while_still_checking() {
         let mut state = GuiState::default();
         let (_tx, rx) = std::sync::mpsc::channel(); // sender kept alive, nothing sent yet
-        state.server_check_rx = Some(rx);
+        state.servers.server_check_rx = Some(rx);
         poll_server_check(&mut state);
-        assert!(!state.server_connected);
-        assert!(state.server_check_rx.is_some(), "still checking -- must not clear the receiver early");
+        assert!(!state.servers.server_connected);
+        assert!(state.servers.server_check_rx.is_some(), "still checking -- must not clear the receiver early");
     }
 
     #[test]
     fn poll_handles_a_dropped_sender_without_fabricating_success() {
         let mut state = GuiState::default();
         let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
-        state.server_check_rx = Some(rx);
+        state.servers.server_check_rx = Some(rx);
         drop(tx); // simulates the background thread dying without sending
         poll_server_check(&mut state);
-        assert!(!state.server_connected, "a dead checker thread must never be reported as reachable");
-        assert!(!state.server_check_error.is_empty());
-        assert!(state.server_check_rx.is_none());
+        assert!(!state.servers.server_connected, "a dead checker thread must never be reported as reachable");
+        assert!(!state.servers.server_check_error.is_empty());
+        assert!(state.servers.server_check_rx.is_none());
     }
 }
 
@@ -563,14 +563,14 @@ mod server_step_tests {
     fn the_server_steps_connect_with_an_empty_field_uses_the_official_server() {
         CHECKS_STARTED.with(|checks| checks.borrow_mut().clear());
         let mut state = GuiState::default();
-        state.server_url.clear();
+        state.servers.server_url.clear();
         let (ctx, theme) = headless();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         let connect = exactly(&out.shapes, "  Connect  ").expect("the Connect button is drawn");
         click_at(&ctx, &theme, &mut state, connect.center());
         let checked = CHECKS_STARTED.with(|checks| checks.borrow().clone());
         assert_eq!(checked, vec![format!("{OFFICIAL_SERVER}/health")], "the server step's Connect checked {checked:?} for an empty field");
-        assert_eq!(state.server_url, OFFICIAL_SERVER, "the field does not hold the server Connect checked");
+        assert_eq!(state.servers.server_url, OFFICIAL_SERVER, "the field does not hold the server Connect checked");
     }
 
     /// The step says what an empty field means the way the Chat page's connect form shows it:
@@ -583,7 +583,7 @@ mod server_step_tests {
     #[test]
     fn the_server_step_says_what_an_empty_field_means_as_the_chat_page_does() {
         let mut state = GuiState::default();
-        state.server_url.clear();
+        state.servers.server_url.clear();
         let (ctx, theme) = headless();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Default:").is_none(), "the step still calls the official server a default");
@@ -619,7 +619,7 @@ mod server_step_tests {
         let select_all = egui::Event::Key { key: egui::Key::A, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
         frame(&ctx, &theme, &mut state, vec![select_all]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::Text("https://my.server".into())]);
-        assert_eq!(state.server_url, "https://my.server", "the address did not reach the field");
+        assert_eq!(state.servers.server_url, "https://my.server", "the address did not reach the field");
         skip_and_finish(&mut state);
         assert!(!state.may_auto_connect(), "an address typed on the server step and skipped was dialled once setup was done");
     }
@@ -945,8 +945,8 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(8.0);
 
-        let server_status = if state.server_connected {
-            format!("Connected to {}", state.server_url)
+        let server_status = if state.servers.server_connected {
+            format!("Connected to {}", state.servers.server_url)
         } else {
             "Offline mode".to_string()
         };
@@ -992,9 +992,9 @@ pub(crate) fn skip_setup(state: &mut GuiState) {
 /// reachability check that already succeeded (or is still running) is dropped, and Enter does
 /// not take it for a choice of that server's world (`finish_onboarding`).
 pub(crate) fn skip_server_step(state: &mut GuiState) {
-    state.server_connected = false;
-    state.server_check_rx = None;
-    state.server_check_error.clear();
+    state.servers.server_connected = false;
+    state.servers.server_check_rx = None;
+    state.servers.server_check_error.clear();
     state.onboarding_step = 2;
 }
 
@@ -1013,7 +1013,7 @@ pub(crate) fn finish_onboarding(state: &mut GuiState) {
     }
     // A phone has no 3D world yet (Android rung A1): its pages start on Chat.
     let world = humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d);
-    if state.server_connected || !world {
+    if state.servers.server_connected || !world {
         state.go(GuiPage::Chat, crate::gui::How::Beside);
     } else {
         state.start_at_home_alone();
@@ -1028,7 +1028,7 @@ fn where_you_start(state: &GuiState) -> &'static str {
     if !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
         return humanity_core::i18n::t("onboarding.phone_start");
     }
-    if state.server_connected {
+    if state.servers.server_connected {
         "Your character will play in this server's shared world."
     } else {
         "You start in your own home, playing alone. To play with\n\
@@ -1061,7 +1061,7 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
     let world = device::has(Capability::World3d);
     let show_icon = state.nav.display.show_icon();
-    let server_connected = state.server_connected;
+    let server_connected = state.servers.server_connected;
     let reduce = state.settings.reduce_motion;
     let mut chosen: Option<crate::gui::navigation::NavButton> = None;
     let mut enter = false;

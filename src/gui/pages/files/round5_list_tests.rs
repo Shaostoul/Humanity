@@ -77,7 +77,7 @@ fn exact(out: &egui::FullOutput, text: &str) -> bool {
 fn state_on(server: &str, answer: ListAnswer, admin: bool) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = server.to_string();
+    state.servers.server_url = server.to_string();
     state.profile.profile_public_key = "me".to_string();
     sync_server(&mut state);
     state.files.requested = true;
@@ -87,7 +87,7 @@ fn state_on(server: &str, answer: ListAnswer, admin: bool) -> GuiState {
     state.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
     if admin {
         state.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "admin".into(), status: String::new() });
-        state.server_settings = Some(crate::relay::storage::ServerSettings::default());
+        state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
         state.files.admin.requested = true;
     }
     state
@@ -203,7 +203,7 @@ fn the_heading_names_the_server() {
         ("united-humanity.us", "Files on united-humanity.us"),
         ("", "Files"),
     ] {
-        state.server_url = address.to_string();
+        state.servers.server_url = address.to_string();
         assert_eq!(heading(&state), words, "{address:?}");
         let strip = crate::gui::pages::server_strip::host_of(&state.active_server());
         assert!(strip.is_empty() || heading(&state) == format!("Files on {strip}"), "the strip and the heading name one host: {address:?}");

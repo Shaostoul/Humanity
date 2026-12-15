@@ -46,7 +46,7 @@ const LOCAL_NODE_SEL: &str = "local:this-pc";
 
 fn collect_relays(state: &GuiState) -> Vec<RelayRow> {
     let ws_connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    let connected_url = norm_url(&state.server_url);
+    let connected_url = norm_url(&state.servers.server_url);
 
     let mut rows: Vec<RelayRow> = Vec::new();
     for s in &state.chat_servers {
@@ -104,8 +104,8 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.relay_admin_stats_rx = Some(rx);
-    state.relay_admin_stats_status = "Loading…".to_string();
+    state.servers.relay_admin_stats_rx = Some(rx);
+    state.servers.relay_admin_stats_status = "Loading…".to_string();
 
     std::thread::spawn(move || {
         let fetch = || -> Result<RelayAdminStats, String> {
@@ -166,24 +166,24 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
 
 /// Drain a finished admin-stats fetch into state (per-frame, non-blocking).
 fn drain_admin_stats(ui: &mut egui::Ui, state: &mut GuiState) {
-    if let Some(rx) = &state.relay_admin_stats_rx {
+    if let Some(rx) = &state.servers.relay_admin_stats_rx {
         match rx.try_recv() {
             Ok(Ok(stats)) => {
-                state.relay_admin_stats = Some(stats);
-                state.relay_admin_stats_status.clear();
-                state.relay_admin_stats_rx = None;
+                state.servers.relay_admin_stats = Some(stats);
+                state.servers.relay_admin_stats_status.clear();
+                state.servers.relay_admin_stats_rx = None;
             }
             Ok(Err(e)) => {
-                state.relay_admin_stats = None;
-                state.relay_admin_stats_status = e;
-                state.relay_admin_stats_rx = None;
+                state.servers.relay_admin_stats = None;
+                state.servers.relay_admin_stats_status = e;
+                state.servers.relay_admin_stats_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.relay_admin_stats_status = "Fetch thread died.".to_string();
-                state.relay_admin_stats_rx = None;
+                state.servers.relay_admin_stats_status = "Fetch thread died.".to_string();
+                state.servers.relay_admin_stats_rx = None;
             }
         }
     }
@@ -197,10 +197,10 @@ fn status_dot(ui: &mut egui::Ui, color: Color32) {
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Default the focused relay to the connected server on first open.
-    if state.relay_cc_selected.is_none() {
-        let u = norm_url(&state.server_url);
+    if state.servers.relay_cc_selected.is_none() {
+        let u = norm_url(&state.servers.server_url);
         if !u.is_empty() {
-            state.relay_cc_selected = Some(u);
+            state.servers.relay_cc_selected = Some(u);
         }
     }
 
@@ -208,12 +208,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // If the selected relay vanished (server list changed), fall back to the
     // first. The THIS PC sentinel is always a valid selection: it is not a
     // relay row, so it must not be "corrected" away here.
-    if let Some(sel) = state.relay_cc_selected.clone() {
+    if let Some(sel) = state.servers.relay_cc_selected.clone() {
         if sel != LOCAL_NODE_SEL && !relays.iter().any(|r| r.url == sel) {
-            state.relay_cc_selected = relays.first().map(|r| r.url.clone());
+            state.servers.relay_cc_selected = relays.first().map(|r| r.url.clone());
         }
     } else {
-        state.relay_cc_selected = relays.first().map(|r| r.url.clone());
+        state.servers.relay_cc_selected = relays.first().map(|r| r.url.clone());
     }
 
     // ── Left rail: the operator's relays ──
@@ -237,7 +237,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_muted()));
             }
 
-            let selected = state.relay_cc_selected.clone();
+            let selected = state.servers.relay_cc_selected.clone();
             for r in &relays {
                 let is_sel = selected.as_deref() == Some(r.url.as_str());
                 let bg = if is_sel { theme.bg_tertiary() } else { Color32::TRANSPARENT };
@@ -261,10 +261,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Make the whole row clickable to select.
                 let resp = resp.interact(egui::Sense::click());
                 if resp.clicked() {
-                    state.relay_cc_selected = Some(r.url.clone());
+                    state.servers.relay_cc_selected = Some(r.url.clone());
                     // A new selection invalidates the cached stats.
-                    state.relay_admin_stats = None;
-                    state.relay_admin_stats_status.clear();
+                    state.servers.relay_admin_stats = None;
+                    state.servers.relay_admin_stats_status.clear();
                 }
                 if resp.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -324,9 +324,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .response
                     .interact(egui::Sense::click());
                 if resp.clicked() {
-                    state.relay_cc_selected = Some(LOCAL_NODE_SEL.to_string());
-                    state.relay_admin_stats = None;
-                    state.relay_admin_stats_status.clear();
+                    state.servers.relay_cc_selected = Some(LOCAL_NODE_SEL.to_string());
+                    state.servers.relay_admin_stats = None;
+                    state.servers.relay_admin_stats_status.clear();
                 }
                 if resp.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -338,7 +338,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-            let sel_url = state.relay_cc_selected.clone().unwrap_or_default();
+            let sel_url = state.servers.relay_cc_selected.clone().unwrap_or_default();
             if sel_url.is_empty() {
                 // Nobody selected means nobody has a relay yet. That used to be a
                 // dead end. It is the exact moment "host one yourself" is the most
@@ -439,9 +439,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_url: &str, connected: bool) {
     // Auto-fetch once when this relay is connected and we have nothing yet.
     if connected
-        && state.relay_admin_stats.is_none()
-        && state.relay_admin_stats_rx.is_none()
-        && state.relay_admin_stats_status.is_empty()
+        && state.servers.relay_admin_stats.is_none()
+        && state.servers.relay_admin_stats_rx.is_none()
+        && state.servers.relay_admin_stats_status.is_empty()
     {
         spawn_admin_stats_fetch(state, sel_url);
     }
@@ -451,7 +451,7 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
          numbers you used to SSH for. Only visible to an admin of the relay.");
     ui.add_space(theme.spacing_sm);
 
-    if let Some(s) = state.relay_admin_stats.clone() {
+    if let Some(s) = state.servers.relay_admin_stats.clone() {
         egui::Grid::new("relay_health_grid")
             .num_columns(2)
             .spacing([theme.spacing_xl, theme.spacing_xs])
@@ -485,8 +485,8 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
         ui.add_space(theme.spacing_sm);
     }
 
-    if !state.relay_admin_stats_status.is_empty() {
-        ui.label(RichText::new(&state.relay_admin_stats_status)
+    if !state.servers.relay_admin_stats_status.is_empty() {
+        ui.label(RichText::new(&state.servers.relay_admin_stats_status)
             .size(theme.font_size_small)
             .color(theme.text_muted()));
         ui.add_space(theme.spacing_sm);
@@ -518,7 +518,7 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
     ui.add_space(theme.spacing_sm);
 
     // Watchdog state chip (from the last Health fetch).
-    if let Some(s) = state.relay_admin_stats.clone() {
+    if let Some(s) = state.servers.relay_admin_stats.clone() {
         let (wtxt, wcolor) = watchdog_display(theme, &s.watchdog_state);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Watchdog:").size(theme.font_size_body).color(theme.text_secondary()));
@@ -542,7 +542,7 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
         if widgets::Button::secondary("Restart relay")
             .tooltip("Runs `sudo systemctl restart humanity-relay` on the server over SSH. \
                       Output appears in the Console below.")
-            .disabled(state.vps_console_running)
+            .disabled(state.servers.vps_console_running)
             .show(ui, theme)
         {
             run_vps_command(state, "Restart relay", "sudo systemctl restart humanity-relay");
@@ -550,7 +550,7 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
         if widgets::Button::secondary("Tail logs")
             .tooltip("Runs `journalctl -u humanity-relay -n 100 --no-pager` on the server. \
                       Output appears in the Console below.")
-            .disabled(state.vps_console_running)
+            .disabled(state.servers.vps_console_running)
             .show(ui, theme)
         {
             run_vps_command(state, "Tail logs", "journalctl -u humanity-relay -n 100 --no-pager");
@@ -599,7 +599,7 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         for (label, cmd) in quick {
             if widgets::Button::ghost(label)
                 .tooltip(cmd)
-                .disabled(state.vps_console_running)
+                .disabled(state.servers.vps_console_running)
                 .show(ui, theme)
             {
                 run_vps_command(state, label, cmd);
@@ -613,23 +613,23 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
         let resp = ui.add(
-            egui::TextEdit::singleline(&mut state.vps_console_input)
+            egui::TextEdit::singleline(&mut state.servers.vps_console_input)
                 .desired_width(ui.available_width() - 90.0)
                 .hint_text("e.g. ls /opt/Humanity"),
         );
         let submit = (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-            || widgets::Button::primary("Run").disabled(state.vps_console_running).show(ui, theme);
-        if submit && !state.vps_console_running {
-            let cmd = state.vps_console_input.trim().to_string();
+            || widgets::Button::primary("Run").disabled(state.servers.vps_console_running).show(ui, theme);
+        if submit && !state.servers.vps_console_running {
+            let cmd = state.servers.vps_console_input.trim().to_string();
             if !cmd.is_empty() {
-                state.vps_console_input.clear();
+                state.servers.vps_console_input.clear();
                 run_vps_command(state, &cmd.clone(), &cmd);
             }
         }
     });
     ui.add_space(theme.spacing_sm);
 
-    if state.vps_console_running {
+    if state.servers.vps_console_running {
         ui.horizontal(|ui| {
             ui.spinner();
             ui.label(RichText::new("Running...").size(theme.font_size_small).color(theme.text_muted()));
@@ -639,15 +639,15 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     }
 
     // Output transcript. Monospace, scrollable, newest at the bottom.
-    if !state.vps_console_output.is_empty() {
+    if !state.servers.vps_console_output.is_empty() {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Output").size(theme.font_size_small).color(theme.text_secondary()).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if widgets::Button::ghost("Clear").show(ui, theme) {
-                    state.vps_console_output.clear();
+                    state.servers.vps_console_output.clear();
                 }
                 if widgets::Button::ghost("Copy").show(ui, theme) {
-                    ui.ctx().copy_text(state.vps_console_output.clone());
+                    ui.ctx().copy_text(state.servers.vps_console_output.clone());
                 }
             });
         });
@@ -664,7 +664,7 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     .show(ui, |ui| {
                         ui.add(
                             egui::Label::new(
-                                RichText::new(&state.vps_console_output)
+                                RichText::new(&state.servers.vps_console_output)
                                     .monospace()
                                     .size(theme.font_size_small)
                                     .color(theme.text_secondary()),
@@ -681,11 +681,11 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 /// password prompt; `ConnectTimeout` bounds a dead host.
 fn run_vps_command(state: &mut GuiState, label: &str, command: &str) {
     // Echo the command into the transcript immediately so the operator sees what ran.
-    state.vps_console_output.push_str(&format!("$ {command}\n"));
-    state.vps_console_running = true;
+    state.servers.vps_console_output.push_str(&format!("$ {command}\n"));
+    state.servers.vps_console_running = true;
 
     let (tx, rx) = std::sync::mpsc::channel();
-    state.vps_console_rx = Some(rx);
+    state.servers.vps_console_rx = Some(rx);
 
     let label = label.to_string();
     let command = command.to_string();
@@ -724,18 +724,18 @@ fn run_vps_command(state: &mut GuiState, label: &str, command: &str) {
 
 /// Drain a finished command into the transcript.
 fn drain_vps_console(state: &mut GuiState) {
-    if let Some(rx) = &state.vps_console_rx {
+    if let Some(rx) = &state.servers.vps_console_rx {
         if let Ok((_label, out, ok)) = rx.try_recv() {
-            state.vps_console_output.push_str(&out);
+            state.servers.vps_console_output.push_str(&out);
             if !out.ends_with('\n') {
-                state.vps_console_output.push('\n');
+                state.servers.vps_console_output.push('\n');
             }
             if !ok {
-                state.vps_console_output.push_str("[command exited non-zero]\n");
+                state.servers.vps_console_output.push_str("[command exited non-zero]\n");
             }
-            state.vps_console_output.push('\n');
-            state.vps_console_rx = None;
-            state.vps_console_running = false;
+            state.servers.vps_console_output.push('\n');
+            state.servers.vps_console_rx = None;
+            state.servers.vps_console_running = false;
         }
     }
 }
@@ -768,7 +768,7 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if widgets::Button::secondary("Open").show(ui, theme) {
                             state.go(GuiPage::ServerSettings, crate::gui::How::From);
-                            state.server_settings_tab = 0;
+                            state.servers.server_settings_tab = 0;
                         }
                     });
                 });

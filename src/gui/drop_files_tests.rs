@@ -147,7 +147,7 @@ fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.server_url = "http://127.0.0.1:9".into();
+    state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
     state.chat_active_channel = "dm:ann".into();
     state.chat_dms.push(crate::gui::ChatDm { user_key: "ann".into(), user_name: "Ann".into(), last_message: String::new(), timestamp: String::new(), unread: false });
@@ -182,7 +182,7 @@ fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.server_url = "http://127.0.0.1:9".into();
+    state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
     state.chat_active_channel = "global".into();
     state.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
@@ -215,7 +215,7 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    state.server_url = "http://127.0.0.1:9".into();
+    state.servers.server_url = "http://127.0.0.1:9".into();
     state.profile.profile_public_key = "me".into();
     state.chat_active_channel = "announcements".into();
     state.chat_channels.push(crate::gui::ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });

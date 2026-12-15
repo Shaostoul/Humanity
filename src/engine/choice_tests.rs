@@ -128,7 +128,7 @@ fn a_choice_made_offline_waits_and_goes_first_on_the_next_connection() {
     assert_eq!(store.pending_withdrawals(), [b0.serial.clone()], "the untick took Ben's pass back at once");
 
     store.save();
-    let server = crate::gui::pages::chat::norm_server_url(&a.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&a.servers.server_url);
     a.dm_store = Some(DmStore::load(&seed, &me, &server));
     assert_eq!(a.dm_store.as_ref().unwrap().pending_choices().len(), 2, "kept across a restart");
 
@@ -507,7 +507,7 @@ fn sequence_an_unfollow_made_offline() {
     assert!(store.pending_withdrawals().contains(&p0.serial) && store.ticks(&ben.1) == FriendTicks::default(), "its pass taken back and its choice cleared here");
     assert_eq!(store.choice(&ben.1).map(|c| c.at), Some(waiting[0].at), "cleared as of the Unfollow's own signed time");
     store.save();
-    desk.dm_store = Some(DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&desk.server_url)));
+    desk.dm_store = Some(DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&desk.servers.server_url)));
     assert_eq!(desk.dm_store.as_ref().unwrap().pending_unfollows(), waiting.as_slice(), "kept across a restart");
 
     desk.ws_client = link;

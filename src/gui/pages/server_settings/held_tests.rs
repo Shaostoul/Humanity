@@ -291,7 +291,7 @@ fn export_writes_only_to_the_chosen_file_and_never_to_screen() {
     let frames = sent_frames(&sent);
     let act = frames.iter().find(|f| f["type"] == "held_act").expect("the signed export is sent first");
     let grant = crate::net::held::tests::submission_object(&act["action"]).object_id().unwrap().to_hex();
-    gs.server_url = serve_parts(package(&kp, "pkg"), grant);
+    gs.servers.server_url = serve_parts(package(&kp, "pkg"), grant);
     crate::engine::held::on_frame(&mut gs, &list(true, true)); // the relay's answer: granted
     let start = std::time::Instant::now();
     while gs.reports.held.running.is_some() && start.elapsed() < std::time::Duration::from_secs(20) {

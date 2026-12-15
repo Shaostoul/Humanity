@@ -32,7 +32,7 @@ fn rows_drawn(gs: &mut GuiState) -> Vec<String> {
 fn with_picture() -> (GuiState, ChatMessage, DmAttachment) {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
-    gs.server_url = "http://127.0.0.1:9".into();
+    gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.chat_active_channel = "dm:me".into();
     let att = DmAttachment { url: "/uploads/p.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: "beach.jpg".into(), mime: "image/jpeg".into(), size: 317 * 1024 };
     // My own picture: it loads by itself whatever the other settings say, so only this rule can
@@ -85,7 +85,7 @@ fn t_load() -> &'static str {
 fn a_rooms_picture_waits_on_mobile_data_too() {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
-    gs.server_url = "http://127.0.0.1:9".into();
+    gs.servers.server_url = "http://127.0.0.1:9".into();
     gs.chat_active_channel = "general".into();
     gs.files_flow.mobile.asked = Some((Instant::now(), true));
     // A verified member: below Verified a room shows pictures as plain words (chat/access.rs).

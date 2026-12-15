@@ -346,7 +346,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.server_url = "http://127.0.0.1:9".into();
+        state.servers.server_url = "http://127.0.0.1:9".into();
         state.profile.profile_public_key = "me".into();
         state.reports.reasons_error = Some("not needed here".into());
         state.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [{
@@ -394,7 +394,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.server_url = "http://127.0.0.1:9".into();
+        state.servers.server_url = "http://127.0.0.1:9".into();
         state.profile.profile_public_key = "me".into();
         state.reports.reasons_error = Some("not needed here".into());
         let partial = "Hide and keep stopped part-way: 1 of the report's 2 post(s) and 0 file(s) were taken out of view and are held (post(s) 1 in the report's order).";

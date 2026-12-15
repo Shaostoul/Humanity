@@ -353,7 +353,7 @@ pub(crate) fn voice_job(state: &mut GuiState, channel: &str, bytes: Vec<u8>) -> 
         return None;
     };
     Some(attach_send::AttachJob {
-        server: state.server_url.clone(),
+        server: state.servers.server_url.clone(),
         token,
         filename: crate::net::dm_pq::VOICE_FILE_NAME.to_string(),
         mime: crate::net::dm_pq::VOICE_MIME.to_string(),

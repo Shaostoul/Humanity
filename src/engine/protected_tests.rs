@@ -32,8 +32,8 @@ fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver
     gs.profile.profile_public_key = me.to_string();
     gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    gs.server_url = format!("https://{tag}-{nanos}.example");
-    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://{tag}-{nanos}.example");
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     gs.dm_store = Some(store);
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
@@ -449,7 +449,7 @@ fn never_locked_actions_go_without_the_pin() {
     assert!(!gs.chat_channels[0].voice_joined && gs.calls.voice_active_room.is_none(), "leaving a voice room goes without the PIN");
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave"));
     let (url, requests) = local_server(2);
-    gs.server_url = url;
+    gs.servers.server_url = url;
     perform(&mut gs, ProtectedAction::LeaveGroup("g1".into()));
     let posted = requests.recv_timeout(std::time::Duration::from_secs(10)).expect("the leave reaches the server");
     assert!(posted.starts_with("POST /api/v2/objects") && posted.contains("group_member_v1"), "leaving a group goes without the PIN: {posted}");
@@ -507,7 +507,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     assert!(frames(&sent).iter().any(|f| f["type"] == "voice_room" && f["action"] == "leave" && f["room_id"] == "lounge"));
 
     let (url, requests) = local_server(2);
-    gs.server_url = url;
+    gs.servers.server_url = url;
     review_remove(&mut gs, &items[2]);
     let posted = requests.recv_timeout(std::time::Duration::from_secs(10)).expect("Remove for a group posts its leave");
     assert!(posted.starts_with("POST /api/v2/objects") && posted.contains("group_member_v1"), "a signed group_member_v1: {posted}");

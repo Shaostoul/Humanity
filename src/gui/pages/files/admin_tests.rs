@@ -51,7 +51,7 @@ fn item(id: i64, title: &str, size: i64) -> api::Item {
 pub(crate) fn admin_state() -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut state = GuiState::default();
-    state.server_url = SERVER.to_string();
+    state.servers.server_url = SERVER.to_string();
     state.profile.profile_public_key = "me".to_string();
     state.upload_token = Some((SERVER.to_string(), "tok".to_string()));
     // An unlocked identity, so a Remove that did not ask first would really start (and fail at
@@ -61,7 +61,7 @@ pub(crate) fn admin_state() -> GuiState {
     let mut s = crate::relay::storage::ServerSettings::default();
     s.media_budget_mb = 50 * 1024;
     s.media_members_note = "The relay's own words about members.".into();
-    state.server_settings = Some(s);
+    state.servers.server_settings = Some(s);
     crate::gui::pages::files::sync_server(&mut state);
     // The copyright reports (takedown.rs) count as asked too, with none waiting.
     state.files.takedown.requested = true;
@@ -105,7 +105,7 @@ fn the_section_shows_the_media_settings_in_the_relays_words() {
 
     // Members only, picked: the working copy says so, and Save is offered.
     click(&ctx, &theme, &mut state, "Members only");
-    assert_eq!(state.server_settings_draft.as_ref().map(|d| d.media_visibility.as_str()), Some("members"));
+    assert_eq!(state.servers.server_settings_draft.as_ref().map(|d| d.media_visibility.as_str()), Some("members"));
     assert!(shows(&frame(&ctx, &theme, &mut state, Vec::new()), "Unsaved changes."));
 }
 
@@ -140,7 +140,7 @@ fn the_relays_words_arrive_with_the_settings() {
     let mut s = serde_json::to_value(crate::relay::storage::ServerSettings::default()).unwrap();
     s["media_members_note"] = serde_json::json!("Words from the relay.");
     state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": s }));
-    assert_eq!(state.server_settings.unwrap().media_members_note, "Words from the relay.");
+    assert_eq!(state.servers.server_settings.unwrap().media_members_note, "Words from the relay.");
 }
 
 /// THE METER AND THE PRUNE LISTS: "12.4 GB of 50 GB used", the four lists, each row with Remove,
@@ -222,13 +222,13 @@ fn unsaved_category_edits_survive_a_refresh() {
 fn the_media_settings_say_when_the_server_changed_underneath() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = admin_state();
-    let mut draft = state.server_settings.clone().unwrap();
+    let mut draft = state.servers.server_settings.clone().unwrap();
     draft.media_per_person_mb = 77;
-    state.server_settings_draft = Some(draft);
-    state.server_settings_changed_underneath = true;
+    state.servers.server_settings_draft = Some(draft);
+    state.servers.server_settings_changed_underneath = true;
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, "This server's settings changed while you were editing"), "the Files page settings say so");
-    state.server_settings_changed_underneath = false;
+    state.servers.server_settings_changed_underneath = false;
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(!shows(&out, "This server's settings changed while you were editing"), "and only then");
 }

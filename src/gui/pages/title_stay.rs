@@ -29,7 +29,7 @@ const READY: u8 = 3;
 /// Whether the first run offers staying connected: on a phone (it does nothing elsewhere), and
 /// only once a server was chosen on the server step (with none, nothing could arrive).
 pub(crate) fn offered(state: &GuiState) -> bool {
-    humanity_core::platform::device::phone() && state.server_connected
+    humanity_core::platform::device::phone() && state.servers.server_connected
 }
 
 /// The step after the identity step's Finish Setup: this one when it is offered, else ready.

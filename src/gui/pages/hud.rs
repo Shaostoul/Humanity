@@ -263,10 +263,10 @@ pub fn draw(
                 // One shared URL-to-display-name formatter (v0.779): the launcher
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.
-                let header = if state.server_url.is_empty() {
+                let header = if state.servers.server_url.is_empty() {
                     "Shared world".to_string()
                 } else {
-                    let host = crate::gui::pages::chat::server_display_name(&state.server_url);
+                    let host = crate::gui::pages::chat::server_display_name(&state.servers.server_url);
                     format!("Shared world · {host}")
                 };
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &header, 12.0, theme.accent());

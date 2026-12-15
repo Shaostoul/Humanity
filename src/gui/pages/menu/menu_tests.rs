@@ -237,7 +237,7 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
     crate::config::keep_saves_off_disk();
     let room = |id: &str| crate::gui::ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
     let mut state = GuiState::default();
-    state.server_url = "https://example.test".into();
+    state.servers.server_url = "https://example.test".into();
     state.connected_server_url = "https://example.test".into();
     state.chat_channels = vec![room("global"), room("ops")];
     state.chat_active_channel = "dm:abcd".into();

@@ -89,7 +89,7 @@ fn the_places_come_red_then_green_then_blue_and_admin_is_an_admins_alone() {
     assert_eq!(label(&state, Place::Shared), "Shared on 127.0.0.1:9");
     assert_eq!(label(&state, Place::Yours), "Yours on 127.0.0.1:9");
     let mut offline = page_state(demo_answer(), true);
-    offline.server_url.clear();
+    offline.servers.server_url.clear();
     assert_eq!((label(&offline, Place::Shared), label(&offline, Place::Yours)), ("Shared on a server".to_string(), "Yours on a server".to_string()));
 }
 
@@ -216,7 +216,7 @@ fn yours_is_your_own_items_and_your_shared_files_are_your_own_files() {
     // Your shared files: only yours.
     state.files.place = Place::YourSharedFiles;
     let shared = &mut state.files.shared;
-    shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.server_url);
+    shared.shared_server = crate::gui::pages::chat::norm_server_url(&state.servers.server_url);
     shared.shared_loaded = true;
     let row = |url: &str, name: &str, key: &str, who: &str| SharedFileRow { url: url.into(), name: name.into(), size_bytes: 1000, uploader_key: key.into(), uploader_name: who.into() };
     shared.shared_files = vec![row("/uploads/1_bracket.glb", "bracket.glb", "me", "You"), row("/uploads/2_staff-head.stl", "staff-head.stl", "ann", "Ann")];

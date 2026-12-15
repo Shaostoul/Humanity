@@ -87,14 +87,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
 
     let connected = server_base(state).is_some();
-    if connected && state.admin_console.federation.is_none() && state.admin_console.federation_status.1.is_empty() {
-        state.admin_console.federation_status = (true, "Loading...".into());
+    if connected && state.servers.admin_console.federation.is_none() && state.servers.admin_console.federation_status.1.is_empty() {
+        state.servers.admin_console.federation_status = (true, "Loading...".into());
         run_action(state, "federation.list", json!({}), None);
     }
 
     // The guaranteed local-only room (v0.1132): beside federation, because it is its counterweight.
     // Only on a working copy made from the server's real settings: the box sends the whole copy.
-    if let Some(draft) = crate::gui::connections::page_draft(state.server_settings_draft.as_ref(), state.server_settings.as_ref()).as_mut() {
+    if let Some(draft) = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()).as_mut() {
         let mut on = draft.local_channel_enabled;
         if ui
             .checkbox(&mut on, "Keep a guaranteed local-only room (#local) that can never be bridged")
@@ -105,7 +105,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .changed()
         {
             draft.local_channel_enabled = on;
-            if let Some(d) = state.server_settings_draft.as_mut() {
+            if let Some(d) = state.servers.server_settings_draft.as_mut() {
                 d.local_channel_enabled = on;
             }
             let d = draft.clone();
@@ -114,7 +114,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     let mut to_run: Vec<(&'static str, Value)> = Vec::new();
-    let view = state.admin_console.federation.clone();
+    let view = state.servers.admin_console.federation.clone();
     if let Some(v) = &view {
         // This server's key, for another server's admin to add it by.
         if let Some(key) = v["own_key"].as_str().filter(|k| !k.is_empty()) {
@@ -161,16 +161,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     }
                 } else {
                     let key = format!("federation.pause:{id}");
-                    if state.admin_console.confirm.as_deref() == Some(key.as_str()) {
+                    if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
                         if widgets::Button::danger("Really pause?").show(ui, theme) {
                             to_run.push(("federation.pause", json!({ "server_id": id })));
-                            state.admin_console.confirm = None;
+                            state.servers.admin_console.confirm = None;
                         }
                         if widgets::Button::secondary("Cancel").show(ui, theme) {
-                            state.admin_console.confirm = None;
+                            state.servers.admin_console.confirm = None;
                         }
                     } else if widgets::Button::ghost("Pause").tooltip("Stop federating with it for now. An open link closes within 15 seconds. Asks once.").show(ui, theme) {
-                        state.admin_console.confirm = Some(key);
+                        state.servers.admin_console.confirm = Some(key);
                     }
                     if p["by_key"] != true
                         && widgets::Button::ghost("Re-check key").tooltip("Fetch its key again from its own address and pin it, for when its key changed and the link keeps dropping.").show(ui, theme)
@@ -179,16 +179,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     }
                 }
                 let key = format!("federation.remove:{id}");
-                if state.admin_console.confirm.as_deref() == Some(key.as_str()) {
+                if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
                     if widgets::Button::danger("Really remove?").show(ui, theme) {
                         to_run.push(("federation.remove", json!({ "server_id": id })));
-                        state.admin_console.confirm = None;
+                        state.servers.admin_console.confirm = None;
                     }
                     if widgets::Button::secondary("Cancel").show(ui, theme) {
-                        state.admin_console.confirm = None;
+                        state.servers.admin_console.confirm = None;
                     }
                 } else if widgets::Button::ghost("Remove").tooltip("Stop federating and forget it. Asks once.").show(ui, theme) {
-                    state.admin_console.confirm = Some(key);
+                    state.servers.admin_console.confirm = Some(key);
                 }
             });
             if let Some(words) = link_words(p) {
@@ -222,7 +222,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut add_key = false;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Add by address:").size(theme.font_size_small).color(theme.text_secondary()));
-        let c = &mut state.admin_console;
+        let c = &mut state.servers.admin_console;
         ui.add(egui::TextEdit::singleline(&mut c.fed_add_url).desired_width(220.0).hint_text("https://server.example.com"));
         ui.add(egui::TextEdit::singleline(&mut c.fed_add_name).desired_width(110.0).hint_text("name (optional)"));
         let url = c.fed_add_url.trim();
@@ -231,7 +231,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Add by key:").size(theme.font_size_small).color(theme.text_secondary()));
-        let c = &mut state.admin_console;
+        let c = &mut state.servers.admin_console;
         ui.add(egui::TextEdit::singleline(&mut c.fed_add_key).desired_width(220.0).hint_text("the key from its Host Node page"));
         ui.add(egui::TextEdit::singleline(&mut c.fed_add_key_name).desired_width(110.0).hint_text("name (optional)"));
         let key = c.fed_add_key.trim().to_lowercase();
@@ -246,7 +246,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         add_key = widgets::Button::primary("Pair").disabled(!ok || !connected).tooltip("Register a server behind a home router by its key. It dials this one; no port forwarding needed on its side.").show(ui, theme);
     });
     if add_url {
-        let c = &mut state.admin_console;
+        let c = &mut state.servers.admin_console;
         let mut inputs = json!({ "url": c.fed_add_url.trim() });
         if !c.fed_add_name.trim().is_empty() {
             inputs["name"] = Value::String(c.fed_add_name.trim().to_string());
@@ -256,7 +256,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         to_run.push(("federation.add", inputs));
     }
     if add_key {
-        let c = &mut state.admin_console;
+        let c = &mut state.servers.admin_console;
         let mut inputs = json!({ "key": c.fed_add_key.trim().to_lowercase() });
         if !c.fed_add_key_name.trim().is_empty() {
             inputs["name"] = Value::String(c.fed_add_key_name.trim().to_string());
@@ -270,7 +270,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         run_action(state, action, inputs, None);
     }
 
-    let (ok, words) = state.admin_console.federation_status.clone();
+    let (ok, words) = state.servers.admin_console.federation_status.clone();
     if !words.is_empty() {
         ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
     }
@@ -320,22 +320,22 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
-        state.admin_console.federation = Some(json!({
+        state.servers.admin_console.federation = Some(json!({
             "peers": [{ "server_id": "https://a.example", "name": "Alpha", "url": "https://a.example", "trust_tier": 2,
                         "paused": false, "linked": true, "linked_secs": 7200, "status": "online" }],
             "channels": [{ "id": "global", "name": "global", "federated": true, "local_only": false, "can_federate": true }],
             "own_key": "ab".repeat(1952),
         }));
-        state.admin_console.federation_status = (true, "1 peer, 1 linked now.".into());
+        state.servers.admin_console.federation_status = (true, "1 peer, 1 linked now.".into());
         frame(&ctx, &theme, &mut state, Vec::new());
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "linked for 2 h").is_some(), "the peer's state is drawn");
         assert!(find_text_in_shapes(&out.shapes, "#global").is_some(), "the channel is a box");
         click(&ctx, &theme, &mut state, "Pause");
-        assert_eq!(state.admin_console.confirm.as_deref(), Some("federation.pause:https://a.example"), "Pause asks first");
+        assert_eq!(state.servers.admin_console.confirm.as_deref(), Some("federation.pause:https://a.example"), "Pause asks first");
         click(&ctx, &theme, &mut state, "Really pause?");
-        assert_eq!(state.admin_console.confirm, None);
-        assert_eq!(state.admin_console.federation_status, (false, "Connect to the server first.".to_string()), "Really pause? reaches run_action");
+        assert_eq!(state.servers.admin_console.confirm, None);
+        assert_eq!(state.servers.admin_console.federation_status, (false, "Connect to the server first.".to_string()), "Really pause? reaches run_action");
     }
 
     /// A peer's state reads as words: paused first, then linked and for how long, then why not.

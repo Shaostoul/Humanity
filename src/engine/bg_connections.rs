@@ -224,7 +224,7 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
     // at boot the active auto-connect may not have fired yet, and dialing
     // its server here first would race it into a duplicate connection.
     let active = norm_server_url(&state.gui_state.connected_server_url);
-    let intended = norm_server_url(&state.gui_state.server_url);
+    let intended = norm_server_url(&state.gui_state.servers.server_url);
     let existing: std::collections::HashSet<String> =
         state.gui_state.connections.iter().map(|c| c.url.clone()).collect();
     // Dial EVERY missing server in one pass (each socket handshakes on its

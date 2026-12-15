@@ -30,7 +30,7 @@ fn candidate(gs: &GuiState, kind: &str, org_id: &str, st: &OrgState, from_hex: &
         kind: kind.into(),
         from_me: from_hex == gs.profile.profile_public_key,
         from_level: crate::notifications::person_level(gs, from_hex),
-        server: crate::gui::pages::chat::norm_server_url(&gs.server_url),
+        server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url),
         room: None,
         conversation: format!("org:{org_id}"),
         sender: crate::gui::pages::orgs::shown_word(&humanity_protocol::org_chat::writer(st, &me, &from_did)),

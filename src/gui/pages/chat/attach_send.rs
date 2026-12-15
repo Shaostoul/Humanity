@@ -160,7 +160,7 @@ impl Limits {
     /// nothing (the fallback) when it told them to someone else or about another server.
     pub(crate) fn of(state: &GuiState) -> Self {
         let l = &state.upload_limits;
-        if l.server != super::norm_server_url(&state.server_url) || l.key != state.profile.profile_public_key {
+        if l.server != super::norm_server_url(&state.servers.server_url) || l.key != state.profile.profile_public_key {
             return Limits::default();
         }
         Limits { room: l.room, private: l.private }
@@ -204,7 +204,7 @@ pub(crate) fn limit_for(limits: Limits, to: Destination) -> u64 {
 /// entry, or none, changes nothing.
 pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Value) {
     let me = state.profile.profile_public_key.clone();
-    let here = super::norm_server_url(&state.server_url);
+    let here = super::norm_server_url(&state.servers.server_url);
     if state.upload_limits.server != here || state.upload_limits.key != me {
         state.upload_limits = UploadLimits { server: here, key: me.clone(), room: None, private: None };
     }
@@ -221,15 +221,15 @@ pub(crate) fn note_upload_limit(state: &mut GuiState, peer_list: &serde_json::Va
     }
     // And this connection's upload token, kept with the server it is for.
     if let Some(token) = mine.and_then(|p| p.get("upload_token")).and_then(|v| v.as_str()).filter(|t| !t.is_empty()) {
-        state.upload_token = Some((super::norm_server_url(&state.server_url), token.to_string()));
+        state.upload_token = Some((super::norm_server_url(&state.servers.server_url), token.to_string()));
         // And for the file reads that have no GuiState: a members-only room's files (BUG-282).
-        crate::net::upload_auth::set(&super::norm_server_url(&state.server_url), token);
+        crate::net::upload_auth::set(&super::norm_server_url(&state.servers.server_url), token);
     }
 }
 
 /// The upload token for the server this person is on now, if it has sent one.
 pub(crate) fn upload_token_here(state: &GuiState) -> Option<String> {
-    let here = super::norm_server_url(&state.server_url);
+    let here = super::norm_server_url(&state.servers.server_url);
     state.upload_token.as_ref().filter(|(server, _)| *server == here).map(|(_, t)| t.clone())
 }
 
@@ -311,7 +311,7 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
     let share = !to.encrypts_file()
         && crate::gui::widgets::file_browser::name_matches_ext(filename, SHARE_EXTS);
     Some(AttachJob {
-        server: state.server_url.clone(),
+        server: state.servers.server_url.clone(),
         token,
         filename: filename.to_string(),
         mime: mime_for_filename(filename).to_string(),
@@ -368,7 +368,7 @@ pub(crate) fn paste_job(state: &GuiState, png: Vec<u8>) -> Option<AttachJob> {
         return None;
     }
     Some(AttachJob {
-        server: state.server_url.clone(),
+        server: state.servers.server_url.clone(),
         token,
         filename: "pasted-image.png".to_string(),
         mime: "image/png".to_string(),
@@ -509,7 +509,7 @@ pub(crate) fn give_job(state: &GuiState, filename: &str, bytes: Vec<u8>) -> Resu
         return Err(too_large_line(filename, len, limit, to));
     }
     Ok(AttachJob {
-        server: state.server_url.clone(),
+        server: state.servers.server_url.clone(),
         token,
         filename: filename.to_string(),
         mime: mime_for_filename(filename).to_string(),

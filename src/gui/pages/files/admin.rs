@@ -74,11 +74,11 @@ pub(crate) fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 
 /// Visibility, the budget, each person's share and previews: the server settings' working copy.
 fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(cached) = state.server_settings.clone() else {
+    let Some(cached) = state.servers.server_settings.clone() else {
         widgets::body_hint(ui, theme, "Waiting for this server's settings. Nothing here can be changed until they arrive.");
         return;
     };
-    let mut draft = crate::gui::connections::page_draft(state.server_settings_draft.as_ref(), Some(&cached)).unwrap_or_else(|| cached.clone());
+    let mut draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached)).unwrap_or_else(|| cached.clone());
     ui.horizontal(|ui| {
         ui.label(RichText::new("Who sees the Files page").size(theme.font_size_body).color(theme.text_primary()));
         ui.radio_value(&mut draft.media_visibility, "public".to_string(), "Public");
@@ -112,7 +112,7 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new("Unsaved changes.").size(theme.font_size_small).color(theme.warning()));
         }
     });
-    state.server_settings_draft = Some(draft.clone());
+    state.servers.server_settings_draft = Some(draft.clone());
     if save {
         crate::gui::pages::server_settings::send_server_settings_update(state, &draft);
         state.discard_server_settings_draft();

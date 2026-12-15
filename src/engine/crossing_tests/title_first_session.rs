@@ -48,7 +48,7 @@ fn relaunch(state: &GuiState) -> GuiState {
 #[test]
 fn entering_from_onboarding_starts_alone_in_your_own_home() {
     let mut state = GuiState::default();
-    assert!(!state.server_connected, "the setup: no server chosen on the server step");
+    assert!(!state.servers.server_connected, "the setup: no server chosen on the server step");
     finish_onboarding(&mut state);
     assert!(state.onboarding_complete);
     assert_eq!(state.active_page, GuiPage::None, "Enter goes into the world");
@@ -84,7 +84,7 @@ fn skipping_setup_starts_alone_in_your_own_home() {
 fn skip_stay_offline_after_connecting_still_starts_alone() {
     let mut state = GuiState::default();
     state.onboarding_step = 1;
-    state.server_connected = true; // Connect reached the server
+    state.servers.server_connected = true; // Connect reached the server
     skip_server_step(&mut state);
     assert_eq!(state.onboarding_step, 2, "Skip moves on to the identity step");
     finish_onboarding(&mut state);
@@ -105,7 +105,7 @@ fn skip_stay_offline_after_connecting_still_starts_alone() {
 fn finishing_the_first_run_starts_the_first_minutes_tour() {
     for connected in [false, true] {
         let mut state = GuiState::default();
-        state.server_connected = connected;
+        state.servers.server_connected = connected;
         assert!(!state.first_minutes.showing());
         finish_onboarding(&mut state);
         assert!(state.first_minutes.showing(), "connected={connected}: the tour starts");
@@ -121,7 +121,7 @@ fn finishing_the_first_run_starts_the_first_minutes_tour() {
 #[test]
 fn connecting_and_continuing_keeps_the_servers_shared_world() {
     let mut state = GuiState::default();
-    state.server_connected = true;
+    state.servers.server_connected = true;
     finish_onboarding(&mut state);
     assert_eq!(state.active_page, GuiPage::Chat);
     assert!(!state.copresence_solo, "a player who chose a server is kept out of its world");
@@ -191,7 +191,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
     state.profile.profile_public_key = "AB".repeat(32);
-    state.server_url = "https://server.example/".into();
+    state.servers.server_url = "https://server.example/".into();
     state.launcher_where_kind = LauncherWhere::Server;
     state.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();

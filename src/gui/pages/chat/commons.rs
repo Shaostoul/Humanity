@@ -100,7 +100,7 @@ pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers 
     // (link key, signed in, None = the active server or Some(parked index)).
     let mut nodes: Vec<(String, bool, Option<usize>)> = Vec::new();
     if state.chat_channels.iter().any(|c| c.id == room && c.federated) {
-        nodes.push((link_key(&state.server_url), active_connected(state), None));
+        nodes.push((link_key(&state.servers.server_url), active_connected(state), None));
     }
     for (i, c) in state.connections.iter().enumerate() {
         if c.channels.iter().any(|ch| ch.id == room && ch.federated) {
@@ -164,7 +164,7 @@ pub(crate) fn in_commons(state: &GuiState, server: &str, room: &str) -> bool {
         return false;
     }
     let norm = super::norm_server_url;
-    (c.active && norm(&state.server_url) == server) || c.parked.iter().any(|&i| state.connections.get(i).is_some_and(|k| norm(&k.url) == server))
+    (c.active && norm(&state.servers.server_url) == server) || c.parked.iter().any(|&i| state.connections.get(i).is_some_and(|k| norm(&k.url) == server))
 }
 
 /// How a line typed in a Commons room is sent: through the active server when it is one of the
@@ -233,7 +233,7 @@ pub(crate) fn commons_rooms(state: &GuiState) -> Vec<CommonsRoom> {
             if c.active {
                 unread |= unread_in(&state.chat_channels);
                 if connected {
-                    carrier_urls.push(norm_server_url(&state.server_url));
+                    carrier_urls.push(norm_server_url(&state.servers.server_url));
                 }
             }
             for &i in &c.parked {
@@ -326,7 +326,7 @@ pub(crate) fn pump_federation_links(state: &mut GuiState) {
     }
     let mut signed_in: Vec<String> = Vec::new();
     if active_connected(state) {
-        signed_in.push(state.server_url.clone());
+        signed_in.push(state.servers.server_url.clone());
     }
     signed_in.extend(state.connections.iter().filter(|c| c.identified && c.ws.is_some()).map(|c| c.display_url.clone()));
     let links = &mut state.federation_links;

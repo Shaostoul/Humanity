@@ -120,7 +120,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 // official server for an empty field, BUG-160): the app no longer dials it by
                 // itself, so say what the button below does there (signs up again), or, when
                 // the erase did not finish, to erase again.
-                if let Some(note) = state.erase_note(connect_target(&state.server_url)) {
+                if let Some(note) = state.erase_note(connect_target(&state.servers.server_url)) {
                     ui.label(
                         RichText::new(note)
                             .size(theme.font_size_small)
@@ -131,7 +131,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 
                 ui.label(RichText::new(t("chat.left_panel.server_label")).size(theme.font_size_small).color(theme.text_muted()));
                 let field = ui.add(
-                    egui::TextEdit::singleline(&mut state.server_url)
+                    egui::TextEdit::singleline(&mut state.servers.server_url)
                         .hint_text(OFFICIAL_SERVER)
                         .desired_width(ui.available_width() - 24.0)
                         .font(egui::TextStyle::Small),
@@ -167,8 +167,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     } else {
                         // The server the note above was about: the field's address, or for
                         // an empty field the official server, its suggestion (BUG-160).
-                        state.server_url = connect_target(&state.server_url).to_string();
-                        let ws_url = derive_ws_url(&state.server_url);
+                        state.servers.server_url = connect_target(&state.servers.server_url).to_string();
+                        let ws_url = derive_ws_url(&state.servers.server_url);
                         let name = state.profile.user_name.clone();
                         let pubkey = if state.profile.profile_public_key.is_empty() {
                             generate_random_hex_key()
@@ -181,16 +181,16 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         // the URL it was dialed for before dialing the new
                         // one, so nothing is lost or mis-filed.
                         if norm_server_url(&state.connected_server_url)
-                            != norm_server_url(&state.server_url)
+                            != norm_server_url(&state.servers.server_url)
                         {
-                            let target = state.server_url.clone();
+                            let target = state.servers.server_url.clone();
                             state.park_active_connection();
-                            state.server_url = target;
+                            state.servers.server_url = target;
                         }
                         // Connecting after an erase is the person signing up there again
                         // (BUG-135): only then does this identify say so, and the relay, which
                         // remembers the erase for a while, signs nothing up without it.
-                        let url = state.server_url.clone();
+                        let url = state.servers.server_url.clone();
                         let connect = if state.take_sign_up_again(&url) {
                             crate::net::ws_client::WsClient::connect_signing_up_again
                         } else {
@@ -198,13 +198,13 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         };
                         // Full-PQ: manual Connect must advertise the Kyber key too.
                         state.ws_client = Some(connect(&ws_url, &name, &pubkey, &state.identity.own_key_card));
-                        state.connected_server_url = state.server_url.clone();
+                        state.connected_server_url = state.servers.server_url.clone();
                         // Fresh socket: identify handshake not yet complete (v0.794).
                         state.ws_identified = false;
                         state.dm_fetch = Default::default();
                         state.ws_status = t("chat.left_panel.connecting").to_string();
                         state.ws_manually_disconnected = false;
-                        state.server_field_draft = false; // the typed address is dialled now
+                        state.servers.server_field_draft = false; // the typed address is dialled now
                         state.ws_reconnect_timer = 0.0;
                         state.ws_reconnect_delay = 5.0;
                         state.ws_reconnect_attempts = 0;
@@ -969,7 +969,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // reshuffles on switch (operator field test 3). A connected
                 // server that is not saved yet still shows, first.
                 let current_in_list = {
-                    let cur = norm_server_url(&state.server_url);
+                    let cur = norm_server_url(&state.servers.server_url);
                     state.chat_servers.iter().any(|s| norm_server_url(&s.url) == cur)
                 };
                 if connected && !current_in_list {
@@ -981,7 +981,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // server (points server_url there and reconnects with the same
                 // identity) -- the Add Server modal promises this, and before
                 // v0.712 the names were plain labels that did nothing.
-                let current = state.server_url.trim_end_matches('/').to_string();
+                let current = state.servers.server_url.trim_end_matches('/').to_string();
                 // (url, top_y, bottom_y) of each server's rendered block --
                 // the drop targets for drag-reordering.
                 let mut row_spans: Vec<(String, f32, f32)> = Vec::new();
@@ -1544,7 +1544,7 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     // This server's own chat address (chat/channel_link.rs, BUG-245: it was
     // https://united-humanity.us/chat for every server).
     if ui.button(humanity_core::i18n::t("chat.copy_invite_link")).hint("chat.copy_invite_link_hint").clicked() {
-        let url = state.server_url.clone();
+        let url = state.servers.server_url.clone();
         super::channel_link::copy_invite_link(ui.ctx(), state, &url);
     }
     if is_server_admin {
@@ -1556,7 +1556,7 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     }
     ui.separator();
     // Mute server (2026-10-30; removed in v0.847 while there was nothing to mute).
-    let url = state.server_url.clone();
+    let url = state.servers.server_url.clone();
     super::mute_menu::server_items(ui, theme, state, &url);
     ui.separator();
     if ui.button(RichText::new(t("chat.left_panel.disconnect")).color(theme.danger())).hint("chat.disconnect_server_hint").clicked() {
@@ -1580,17 +1580,17 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     // derived the label from the URL instead of the saved
                     // entry the user named).
                     let svr_name = {
-                        let cur = norm_server_url(&state.server_url);
+                        let cur = norm_server_url(&state.servers.server_url);
                         state
                             .chat_servers
                             .iter()
                             .find(|s| norm_server_url(&s.url) == cur && !s.name.trim().is_empty())
                             .map(|s| s.name.clone())
-                            .unwrap_or_else(|| server_display_name(&state.server_url))
+                            .unwrap_or_else(|| server_display_name(&state.servers.server_url))
                     };
                     // The same fold state as saved rows; the current server starts open.
-                    let svr_collapsed = server_folded(state, &state.server_url, true);
-                    let commons_set = commons_rooms_carried_by(state, &state.server_url);
+                    let svr_collapsed = server_folded(state, &state.servers.server_url, true);
+                    let commons_set = commons_rooms_carried_by(state, &state.servers.server_url);
                     let bridges: Vec<String> = state
                         .chat_channels
                         .iter()
@@ -1604,7 +1604,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     let _ = (svr_hdr_height, svr_full_w);
                     let spec = ServerRowSpec {
                         name: svr_name.clone(),
-                        url: state.server_url.clone(),
+                        url: state.servers.server_url.clone(),
                         is_current: true,
                         link_up: true,
                         online_count: Some(online_count),
@@ -1615,7 +1615,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         collapsed: svr_collapsed,
                         bridges,
                         can_forget: false,
-                        muted: super::mute_menu::server_mute(state, &state.server_url),
+                        muted: super::mute_menu::server_mute(state, &state.servers.server_url),
                     };
                     let out = draw_server_row(ui, theme, state, &spec);
                     let mut svr_disconnect = false;
@@ -1624,7 +1624,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     // and add a layer of complexity that we don't need", the operator;
                     // docs/design/chat-channels.md section 5).
                     if out.collapse_clicked || out.clicked {
-                        let url = state.server_url.clone();
+                        let url = state.servers.server_url.clone();
                         toggle_server_fold(state, &url, true);
                     }
                     let cog_resp = out.cog;
@@ -1659,7 +1659,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     let channels = state.chat_channels.clone();
                     // Rooms that render ONCE in the COMMONS section above are
                     // hidden from every per-server list (federation-ux.md).
-                    let commons_names = commons_rooms_carried_by(state, &state.server_url);
+                    let commons_names = commons_rooms_carried_by(state, &state.servers.server_url);
 
                     // Track which channel index had a voice toggle click
                     let mut voice_toggle_idx: Option<(usize, bool)> = None;
@@ -1681,7 +1681,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         // THE room row (chat/channel_row.rs), the one every other server's
                         // rooms are drawn with too: the same indent, height, marks and
                         // voice column whichever server is active (BUG-242).
-                        let url = state.server_url.clone();
+                        let url = state.servers.server_url.clone();
                         let out = super::channel_row::draw_room_row(
                             ui,
                             theme,
@@ -1851,10 +1851,10 @@ mod tests {
     #[test]
     fn drawing_the_connect_form_sets_no_server() {
         let mut state = GuiState::default();
-        state.server_url.clear();
+        state.servers.server_url.clear();
         state.connected_server_url.clear();
         let out = draw_once(&mut state);
-        assert_eq!(state.server_url, "", "drawing the connect form set a server");
+        assert_eq!(state.servers.server_url, "", "drawing the connect form set a server");
         assert!(!state.may_auto_connect(), "with no server set, nothing dials");
         let shapes = &out.shapes;
         assert!(
@@ -1875,7 +1875,7 @@ mod tests {
     #[test]
     fn an_empty_field_shows_the_erase_note_of_the_server_connect_dials() {
         let mut state = GuiState::default();
-        state.server_url.clear();
+        state.servers.server_url.clear();
         state.profile.profile_public_key = "ab12cd34".to_string();
         let erased = crate::gui::erased_entry("ab12cd34", OFFICIAL_SERVER);
         state.identity.account_erased_on.insert(erased, crate::gui::EraseOutcome::Erased);

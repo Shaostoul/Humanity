@@ -48,8 +48,8 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     // A hyphen, not an underscore, between them: the address must be a host name the app can sign
     // a file pass for (an underscore is no host name character, so `audience_of` gives none).
     let nanos = format!("{}-{nanos}", std::process::id());
-    gs.server_url = format!("https://{tag}-{nanos}.example");
-    let mut store = DmStore::load(&seed, &key, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    gs.servers.server_url = format!("https://{tag}-{nanos}.example");
+    let mut store = DmStore::load(&seed, &key, &crate::gui::pages::chat::norm_server_url(&gs.servers.server_url));
     store.set_pass_server(SERVER);
     store.set_following(&peer.1, true);
     store.set_follower(&peer.1, true);
@@ -756,7 +756,7 @@ fn a_note_that_cannot_go_is_kept_and_sent_once_connected_again() {
     assert_eq!(rec(&sam, &one).unsaid, vec![OfferCancel { id: one.clone() }.text()], "the cancel is kept with the record");
     assert_eq!(rec(&sam, &two).unsaid, vec![OfferCancel { id: two.clone() }.text()], "and the failure's note");
     assert_eq!(rec(&rae, &three).unsaid, vec![OfferCancel { id: three.clone() }.text()], "and the receiver's");
-    let server = crate::gui::pages::chat::norm_server_url(&sam.gs.server_url);
+    let server = crate::gui::pages::chat::norm_server_url(&sam.gs.servers.server_url);
     let reread = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(sam.seed.secret()).unwrap(), &sam.key, &server);
     let kept: Vec<usize> = [&one, &two].iter().map(|id| reread.file_offers().iter().find(|r| &r.offer.id == *id).map(|r| r.unsaid.len()).unwrap_or(0)).collect();
     assert_eq!(kept, vec![1, 1], "kept on disk, so a restart keeps them");

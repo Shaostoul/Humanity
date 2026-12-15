@@ -49,7 +49,7 @@ mod tests {
     fn a_second_devices_name_survives_the_full_list() {
         crate::config::keep_saves_off_disk();
         let mut gs = GuiState::default();
-        gs.server_url = "ws://127.0.0.1:9/ws".into();
+        gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
         // Online: the name's first key (the desktop) and its website key.
         on_frame(&mut gs, json!({"type": "peer_joined", "public_key": "kweb_key_0001", "display_name": "shaostoul"}));
         assert_eq!(crate::engine::dm::dm_display_name(&gs, "kweb_key_0001"), "shaostoul");

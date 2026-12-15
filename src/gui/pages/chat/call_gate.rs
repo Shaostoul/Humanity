@@ -235,7 +235,7 @@ pub(crate) fn unavailable_words(state: &GuiState) -> String {
 
 /// The website chat's address on the server this app is on: what works meanwhile.
 pub(crate) fn website_chat_here(state: &GuiState) -> String {
-    let server = if state.connected_server_url.is_empty() { &state.server_url } else { &state.connected_server_url };
+    let server = if state.connected_server_url.is_empty() { &state.servers.server_url } else { &state.connected_server_url };
     crate::gui::website_chat(server)
 }
 
