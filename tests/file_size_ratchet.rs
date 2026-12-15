@@ -490,7 +490,7 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/gui/pages/chat/modals.rs", 1_550),
     ("src/gui/pages/chat/p2p_groups.rs", 800),
     ("src/gui/pages/chat/right_panel.rs", 600),
-    ("src/gui/mod.rs", 4_380),
+    ("src/gui/mod.rs", 3_888),
     ("src/gui/state_types.rs", 1_850),
     ("src/gui/pages/maps/mod.rs", 355),
     ("src/gui/pages/maps/system_view.rs", 790),

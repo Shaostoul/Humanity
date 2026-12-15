@@ -56,20 +56,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // Where you are: pick a jurisdiction; the breadcrumb shows the nest.
                 widgets::card_with_header(ui, theme, t("laws.where_you_are"), |ui| {
-                    if state.laws_location.is_empty() {
-                        state.laws_location = laws
+                    if state.governance.laws_location.is_empty() {
+                        state.governance.laws_location = laws
                             .jurisdictions
                             .last()
                             .map(|j| j.id.clone())
                             .unwrap_or_default();
                     }
-                    let cur = laws.jurisdiction_name(&state.laws_location).to_string();
+                    let cur = laws.jurisdiction_name(&state.governance.laws_location).to_string();
                     egui::ComboBox::from_id_salt("laws_location")
                         .selected_text(cur)
                         .show_ui(ui, |ui| {
                             for j in &laws.jurisdictions {
                                 ui.selectable_value(
-                                    &mut state.laws_location,
+                                    &mut state.governance.laws_location,
                                     j.id.clone(),
                                     tf("laws.location_option", &[("name", &j.name), ("level", &j.level)]),
                                 )
@@ -80,7 +80,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .hint("laws.location_hint");
                     ui.add_space(theme.spacing_xs);
                     ui.label(
-                        RichText::new(laws.location_breadcrumb(&state.laws_location))
+                        RichText::new(laws.location_breadcrumb(&state.governance.laws_location))
                             .color(theme.text_secondary())
                             .size(theme.font_size_small),
                     );
@@ -95,9 +95,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ];
                 ui.horizontal(|ui| {
                     for (i, &(label, hint)) in kinds.iter().enumerate() {
-                        let active = i == state.laws_filter_tab;
+                        let active = i == state.governance.laws_filter_tab;
                         if widgets::Button::tab(t(label), active).hint(hint).show(ui, theme) && !active {
-                            state.laws_filter_tab = i;
+                            state.governance.laws_filter_tab = i;
                         }
                     }
                 });
@@ -107,16 +107,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if !laws.categories.is_empty() {
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal_wrapped(|ui| {
-                        if widgets::Button::tab(t("laws.all_categories"), state.laws_category.is_empty())
+                        if widgets::Button::tab(t("laws.all_categories"), state.governance.laws_category.is_empty())
                             .hint("laws.all_categories_hint")
                             .show(ui, theme)
                         {
-                            state.laws_category.clear();
+                            state.governance.laws_category.clear();
                         }
                         for cat in &laws.categories {
-                            let active = state.laws_category == *cat;
+                            let active = state.governance.laws_category == *cat;
                             if widgets::Button::tab(cat, active).hint("laws.category_hint").show(ui, theme) {
-                                state.laws_category = if active { String::new() } else { cat.clone() };
+                                state.governance.laws_category = if active { String::new() } else { cat.clone() };
                             }
                         }
                     });
@@ -128,24 +128,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .color(theme.text_secondary())
                             .size(theme.font_size_small),
                     );
-                    ui.text_edit_singleline(&mut state.laws_search).hint("laws.search_hint");
+                    ui.text_edit_singleline(&mut state.governance.laws_search).hint("laws.search_hint");
                 });
                 ui.add_space(theme.spacing_sm);
 
                 // Applicable rules, broadest (Humanity) first down to local,
                 // grouped under each jurisdiction.
-                let rules = laws.applicable_rules(&state.laws_location);
-                let q = state.laws_search.trim().to_lowercase();
+                let rules = laws.applicable_rules(&state.governance.laws_location);
+                let q = state.governance.laws_search.trim().to_lowercase();
                 let mut last_jur = String::new();
                 let mut shown = 0usize;
                 for r in rules {
-                    if state.laws_filter_tab == 1 && !r.is_base() {
+                    if state.governance.laws_filter_tab == 1 && !r.is_base() {
                         continue;
                     }
-                    if state.laws_filter_tab == 2 && r.is_base() {
+                    if state.governance.laws_filter_tab == 2 && r.is_base() {
                         continue;
                     }
-                    if !state.laws_category.is_empty() && r.category != state.laws_category {
+                    if !state.governance.laws_category.is_empty() && r.category != state.governance.laws_category {
                         continue;
                     }
                     if !q.is_empty() {

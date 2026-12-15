@@ -396,7 +396,7 @@ fn draw_mission_dashboard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         ui.horizontal(|ui| {
             if widgets::Button::secondary(t("common.refresh")).hint("civilization.refresh_hint").show(ui, theme) {
                 // poll_stats (pumped from `draw`) re-fetches on the next frame.
-                state.civ_stats_loaded = false;
+                state.governance.civ_stats_loaded = false;
             }
         });
         ui.add_space(theme.spacing_xs);

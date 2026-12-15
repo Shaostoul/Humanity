@@ -234,10 +234,10 @@ impl GuiState {
         if from_url != self.server_url.trim_end_matches('/') {
             return;
         }
-        self.donate_funding_server = from_url.to_string();
-        self.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.donate_figures = funding.map(crate::relay::storage::FundingFigures::from_funding_json).unwrap_or_default();
-        self.donate_funding_goal = funding.and_then(|f| {
+        self.governance.donate_funding_server = from_url.to_string();
+        self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
+        self.governance.donate_figures = funding.map(crate::relay::storage::FundingFigures::from_funding_json).unwrap_or_default();
+        self.governance.donate_funding_goal = funding.and_then(|f| {
             f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
                 let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 (goal, label)
@@ -1150,11 +1150,8 @@ pub struct GuiState {
     pub notes_next_id: u64,
 
     // ── Civilization state (live from GET /api/civilization, v0.757) ──
-    /// The relay's aggregated community stats; None until the fetch lands.
-    pub civ_stats: Option<GuiCivStats>,
-    pub civ_stats_loaded: bool,
-    pub civ_stats_rx: Option<std::sync::mpsc::Receiver<Result<GuiCivStats, String>>>,
-    pub civ_status: String,
+    /// Governance, laws, civilization and donations (src/gui/areas/governance.rs; docs/design/base-service.md, prep B).
+    pub governance: crate::gui::areas::governance::GovernanceArea,
 
     // ── Watch page state (in-app stream viewer, v0.857) ──
     /// The active viewer decoding a stream in the background. None when not watching.
@@ -2103,51 +2100,6 @@ pub struct GuiState {
 
     // ── Donation address config ──
 
-    /// Admin-configurable Solana donation address (legacy).
-    pub donate_solana_address: String,
-    /// Admin-configurable Bitcoin donation address (legacy).
-    pub donate_btc_address: String,
-    /// Dynamic donation addresses configured LOCALLY in Settings (persisted to
-    /// AppConfig -- this is a self-hosting operator's own list).
-    pub donate_addresses: Vec<DonateAddress>,
-    /// Donation addresses fetched from the CONNECTED server's GET /api/server-info
-    /// `funding.addresses` (v0.659). Kept separate from `donate_addresses` on
-    /// purpose: this list is never persisted (AppConfig ignores it), so a server's
-    /// funding info can never clobber an operator's hand-configured local list,
-    /// and it refreshes from the server on every connect. The Donate page prefers
-    /// this list when non-empty. Previously only the web client fetched this;
-    /// native's Donate page stayed empty for everyone except a self-hosting
-    /// operator who had manually filled in Settings.
-    pub donate_addresses_server: Vec<DonateAddress>,
-    /// The connected server's funding goal, from `funding.goal_usd` +
-    /// `funding.goal_label` (v0.659). Replaces the Donate page's old hardcoded
-    /// fake "$350 / $1000" progress bar -- the card only renders when a real
-    /// goal exists.
-    pub donate_funding_goal: Option<(f64, String)>,
-    /// The monthly figures the server publishes (2026-11-22, pages/donate_figures.rs).
-    pub donate_figures: crate::relay::storage::FundingFigures,
-    /// Which server (trimmed URL) the two fields above came from. Donation info is
-    /// MONEY-ROUTING data: server A's addresses must never be displayed while
-    /// connected to server B (adversarial review, 2026-07-01), so the connect
-    /// handler clears the fields whenever this doesn't match the new server, and
-    /// `apply_server_funding` discards results that arrive tagged with a URL we
-    /// are no longer connected to.
-    pub donate_funding_server: String,
-    /// In-flight GET {url}/api/server-info fetch spawned on connect (the
-    /// `peer_list` handler in lib.rs), tagged with the trimmed server URL it was
-    /// sent to (same style as `server_info_loader`); drained once per frame in
-    /// the render loop via `apply_server_funding`. Replaced (old receiver
-    /// dropped, its late send fails harmlessly) when a connect targets a
-    /// different server, so a stalled fetch can't block future ones.
-    pub donate_info_rx: Option<(String, std::sync::mpsc::Receiver<Result<ServerInfo, String>>)>,
-    /// Temp fields for the "Add Address" form in settings.
-    pub donate_new_network: String,
-    /// Temp type for new address ("address" or "url").
-    pub donate_new_type: String,
-    /// Temp value for new address.
-    pub donate_new_value: String,
-    /// Temp label for new address.
-    pub donate_new_label: String,
 
     // ── Chat user profile modal ──
 
@@ -2562,14 +2514,6 @@ pub struct GuiState {
     pub studio_source_presets: Vec<StudioSourcePreset>,
     /// Studio streaming pickers (`data/studio/streaming_config.json`).
     pub studio_streaming_config: StudioStreamingConfig,
-    /// Donate page FAQ entries (`data/donate/faq.json`).
-    pub donate_faq: Vec<DonateFaqEntry>,
-    /// Direct-support donation methods (`data/donate/methods.json`).
-    pub donate_methods: Vec<DonateMethod>,
-    /// Endorsed charities (`data/donate/charities.json`).
-    pub donate_charities: Vec<DonateCharity>,
-    /// The ways to give shown first on the Donate page (`data/donate/routes.json`).
-    pub donate_routes: Vec<DonateRoute>,
     /// QA test tasks (`data/testing/qa_tasks.json`) shown on the Testing page.
     pub qa_test_tasks: Vec<QaTestTask>,
     /// Per-task local status: id → "passed" / "issue" / "" (untouched).
@@ -2708,61 +2652,8 @@ pub struct GuiState {
     pub chat_right_panel_width: f32,
 
     // ── Identity / Governance page state (v0.115.0), and Settings' Recovery lookups ──
-    /// Active scope tab on the Governance page (0=All, 1=Local, 2=Civilization).
-    pub governance_scope_tab: usize,
     // ── Governance live data (v0.660) ──
-    /// Proposals joined from GET /api/v2/proposals + each object's payload +
-    /// tally, loaded on a background thread (see pages/governance.rs).
-    pub governance_proposals: Vec<crate::gui::pages::governance::ProposalView>,
-    /// In-flight proposal fetch, tagged with the server URL it targets so a
-    /// late result from a previous server is discarded (same staleness rule as
-    /// `donate_info_rx`).
-    pub governance_rx: Option<(String, std::sync::mpsc::Receiver<Result<Vec<crate::gui::pages::governance::ProposalView>, String>>)>,
-    /// Which server URL `governance_proposals` BELONGS TO (the data-origin tag,
-    /// same rule as `donate_funding_server`): when it doesn't match the current
-    /// server, the page clears the list immediately -- another server's
-    /// proposals must never render or take votes.
-    pub governance_fetched_for: String,
-    /// Set to request a refetch (Refresh button; after a vote/proposal lands so
-    /// the tally updates). Cleared ONLY when a fetch spawns, never by a fetch
-    /// completing -- so an invalidation raised while a fetch was already in
-    /// flight still triggers its own refetch instead of being clobbered.
-    pub governance_refresh: bool,
-    /// Last proposal-list fetch error, shown on the page.
-    pub governance_error: String,
-    /// Votes cast THIS SESSION: proposal_id -> choice. Server-side votes are
-    /// final (INSERT OR IGNORE on (proposal, voter DID)), so this only needs to
-    /// stop double-submits and relabel the row; it intentionally doesn't try to
-    /// reconstruct votes from earlier sessions.
-    pub governance_my_votes: std::collections::HashMap<String, String>,
-    /// In-flight vote submission; Ok carries (proposal_id, choice) back.
-    pub governance_vote_rx: Option<std::sync::mpsc::Receiver<Result<(String, String), String>>>,
-    /// Status line for the last vote/proposal submission.
-    pub governance_vote_status: String,
-    /// In-flight proposal submission.
-    pub governance_propose_rx: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
-    /// Whether the new-proposal form is open.
-    pub governance_show_propose: bool,
-    /// New-proposal form fields.
-    pub governance_new_title: String,
-    pub governance_new_body: String,
-    pub governance_new_type_idx: usize,
-    pub governance_new_scope_idx: usize,
-    pub governance_new_days: f32,
     // ── Laws page (v0.496) ──
-    /// Selected jurisdiction id ("silverdale", "usa", ...). Empty => default to
-    /// the most-local jurisdiction in the data on first draw.
-    pub laws_location: String,
-    /// Free-text search on the Laws page.
-    pub laws_search: String,
-    /// Kind filter tab (0=All, 1=HumanityOS base, 2=Real laws).
-    pub laws_filter_tab: usize,
-    /// Selected category chip on the Laws page ("" = all). Categories come from
-    /// `data/laws/laws.json`'s own `categories` list (v0.661 -- loaded since
-    /// v0.496 but never surfaced in the UI until now).
-    pub laws_category: String,
-    /// Active filter tab on the Governance page (0=Open, 1=All).
-    pub governance_filter_tab: usize,
 
     // v0.197.0: AI Usage page form state removed (page deleted).
 }
@@ -2860,9 +2751,9 @@ impl GuiState {
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
                 // suppress vote buttons for this one.
-                self.governance_my_votes.clear();
-                self.governance_vote_rx = None;
-                self.governance_vote_status.clear();
+                self.governance.governance_my_votes.clear();
+                self.governance.governance_vote_rx = None;
+                self.governance.governance_vote_status.clear();
                 let kp = humanity_core::text::prefix(&self.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }
@@ -3289,10 +3180,7 @@ impl Default for GuiState {
             surface_gravity_now: None,
             carry: Default::default(),
             surface_speed_mult: 1.0,
-            civ_stats: None,
-            civ_stats_loaded: false,
-            civ_stats_rx: None,
-            civ_status: String::new(),
+            governance: Default::default(),
 
             // Wallet defaults
 
@@ -3660,18 +3548,6 @@ impl Default for GuiState {
             own_profile: Default::default(),
             chat_attach_picker: None,
             ffmpeg_picker: None,
-            donate_solana_address: String::new(),
-            donate_btc_address: String::new(),
-            donate_addresses: Vec::new(),
-            donate_addresses_server: Vec::new(),
-            donate_funding_goal: None,
-            donate_figures: Default::default(),
-            donate_funding_server: String::new(),
-            donate_info_rx: None,
-            donate_new_network: String::new(),
-            donate_new_type: "address".into(),
-            donate_new_value: String::new(),
-            donate_new_label: String::new(),
             chat_user_modal_open: false,
             chat_user_modal_name: String::new(),
             chat_user_modal_key: String::new(),
@@ -3824,10 +3700,6 @@ impl Default for GuiState {
             studio_scene_presets: Vec::new(),
             studio_source_presets: Vec::new(),
             studio_streaming_config: StudioStreamingConfig::default(),
-            donate_faq: Vec::new(),
-            donate_methods: Vec::new(),
-            donate_charities: Vec::new(),
-            donate_routes: Vec::new(),
             qa_test_tasks: Vec::new(),
             qa_test_status: std::collections::HashMap::new(),
             qa_test_note: std::collections::HashMap::new(),
@@ -3881,27 +3753,6 @@ impl Default for GuiState {
             chat_right_panel_width: 220.0,
 
             // Identity / Governance page state (v0.115.0), and Settings' Recovery lookups
-            governance_scope_tab: 0,
-            governance_proposals: Vec::new(),
-            governance_rx: None,
-            governance_fetched_for: String::new(),
-            governance_refresh: false,
-            governance_error: String::new(),
-            governance_my_votes: std::collections::HashMap::new(),
-            governance_vote_rx: None,
-            governance_vote_status: String::new(),
-            governance_propose_rx: None,
-            governance_show_propose: false,
-            governance_new_title: String::new(),
-            governance_new_body: String::new(),
-            governance_new_type_idx: 0,
-            governance_new_scope_idx: 0,
-            governance_new_days: 7.0,
-            laws_location: String::new(),
-            laws_search: String::new(),
-            laws_filter_tab: 0,
-            laws_category: String::new(),
-            governance_filter_tab: 0,
 
             // v0.197.0: AI Usage page form state removed (page deleted).
         }

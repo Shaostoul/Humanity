@@ -62,7 +62,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft {
         name: "new proposal",
         files: &["src/gui/pages/governance.rs"],
-        unsent: |gs| words(&gs.governance_new_title) || words(&gs.governance_new_body),
+        unsent: |gs| words(&gs.governance.governance_new_title) || words(&gs.governance.governance_new_body),
     },
     Draft {
         name: "new Market listing or review",

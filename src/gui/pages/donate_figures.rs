@@ -118,7 +118,7 @@ mod tests {
         state.server_url = "https://united-humanity.us".to_string();
         let served = serde_json::json!({ "enabled": true, "channels": figures().channels, "costs": figures().costs });
         state.apply_server_funding("https://united-humanity.us", Some(&served));
-        assert_eq!(state.donate_figures, figures(), "the served figures land on the page state");
+        assert_eq!(state.governance.donate_figures, figures(), "the served figures land on the page state");
         assert!(page_shows(&mut state, "This month"), "the card's title");
         assert!(page_shows(&mut state, "Donations cover $20 of $241 a month."), "the covered sentence");
         assert!(page_shows(&mut state, "Patreon"), "a channel");
@@ -145,7 +145,7 @@ mod tests {
         let mut state = GuiState::default();
         state.server_url = "https://united-humanity.us".to_string();
         state.apply_server_funding("https://united-humanity.us", Some(&serde_json::json!({ "enabled": true, "goal_usd": 100.0 })));
-        assert!(state.donate_figures.is_empty());
+        assert!(state.governance.donate_figures.is_empty());
         assert!(!page_shows(&mut state, "This month"), "the card is drawn with no figures");
         state.apply_server_funding("https://united-humanity.us", Some(&serde_json::json!({ "channels": figures().channels, "costs": figures().costs })));
         assert!(page_shows(&mut state, "This month"));

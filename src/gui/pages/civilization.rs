@@ -19,8 +19,8 @@ use egui::{RichText, Vec2};
 fn spawn_civ_fetch(state: &mut GuiState) {
     let base = state.server_url.trim_end_matches('/').to_string();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.civ_stats_rx = Some(rx);
-    state.civ_stats_loaded = true;
+    state.governance.civ_stats_rx = Some(rx);
+    state.governance.civ_stats_loaded = true;
     std::thread::spawn(move || {
         let fetch = || -> Result<GuiCivStats, String> {
             let body = crate::net::http::get(&format!("{base}/api/civilization"))
@@ -44,26 +44,26 @@ fn spawn_civ_fetch(state: &mut GuiState) {
 /// set of `GuiState.civ_*` fields, so opening either keeps the other current
 /// and neither double-fetches.
 pub(crate) fn poll_stats(ctx: &egui::Context, state: &mut GuiState) {
-    if let Some(rx) = &state.civ_stats_rx {
+    if let Some(rx) = &state.governance.civ_stats_rx {
         match rx.try_recv() {
             Ok(Ok(stats)) => {
-                state.civ_stats = Some(stats);
-                state.civ_status.clear();
-                state.civ_stats_rx = None;
+                state.governance.civ_stats = Some(stats);
+                state.governance.civ_status.clear();
+                state.governance.civ_stats_rx = None;
             }
             Ok(Err(e)) => {
-                state.civ_status = e;
-                state.civ_stats_rx = None;
+                state.governance.civ_status = e;
+                state.governance.civ_stats_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 ctx.request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.civ_stats_rx = None;
+                state.governance.civ_stats_rx = None;
             }
         }
     }
-    if !state.civ_stats_loaded && state.civ_stats_rx.is_none() {
+    if !state.governance.civ_stats_loaded && state.governance.civ_stats_rx.is_none() {
         spawn_civ_fetch(state);
     }
 }
@@ -81,18 +81,18 @@ pub(crate) fn poll_stats(ctx: &egui::Context, state: &mut GuiState) {
 /// The caller MUST have run `poll_stats` this frame, otherwise nothing ever
 /// fetches and this only ever shows the loading hint.
 pub(crate) fn draw_live_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.civ_status.is_empty() {
+    if !state.governance.civ_status.is_empty() {
         ui.label(
-            RichText::new(&state.civ_status)
+            RichText::new(&state.governance.civ_status)
                 .color(theme.text_secondary())
                 .size(theme.font_size_small),
         );
     }
 
-    let Some(s) = state.civ_stats.clone() else {
+    let Some(s) = state.governance.civ_stats.clone() else {
         ui.vertical_centered(|ui| {
             ui.add_space(theme.spacing_xl);
-            let hint = if state.civ_stats_rx.is_some() {
+            let hint = if state.governance.civ_stats_rx.is_some() {
                 t("civilization.loading")
             } else {
                 t("civilization.unreachable")

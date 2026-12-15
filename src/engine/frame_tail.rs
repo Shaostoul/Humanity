@@ -144,11 +144,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // `peer_list` WS handler) whenever it finishes -- polled here
     // rather than in the Donate page's own draw fn so it lands even
     // if the user is elsewhere in the app when it completes.
-    if let Some((from_url, rx)) = &state.gui_state.donate_info_rx {
+    if let Some((from_url, rx)) = &state.gui_state.governance.donate_info_rx {
         match rx.try_recv() {
             Ok(res) => {
                 let from_url = from_url.clone();
-                state.gui_state.donate_info_rx = None;
+                state.gui_state.governance.donate_info_rx = None;
                 if let Ok(info) = res {
                     // apply_server_funding discards a result tagged with a
                     // server we've since switched away from, and clears the
@@ -160,7 +160,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.gui_state.donate_info_rx = None;
+                state.gui_state.governance.donate_info_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }

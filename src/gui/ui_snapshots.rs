@@ -117,11 +117,11 @@ fn demo_state() -> GuiState {
     s.grow_media = humanity_systems::grow_machines::load_grow_media(data);
     // The app loads the donate FAQ at startup (lib.rs); without it the Donate
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
-    s.donate_faq = crate::gui::load_donate_faq(data);
+    s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
-    s.donate_routes = crate::gui::load_donate_routes(data);
-    s.donate_methods = crate::gui::load_donate_methods(data);
-    s.donate_charities = crate::gui::load_donate_charities(data);
+    s.governance.donate_routes = crate::gui::load_donate_routes(data);
+    s.governance.donate_methods = crate::gui::load_donate_methods(data);
+    s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
     // resources. Set explicitly since fresh installs start in Normal (2026-10-04), so the
     // snapshots do not change with that default (scripts/lib/rig-gameplay.js pins the same).
@@ -4279,17 +4279,17 @@ fn snapshot_governance() {
         // seed two proposals (one open with a tally, one closed + already voted)
         // and open the new-proposal form. Setting governance_fetched_for to the
         // current server suppresses the auto-fetch.
-        if state.governance_proposals.is_empty() {
+        if state.governance.governance_proposals.is_empty() {
             use crate::gui::pages::governance::{ProposalView, TallyView};
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
             state.server_connected = true;
-            state.governance_fetched_for = state.server_url.trim_end_matches('/').to_string();
-            state.governance_show_propose = true;
-            state.governance_filter_tab = 1; // "All" so the closed one shows too
-            state.governance_proposals = vec![
+            state.governance.governance_fetched_for = state.server_url.trim_end_matches('/').to_string();
+            state.governance.governance_show_propose = true;
+            state.governance.governance_filter_tab = 1; // "All" so the closed one shows too
+            state.governance.governance_proposals = vec![
                 ProposalView {
                     id: "prop_open".to_string(),
                     proposer_did: "did:hum:ExampleProposer".to_string(),
@@ -4333,7 +4333,7 @@ fn snapshot_governance() {
                     }),
                 },
             ];
-            state.governance_my_votes.insert("prop_closed".to_string(), "no".to_string());
+            state.governance.governance_my_votes.insert("prop_closed".to_string(), "no".to_string());
         }
         crate::gui::pages::governance::draw(ctx, theme, state);
     });
@@ -5469,11 +5469,11 @@ fn snapshot_relay_control_host_node_running() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
-        state.donate_solana_address = "So1anaExampleAddress1111111111111111111111".into();
-        state.donate_btc_address = "bc1qexamplebitcoinaddress00000000000000".into();
+        state.governance.donate_solana_address = "So1anaExampleAddress1111111111111111111111".into();
+        state.governance.donate_btc_address = "bc1qexamplebitcoinaddress00000000000000".into();
         // The server's published monthly figures (2026-11-22): example numbers, to show the card.
         use crate::relay::storage::funding_figures::{FundingChannel, FundingCost, FundingFigures};
-        state.donate_figures = FundingFigures {
+        state.governance.donate_figures = FundingFigures {
             channels: vec![
                 FundingChannel { name: "Patreon".into(), link: "https://www.patreon.com/example".into(), monthly_usd: 20.0, as_of: "2026-11-22".into() },
                 FundingChannel { name: "GitHub Sponsors".into(), link: "https://github.com/sponsors/example".into(), monthly_usd: 0.0, as_of: "2026-11-22".into() },

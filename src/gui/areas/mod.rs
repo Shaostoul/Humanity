@@ -6,3 +6,4 @@ pub mod calls;
 pub mod updates;
 pub mod market;
 pub mod identity;
+pub mod governance;

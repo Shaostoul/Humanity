@@ -357,14 +357,14 @@ pub(crate) fn on_frame(
             // land its result under the wrong server.
             {
                 let url = gs.server_url.trim_end_matches('/').to_string();
-                if gs.donate_funding_server != url {
-                    gs.donate_funding_server.clear();
-                    gs.donate_addresses_server.clear();
-                    gs.donate_funding_goal = None;
-                    gs.donate_figures = Default::default();
+                if gs.governance.donate_funding_server != url {
+                    gs.governance.donate_funding_server.clear();
+                    gs.governance.donate_addresses_server.clear();
+                    gs.governance.donate_funding_goal = None;
+                    gs.governance.donate_figures = Default::default();
                 }
                 let already_fetching = gs
-                    .donate_info_rx
+                    .governance.donate_info_rx
                     .as_ref()
                     .map_or(false, |(u, _)| *u == url);
                 if !already_fetching {
@@ -381,7 +381,7 @@ pub(crate) fn on_frame(
                         })();
                         let _ = tx.send(result);
                     });
-                    gs.donate_info_rx = Some((url, rx));
+                    gs.governance.donate_info_rx = Some((url, rx));
                 }
             }
             // Request tasks from server on connect

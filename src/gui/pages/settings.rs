@@ -1373,14 +1373,14 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Legacy fields (kept for backward compatibility)
         widgets::form_row(ui, theme, "Solana (SOL)", |ui| { // i18n-exempt: a coin's name and its ticker
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_solana_address)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_solana_address)
                 .desired_width(280.0)
                 .hint_text(t("settings.account.solana_placeholder")))
                 .hint("settings.account.solana_hint");
         });
 
         widgets::form_row(ui, theme, "Bitcoin (BTC)", |ui| { // i18n-exempt: a coin's name and its ticker
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_btc_address)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_btc_address)
                 .desired_width(280.0)
                 .hint_text(t("settings.account.btc_placeholder")))
                 .hint("settings.account.btc_hint");
@@ -1397,7 +1397,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         let mut remove_idx: Option<usize> = None;
         let mut swap_up_idx: Option<usize> = None;
 
-        for (i, addr) in state.donate_addresses.iter_mut().enumerate() {
+        for (i, addr) in state.governance.donate_addresses.iter_mut().enumerate() {
             let frame = egui::Frame::NONE
                 .fill(theme.bg_secondary())
                 .corner_radius(egui::CornerRadius::same(4))
@@ -1446,10 +1446,10 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Process removals and reordering
         if let Some(idx) = remove_idx {
-            state.donate_addresses.remove(idx);
+            state.governance.donate_addresses.remove(idx);
         }
         if let Some(idx) = swap_up_idx {
-            state.donate_addresses.swap(idx, idx - 1);
+            state.governance.donate_addresses.swap(idx, idx - 1);
         }
 
         ui.add_space(theme.spacing_sm);
@@ -1458,39 +1458,39 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
         widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_network)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_network)
                 .desired_width(150.0)
                 .hint_text(t("settings.account.network_new_placeholder")))
                 .hint("settings.account.network_hint");
         });
         widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_value)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_value)
                 .desired_width(250.0)
                 .hint_text(t("settings.account.value_placeholder")))
                 .hint("settings.account.value_hint");
         });
         widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_label)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_label)
                 .desired_width(200.0)
                 .hint_text(t("settings.account.label_placeholder")))
                 .hint("settings.account.label_hint");
         });
         widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
-            donate_type_combo(ui, "donate_new_type", &mut state.donate_new_type);
+            donate_type_combo(ui, "donate_new_type", &mut state.governance.donate_new_type);
         });
 
         ui.add_space(theme.spacing_xs);
-        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.donate_new_network.is_empty() {
-            state.donate_addresses.push(crate::gui::DonateAddress {
-                network: state.donate_new_network.clone(),
-                addr_type: state.donate_new_type.clone(),
-                value: state.donate_new_value.clone(),
-                label: state.donate_new_label.clone(),
+        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.governance.donate_new_network.is_empty() {
+            state.governance.donate_addresses.push(crate::gui::DonateAddress {
+                network: state.governance.donate_new_network.clone(),
+                addr_type: state.governance.donate_new_type.clone(),
+                value: state.governance.donate_new_value.clone(),
+                label: state.governance.donate_new_label.clone(),
             });
-            state.donate_new_network.clear();
-            state.donate_new_value.clear();
-            state.donate_new_label.clear();
-            state.donate_new_type = DONATE_ADDRESS.to_string();
+            state.governance.donate_new_network.clear();
+            state.governance.donate_new_value.clear();
+            state.governance.donate_new_label.clear();
+            state.governance.donate_new_type = DONATE_ADDRESS.to_string();
         }
 
         ui.add_space(theme.spacing_sm);

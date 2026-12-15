@@ -14,15 +14,15 @@ fn funding_result_from_the_connected_server_lands_and_absent_funding_clears() {
                        "value": "https://github.com/sponsors/Shaostoul", "label": "x"}]
     });
     state.apply_server_funding("https://united-humanity.us", Some(&funding));
-    assert_eq!(state.donate_addresses_server.len(), 1);
-    assert_eq!(state.donate_funding_goal, Some((100000.0, "Full-time development".to_string())));
+    assert_eq!(state.governance.donate_addresses_server.len(), 1);
+    assert_eq!(state.governance.donate_funding_goal, Some((100000.0, "Full-time development".to_string())));
 
     // Reconnect-to-a-server-without-funding: the SAME url reporting no funding
     // must CLEAR the fields, not leave the old list showing (the adversarial
     // review's major finding: stale addresses = money to the wrong operator).
     state.apply_server_funding("https://united-humanity.us", None);
-    assert!(state.donate_addresses_server.is_empty(), "absent funding clears the list");
-    assert!(state.donate_funding_goal.is_none(), "absent funding clears the goal");
+    assert!(state.governance.donate_addresses_server.is_empty(), "absent funding clears the list");
+    assert!(state.governance.donate_funding_goal.is_none(), "absent funding clears the goal");
 }
 
 #[test]
@@ -34,8 +34,8 @@ fn late_result_from_a_previous_server_is_discarded() {
     });
     // A stale fetch tagged with server A's url lands while connected to B.
     state.apply_server_funding("https://server-a.example", Some(&funding_a));
-    assert!(state.donate_addresses_server.is_empty(), "server A's addresses must not display on server B");
-    assert!(state.donate_funding_server.is_empty());
+    assert!(state.governance.donate_addresses_server.is_empty(), "server A's addresses must not display on server B");
+    assert!(state.governance.donate_funding_server.is_empty());
 }
 
 #[test]

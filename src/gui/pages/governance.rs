@@ -334,84 +334,84 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // referencing A's proposal to B -- which stores it as an orphan and 200s,
     // so the user believed a vote A never received was "recorded". Same rule
     // the Donate money-routing fix follows.
-    if !state.governance_fetched_for.is_empty() && state.governance_fetched_for != base {
-        state.governance_proposals.clear();
-        state.governance_fetched_for.clear();
-        state.governance_error.clear();
+    if !state.governance.governance_fetched_for.is_empty() && state.governance.governance_fetched_for != base {
+        state.governance.governance_proposals.clear();
+        state.governance.governance_fetched_for.clear();
+        state.governance.governance_error.clear();
     }
 
     // ── Land finished background work (fetch / vote / propose) ──
-    if let Some((from_url, rx)) = &state.governance_rx {
+    if let Some((from_url, rx)) = &state.governance.governance_rx {
         match rx.try_recv() {
             Ok(res) => {
                 let from_url = from_url.clone();
-                state.governance_rx = None;
+                state.governance.governance_rx = None;
                 // A result from a server we've since switched away from is dropped.
                 if from_url == base {
                     // Tag the data's origin even on error (stops a refetch loop
                     // against a failing server; Refresh retries explicitly).
-                    state.governance_fetched_for = from_url;
+                    state.governance.governance_fetched_for = from_url;
                     match res {
                         Ok(props) => {
-                            state.governance_proposals = props;
-                            state.governance_error.clear();
+                            state.governance.governance_proposals = props;
+                            state.governance.governance_error.clear();
                         }
-                        Err(e) => state.governance_error = tf("governance.load_failed", &[("error", &e)]),
+                        Err(e) => state.governance.governance_error = tf("governance.load_failed", &[("error", &e)]),
                     }
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance_rx = None;
-                state.governance_error = t("governance.fetch_worker_exited").to_string();
+                state.governance.governance_rx = None;
+                state.governance.governance_error = t("governance.fetch_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
-    if let Some(rx) = &state.governance_vote_rx {
+    if let Some(rx) = &state.governance.governance_vote_rx {
         match rx.try_recv() {
             Ok(Ok((pid, choice))) => {
-                state.governance_vote_rx = None;
+                state.governance.governance_vote_rx = None;
                 // Skills rung 1: a vote cast is civics practice (taught on the next tick).
                 humanity_systems::skills::queue_practice("cast_vote");
-                state.governance_my_votes.insert(pid, choice);
+                state.governance.governance_my_votes.insert(pid, choice);
                 // Honest wording: the server keeps the FIRST vote per voter
                 // (INSERT OR IGNORE) but still 200s a duplicate submission, so
                 // a re-vote from an earlier session cannot be detected here.
-                state.governance_vote_status = t("governance.vote_submitted").to_string();
+                state.governance.governance_vote_status = t("governance.vote_submitted").to_string();
                 // Refetch so the tally reflects the new vote. governance_refresh
                 // is cleared only when a fetch SPAWNS, so this survives a fetch
                 // that is already in flight (no clobbered invalidation).
-                state.governance_refresh = true;
+                state.governance.governance_refresh = true;
             }
             Ok(Err(e)) => {
-                state.governance_vote_rx = None;
-                state.governance_vote_status = tf("governance.vote_failed", &[("error", &e)]);
+                state.governance.governance_vote_rx = None;
+                state.governance.governance_vote_status = tf("governance.vote_failed", &[("error", &e)]);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance_vote_rx = None;
-                state.governance_vote_status = t("governance.vote_worker_exited").to_string();
+                state.governance.governance_vote_rx = None;
+                state.governance.governance_vote_status = t("governance.vote_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
-    if let Some(rx) = &state.governance_propose_rx {
+    if let Some(rx) = &state.governance.governance_propose_rx {
         match rx.try_recv() {
             Ok(Ok(())) => {
-                state.governance_propose_rx = None;
+                state.governance.governance_propose_rx = None;
                 humanity_systems::skills::queue_practice("submit_proposal");
-                state.governance_vote_status = t("governance.proposal_submitted").to_string();
-                state.governance_new_title.clear();
-                state.governance_new_body.clear();
-                state.governance_show_propose = false;
-                state.governance_refresh = true;
+                state.governance.governance_vote_status = t("governance.proposal_submitted").to_string();
+                state.governance.governance_new_title.clear();
+                state.governance.governance_new_body.clear();
+                state.governance.governance_show_propose = false;
+                state.governance.governance_refresh = true;
             }
             Ok(Err(e)) => {
-                state.governance_propose_rx = None;
-                state.governance_vote_status = tf("governance.proposal_failed", &[("error", &e)]);
+                state.governance.governance_propose_rx = None;
+                state.governance.governance_vote_status = tf("governance.proposal_failed", &[("error", &e)]);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance_propose_rx = None;
-                state.governance_vote_status = t("governance.proposal_worker_exited").to_string();
+                state.governance.governance_propose_rx = None;
+                state.governance.governance_vote_status = t("governance.proposal_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
@@ -421,20 +421,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // in-flight fetch aimed at a DIFFERENT server is replaced outright (its
     // receiver drops; the late send fails harmlessly) so a slow or hung old
     // server can never block loading the new one.
-    let fetch_wanted = state.governance_fetched_for != base || state.governance_refresh;
-    let fetching_this_server = state.governance_rx.as_ref().map_or(false, |(u, _)| *u == base);
+    let fetch_wanted = state.governance.governance_fetched_for != base || state.governance.governance_refresh;
+    let fetching_this_server = state.governance.governance_rx.as_ref().map_or(false, |(u, _)| *u == base);
     if state.server_connected && !base.is_empty() && fetch_wanted && !fetching_this_server {
         let (tx, rx) = std::sync::mpsc::channel();
         let url = base.clone();
         std::thread::spawn(move || {
             let _ = tx.send(fetch_proposals_blocking(&url));
         });
-        state.governance_rx = Some((base.clone(), rx));
-        state.governance_refresh = false;
+        state.governance.governance_rx = Some((base.clone(), rx));
+        state.governance.governance_refresh = false;
     }
-    if state.governance_rx.is_some()
-        || state.governance_vote_rx.is_some()
-        || state.governance_propose_rx.is_some()
+    if state.governance.governance_rx.is_some()
+        || state.governance.governance_vote_rx.is_some()
+        || state.governance.governance_propose_rx.is_some()
     {
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
@@ -462,59 +462,59 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Scope + open/all filters, refresh, and the new-proposal toggle.
                 ui.horizontal(|ui| {
                     let scopes = [t("governance.scope_all"), t("governance.tab_local"), t("governance.tab_civilization")];
-                    with_hint(ui, "governance.scope_tabs_hint", |ui| widgets::tab_bar(ui, theme, &scopes, &mut state.governance_scope_tab));
+                    with_hint(ui, "governance.scope_tabs_hint", |ui| widgets::tab_bar(ui, theme, &scopes, &mut state.governance.governance_scope_tab));
                     ui.add_space(theme.spacing_sm);
                     let filters = [t("governance.filter_open"), t("governance.filter_all")];
-                    with_hint(ui, "governance.filter_tabs_hint", |ui| widgets::tab_bar(ui, theme, &filters, &mut state.governance_filter_tab));
+                    with_hint(ui, "governance.filter_tabs_hint", |ui| widgets::tab_bar(ui, theme, &filters, &mut state.governance.governance_filter_tab));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if with_hint(ui, "governance.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
                             // A flag, not a state clear: survives an in-flight
                             // fetch (the spawn logic runs it as soon as the
                             // current one lands) instead of being a no-op.
-                            state.governance_refresh = true;
+                            state.governance.governance_refresh = true;
                         }
-                        let label = if state.governance_show_propose {
+                        let label = if state.governance.governance_show_propose {
                             t("governance.close_form")
                         } else {
                             t("governance.new_proposal")
                         };
                         if widgets::Button::primary(label).hint("governance.toggle_form_hint").show(ui, theme) {
-                            state.governance_show_propose = !state.governance_show_propose;
+                            state.governance.governance_show_propose = !state.governance.governance_show_propose;
                         }
                     });
                 });
                 ui.add_space(theme.spacing_sm);
 
                 // Status lines.
-                if !state.governance_vote_status.is_empty() {
-                    let col = if is_failure_status(&state.governance_vote_status) {
+                if !state.governance.governance_vote_status.is_empty() {
+                    let col = if is_failure_status(&state.governance.governance_vote_status) {
                         theme.danger()
                     } else {
                         theme.success()
                     };
-                    ui.label(RichText::new(&state.governance_vote_status).color(col).size(theme.font_size_small));
+                    ui.label(RichText::new(&state.governance.governance_vote_status).color(col).size(theme.font_size_small));
                 }
-                if !state.governance_error.is_empty() {
-                    ui.label(RichText::new(&state.governance_error).color(theme.danger()).size(theme.font_size_small));
+                if !state.governance.governance_error.is_empty() {
+                    ui.label(RichText::new(&state.governance.governance_error).color(theme.danger()).size(theme.font_size_small));
                 }
-                if state.governance_rx.is_some() {
+                if state.governance.governance_rx.is_some() {
                     ui.label(RichText::new(t("governance.loading")).color(theme.text_muted()).size(theme.font_size_small));
                 }
 
                 // ── New-proposal form ──
-                if state.governance_show_propose {
+                if state.governance.governance_show_propose {
                     ui.add_space(theme.spacing_sm);
                     widgets::card_with_header(ui, theme, t("governance.new_proposal"), |ui| {
                         if !can_sign {
                             widgets::glossary_words(ui, theme, t_marked("governance.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
                         ui.label(RichText::new(t("governance.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                             .hint("governance.title_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.label(RichText::new(t("governance.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
                         widgets::emoji::text_box::show(
-                            egui::TextEdit::multiline(&mut state.governance_new_body)
+                            egui::TextEdit::multiline(&mut state.governance.governance_new_body)
                                 .desired_width(420.0)
                                 .desired_rows(4)
                                 .layouter(&mut widgets::emoji::text_box::lines),
@@ -525,20 +525,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_xs);
                         ui.horizontal(|ui| {
                             egui::ComboBox::from_id_salt("gov_new_type")
-                                .selected_text(type_label(PROPOSAL_TYPES[state.governance_new_type_idx.min(2)]))
+                                .selected_text(type_label(PROPOSAL_TYPES[state.governance.governance_new_type_idx.min(2)]))
                                 .show_ui(ui, |ui| {
                                     for (i, id) in PROPOSAL_TYPES.iter().enumerate() {
-                                        ui.selectable_value(&mut state.governance_new_type_idx, i, type_label(id))
+                                        ui.selectable_value(&mut state.governance.governance_new_type_idx, i, type_label(id))
                                             .hint("governance.type_option_hint");
                                     }
                                 })
                                 .response
                                 .hint("governance.type_hint");
                             egui::ComboBox::from_id_salt("gov_new_scope")
-                                .selected_text(scope_label(SCOPES[state.governance_new_scope_idx.min(1)]))
+                                .selected_text(scope_label(SCOPES[state.governance.governance_new_scope_idx.min(1)]))
                                 .show_ui(ui, |ui| {
                                     for (i, id) in SCOPES.iter().enumerate() {
-                                        ui.selectable_value(&mut state.governance_new_scope_idx, i, scope_label(id))
+                                        ui.selectable_value(&mut state.governance.governance_new_scope_idx, i, scope_label(id))
                                             .hint("governance.scope_option_hint");
                                     }
                                 })
@@ -547,7 +547,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::slider(
                                 ui,
                                 theme,
-                                egui::Slider::new(&mut state.governance_new_days, 1.0..=30.0)
+                                egui::Slider::new(&mut state.governance.governance_new_days, 1.0..=30.0)
                                     .step_by(1.0)
                                     .fixed_decimals(0)
                                     .suffix(format!(" {}", t("governance.days_unit")))
@@ -558,10 +558,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_sm);
                         let ready = can_sign
                             && state.server_connected
-                            && state.governance_propose_rx.is_none()
-                            && !state.governance_new_title.trim().is_empty()
-                            && !state.governance_new_body.trim().is_empty();
-                        if state.governance_propose_rx.is_some() {
+                            && state.governance.governance_propose_rx.is_none()
+                            && !state.governance.governance_new_title.trim().is_empty()
+                            && !state.governance.governance_new_body.trim().is_empty();
+                        if state.governance.governance_propose_rx.is_some() {
                             ui.label(RichText::new(t("governance.submitting_proposal")).color(theme.text_muted()).size(theme.font_size_small));
                         }
                         ui.add_enabled_ui(ready, |ui| {
@@ -569,24 +569,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint("governance.submit_proposal_hint")
                                 .show(ui, theme)
                             {
-                                let words = [state.governance_new_title.clone(), state.governance_new_body.clone()];
+                                let words = [state.governance.governance_new_title.clone(), state.governance.governance_new_body.clone()];
                                 if crate::engine::warnings::guard_stops(state, &[&words[0], &words[1]]) {
                                     // Step F's guard: nothing is signed or sent, and the text stays.
                                 } else if let Some(keys) = state.identity.identity_keys.clone() {
                                     let (tx, rx) = std::sync::mpsc::channel();
                                     let url = base.clone();
-                                    let ptype = PROPOSAL_TYPES[state.governance_new_type_idx.min(2)].to_string();
-                                    let scope = SCOPES[state.governance_new_scope_idx.min(1)].to_string();
-                                    let title = state.governance_new_title.trim().to_string();
-                                    let body = state.governance_new_body.trim().to_string();
-                                    let days = state.governance_new_days;
+                                    let ptype = PROPOSAL_TYPES[state.governance.governance_new_type_idx.min(2)].to_string();
+                                    let scope = SCOPES[state.governance.governance_new_scope_idx.min(1)].to_string();
+                                    let title = state.governance.governance_new_title.trim().to_string();
+                                    let body = state.governance.governance_new_body.trim().to_string();
+                                    let days = state.governance.governance_new_days;
                                     std::thread::spawn(move || {
                                         let res = build_proposal(&keys, &ptype, &scope, &title, &body, days)
                                             .and_then(|obj| post_signed_object(&url, &obj));
                                         let _ = tx.send(res);
                                     });
-                                    state.governance_propose_rx = Some(rx);
-                                    state.governance_vote_status.clear();
+                                    state.governance.governance_propose_rx = Some(rx);
+                                    state.governance.governance_vote_status.clear();
                                 }
                             }
                         });
@@ -603,7 +603,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .color(theme.text_muted()),
                         );
                     });
-                } else if state.governance_proposals.is_empty() && state.governance_rx.is_none() {
+                } else if state.governance.governance_proposals.is_empty() && state.governance.governance_rx.is_none() {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
                             RichText::new(t("governance.no_proposals"))
@@ -616,21 +616,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // before a disconnect must not present live vote buttons (the
                 // vote would go nowhere or to the wrong server).
                 let proposals = if state.server_connected {
-                    state.governance_proposals.clone()
+                    state.governance.governance_proposals.clone()
                 } else {
                     Vec::new()
                 };
                 let mut shown = 0usize;
                 for p in &proposals {
                     // Scope tab: 0 = all, 1 = local, 2 = civilization.
-                    if state.governance_scope_tab == 1 && p.scope != "local" { continue; }
-                    if state.governance_scope_tab == 2 && p.scope != "civilization" { continue; }
+                    if state.governance.governance_scope_tab == 1 && p.scope != "local" { continue; }
+                    if state.governance.governance_scope_tab == 2 && p.scope != "civilization" { continue; }
                     let (is_open, window_label) = fmt_window(p.opens_at, p.closes_at, now);
                     // Filter tab: 0 = open only, 1 = all.
-                    if state.governance_filter_tab == 0 && !is_open { continue; }
+                    if state.governance.governance_filter_tab == 0 && !is_open { continue; }
                     shown += 1;
 
-                    let my_vote = state.governance_my_votes.get(&p.id).cloned();
+                    let my_vote = state.governance.governance_my_votes.get(&p.id).cloned();
                     widgets::expandable_row(
                         ui,
                         ("proposal", p.id.as_str()),
@@ -742,7 +742,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             .color(theme.text_muted())
                                             .size(theme.font_size_small),
                                     );
-                                } else if state.governance_vote_rx.is_some() {
+                                } else if state.governance.governance_vote_rx.is_some() {
                                     ui.label(
                                         RichText::new(t("governance.submitting_vote"))
                                             .color(theme.text_muted())
@@ -771,7 +771,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         },
                     );
                 }
-                if shown == 0 && !state.governance_proposals.is_empty() {
+                if shown == 0 && !state.governance.governance_proposals.is_empty() {
                     ui.label(
                         RichText::new(t("governance.no_match"))
                             .color(theme.text_muted())
@@ -794,7 +794,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // list is on screen.
     if let Some((pid, choice)) = vote_click {
         if !state.server_connected {
-            state.governance_vote_status = t("governance.not_connected_vote").to_string();
+            state.governance.governance_vote_status = t("governance.not_connected_vote").to_string();
         } else if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let url = base.clone();
@@ -806,8 +806,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .map(|_| (pid_for_result, choice_for_result));
                 let _ = tx.send(res);
             });
-            state.governance_vote_rx = Some(rx);
-            state.governance_vote_status = t("governance.submitting_vote").to_string();
+            state.governance.governance_vote_rx = Some(rx);
+            state.governance.governance_vote_status = t("governance.submitting_vote").to_string();
         }
     }
 }

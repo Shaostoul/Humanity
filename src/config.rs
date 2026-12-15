@@ -1925,9 +1925,9 @@ impl AppConfig {
             chat_right_panel_locked: state.chat_right_panel_locked,
             chat_left_panel_width: state.chat_left_panel_width,
             chat_right_panel_width: state.chat_right_panel_width,
-            donate_solana_address: state.donate_solana_address.clone(),
-            donate_btc_address: state.donate_btc_address.clone(),
-            donate_addresses: state.donate_addresses.iter().map(|a| DonateAddressConfig {
+            donate_solana_address: state.governance.donate_solana_address.clone(),
+            donate_btc_address: state.governance.donate_btc_address.clone(),
+            donate_addresses: state.governance.donate_addresses.iter().map(|a| DonateAddressConfig {
                 network: a.network.clone(),
                 addr_type: a.addr_type.clone(),
                 value: a.value.clone(),
@@ -2327,8 +2327,8 @@ impl AppConfig {
         state.chat_left_panel_width = self.chat_left_panel_width;
         state.chat_right_panel_width = self.chat_right_panel_width;
         // Donation addresses
-        state.donate_solana_address = self.donate_solana_address.clone();
-        state.donate_btc_address = self.donate_btc_address.clone();
+        state.governance.donate_solana_address = self.donate_solana_address.clone();
+        state.governance.donate_btc_address = self.donate_btc_address.clone();
         state.nav_two_tier = self.nav_two_tier;
         if !self.nav_top_category.is_empty() {
             state.nav_top_category = self.nav_top_category.clone();
@@ -2350,7 +2350,7 @@ impl AppConfig {
         // server pairing is shared, and no pairing at all (a config from before pairings, a rig's
         // fresh folder) keeps the shared default the copresence rigs rely on.
         state.copresence_solo = self.last_world.starts_with("home:");
-        state.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
+        state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
             network: a.network.clone(),
             addr_type: a.addr_type.clone(),
             value: a.value.clone(),

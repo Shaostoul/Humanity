@@ -96,7 +96,7 @@ fn admit(
     if network.is_empty() || value.trim().is_empty() || seen.contains(&network.to_lowercase()) {
         return false;
     }
-    if state.donate_routes.iter().any(|r| same_link(&r.url, value))
+    if state.governance.donate_routes.iter().any(|r| same_link(&r.url, value))
         || listed.iter().any(|s| same_link(&s.value, value))
     {
         return false;
@@ -117,7 +117,7 @@ fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
     // More direct links from data/donate/methods.json (GitHub Sponsors, PayPal,
     // Cash App), shared with the web donate page. Like the Patreon route above
     // them, these go to the maintainer, not to the nonprofit Sponsor-a-Can.
-    for m in &state.donate_methods {
+    for m in &state.governance.donate_methods {
         if !admit(state, &sources, &mut seen, &m.network, &m.value) { continue; }
         let color = parse_hex_color(&m.color, network_color(&m.network));
         let abbrev = if m.abbrev.is_empty() { network_abbrev(&m.network) } else { m.abbrev.clone() };
@@ -131,10 +131,10 @@ fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
         });
     }
 
-    let dynamic = if !state.donate_addresses_server.is_empty() {
-        &state.donate_addresses_server
+    let dynamic = if !state.governance.donate_addresses_server.is_empty() {
+        &state.governance.donate_addresses_server
     } else {
-        &state.donate_addresses
+        &state.governance.donate_addresses
     };
     for addr in dynamic {
         if !admit(state, &sources, &mut seen, &addr.network, &addr.value) { continue; }
@@ -154,8 +154,8 @@ fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
     // offering people their own wallet as the place to send money.
     if dynamic.is_empty() {
         let legacy = [
-            ("Solana (SOL)", t("donate.send_sol_label"), &state.donate_solana_address), // i18n-exempt: the network's name
-            ("Bitcoin (BTC)", t("donate.send_btc_label"), &state.donate_btc_address), // i18n-exempt: the network's name
+            ("Solana (SOL)", t("donate.send_sol_label"), &state.governance.donate_solana_address), // i18n-exempt: the network's name
+            ("Bitcoin (BTC)", t("donate.send_btc_label"), &state.governance.donate_btc_address), // i18n-exempt: the network's name
         ];
         for (network, label, value) in legacy {
             if !admit(state, &sources, &mut seen, network, value) { continue; }
@@ -307,14 +307,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // HumanityOS itself still has no company or nonprofit behind it
                 // (the hero says so); Sponsor-a-Can is its own organization,
                 // which the FAQ spells out.
-                if state.donate_routes.iter().any(route_is_shown) {
+                if state.governance.donate_routes.iter().any(route_is_shown) {
                     ui.label(
                         RichText::new(t("donate.ways_to_give"))
                             .size(theme.font_size_heading)
                             .color(theme.text_primary()),
                     );
                     ui.add_space(theme.spacing_sm);
-                    for route in state.donate_routes.iter().filter(|r| route_is_shown(r)) {
+                    for route in state.governance.donate_routes.iter().filter(|r| route_is_shown(r)) {
                         draw_route_card(ui, theme, route);
                         ui.add_space(theme.spacing_sm);
                     }
@@ -331,7 +331,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // More direct links, under one sentence that says they are not
                 // tax-deductible either. Hidden when there is nothing to list.
-                let show_direct = !sources.is_empty() || state.donate_funding_goal.is_some() || !state.donate_figures.is_empty();
+                let show_direct = !sources.is_empty() || state.governance.donate_funding_goal.is_some() || !state.governance.donate_figures.is_empty();
                 if show_direct {
                     ui.label(
                         RichText::new(t("donate.more_ways"))
@@ -354,7 +354,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // progress fraction is drawn because nothing tracks "raised so
                 // far" yet -- a bar would just be a fabricated number again. The
                 // web page drew one until 2026-10-04 and now matches this.
-                if let Some((goal_usd, goal_label)) = &state.donate_funding_goal {
+                if let Some((goal_usd, goal_label)) = &state.governance.donate_funding_goal {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
                             RichText::new(t("donate.funding_goal_title"))
@@ -382,7 +382,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // This month: what donations bring in against what running the project costs,
                 // from the connected server's published figures (2026-11-22). Nothing when none.
-                super::donate_figures::draw(ui, theme, &state.donate_figures);
+                super::donate_figures::draw(ui, theme, &state.governance.donate_figures);
 
                 for source in &sources {
                     widgets::card(ui, theme, |ui| {
@@ -459,7 +459,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // was listed here from v0.846.3 until 2026-10-04, when it became
                 // one of the ways to give above; the list is empty for now, so
                 // the section is hidden.
-                if !state.donate_charities.is_empty() {
+                if !state.governance.donate_charities.is_empty() {
                     ui.label(
                         RichText::new(t("donate.charities"))
                             .size(theme.font_size_heading)
@@ -471,7 +471,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .color(theme.text_muted()),
                     );
                     ui.add_space(theme.spacing_sm);
-                    for c in &state.donate_charities {
+                    for c in &state.governance.donate_charities {
                         widgets::card(ui, theme, |ui| {
                             ui.label(
                                 RichText::new(&c.name)
@@ -508,7 +508,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // FAQ section (data/donate/faq.json). Like the web page, no
                 // heading over an empty FAQ, and every answer starts closed.
-                if !state.donate_faq.is_empty() {
+                if !state.governance.donate_faq.is_empty() {
                     ui.label(
                         RichText::new(t("donate.faq"))
                             .size(theme.font_size_heading)
@@ -517,8 +517,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_sm);
                 }
 
-                for (i, entry) in state.donate_faq.iter().enumerate() {
-                    let len = state.donate_faq.len();
+                for (i, entry) in state.governance.donate_faq.iter().enumerate() {
+                    let len = state.governance.donate_faq.len();
                     let is_open = with_local(|ds| {
                         if i >= ds.faq_open.len() {
                             ds.faq_open.resize(len, false);
@@ -615,13 +615,13 @@ mod tests {
     #[test]
     fn a_route_link_is_not_listed_twice() {
         let mut state = GuiState::default();
-        state.donate_routes = vec![route("https://www.patreon.com/Shaostoul", false)];
-        state.donate_methods = vec![
+        state.governance.donate_routes = vec![route("https://www.patreon.com/Shaostoul", false)];
+        state.governance.donate_methods = vec![
             method("Patreon", "https://www.patreon.com/Shaostoul/"),
             method("PayPal", "https://paypal.me/Shaostoul"),
         ];
         let listed = build_donation_sources(&state);
-        let patreon = state.donate_routes.len() + listed.iter().filter(|s| s.value.contains("patreon.com")).count();
+        let patreon = state.governance.donate_routes.len() + listed.iter().filter(|s| s.value.contains("patreon.com")).count();
         assert_eq!(patreon, 1);
         assert_eq!(listed.len(), 1, "PayPal stays");
     }
@@ -655,15 +655,15 @@ mod tests {
         let mut state = GuiState::default();
         let mut nowhere = route("  ", false);
         nowhere.name = "Nowhere Fund".into();
-        state.donate_routes = vec![nowhere];
+        state.governance.donate_routes = vec![nowhere];
         assert!(!page_shows(&mut state, "Frequently Asked Questions"), "the FAQ heading is drawn with no FAQ entries");
         assert!(!page_shows(&mut state, "Nowhere Fund"), "a route with no link is drawn as a card");
         assert!(!page_shows(&mut state, "Ways to give"), "the Ways to give heading is drawn over no cards");
 
         let mut somewhere = route("https://example.org/give", false);
         somewhere.name = "Somewhere Fund".into();
-        state.donate_routes.push(somewhere);
-        state.donate_faq = vec![DonateFaqEntry { question: "Where does it go?".into(), answer: "There.".into() }];
+        state.governance.donate_routes.push(somewhere);
+        state.governance.donate_faq = vec![DonateFaqEntry { question: "Where does it go?".into(), answer: "There.".into() }];
         assert!(page_shows(&mut state, "Somewhere Fund"), "a route with a link is drawn");
         assert!(page_shows(&mut state, "Ways to give"), "the Ways to give heading is drawn over a card");
         assert!(page_shows(&mut state, "Frequently Asked Questions"), "the FAQ heading is drawn over an entry");
