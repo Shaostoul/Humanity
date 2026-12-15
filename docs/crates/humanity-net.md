@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 42,035 lines in 80 files, 7,114 of them in 25 test files.
+- **Size:** 42,041 lines in 80 files, 7,114 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 56.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 84, protocol 72.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 595, engine 111.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 597, engine 111.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 394 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -35,8 +35,8 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::http::RequestExt` | 26 | gui 25, engine 1 |
 | `net::http::text` | 20 | gui 20 |
 | `net::file_risk::file_type` | 18 | gui 18 |
+| `net::dm_pq::DmInner` | 16 | gui 12, engine 4 |
 | `net::http::header` | 16 | gui 14, engine 2 |
-| `net::dm_pq::DmInner` | 15 | gui 11, engine 4 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
 | `net::warnings::GUARD_LINE` | 14 | gui 13, engine 1 |
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::ws_client::WsClient` | 11 | gui 6, engine 5 |
 | `net::identity::next_request_timestamp` | 10 | gui 10 |
 
-And 242 more items, 472 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 243 more items, 473 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules
