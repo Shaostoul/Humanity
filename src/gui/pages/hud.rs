@@ -126,7 +126,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_muted()));
                         }
                         ui.add_space(theme.spacing_md);
-                        if state.wake.places.is_empty() {
+                        if state.homes.wake.places.is_empty() {
                             if crate::gui::widgets::Button::primary(t("hud.wake_up")).hint("hud.wake_up_hint").show(ui, theme) {
                                 state.acting.pending_respawn = true;
                             }
@@ -134,7 +134,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             ui.label(RichText::new(t("hud.wake_where")).size(theme.font_size_body).strong().color(theme.text_primary()));
                             ui.add_space(theme.spacing_xs);
                             let mut pressed = None;
-                            for (i, w) in state.wake.places.iter().enumerate() {
+                            for (i, w) in state.homes.wake.places.iter().enumerate() {
                                 let label = fill(t("hud.wake_at"), &[("place", &w.name)]);
                                 let button = if i == 0 {
                                     crate::gui::widgets::Button::primary(&label).hint("hud.wake_at_hint")
@@ -151,7 +151,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             }
                             ui.label(RichText::new(fill(t("hud.wake_change"), &[("key", &key)])).size(theme.font_size_small).color(theme.text_muted()));
                             if let Some(place) = pressed {
-                                state.wake.asked = Some(place);
+                                state.homes.wake.asked = Some(place);
                                 state.acting.pending_respawn = true;
                             }
                         }
@@ -553,7 +553,7 @@ pub fn draw(
                     continue;
                 }
                 let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
-                let is_target = state.targeted_machine == Some(i);
+                let is_target = state.homes.targeted_machine == Some(i);
                 // Marker dot; the machine you are looking at gets an accent ring.
                 painter.circle_filled(sp, 1.7, crate::gui::theme::translucent(egui::Color32::WHITE, 220));
                 painter.circle_stroke(
@@ -684,7 +684,7 @@ pub fn draw(
             // within reach shows [E] open/close, or what E does at a machine that is
             // used (the home's bed: "[E] sleep in the Bed", first-hour audit F5).
             if state.world_people.npc_prompt.is_empty() && !e_builds {
-                if let Some(i) = state.targeted_machine {
+                if let Some(i) = state.homes.targeted_machine {
                     if let Some(label) = state.build.machine_labels.get(i) {
                         text_shadowed(
                             painter,
@@ -730,24 +730,24 @@ pub fn draw(
             }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
-            if !state.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_builds {
+            if !state.homes.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_builds {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
                     Align2::CENTER_TOP,
-                    &state.control_panel_prompt,
+                    &state.homes.control_panel_prompt,
                     13.0,
                     theme.accent(),
                 );
             }
             // Vehicle prompt (Stage 3 take-over, v0.690): "[E] drive X" at the
             // crosshair, or "[E] exit vehicle" while driving.
-            if !state.vehicle_prompt.is_empty() && !e_builds {
+            if !state.homes.vehicle_prompt.is_empty() && !e_builds {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 38.0),
                     Align2::CENTER_TOP,
-                    &state.vehicle_prompt,
+                    &state.homes.vehicle_prompt,
                     13.0,
                     theme.accent(),
                 );
@@ -2012,7 +2012,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
     // carries something an EMPTY vessel accepts (Store, v0.733: the genset
     // drum starts empty; without this the deposit path would be unreachable).
     if state.build.machine_card_recipe_options.is_empty()
-        && state.home_acts.card.is_none()
+        && state.homes.home_acts.card.is_none()
         && state.build.machine_card_container.is_none()
         && state.build.machine_card_storable.is_empty()
         && state.build.machine_card_container_note.is_none()
@@ -2042,10 +2042,10 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 if !state.build.machine_card_recipe_options.is_empty() {
                     let options = state.build.machine_card_recipe_options.clone();
                     if let Some(picked) = home_acts::recipe_control(ui, theme, "card", &cur_id, &options) {
-                        if let Some(card) = state.home_acts.card.clone() {
+                        if let Some(card) = state.homes.home_acts.card.clone() {
                             let keep = card.controls.makes.as_ref().and_then(|(_, k)| *k);
                             let machines = humanity_systems::home_actions::Machines::Ids(vec![card.machine]);
-                            state.home_acts.send(Surface::Card, humanity_systems::home_actions::Act::Makes { machines, recipe: picked, keep }, None);
+                            state.homes.home_acts.send(Surface::Card, humanity_systems::home_actions::Act::Makes { machines, recipe: picked, keep }, None);
                         }
                     }
                 }
@@ -2154,15 +2154,15 @@ fn draw_counter_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     ui.vertical(|ui| {
         ui.set_max_width(300.0);
         if crate::gui::widgets::Button::primary("Take a meal").tooltip("Eat one free crew meal now; one a meal time.").show(ui, theme) {
-            state.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Meal);
+            state.homes.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Meal);
         }
         ui.label(RichText::new(counter_meal_line(state.world_people.copresence_active)).size(theme.font_size_small).color(theme.text_muted()));
         if crate::gui::widgets::Button::secondary("Fill your bottles").tooltip("Fill every empty water bottle and jerrycan you carry.").show(ui, theme) {
-            state.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Water);
+            state.homes.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Water);
         }
         ui.label(RichText::new(COUNTER_WATER).size(theme.font_size_small).color(theme.text_muted()));
-        if !state.fleet.counter_status.is_empty() {
-            ui.label(RichText::new(state.fleet.counter_status.clone()).size(theme.font_size_small).color(theme.accent()));
+        if !state.homes.fleet.counter_status.is_empty() {
+            ui.label(RichText::new(state.homes.fleet.counter_status.clone()).size(theme.font_size_small).color(theme.accent()));
         }
     });
 }
@@ -3147,7 +3147,7 @@ mod counter_card_tests {
         assert!(find_text_in_shapes(&out.shapes, "fleet ledger").is_none(), "no ledger line away from a server");
 
         gs.world_people.copresence_active = true;
-        gs.fleet.counter_status = "Filled 2 x Water Bottle (1 L) from the ship's water.".into();
+        gs.homes.fleet.counter_status = "Filled 2 x Water Bottle (1 L) from the ship's water.".into();
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         let ledger_line = "each is a line in your fleet ledger (Inventory > The fleet)";
         assert!(find_text_in_shapes(&out.shapes, ledger_line).is_some(), "in a server's world the card says {ledger_line:?}");
@@ -3155,10 +3155,10 @@ mod counter_card_tests {
         assert!(find_text_in_shapes(&out.shapes, "Filled 2 x Water Bottle").is_some(), "the count it filled is shown");
 
         click(&ctx, &theme, &mut gs, "Take a meal");
-        assert_eq!(gs.fleet.counter_ask, Some(CounterAsk::Meal), "Take a meal asks for a meal");
-        gs.fleet.counter_ask = None;
+        assert_eq!(gs.homes.fleet.counter_ask, Some(CounterAsk::Meal), "Take a meal asks for a meal");
+        gs.homes.fleet.counter_ask = None;
         click(&ctx, &theme, &mut gs, "Fill your bottles");
-        assert_eq!(gs.fleet.counter_ask, Some(CounterAsk::Water), "Fill your bottles asks for water");
+        assert_eq!(gs.homes.fleet.counter_ask, Some(CounterAsk::Water), "Fill your bottles asks for water");
 
         gs.build.machine_card_meal = false;
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
@@ -3182,17 +3182,17 @@ mod counter_card_tests {
         gs.build.machine_card_meal = false;
         gs.build.machine_labels[0].machine_id = "heater_1".into();
         let controls = Controls { makes: None, on: Some(true), setpoint: Some((24.0, 10.0, 30.0)) };
-        gs.home_acts.card = Some(CardControls { machine: "heater_1".into(), kind: "heater".into(), controls });
+        gs.homes.home_acts.card = Some(CardControls { machine: "heater_1".into(), kind: "heater".into(), controls });
         frame(&ctx, &theme, &mut gs, Vec::new());
         click(&ctx, &theme, &mut gs, humanity_core::i18n::t("home_acts.turn_off"));
         let one = || Machines::Ids(vec!["heater_1".into()]);
         let off = Pending { from: Surface::Card, act: Act::Power { machines: one(), on: false }, seen_v: None };
-        assert_eq!(gs.home_acts.queue, vec![off], "Turn off on the card");
-        gs.home_acts.queue.clear();
+        assert_eq!(gs.homes.home_acts.queue, vec![off], "Turn off on the card");
+        gs.homes.home_acts.queue.clear();
         click(&ctx, &theme, &mut gs, "+");
         click(&ctx, &theme, &mut gs, humanity_core::i18n::t("home_acts.set"));
         let warmer = Pending { from: Surface::Card, act: Act::Setpoint { machines: one(), celsius: 25.0 }, seen_v: None };
-        assert_eq!(gs.home_acts.queue, vec![warmer], "a degree warmer, then Set");
+        assert_eq!(gs.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");
     }
 }
 

@@ -79,7 +79,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let off = state.station_off;
         let feet = state.camera.position.y - state.controller.eye_height();
         let ship = state.gui_state.build.ship_structure.as_ref();
-        state.gui_state.targeted_machine = humanity_ship::sight::walk_up_target(
+        state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
             state.camera.position,
             feet,
             state.camera.forward(),
@@ -96,7 +96,7 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         if state.driving_vehicle.is_some() {
             state.targeted_vehicle = None;
-            state.gui_state.vehicle_prompt = "[E] exit vehicle".to_string();
+            state.gui_state.homes.vehicle_prompt = "[E] exit vehicle".to_string();
         } else {
             let cp = state.camera.position;
             let cf = state.camera.forward();
@@ -125,7 +125,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
             state.targeted_vehicle = best.as_ref().map(|b| b.0);
-            state.gui_state.vehicle_prompt = match &best {
+            state.gui_state.homes.vehicle_prompt = match &best {
                 Some((_, _, label)) => format!("[E] drive {label}"),
                 None => String::new(),
             };
@@ -282,10 +282,10 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
         }
-        state.gui_state.targeted_control_panel = best.map(|b| b.0);
+        state.gui_state.homes.targeted_control_panel = best.map(|b| b.0);
         // Precompute the crosshair prompt (the HUD can't see the door's open/locked
         // state, which lives here in EngineState). (v0.567)
-        state.gui_state.control_panel_prompt = match best.map(|b| b.0) {
+        state.gui_state.homes.control_panel_prompt = match best.map(|b| b.0) {
             Some(i) => {
                 let locked = state
                     .door_panels

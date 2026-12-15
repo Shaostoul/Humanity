@@ -26,7 +26,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         &state.game_world.world,
         state.data_store.get::<BlueprintRegistry>("blueprint_registry"),
     );
-    crate::gui::sync_built_stores(&mut state.gui_state.places, &stores);
+    crate::gui::sync_built_stores(&mut state.gui_state.homes.places, &stores);
     // A fire's line names its fuel and how it is burning (BUG-153).
     let prompt = target(state).map(|(e, u, name)| match u {
         uses::StructureUse::Tend => humanity_systems::construction::fires::tend_prompt(
@@ -58,7 +58,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
     let world = &state.game_world.world;
     let machines: Vec<(&str, &str)> = state
         .gui_state
-        .home_machines
+        .homes.home_machines
         .iter()
         .flat_map(|hm| {
             let rows = hm.instances.iter().map(|i| (i.machine.as_str(), i.zone.as_str()));
@@ -82,7 +82,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         }
     }
     // Fail-open without a home layout (headless worlds), as before.
-    if state.gui_state.home_machines.is_some() {
+    if state.gui_state.homes.home_machines.is_some() {
         state.data_store.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
     }
     state.data_store.insert("stations_where", std::sync::Mutex::new(here.clone()));
@@ -94,7 +94,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         humanity_systems::crafting::home_store::HOME_STORAGE_HERE,
         std::sync::Mutex::new(storage_here),
     );
-    state.gui_state.home_storage_here = storage_here;
+    state.gui_state.homes.home_storage_here = storage_here;
     state.gui_state.world.stations_here = types;
     state.gui_state.world.stations_where = here;
     state.gui_state.world.unpowered_station_types = unpowered;
@@ -320,8 +320,8 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, uses::StructureUse, Stri
         || state.targeted_vehicle.is_some()
         || state.targeted_livestock.is_some()
         || g.world_people.targeted_npc.is_some()
-        || g.targeted_control_panel.is_some()
-        || g.targeted_machine.is_some();
+        || g.homes.targeted_control_panel.is_some()
+        || g.homes.targeted_machine.is_some();
     if busy {
         return None;
     }
@@ -409,7 +409,7 @@ pub(crate) fn machine_use(def: &humanity_ship::machines::MachineDef) -> Option<u
 /// home's bed): true when it was, so the E chain in lib.rs goes no further. False for every
 /// other machine, whose card E opens.
 pub(crate) fn use_machine(state: &mut EngineState) -> bool {
-    let Some(label) = state.gui_state.targeted_machine.and_then(|t| state.gui_state.build.machine_labels.get(t)) else {
+    let Some(label) = state.gui_state.homes.targeted_machine.and_then(|t| state.gui_state.build.machine_labels.get(t)) else {
         return false;
     };
     // A respawner: E makes it where you wake (game-setting-and-intro.md 5.6, rung 2).

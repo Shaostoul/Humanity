@@ -194,7 +194,7 @@ fn build_once(state: &mut EngineState, wall: bool) {
         &mut state.game_world.world,
         &mut state.data_store,
         &mut state.gui_state.build.placed_items,
-        &mut state.gui_state.home_stock,
+        &mut state.gui_state.homes.home_stock,
         humanity_systems::farming::clock::LOOK_FRESH_S,
     );
     let reuse = humanity_core::reuse::enabled();
@@ -202,8 +202,8 @@ fn build_once(state: &mut EngineState, wall: bool) {
         build(
             &state.game_world.world,
             &state.data_store,
-            &mut state.gui_state.crops,
-            &mut state.gui_state.garden_pests,
+            &mut state.gui_state.homes.crops,
+            &mut state.gui_state.homes.garden_pests,
             &mut r.borrow_mut(),
             reuse,
             wall,

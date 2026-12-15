@@ -245,7 +245,7 @@ pub(crate) fn receive_machine_outputs(data: &humanity_core::hot_reload::data_sto
         return;
     }
     let rooms = storage_rooms_of(gui);
-    let container = store_path(&gui.places, &rooms).unwrap_or_else(|| "Home".to_string());
+    let container = store_path(&gui.homes.places, &rooms).unwrap_or_else(|| "Home".to_string());
     let reg = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     // A machine turns out standard goods (2026-09-26, crafting::quality).
     let standard = data
@@ -316,7 +316,7 @@ pub(crate) fn publish_home_stock(
     gui: &mut crate::gui::GuiState,
 ) -> std::collections::HashMap<String, u32> {
     let stock = publish_stock(world, data, &gui.build.placed_items);
-    gui.home_stock = stock.clone();
+    gui.homes.home_stock = stock.clone();
     stock
 }
 
@@ -518,7 +518,7 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
             .gui_state
             .build.placed_items
             .iter()
-            .filter(|p| in_storage_room(&state.gui_state.places, &p.container, &rooms))
+            .filter(|p| in_storage_room(&state.gui_state.homes.places, &p.container, &rooms))
             .cloned()
             .collect();
         stored_volumes(
@@ -563,7 +563,7 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
     // is wide (at least 1 m).
     let heights: std::collections::HashMap<String, (f32, f32, bool)> = state
         .gui_state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|h| {
             h.all_instances()

@@ -43,7 +43,7 @@ const SCREEN: egui::Vec2 = egui::vec2(1280.0, 800.0);
 /// carries an outlook line under its bar, a ripe one reads "ready" with none.
 fn garden(crops: usize, groups: usize) -> GuiState {
     let mut s = GuiState::default();
-    s.trees_start_collapsed = false;
+    s.homes.trees_start_collapsed = false;
     let stages = ["seedling", "vegetative", "flowering", "fruiting", "ripe"];
     let names = ["Lettuce", "Basil", "Tomato", "Wheat", "Kale", "Pepper", "Bean"];
     for i in 0..crops {
@@ -51,7 +51,7 @@ fn garden(crops: usize, groups: usize) -> GuiState {
         let stage = stages[i % stages.len()];
         let mature = i % 11 == 0;
         let bearing = (i % 13 == 3).then_some(1.5 + (i % 4) as f64);
-        s.crops.push(GuiCrop {
+        s.homes.crops.push(GuiCrop {
             entity_bits: bits,
             name: names[i % names.len()].to_string(),
             stage: stage.to_string(),
@@ -71,7 +71,7 @@ fn garden(crops: usize, groups: usize) -> GuiState {
             1 => "45 days",
             _ => "",
         };
-        s.garden_pests.outlook.insert(
+        s.homes.garden_pests.outlook.insert(
             bits,
             humanity_systems::farming::outlook::CropOutlook { tile: tile.into(), ripens: "45 days".into(), ..Default::default() },
         );
@@ -117,7 +117,7 @@ fn draw(ctx: &egui::Context, theme: &Theme, state: &GuiState, scroll: f32, force
             .show(root, |ui| {
                 let out = egui::ScrollArea::vertical().vertical_scroll_offset(scroll).show(ui, |ui| {
                     let t0 = std::time::Instant::now();
-                    draw_garden_section(ui, theme, state, force, !state.trees_start_collapsed, &mut actions);
+                    draw_garden_section(ui, theme, state, force, !state.homes.trees_start_collapsed, &mut actions);
                     section_ms = t0.elapsed().as_secs_f64() * 1000.0;
                 });
                 sizes = (out.content_size.y, out.inner_rect.height());
@@ -290,7 +290,7 @@ fn buttons_work_mid_garden() {
     let n: usize = harvest.text.trim_start_matches("Harvest ").trim_end_matches(" ready").parse().expect("Harvest N ready");
     assert_eq!(bits.len(), n, "the bulk harvest holds the group's ready crops");
     let groups: std::collections::HashSet<_> =
-        bits.iter().map(|b| state.crops.iter().find(|c| c.entity_bits == *b).and_then(|c| c.tower_id.clone())).collect();
+        bits.iter().map(|b| state.homes.crops.iter().find(|c| c.entity_bits == *b).and_then(|c| c.tower_id.clone())).collect();
     assert_eq!(groups.len(), 1, "every crop in it is from one group: {groups:?}");
 
     // A tile on screen, clicked on its coloured square (a Wheat tile's square carries a "W"; the
@@ -403,7 +403,7 @@ fn slot_specs_read_by_index_match_the_flattened_plantings() {
 /// made the way the Garden data makes it with the row (`crop_tile_key`, engine/garden_mirror.rs).
 fn towers(slots: usize) -> GuiState {
     let mut s = GuiState::default();
-    s.trees_start_collapsed = false;
+    s.homes.trees_start_collapsed = false;
     for g in 0..40usize {
         let id = format!("t{g}");
         let cfg: crate::gui::TowerConfig = serde_json::from_value(serde_json::json!({
@@ -414,7 +414,7 @@ fn towers(slots: usize) -> GuiState {
         s.build.tower_configs.push(cfg);
         for k in 0..slots {
             let bits = (g * 1000 + k) as u64;
-            s.crops.push(GuiCrop {
+            s.homes.crops.push(GuiCrop {
                 entity_bits: bits,
                 name: "Lettuce".into(),
                 stage: "seedling".into(),
@@ -422,9 +422,9 @@ fn towers(slots: usize) -> GuiState {
                 tower_slot: Some(k as u32),
                 ..Default::default()
             });
-            s.garden_pests.outlook.insert(bits, humanity_systems::farming::outlook::CropOutlook { tile: "45 days".into(), ..Default::default() });
+            s.homes.garden_pests.outlook.insert(bits, humanity_systems::farming::outlook::CropOutlook { tile: "45 days".into(), ..Default::default() });
         }
-        s.garden_pests.weeds.push(humanity_systems::farming::weeds::WeedAreaRow {
+        s.homes.garden_pests.weeds.push(humanity_systems::farming::weeds::WeedAreaRow {
             area: id,
             level: 0.1,
             line: "Weeds 10%".into(),
@@ -432,8 +432,8 @@ fn towers(slots: usize) -> GuiState {
             ..Default::default()
         });
     }
-    for c in &mut s.crops {
-        let tile = s.garden_pests.outlook.get(&c.entity_bits).map_or(String::new(), |o| o.tile.clone());
+    for c in &mut s.homes.crops {
+        let tile = s.homes.garden_pests.outlook.get(&c.entity_bits).map_or(String::new(), |o| o.tile.clone());
         c.tile_key = super::crop_tile_key(c, &tile);
     }
     s
@@ -459,12 +459,12 @@ fn a_group_changed_off_screen_is_laid_out_again_when_it_returns() {
     assert!(first.tiles < 40 * 22, "at the top most tiles are off screen and skipped ({} laid out)", first.tiles);
 
     // The changes, far below the view.
-    let c = state.crops.iter_mut().find(|c| c.tower_id.as_deref() == Some("t30") && c.tower_slot == Some(3)).unwrap();
+    let c = state.homes.crops.iter_mut().find(|c| c.tower_id.as_deref() == Some("t30") && c.tower_slot == Some(3)).unwrap();
     c.stage = "fruiting".into();
     c.picking = humanity_systems::farming::picking::PickRow { card: "picked once".into(), bearing_next_in: Some(2.0) };
-    let tile = state.garden_pests.outlook.get(&c.entity_bits).map_or(String::new(), |o| o.tile.clone());
+    let tile = state.homes.garden_pests.outlook.get(&c.entity_bits).map_or(String::new(), |o| o.tile.clone());
     c.tile_key = super::crop_tile_key(c, &tile);
-    state.garden_pests.weeds[31].line = "Weeds 64% · sawdust mulch, 80 garden days left · seed in the soil 1.4x a typical field's · \
+    state.homes.garden_pests.weeds[31].line = "Weeds 64% · sawdust mulch, 80 garden days left · seed in the soil 1.4x a typical field's · \
         and a line long enough to wrap at any width this page is drawn at, so the group stands taller"
         .into();
     let away = settled(&skip_ctx, &theme, &state, 0.0);
@@ -495,7 +495,7 @@ fn a_group_changed_off_screen_is_laid_out_again_when_it_returns() {
 /// `kept` words, as engine/garden_mirror.rs makes them), and a lettuce with nothing kept.
 fn basket_tower() -> GuiState {
     let mut s = GuiState::default();
-    s.trees_start_collapsed = false;
+    s.homes.trees_start_collapsed = false;
     let cfg: crate::gui::TowerConfig = serde_json::from_value(serde_json::json!({
         "id": "t0", "name": "Kitchen tower", "slots": 2,
         "plantings": [
@@ -506,7 +506,7 @@ fn basket_tower() -> GuiState {
     .expect("a tower design");
     s.build.tower_configs.push(cfg);
     for (k, (name, kept)) in [("Radish", "112 g of 300 g kept toward the next radish"), ("Lettuce", "")].into_iter().enumerate() {
-        s.crops.push(GuiCrop {
+        s.homes.crops.push(GuiCrop {
             entity_bits: 7000 + k as u64,
             name: name.into(),
             stage: "root_swell".into(),

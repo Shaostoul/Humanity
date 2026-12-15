@@ -1212,7 +1212,7 @@ pub fn put_save_on_world(
     gui.world.own_home = save.home.clone();
     put_ship_meals(data, &save.ship_meals);
     crate::engine::wake::put_usual(data, save.wake_at.clone());
-    gui.places = start_places(data_dir, &save.start);
+    gui.homes.places = start_places(data_dir, &save.start);
 }
 
 /// The second half of `apply_onto_running_world`, after the home is rebuilt (pure, like the
@@ -1234,7 +1234,7 @@ pub fn settle_save_on_world(
             save,
             gui.settings.offline_progression,
             gui.settings.time_speed,
-            gui.home_machines.as_ref(),
+            gui.homes.home_machines.as_ref(),
         );
         after_resume(gui, save, &resumed);
     }
@@ -1505,10 +1505,10 @@ pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resume
     if let Some(msg) = away_notice(r) {
         gui.world_notice(msg);
     }
-    gui.auto_mine_enabled = save.mining_order.is_some();
-    gui.prev_auto_mine_enabled = gui.auto_mine_enabled;
+    gui.homes.auto_mine_enabled = save.mining_order.is_some();
+    gui.homes.prev_auto_mine_enabled = gui.homes.auto_mine_enabled;
     if save.mining_order.is_some() {
-        gui.last_drone_order = save.mining_order.clone();
+        gui.homes.last_drone_order = save.mining_order.clone();
     }
     // The body came back with the save (first-hour audit S1): a save written dead comes
     // back to the death screen with its cause, and a living one clears it.

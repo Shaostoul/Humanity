@@ -835,11 +835,11 @@ fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let mut h = h.borrow_mut();
         if h.asked.as_deref() != Some(server.as_str()) && wyl::ask_where_you_live(state) {
             log::info!("Characters: asked this server where you live on it");
-            state.home_answer = None;
+            state.homes.home_answer = None;
             *h = HereCard { asked: Some(server.clone()), waiting_since: Some(now), before: None, note: None };
         }
         if let Some(since) = h.waiting_since {
-            if state.home_answer != h.before || now.duration_since(since).as_secs_f32() > ANSWER_WAIT_SECS {
+            if state.homes.home_answer != h.before || now.duration_since(since).as_secs_f32() > ANSWER_WAIT_SECS {
                 h.waiting_since = None;
                 h.before = None;
             }
@@ -847,16 +847,16 @@ fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Not signed in to it yet: the request goes out once it is.
         h.waiting_since.is_some() || h.asked.as_deref() != Some(server.as_str())
     });
-    let picked = wyl::draw_server(ui, theme, wyl::starts(), state.home_answer.as_ref(), asking);
+    let picked = wyl::draw_server(ui, theme, wyl::starts(), state.homes.home_answer.as_ref(), asking);
     if let Some(choice) = picked {
         match wyl::choose_on_server(state, &choice.start) {
             Ok(()) => {
-                if let Some(a) = state.home_answer.as_mut() {
+                if let Some(a) = state.homes.home_answer.as_mut() {
                     a.chose = false;
                     a.refused = None;
                     a.message.clear();
                 }
-                let before = state.home_answer.clone();
+                let before = state.homes.home_answer.clone();
                 HERE.with(|h| {
                     let mut h = h.borrow_mut();
                     h.waiting_since = Some(now);

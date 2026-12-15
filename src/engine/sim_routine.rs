@@ -580,7 +580,7 @@ pub(crate) fn ripe_crops(world: &hecs::World, data: &DataStore) -> Vec<u64> {
 /// backpack worn and graded as the stack is, and the stack into the container at the age it had).
 /// False when the backpack holds none or no container has that label.
 fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &str, into: &str) -> bool {
-    let containers = crate::gui::collect_containers(&gui.places);
+    let containers = crate::gui::collect_containers(&gui.homes.places);
     let Some((target, _)) = containers.into_iter().find(|(_, label)| label == into) else { return false };
     let stacks: Vec<(u32, u32, u8, f64)> = world
         .query::<(&Inventory, &Controllable)>()

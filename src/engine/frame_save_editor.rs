@@ -381,7 +381,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // ship editing, offline only (config::ship_editing_for), the household's machines); Normal and Creative keep the
     // character's own home in their save and write no data file at all.
     let save_structure = std::mem::take(&mut state.gui_state.build.construction_save);
-    let save_machines = std::mem::take(&mut state.gui_state.home_machines_save);
+    let save_machines = std::mem::take(&mut state.gui_state.homes.home_machines_save);
     if save_structure || save_machines {
         if state.gui_state.build.ship_structure.is_some() {
             if save_structure {
@@ -434,7 +434,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // gui_state.home_machines; this writes it back to home.ron (the same
             // file the AI edits -- home-design parity).
             if save_machines {
-                if let Some(home) = &state.gui_state.home_machines {
+                if let Some(home) = &state.gui_state.homes.home_machines {
                     let path = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
                     match home.save(&path) {
                         Ok(()) => {

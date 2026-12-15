@@ -32,7 +32,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     if gs.profile.profile_public_key.is_empty() {
         return false;
     }
-    if gs.mine_tasks.as_ref().is_some_and(|m| m.identity() == gs.profile.profile_public_key) {
+    if gs.homes.mine_tasks.as_ref().is_some_and(|m| m.identity() == gs.profile.profile_public_key) {
         return true;
     }
     let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
@@ -44,7 +44,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
         let _ = keys;
         MineTasks::in_memory(&gs.profile.profile_public_key)
     };
-    gs.mine_tasks = Some(list);
+    gs.homes.mine_tasks = Some(list);
     true
 }
 
@@ -54,7 +54,7 @@ pub(crate) fn add(gs: &mut GuiState, title: &str, description: &str, priority: T
     if !ensure(gs) {
         return None;
     }
-    let id = gs.mine_tasks.as_mut()?.add(title, description, priority, labels, chain, now_ms());
+    let id = gs.homes.mine_tasks.as_mut()?.add(title, description, priority, labels, chain, now_ms());
     send_or_keep(gs, vec![id.clone()]);
     Some(id)
 }
@@ -64,7 +64,7 @@ pub(crate) fn change(gs: &mut GuiState, id: &str, status: Option<TaskStatus>, pr
     if !ensure(gs) {
         return;
     }
-    let changed = gs.mine_tasks.as_mut().is_some_and(|m| m.change(id, status, priority, now_ms()));
+    let changed = gs.homes.mine_tasks.as_mut().is_some_and(|m| m.change(id, status, priority, now_ms()));
     if changed {
         send_or_keep(gs, vec![id.to_string()]);
     }
@@ -75,7 +75,7 @@ pub(crate) fn delete(gs: &mut GuiState, id: &str) {
     if !ensure(gs) {
         return;
     }
-    let deleted = gs.mine_tasks.as_mut().is_some_and(|m| m.delete(id, now_ms()));
+    let deleted = gs.homes.mine_tasks.as_mut().is_some_and(|m| m.delete(id, now_ms()));
     if deleted {
         send_or_keep(gs, vec![id.to_string()]);
     }
@@ -85,12 +85,12 @@ pub(crate) fn delete(gs: &mut GuiState, id: &str) {
 /// then send the latest versions of `ids` to my other devices and clear the mark once they went;
 /// with no server connected they wait for the next connection.
 fn send_or_keep(gs: &mut GuiState, ids: Vec<String>) {
-    let Some(m) = gs.mine_tasks.as_mut() else { return };
+    let Some(m) = gs.homes.mine_tasks.as_mut() else { return };
     m.mark_unsent(&ids);
     m.save();
     let records: Vec<Record> = ids.iter().filter_map(|id| m.record(id)).collect();
     if send(gs, &records) {
-        if let Some(m) = gs.mine_tasks.as_mut() {
+        if let Some(m) = gs.homes.mine_tasks.as_mut() {
             m.sent(&ids);
             m.save();
         }
@@ -117,10 +117,10 @@ fn send(gs: &GuiState, records: &[Record]) -> bool {
 /// Send what was made while no server was connected (on every member list, beside the block
 /// list's notes). What still cannot go out waits for the next connection.
 pub(crate) fn flush(gs: &mut GuiState) {
-    if !gs.mine_tasks.as_ref().is_some_and(|m| !m.unsent().is_empty()) {
+    if !gs.homes.mine_tasks.as_ref().is_some_and(|m| !m.unsent().is_empty()) {
         return;
     }
-    let ids = gs.mine_tasks.as_mut().map(|m| m.take_unsent()).unwrap_or_default();
+    let ids = gs.homes.mine_tasks.as_mut().map(|m| m.take_unsent()).unwrap_or_default();
     send_or_keep(gs, ids);
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return true;
     }
     let records = mine_tasks::parse_note(&inner.text);
-    if let Some(m) = gs.mine_tasks.as_mut() {
+    if let Some(m) = gs.homes.mine_tasks.as_mut() {
         if m.apply(records) {
             m.save();
         }

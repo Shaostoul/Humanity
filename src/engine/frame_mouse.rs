@@ -72,7 +72,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                 // cursor floor point -- a "main line" node you then drag ports onto. The
                 // tool stays held (place several); right-click cancels.
                 if let Some((_, hx, hz)) = cursor_floor_hit(state) {
-                    if let Some(home) = state.gui_state.home_machines.as_mut() {
+                    if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
                         home.add_conduit_node((hx, 0.35, hz), "power");
                     }
                     state.gui_state.build.construction_machines_dirty = true;
@@ -172,7 +172,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                 if let Some(node_id) = port_drop_node_target(state) {
                     // Dropped on a CONDUIT NODE (v0.629): branch this machine onto the
                     // main-line node (a graph edge machine -> node, routed as a real pipe).
-                    if let Some(home) = state.gui_state.home_machines.as_mut() {
+                    if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
                         use humanity_ship::machines::ConduitEnd;
                         if home.add_conduit_edge(ConduitEnd::Machine(src_id.clone()), ConduitEnd::Node(node_id), util.id()) {
                             state.gui_state.build.construction_machines_dirty = true;
@@ -184,7 +184,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                     }
                 } else if let Some(target) = port_drop_target(state, &src_id) {
                     if machine_has_port(state, &target, util) {
-                        if let Some(home) = state.gui_state.home_machines.as_mut() {
+                        if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
                             let (from, to) = match pdir {
                                 humanity_core::utilities::PortDir::In => (target.clone(), src_id.clone()),
                                 _ => (src_id.clone(), target.clone()),

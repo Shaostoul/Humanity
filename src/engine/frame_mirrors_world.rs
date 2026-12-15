@@ -43,7 +43,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     humanity_core::frame_costs::span("cpu.span.mirror_mining");
     // Bridge asteroids + active mining drones from ECS for the Mining panel.
     {
-        state.gui_state.asteroids.clear();
+        state.gui_state.homes.asteroids.clear();
         for ast in state
             .game_world
             .world
@@ -52,7 +52,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         {
             let p = ast.position;
             let dist = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
-            state.gui_state.asteroids.push(crate::gui::GuiAsteroid {
+            state.gui_state.homes.asteroids.push(crate::gui::GuiAsteroid {
                 id: ast.id.clone(),
                 name: ast.name.clone(),
                 classification: ast.classification.clone(),
@@ -61,7 +61,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 distance: dist,
             });
         }
-        state.gui_state.drones.clear();
+        state.gui_state.homes.drones.clear();
         for drone in state
             .game_world
             .world
@@ -74,7 +74,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             } else {
                 1.0
             };
-            state.gui_state.drones.push(crate::gui::GuiDrone {
+            state.gui_state.homes.drones.push(crate::gui::GuiDrone {
                 manifest: drone.manifest.clone(),
                 phase: format!("{:?}", drone.phase),
                 cargo_total: drone.cargo_total(),
@@ -86,7 +86,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         // One drone per player: the panel shows the active drone +
         // disables Launch while one is in flight.
-        state.gui_state.drone_active = !state.gui_state.drones.is_empty();
+        state.gui_state.homes.drone_active = !state.gui_state.homes.drones.is_empty();
         // Keep mining the drone ended by itself (a trip came back
         // empty, or its asteroid is gone) unticks the box to match
         // (first-hour audit 2026-10-04, Friction 5).
@@ -94,7 +94,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::gui::pages::inventory::sync_keep_mining(&mut state.gui_state, has_order);
         // World vehicles (Stage 3, v0.680): name + distance from the
         // player + transit state, for the Inventory Vehicles section.
-        state.gui_state.vehicles.clear();
+        state.gui_state.homes.vehicles.clear();
         let cam_pos = state.camera.position;
         for (e, (_v, tf, name, route)) in state
             .game_world
@@ -107,7 +107,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             ))>()
             .iter()
         {
-            state.gui_state.vehicles.push(crate::gui::GuiVehicle {
+            state.gui_state.homes.vehicles.push(crate::gui::GuiVehicle {
                 bits: e.to_bits().into(),
                 name: name.map(|n| n.0.clone()).unwrap_or_else(|| "Vehicle".into()),
                 distance: (tf.position - cam_pos).length(),
@@ -144,7 +144,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // vanishes; on return it appears overhead and settles down onto
     // the pad. drone_dock_anim: 1 = settled on the pad, 0 = departed.
     {
-        let target = if state.gui_state.drone_active { 0.0_f32 } else { 1.0_f32 };
+        let target = if state.gui_state.homes.drone_active { 0.0_f32 } else { 1.0_f32 };
         let step = dt * 0.5; // full lift/settle takes ~2 s
         let a = state.drone_dock_anim;
         state.drone_dock_anim = if a < target {

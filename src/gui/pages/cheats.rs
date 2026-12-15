@@ -319,7 +319,7 @@ fn said_id() -> egui::Id {
 fn starter_seeds(state: &GuiState) -> Vec<String> {
     let mut seeds: Vec<String> = Vec::new();
     let crops = state.build.tower_configs.iter().flat_map(|t| t.plantings.iter().map(|p| p.plant.clone()))
-        .chain(state.grow_media.iter().filter_map(|m| m.default_crop.clone()));
+        .chain(state.homes.grow_media.iter().filter_map(|m| m.default_crop.clone()));
     for crop in crops {
         let sid = format!("seed_{crop}_0");
         if !seeds.contains(&sid) {
@@ -348,7 +348,7 @@ fn draw_stock_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             state.acting.pending_stock_seeds = Some(seeds);
             said = Some("cheats.stocking_seeds");
         }
-        let grow_why = why.or(state.crops.is_empty().then(|| t("cheats.grow_all_none")));
+        let grow_why = why.or(state.homes.crops.is_empty().then(|| t("cheats.grow_all_none")));
         if cheat_button(ui, theme, grow_why, "cheats_grow_all", t("cheats.grow_all"), "cheats.grow_all_hint") {
             state.cheat_grow_crops = true;
             said = Some("cheats.growing");

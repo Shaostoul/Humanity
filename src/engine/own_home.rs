@@ -115,7 +115,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
             Ok(n) => {
                 note = n;
                 if ship_scope {
-                    if let Some(machines) = gui.home_machines.as_ref() {
+                    if let Some(machines) = gui.homes.home_machines.as_ref() {
                         match machines.save_ship_part(machines_path) {
                             Ok(Some(p)) => log::info!("Ship machines written to {}", p.display()),
                             Ok(None) => {}
@@ -127,7 +127,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
             Err(e) => errors.push(e),
         }
     }
-    if let Some(machines) = gui.home_machines.as_ref() {
+    if let Some(machines) = gui.homes.home_machines.as_ref() {
         match machines.save(machines_path) {
             Ok(()) => {
                 log::info!("Machine layout written to {}", machines_path.display());
@@ -150,7 +150,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
 /// where it went, and that it is kept for this session only while "Start every session from the
 /// default home" is on.
 pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
-    let own = capture(gui.build.ship_structure.as_ref(), gui.home_machines.as_ref()).ok_or_else(|| {
+    let own = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()).ok_or_else(|| {
         "Not kept: your home did not load from its design (the fallback layout is showing), so \
          outside the Dev mode there is no home of yours to keep these changes in."
             .to_string()
@@ -175,7 +175,7 @@ pub(crate) fn refresh_own_home(gui: &mut GuiState) {
     if !gui.world.own_home_live || authors_data_files(gui.settings.play_mode) {
         return;
     }
-    if let Some(now) = capture(gui.build.ship_structure.as_ref(), gui.home_machines.as_ref()) {
+    if let Some(now) = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()) {
         gui.world.own_home = Some(now);
     }
 }
@@ -210,7 +210,7 @@ pub(crate) fn adopt_saved_home(gui: &mut GuiState, save: &humanity_systems::pers
     let Some(own) = in_effect(gui).cloned() else {
         return false;
     };
-    let Some(home) = gui.home_machines.as_mut() else {
+    let Some(home) = gui.homes.home_machines.as_mut() else {
         return false;
     };
     home.set_household_rows(own.machines);
@@ -241,7 +241,7 @@ pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_system
     }
     let path = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
     if let Some(home) = machines_for_world(&mut state.gui_state, &path) {
-        state.gui_state.home_machines = Some(home);
+        state.gui_state.homes.home_machines = Some(home);
     }
     let own_design = design_in_effect(&state.gui_state).cloned();
     // A server's save is the SHIPPED design (ship homes increment 6, `save_slot::design_of`), never
@@ -272,7 +272,7 @@ pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_system
 /// last frame), each with a line for the player. Called every frame, before the periodic save
 /// and the editor's history tick.
 pub(crate) fn refund_removed_machines(state: &mut EngineState) {
-    let gone = match state.gui_state.home_machines.as_mut() {
+    let gone = match state.gui_state.homes.home_machines.as_mut() {
         Some(h) if !h.paid.is_empty() => h.take_unplaced_payments(),
         _ => return,
     };
@@ -346,7 +346,7 @@ pub(crate) fn payment_changes(now: Option<&MachineHome>, target: Option<&Machine
 /// when the player no longer has an item to put a machine back with: the step is refused, with
 /// the line saying what is missing.
 pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHome>) -> Result<(), String> {
-    let (charges, refunds) = payment_changes(state.gui_state.home_machines.as_ref(), target);
+    let (charges, refunds) = payment_changes(state.gui_state.homes.home_machines.as_ref(), target);
     if !charges.is_empty() {
         let storage = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).reachable();
         let mut need: BTreeMap<&str, u32> = BTreeMap::new();
@@ -412,7 +412,7 @@ mod tests {
         let mut gui = GuiState::default();
         gui.settings.play_mode = mode;
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble(dir, None).expect("the ship assembles"));
-        gui.home_machines = humanity_systems::grow_machines::load_home(&dir.join("machines").join("home.ron"));
+        gui.homes.home_machines = humanity_systems::grow_machines::load_home(&dir.join("machines").join("home.ron"));
         gui
     }
 
@@ -420,7 +420,7 @@ mod tests {
     /// a smelter row in the home zone, and its item in the payments. And a wall drawn across the
     /// home (`try_place_wall_node`), a structural edit. Returns the smelter's id.
     fn place_and_build(gui: &mut GuiState, paid: Option<&str>) -> String {
-        let home = gui.home_machines.as_mut().expect("machines");
+        let home = gui.homes.home_machines.as_mut().expect("machines");
         let id = home.unique_instance_id("smelter");
         home.instances.push(MachineInstance {
             id: id.clone(),
@@ -488,10 +488,10 @@ mod tests {
 
         // The next session: the data files' layout, with the save's home put in.
         let mut next = GuiState::default();
-        next.home_machines = humanity_systems::grow_machines::load_home(&machines_path);
-        assert!(!next.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id), "the data file never had it");
+        next.homes.home_machines = humanity_systems::grow_machines::load_home(&machines_path);
+        assert!(!next.homes.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id), "the data file never had it");
         assert!(adopt_saved_home(&mut next, &back), "the save's home applies in Normal");
-        let m = next.home_machines.as_ref().unwrap();
+        let m = next.homes.home_machines.as_ref().unwrap();
         assert!(m.instances.iter().any(|i| i.id == id && i.machine == "smelter"), "the smelter comes back after a save and a load");
         assert_eq!(m.paid.get(&id).map(String::as_str), Some("smelter_0"), "and what was paid for it");
         assert!(m.instances.iter().any(|i| MachineHome::is_ship_zone(&i.zone)), "the ship's machines are still there");
@@ -547,7 +547,7 @@ mod tests {
         place_and_build(&mut gui, None);
         let ship = gui.build.ship_structure.as_mut().unwrap();
         ship.zones.iter_mut().find(|z| z.id == "commons").expect("the Commons").label = "Relabelled in a shared world".into();
-        let machines = gui.home_machines.as_mut().unwrap();
+        let machines = gui.homes.home_machines.as_mut().unwrap();
         machines.instances.iter_mut().find(|i| i.id == "aqua_c1").expect("the Commons' fish tank").offset.0 += 1.0;
         let file = |rel: &str| std::fs::read(dir.join(rel)).ok();
         let before = data_files(&dir);
@@ -582,10 +582,10 @@ mod tests {
         save.home = normal.world.own_home.clone();
         let mut dev = GuiState::default();
         dev.settings.play_mode = PlayMode::Dev;
-        dev.home_machines = humanity_systems::grow_machines::load_home(&machines_path);
+        dev.homes.home_machines = humanity_systems::grow_machines::load_home(&machines_path);
         assert!(!adopt_saved_home(&mut dev, &save), "Dev does not apply the save's home");
         assert!(dev.world.own_home.is_some(), "but keeps it, to write back into the save");
-        assert!(!dev.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id));
+        assert!(!dev.homes.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id));
         assert!(design_in_effect(&dev).is_none());
     }
 
@@ -595,9 +595,9 @@ mod tests {
     fn a_removed_machine_gives_its_payment_back_and_a_restore_settles_both_ways() {
         let dir = data_dir("refund");
         let mut gui = session(&dir, PlayMode::Normal);
-        let before = gui.home_machines.clone();
+        let before = gui.homes.home_machines.clone();
         let id = place_and_build(&mut gui, Some("smelter_0"));
-        let placed = gui.home_machines.clone();
+        let placed = gui.homes.home_machines.clone();
         // Undo of the placement: the smelter's payment goes back; redo takes it again.
         let (charges, refunds) = payment_changes(placed.as_ref(), before.as_ref());
         assert!(charges.is_empty());
@@ -607,7 +607,7 @@ mod tests {
         assert!(refunds.is_empty());
         // Deleted by the Remove button (MachineHome::remove_instance): the payment is taken out
         // once, to be given back, and never again.
-        let home = gui.home_machines.as_mut().unwrap();
+        let home = gui.homes.home_machines.as_mut().unwrap();
         home.remove_instance(&id);
         assert_eq!(home.take_unplaced_payments(), vec![(id.clone(), "smelter_0".to_string())]);
         assert!(home.take_unplaced_payments().is_empty(), "a payment is given back once");

@@ -157,7 +157,7 @@ fn the_strip_shows_on_the_four_pages_and_no_other() {
 #[test]
 fn switching_from_the_strip_parks_and_unparks() {
     let mut state = two_servers();
-    state.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: None, starts: Vec::new(), chose: false, refused: None, message: String::new() });
+    state.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: None, starts: Vec::new(), chose: false, refused: None, message: String::new() });
     let (ctx, mut theme) = ctx_and_theme();
     let page = GuiPage::ServerSettings;
     let out = settled(&ctx, &mut theme, &mut state, page);
@@ -176,7 +176,7 @@ fn switching_from_the_strip_parks_and_unparks() {
     let messages: Vec<String> = state.chat.chat_messages.iter().map(|m| m.content.clone()).collect();
     assert_eq!(messages, vec!["hello from the second server".to_string()], "the second server did not come back as it was");
     assert_eq!(state.chat.chat_active_channel, "local", "the second server did not come back in its own room");
-    assert!(state.home_answer.is_none(), "the old server's answer about where you live was kept");
+    assert!(state.homes.home_answer.is_none(), "the old server's answer about where you live was kept");
     let out = settled(&ctx, &mut theme, &mut state, page);
     assert!(shows(&out, "Second server  127.0.0.1:19"), "the strip does not name the server switched to");
     assert!(!shows(&out, LIST_HEAD), "the list stayed open after the pick");

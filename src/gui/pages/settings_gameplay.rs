@@ -140,7 +140,7 @@ fn fill(state: &GuiState, s: &Setting, level: &str, words: &str) -> String {
     if s.id != "walk_pace" {
         return words.to_string();
     }
-    match state.walk_pace_speeds.iter().find(|(id, _, _)| id == level) {
+    match state.homes.walk_pace_speeds.iter().find(|(id, _, _)| id == level) {
         Some((_, walk, run)) => words.replace("{{walk}}", &format!("{walk:.1}")).replace("{{run}}", &format!("{run:.1}")),
         None => words.replace("{{walk}}", "?").replace("{{run}}", "?"),
     }

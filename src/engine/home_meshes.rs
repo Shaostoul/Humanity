@@ -625,7 +625,7 @@ pub(crate) fn machine_body_mesh(
 /// assignment (e.g. tagging `Drone` with the hangar id it launched from).
 pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     use std::collections::HashMap;
-    let home = state.gui_state.home_machines.as_ref()?;
+    let home = state.gui_state.homes.home_machines.as_ref()?;
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
         .gui_state
         .world.room_bounds
@@ -679,7 +679,7 @@ pub(crate) fn placements_now(state: &EngineState) -> Option<Vec<humanity_ship::m
 /// (engine/world_sim.rs).
 pub(crate) fn placements_of(gui: &crate::gui::GuiState) -> Option<Vec<humanity_ship::machines::PlacedMachine>> {
     use std::collections::HashMap;
-    let home = gui.home_machines.as_ref()?;
+    let home = gui.homes.home_machines.as_ref()?;
     let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = gui
         .world.room_bounds
         .iter()
@@ -789,7 +789,7 @@ pub(crate) fn port_gizmo_pos(p: &humanity_ship::machines::PlacedMachine, i: usiz
 /// (the assembler's factory pad) follow a move. Idempotent + cheap.
 pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[humanity_ship::machines::PlacedMachine]) {
     use humanity_core::ecs::components::{MachineInstanceId, Transform};
-    let Some(home) = state.gui_state.home_machines.as_ref() else { return };
+    let Some(home) = state.gui_state.homes.home_machines.as_ref() else { return };
     let all = home.all_instances();
     let power_islands = home.electrical_islands(&all);
     let water_islands = home.water_islands(&all);
@@ -884,14 +884,14 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
     // so they survive flood-fill room-id churn. v0.754: clamped per machine into ITS ship
     // zone's footprint at that zone's origin.
     let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
-    let placements = match &state.gui_state.home_machines {
+    let placements = match &state.gui_state.homes.home_machines {
         Some(h) => h.placements(&rooms, zone_rects.as_deref()),
         None => return,
     };
     // Port pick volumes (v0.625): every machine's derived ports -> a grab-able world gizmo, so the
     // viewport can DRAG a port onto another machine to wire them. Keyed by id (placements may skip a
     // machine whose catalog/room is missing), so zip-by-index is unsafe -- look the type up by id.
-    state.port_pick = port_picks(state.gui_state.home_machines.as_ref().unwrap(), &placements, state.gui_state.build.ship_structure.as_ref());
+    state.port_pick = port_picks(state.gui_state.homes.home_machines.as_ref().unwrap(), &placements, state.gui_state.build.ship_structure.as_ref());
     // ── Live ECS sync (v0.730, operator field report): the editor previously
     // rebuilt VISUALS only, so a machine placed in the construction editor had
     // NO entity until the next Enter World — no AutoRefine (a placed vehicle
@@ -1003,7 +1003,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // body mesh and the grow anchors below both need it.
     let type_by_id: HashMap<String, String> = state
         .gui_state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|home| home.all_instances().into_iter().map(|i| (i.id, i.machine)).collect())
         .unwrap_or_default();
@@ -1071,7 +1071,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
-                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.grow_media, ty, &p.shape, p.size)
+                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, ty, &p.shape, p.size)
             });
         // Shared textured material per model path, created once: instances of the same model
         // share it, so the slot-reuse path never repaints it. The one time its picture changes
@@ -1163,7 +1163,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         // What E does at it (the home's bed sleeps you, first-hour audit F5).
         let on_use = type_by_id
             .get(&p.id)
-            .and_then(|ty| state.gui_state.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
+            .and_then(|ty| state.gui_state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
             .and_then(crate::engine::built_uses::machine_use);
         state.gui_state.build.machine_labels.push(crate::gui::MachineLabel {
             pos: Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2),
@@ -1238,7 +1238,7 @@ pub(crate) fn publish_grow_plots(state: &mut EngineState) {
     // machine's frame (the fitted cover, 2026-11-13).
     let mut tents: Vec<TentDraw> = Vec::new();
     for g in &state.grow_positions {
-        let Some(medium) = state.gui_state.grow_media.iter().find(|m| m.matches(&g.ty)) else { continue };
+        let Some(medium) = state.gui_state.homes.grow_media.iter().find(|m| m.matches(&g.ty)) else { continue };
         if let Some(e) = &medium.enclosure {
             tents.push(TentDraw {
                 id: g.id.clone(),
@@ -1343,7 +1343,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
                 &mut state.game_world.world,
                 &mut state.data_store,
                 &mut state.gui_state.build.placed_items,
-                &mut state.gui_state.home_stock,
+                &mut state.gui_state.homes.home_stock,
                 humanity_systems::farming::clock::LOOK_FRESH_S,
             );
         } else {
@@ -1353,7 +1353,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
                 &mut state.game_world.world,
                 &mut state.data_store,
                 &mut state.gui_state.build.placed_items,
-                &mut state.gui_state.home_stock,
+                &mut state.gui_state.homes.home_stock,
                 &in_sight,
                 humanity_systems::farming::clock::LOOK_FRESH_S,
             );
@@ -1667,7 +1667,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 // into plot `slot`.
                 let (n, stacked) = state
                     .gui_state
-                    .grow_media
+                    .homes.grow_media
                     .iter()
                     .find(|m| m.matches(&g.ty))
                     .map_or((1, false), |m| (m.plots.max(1), m.stacked));
@@ -2970,7 +2970,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // what the machine it leaves puts out (water leaving the purifier is potable water, leaving an
     // air handler condensate), else its connection kind, whose marker names only the group.
     let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
-    let (runs, contents): (Vec<ConduitRun>, Vec<String>) = match &state.gui_state.home_machines {
+    let (runs, contents): (Vec<ConduitRun>, Vec<String>) = match &state.gui_state.homes.home_machines {
         Some(h) => {
             let placements = h.placements(&rooms, zone_rects.as_deref());
             let runs = conduit_runs(state.gui_state.build.ship_structure.as_ref(), h, &placements, &state.port_pick);

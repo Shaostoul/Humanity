@@ -61,11 +61,11 @@ fn in_the_shared_world_the_counter_asks_the_server() {
     gs.world_people.copresence_active = true;
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.chat.ws_client = Some(client);
-    gs.fleet.stores = vec![
+    gs.homes.fleet.stores = vec![
         FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] },
         FleetStore { entity_id: 40, name: "The South Commons' stores".into(), position: [79.0, 1.0, 772.0] },
     ];
-    gs.fleet.my_position = Some([67.5, 1.7, 23.0]);
+    gs.homes.fleet.my_position = Some([67.5, 1.7, 23.0]);
 
     let meal = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
     assert_eq!(meter_of(&data).taken, 0, "a meal not on the ledger: this computer counted {} meal while joined / left: {} / right: 0", meter_of(&data).taken, meter_of(&data).taken);
@@ -77,7 +77,7 @@ fn in_the_shared_world_the_counter_asks_the_server() {
     assert_eq!(meal.sentence(), "Asking the ship's stores for a meal...");
 
     // Out of every store's reach: the walk-closer sentence, nothing sent, still nothing served.
-    gs.fleet.my_position = Some([67.0, 1.7, 40.0]);
+    gs.homes.fleet.my_position = Some([67.0, 1.7, 40.0]);
     let meal = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
     assert_eq!(meal, Meal::No("Walk within 5 m of The mess hall's stores to take a meal (you are 18 m away).".into()));
     assert_eq!(sent.try_iter().count(), 0, "nothing sent");

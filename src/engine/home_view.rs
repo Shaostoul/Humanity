@@ -68,7 +68,7 @@ pub(crate) fn due(reuse: bool, shown: bool, since_s: Option<f32>) -> bool {
 /// knows filled in (which home this is, which rules run), and its version given against the one
 /// shown before.
 pub(crate) fn rebuild(world: &mut hecs::World, data: &mut DataStore, gui: &mut GuiState) {
-    crate::engine::stock_piles::settle_farm(world, data, &mut gui.build.placed_items, &mut gui.home_stock, humanity_systems::farming::clock::LOOK_FRESH_S);
+    crate::engine::stock_piles::settle_farm(world, data, &mut gui.build.placed_items, &mut gui.homes.home_stock, humanity_systems::farming::clock::LOOK_FRESH_S);
     let now = humanity_systems::time::elapsed_now(data);
     let mut view = home_view::build(world, data, now);
     // On this computer the home runs by the full rules once its person has entered the world this
@@ -78,8 +78,8 @@ pub(crate) fn rebuild(world: &mut hecs::World, data: &mut DataStore, gui: &mut G
     let active = humanity_systems::persistence::live_save::active_home();
     let plot = gui.build.ship_structure.as_ref().and_then(|s| s.home_plot()).map(|p| p.id.clone()).unwrap_or_default();
     view.home = HomeIdent { start: active.start, household: active.household, plot };
-    view.version = HomeView::next_version(gui.home_view.as_ref(), &view);
-    gui.home_view = Some(view);
+    view.version = HomeView::next_version(gui.homes.home_view.as_ref(), &view);
+    gui.homes.home_view = Some(view);
 }
 
 /// Once a frame, before the pages are drawn (engine/frame_ui_run.rs): build the view when a reader

@@ -664,7 +664,7 @@ mod native_app {
     /// The conduit NODE under the cursor for a port drop (v0.629): nearest conduit-node orb the ray hits.
     /// Lets a dragged machine port land on a "main line" node, branching the machine onto the pipe graph.
     pub(crate) fn port_drop_node_target(state: &EngineState) -> Option<String> {
-        let home = state.gui_state.home_machines.as_ref()?;
+        let home = state.gui_state.homes.home_machines.as_ref()?;
         let sz = gpu_ref!(state).window.inner_size();
         let (origin, dir) =
             state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
@@ -687,7 +687,7 @@ mod native_app {
     pub(crate) fn machine_has_port(state: &EngineState, target: &str, util: humanity_core::utilities::Utility) -> bool {
         state
             .gui_state
-            .home_machines
+            .homes.home_machines
             .as_ref()
             .and_then(|h| {
                 let ty = h.all_instances().into_iter().find(|i| i.id == target)?.machine;

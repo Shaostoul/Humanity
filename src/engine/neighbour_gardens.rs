@@ -154,7 +154,7 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
     let data_dir = humanity_core::storage::data_dir();
     let showcase = humanity_systems::grow_machines::load_showcase(&data_dir);
     let reg = state.data_store.get::<humanity_systems::farming::PlantRegistry>("plant_registry");
-    let media = &state.gui_state.grow_media;
+    let media = &state.gui_state.homes.grow_media;
     let crop_of = |machine: &str| -> Option<(String, u32)> {
         let crop = showcase.as_ref()?.bed_crops.get(machine)?.clone();
         let def = reg?.get(&crop)?;
@@ -226,7 +226,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
             continue;
         }
         let Some(design) = humanity_ship::ship_structure::HomeDesign::built_in_ref(&kind) else { continue };
-        let beds = design_beds(&data_dir, &kind, design, &state.gui_state.grow_media);
+        let beds = design_beds(&data_dir, &kind, design, &state.gui_state.homes.grow_media);
         if beds.is_empty() {
             continue;
         }

@@ -151,9 +151,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 pub fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let mut sends: Vec<Act> = Vec::new();
     draw_page(ui, theme, state, &mut sends);
-    let seen_v = state.home_view.as_ref().map(|v| v.version);
+    let seen_v = state.homes.home_view.as_ref().map(|v| v.version);
     for act in sends {
-        state.home_acts.send(Surface::Page, act, seen_v);
+        state.homes.home_acts.send(Surface::Page, act, seen_v);
     }
 }
 
@@ -165,7 +165,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>)
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
     }
-    let Some(view) = state.home_view.as_ref() else {
+    let Some(view) = state.homes.home_view.as_ref() else {
         ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
         return;
     };
@@ -204,7 +204,7 @@ pub fn present(d: Domain, view: &HomeView, state: &GuiState) -> bool {
             !p.generators.is_empty() || !p.batteries.is_empty() || p.ship.is_some() || p.using_w > 0.0 || p.making_w > 0.0
         }
         Domain::Machines => !view.machines.is_empty() || !view.switches.is_empty() || view.drone.is_some(),
-        Domain::Loops => super::homes::home_has_loops(state) && !state.homestead_loops.is_empty(),
+        Domain::Loops => super::homes::home_has_loops(state) && !state.homes.homestead_loops.is_empty(),
     }
 }
 
@@ -394,8 +394,8 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
         Domain::Machines => machines_standing(view),
         Domain::Loops => {
             let figs = super::homes::loop_figures(state);
-            let closed = state.homestead_loops.iter().filter(|l| l.closes_given(figs.grown_kcal)).count();
-            let total = state.homestead_loops.len();
+            let closed = state.homes.homestead_loops.iter().filter(|l| l.closes_given(figs.grown_kcal)).count();
+            let total = state.homes.homestead_loops.len();
             let s = if closed == total { Standing::Good } else { Standing::Watch };
             (s, tf("home.loops_summary", &[("closed", &closed), ("total", &total)]))
         }
@@ -500,7 +500,7 @@ fn detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Doma
         Domain::Machines => machines_detail(ui, theme, state, view, sends),
         Domain::Loops => {
             let figs = super::homes::loop_figures(state);
-            super::home_loops::draw_home_loops(ui, theme, &state.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
+            super::home_loops::draw_home_loops(ui, theme, &state.homes.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
         }
     }
 }
@@ -650,7 +650,7 @@ fn lpm_text(lpm: f32) -> String {
 /// phone) or a name.
 fn water_inlet_name(state: &GuiState, key: &str) -> Option<String> {
     use humanity_core::utilities::{PortDir, Utility};
-    let def = state.home_machines.as_ref()?.catalog.get(key)?;
+    let def = state.homes.home_machines.as_ref()?.catalog.get(key)?;
     def.derive_ports()
         .into_iter()
         .find(|p| matches!(p.utility, Utility::Water | Utility::HotWater) && p.dir == PortDir::Out && p.flow_lpm > 0.0)
@@ -869,7 +869,7 @@ pub fn when(at: f64, view: &HomeView) -> String {
 /// A machine type's name from the household's catalog (data/machines/), or its id made readable
 /// when the catalog does not have it ("drone_hangar" reads "Drone hangar").
 pub fn machine_name(state: &GuiState, key: &str) -> String {
-    if let Some(def) = state.home_machines.as_ref().and_then(|h| h.catalog.get(key)) {
+    if let Some(def) = state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(key)) {
         return def.label.clone();
     }
     readable(key)
@@ -898,15 +898,15 @@ pub fn area_titles(state: &GuiState, view: &HomeView) -> HashMap<String, String>
             out.insert(String::new(), t("your_home.by_hand").to_string());
         } else if let Some(tower) = state.build.tower_configs.iter().find(|tc| tc.id == a) {
             out.insert(a.to_string(), tower.name.clone());
-        } else if let Some(g) = state.garden_areas.iter().find(|g| g.machine_id == a) {
+        } else if let Some(g) = state.homes.garden_areas.iter().find(|g| g.machine_id == a) {
             out.insert(a.to_string(), g.label.clone());
         } else {
             rest.push(a);
         }
     }
     if !rest.is_empty() {
-        let types = state.home_machines.as_ref().map(|h| super::inventory::machine_types_of(h, &rest)).unwrap_or_default();
-        for (id, title) in crate::gui::machine_crop_groups(&rest, &[], &types, &state.garden_areas) {
+        let types = state.homes.home_machines.as_ref().map(|h| super::inventory::machine_types_of(h, &rest)).unwrap_or_default();
+        for (id, title) in crate::gui::machine_crop_groups(&rest, &[], &types, &state.homes.garden_areas) {
             out.insert(id, title);
         }
     }
@@ -921,7 +921,7 @@ pub fn hub_summary(state: &GuiState) -> Vec<String> {
     if !device::has(Capability::World3d) {
         return vec![t("your_home.hub_phone").to_string()];
     }
-    let Some(view) = state.home_view.as_ref() else {
+    let Some(view) = state.homes.home_view.as_ref() else {
         return vec![t("your_home.hub_empty").to_string()];
     };
     let mut out = Vec::new();

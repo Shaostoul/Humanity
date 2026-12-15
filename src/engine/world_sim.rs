@@ -207,7 +207,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
         // spawned and what is saved are one layout (the editor's used to be the one loaded at
         // startup, before the save and any Settings change of household).
         if let Some(home) = crate::engine::own_home::machines_for_world(gui, &path) {
-            gui.home_machines = Some(home.clone());
+            gui.homes.home_machines = Some(home.clone());
             // The Home page's loops and the garden follow the household loaded (it can have
             // changed since startup: Settings' "Where you live", a change of save; increment 6).
             crate::engine::save_slot::refresh_household_views(gui, data_dir);

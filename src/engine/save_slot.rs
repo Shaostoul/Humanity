@@ -500,7 +500,7 @@ fn known_home(gui: &GuiState, slot: &SaveSlot) -> Option<Choice> {
     if ANSWER_FROM.with(|a| a.borrow().clone()) != *server {
         return None;
     }
-    let held = gui.home_answer.as_ref()?.plot.as_ref()?;
+    let held = gui.homes.home_answer.as_ref()?.plot.as_ref()?;
     let starts = crate::gui::pages::where_you_live::starts();
     Some(Choice {
         start: held.start.clone(),
@@ -573,7 +573,7 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
 pub(crate) fn reload_household(state: &mut EngineState) {
     let path = active_home_machines_path(&state.data_dir);
     if let Some(home) = crate::engine::own_home::machines_for_world(&mut state.gui_state, &path) {
-        state.gui_state.home_machines = Some(home);
+        state.gui_state.homes.home_machines = Some(home);
     }
     refresh_household_views(&mut state.gui_state, &state.data_dir);
 }
@@ -582,9 +582,9 @@ pub(crate) fn reload_household(state: &mut EngineState) {
 /// household or the start changed (it was read only at startup): the homestead's loops and the
 /// garden areas.
 pub fn refresh_household_views(gui: &mut GuiState, data_dir: &Path) {
-    gui.homestead_loops = gui.home_machines.as_ref().map(|h| h.loops.clone()).unwrap_or_default();
-    if let Some(home) = gui.home_machines.as_ref() {
-        gui.garden_areas = crate::gui::garden_areas_of(home, data_dir);
+    gui.homes.homestead_loops = gui.homes.home_machines.as_ref().map(|h| h.loops.clone()).unwrap_or_default();
+    if let Some(home) = gui.homes.home_machines.as_ref() {
+        gui.homes.garden_areas = crate::gui::garden_areas_of(home, data_dir);
     }
 }
 
@@ -766,7 +766,7 @@ pub fn take_answer(gui: &mut GuiState, answer: HomeAnswer) -> Option<(SaveSlot, 
         }
         _ => None,
     };
-    gui.home_answer = Some(answer);
+    gui.homes.home_answer = Some(answer);
     taken
 }
 

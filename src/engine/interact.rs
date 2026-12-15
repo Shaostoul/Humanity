@@ -378,7 +378,7 @@ impl Engaged {
 /// `anchors`, each at the machine's draw position and turn, its model's turn inside its box
 /// (`model_yaw`) added: the anchors are written in the model's frame.
 pub(crate) fn machine_anchors(state: &EngineState, lib: &CharacterLibrary, label: usize) -> Vec<Placed> {
-    let (Some(l), Some(obj), Some(home)) = (state.gui_state.build.machine_labels.get(label), state.machine_objects.get(label), state.gui_state.home_machines.as_ref()) else {
+    let (Some(l), Some(obj), Some(home)) = (state.gui_state.build.machine_labels.get(label), state.machine_objects.get(label), state.gui_state.homes.home_machines.as_ref()) else {
         return Vec::new();
     };
     let types = home.instance_types();
@@ -396,7 +396,7 @@ pub(crate) fn machine_anchors(state: &EngineState, lib: &CharacterLibrary, label
 /// approach (a remote player or a stand-in named by id: find the seat or the workbench they use).
 pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, anchor: usize, at: Vec3, reach: f32) -> Option<Placed> {
     let def = lib.anchors.anchors.get(anchor)?;
-    let home = state.gui_state.home_machines.as_ref()?;
+    let home = state.gui_state.homes.home_machines.as_ref()?;
     let types = home.instance_types();
     let mut best: Option<(f32, Placed)> = None;
     for (i, (l, obj)) in state.gui_state.build.machine_labels.iter().zip(&state.machine_objects).enumerate() {
@@ -644,7 +644,7 @@ pub(crate) fn press_e(state: &mut EngineState) -> bool {
         return false;
     }
     let Some(lib) = state.animation.library() else { return false };
-    let Some(label) = state.gui_state.targeted_machine else { return false };
+    let Some(label) = state.gui_state.homes.targeted_machine else { return false };
     let feet = state.camera.position - Vec3::Y * state.controller.eye_height();
     let mut best: Option<(f32, Placed)> = None;
     for p in machine_anchors(state, &lib, label) {

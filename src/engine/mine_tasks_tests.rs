@@ -13,17 +13,17 @@ use serde_json::json;
 /// tasks are kept in a file of their own under the temp directory.
 fn app_with_mine(seed: &[u8], me: &str, tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (mut gs, sent) = app(seed, me, tag, &[]);
-    gs.mine_tasks = Some(MineTasks::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
+    gs.homes.mine_tasks = Some(MineTasks::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     (gs, sent)
 }
 
 fn tidy_all(gs: &GuiState) {
     crate::engine::put_answer::tests::tidy(gs);
-    gs.mine_tasks.as_ref().unwrap().remove_file_for_test();
+    gs.homes.mine_tasks.as_ref().unwrap().remove_file_for_test();
 }
 
 fn mine(gs: &GuiState) -> &MineTasks {
-    gs.mine_tasks.as_ref().expect("my tasks are loaded")
+    gs.homes.mine_tasks.as_ref().expect("my tasks are loaded")
 }
 
 fn water() -> Chain {
@@ -157,7 +157,7 @@ fn an_unreadable_file_still_sends_my_changes_to_my_other_devices() {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-locked-{nanos}.mine"));
     std::fs::create_dir_all(&folder).unwrap();
-    gs.mine_tasks = Some(MineTasks::at_path_for_test(&seed, &me, folder.clone()));
+    gs.homes.mine_tasks = Some(MineTasks::at_path_for_test(&seed, &me, folder.clone()));
     assert!(matches!(mine(&gs).problem(), Some(humanity_core::sealed_file::Problem::Unreadable(_))));
     let id = add(&mut gs, "Water the seedlings", "", TaskPriority::Medium, vec![], None).unwrap();
     let out = frames(&sent);

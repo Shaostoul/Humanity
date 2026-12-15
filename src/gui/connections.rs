@@ -355,14 +355,14 @@ impl GuiState {
         self.market.trades_synced = false;
         // So is the fleet ledger (2026-10-04, finding 16): the old server's ledger, stores and
         // totals go; gives held for it stay held, tagged with it, and are never sent here.
-        self.fleet.forget_server();
+        self.homes.fleet.forget_server();
         // And the household's session (ship homes 5b): the plot that server gave, what it said of
         // each permit held, the checks asked, the card's last line. Kept: permits on their way to
         // a friend (DM sends, each answered on its own), and the plot the player may still walk
         // out of (`walkable`, `lit`), which engine/household.rs `apply_open` lets go as they step
         // off it, so a switch never walls anyone in.
-        let household = std::mem::take(&mut self.household);
-        self.household = crate::net::household::Household {
+        let household = std::mem::take(&mut self.homes.household);
+        self.homes.household = crate::net::household::Household {
             on_their_way: household.on_their_way,
             walkable: household.walkable,
             lit: household.lit,
@@ -376,7 +376,7 @@ impl GuiState {
         // goes only once the new socket is signed in), and the probe reported it as the new
         // server's. Lane 2B of increment 6 found it was never cleared; the switch clears it now,
         // and the card asks the new server afresh.
-        self.home_answer = None;
+        self.homes.home_answer = None;
         // Sealed-sender DMs: the local history store and fetch high-water
         // are per (identity, server) — drop them so the next server loads
         // its own store from disk and re-fetches its own mailbox.
@@ -1023,15 +1023,15 @@ mod park_unpark_tests {
             assert_eq!(h.last_req, 7, "check numbers go on counting");
         };
         let mut state = connected_state("https://a.example/");
-        state.household = session();
+        state.homes.household = session();
         state.park_active_connection();
-        forgotten(&state.household);
+        forgotten(&state.homes.household);
 
         state.servers.server_url = "https://b.example".to_string();
         state.chat.connected_server_url = "https://b.example".to_string();
-        state.household = session();
+        state.homes.household = session();
         assert!(state.unpark_connection("https://a.example"));
-        forgotten(&state.household);
+        forgotten(&state.homes.household);
     }
 }
 

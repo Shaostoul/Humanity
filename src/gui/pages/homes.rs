@@ -276,7 +276,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     // Clone so the immutable design can be browsed without holding a borrow
     // of state (cheap; the blueprint is small).
-    let Some(design) = state.homestead_design.clone() else {
+    let Some(design) = state.homes.homestead_design.clone() else {
         ui.add_space(theme.spacing_md);
         ui.label(RichText::new(t("home.your_home")).size(theme.font_size_title).color(theme.text_primary()));
         ui.add_space(theme.spacing_sm);
@@ -286,7 +286,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let LoopFigures { grown_kcal, metered, power_meter } = loop_figures(state);
     let basis = meter_basis(state);
     // Whose machines these figures count (2026-11-21): the household's own, the ship's apart.
-    let whose = state.home_machines.as_ref().map(|h| super::home_whose::whose(h, basis));
+    let whose = state.homes.home_machines.as_ref().map(|h| super::home_whose::whose(h, basis));
     let now = HomeNow {
         power: LivePower {
             gen: state.world.power_generation,
@@ -311,7 +311,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             temp_c: state.world.air_temp_c,
             breathable: state.world.air_breathable,
         },
-        loops: &state.homestead_loops,
+        loops: &state.homes.homestead_loops,
         metered: &metered,
         grown_kcal,
         power_meter,
@@ -324,7 +324,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// cabin.ron has none). With no household file loaded nothing says otherwise, so the page draws
 /// as it always did (its "No homestead blueprint loaded" line included).
 pub(crate) fn home_has_loops(state: &GuiState) -> bool {
-    state.home_machines.as_ref().is_none_or(|home| !home.loops.is_empty())
+    state.homes.home_machines.as_ref().is_none_or(|home| !home.loops.is_empty())
 }
 
 /// What the home's loops are measured by: the machines as they ran over their last game day
@@ -351,10 +351,10 @@ pub(crate) fn loop_figures(state: &GuiState) -> LoopFigures {
     let basis = meter_basis(state);
     let sun = humanity_ship::machines::METER_SUN_HOURS;
     LoopFigures {
-        grown_kcal: state.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day()),
-        metered: state.homestead_loops.iter().map(|l| l.meter.zip(state.home_machines.as_ref()).and_then(|(m, h)| h.loop_meter_line(m, sun, basis))).collect(),
+        grown_kcal: state.homes.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day()),
+        metered: state.homes.homestead_loops.iter().map(|l| l.meter.zip(state.homes.home_machines.as_ref()).and_then(|(m, h)| h.loop_meter_line(m, sun, basis))).collect(),
         power_meter: state
-            .home_machines
+            .homes.home_machines
             .as_ref()
             .and_then(|h| h.utility_meters(sun, basis).into_iter().find(|m| m.utility == "power").map(|m| (m.generation, m.demand))),
     }

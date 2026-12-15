@@ -208,7 +208,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // repopulates it when a vessel is pinned.
         state.gui_state.build.machine_card_storable.clear();
         state.gui_state.build.machine_card_fluid_actions.clear();
-        state.gui_state.home_acts.card = None;
+        state.gui_state.homes.home_acts.card = None;
         if let Some(mid) = sel_mid {
             // What the pinned machine takes, for the card's controls (companion play rung 2): read
             // here, set only through the one judge (engine/home_acts.rs), as Your home sets it.
@@ -222,7 +222,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     current = controls.makes.as_ref().map(|(r, _)| r.clone());
                     options = humanity_systems::home_actions::recipes_for(world, &state.data_store, e);
                     let kind = world.get::<&humanity_core::ecs::components::MachineType>(e).map(|m| m.0.clone()).unwrap_or_default();
-                    state.gui_state.home_acts.card = Some(crate::gui::home_acts::CardControls { machine: mid.clone(), kind, controls });
+                    state.gui_state.homes.home_acts.card = Some(crate::gui::home_acts::CardControls { machine: mid.clone(), kind, controls });
                 }
             }
 
@@ -541,7 +541,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .and_then(|i| state.gui_state.build.machine_labels.get(i))
             .map(|l| l.machine_id.clone())
             .and_then(|mid| {
-                state.gui_state.home_machines.as_ref().map(|hm| {
+                state.gui_state.homes.home_machines.as_ref().map(|hm| {
                     hm.instances
                         .iter()
                         .any(|inst| inst.id == mid && inst.machine == "trading_post")

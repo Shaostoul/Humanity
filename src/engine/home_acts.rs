@@ -31,31 +31,31 @@ fn now_ms() -> u64 {
 pub(crate) fn carry(gui: &mut GuiState, data: &DataStore, world: &mut hecs::World) {
     keep_mining_edge(gui);
     home_actions::enforce(world, data);
-    let pending = std::mem::take(&mut gui.home_acts.queue);
+    let pending = std::mem::take(&mut gui.homes.home_acts.queue);
     if pending.is_empty() {
         return;
     }
-    let version = gui.home_view.as_ref().map(|v| v.version);
+    let version = gui.homes.home_view.as_ref().map(|v| v.version);
     let me = Sender::this_computer();
     let now = now_ms();
     for p in pending {
-        let action = Action { id: gui.home_acts.next_id(), seen_v: p.seen_v, act: p.act.clone() };
+        let action = Action { id: gui.homes.home_acts.next_id(), seen_v: p.seen_v, act: p.act.clone() };
         let answer = home_actions::act_here(world, data, &me, &action, now, version);
-        gui.home_acts.answered(p.from, p.act, answer);
+        gui.homes.home_acts.answered(p.from, p.act, answer);
     }
 }
 
 /// The Keep mining box's edges as the standing order to set: ticked, the last trip launched; unticked
 /// (or Stop), none.
 fn keep_mining_edge(gui: &mut GuiState) {
-    if gui.auto_mine_enabled != gui.prev_auto_mine_enabled {
-        let order = if gui.auto_mine_enabled { gui.last_drone_order.clone() } else { None };
+    if gui.homes.auto_mine_enabled != gui.homes.prev_auto_mine_enabled {
+        let order = if gui.homes.auto_mine_enabled { gui.homes.last_drone_order.clone() } else { None };
         // Ticked before any trip was launched: nothing to keep mining yet (the launch carries it).
-        if !gui.auto_mine_enabled || order.is_some() {
-            gui.home_acts.send(Surface::Mining, Act::KeepMining { order }, None);
+        if !gui.homes.auto_mine_enabled || order.is_some() {
+            gui.homes.home_acts.send(Surface::Mining, Act::KeepMining { order }, None);
         }
     }
-    gui.prev_auto_mine_enabled = gui.auto_mine_enabled;
+    gui.homes.prev_auto_mine_enabled = gui.homes.auto_mine_enabled;
 }
 
 #[cfg(test)]
@@ -112,13 +112,13 @@ mod tests {
             let (mut world, data) = home();
             let mut gui = GuiState::default();
             let one = || Machines::Ids(vec!["smelter_1".into()]);
-            gui.home_acts.send(from, Act::Makes { machines: one(), recipe: "smelt_copper".into(), keep: Some(12) }, seen_v);
-            gui.home_acts.send(from, Act::Power { machines: one(), on: false }, seen_v);
+            gui.homes.home_acts.send(from, Act::Makes { machines: one(), recipe: "smelt_copper".into(), keep: Some(12) }, seen_v);
+            gui.homes.home_acts.send(from, Act::Power { machines: one(), on: false }, seen_v);
             carry(&mut gui, &data, &mut world);
             let after = state_of(&world, "smelter_1");
-            gui.home_acts.send(from, Act::Makes { machines: one(), recipe: "grind_flour".into(), keep: None }, seen_v);
+            gui.homes.home_acts.send(from, Act::Makes { machines: one(), recipe: "grind_flour".into(), keep: None }, seen_v);
             carry(&mut gui, &data, &mut world);
-            let refusal = gui.home_acts.refusal(from).cloned();
+            let refusal = gui.homes.home_acts.refusal(from).cloned();
             results.push((after, refusal, state_of(&world, "smelter_2")));
         }
         assert_eq!(results[0].0, ("smelt_copper".to_string(), Some(12), true), "the card's presses applied");
@@ -135,22 +135,22 @@ mod tests {
         let (mut world, data) = home();
         world.spawn((humanity_core::ecs::components::AsteroidBody { id: "a3".into(), name: "A-3".into(), classification: "M".into(), ores: vec![("iron_ore_0".into(), 50.0)], position: [1.0, 0.0, 0.0] },));
         let mut gui = GuiState::default();
-        gui.auto_mine_enabled = true;
+        gui.homes.auto_mine_enabled = true;
         carry(&mut gui, &data, &mut world);
-        assert!(gui.home_acts.answers.is_empty(), "ticked before any launch: nothing to keep mining");
+        assert!(gui.homes.home_acts.answers.is_empty(), "ticked before any launch: nothing to keep mining");
         let order: Order = ("a3".into(), vec![("iron_ore_0".into(), 4)]);
-        gui.last_drone_order = Some(order.clone());
-        gui.auto_mine_enabled = false;
+        gui.homes.last_drone_order = Some(order.clone());
+        gui.homes.auto_mine_enabled = false;
         carry(&mut gui, &data, &mut world);
-        gui.auto_mine_enabled = true;
+        gui.homes.auto_mine_enabled = true;
         carry(&mut gui, &data, &mut world);
         assert_eq!(humanity_systems::mining::standing_order(&data), Some(order), "ticked again: the last trip");
-        let sent = gui.home_acts.sent;
+        let sent = gui.homes.home_acts.sent;
         carry(&mut gui, &data, &mut world);
-        assert_eq!(gui.home_acts.sent, sent, "a second press was queued");
-        gui.auto_mine_enabled = false;
+        assert_eq!(gui.homes.home_acts.sent, sent, "a second press was queued");
+        gui.homes.auto_mine_enabled = false;
         carry(&mut gui, &data, &mut world);
         assert_eq!(humanity_systems::mining::standing_order(&data), None, "unticked: none");
-        assert_eq!(gui.home_acts.answers.last().map(|(_, _, a)| a.clone()), Some(Answer::Done { changed: true }));
+        assert_eq!(gui.homes.home_acts.answers.last().map(|(_, _, a)| a.clone()), Some(Answer::Done { changed: true }));
     }
 }

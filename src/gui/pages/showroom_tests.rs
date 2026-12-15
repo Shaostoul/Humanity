@@ -334,16 +334,16 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     let choice_words = vec![t("where_you_live.title").to_string(), t("where_you_live.choose").to_string(), "15 free".to_string(), t("where_you_live.no_home_here").to_string()];
 
     // An answer from before the card asked is not shown; the card asks this server.
-    gs.home_answer = Some(held.clone());
+    gs.homes.home_answer = Some(held.clone());
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     let asked = sent(&rx);
     assert_eq!(asked, vec![serde_json::json!({"type": "game_home_request"})], "the card asks this server once");
-    assert!(gs.home_answer.is_none(), "the old answer is put aside until this server's comes");
+    assert!(gs.homes.home_answer.is_none(), "the old answer is put aside until this server's comes");
     assert_eq!(missing(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new());
     assert_eq!(present(&out, &[held_line.clone()]), Vec::<String>::new(), "an answer from before is not shown");
 
     // You live there: where, and no choice.
-    gs.home_answer = Some(held.clone());
+    gs.homes.home_answer = Some(held.clone());
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[held_line.clone(), t("where_you_live.server_note").to_string()]), Vec::<String>::new(), "the held home's card");
     assert_eq!(present(&out, &choice_words), Vec::<String>::new(), "a held home's card shows the choice");
@@ -351,7 +351,7 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     assert!(sent(&rx).is_empty(), "asked once, not every frame");
 
     // You hold none there: the choice, with the free counts, and Choose.
-    gs.home_answer = Some(guest.clone());
+    gs.homes.home_answer = Some(guest.clone());
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     let mut want = choice_words.clone();
     want.extend(["none free".to_string(), t("where_you_live.server_note").to_string()]);
@@ -363,7 +363,7 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     assert_eq!(missing(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new(), "asking until the reply");
 
     // The reply: chosen.
-    gs.home_answer = Some(HomeAnswer { chose: true, ..held.clone() });
+    gs.homes.home_answer = Some(HomeAnswer { chose: true, ..held.clone() });
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[held_line.clone(), t("where_you_live.chosen").to_string()]), Vec::<String>::new(), "the reply shown");
     assert_eq!(present(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new());
@@ -401,7 +401,7 @@ fn operator_picker(w: f32, h: f32) -> (egui::Context, Theme, GuiState) {
     make_operator(&mut gs, ws);
     picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     for _ in 0..4 {
-        gs.home_answer = Some(operator_answer(&starts));
+        gs.homes.home_answer = Some(operator_answer(&starts));
         picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     }
     (ctx, theme, gs)
@@ -477,7 +477,7 @@ fn the_stage_keeps_its_room_at_every_size() {
 /// canonical three frames (move, press, release), the server's answer set before each frame as
 /// the app keeps it.
 fn click_at_size(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, label: &str, nth: usize) {
-    let answer = state.home_answer.clone();
+    let answer = state.homes.home_answer.clone();
     let out = picker_at(ctx, theme, state, w, h, Vec::new());
     let mut found = Vec::new();
     for cs in &out.shapes {
@@ -495,8 +495,8 @@ fn click_at_size(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f3
         egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m },
         egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m },
     ] {
-        if state.home_answer.is_none() {
-            state.home_answer = answer.clone();
+        if state.homes.home_answer.is_none() {
+            state.homes.home_answer = answer.clone();
         }
         picker_at(ctx, theme, state, w, h, vec![ev]);
     }

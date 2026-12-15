@@ -306,7 +306,7 @@ fn files_now(state: &EngineState) -> Option<HomeFiles> {
     let ship = state.gui_state.build.ship_structure.as_ref()?;
     let machines = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
     let rel = machines.strip_prefix(&state.data_dir).ok().map(|p| p.to_string_lossy().replace('\\', "/"));
-    HomeFiles::of(ship, rel, state.gui_state.home_machines.as_ref())
+    HomeFiles::of(ship, rel, state.gui_state.homes.home_machines.as_ref())
 }
 
 /// One frame: note the home's saved files, and once they settle, rebuild the home from them (or
@@ -344,7 +344,7 @@ fn rebuild_from(state: &mut EngineState, files: &HomeFiles, changed: &BTreeSet<S
     let Some(live) = state.gui_state.build.ship_structure.as_ref() else {
         return Outcome { changed: changed_list, result: Did::Unchanged, took_ms: 0.0 };
     };
-    let result = match read_saved(&state.data_dir, files, changed, live, state.gui_state.home_machines.as_ref()) {
+    let result = match read_saved(&state.data_dir, files, changed, live, state.gui_state.homes.home_machines.as_ref()) {
         Err(problems) => Did::Refused(problems),
         Ok(Saved { ship: None, machines: None }) => Did::Unchanged,
         Ok(Saved { ship, machines }) => {
@@ -353,7 +353,7 @@ fn rebuild_from(state: &mut EngineState, files: &HomeFiles, changed: &BTreeSet<S
                 state.gui_state.build.ship_structure = Some(ship);
             }
             if let Some(home) = machines {
-                state.gui_state.home_machines = Some(home);
+                state.gui_state.homes.home_machines = Some(home);
             }
             if state.gpu.is_some() {
                 // The whole rebuild a build editor change runs, the pipes included

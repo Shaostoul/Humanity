@@ -72,9 +72,9 @@ fn demo_state() -> GuiState {
     let data = std::path::Path::new("data");
 
     // ── Data-driven content (the real loaders) ──
-    s.places = crate::gui::load_places(data);
-    s.build.placed_items = crate::gui::flatten_placed_items(&s.places);
-    s.homestead_design = crate::gui::load_homestead_design(data);
+    s.homes.places = crate::gui::load_places(data);
+    s.build.placed_items = crate::gui::flatten_placed_items(&s.homes.places);
+    s.homes.homestead_design = crate::gui::load_homestead_design(data);
     // Sample LIVE power so the Home page's "Live power" card renders in the snapshot
     // (in the app these come from ElectricalSystem via PowerStatus, v0.518).
     s.world.power_generation = 3200.0;
@@ -100,7 +100,7 @@ fn demo_state() -> GuiState {
     // the home machine layout; load the seed home.ron directly (same as
     // snapshot_construction) so the closed loops render adjacent to the
     // "What one home cannot close" panel (which self-loads its own RON).
-    s.homestead_loops = humanity_systems::grow_machines::load_home(
+    s.homes.homestead_loops = humanity_systems::grow_machines::load_home(
         &data.join("machines").join("home.ron"),
     )
     .map(|h| h.loops)
@@ -113,8 +113,8 @@ fn demo_state() -> GuiState {
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
     s.tools.curriculum = crate::gui::load_curriculum(data);
-    s.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
-    s.grow_media = humanity_systems::grow_machines::load_grow_media(data);
+    s.homes.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
+    s.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data);
     // The app loads the donate FAQ at startup (lib.rs); without it the Donate
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
@@ -130,7 +130,7 @@ fn demo_state() -> GuiState {
     // Returning-user state so the title screen shows the loaded hub, not first-run onboarding.
     s.onboarding_complete = true;
     // Start the inventory trees expanded so snapshots show the nested contents.
-    s.trees_start_collapsed = false;
+    s.homes.trees_start_collapsed = false;
 
     // ── Inventory: Status vitals ──
     s.world.vitals = GuiVitals {
@@ -202,7 +202,7 @@ fn demo_state() -> GuiState {
     );
 
     // ── Garden: planted crops in towers ──
-    s.crops = vec![
+    s.homes.crops = vec![
         GuiCrop {
             name: "Lettuce".into(),
             stage: "Mature".into(),
@@ -230,7 +230,7 @@ fn demo_state() -> GuiState {
     ];
 
     // ── Mining: asteroids with remaining ore ──
-    s.asteroids = vec![
+    s.homes.asteroids = vec![
         GuiAsteroid {
             id: "m12".into(),
             name: "Asteroid M-12 (metallic)".into(),
@@ -319,7 +319,7 @@ fn demo_state() -> GuiState {
     mine.change(&wiring, Some(TaskStatus::InProgress), None, 3);
     let laws = mine.add("Ship the Laws page", "", TaskPriority::Low, vec!["ui".into()], None, 4);
     mine.change(&laws, Some(TaskStatus::Done), None, 5);
-    s.mine_tasks = Some(mine);
+    s.homes.mine_tasks = Some(mine);
     s.tools.board_tasks = vec![GuiTask { id: "1".into(), title: "Translate the Library".into(), description: String::new(), priority: TaskPriority::Medium, status: TaskStatus::Todo, assignee: "Ada".into(), labels: vec![], chain: None, created_at: 0, updated_at: 0 }];
 
     // ── Market listings ──
@@ -2738,10 +2738,10 @@ fn snapshot_fleet_ledger() {
     use crate::gui::pages::fleet_ledger as fleet;
     render_page_png("fleet_ledger", 1000, 900, |ctx, theme, state| {
         state.world_people.copresence_active = true;
-        state.fleet.ledger = Some(fleet::tests::demo_ledger());
-        state.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
-        state.fleet.my_position = Some([68.0, 1.7, 22.0]);
-        state.fleet.prices.insert("bread_0".into(), 3.0);
+        state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
+        state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
+        state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
+        state.homes.fleet.prices.insert("bread_0".into(), 3.0);
         state.world.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
@@ -5117,12 +5117,12 @@ fn snapshot_inventory_transfer() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_inventory_garden() {
     render_page_png("inventory_garden", 1280, 900, |ctx, theme, state| {
-        if !state.crops.iter().any(|c| c.tower_id.as_deref() == Some("ntower_0")) {
+        if !state.homes.crops.iter().any(|c| c.tower_id.as_deref() == Some("ntower_0")) {
             let stages = ["seedling", "vegetative", "flowering", "fruiting", "ripe"];
             let names = ["Lettuce", "Basil", "Tomato", "Wheat", "Kale", "Pepper", "Bean"];
             for i in 0..800usize {
                 let bits = 50_000 + i as u64;
-                state.crops.push(GuiCrop {
+                state.homes.crops.push(GuiCrop {
                     entity_bits: bits,
                     name: names[i % names.len()].into(),
                     stage: stages[i % stages.len()].into(),
@@ -5136,7 +5136,7 @@ fn snapshot_inventory_garden() {
                     ..Default::default()
                 });
                 let tile = ["needs water", "45 days", ""][i % 3];
-                state.garden_pests.outlook.insert(
+                state.homes.garden_pests.outlook.insert(
                     bits,
                     humanity_systems::farming::outlook::CropOutlook { tile: tile.into(), ..Default::default() },
                 );
@@ -5157,7 +5157,7 @@ fn snapshot_inventory_garden() {
         eprintln!(
             "inventory_garden: {} slot tiles laid out this frame ({} crops in the garden)",
             crate::gui::pages::inventory::test_take_tiles_laid_out(),
-            state.crops.len()
+            state.homes.crops.len()
         );
     });
 }
@@ -5187,7 +5187,7 @@ fn snapshot_inventory_garden_card() {
         |ctx, theme, state| {
             if state.build.tower_configs.first().map(|c| c.id.as_str()) != Some("kitchen_tower") {
                 let mut s = GuiState::default();
-                s.trees_start_collapsed = false;
+                s.homes.trees_start_collapsed = false;
                 let cfg: crate::gui::TowerConfig = serde_json::from_value(serde_json::json!({
                     "id": "kitchen_tower", "name": "Kitchen tower", "slots": 2,
                     "plantings": [
@@ -5198,7 +5198,7 @@ fn snapshot_inventory_garden_card() {
                 .expect("a tower design");
                 s.build.tower_configs.push(cfg);
                 for (k, (name, stage, kept)) in [("Radish", "root_swell", LINE), ("Lettuce", "rosette", "")].into_iter().enumerate() {
-                    s.crops.push(GuiCrop {
+                    s.homes.crops.push(GuiCrop {
                         entity_bits: 9000 + k as u64,
                         name: name.into(),
                         stage: stage.into(),
@@ -5269,7 +5269,7 @@ fn snapshot_mining_map() {
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(12.0))
             .show(root, |ui| {
-                crate::gui::pages::inventory::draw_mining_map_for_test(ui, theme, &state.asteroids, &drones);
+                crate::gui::pages::inventory::draw_mining_map_for_test(ui, theme, &state.homes.asteroids, &drones);
             }));
     });
 }
@@ -5754,8 +5754,8 @@ fn homes_state(state: &mut GuiState) {
     if state.world_people.herd.is_empty() {
         state.world_people.herd = sample_herd();
     }
-    if state.home_machines.is_none() {
-        state.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
+    if state.homes.home_machines.is_none() {
+        state.homes.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
     }
 }
 
@@ -5808,8 +5808,8 @@ fn snapshot_homes_narrow_tables() {
 fn snapshot_construction() {
     render_page_png("construction", 1280, 1200, |ctx, theme, state| {
         use humanity_ship::fibonacci::WallKind;
-        if state.home_machines.is_none() {
-            state.home_machines = humanity_systems::grow_machines::load_home(
+        if state.homes.home_machines.is_none() {
+            state.homes.home_machines = humanity_systems::grow_machines::load_home(
                 &std::path::Path::new("data").join("machines").join("home.ron"),
             );
         }
@@ -5951,7 +5951,7 @@ fn snapshot_tasks_suggested() {
     let first_steps = "00000000000000000000000000000004";
     set_for_snapshot(Kind::Mine, Some(first_steps), &[("water", "filtration"), ("first-steps", "backup")]);
     render_page_png("tasks_suggested", 1280, 1300, |ctx, theme, state| {
-        let mine = state.mine_tasks.as_mut().expect("the sample identity has its tasks");
+        let mine = state.homes.mine_tasks.as_mut().expect("the sample identity has its tasks");
         if !mine.tasks().iter().any(|t| t.chain.is_some()) {
             let chained = |n: u64, title: &str, chain: &str, status: &str| Record {
                 id: format!("{n:032x}"),
@@ -6120,7 +6120,7 @@ fn snapshot_picker_where_you_live() {
                 },
             );
         }
-        state.home_answer = Some(guest.clone());
+        state.homes.home_answer = Some(guest.clone());
         crate::gui::pages::showroom::draw(ctx, theme, state);
     });
 }
@@ -6191,7 +6191,7 @@ fn picker_operator_png(name: &str, w: u32, h: u32) {
         if let Some(ws) = ws.borrow_mut().take() {
             picker::make_operator(state, ws);
         }
-        state.home_answer = Some(answer.clone());
+        state.homes.home_answer = Some(answer.clone());
         crate::gui::pages::showroom::draw(ctx, theme, state);
     });
 }
@@ -6445,7 +6445,7 @@ fn snapshot_crafting_home_storage() {
             for (i, (id, need)) in parts.into_iter().enumerate() {
                 let slot = GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need / 3, ..Default::default() };
                 state.world.inventory_items.push(Some(slot));
-                state.home_stock.insert(id, if i == last { need - need / 3 - 2 } else { need });
+                state.homes.home_stock.insert(id, if i == last { need - need / 3 - 2 } else { need });
             }
         }
         crate::gui::pages::crafting::draw(ctx, theme, state);
@@ -6575,8 +6575,8 @@ fn preserving_card_state_with(state: &mut GuiState, level: &str, canner_at_home:
     state.settings.set_level("preserving", level);
     for (id, name, n) in [("vegetable_carrot_0", "Carrot", 4), ("canning_jar_0", "Canning Jar (pint)", 2), ("knife_utility_0", "Utility Knife", 1), ("pressure_canner_0", "Pressure Canner", 1)] {
         if id == "pressure_canner_0" && canner_at_home {
-            state.home_storage_here = true;
-            state.home_stock.insert(id.to_string(), n);
+            state.homes.home_storage_here = true;
+            state.homes.home_stock.insert(id.to_string(), n);
             continue;
         }
         state.world.inventory_items.push(Some(GuiItemSlot { item_id: id.into(), name: name.into(), quantity: n, ..Default::default() }));
@@ -6686,10 +6686,10 @@ fn crafting_names_tools_like_parts() {
     let recipe = state.acting.craft_recipes[idx].clone();
     assert!(!recipe.tools.is_empty(), "the pod needs hand tools");
     state.acting.craft_selected = Some(idx);
-    state.home_storage_here = true;
+    state.homes.home_storage_here = true;
     state.world.stations_where = humanity_systems::construction::StationsWhere::Home;
     for (id, need) in &recipe.inputs {
-        state.home_stock.insert(id.clone(), *need);
+        state.homes.home_stock.insert(id.clone(), *need);
     }
     let ctx = snapshot_ctx();
     let theme = load_theme();

@@ -58,7 +58,7 @@ pub(crate) const DRAG_THRESHOLD_PX: f32 = 6.0;
 pub(crate) fn editor_snapshot(state: &EngineState) -> EditorSnapshot {
     EditorSnapshot {
         structure: state.gui_state.build.ship_structure.clone(),
-        machines: state.gui_state.home_machines.clone(),
+        machines: state.gui_state.homes.home_machines.clone(),
     }
 }
 
@@ -67,7 +67,7 @@ pub(crate) fn editor_snapshot(state: &EngineState) -> EditorSnapshot {
 /// so it can't spuriously checkpoint and there's no restore/edit frame race.
 pub(crate) fn editor_restore(state: &mut EngineState, snap: EditorSnapshot) {
     state.gui_state.build.ship_structure = snap.structure;
-    state.gui_state.home_machines = snap.machines;
+    state.gui_state.homes.home_machines = snap.machines;
     // An undo can remove zones; keep the active-zone index valid (v0.754).
     let max_zone = state
         .gui_state
@@ -222,7 +222,7 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
         // array cell is not copied (below). Creative and Dev go on exactly as before.
         let mut paid = None;
         if !g.settings.play_mode.allows(crate::config::Capability::FreeResources) {
-            let copy = g.home_machines.as_ref().filter(|h| !h.is_locked(&id)).and_then(|h| {
+            let copy = g.homes.home_machines.as_ref().filter(|h| !h.is_locked(&id)).and_then(|h| {
                 let m = h.instances.iter().find(|m| m.id == id)?;
                 let label = h.catalog.get(&m.machine).map(|d| d.label.clone()).filter(|l| !l.is_empty());
                 Some((m.machine.clone(), label.unwrap_or_else(|| m.machine.clone())))
@@ -239,7 +239,7 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
         }
         let g = &mut state.gui_state;
         let mut new_id = None;
-        if let Some(h) = g.home_machines.as_mut() {
+        if let Some(h) = g.homes.home_machines.as_mut() {
             // A read-only ship machine (outside the Dev mode) is not copied: the copy would be a
             // ship row too, and only a Dev save writes those (`MachineHome::is_locked`).
             if h.is_locked(&id) {
@@ -644,7 +644,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
         let cz = (rb.min.z + rb.max.z) * 0.5;
         (hx - cx, 0.0, hz - cz)
     };
-    let label = match state.gui_state.home_machines.as_ref().and_then(|h| h.catalog.get(&mtype)) {
+    let label = match state.gui_state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(&mtype)) {
         Some(def) if !def.label.is_empty() => def.label.clone(),
         Some(_) => mtype.clone(),
         None => return,
@@ -659,7 +659,7 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
             return;
         }
     };
-    if let Some(home) = state.gui_state.home_machines.as_mut() {
+    if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
         if home.catalog.contains_key(&mtype) {
             let id = home.unique_instance_id(&mtype);
             // What it cost, so removing it gives the item back (engine/own_home.rs).
@@ -926,7 +926,7 @@ pub(crate) fn try_pick_machine(state: &mut EngineState) -> bool {
     // Outside the Dev mode the ship's machines (the Commons stalls...) are read-only, because
     // only a Dev save writes their file (`MachineHome::is_locked`): they are not picked, so they
     // cannot be selected, dragged, turned, duplicated or removed.
-    let locked = state.gui_state.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
+    let locked = state.gui_state.homes.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
     let band = storey_pick_band(state); // the storey being edited (increment 7)
     let mut best: Option<(String, f32)> = None;
     for (id, center, radius) in &state.machine_pick {
@@ -1024,7 +1024,7 @@ pub(crate) fn try_pick_connection(state: &mut EngineState) -> bool {
         state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
     let mut best: Option<(f32, String, String)> = None; // (t, from, to)
     // The ship's wires are read-only outside the Dev mode (`MachineHome::is_locked`).
-    let locked = state.gui_state.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
+    let locked = state.gui_state.homes.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
     for (path, from_id, to_id) in &state.connection_flow_paths {
         if from_id.starts_with("node:") || to_id.starts_with("node:") {
             continue; // machine-machine wires only (v0.626)
@@ -1433,7 +1433,7 @@ pub(crate) fn try_pick_node(state: &mut EngineState) -> bool {
             }
         }
     }
-    if let Some(h) = state.gui_state.home_machines.as_ref() {
+    if let Some(h) = state.gui_state.homes.home_machines.as_ref() {
         for cn in &h.conduit_nodes {
             // The ship's own nodes are read-only outside the Dev mode (`ShipPart::locked`).
             if h.ship_part.locked && h.ship_part.conduit_nodes.contains(&cn.id) {
@@ -1582,7 +1582,7 @@ pub(crate) fn gather_other_positions(state: &EngineState, grab: &ObjectGrab) -> 
             out.push((w.b.0 + zo.x, w.b.1 + zo.z));
         }
     }
-    if let Some(h) = state.gui_state.home_machines.as_ref() {
+    if let Some(h) = state.gui_state.homes.home_machines.as_ref() {
         for inst in h.all_instances() {
             if !matches!(grab, ObjectGrab::Machine(g) if *g == inst.id) {
                 // Machine offsets are zone-local (increment 1a): back to the world by their zone.
@@ -1679,10 +1679,10 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
         }
         ObjectGrab::Machine(id) => {
             // A ship machine that became read-only mid-drag (the mode changed) stays put.
-            if state.gui_state.home_machines.as_ref().map_or(false, |h| h.is_locked(&id)) {
+            if state.gui_state.homes.home_machines.as_ref().map_or(false, |h| h.is_locked(&id)) {
                 return;
             }
-            if let Some(home) = state.gui_state.home_machines.as_mut() {
+            if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
                 // If this is an ARRAY cell (no direct instance), explode its array into instances so
                 // it becomes individually movable -- the "I'm trying to move a grain tray but it
                 // won't move" fix (array members were positioned procedurally, with no offset to
@@ -1714,7 +1714,7 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
             state.gui_state.build.construction_structure_dirty = true;
         }
         ObjectGrab::ConduitNode(id) => {
-            if let Some(home) = state.gui_state.home_machines.as_mut() {
+            if let Some(home) = state.gui_state.homes.home_machines.as_mut() {
                 if let Some(cn) = home.conduit_nodes.iter_mut().find(|n| n.id == id) {
                     cn.pos.0 = nx;
                     cn.pos.2 = nz; // cn.pos.1 (height) preserved

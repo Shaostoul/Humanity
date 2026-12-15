@@ -34,7 +34,7 @@ fn click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) {
 }
 
 fn mine_count(state: &GuiState) -> usize {
-    state.mine_tasks.as_ref().map_or(0, |m| m.tasks().len())
+    state.homes.mine_tasks.as_ref().map_or(0, |m| m.tasks().len())
 }
 
 /// Add to my tasks, the switch between My tasks and the board, New task and Create, Hide
@@ -46,14 +46,14 @@ fn the_pages_controls_do_what_they_say() {
     set_for_snapshot(Kind::Mine, None, &[]);
     let mut state = GuiState::default();
     state.profile.profile_public_key = "me".into();
-    state.mine_tasks = Some(MineTasks::in_memory("me"));
+    state.homes.mine_tasks = Some(MineTasks::in_memory("me"));
     state.tools.board_tasks = vec![task_from_server(&serde_json::json!({ "id": 5, "title": "Translate the Library", "status": "todo" }))];
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
 
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.kind_mine_who")), "My tasks says who can see them");
     click(&ctx, &theme, &mut state, t("tasks.suggested_add"));
     assert_eq!(mine_count(&state), 1, "Add to my tasks made one of my own");
-    assert!(state.mine_tasks.as_ref().unwrap().tasks()[0].chain.is_some(), "linked to its chain");
+    assert!(state.homes.mine_tasks.as_ref().unwrap().tasks()[0].chain.is_some(), "linked to its chain");
     assert!(state.tools.board_tasks.len() == 1, "and put nothing on the board");
 
     click(&ctx, &theme, &mut state, t("tasks.kind_board"));
@@ -92,14 +92,14 @@ fn the_page_says_when_my_saved_tasks_did_not_open() {
     std::fs::write(&damaged, b"not a sealed file").unwrap();
     let mut state = GuiState::default();
     state.profile.profile_public_key = "me".into();
-    state.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", damaged.clone()));
+    state.homes.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", damaged.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "the page says the file was kept aside");
-    if let Some(humanity_core::sealed_file::Problem::KeptAside(aside)) = state.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {
+    if let Some(humanity_core::sealed_file::Problem::KeptAside(aside)) = state.homes.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {
         let _ = std::fs::remove_file(aside);
     }
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-notice-dir-{nanos}.mine"));
     std::fs::create_dir_all(&folder).unwrap();
-    state.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", folder.clone()));
+    state.homes.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", folder.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_unreadable")), "and that it could not be read");
     assert!(!drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "each with its own words");
     let _ = std::fs::remove_dir_all(&folder);

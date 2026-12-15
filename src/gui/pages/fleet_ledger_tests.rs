@@ -87,18 +87,18 @@ fn a_ledger_message_reads() {
 #[test]
 fn a_give_is_checked_before_it_goes() {
     let mut gs = GuiState::default();
-    gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
+    gs.homes.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.world.inventory_items = vec![bread_slot(3)];
     assert_eq!(start_give(&mut gs, "bread_0", 1), "Join a server's shared world to give to its fleet.");
     gs.world_people.copresence_active = true;
-    gs.fleet.my_position = Some([67.0, 1.7, 40.0]);
+    gs.homes.fleet.my_position = Some([67.0, 1.7, 40.0]);
     assert!(start_give(&mut gs, "bread_0", 1).starts_with("Walk within 5 m of The mess hall's stores"), "too far");
-    gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
+    gs.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
     assert_eq!(start_give(&mut gs, "bread_0", 4), "You carry only 3 of that free to give.");
     assert_eq!(start_give(&mut gs, "bread_0", 3), "Not connected to the server.");
-    assert!(gs.fleet.outbox.is_empty(), "nothing asked for without a connection");
+    assert!(gs.homes.fleet.outbox.is_empty(), "nothing asked for without a connection");
     // A give already asked for this frame counts against the backpack.
-    gs.fleet.outbox.push(FleetGive { give_id: "give-1".into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, wear: 0, quality: 0 });
+    gs.homes.fleet.outbox.push(FleetGive { give_id: "give-1".into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, wear: 0, quality: 0 });
     assert_eq!(free_to_give(&gs, "bread_0"), 0, "a second give of the same 3 loaves was let through / left: {} / right: 0", free_to_give(&gs, "bread_0"));
 }
 
@@ -143,14 +143,14 @@ fn one_give_waits_at_a_time() {
     let mut gs = GuiState::default();
     gs.world_people.copresence_active = true;
     gs.chat.connected_server_url = "wss://here".into();
-    gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
-    gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
+    gs.homes.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
+    gs.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
     gs.world.inventory_items = vec![bread_slot(3)];
     let held = |server: &str| FleetHeld { give_id: "g-1".into(), server: server.into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, ..Default::default() };
-    gs.fleet.held = vec![held("wss://here")];
+    gs.homes.fleet.held = vec![held("wss://here")];
     let second = start_give(&mut gs, "bread_0", 1);
     assert!(second.starts_with("Waiting for the server to record 1 Bread"), "a second give waits / left: {second:?} / right: starts with \"Waiting for the server\"");
-    gs.fleet.held = vec![held("wss://elsewhere")];
+    gs.homes.fleet.held = vec![held("wss://elsewhere")];
     assert_eq!(waiting_give(&gs), None, "a give held for another server does not block this one");
 }
 
@@ -168,19 +168,19 @@ fn a_fleet_store_is_in_reach_only_on_your_floor() {
     let mut gs = GuiState::default();
     gs.world_people.copresence_active = true;
     let upstairs = FleetStore { entity_id: 12, name: "The upstairs stores".into(), position: [68.0, 4.0, 22.0] };
-    gs.fleet.stores = vec![upstairs.clone()];
-    gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
+    gs.homes.fleet.stores = vec![upstairs.clone()];
+    gs.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
     let up = take_meal_at_nearest(&gs);
     assert!(matches!(&up, Err(why) if why == "The upstairs stores is on another floor: go up to it to take a meal."), "a store one storey up was in reach: {up:?}");
     gs.world.inventory_items = vec![bread_slot(3)];
     assert_eq!(start_give(&mut gs, "bread_0", 1), "The upstairs stores is on another floor: go up to it to give.");
     // A store on the player's floor 4 m away is the nearest that counts.
-    gs.fleet.stores = vec![upstairs, FleetStore { entity_id: 13, name: "The mess hall's stores".into(), position: [72.0, 1.0, 22.0] }];
-    assert_eq!(nearest_store(&gs.fleet).map(|(s, _)| s.entity_id), Some(13), "the store on your floor, not the one over your head");
+    gs.homes.fleet.stores = vec![upstairs, FleetStore { entity_id: 13, name: "The mess hall's stores".into(), position: [72.0, 1.0, 22.0] }];
+    assert_eq!(nearest_store(&gs.homes.fleet).map(|(s, _)| s.entity_id), Some(13), "the store on your floor, not the one over your head");
     assert_eq!(take_meal_at_nearest(&gs), Err("Not connected to the server.".into()), "in reach: only the connection is missing");
     // Upstairs, the store under the feet.
-    gs.fleet.stores = vec![FleetStore { entity_id: 13, name: "The mess hall's stores".into(), position: [68.0, 1.0, 22.0] }];
-    gs.fleet.my_position = Some([68.0, 4.7, 22.0]);
+    gs.homes.fleet.stores = vec![FleetStore { entity_id: 13, name: "The mess hall's stores".into(), position: [68.0, 1.0, 22.0] }];
+    gs.homes.fleet.my_position = Some([68.0, 4.7, 22.0]);
     assert_eq!(take_meal_at_nearest(&gs), Err("The mess hall's stores is on another floor: go down to it to take a meal.".into()));
 }
 
@@ -280,10 +280,10 @@ fn the_panel_shows_the_ledger_in_words() {
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "Join one to see yours").is_some(), "out of the world it says to join one");
     gs.world_people.copresence_active = true;
-    gs.fleet.ledger = Some(demo_ledger());
-    gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
-    gs.fleet.my_position = Some([68.0, 1.7, 22.0]);
-    gs.fleet.prices.insert("bread_0".into(), 3.0);
+    gs.homes.fleet.ledger = Some(demo_ledger());
+    gs.homes.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
+    gs.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
+    gs.homes.fleet.prices.insert("bread_0".into(), 3.0);
     gs.world.inventory_items = vec![bread_slot(3)];
     let out = frame(&ctx, &theme, &mut gs);
     for text in [
@@ -324,9 +324,9 @@ fn the_panel_shows_the_ledger_in_words() {
 fn out_of_the_world_the_ledger_is_from_the_last_visit() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = GuiState::default();
-    gs.fleet.ledger = Some(demo_ledger());
+    gs.homes.fleet.ledger = Some(demo_ledger());
     gs.chat.connected_server_url = "wss://here".into();
-    gs.fleet.held = vec![FleetHeld { give_id: "g-1".into(), server: "wss://there".into(), item_id: "bread_0".into(), name: "Bread".into(), qty: 2, ..Default::default() }];
+    gs.homes.fleet.held = vec![FleetHeld { give_id: "g-1".into(), server: "wss://there".into(), item_id: "bread_0".into(), name: "Bread".into(), qty: 2, ..Default::default() }];
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, "as of your last visit").is_some(), "out of the world the ledger says it is from the last visit");
     assert!(find_text_in_shapes(&out.shapes, "2 Bread are held for the fleet of the server at wss://there").is_some(), "a give held for another server is shown");
@@ -343,7 +343,7 @@ fn out_of_the_world_the_ledger_is_from_the_last_visit() {
 fn away_from_a_server_the_panel_counts_the_meals_here() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = GuiState::default();
-    gs.fleet.meals_here = Some(humanity_systems::persistence::ShipMeals { taken: 3, next_at_game_s: 0.0, water_l: 1.5 });
+    gs.homes.fleet.meals_here = Some(humanity_systems::persistence::ShipMeals { taken: 3, next_at_game_s: 0.0, water_l: 1.5 });
     let want = "On this computer the ship's stores have fed you 3 meals and 1.5 L of water.";
     let out = frame(&ctx, &theme, &mut gs);
     assert!(find_text_in_shapes(&out.shapes, want).is_some(), "away from a server the panel says {want:?}");
@@ -361,16 +361,16 @@ fn away_from_a_server_the_panel_counts_the_meals_here() {
 #[test]
 fn a_server_switch_forgets_the_old_servers_ledger() {
     let mut gs = GuiState::default();
-    gs.fleet.ledger = Some(demo_ledger());
-    gs.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [0.0; 3] }];
-    gs.fleet.totals = Some(FleetTotals::default());
-    gs.fleet.sent = vec!["g-1".into()];
-    gs.fleet.held = vec![FleetHeld { give_id: "g-1".into(), server: "wss://a".into(), ..Default::default() }];
+    gs.homes.fleet.ledger = Some(demo_ledger());
+    gs.homes.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [0.0; 3] }];
+    gs.homes.fleet.totals = Some(FleetTotals::default());
+    gs.homes.fleet.sent = vec!["g-1".into()];
+    gs.homes.fleet.held = vec![FleetHeld { give_id: "g-1".into(), server: "wss://a".into(), ..Default::default() }];
     gs.park_active_connection();
-    let kept = gs.fleet.ledger.is_some();
+    let kept = gs.homes.fleet.ledger.is_some();
     assert!(!kept, "the old server's ledger is gone after a switch / left: {kept} / right: false");
-    assert!(gs.fleet.stores.is_empty() && gs.fleet.totals.is_none() && gs.fleet.sent.is_empty());
-    assert_eq!(gs.fleet.held.len(), 1, "a give held for that server stays held");
+    assert!(gs.homes.fleet.stores.is_empty() && gs.homes.fleet.totals.is_none() && gs.homes.fleet.sent.is_empty());
+    assert_eq!(gs.homes.fleet.held.len(), 1, "a give held for that server stays held");
 }
 
 /// One headless frame of the admin's Fleet supply section, with `events`.
@@ -404,10 +404,10 @@ fn picking_a_fleet_mode_and_applying_with_no_connection_says_so() {
     let out = admin_frame(&ctx, &theme, &mut state, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "Now: Unlimited (never runs out)").is_some(), "the section says the server's mode");
     admin_click(&ctx, &theme, &mut state, "Stocked (realistic: stores can run empty)");
-    assert_eq!(state.fleet.admin_draft.as_deref(), Some("stocked"), "the admin's pick");
+    assert_eq!(state.homes.fleet.admin_draft.as_deref(), Some("stocked"), "the admin's pick");
     admin_click(&ctx, &theme, &mut state, "Apply to the fleet");
     assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.servers.game_admin_status);
-    assert_eq!(state.fleet.admin_draft.as_deref(), Some("stocked"), "and keeps the pick");
+    assert_eq!(state.homes.fleet.admin_draft.as_deref(), Some("stocked"), "and keeps the pick");
 }
 
 /// THE ADMIN IS TOLD WHAT THE TOTALS HIDE AND WHY THEY ARE HELD BACK (finding 9 of the
@@ -420,7 +420,7 @@ fn picking_a_fleet_mode_and_applying_with_no_connection_says_so() {
 fn the_admin_is_told_why_totals_are_held_back() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = GuiState::default();
-    state.fleet.totals = Some(FleetTotals { players: 2, withheld: true, others_needed: 3, ..Default::default() });
+    state.homes.fleet.totals = Some(FleetTotals { players: 2, withheld: true, others_needed: 3, ..Default::default() });
     let out = admin_frame(&ctx, &theme, &mut state, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "minus your own lines").is_some(), "the admin is told the totals are not anonymous with few players");
     assert!(find_text_in_shapes(&out.shapes, "2 players have a ledger. The totals are shown once at least 3 players other than you have one.").is_some(), "a withheld answer reads as such");

@@ -189,7 +189,7 @@ pub(super) fn draw_you(
         return markers;
     }
     let mut placed: std::collections::HashMap<String, Pos2> = std::collections::HashMap::new();
-    for ast in &state.asteroids {
+    for ast in &state.homes.asteroids {
         let local = DVec3::new(ast.position[0] as f64, ast.position[1] as f64, ast.position[2] as f64) * 1000.0;
         let Some((p, _)) = proj.project(me.ship_to_world(local)) else { continue };
         // Off the canvas, or on top of the ship from far out (seventy km is a
@@ -206,7 +206,7 @@ pub(super) fn draw_you(
         markers.push((ast.id.clone(), p));
     }
     // A drone in flight, along its leg between the ship and its rock.
-    for drone in &state.drones {
+    for drone in &state.homes.drones {
         let Some(&rock) = placed.get(&drone.target) else { continue };
         let t = drone.phase_progress.clamp(0.0, 1.0);
         let dp = match drone.phase.as_str() {

@@ -50,8 +50,8 @@ fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
 fn on_p2(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     let (mut gs, sent) = app(seed, me, tag);
     gs.world_people.copresence_active = true;
-    gs.household.my_plot = Some("p2".into());
-    gs.household.welcomed = true;
+    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.welcomed = true;
     (gs, sent)
 }
 
@@ -106,7 +106,7 @@ fn held(gs: &mut GuiState, from: &str, plot: &str, expiry: u64, verdict: Option<
     let h = HeldPermit { from: from.into(), permit, at: 1 };
     store(gs).keep_permit(h.clone());
     if let Some(verdict) = verdict {
-        gs.household.verdicts.insert(PermitKey::of(&h), Judged { verdict, at: 0.0 });
+        gs.homes.household.verdicts.insert(PermitKey::of(&h), Judged { verdict, at: 0.0 });
     }
 }
 
@@ -156,7 +156,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     gave(gs, "k-bo", "p2", &serial(1), now - DAY, bo, GivenState::Taken);
     // Cy: on its way this run.
     gave(gs, "k-cy", "p2", &serial(2), now, now + 30 * DAY, GivenState::OnItsWay { reference: "r-cy".into() });
-    gs.household.on_their_way.push(PermitPut {
+    gs.homes.household.on_their_way.push(PermitPut {
         reference: "r-cy".into(),
         peer: "k-cy".into(),
         plot: "p2".into(),
@@ -366,8 +366,8 @@ fn the_household_card_in_words() {
 
     // Outside the shared world: nothing offered for giving, a standing permit can still be taken back.
     gs.world_people.copresence_active = false;
-    gs.household.my_plot = None;
-    gs.household.verdicts.clear();
+    gs.homes.household.my_plot = None;
+    gs.homes.household.verdicts.clear();
     let out = body_frame(&ctx, &theme, &mut gs);
     let want: Vec<String> = vec![
         "Step into this server's shared world to give permits: the server says which plot is yours when you arrive.".into(),
@@ -387,7 +387,7 @@ fn the_household_card_in_words() {
     // the JOINING arm taken out of draw_your_plot: "joining; missing: [Joining this server's
     // shared world...]".
     gs.world_people.copresence_active = true;
-    gs.household.welcomed = false;
+    gs.homes.household.welcomed = false;
     let out = body_frame(&ctx, &theme, &mut gs);
     let gone = missing(&out, &["Joining this server's shared world...".into()]);
     assert!(gone.is_empty(), "joining; missing: {gone:?}");
@@ -397,7 +397,7 @@ fn the_household_card_in_words() {
     );
 
     // A guest: in the shared world with no plot of their own, the welcome in.
-    gs.household.welcomed = true;
+    gs.homes.household.welcomed = true;
     let out = body_frame(&ctx, &theme, &mut gs);
     let gone = missing(&out, &["You have no plot on this ship (the server had none free), so there is nothing to give a permit for.".into()]);
     assert!(gone.is_empty(), "a guest; missing: {gone:?}");
@@ -449,7 +449,7 @@ fn no_security_words_on_the_card() {
     gs.world_people.copresence_active = false;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     gs.world_people.copresence_active = true;
-    gs.household.my_plot = None;
+    gs.homes.household.my_plot = None;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     gs.chat.ws_client = None;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
@@ -616,8 +616,8 @@ fn the_card_heads_the_home_page_with_or_without_a_design() {
     assert!(card.unwrap().rect.top() < title.rect.top(), "above the title");
     assert!(texts(&out).iter().any(|t| t == "Unlock your identity to see your household permits."), "and says what it needs");
 
-    gs.homestead_design = crate::gui::load_homestead_design(std::path::Path::new("data"));
-    assert!(gs.homestead_design.is_some(), "the design loads");
+    gs.homes.homestead_design = crate::gui::load_homestead_design(std::path::Path::new("data"));
+    assert!(gs.homes.homestead_design.is_some(), "the design loads");
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
     let card = find_text_in_shapes(&out.shapes, "Household").expect("with a design loaded the card is drawn");
     let title = find_text_in_shapes(&out.shapes, "Your Home").expect("the design's title");

@@ -82,7 +82,7 @@ fn the_homestead_sim_builds_with_no_gpu() {
             "machine {id} is live at {at:?} but drawn at {pos:?}"
         );
     }
-    let home = gui.home_machines.as_ref().expect("the household's layout");
+    let home = gui.homes.home_machines.as_ref().expect("the household's layout");
     let roles: Vec<String> = home
         .all_instances()
         .iter()

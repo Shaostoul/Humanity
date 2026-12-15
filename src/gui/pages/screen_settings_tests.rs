@@ -67,7 +67,7 @@ fn the_cogs_choice_changes_the_source_and_survives_a_save_and_load() {
 fn clicking_a_camera_in_the_panel_makes_the_screen_show_it() {
     let theme = load_theme();
     let mut state = GuiState::default();
-    state.home_machines = Some(home());
+    state.homes.home_machines = Some(home());
     state.world.screen_settings_open = Some("wall_screen_1".into());
     let mut core = ScreenCore::new_headless("panel_test", "tasks", 1280, 900, &theme);
     let run = |core: &mut ScreenCore, state: &mut GuiState| {
@@ -89,10 +89,10 @@ fn clicking_a_camera_in_the_panel_makes_the_screen_show_it() {
         run(core, state);
     };
     click_text(&mut core, &mut state, "A camera");
-    let source = state.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
+    let source = state.homes.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
     assert_eq!(source.as_deref(), Some("camera:camera_post_1"), "the camera radio chose the camera post");
     assert!(state.build.construction_machines_dirty, "and asked the engine to follow");
     click_text(&mut core, &mut state, "A HumanityOS page");
-    let source = state.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
+    let source = state.homes.home_machines.as_ref().and_then(|h| current(h, "wall_screen_1")).map(|c| c.1);
     assert_eq!(source.as_deref(), Some("page:tasks"), "the page radio chose a page again");
 }

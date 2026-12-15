@@ -35,7 +35,7 @@ pub(crate) fn homestead(tag: &str, secs: usize) -> Homestead {
 /// The view as the engine builds it for the page (`rebuild`, the farm brought to now first).
 pub(crate) fn view_of(home: &mut Homestead) -> HomeView {
     rebuild(&mut home.sim.game_world.world, &mut home.sim.data_store, &mut home.gui);
-    home.gui.home_view.clone().expect("the view was built")
+    home.gui.homes.home_view.clone().expect("the view was built")
 }
 
 /// The page's GuiState for the homestead, its view built: the homestead's own, with what the
@@ -46,9 +46,9 @@ pub(crate) fn page_state(home: &mut Homestead) -> crate::gui::GuiState {
     let _ = view_of(home);
     let mut gui = std::mem::take(&mut home.gui);
     let machines = humanity_systems::persistence::live_save::active_home_machines_path(&data_dir());
-    gui.homestead_loops = gui.home_machines.as_ref().map(|h| h.loops.clone()).unwrap_or_default();
+    gui.homes.homestead_loops = gui.homes.home_machines.as_ref().map(|h| h.loops.clone()).unwrap_or_default();
     gui.build.tower_configs = crate::gui::load_tower_configs(&data_dir());
-    gui.garden_areas = crate::gui::load_garden_areas(&machines, &data_dir());
+    gui.homes.garden_areas = crate::gui::load_garden_areas(&machines, &data_dir());
     gui
 }
 
@@ -177,7 +177,7 @@ fn the_family_homesteads_view_is_at_most_16_kb() {
     let media = humanity_systems::grow_machines::load_grow_media(&data_dir());
     let plots: Vec<String> = home
         .gui
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|h| h.all_instances().into_iter().filter(|i| media.iter().any(|m| m.matches(&i.machine))).map(|i| i.id.clone()).collect())
         .unwrap_or_default();
@@ -271,7 +271,7 @@ fn the_page_fits_a_phone() {
     let mut faults = Vec::new();
     let words = texts(&out);
     // Every section the home has was drawn, and an open one's rows: the whole page was measured.
-    let view = state.home_view.as_ref().expect("the view");
+    let view = state.homes.home_view.as_ref().expect("the view");
     for d in your_home::Domain::ALL.into_iter().filter(|d| your_home::present(*d, view, &state)) {
         assert!(words.iter().any(|(w, _, _)| w == d.title()), "the {} section was not drawn", d.title());
     }

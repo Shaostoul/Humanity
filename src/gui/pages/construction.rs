@@ -371,7 +371,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         let mut room_machine_ids: Vec<(String, String)> = Vec::new(); // (id, label) in this room
                         let mut all_machine_ids: Vec<(String, String)> = Vec::new(); // (id, "label (room)") all machines
                         let mut conns_here: Vec<(usize, String, String, String)> = Vec::new(); // (conn idx, from-disp, to-disp, kind)
-                        if let Some(home) = &state.home_machines {
+                        if let Some(home) = &state.homes.home_machines {
                             catalog_types = home
                                 .catalog
                                 .iter()
@@ -412,7 +412,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         // Any machine edit this frame -> ask the engine to refresh the live 3D view
                         // (so a move/add/remove/connect shows immediately, not on re-entry). (v0.525)
                         let mut machines_changed = false;
-                        if state.home_machines.is_none() {
+                        if state.homes.home_machines.is_none() {
                             ui.label(RichText::new("No machine layout loaded (home.ron).").size(theme.font_size_small).color(theme.text_muted()));
                         } else {
                             if in_room.is_empty() {
@@ -429,7 +429,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 // height off the floor. Dragging now moves the machine LIVE in the
                                 // 3D view (v0.525); persists on "Save machines".
                                 if let Some(inst) =
-                                    state.home_machines.as_mut().and_then(|h| h.instances.get_mut(*idx))
+                                    state.homes.home_machines.as_mut().and_then(|h| h.instances.get_mut(*idx))
                                 {
                                     ui.horizontal(|ui| {
                                         ui.add_space(theme.spacing_sm);
@@ -440,26 +440,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 }
                             }
                             ui.add_space(theme.spacing_xs);
-                            if state.home_machine_add_type.is_empty() {
+                            if state.homes.home_machine_add_type.is_empty() {
                                 if let Some((id, _)) = catalog_types.first() {
-                                    state.home_machine_add_type = id.clone();
+                                    state.homes.home_machine_add_type = id.clone();
                                 }
                             }
                             ui.horizontal(|ui| {
                                 let cur = catalog_types
                                     .iter()
-                                    .find(|(id, _)| *id == state.home_machine_add_type)
+                                    .find(|(id, _)| *id == state.homes.home_machine_add_type)
                                     .map(|(_, l)| l.clone())
-                                    .unwrap_or_else(|| state.home_machine_add_type.clone());
+                                    .unwrap_or_else(|| state.homes.home_machine_add_type.clone());
                                 egui::ComboBox::from_id_salt(("add_machine", ri))
                                     .selected_text(cur)
                                     .show_ui(ui, |ui| {
                                         for (id, label) in &catalog_types {
-                                            ui.selectable_value(&mut state.home_machine_add_type, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_machine_add_type, id.clone(), label.as_str());
                                         }
                                     });
                                 if ui.button("Add").clicked() {
-                                    add_machine = Some(state.home_machine_add_type.clone());
+                                    add_machine = Some(state.homes.home_machine_add_type.clone());
                                 }
                             });
                             // ── Connections (Stage 2, v0.523): wire this room's machines to
@@ -482,42 +482,42 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             if !room_machine_ids.is_empty() && !all_machine_ids.is_empty() {
                                 // Keep the pickers pointing at valid ids (a placement/removal can
                                 // invalidate the previous pick).
-                                if !room_machine_ids.iter().any(|(id, _)| id == &state.home_conn_from) {
-                                    state.home_conn_from = room_machine_ids[0].0.clone();
+                                if !room_machine_ids.iter().any(|(id, _)| id == &state.homes.home_conn_from) {
+                                    state.homes.home_conn_from = room_machine_ids[0].0.clone();
                                 }
-                                if !all_machine_ids.iter().any(|(id, _)| id == &state.home_conn_to) {
-                                    state.home_conn_to = all_machine_ids[0].0.clone();
+                                if !all_machine_ids.iter().any(|(id, _)| id == &state.homes.home_conn_to) {
+                                    state.homes.home_conn_to = all_machine_ids[0].0.clone();
                                 }
                                 ui.horizontal(|ui| {
-                                    let from_disp = room_machine_ids.iter().find(|(id, _)| id == &state.home_conn_from).map(|(_, l)| l.clone()).unwrap_or_default();
+                                    let from_disp = room_machine_ids.iter().find(|(id, _)| id == &state.homes.home_conn_from).map(|(_, l)| l.clone()).unwrap_or_default();
                                     egui::ComboBox::from_id_salt(("conn_from", ri)).selected_text(from_disp).width(90.0).show_ui(ui, |ui| {
                                         for (id, label) in &room_machine_ids {
-                                            ui.selectable_value(&mut state.home_conn_from, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label.as_str());
                                         }
                                     });
                                     ui.label(RichText::new("->").size(theme.font_size_small).color(theme.text_muted()));
-                                    let to_disp = all_machine_ids.iter().find(|(id, _)| id == &state.home_conn_to).map(|(_, l)| l.clone()).unwrap_or_default();
+                                    let to_disp = all_machine_ids.iter().find(|(id, _)| id == &state.homes.home_conn_to).map(|(_, l)| l.clone()).unwrap_or_default();
                                     egui::ComboBox::from_id_salt(("conn_to", ri)).selected_text(to_disp).width(120.0).show_ui(ui, |ui| {
                                         for (id, label) in &all_machine_ids {
-                                            ui.selectable_value(&mut state.home_conn_to, id.clone(), label.as_str());
+                                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label.as_str());
                                         }
                                     });
                                 });
                                 ui.horizontal(|ui| {
                                     ui.add_space(theme.spacing_sm);
-                                    egui::ComboBox::from_id_salt(("conn_kind", ri)).selected_text(state.home_conn_kind.clone()).width(80.0).show_ui(ui, |ui| {
+                                    egui::ComboBox::from_id_salt(("conn_kind", ri)).selected_text(state.homes.home_conn_kind.clone()).width(80.0).show_ui(ui, |ui| {
                                         for k in ["power", "water", "nutrient", "fuel", "air", "waste"] {
-                                            ui.selectable_value(&mut state.home_conn_kind, k.to_string(), k);
+                                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), k);
                                         }
                                     });
                                     if ui.button("Connect").clicked() {
-                                        add_conn = Some((state.home_conn_from.clone(), state.home_conn_to.clone(), state.home_conn_kind.clone()));
+                                        add_conn = Some((state.homes.home_conn_from.clone(), state.homes.home_conn_to.clone(), state.homes.home_conn_kind.clone()));
                                     }
                                 });
                             }
                         }
                         // Apply mutations after the display borrows are dropped.
-                        if let Some(home) = state.home_machines.as_mut() {
+                        if let Some(home) = state.homes.home_machines.as_mut() {
                             if let Some(i) = remove_idx {
                                 if i < home.instances.len() {
                                     // Capture the id first, then remove via the helper so any
@@ -575,7 +575,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // ── Buildability (Stage 3, v0.524): the whole-home real-world-validity check --
             //    power balances, the battery carries the night, wiring is intact. Shown always
             //    (not per-room); the same report an AI can call before committing a design. ──
-            if let Some(home) = &state.home_machines {
+            if let Some(home) = &state.homes.home_machines {
                 // Who powers ship life support (Settings > Gameplay), so the
                 // meters charge the air handlers and the scrubber to the home or
                 // to the station (2026-09-27).
@@ -593,10 +593,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 if ui.button(RichText::new("Save layout").strong()).clicked() {
                     state.build.construction_save = true;
                 }
-                if state.home_machines.is_some()
+                if state.homes.home_machines.is_some()
                     && ui.button(RichText::new("Save machines").strong()).clicked()
                 {
-                    state.home_machines_save = true;
+                    state.homes.home_machines_save = true;
                 }
                 if ui.button("Close").clicked() {
                     state.build.construction_active = false;
@@ -624,9 +624,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // deleted room to reach them). Capture the id BEFORE removing the room; persist
             // the cleanup so home.ron stays consistent with the layout. (v0.522)
             let dead_room = state.build.construction_rooms[ri].id.clone();
-            if let Some(home) = state.home_machines.as_mut() {
+            if let Some(home) = state.homes.home_machines.as_mut() {
                 if home.remove_room(&dead_room) {
-                    state.home_machines_save = true;
+                    state.homes.home_machines_save = true;
                 }
             }
             state.build.construction_rooms.remove(ri);
@@ -664,7 +664,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 /// go of any selection that just became read-only (the mode or the world can change mid-edit).
 pub(crate) fn sync_ship_machine_lock(state: &mut GuiState) {
     let ship_scope = crate::config::ship_editing_for(state);
-    let Some(h) = state.home_machines.as_mut() else { return };
+    let Some(h) = state.homes.home_machines.as_mut() else { return };
     h.ship_part.locked = !ship_scope;
     if ship_scope {
         return;
@@ -711,8 +711,8 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         // The structure and the machine layout persist to two
                         // files; this button used to write only the structure —
                         // machine placements were dropped on exit.
-                        if state.home_machines.is_some() {
-                            state.home_machines_save = true;
+                        if state.homes.home_machines.is_some() {
+                            state.homes.home_machines_save = true;
                         }
                     }
                     if !state.build.construction_save_note.is_empty() {
@@ -1432,7 +1432,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// machine def's stats + power role (no schema change). Read-only; shown while you hold it to place.
 fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(tid) = state.build.construction_place_type.clone() else { return };
-    let def = state.home_machines.as_ref().and_then(|h| h.catalog.get(&tid).cloned().map(|d| (d, h.stats_for(&tid))));
+    let def = state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(&tid).cloned().map(|d| (d, h.stats_for(&tid))));
     let Some((def, stats)) = def else {
         ui.label(RichText::new(format!("Placing {tid}")).strong().color(theme.text_primary()));
         ui.label(RichText::new("Click the floor to place. Right-click cancels.").size(theme.font_size_small).color(theme.text_muted()));
@@ -1496,7 +1496,7 @@ fn held_machine_cost(state: &GuiState, machine_type: &str, name: &str) -> Option
     }
     let item = humanity_ship::machines::placement_item_id(machine_type);
     let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item).map(|s| s.quantity).sum();
-    let stored = if state.home_storage_here { state.home_stock.get(&item).copied().unwrap_or(0) } else { 0 };
+    let stored = if state.homes.home_storage_here { state.homes.home_stock.get(&item).copied().unwrap_or(0) } else { 0 };
     Some(match carried + stored {
         0 => format!("Normal mode: placing one uses one {name} from your backpack or home storage, and you have none."),
         n => format!("Normal mode: placing one uses one {name} from your backpack or home storage (you have {n})."),
@@ -1609,7 +1609,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     // Resolve the instance + its catalog def + its connections as OWNED data so the immutable
     // home_machines borrow ends before the Remove/Deselect buttons mutate state.
-    let resolved = state.home_machines.as_ref().and_then(|home| {
+    let resolved = state.homes.home_machines.as_ref().and_then(|home| {
         home.all_instances().into_iter().find(|i| i.id == id).map(|inst| {
             // The shown stats carry the computed food line (MachineHome::stats_for).
             let def = home.catalog.get(&inst.machine).cloned().map(|mut d| {
@@ -1670,7 +1670,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 apply = Some((inst.rotation + 90.0).rem_euclid(360.0));
             }
             if let Some(r) = apply {
-                if let Some(home) = state.home_machines.as_mut() {
+                if let Some(home) = state.homes.home_machines.as_mut() {
                     if let Some(m) = home.instances.iter_mut().find(|m| m.id == id) {
                         m.rotation = r;
                     }
@@ -1737,7 +1737,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Only a direct instance can be removed here; an array machine would silently no-op, so we
         // hide the button and explain instead of pretending it worked.
         if is_direct && ui.button("Remove").clicked() {
-            if let Some(h) = state.home_machines.as_mut() {
+            if let Some(h) = state.homes.home_machines.as_mut() {
                 h.remove_instance(&id);
             }
             state.build.construction_machine_selected = None;
@@ -2176,9 +2176,9 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// holds a home_machines borrow across the egui closures.
 fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (bw, bd, bh) = zone_body(&state.build.ship_structure, state.build.construction_zone).map(|h| (h.width, h.depth, h.height)).unwrap_or((55.0, 89.0, 3.0));
-    let machine_ids: Vec<String> = state.home_machines.as_ref().map(|h| h.all_instances().into_iter().map(|i| i.id).collect()).unwrap_or_default();
-    let nodes: Vec<(String, (f32, f32, f32))> = state.home_machines.as_ref().map(|h| h.conduit_nodes.iter().map(|n| (n.id.clone(), n.pos)).collect()).unwrap_or_default();
-    let edges: Vec<(String, String, String)> = state.home_machines.as_ref().map(|h| h.conduit_edges.iter().map(|e| (conduit_end_str(&e.from), conduit_end_str(&e.to), e.kind.clone())).collect()).unwrap_or_default();
+    let machine_ids: Vec<String> = state.homes.home_machines.as_ref().map(|h| h.all_instances().into_iter().map(|i| i.id).collect()).unwrap_or_default();
+    let nodes: Vec<(String, (f32, f32, f32))> = state.homes.home_machines.as_ref().map(|h| h.conduit_nodes.iter().map(|n| (n.id.clone(), n.pos)).collect()).unwrap_or_default();
+    let edges: Vec<(String, String, String)> = state.homes.home_machines.as_ref().map(|h| h.conduit_edges.iter().map(|e| (conduit_end_str(&e.from), conduit_end_str(&e.to), e.kind.clone())).collect()).unwrap_or_default();
     let mut add_node = false;
     let mut remove_node: Option<String> = None;
     let mut set_pos: Option<(String, (f32, f32, f32))> = None;
@@ -2252,7 +2252,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         });
     let mut changed = false;
-    if let Some(h) = state.home_machines.as_mut() {
+    if let Some(h) = state.homes.home_machines.as_mut() {
         if add_node {
             h.add_conduit_node((bw * 0.5, bh * 0.5, bd * 0.5), "water");
             changed = true;
@@ -2784,8 +2784,8 @@ fn draw_conduit_node_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     let touches = |e: &humanity_ship::machines::ConduitEdge| {
         matches!(&e.from, ConduitEnd::Node(n) if *n == id) || matches!(&e.to, ConduitEnd::Node(n) if *n == id)
     };
-    let edges = state.home_machines.as_ref().map_or(0, |h| h.conduit_edges.iter().filter(|e| touches(e)).count());
-    if let Some(h) = state.home_machines.as_mut() {
+    let edges = state.homes.home_machines.as_ref().map_or(0, |h| h.conduit_edges.iter().filter(|e| touches(e)).count());
+    if let Some(h) = state.homes.home_machines.as_mut() {
         if let Some(cn) = h.conduit_nodes.iter_mut().find(|n| n.id == id) {
             ui.label(RichText::new(format!("Pipe node {id}")).strong().size(theme.font_size_body).color(theme.text_primary()));
             ui.label(RichText::new(format!("kind: {}   {edges} pipe(s) connect here", if cn.kind.is_empty() { "any" } else { &cn.kind }))
@@ -2840,7 +2840,7 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         return;
     };
     let kind = state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .and_then(|h| {
             h.connections
@@ -2861,7 +2861,7 @@ fn draw_connection_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
         if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
-            if let Some(h) = state.home_machines.as_mut() {
+            if let Some(h) = state.homes.home_machines.as_mut() {
                 h.remove_connection_between(&from, &to);
             }
             state.build.construction_connection_selected = None;
@@ -2954,7 +2954,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.build.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
         }
     }
-    if let Some(h) = state.home_machines.as_ref() {
+    if let Some(h) = state.homes.home_machines.as_ref() {
         // DIRECT instances can be removed; ARRAY-derived ones (from all_instances() but not in
         // `instances`) are edited via their array, so they get no [x] (matches draw_machine_detail).
         let direct: std::collections::HashSet<String> = h.instances.iter().map(|m| m.id.clone()).collect();
@@ -3220,7 +3220,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     state.build.construction_structure_dirty = true;
                 }
                 Key::Machine(id) => {
-                    if let Some(h) = state.home_machines.as_mut() {
+                    if let Some(h) = state.homes.home_machines.as_mut() {
                         h.remove_instance(&id); // prunes connections + conduit edges too (v0.596 fix)
                     }
                     state.build.construction_machine_selected = None;
@@ -3234,7 +3234,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     state.build.construction_structure_dirty = true;
                 }
                 Key::ConduitNode(id) => {
-                    if let Some(h) = state.home_machines.as_mut() {
+                    if let Some(h) = state.homes.home_machines.as_mut() {
                         h.remove_conduit_node(&id); // prunes edges touching it
                     }
                     state.build.construction_conduit_node_selected = None;
@@ -3302,7 +3302,7 @@ fn group_delete(state: &mut GuiState) {
         let k = state.build.construction_storeys.chosen;
         storeys::choose_storey(state, k);
     }
-    if let Some(h) = state.home_machines.as_mut() {
+    if let Some(h) = state.homes.home_machines.as_mut() {
         for id in &machine_ids { h.remove_instance(id); }
         for id in &pipe_ids { h.remove_conduit_node(id); }
         mach_dirty = !machine_ids.is_empty() || !pipe_ids.is_empty();
@@ -3347,7 +3347,7 @@ fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
             }
         }
     }
-    if let Some(h) = state.home_machines.as_mut() {
+    if let Some(h) = state.homes.home_machines.as_mut() {
         for k in &keys {
             let Some((tag, rest)) = k.split_once(':') else { continue };
             match tag {
@@ -3377,9 +3377,9 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // Snapshot the placed machines (id, type, room) for the list + the connection combos. Outside
     // the Dev mode the ship's machines are read-only (`MachineHome::is_locked`), so they are not
     // offered as wire ends, and their wires show without a cable picker or a remove button.
-    let locked = state.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
+    let locked = state.homes.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
     let machines: Vec<(String, String, String)> = state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|h| h.all_instances().into_iter().filter(|i| !locked.contains(&i.id)).map(|i| (i.id, i.machine, i.room)).collect())
         .unwrap_or_default();
@@ -3391,7 +3391,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // ── Utility lines / connections (collapsible, grouped by kind, v0.569). The operator wanted
     // "utility lines for gas, liquid, solids, electricity": each kind is its own sub-section.
     let conns: Vec<(String, String, String, Option<String>)> = state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|h| h.connections.iter().map(|c| (c.from.clone(), c.to.clone(), c.kind.clone(), c.spec.clone())).collect())
         .unwrap_or_default();
@@ -3412,35 +3412,35 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         .show(ui, |ui| {
             // The wire tool: from -> to + kind + Connect.
             if machines.len() >= 2 {
-                if state.home_conn_from.is_empty() {
-                    state.home_conn_from = machines[0].0.clone();
+                if state.homes.home_conn_from.is_empty() {
+                    state.homes.home_conn_from = machines[0].0.clone();
                 }
-                if state.home_conn_to.is_empty() {
-                    state.home_conn_to = machines[1].0.clone();
+                if state.homes.home_conn_to.is_empty() {
+                    state.homes.home_conn_to = machines[1].0.clone();
                 }
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("hs_conn_from").width(68.0).selected_text(label(&state.home_conn_from)).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("hs_conn_from").width(68.0).selected_text(label(&state.homes.home_conn_from)).show_ui(ui, |ui| {
                         for (id, _, _) in &machines {
-                            ui.selectable_value(&mut state.home_conn_from, id.clone(), label(id));
+                            ui.selectable_value(&mut state.homes.home_conn_from, id.clone(), label(id));
                         }
                     });
                     ui.label("->");
-                    egui::ComboBox::from_id_salt("hs_conn_to").width(68.0).selected_text(label(&state.home_conn_to)).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("hs_conn_to").width(68.0).selected_text(label(&state.homes.home_conn_to)).show_ui(ui, |ui| {
                         for (id, _, _) in &machines {
-                            ui.selectable_value(&mut state.home_conn_to, id.clone(), label(id));
+                            ui.selectable_value(&mut state.homes.home_conn_to, id.clone(), label(id));
                         }
                     });
                 });
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("hs_conn_kind").width(82.0).selected_text(state.home_conn_kind.clone()).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("hs_conn_kind").width(82.0).selected_text(state.homes.home_conn_kind.clone()).show_ui(ui, |ui| {
                         for k in ["water", "power", "data", "greywater", "gas"] {
-                            ui.selectable_value(&mut state.home_conn_kind, k.to_string(), k);
+                            ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), k);
                         }
                     });
                     if ui.button("Connect").clicked() {
-                        let (from, to, kind) = (state.home_conn_from.clone(), state.home_conn_to.clone(), state.home_conn_kind.clone());
+                        let (from, to, kind) = (state.homes.home_conn_from.clone(), state.homes.home_conn_to.clone(), state.homes.home_conn_kind.clone());
                         if from != to && !from.is_empty() && !to.is_empty() {
-                            if let Some(h) = state.home_machines.as_mut() {
+                            if let Some(h) = state.homes.home_machines.as_mut() {
                                 h.add_connection(&from, &to, &kind);
                             }
                             state.build.construction_machines_dirty = true;
@@ -3467,7 +3467,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     }
                 });
                 if let Some(sp) = bulk_spec {
-                    if let Some(h) = state.home_machines.as_mut() {
+                    if let Some(h) = state.homes.home_machines.as_mut() {
                         for c in h.connections.iter_mut().filter(|c| c.kind == "power" && !locked.contains(&c.from) && !locked.contains(&c.to)) {
                             c.spec = sp.clone();
                         }
@@ -3555,7 +3555,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                         });
                 }
                 if let Some((i, sp)) = set_spec {
-                    if let Some(h) = state.home_machines.as_mut() {
+                    if let Some(h) = state.homes.home_machines.as_mut() {
                         if let Some(c) = h.connections.get_mut(i) {
                             c.spec = sp;
                         }
@@ -3563,7 +3563,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     state.build.construction_machines_dirty = true;
                 }
                 if let Some(i) = remove_conn {
-                    if let Some(h) = state.home_machines.as_mut() {
+                    if let Some(h) = state.homes.home_machines.as_mut() {
                         h.remove_connection(i);
                     }
                     state.build.construction_machines_dirty = true;
@@ -3599,7 +3599,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             categories.insert(1.min(categories.len()), ("Lights".to_string(), lights));
         }
     }
-    if let Some(h) = &state.home_machines {
+    if let Some(h) = &state.homes.home_machines {
         categories.extend(h.palette_categories());
     }
     if categories.is_empty() {
@@ -4085,11 +4085,11 @@ mod multi_select_tests {
     #[test]
     fn group_delete_removes_selected_machines_and_prunes_connections() {
         let mut state = GuiState::default();
-        state.home_machines = Some(home_abc());
+        state.homes.home_machines = Some(home_abc());
         state.build.construction_multi.insert("Machine:a".into());
         state.build.construction_multi.insert("Machine:b".into());
         group_delete(&mut state);
-        let h = state.home_machines.as_ref().unwrap();
+        let h = state.homes.home_machines.as_ref().unwrap();
         assert_eq!(h.instances.len(), 1, "a + b deleted, c remains");
         assert_eq!(h.instances[0].id, "c");
         assert!(h.connections.is_empty(), "the a-b connection was pruned");
@@ -4100,10 +4100,10 @@ mod multi_select_tests {
     #[test]
     fn group_nudge_shifts_only_selected_machines() {
         let mut state = GuiState::default();
-        state.home_machines = Some(home_abc());
+        state.homes.home_machines = Some(home_abc());
         state.build.construction_multi.insert("Machine:a".into());
         group_nudge(&mut state, 0.5, -0.5);
-        let h = state.home_machines.as_ref().unwrap();
+        let h = state.homes.home_machines.as_ref().unwrap();
         let a = h.instances.iter().find(|i| i.id == "a").unwrap();
         assert!((a.offset.0 - 0.5).abs() < 1e-6 && (a.offset.2 + 0.5).abs() < 1e-6, "selected 'a' nudged");
         let b = h.instances.iter().find(|i| i.id == "b").unwrap();

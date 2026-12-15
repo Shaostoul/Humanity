@@ -119,19 +119,19 @@ impl EngineState {
         // Home storage at the start, from the sim side so the headless homestead has the same stores
         // (the saved pool replaces it below, after the config, when progress is being kept).
         crate::engine::sim_boot::seed_home_storage(&mut gui_state, &data_dir);
-        gui_state.homestead_design = crate::gui::load_homestead_design(&data_dir);
+        gui_state.homes.homestead_design = crate::gui::load_homestead_design(&data_dir);
         // Load the home's machine layout ONCE: both the Home-page self-sufficiency
         // loops AND the construction editor's editable machine layout come from it
         // (v0.519: machine placement). See docs/design/home-design.md.
-        gui_state.home_machines = humanity_systems::grow_machines::load_home(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir));
-        gui_state.homestead_loops = gui_state
-            .home_machines
+        gui_state.homes.home_machines = humanity_systems::grow_machines::load_home(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir));
+        gui_state.homes.homestead_loops = gui_state
+            .homes.home_machines
             .as_ref()
             .map(|h| h.loops.clone())
             .unwrap_or_default();
         gui_state.build.tower_configs = crate::gui::load_tower_configs(&data_dir);
-        gui_state.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir), &data_dir);
-        gui_state.grow_media = humanity_systems::grow_machines::load_grow_media(&data_dir);
+        gui_state.homes.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir), &data_dir);
+        gui_state.homes.grow_media = humanity_systems::grow_machines::load_grow_media(&data_dir);
         let lib = crate::gui::load_library(&data_dir);
         gui_state.tools.library = lib.sections;
         gui_state.tools.library_tags = lib.tag_groups;

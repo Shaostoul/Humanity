@@ -252,7 +252,7 @@ pub(crate) fn gate_here(
         pose,
         site,
         ranks,
-        household: &gui.household,
+        household: &gui.homes.household,
         held: gui.chat.dm_store.as_ref().map_or(&[], |s| s.permits_held()),
         now_s,
     })

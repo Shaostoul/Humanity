@@ -262,7 +262,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     // A conduit NODE under the cursor takes precedence (v0.629): dropping
                     // there branches the machine onto the main line, always valid.
                     let node_center = port_drop_node_target(state).and_then(|nid| {
-                        state.gui_state.home_machines.as_ref().and_then(|h| {
+                        state.gui_state.homes.home_machines.as_ref().and_then(|h| {
                             h.conduit_nodes.iter().find(|n| n.id == nid).map(|n| Vec3::new(n.pos.0, n.pos.1, n.pos.2))
                         })
                     });
@@ -301,7 +301,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             // CONDUIT-NODE markers (v0.587): a small ring at each pipe-graph junction --
             // grabbable (v0.599): white double-ring when selected, so you see which
             // you're dragging; click + hold drags it (keeping its height).
-            if let Some(hm) = state.gui_state.home_machines.as_ref() {
+            if let Some(hm) = state.gui_state.homes.home_machines.as_ref() {
                 const CN: [f32; 4] = [0.4, 0.85, 0.95, 0.85];
                 const CN_SEL: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
                 const GRID_TIE: [f32; 4] = [1.0, 0.55, 0.15, 0.95]; // amber service-entrance

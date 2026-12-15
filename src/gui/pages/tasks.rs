@@ -73,7 +73,7 @@ pub(crate) enum Kind {
 /// The tasks of `kind` the page draws: my own (none while no identity is unlocked) or the board's.
 fn shown(state: &GuiState, kind: Kind) -> &[GuiTask] {
     match kind {
-        Kind::Mine => state.mine_tasks.as_ref().map(|m| m.tasks()).unwrap_or(&[]),
+        Kind::Mine => state.homes.mine_tasks.as_ref().map(|m| m.tasks()).unwrap_or(&[]),
         Kind::Board => &state.tools.board_tasks,
     }
 }
@@ -279,7 +279,7 @@ pub(crate) fn ask_board_again(state: &GuiState) {
 /// on this device and sent to my other devices. Never twice (a second click in the same frame, or
 /// a task made from it already, adds nothing); nothing while no identity is unlocked.
 pub(crate) fn add_chain_task(state: &mut GuiState, chain: &Chain) -> Option<String> {
-    if !crate::engine::mine_tasks::ensure(state) || state.mine_tasks.as_ref().is_some_and(|m| m.has_chain(&chain.id)) {
+    if !crate::engine::mine_tasks::ensure(state) || state.homes.mine_tasks.as_ref().is_some_and(|m| m.has_chain(&chain.id)) {
         return None;
     }
     crate::engine::mine_tasks::add(state, &chain.title, &chain.purpose, TaskPriority::Medium, Vec::new(), Some(chain.id.clone()))
@@ -769,7 +769,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // My saved tasks did not open as they were (sealed_file `Problem`): say so,
             // and that tasks from my other devices come back as their notes arrive.
             if kind == Kind::Mine {
-                if let Some(problem) = state.mine_tasks.as_ref().and_then(|m| m.problem()) {
+                if let Some(problem) = state.homes.mine_tasks.as_ref().and_then(|m| m.problem()) {
                     let (words, hint) = match problem {
                         humanity_core::sealed_file::Problem::KeptAside(_) => ("tasks.mine_kept_aside", "tasks.mine_kept_aside_hint"),
                         humanity_core::sealed_file::Problem::Unreadable(_) => ("tasks.mine_unreadable", "tasks.mine_unreadable_hint"),

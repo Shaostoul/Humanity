@@ -844,8 +844,8 @@ mod tests {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
         state.settings.play_mode = crate::config::PlayMode::Dev;
-        state.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
-        let locked = |s: &GuiState| s.home_machines.as_ref().expect("the machines load").is_locked("aqua_c1");
+        state.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
+        let locked = |s: &GuiState| s.homes.home_machines.as_ref().expect("the machines load").is_locked("aqua_c1");
         super::super::sync_ship_machine_lock(&mut state);
         assert!(!locked(&state), "offline, the Dev mode edits the Commons' fish tank");
         state.build.construction_machine_selected = Some("aqua_c1".into());

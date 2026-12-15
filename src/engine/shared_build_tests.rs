@@ -1025,10 +1025,10 @@ fn a_rank_given_mid_session_reaches_the_gate() {
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": true, "take_down_any": false })));
     let now = gate_now(&g);
     assert_eq!(now, Gate::Shared("zone:commons".into()), "the check's rank never reached the gate: left: {now:?}");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Ok(()), "and F there too");
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Ok(()), "and F there too");
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": false, "take_down_any": false })));
     assert_eq!(gate_now(&g), rank_words, "taken away: refused again");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.household.usable), Err(Why::ShipRank));
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Err(Why::ShipRank));
 }
 
 /// A LIST STILL ARRIVING AT THE CHECK'S SEQ IS LEFT TO ITS PARTS. A list the player asked for goes
@@ -1230,7 +1230,7 @@ impl Game {
     fn open_at(&mut self, at: Option<Vec3>, now_s: u64) -> humanity_ship::ship_structure::OpenPlots {
         let held = self.held();
         let ship = self.gui.build.ship_structure.clone().expect("a ship");
-        open_for(&mut self.gui.household, &held, &ship, at, now_s)
+        open_for(&mut self.gui.homes.household, &held, &ship, at, now_s)
     }
 
     /// The relay's answer to check `req_id`, written as the relay writes it.
@@ -1251,7 +1251,7 @@ impl Game {
     /// The verdict this session on the permit `from` gave for `plot`.
     fn verdict(&self, from: &str, plot: &str) -> Option<Verdict> {
         let h = self.held().into_iter().find(|h| h.from == from && h.permit.plot == plot)?;
-        self.gui.household.verdict(&h)
+        self.gui.homes.household.verdict(&h)
     }
 }
 
@@ -1292,7 +1292,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     g.rejoining(1.0);
     assert!(g.checks().is_empty(), "nothing is asked before the welcome");
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "p2" } }));
-    assert_eq!(g.gui.household.my_plot.as_deref(), Some("p2"), "the welcome names this session's plot");
+    assert_eq!(g.gui.homes.household.my_plot.as_deref(), Some("p2"), "the welcome names this session's plot");
 
     g.frame(0.016);
     let first = g.checks();
@@ -1318,7 +1318,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     assert!(g.status(p1_req, "p1", true, None, false), "the answer is the household's");
     assert!(g.status(p3_req, "p3", false, Some(Why::PermitNotFromHolder), false));
     let open = g.open_at(Some(COMMONS), now);
-    assert_eq!(g.gui.household.usable, BTreeSet::from(["p1".to_string()]), "the relay's answer opens p1");
+    assert_eq!(g.gui.homes.household.usable, BTreeSet::from(["p1".to_string()]), "the relay's answer opens p1");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]));
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "p3"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
@@ -1504,7 +1504,7 @@ fn with_a_working_permit_for_p2() -> (Game, HeldPermit) {
     let (req, _) = g.checks().pop().expect("the permit is asked about");
     g.status(req, "p2", true, None, false);
     g.open_at(None, unix_now());
-    assert!(g.gui.household.usable.contains("p2"), "p2 is usable");
+    assert!(g.gui.homes.household.usable.contains("p2"), "p2 is usable");
     (g, ada)
 }
 
@@ -1535,7 +1535,7 @@ fn a_build_on_a_permitted_plot_attaches_its_permit() {
     assert_eq!(g.ops(), vec![plank_op(6)], "its planks back");
     assert_eq!(g.verdict("ada", "p2"), Some(Verdict::Refused(Why::PermitWithdrawn)), "the permit is refused from now on");
     g.open_at(None, unix_now());
-    assert!(!g.gui.household.usable.contains("p2"), "p2 is not usable now");
+    assert!(!g.gui.homes.household.usable.contains("p2"), "p2 is not usable now");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
@@ -1586,11 +1586,11 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
     let mut g = Game::at("p2");
     let now = 1_800_000_000;
     g.holding(vec![held("ada", "p1", &serial(1), now + DAY)]);
-    g.gui.household.my_plot = Some("p2".into());
+    g.gui.homes.household.my_plot = Some("p2".into());
     let h = g.held()[0].clone();
-    g.gui.household.verdicts.insert(PermitKey::of(&h), Judged { verdict: Verdict::Works, at: 0.0 });
+    g.gui.homes.household.verdicts.insert(PermitKey::of(&h), Judged { verdict: Verdict::Works, at: 0.0 });
     let p1 = || BTreeSet::from(["p1".to_string()]);
-    let lit = |g: &Game| g.gui.household.lit.clone();
+    let lit = |g: &Game| g.gui.homes.household.lit.clone();
 
     assert_eq!(g.open_at(Some(COMMONS), now).plots, p1(), "from the Commons, p1 is open");
     assert_eq!(lit(&g), None, "and not lit");
@@ -1599,7 +1599,7 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
 
     let ran_out = now + DAY + 1;
     let open = g.open_at(Some(IN_P1), ran_out);
-    assert!(g.gui.household.usable.is_empty(), "run out: no longer usable");
+    assert!(g.gui.homes.household.usable.is_empty(), "run out: no longer usable");
     assert_eq!(open.plots, p1(), "inside p1 as it runs out: still walkable");
     assert_eq!(open.lit.as_deref(), Some("p1"), "and still lit");
     assert_eq!(g.open_at(Some(P1_CORRIDOR), ran_out).plots, p1(), "back in its corridor: still walkable");
@@ -1640,7 +1640,7 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
     for (req, plot) in &asked {
         g.status(*req, plot, true, None, false);
     }
-    g.gui.household.on_their_way.push(crate::net::household::PermitPut {
+    g.gui.homes.household.on_their_way.push(crate::net::household::PermitPut {
         reference: "r1".into(),
         peer: "bo".into(),
         plot: "p2".into(),
@@ -1650,22 +1650,22 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
         self_copy: serde_json::Value::Null,
         at: std::time::Instant::now(),
     });
-    g.gui.household.line = "Sending Bo a permit...".into();
+    g.gui.homes.household.line = "Sending Bo a permit...".into();
     assert_eq!(g.open_at(Some(IN_P1), now).plots, BTreeSet::from(["p1".to_string(), "p3".to_string()]));
 
     g.frame(0.3);
     g.sent();
     g.out(0.016);
-    assert_eq!(g.gui.household.my_plot, None, "no plot of this server is mine now");
-    assert!(g.gui.household.verdicts.is_empty() && g.gui.household.asked.is_empty(), "nothing the relay said counts");
-    assert_eq!((g.gui.household.on_their_way.len(), g.gui.household.line.as_str()), (1, "Sending Bo a permit..."), "the sends are kept");
+    assert_eq!(g.gui.homes.household.my_plot, None, "no plot of this server is mine now");
+    assert!(g.gui.homes.household.verdicts.is_empty() && g.gui.homes.household.asked.is_empty(), "nothing the relay said counts");
+    assert_eq!((g.gui.homes.household.on_their_way.len(), g.gui.homes.household.line.as_str()), (1, "Sending Bo a permit..."), "the sends are kept");
     let open = g.open_at(Some(IN_P1), now);
-    assert!(g.gui.household.usable.is_empty(), "nothing is usable");
+    assert!(g.gui.homes.household.usable.is_empty(), "nothing is usable");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]), "the plot I stand in stays open");
     assert_eq!(open.lit.as_deref(), Some("p1"));
     assert!(g.open_at(Some(COMMONS), now).plots.is_empty(), "and closes once I step off it");
     g.status(asked[0].0, "p1", true, None, false);
-    assert!(g.gui.household.verdicts.is_empty(), "a late answer to a check of the ended session changes nothing");
+    assert!(g.gui.homes.household.verdicts.is_empty(), "a late answer to a check of the ended session changes nothing");
 
     g.rejoining(0.016);
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 4, "home_plot": { "id": "p2" } }));
@@ -1701,7 +1701,7 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     assert_eq!(plot, "p1");
     assert!(g.status(req, "p1", false, Some(Why::PermitWithdrawn), false));
     let open = g.open_at(Some(IN_P1), now);
-    assert_eq!(g.gui.household.usable, BTreeSet::new(), "p1 leaves usable");
+    assert_eq!(g.gui.homes.household.usable, BTreeSet::new(), "p1 leaves usable");
     assert_eq!(open.plots, BTreeSet::from(["p1".to_string()]), "walkable while I stand in it");
     assert_eq!(
         g.gui.pending_notices.last().map(String::as_str),

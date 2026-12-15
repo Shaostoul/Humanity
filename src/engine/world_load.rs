@@ -931,7 +931,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
     if carries(HomeContent::Hologram) {
         build_hologram(state);
     }
-    let kcal = state.gui_state.home_machines.as_ref().map_or(0.0, crate::engine::home_spawn::home_metabolic_kcal);
+    let kcal = state.gui_state.homes.home_machines.as_ref().map_or(0.0, crate::engine::home_spawn::home_metabolic_kcal);
     let m3 = crate::engine::home_spawn::own_home_air_m3(&state.data_dir, state.gui_state.build.ship_structure.as_ref());
     replace_home_air(&mut state.game_world.world, start.own_air, kcal, m3);
 }

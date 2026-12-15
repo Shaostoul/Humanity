@@ -523,9 +523,9 @@ pub(crate) fn starter_vehicles(game_world: &mut GameWorld, data_store: &DataStor
 /// runner's increment 4, 2026-11-15) so the windowed game and the headless homestead start with
 /// the same stores: before, only the windowed GUI loaded them, and a soak's home storage was empty.
 pub(crate) fn seed_home_storage(gui_state: &mut crate::gui::GuiState, data_dir: &std::path::Path) {
-    gui_state.places = crate::save_load::start_places(data_dir, &humanity_systems::persistence::live_save::active_home().start);
+    gui_state.homes.places = crate::save_load::start_places(data_dir, &humanity_systems::persistence::live_save::active_home().start);
     // The live backpack stays ECS-driven (restored separately by apply_save_to_world).
-    gui_state.build.placed_items = crate::gui::flatten_placed_items(&gui_state.places);
+    gui_state.build.placed_items = crate::gui::flatten_placed_items(&gui_state.homes.places);
 }
 
 /// The save's progress, applied once the settings have landed (lib.rs `resumed`, after the
@@ -567,9 +567,9 @@ pub(crate) fn apply_home_save(
             // catch-up below, the menu's live power, whose entities are respawned from
             // it with the levels just restored). Its design goes on the plot at world load.
             if crate::engine::own_home::adopt_saved_home(gui_state, save) {
-                if let Some(home) = gui_state.home_machines.as_ref() {
+                if let Some(home) = gui_state.homes.home_machines.as_ref() {
                     crate::engine::home_spawn::respawn_home_power_entities(&mut game_world.world, home, data_dir);
-                    gui_state.garden_areas = crate::gui::garden_areas_of(home, data_dir);
+                    gui_state.homes.garden_areas = crate::gui::garden_areas_of(home, data_dir);
                 }
                 log::info!("Loaded the character's own home (built outside the Dev mode) from the save");
             }
@@ -588,14 +588,14 @@ pub(crate) fn apply_home_save(
             humanity_systems::mining::publish_mode(data_store, humanity_systems::mining::Mode::from_level(gui_state.settings.level("mining_drone")).unwrap_or_default());
             // The garden's and the ship's levels too (2026-11-12): who powers the air machines, and
             // the garden levels the catch-up's growth plays at.
-            crate::engine::garden_levels::GardenLevels::of(gui_state.settings.rules_map()).publish(data_store, &mut gui_state.garden_pests);
+            crate::engine::garden_levels::GardenLevels::of(gui_state.settings.rules_map()).publish(data_store, &mut gui_state.homes.garden_pests);
             let resumed = crate::save_load::resume_home(
                 &mut game_world.world,
                 data_store,
                 save,
                 gui_state.settings.offline_progression,
                 gui_state.settings.time_speed,
-                gui_state.home_machines.as_ref(),
+                gui_state.homes.home_machines.as_ref(),
             );
             // Home storage, the notice, the Keep mining switch.
             crate::save_load::after_resume(gui_state, save, &resumed);

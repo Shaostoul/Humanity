@@ -77,7 +77,7 @@ pub struct Counter<'a> {
 impl<'a> Counter<'a> {
     /// The engine's counter, measured from where the player stands now.
     pub(crate) fn of(state: &'a mut EngineState) -> Counter<'a> {
-        let counter_m = nearest_counter_m(state.gui_state.home_machines.as_ref(), &state.gui_state.build.machine_labels, state.camera.position);
+        let counter_m = nearest_counter_m(state.gui_state.homes.home_machines.as_ref(), &state.gui_state.build.machine_labels, state.camera.position);
         Counter { gs: &mut state.gui_state, world: &mut state.game_world.world, data: &mut state.data_store, data_dir: &state.data_dir, counter_m }
     }
 
@@ -111,7 +111,7 @@ impl Meal {
 /// also left on the card.
 pub(crate) fn take_meal(state: &mut EngineState) -> String {
     let said = take_meal_at(&mut Counter::of(state)).sentence();
-    state.gui_state.fleet.counter_status = said.clone();
+    state.gui_state.homes.fleet.counter_status = said.clone();
     said
 }
 
@@ -119,7 +119,7 @@ pub(crate) fn take_meal(state: &mut EngineState) -> String {
 /// said, also left on the card.
 pub(crate) fn fill_bottles(state: &mut EngineState) -> String {
     let said = fill_bottles_at(&mut Counter::of(state));
-    state.gui_state.fleet.counter_status = said.clone();
+    state.gui_state.homes.fleet.counter_status = said.clone();
     said
 }
 
@@ -187,12 +187,12 @@ pub(crate) fn frame(state: &mut EngineState) {
     let gs = &mut state.gui_state;
     let pinned = gs.build.selected_machine.and_then(|i| gs.build.machine_labels.get(i)).map(|l| l.machine_id.clone());
     let was_open = gs.build.machine_card_meal;
-    gs.build.machine_card_meal = card_offers_meal(gs.home_machines.as_ref(), pinned.as_deref());
+    gs.build.machine_card_meal = card_offers_meal(gs.homes.home_machines.as_ref(), pinned.as_deref());
     if gs.build.machine_card_meal && !was_open {
         // A card opened afresh starts without the last visit's result.
-        gs.fleet.counter_status.clear();
+        gs.homes.fleet.counter_status.clear();
     }
-    match gs.fleet.counter_ask.take() {
+    match gs.homes.fleet.counter_ask.take() {
         Some(CounterAsk::Meal) => {
             take_meal(state);
         }
@@ -202,8 +202,8 @@ pub(crate) fn frame(state: &mut EngineState) {
         None => {}
     }
     let here = crate::save_load::ship_meals(&state.data_store);
-    if state.gui_state.fleet.meals_here != here {
-        state.gui_state.fleet.meals_here = here;
+    if state.gui_state.homes.fleet.meals_here != here {
+        state.gui_state.homes.fleet.meals_here = here;
     }
 }
 

@@ -13,7 +13,7 @@ pub(crate) fn bridge_gui(gui: &mut GuiState, data: &DataStore) {
     if let Some(req) = gui.acting.pending_drone_request.take() {
         humanity_systems::mining::request(data, req);
     }
-    gui.drone_readout = humanity_systems::mining::readout(data);
+    gui.homes.drone_readout = humanity_systems::mining::readout(data);
 }
 
 #[cfg(test)]
@@ -40,6 +40,6 @@ mod tests {
         assert_eq!(handed, Some(DroneRequest::Repair), "the panel's Repair is handed over");
         assert_eq!(gui.acting.pending_drone_request, None, "and taken off the panel");
         assert_eq!(Mode::from_store(&data), Mode::Realistic, "the Settings mode is published");
-        assert_eq!(gui.drone_readout, Some(shown), "the panel shows what the drone system showed");
+        assert_eq!(gui.homes.drone_readout, Some(shown), "the panel shows what the drone system showed");
     }
 }

@@ -344,7 +344,7 @@ pub fn out_of_reach_sentence(view: &FleetView, store: &FleetStore, dist: f32, to
 /// (finding 1). Items held for a give are already out of the backpack.
 pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
     let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item_id).map(|s| s.quantity).sum();
-    let asked: u32 = state.fleet.outbox.iter().filter(|g| g.item_id == item_id).map(|g| g.qty).sum();
+    let asked: u32 = state.homes.fleet.outbox.iter().filter(|g| g.item_id == item_id).map(|g| g.qty).sum();
     let leaving: u32 = state.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == item_id).map(|o| o.qty).sum();
     let promised = super::market_trades::promised_to_trades(state, item_id);
     carried.saturating_sub(asked + leaving + promised)
@@ -353,11 +353,11 @@ pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
 /// The give this server still has to answer, if any: one give waits at a time (findings 4 and
 /// 13: a double click sent two gives within the relay's 200 ms).
 pub fn waiting_give(state: &GuiState) -> Option<String> {
-    if let Some(g) = state.fleet.outbox.first() {
+    if let Some(g) = state.homes.fleet.outbox.first() {
         return Some(format!("{} {}", g.qty, g.name));
     }
     let server = &state.chat.connected_server_url;
-    state.fleet.held.iter().find(|h| &h.server == server).map(|h| format!("{} {}", h.qty, h.name))
+    state.homes.fleet.held.iter().find(|h| &h.server == server).map(|h| format!("{} {}", h.qty, h.name))
 }
 
 /// Send a message on the open connection; false when there is none.
@@ -381,10 +381,10 @@ pub fn request_ledger(state: &GuiState) -> bool {
 /// answer is eaten by engine/fleet.rs `on_meal`. Ok is the message sent; Err says, in a
 /// sentence, why nothing was asked.
 pub fn take_meal_at_nearest(state: &GuiState) -> Result<serde_json::Value, String> {
-    let Some((store, dist)) = nearest_store(&state.fleet) else {
+    let Some((store, dist)) = nearest_store(&state.homes.fleet) else {
         return Err("No fleet store is known in this world yet.".into());
     };
-    if let Some(why) = out_of_reach_sentence(&state.fleet, store, dist, "to take a meal") {
+    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, store, dist, "to take a meal") {
         return Err(why);
     }
     let msg = serde_json::json!({ "type": "game_interact", "entity_id": store.entity_id, "action": "take_meal" });
@@ -410,10 +410,10 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
     if !state.world_people.copresence_active {
         return "Join a server's shared world to give to its fleet.".into();
     }
-    let Some((store, dist)) = nearest_store(&state.fleet).map(|(s, d)| (s.clone(), d)) else {
+    let Some((store, dist)) = nearest_store(&state.homes.fleet).map(|(s, d)| (s.clone(), d)) else {
         return "No fleet store is known in this world.".into();
     };
-    if let Some(why) = out_of_reach_sentence(&state.fleet, &store, dist, "to give") {
+    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, &store, dist, "to give") {
         return why;
     }
     if qty == 0 {
@@ -432,7 +432,7 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
     if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return "Not connected to the server.".into();
     }
-    state.fleet.outbox.push(FleetGive {
+    state.homes.fleet.outbox.push(FleetGive {
         give_id: format!("give-{:016x}", rand::random::<u64>()),
         store: store.entity_id,
         item_id: item_id.to_string(),
@@ -459,7 +459,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, POWER_NOTE);
     ui.add_space(theme.spacing_xs);
     let joined = state.world_people.copresence_active;
-    if let Some(l) = state.fleet.ledger.clone() {
+    if let Some(l) = state.homes.fleet.ledger.clone() {
         if !joined {
             // Kept from the last visit to this server's shared world (a switch to another
             // server forgets it, finding 16): say so, so old numbers never read as current.
@@ -477,7 +477,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     if !joined {
         // Away from a server the mess hall's counter counts on this computer (increment 6).
-        if let Some(m) = &state.fleet.meals_here {
+        if let Some(m) = &state.homes.fleet.meals_here {
             widgets::body_hint(ui, theme, &meals_here_sentence(m));
         }
     }
@@ -487,9 +487,9 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.add_space(theme.spacing_sm);
     draw_actions(ui, theme, state);
-    if !state.fleet.status.is_empty() {
+    if !state.homes.fleet.status.is_empty() {
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(state.fleet.status.clone()).size(theme.font_size_small).color(theme.accent()));
+        ui.label(RichText::new(state.homes.fleet.status.clone()).size(theme.font_size_small).color(theme.accent()));
     }
 }
 
@@ -550,12 +550,12 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
 
 /// The gives whose items are held for a server's answer: where those items are now.
 fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    if state.fleet.held.is_empty() {
+    if state.homes.fleet.held.is_empty() {
         return;
     }
     ui.add_space(theme.spacing_xs);
     let here = &state.chat.connected_server_url;
-    for h in &state.fleet.held {
+    for h in &state.homes.fleet.held {
         let text = if &h.server == here {
             format!("Waiting for the server to record {} {}. They are out of your backpack; if the fleet refuses them, they come back.", h.qty, h.name)
         } else {
@@ -571,13 +571,13 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 /// Taking a meal and giving, at the nearest fleet store.
 fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, "At a fleet store");
-    let near = nearest_store(&state.fleet).map(|(s, d)| (s.clone(), d));
+    let near = nearest_store(&state.homes.fleet).map(|(s, d)| (s.clone(), d));
     let in_reach = match &near {
-        Some((s, d)) if out_of_reach_sentence(&state.fleet, s, *d, "").is_none() => {
+        Some((s, d)) if out_of_reach_sentence(&state.homes.fleet, s, *d, "").is_none() => {
             widgets::body_hint(ui, theme, &format!("You are at {} ({:.1} m away).", s.name, d));
             Some(s.clone())
         }
-        Some((s, _)) if state.fleet.my_position.is_some_and(|me| !humanity_ship::moves::on_my_storey(me[1], s.position[1])) => {
+        Some((s, _)) if state.homes.fleet.my_position.is_some_and(|me| !humanity_ship::moves::on_my_storey(me[1], s.position[1])) => {
             widgets::body_hint(ui, theme, &format!("The nearest fleet store is {}, on another floor. Go to its floor to take a meal or give.", s.name));
             None
         }
@@ -592,13 +592,13 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::primary("Take a meal").disabled(in_reach.is_none()).tooltip("Eat one crew meal from the ship's stores, one a meal time. It is a line in your ledger.").show(ui, theme) {
-            state.fleet.status = match take_meal_at_nearest(state) {
+            state.homes.fleet.status = match take_meal_at_nearest(state) {
                 Ok(_) => "Asking for a meal...".into(),
                 Err(why) => why,
             };
         }
         if widgets::Button::secondary("Refresh").tooltip("Ask the server for your ledger again.").show(ui, theme) {
-            state.fleet.status = if request_ledger(state) { String::new() } else { "Not connected to the server.".into() };
+            state.homes.fleet.status = if request_ledger(state) { String::new() } else { "Not connected to the server.".into() };
         }
     });
 
@@ -606,7 +606,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     let mut givable: Vec<(String, String, f64)> = Vec::new();
     for s in state.world.inventory_items.iter().flatten() {
-        if let Some(p) = state.fleet.prices.get(&s.item_id) {
+        if let Some(p) = state.homes.fleet.prices.get(&s.item_id) {
             if !givable.iter().any(|(id, _, _)| *id == s.item_id) {
                 givable.push((s.item_id.clone(), s.name.clone(), *p));
             }
@@ -616,23 +616,23 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::body_hint(ui, theme, "Nothing in your backpack has a price the fleet knows, so there is nothing to give yet.");
         return;
     }
-    if !givable.iter().any(|(id, _, _)| *id == state.fleet.give_item) {
-        state.fleet.give_item = givable[0].0.clone();
+    if !givable.iter().any(|(id, _, _)| *id == state.homes.fleet.give_item) {
+        state.homes.fleet.give_item = givable[0].0.clone();
     }
-    let free = free_to_give(state, &state.fleet.give_item.clone());
-    state.fleet.give_qty = state.fleet.give_qty.clamp(1, free.max(1));
-    let picked = givable.iter().find(|(id, _, _)| *id == state.fleet.give_item).cloned().unwrap_or_default();
+    let free = free_to_give(state, &state.homes.fleet.give_item.clone());
+    state.homes.fleet.give_qty = state.homes.fleet.give_qty.clamp(1, free.max(1));
+    let picked = givable.iter().find(|(id, _, _)| *id == state.homes.fleet.give_item).cloned().unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Give").color(theme.text_primary()));
         egui::ComboBox::from_id_salt("fleet_give_item").selected_text(picked.1.clone()).show_ui(ui, |ui| {
             for (id, name, _) in &givable {
-                ui.selectable_value(&mut state.fleet.give_item, id.clone(), name);
+                ui.selectable_value(&mut state.homes.fleet.give_item, id.clone(), name);
             }
         });
-        ui.add(egui::DragValue::new(&mut state.fleet.give_qty).range(1..=free.max(1)));
+        ui.add(egui::DragValue::new(&mut state.homes.fleet.give_qty).range(1..=free.max(1)));
         ui.label(RichText::new(format!("of {free}")).color(theme.text_secondary()));
     });
-    widgets::body_hint(ui, theme, &format!("The fleet values {} at {} each: {} for {}.", picked.1, credits(picked.2), credits(picked.2 * f64::from(state.fleet.give_qty)), state.fleet.give_qty));
+    widgets::body_hint(ui, theme, &format!("The fleet values {} at {} each: {} for {}.", picked.1, credits(picked.2), credits(picked.2 * f64::from(state.homes.fleet.give_qty)), state.homes.fleet.give_qty));
     if state.creative_mode {
         widgets::body_hint(
             ui,
@@ -647,8 +647,8 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .tooltip("Hand these to the fleet's store. They leave your backpack at once and are given when the server records them; if it refuses, they come back.")
         .show(ui, theme)
     {
-        let (item, qty) = (state.fleet.give_item.clone(), state.fleet.give_qty);
-        state.fleet.status = start_give(state, &item, qty);
+        let (item, qty) = (state.homes.fleet.give_item.clone(), state.homes.fleet.give_qty);
+        state.homes.fleet.status = start_give(state, &item, qty);
     }
 }
 
@@ -668,20 +668,20 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     ui.add_space(theme.spacing_sm);
     let current = state.servers.server_settings.as_ref().map(|s| s.fleet_supply_mode.clone());
-    if let (Some(d), Some(c)) = (state.fleet.admin_draft.as_ref(), current.as_ref()) {
+    if let (Some(d), Some(c)) = (state.homes.fleet.admin_draft.as_ref(), current.as_ref()) {
         if d == c {
-            state.fleet.admin_draft = None;
+            state.homes.fleet.admin_draft = None;
         }
     }
     match &current {
         Some(c) => ui.label(RichText::new(format!("Now: {}", mode_name(c))).size(theme.font_size_small).color(theme.text_primary())),
         None => ui.label(RichText::new("Connect to a server to see its fleet's supply.").size(theme.font_size_small).color(theme.text_secondary())),
     };
-    let chosen = state.fleet.admin_draft.clone().or(current.clone()).unwrap_or_else(|| crate::relay::storage::DEFAULT_FLEET_SUPPLY_MODE.to_string());
+    let chosen = state.homes.fleet.admin_draft.clone().or(current.clone()).unwrap_or_else(|| crate::relay::storage::DEFAULT_FLEET_SUPPLY_MODE.to_string());
     ui.horizontal_wrapped(|ui| {
         for mode in ["unlimited", "stocked"] {
             if ui.radio(chosen == mode, RichText::new(mode_name(mode)).color(theme.text_primary())).clicked() && chosen != mode {
-                state.fleet.admin_draft = Some(mode.to_string());
+                state.homes.fleet.admin_draft = Some(mode.to_string());
             }
         }
     });
@@ -703,7 +703,7 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 state.servers.game_admin_status = "Not connected to the server.".into();
             }
         }
-        if let Some(t) = state.fleet.totals {
+        if let Some(t) = state.homes.fleet.totals {
             ui.label(RichText::new(totals_sentence(&t)).size(theme.font_size_small).color(theme.text_primary()));
         }
     });

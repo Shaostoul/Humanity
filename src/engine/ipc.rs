@@ -346,7 +346,7 @@ pub(crate) fn auto_seed_showcase(state: &mut EngineState) {
         diag(why);
         return;
     }
-    if state.gui_state.home_machines.is_none() {
+    if state.gui_state.homes.home_machines.is_none() {
         diag("home machines not loaded yet");
         return;
     }
@@ -426,7 +426,7 @@ pub(crate) fn auto_seed_showcase(state: &mut EngineState) {
                 stagger(&mut to_spawn, plant, &g.id, slot, frac);
             }
         } else if let Some(plant) = cfg.bed_crops.get(&g.ty) {
-            let plots = state.gui_state.grow_media.iter().find(|m| m.matches(&g.ty)).map_or(1, |m| m.plots.max(1));
+            let plots = state.gui_state.homes.grow_media.iter().find(|m| m.matches(&g.ty)).map_or(1, |m| m.plots.max(1));
             for u in 0..plots {
                 let k = sown_of_type.entry(g.ty.as_str()).or_insert(0);
                 let frac = (*k % 6) as f32 / 5.0;
@@ -965,7 +965,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // at the front door as before respawners (engine/wake.rs `DEV_DOOR`, for verify-copresence).
     if let Some(place) = grab("respawn") {
         if place != "1" {
-            state.gui_state.wake.asked = Some(place.clone());
+            state.gui_state.homes.wake.asked = Some(place.clone());
         }
         state.gui_state.acting.pending_respawn = true;
         log::info!("Showcase: respawn -> wake at {place}");
@@ -5442,7 +5442,7 @@ pub(crate) fn home_session_core(
             "box": bounds,
         })
     });
-    let fleet_meals = gs.fleet.ledger.as_ref().map(|l| {
+    let fleet_meals = gs.homes.fleet.ledger.as_ref().map(|l| {
         l.kinds
             .iter()
             .filter(|k| k.kind == "meal")
@@ -5473,9 +5473,9 @@ pub(crate) fn home_session_core(
         "vitals": crate::engine::body_probe::vitals_json(gs.world.vitals.satiation, gs.world.vitals.hydration, world, data),
         "own_home": gs.world.own_home.is_some(),
         "meals_offline": crate::save_load::ship_meals(data),
-        "counter": gs.fleet.counter_status,
+        "counter": gs.homes.fleet.counter_status,
         "fleet_meals": fleet_meals,
-        "answer": gs.home_answer.as_ref().map(|a| a.to_message()),
+        "answer": gs.homes.home_answer.as_ref().map(|a| a.to_message()),
         "own_save": save_file_json(&humanity_systems::persistence::slot_path(saves_dir, &SaveSlot::Offline)),
         "server_save": server_save,
         "last_verb": LAST_HOME_VERB.with(|l| l.borrow().clone()),
@@ -6634,8 +6634,8 @@ mod household_ipc_tests {
         let given = GivenPermit { to: bo.clone(), plot: "p2".into(), serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
         store.record_given(given.clone(), now);
         gs.chat.dm_store = Some(store);
-        gs.household = Household { my_plot: Some("p2".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("p1".into()), ..Default::default() };
-        gs.household.verdicts.insert(PermitKey::of(&held), Judged { verdict: Verdict::Works, at: 1.0 });
+        gs.homes.household = Household { my_plot: Some("p2".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("p1".into()), ..Default::default() };
+        gs.homes.household.verdicts.insert(PermitKey::of(&held), Judged { verdict: Verdict::Works, at: 1.0 });
         gs.build.ship_structure = Some(ship);
 
         let v = crate::engine::household_world::probe_core(&gs, &doors);
@@ -6800,8 +6800,8 @@ mod home_session_ipc_tests {
         gs.save_slot = slot.clone();
         gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;
-        gs.fleet.counter_status = "You ate a crew meal from the ship's stores.".into();
-        gs.fleet.ledger = Some(crate::gui::pages::fleet_ledger::FleetLedger {
+        gs.homes.fleet.counter_status = "You ate a crew meal from the ship's stores.".into();
+        gs.homes.fleet.ledger = Some(crate::gui::pages::fleet_ledger::FleetLedger {
             kinds: vec![crate::gui::pages::fleet_ledger::FleetKindLine {
                 kind: "meal".into(),
                 label: "Crew meals".into(),
@@ -6812,7 +6812,7 @@ mod home_session_ipc_tests {
             }],
             ..Default::default()
         });
-        gs.home_answer = Some(crate::gui::pages::where_you_live::tests::held_answer(&starts));
+        gs.homes.home_answer = Some(crate::gui::pages::where_you_live::tests::held_answer(&starts));
 
         // This server's save on disk (your own home's is not), written as a save is.
         let mut on_disk = humanity_systems::persistence::WorldSave::new_offline("My Cabin", "cabin");

@@ -244,7 +244,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     assert_eq!((choice.start.as_str(), choice.household.as_str()), ("cabin", "solo"));
     let hash = gui.build.ship_structure.as_ref().unwrap().ship_hash();
     assert_eq!(choice.place, Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: hash, plot: "c2".into() }));
-    assert_eq!(gui.home_answer.as_ref(), Some(&answer), "the answer is kept for the card and the probe");
+    assert_eq!(gui.homes.home_answer.as_ref(), Some(&answer), "the answer is kept for the card and the probe");
     assert_eq!(after_choice(true, true, true, Some("guest")), AfterChoice::JoinAgain, "a guest stays a guest, its plot held for nobody");
     // The other cases.
     assert_eq!(after_choice(false, false, false, None), AfterChoice::Wait, "chosen from your own home: waits for that server's fresh save");

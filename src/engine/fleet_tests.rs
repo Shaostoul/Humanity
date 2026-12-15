@@ -22,7 +22,7 @@ fn ts(world: &hecs::World, p: hecs::Entity) -> TradeSettlements {
 }
 
 fn ask(gs: &mut GuiState, id: &str, qty: u32) {
-    gs.fleet.outbox.push(FleetGive { give_id: id.into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty, wear: 0, quality: 0 });
+    gs.homes.fleet.outbox.push(FleetGive { give_id: id.into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty, wear: 0, quality: 0 });
 }
 
 /// A game connected to "wss://here", NOT in Creative mode (GuiState's default is the Dev play
@@ -62,14 +62,14 @@ fn a_gives_items_are_in_one_place_at_a_time() {
     process_outbox(&mut gs, &mut world);
     assert_eq!(bread(&world, p), 3, "a held give's loaves are out of the backpack / left: {} / right: 3", bread(&world, p));
     assert_eq!(ts(&world, p).fleet_held.len(), 1, "and held with the give");
-    assert_eq!(gs.fleet.held[0].server, "wss://here", "for this server");
+    assert_eq!(gs.homes.fleet.held[0].server, "wss://here", "for this server");
     on_give_result(&mut gs, &mut world, &answer("give-a", true, ""));
     on_give_result(&mut gs, &mut world, &answer("give-a", true, ""));
     inventory_frame(&mut world);
     assert_eq!(bread(&world, p), 3, "the yes, twice, kept three given");
     let t = ts(&world, p);
     assert!(t.fleet_held.is_empty() && t.settled.contains(&settled_id("give-a")), "{t:?}");
-    assert_eq!(gs.fleet.status, "You gave the fleet 3 Bread.");
+    assert_eq!(gs.homes.fleet.status, "You gave the fleet 3 Bread.");
 
     // A refusal puts them back.
     ask(&mut gs, "give-b", 2);
@@ -78,8 +78,8 @@ fn a_gives_items_are_in_one_place_at_a_time() {
     on_give_result(&mut gs, &mut world, &answer("give-b", false, "too_far"));
     inventory_frame(&mut world);
     assert_eq!(bread(&world, p), 3, "a refused give's loaves are back");
-    assert!(gs.fleet.status.contains("going back into your backpack"), "{}", gs.fleet.status);
-    assert!(gs.fleet.held.is_empty());
+    assert!(gs.homes.fleet.status.contains("going back into your backpack"), "{}", gs.homes.fleet.status);
+    assert!(gs.homes.fleet.held.is_empty());
 }
 
 /// A GIVE OF LOAVES PROMISED TO A CONFIRMED TRADE IS REFUSED BEFORE ANYTHING MOVES (finding 1
@@ -100,7 +100,7 @@ fn a_give_of_loaves_promised_to_a_trade_is_refused() {
     process_outbox(&mut gs, &mut world);
     assert_eq!(bread(&world, p), 5, "the promised loaves stay in the backpack / left: {} / right: 5", bread(&world, p));
     assert!(ts(&world, p).fleet_held.is_empty());
-    assert!(gs.fleet.status.starts_with("Only 0 Bread are free to give"), "{}", gs.fleet.status);
+    assert!(gs.homes.fleet.status.starts_with("Only 0 Bread are free to give"), "{}", gs.homes.fleet.status);
 }
 
 /// A GIVE FROM ONE HOME NEVER SETTLES INTO ANOTHER (findings 2 and 12 of the 2026-10-04
@@ -155,7 +155,7 @@ fn an_answered_give_the_save_lost_is_settled_again_once() {
     let (mut world, p) = world_with_bread(6);
     let mut gs = here();
     let home = home_id(&mut world).unwrap();
-    gs.fleet.outbox.push(FleetGive { give_id: "give-r".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, wear: 0, quality: 0 });
+    gs.homes.fleet.outbox.push(FleetGive { give_id: "give-r".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, wear: 0, quality: 0 });
     process_outbox(&mut gs, &mut world);
     let sent = send_due(&mut gs, &mut world, 1.0).expect("the held give is sent");
     on_give_result(&mut gs, &mut world, &relay_fleet::give(&rw, &db, "e11e00c1", &sent));
@@ -168,7 +168,7 @@ fn an_answered_give_the_save_lost_is_settled_again_once() {
         inv
     };
     *world.get::<&mut TradeSettlements>(p).unwrap() = TradeSettlements { home_id: home.clone(), fleet_recheck: true, ..Default::default() };
-    gs.fleet.gives_asked_for = Some(home.clone());
+    gs.homes.fleet.gives_asked_for = Some(home.clone());
     let req = ask_for_gives(&mut gs, &mut world).expect("a save put back asks again even for the same home");
     let list = relay_fleet::gives_json(&rw, &db, "e11e00c1", &req);
     let gives = list["gives"].as_array().cloned().unwrap();
@@ -206,8 +206,8 @@ fn a_give_turned_away_for_coming_too_soon_is_sent_again() {
     process_outbox(&mut gs, &mut world);
     assert!(send_due(&mut gs, &mut world, 1.0).is_some());
     on_give_result(&mut gs, &mut world, &answer("give-f", false, "rate_limited"));
-    assert_eq!(gs.fleet.held.len(), 1, "a give turned away for coming too soon is still held / left: {} / right: 1", gs.fleet.held.len());
-    assert!(gs.fleet.sent.is_empty());
+    assert_eq!(gs.homes.fleet.held.len(), 1, "a give turned away for coming too soon is still held / left: {} / right: 1", gs.homes.fleet.held.len());
+    assert!(gs.homes.fleet.sent.is_empty());
     assert!(send_due(&mut gs, &mut world, 0.1).is_none(), "not at once");
     let again = send_due(&mut gs, &mut world, GIVE_RETRY_S).expect("sent again after the wait");
     assert_eq!(again["give_id"], "give-f");
@@ -308,7 +308,7 @@ fn the_game_reads_what_the_relay_really_sends() {
     // The give, as the game sends it, answered by the relay, settled by the game.
     let (mut world, p) = world_with_bread(6);
     let mut gs = here();
-    gs.fleet.outbox.push(FleetGive { give_id: "give-real".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 2, wear: 0, quality: 0 });
+    gs.homes.fleet.outbox.push(FleetGive { give_id: "give-real".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 2, wear: 0, quality: 0 });
     process_outbox(&mut gs, &mut world);
     let msg = send_due(&mut gs, &mut world, 1.0).expect("sent");
     assert_eq!(msg["home"].as_str().map(|h| h.starts_with("home-")), Some(true), "with its home: {msg}");
@@ -320,13 +320,13 @@ fn the_game_reads_what_the_relay_really_sends() {
 
     // A Creative-mode give is sent marked, and the relay records it at 0.
     gs.creative_mode = true;
-    gs.fleet.outbox.push(FleetGive { give_id: "give-c".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, wear: 0, quality: 0 });
+    gs.homes.fleet.outbox.push(FleetGive { give_id: "give-c".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, wear: 0, quality: 0 });
     process_outbox(&mut gs, &mut world);
     let msg = send_due(&mut gs, &mut world, 1.0).expect("sent");
     assert_eq!(msg["creative"], true, "{msg}");
     let answer = relay_fleet::give(&rw, &db, "e11e00c0", &msg);
     on_give_result(&mut gs, &mut world, &answer);
-    assert!(gs.fleet.status.contains("not counted"), "{}", gs.fleet.status);
+    assert!(gs.homes.fleet.status.contains("not counted"), "{}", gs.homes.fleet.status);
 
     let l = crate::gui::pages::fleet_ledger::FleetLedger::from_json(&relay_fleet::ledger_json(&rw, &db, "e11e00c0")).expect("the ledger reads");
     assert_eq!((l.used, l.contributed), (10.0, 6.0), "the game reads the relay's totals / left: {:?} / right: (10.0, 6.0)", (l.used, l.contributed));
@@ -363,30 +363,30 @@ fn the_welcome_names_the_stores_and_a_meal_answer_reads() {
 #[test]
 fn a_store_coming_into_view_is_listed() {
     let mut gs = here();
-    gs.fleet.stores = stores_in(&serde_json::json!({ "world_snapshot": [
+    gs.homes.fleet.stores = stores_in(&serde_json::json!({ "world_snapshot": [
         { "entity_id": 12, "entity_type": "food_store", "position": [67.0, 1.0, 22.0], "components": { "name": "The mess hall's stores" } },
     ]}));
     let south = serde_json::json!({ "type": "game_in_view", "entity": {
         "entity_id": 40, "entity_type": "food_store", "position": [79.0, 1.0, 772.0], "rotation": [0.0, 0.0, 0.0, 1.0],
         "components": { "name": "The South Commons' stores" } } });
-    let was_a_store = note_store_in_view(&mut gs.fleet, &south);
+    let was_a_store = note_store_in_view(&mut gs.homes.fleet, &south);
     let want = vec![
         FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] },
         FleetStore { entity_id: 40, name: "The South Commons' stores".into(), position: [79.0, 1.0, 772.0] },
     ];
-    assert_eq!(gs.fleet.stores, want, "the store that came into view is listed / left: {:?} / right: {want:?}", gs.fleet.stores);
+    assert_eq!(gs.homes.fleet.stores, want, "the store that came into view is listed / left: {:?} / right: {want:?}", gs.homes.fleet.stores);
     assert!(was_a_store);
-    assert!(note_store_in_view(&mut gs.fleet, &south), "seen again");
-    assert_eq!(gs.fleet.stores.len(), 2, "listed once");
+    assert!(note_store_in_view(&mut gs.homes.fleet, &south), "seen again");
+    assert_eq!(gs.homes.fleet.stores.len(), 2, "listed once");
     let player = serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": 5, "entity_type": "player", "position": [60.0, 1.7, 40.0], "components": { "name": "Ada" } } });
-    assert!(!note_store_in_view(&mut gs.fleet, &player), "a player is no store");
+    assert!(!note_store_in_view(&mut gs.homes.fleet, &player), "a player is no store");
     let welcome_like = serde_json::json!({ "type": "game_position_update", "entity": south["entity"].clone() });
-    assert!(!note_store_in_view(&mut gs.fleet, &welcome_like));
-    assert_eq!(gs.fleet.stores.len(), 2);
+    assert!(!note_store_in_view(&mut gs.homes.fleet, &welcome_like));
+    assert_eq!(gs.homes.fleet.stores.len(), 2);
     // Standing at the South Commons' counter, the meal is asked of ITS store.
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.chat.ws_client = Some(client);
-    gs.fleet.my_position = Some([78.0, 1.7, 771.0]);
+    gs.homes.fleet.my_position = Some([78.0, 1.7, 771.0]);
     let asked = crate::gui::pages::fleet_ledger::take_meal_at_nearest(&gs).expect("in reach");
     assert_eq!(asked["entity_id"], 40, "{asked}");
     assert_eq!(sent.try_iter().count(), 1);

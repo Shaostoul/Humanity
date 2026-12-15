@@ -182,7 +182,7 @@ impl Homestead {
             &mut self.sim.game_world.world,
             &mut self.sim.data_store,
             &mut self.gui.build.placed_items,
-            &mut self.gui.home_stock,
+            &mut self.gui.homes.home_stock,
             0.0,
         );
         self.read()

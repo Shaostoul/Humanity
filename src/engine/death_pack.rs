@@ -259,8 +259,8 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
         || state.targeted_vehicle.is_some()
         || state.targeted_livestock.is_some()
         || g.world_people.targeted_npc.is_some()
-        || g.targeted_control_panel.is_some()
-        || g.targeted_machine.is_some()
+        || g.homes.targeted_control_panel.is_some()
+        || g.homes.targeted_machine.is_some()
         || !g.build.structure_prompt.is_empty();
     if busy {
         return None;

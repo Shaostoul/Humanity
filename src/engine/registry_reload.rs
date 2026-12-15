@@ -78,7 +78,7 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     // The trading post's list is built from the trade goods and items while empty
     // (engine/frame_settles.rs): emptied here, it is built again from the new registries.
     gui.acting.vendor_goods.clear();
-    gui.fleet.prices = store
+    gui.homes.fleet.prices = store
         .get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry")
         .map(|reg| reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value))).collect())
         .unwrap_or_default();

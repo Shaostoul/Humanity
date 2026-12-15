@@ -41,7 +41,7 @@ pub(crate) const DEV_DOOR: &str = "door";
 /// General Services is always among them. Empty with no ship.
 pub(crate) fn places(state: &EngineState) -> Vec<WakePlace> {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return Vec::new() };
-    places_for(ship, state.gui_state.home_machines.as_ref())
+    places_for(ship, state.gui_state.homes.home_machines.as_ref())
 }
 
 /// `places` for a ship and a household's machines (pure). Every shipped household file merges the
@@ -116,41 +116,41 @@ pub(crate) fn usual_for_save(data: &DataStore, file: impl FnOnce() -> Option<Str
 /// player lives again. Called every frame before the respawn (frame_settles.rs).
 pub(crate) fn refresh_view(state: &mut EngineState) {
     if state.gui_state.world.player_death_cause.is_none() {
-        if state.gui_state.wake.filled {
-            state.gui_state.wake.places.clear();
-            state.gui_state.wake.filled = false;
+        if state.gui_state.homes.wake.filled {
+            state.gui_state.homes.wake.places.clear();
+            state.gui_state.homes.wake.filled = false;
         }
         return;
     }
-    if state.gui_state.wake.filled {
+    if state.gui_state.homes.wake.filled {
         return;
     }
     let usual = usual(&state.data_store).flatten();
     let listed = respawners::usual_first(&places(state), usual.as_deref());
-    state.gui_state.wake.places = entries(&listed);
-    state.gui_state.wake.filled = true;
+    state.gui_state.homes.wake.places = entries(&listed);
+    state.gui_state.homes.wake.filled = true;
 }
 
 /// Where the respawn wakes the player (eye height), taking the place they pressed: the chosen
 /// respawner, with the `wake` field the next relay join carries set (`join_field`). None when no
 /// respawner is theirs to use: the caller stands them at their door (`fps_spawn`).
 pub(crate) fn respawn_spot(state: &mut EngineState) -> Option<Vec3> {
-    let asked = state.gui_state.wake.asked.take();
+    let asked = state.gui_state.homes.wake.asked.take();
     // The dev place "door" (the showcase `{"respawn":"door"}`, permanent dev tooling): wake at the
     // front door as every respawn did before respawners, with no `wake` in the relay join, so the
     // relay stands the player at their door. verify-copresence's Respawn leg uses it: its later
     // legs walk from the door on the ground floor (verify-respawn covers the pods).
     if asked.as_deref() == Some(DEV_DOOR) {
-        state.gui_state.wake.pending_join = None;
-        state.gui_state.wake.last = Some((DEV_DOOR.to_string(), state.fps_spawn));
+        state.gui_state.homes.wake.pending_join = None;
+        state.gui_state.homes.wake.last = Some((DEV_DOOR.to_string(), state.fps_spawn));
         return None;
     }
     let usual = usual(&state.data_store).flatten();
     let places = places(state);
     let w = respawners::choose(&places, asked.as_deref(), usual.as_deref())?.clone();
-    state.gui_state.wake.pending_join = join_field(state.gui_state.build.ship_structure.as_ref(), &w);
+    state.gui_state.homes.wake.pending_join = join_field(state.gui_state.build.ship_structure.as_ref(), &w);
     log::info!("[Vitals] waking at {} ({}, machine {}) at {:?}", w.place, w.respawner.zone, w.respawner.machine_id, w.respawner.floor);
-    state.gui_state.wake.last = Some((w.place.clone(), w.respawner.eye()));
+    state.gui_state.homes.wake.last = Some((w.place.clone(), w.respawner.eye()));
     Some(w.respawner.eye())
 }
 
@@ -172,7 +172,7 @@ pub(crate) fn join_field(ship: Option<&ShipStructure>, w: &WakePlace) -> Option<
 /// Put the pending `wake` field (`join_field`) into a join about to go out, taking it: only the
 /// join a respawn causes carries one.
 pub(crate) fn add_to_join(join: &mut serde_json::Value, state: &mut EngineState) {
-    if let (Some(obj), Some(wake)) = (join.as_object_mut(), state.gui_state.wake.pending_join.take()) {
+    if let (Some(obj), Some(wake)) = (join.as_object_mut(), state.gui_state.homes.wake.pending_join.take()) {
         obj.insert("wake".into(), wake);
     }
 }
@@ -197,10 +197,10 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         .iter()
         .map(|w| serde_json::json!({ "place": w.place, "zone": w.respawner.zone, "eye": [w.respawner.eye().x, w.respawner.eye().y, w.respawner.eye().z] }))
         .collect();
-    let last = state.gui_state.wake.last.as_ref().map(|(p, e)| serde_json::json!({ "place": p, "eye": [e.x, e.y, e.z] }));
+    let last = state.gui_state.homes.wake.last.as_ref().map(|(p, e)| serde_json::json!({ "place": p, "eye": [e.x, e.y, e.z] }));
     serde_json::json!({
         "places": places,
-        "listed": state.gui_state.wake.places.iter().map(|w| w.place.clone()).collect::<Vec<_>>(),
+        "listed": state.gui_state.homes.wake.places.iter().map(|w| w.place.clone()).collect::<Vec<_>>(),
         // The listed places whose pod the world drew a machine for (its label, engine/home_meshes.rs,
         // built from the placed machines the world draws): every one, since every household file
         // merges the ship's rows (2026-11-21; the one-person homestead drew none of the ship's).

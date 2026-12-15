@@ -375,8 +375,8 @@ fn a_machine_selection_follows_the_storey() {
     let hz = ship.home_zone_index();
     let mut g = crate::gui::GuiState::default();
     g.build.ship_structure = Some(ship);
-    g.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
-    assert!(g.home_machines.is_some(), "the household's machines load");
+    g.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
+    assert!(g.homes.home_machines.is_some(), "the household's machines load");
     g.build.construction_zone = hz;
     g.build.construction_storeys.chosen = 1;
     g.build.construction_machine_selected = Some("bed_1".into());

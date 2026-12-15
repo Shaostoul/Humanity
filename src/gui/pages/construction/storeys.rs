@@ -389,7 +389,7 @@ pub(crate) fn choose_storey(g: &mut GuiState, k: usize) {
 /// that storey, by the body's own storeys, the rule the cut-away hides it by (`CutAway::hides`: a
 /// machine at or over the top of the storey being edited is taken out with the floors over it).
 fn machine_on_storey(g: &GuiState, id: &str, k: usize) -> bool {
-    let (Some(hs), Some(ship), Some(home)) = (zone_body(&g.build.ship_structure, g.build.construction_zone), g.build.ship_structure.as_ref(), g.home_machines.as_ref()) else {
+    let (Some(hs), Some(ship), Some(home)) = (zone_body(&g.build.ship_structure, g.build.construction_zone), g.build.ship_structure.as_ref(), g.homes.home_machines.as_ref()) else {
         return false;
     };
     let zone_id = ship.zones.get(g.build.construction_zone).map_or("", |z| z.id.as_str());

@@ -279,11 +279,11 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
                 hh::date_words(h.permit.expiry)
             ));
             // Ask the server about it at once when in the shared world (plan 3.4, lane 2A's checks).
-            gs.household.next_check_at = 0.0;
+            gs.homes.household.next_check_at = 0.0;
         }
         Arrived::Given { to, blocked: true, .. } => {
             log::info!("Household: my other device gave {}… a permit after I blocked them; taken back", key12(&to));
-            gs.household.on_their_way.retain(|p| p.peer != to);
+            gs.homes.household.on_their_way.retain(|p| p.peer != to);
             crate::engine::dm::send_pending_withdrawals(gs);
         }
         _ => {}
@@ -335,7 +335,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         return Err(NO_SERVER_YET.into());
     }
     let Some(aud) = crate::engine::dm::pass_audience(gs) else { return Err(NO_SERVER_YET.into()) };
-    let Some(plot) = gs.household.my_plot.clone() else { return Err(NO_PLOT.into()) };
+    let Some(plot) = gs.homes.household.my_plot.clone() else { return Err(NO_PLOT.into()) };
     if crate::engine::block::is_blocked(gs, peer) {
         return Err(format!("You blocked {name}. Unblock them first, in Settings > Safety > Blocked people."));
     }
@@ -347,7 +347,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
             "{name} has not been online on this server since you started the app, so a permit cannot be sealed for them yet."
         ));
     }
-    if gs.household.on_their_way.iter().any(|p| p.peer == peer) {
+    if gs.homes.household.on_their_way.iter().any(|p| p.peer == peer) {
         return Err(format!("A permit for {name} is still on its way; wait for the server's answer."));
     }
     if !(1..=PERMIT_MAX_DAYS).contains(&days) {
@@ -377,7 +377,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         store.record_given(row, now);
         save_pruned(store);
     }
-    gs.household.on_their_way.push(PermitPut {
+    gs.homes.household.on_their_way.push(PermitPut {
         reference,
         peer: peer.to_string(),
         plot: plot.clone(),
@@ -387,7 +387,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         self_copy: ours,
         at: std::time::Instant::now(),
     });
-    gs.household.line = format!("Sending {name} a permit for your plot {plot} until {}...", hh::date_words(expiry));
+    gs.homes.household.line = format!("Sending {name} a permit for your plot {plot} until {}...", hh::date_words(expiry));
     Ok(())
 }
 
@@ -402,7 +402,7 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
     // In a session, the latest given for THIS plot: a later row for another plot (the plot changed
     // and came back) used to make Renew refuse with nothing else offered (2026-10-12 review).
-    let mine_now = gs.household.my_plot.clone();
+    let mine_now = gs.homes.household.my_plot.clone();
     let for_mine = |g: &&hh::GivenPermit| mine_now.as_deref().is_none_or(|m| g.plot == m);
     // Else the latest for another plot, so the refusal below can name it.
     let given = |s: &crate::net::dm_store::DmStore| -> Option<hh::GivenPermit> {
@@ -412,7 +412,7 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     let Some(row) = gs.chat.dm_store.as_ref().and_then(given) else {
         return Err(format!("You have not given {name} a permit here yet."));
     };
-    if let Some(mine) = gs.household.my_plot.as_deref() {
+    if let Some(mine) = gs.homes.household.my_plot.as_deref() {
         if row.plot != mine {
             return Err(format!(
                 "{name}'s permit is for plot {}, which is no longer yours here, so it cannot be renewed. Give a new one for {mine}.",
@@ -434,8 +434,8 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
 ///   while on its way stays taken back, and its self-copy never goes.
 /// - Refused: the row says why; no self-copy goes (the friend never got it).
 pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
-    let Some(i) = gs.household.on_their_way.iter().position(|p| p.reference == answer.reference()) else { return false };
-    let put = gs.household.on_their_way.remove(i);
+    let Some(i) = gs.homes.household.on_their_way.iter().position(|p| p.reference == answer.reference()) else { return false };
+    let put = gs.homes.household.on_their_way.remove(i);
     let name = crate::engine::dm::dm_display_name(gs, &put.peer);
     let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     match answer {
@@ -448,7 +448,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
             if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
                 client.send(&put.self_copy.to_string());
             }
-            gs.household.line = format!("{name} has a permit for your plot {} until {}.", put.plot, hh::date_words(put.expiry));
+            gs.homes.household.line = format!("{name} has a permit for your plot {} until {}.", put.plot, hh::date_words(put.expiry));
             let older = take_back_rows(gs, &put.peer, |g| g.serial == put.serial || g.plot != put.plot);
             if !older.is_empty() {
                 tell_my_devices(gs, &older);
@@ -458,7 +458,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
         Answer::Refused(_, reason) => {
             store.set_given_state(&put.serial, GivenState::Refused { reason: reason.clone() });
             save_pruned(store);
-            gs.household.line = refused_words(&name, reason);
+            gs.homes.household.line = refused_words(&name, reason);
         }
     }
     true
@@ -477,12 +477,12 @@ pub fn refused_words(name: &str, reason: &str) -> String {
 /// every frame): the row says unconfirmed (the friend may or may not have it), and no self-copy
 /// goes.
 pub fn expire(gs: &mut GuiState, now: std::time::Instant) {
-    if !gs.household.on_their_way.iter().any(|p| now.duration_since(p.at) >= ANSWER_WAIT) {
+    if !gs.homes.household.on_their_way.iter().any(|p| now.duration_since(p.at) >= ANSWER_WAIT) {
         return;
     }
     let (late, waiting): (Vec<PermitPut>, Vec<PermitPut>) =
-        std::mem::take(&mut gs.household.on_their_way).into_iter().partition(|p| now.duration_since(p.at) >= ANSWER_WAIT);
-    gs.household.on_their_way = waiting;
+        std::mem::take(&mut gs.homes.household.on_their_way).into_iter().partition(|p| now.duration_since(p.at) >= ANSWER_WAIT);
+    gs.homes.household.on_their_way = waiting;
     let names: Vec<String> = late.iter().map(|p| crate::engine::dm::dm_display_name(gs, &p.peer)).collect();
     if let Some(store) = gs.chat.dm_store.as_mut() {
         for put in &late {
@@ -491,7 +491,7 @@ pub fn expire(gs: &mut GuiState, now: std::time::Instant) {
         save_pruned(store);
     }
     if let Some(name) = names.last() {
-        gs.household.line = format!("The server did not say whether {name} got the permit. Give it again to be sure.");
+        gs.homes.household.line = format!("The server did not say whether {name} got the permit. Give it again to be sure.");
     }
 }
 
@@ -534,14 +534,14 @@ pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
     if gs.identity.identity_keys.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
         return Err(LOCKED.into());
     }
-    gs.household.on_their_way.retain(|p| p.peer != peer);
+    gs.homes.household.on_their_way.retain(|p| p.peer != peer);
     let rows = take_back_rows(gs, peer, |_| false);
     if rows.is_empty() {
         return Err(format!("{name} holds no permit from you to take back."));
     }
     tell_my_devices(gs, &rows);
     crate::engine::dm::send_pending_withdrawals(gs);
-    gs.household.line = format!("Taking back {name}'s permit...");
+    gs.homes.household.line = format!("Taking back {name}'s permit...");
     Ok(rows.len())
 }
 
@@ -562,7 +562,7 @@ pub fn take_back_from_blocked(gs: &mut GuiState) -> usize {
     if blocked.is_empty() {
         return 0;
     }
-    gs.household.on_their_way.retain(|p| !blocked.contains(&p.peer));
+    gs.homes.household.on_their_way.retain(|p| !blocked.contains(&p.peer));
     let Some(store) = gs.chat.dm_store.as_mut() else { return 0 };
     let taken: usize = blocked.iter().map(|to| store.take_back_permits(to, |_| false).len()).sum();
     save_pruned(store);
@@ -642,7 +642,7 @@ pub struct FriendRow {
 pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
     let Some(store) = gs.chat.dm_store.as_ref() else { return Vec::new() };
     let now = now_s();
-    let my_plot = gs.household.my_plot.as_deref();
+    let my_plot = gs.homes.household.my_plot.as_deref();
     let mut keys: BTreeSet<String> = store.following().iter().filter(|k| store.is_follower(k)).cloned().collect();
     keys.extend(store.permits_given().iter().map(|g| g.to.clone()));
     let mut rows: Vec<FriendRow> = keys
@@ -652,7 +652,7 @@ pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
             let for_mine: Vec<&GivenPermit> = given.iter().filter(|g| my_plot.is_none_or(|p| g.plot == p)).copied().collect();
             let other_plots = given
                 .iter()
-                .filter(|g| my_plot.is_some_and(|p| g.plot != p) && gs.household.given_state(g).may_stand() && g.expiry > now)
+                .filter(|g| my_plot.is_some_and(|p| g.plot != p) && gs.homes.household.given_state(g).may_stand() && g.expiry > now)
                 .map(|g| (g.plot.clone(), g.expiry))
                 .collect();
             FriendRow {
@@ -660,7 +660,7 @@ pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
                 friend: store.is_friend(&key),
                 blocked: crate::engine::block::is_blocked(gs, &key),
                 sealable: gs.identity.peer_kyber_keys.contains_key(&key),
-                permit: standing(&gs.household, &for_mine, store.pending_withdrawals(), now),
+                permit: standing(&gs.homes.household, &for_mine, store.pending_withdrawals(), now),
                 other_plots,
                 key,
             }
@@ -698,7 +698,7 @@ pub fn held_rows(gs: &GuiState) -> Vec<HeldRow> {
             plot: h.permit.plot.clone(),
             expiry: h.permit.expiry,
             ran_out: h.permit.expiry <= now,
-            verdict: gs.household.verdict(h),
+            verdict: gs.homes.household.verdict(h),
         })
         .collect();
     rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then_with(|| a.plot.cmp(&b.plot)));
@@ -728,7 +728,7 @@ fn held_for_at<'a>(gs: &'a GuiState, plot: &str, now_s: u64) -> Option<&'a HeldP
         .permits_held()
         .iter()
         .filter(|h| h.permit.plot == plot && h.permit.expiry > now_s)
-        .max_by_key(|h| (gs.household.verdict(h) == Some(Verdict::Works), h.permit.expiry))
+        .max_by_key(|h| (gs.homes.household.verdict(h) == Some(Verdict::Works), h.permit.expiry))
 }
 
 // ── This session in the shared world (lane 2A, the game's glue) ───────────────────────────────
@@ -777,7 +777,7 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
         .and_then(|hp| hp.get("id"))
         .and_then(|i| i.as_str())
         .map(str::to_string);
-    let hh = &mut gs.household;
+    let hh = &mut gs.homes.household;
     hh.my_plot = plot;
     hh.welcomed = true;
     hh.verdicts.clear();
@@ -793,7 +793,7 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
 /// engine/household_world.rs `apply_open` lets go as they step off: so nobody is walled in on the
 /// plot they stand in.
 pub(crate) fn session_ended(gs: &mut GuiState) {
-    let hh = &mut gs.household;
+    let hh = &mut gs.homes.household;
     hh.my_plot = None;
     hh.welcomed = false;
     hh.verdicts.clear();
@@ -828,18 +828,18 @@ fn due_at(judged: Option<&hh::Judged>) -> Option<f64> {
 /// and is not being asked about already. Until the next one is due, nothing is looked at
 /// (`next_check_at`).
 pub(crate) fn tick(gs: &mut GuiState, now: f64, last_sent: &mut Option<f64>, outbox: &mut Vec<String>) {
-    if now < gs.household.next_check_at {
+    if now < gs.homes.household.next_check_at {
         return;
     }
     // A check unanswered this long was lost: its permit is due again.
-    gs.household.asked.retain(|_, (_, at)| now - *at < UNANSWERED_S);
+    gs.homes.household.asked.retain(|_, (_, at)| now - *at < UNANSWERED_S);
     if last_sent.is_some_and(|t| now - t < CHECK_GAP_S) {
         return;
     }
     let (Some(store), Some(ship)) = (gs.chat.dm_store.as_ref(), gs.build.ship_structure.as_ref()) else { return };
     let unix = now_s();
     let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
-    let house = &mut gs.household;
+    let house = &mut gs.homes.household;
     let asking: BTreeSet<&hh::PermitKey> = house.asked.values().map(|(k, _)| k).collect();
     let mut next: Option<(f64, &HeldPermit)> = None;
     for h in store.permits_held() {
@@ -881,11 +881,11 @@ pub(crate) fn tick(gs: &mut GuiState, now: f64, last_sent: &mut Option<f64>, out
 /// now does not says so in a notice (plan 3.10); one refused from the start is shown on the card.
 /// True when it answered a check of ours.
 pub(crate) fn on_status(gs: &mut GuiState, req_id: u32, plot: &str, ok: bool, why: Option<Why>, again: bool, now: f64) -> bool {
-    let Some((key, _)) = gs.household.asked.remove(&req_id) else { return false };
+    let Some((key, _)) = gs.homes.household.asked.remove(&req_id) else { return false };
     if key.plot != plot {
         log::warn!("Household: the server answered check {req_id} about plot {plot}, asked about {}", key.plot);
     }
-    let held_works = gs.household.verdicts.get(&key).is_some_and(|j| j.verdict == Verdict::Works);
+    let held_works = gs.homes.household.verdicts.get(&key).is_some_and(|j| j.verdict == Verdict::Works);
     // `again` (the relay could not judge it yet) on a permit that works keeps it working, asked
     // again in AGAIN_S: dated so its RECHECK_S comes due then (2026-10-12 review: it used to turn
     // to Later, shutting an open door for at least 5 s).
@@ -899,8 +899,8 @@ pub(crate) fn on_status(gs: &mut GuiState, req_id: u32, plot: &str, ok: bool, wh
         (Verdict::Refused(why.unwrap_or(Why::Unknown)), now)
     };
     log::info!("Household: the server says the permit for {} is {verdict:?}", key.plot);
-    let was = gs.household.verdicts.insert(key.clone(), hh::Judged { verdict, at }).map(|j| j.verdict);
-    gs.household.next_check_at = 0.0;
+    let was = gs.homes.household.verdicts.insert(key.clone(), hh::Judged { verdict, at }).map(|j| j.verdict);
+    gs.homes.household.next_check_at = 0.0;
     if let (Some(Verdict::Works), Verdict::Refused(w)) = (was, verdict) {
         let notice = no_longer_works(gs, &key, w);
         gs.pending_notices.push(notice);
@@ -912,8 +912,8 @@ pub(crate) fn on_status(gs: &mut GuiState, req_id: u32, plot: &str, ok: bool, wh
 /// plan 3.4 item 3): the permit it carried, `key`, is refused for that reason from now on, so its
 /// plot closes as a check's refusal closes it.
 pub(crate) fn refused_by_server(gs: &mut GuiState, key: hh::PermitKey, why: Why, now: f64) {
-    let was = gs.household.verdicts.insert(key.clone(), hh::Judged { verdict: Verdict::Refused(why), at: now }).map(|j| j.verdict);
-    gs.household.next_check_at = 0.0;
+    let was = gs.homes.household.verdicts.insert(key.clone(), hh::Judged { verdict: Verdict::Refused(why), at: now }).map(|j| j.verdict);
+    gs.homes.household.next_check_at = 0.0;
     if was == Some(Verdict::Works) {
         log::info!("Household: a build on {} was refused ({}); that plot closes", key.plot, why.as_str());
     }

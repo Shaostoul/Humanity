@@ -69,7 +69,7 @@ pub(crate) fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Re
 fn on_a_phone_the_page_says_why_it_has_no_home() {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     let mut state = GuiState::default();
-    state.home_view = Some(HomeView { crops: vec![GrowArea { area: "bed_1".into(), crops: 3, ..Default::default() }], ..Default::default() });
+    state.homes.home_view = Some(HomeView { crops: vec![GrowArea { area: "bed_1".into(), crops: 3, ..Default::default() }], ..Default::default() });
     let (ctx, theme) = phone_ctx();
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE, 3);
     let words: Vec<String> = texts(&out).into_iter().map(|(w, _, _)| w).collect();
@@ -96,7 +96,7 @@ fn the_hub_card_says_how_the_home_is() {
         needs: vec![Need::Harvest { area: "bed_1".into(), count: 2 }],
         ..Default::default()
     };
-    state.home_view = Some(view);
+    state.homes.home_view = Some(view);
     let lines = hub_summary(&state);
     humanity_core::platform::device::set_phone_preview_here(None);
     assert_eq!(lines[0], t("your_home.hub_held"), "held first: {lines:?}");
@@ -116,7 +116,7 @@ fn the_animals_section_says_how_many_once() {
     let herd: Vec<HerdRow> = (0..7)
         .map(|i| HerdRow { title: format!("Chicken {}", i + 1), kind: "Chicken".into(), condition: "Fed and watered".into(), ready: i == 0, ..Default::default() })
         .collect();
-    state.home_view = Some(HomeView { herd, ..Default::default() });
+    state.homes.home_view = Some(HomeView { herd, ..Default::default() });
     let (ctx, theme) = phone_ctx();
     open_all(&ctx, Some(true));
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 3);
@@ -192,20 +192,20 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     humanity_core::platform::device::set_phone_preview_here(Some(false));
     let mut state = GuiState::default();
     let heaters = SwitchFold { machine: "heater".into(), count: 1, on: Some(1), setpoint: Some((24.0, 10.0, 30.0)) };
-    state.home_view = Some(HomeView { version: 7, switches: vec![heaters], ..Default::default() });
+    state.homes.home_view = Some(HomeView { version: 7, switches: vec![heaters], ..Default::default() });
     let (ctx, theme) = phone_ctx();
     open_all(&ctx, Some(true));
     click_page(&ctx, &theme, &mut state, t("home_acts.turn_off"));
     let every = || Machines::Every("heater".into());
     let off = Pending { from: Surface::Page, act: Act::Power { machines: every(), on: false }, seen_v: Some(7) };
-    assert_eq!(state.home_acts.queue, vec![off], "Turn off on the page");
-    state.home_acts.queue.clear();
+    assert_eq!(state.homes.home_acts.queue, vec![off], "Turn off on the page");
+    state.homes.home_acts.queue.clear();
     click_page(&ctx, &theme, &mut state, "+");
     click_page(&ctx, &theme, &mut state, t("home_acts.set"));
     open_all(&ctx, None);
     humanity_core::platform::device::set_phone_preview_here(None);
     let warmer = Pending { from: Surface::Page, act: Act::Setpoint { machines: every(), celsius: 25.0 }, seen_v: Some(7) };
-    assert_eq!(state.home_acts.queue, vec![warmer], "a degree warmer, then Set");
+    assert_eq!(state.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");
 }
 
 /// NO WATER LINE PRINTS A ZERO RATE FOR SOMETHING FLOWING (the review of BUG-428, 2026-11-28): a

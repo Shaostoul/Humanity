@@ -811,7 +811,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             .station_required
             .strip_suffix("_0")
             .unwrap_or(&recipe.station_required);
-        state.home_machines.is_none() || state.world.stations_here.contains(machine_type)
+        state.homes.home_machines.is_none() || state.world.stations_here.contains(machine_type)
     };
     let missing_tool = recipe.tools.iter().find(|tool| !tool_place(state, recipe, tool).0).cloned();
     // Power (2026-09-26): lib.rs publishes the electric station types that
@@ -982,8 +982,8 @@ fn in_backpack(state: &GuiState, item_id: &str) -> u32 {
 /// How many home storage holds, where a craft here can reach it (BUG-147):
 /// aboard, with the home on this ship.
 fn in_home_storage(state: &GuiState, item_id: &str) -> u32 {
-    if state.home_storage_here {
-        state.home_stock.get(item_id).copied().unwrap_or(0)
+    if state.homes.home_storage_here {
+        state.homes.home_stock.get(item_id).copied().unwrap_or(0)
     } else {
         0
     }
@@ -1010,7 +1010,7 @@ fn tool_place(state: &GuiState, recipe: &GuiRecipe, tool: &str) -> (bool, &'stat
 /// For a measure of tap water, what the home's tanks can supply
 /// (2026-09-26); they count where the home's storage does.
 fn from_tanks(state: &GuiState, item_id: &str) -> u32 {
-    if !state.home_storage_here {
+    if !state.homes.home_storage_here {
         return 0;
     }
     state
@@ -1050,5 +1050,5 @@ pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
 /// Why home storage does not count where the player is, or None.
 fn storage_not_here(state: &GuiState) -> Option<&'static str> {
     use humanity_systems::crafting::home_store::{not_here_reason, words};
-    not_here_reason(&state.world.stations_where, state.home_storage_here).map(words)
+    not_here_reason(&state.world.stations_where, state.homes.home_storage_here).map(words)
 }

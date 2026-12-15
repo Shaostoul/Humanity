@@ -585,7 +585,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     state.data_store.insert("input_state", InputState::default());
                 }
             } else
- if let Some(cp) = state.gui_state.targeted_control_panel {
+ if let Some(cp) = state.gui_state.homes.targeted_control_panel {
                 // Looking at a door control panel (v0.567 + v0.570 locks): if the door
                 // is LOCKED, E UNLOCKS it (Stage 1 unlocks every lock -- key/code/skill
                 // enforcement is a follow-up); once unlocked, E opens/closes a manual
@@ -619,7 +619,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             } else if crate::engine::interact::press_e(state) {
                 // A seat (a chair, the couch): E sits the player on it (rung 2b,
                 // engine/interact.rs); a movement key gets up.
-            } else if let Some(t) = state.gui_state.targeted_machine {
+            } else if let Some(t) = state.gui_state.homes.targeted_machine {
                 // Looking at a machine: toggle its card open/closed.
                 state.gui_state.build.selected_machine =
                     if state.gui_state.build.selected_machine == Some(t) {

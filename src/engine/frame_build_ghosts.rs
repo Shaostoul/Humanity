@@ -23,7 +23,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             if need {
                 let def = state
                     .gui_state
-                    .home_machines
+                    .homes.home_machines
                     .as_ref()
                     .and_then(|h| h.catalog.get(&mtype))
                     .cloned();

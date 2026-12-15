@@ -114,7 +114,7 @@ mod tests {
                 let mut state = crate::gui::GuiState::default();
                 state.settings.set_level(id, &l.id);
                 let data = store();
-                GardenLevels::of(&state.settings.gameplay).publish(&data, &mut state.garden_pests);
+                GardenLevels::of(&state.settings.gameplay).publish(&data, &mut state.homes.garden_pests);
                 let want = l.value.unwrap_or(-1.0);
                 match id {
                     "garden_pests" => assert_eq!(pests(&data), want, "garden pests {}", l.id),

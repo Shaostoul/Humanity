@@ -243,7 +243,7 @@ fn standing_plot(state: &GuiState, key: &str, now: u64) -> Option<String> {
     store
         .permits_given()
         .iter()
-        .filter(|g| g.to == key && g.expiry > now && state.household.given_state(g).may_stand())
+        .filter(|g| g.to == key && g.expiry > now && state.homes.household.given_state(g).may_stand())
         .max_by_key(|g| g.at)
         .map(|g| g.plot.clone())
 }
@@ -251,7 +251,7 @@ fn standing_plot(state: &GuiState, key: &str, now: u64) -> Option<String> {
 fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
     let now = now_s();
     let in_world = state.world_people.copresence_active;
-    let my_plot = state.household.my_plot.clone();
+    let my_plot = state.homes.household.my_plot.clone();
     // Under the protected setup the card offers no Give or Renew at all (they are refused anyway;
     // 2026-10-12 review: it offered them and refused only after the press). Take back stays.
     let protected = !state.chat.protected.setup.permit_allowed();
@@ -260,7 +260,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
         (Some(p), true) => {
             ui.label(RichText::new(format!("Your plot on this server: {p}.")).size(theme.font_size_small).color(theme.text_primary()));
         }
-        (None, true) if !state.household.welcomed => say(ui, theme, JOINING, theme.text_muted()),
+        (None, true) if !state.homes.household.welcomed => say(ui, theme, JOINING, theme.text_muted()),
         (None, true) => say(ui, theme, GUEST, theme.text_muted()),
         (_, false) => say(ui, theme, NOT_IN_WORLD, theme.text_muted()),
     }
@@ -297,9 +297,9 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     if busy {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
     }
-    if !state.household.line.is_empty() {
+    if !state.homes.household.line.is_empty() {
         ui.add_space(theme.spacing_xs);
-        say(ui, theme, &state.household.line.clone(), theme.accent());
+        say(ui, theme, &state.homes.household.line.clone(), theme.accent());
     }
     if let Some(a) = act {
         apply(state, a);
@@ -458,7 +458,7 @@ fn apply(state: &mut GuiState, act: Act) {
         }
     };
     if let Err(sentence) = done {
-        state.household.line = sentence;
+        state.homes.household.line = sentence;
     }
 }
 
@@ -520,7 +520,7 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             format!("{}'s plot {}, until {} {}.", r.name, r.plot, hh::date_words(r.expiry), left_words(r.expiry, now))
         };
         ui.label(RichText::new(heading).size(theme.font_size_small).strong().color(theme.text_primary()));
-        let (line, tone) = held_line(r, in_world, on_ship(&r.plot), state.household.my_plot.as_deref());
+        let (line, tone) = held_line(r, in_world, on_ship(&r.plot), state.homes.household.my_plot.as_deref());
         checking |= line == CHECKING;
         let color = match tone {
             Tone::Plain => theme.text_secondary(),

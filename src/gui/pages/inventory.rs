@@ -253,14 +253,14 @@ fn snapshot_garden_sim(state: &mut GuiState) {
     // crops tagged with one of its physical machines (the showcase garden,
     // 2026-09-25; the sliders never reached those crops before).
     let instances: Vec<(String, String)> = state
-        .home_machines
+        .homes.home_machines
         .as_ref()
         .map(|h| h.all_instances().into_iter().map(|i| (i.id, i.machine)).collect())
         .unwrap_or_default();
     with_garden_edit(|s| {
         for (machine_id, cfg) in &s.configs {
             let grows_towers = state
-                .grow_media
+                .homes.grow_media
                 .iter()
                 .find(|m| m.matches(machine_id))
                 .map_or(false, |m| m.show_slots);
@@ -299,8 +299,8 @@ fn snapshot_garden_sim(state: &mut GuiState) {
             }
         }
     });
-    state.garden_irrigation = irr;
-    state.garden_nutrient = nut;
+    state.homes.garden_irrigation = irr;
+    state.homes.garden_nutrient = nut;
 }
 
 /// Test hook: open the garden edit modal for a machine id, so the snapshot harness
@@ -323,11 +323,11 @@ fn garden_edit_modal(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let Some(machine_id) = with_garden_edit(|s| s.open.clone()) else {
         return;
     };
-    let Some(area) = state.garden_areas.iter().find(|a| a.machine_id == machine_id).cloned() else {
+    let Some(area) = state.homes.garden_areas.iter().find(|a| a.machine_id == machine_id).cloned() else {
         with_garden_edit(|s| s.open = None);
         return;
     };
-    let medium = state.grow_media.iter().find(|m| m.matches(&machine_id)).cloned();
+    let medium = state.homes.grow_media.iter().find(|m| m.matches(&machine_id)).cloned();
     // A real modal: egui::Modal dims the inventory behind it and closes on a
     // backdrop click or Escape, so it reads as a focused popup, not a floating window.
     let modal = egui::Modal::new(egui::Id::unique(("garden_edit", &machine_id)))
@@ -1150,12 +1150,12 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(ast_id) = with_mining_edit(|m| m.open.clone()) else {
         return;
     };
-    let Some(ast) = state.asteroids.iter().find(|a| a.id == ast_id).cloned() else {
+    let Some(ast) = state.homes.asteroids.iter().find(|a| a.id == ast_id).cloned() else {
         with_mining_edit(|m| m.open = None);
         return;
     };
     let cap = humanity_systems::mining::DRONE_CAPACITY;
-    let drone_active = state.drone_active;
+    let drone_active = state.homes.drone_active;
     let mut draft = with_mining_edit(|m| m.draft.entry(ast_id.clone()).or_default().clone());
     let mut launch = false;
     let mut cancel = false;
@@ -1205,7 +1205,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // drone re-launches the same trip automatically after every delivery
             // until the asteroid runs out or the box is unchecked.
             ui.checkbox(
-                &mut state.auto_mine_enabled,
+                &mut state.homes.auto_mine_enabled,
                 RichText::new("Keep mining (auto-relaunch this trip after each delivery)")
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
@@ -1213,7 +1213,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
             // Its running costs (first-hour audit S5): a drone due for its service
             // cannot be launched, and one without a trip's charge says when it can.
-            let worn = state.drone_readout.as_ref().is_some_and(|r| r.wear_trips >= r.service_trips && r.service_trips > 0.0);
+            let worn = state.homes.drone_readout.as_ref().is_some_and(|r| r.wear_trips >= r.service_trips && r.service_trips > 0.0);
             ui.horizontal(|ui| {
                 let any = draft.iter().any(|(_, u)| *u > 0);
                 ui.add_enabled_ui(any && !drone_active && !worn, |ui| {
@@ -1228,7 +1228,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.label(RichText::new("A drone is already out.").size(theme.font_size_small).color(theme.text_muted()));
                 }
             });
-            if let Some(r) = state.drone_readout.as_ref().filter(|_| !drone_active) {
+            if let Some(r) = state.homes.drone_readout.as_ref().filter(|_| !drone_active) {
                 let note = if worn {
                     Some("The drone is due for its service: Repair it from the Mining panel first.".to_string())
                 } else if r.pack_wh < r.trip_wh - 1e-3 {
@@ -1252,9 +1252,9 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         if !manifest.is_empty() {
             // Through the one judge (companion play rung 2, engine/home_acts.rs), with Keep mining as
             // the box reads; the trip is remembered so ticking the box later keeps mining it.
-            state.last_drone_order = Some((ast_id.clone(), manifest.clone()));
-            let act = humanity_systems::home_actions::Act::DroneTrip { target: ast_id.clone(), manifest, keep: state.auto_mine_enabled };
-            state.home_acts.send(crate::gui::home_acts::Surface::Mining, act, None);
+            state.homes.last_drone_order = Some((ast_id.clone(), manifest.clone()));
+            let act = humanity_systems::home_actions::Act::DroneTrip { target: ast_id.clone(), manifest, keep: state.homes.auto_mine_enabled };
+            state.homes.home_acts.send(crate::gui::home_acts::Surface::Mining, act, None);
         }
         with_mining_edit(|m| {
             m.open = None;
@@ -1295,13 +1295,13 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
     // The judge's last refusal of a Launch or Keep mining from here (companion play rung 2).
     crate::gui::home_acts::draw_refusal(ui, theme, state, crate::gui::home_acts::Surface::Mining);
-    if state.drones.is_empty() {
+    if state.homes.drones.is_empty() {
         draw_docked_drone(ui, theme, state);
         return;
     }
-    let keep_mining = state.auto_mine_enabled;
+    let keep_mining = state.homes.auto_mine_enabled;
     let mut stop = false;
-    for (di, drone) in state.drones.iter().enumerate() {
+    for (di, drone) in state.homes.drones.iter().enumerate() {
         let (stage, desc) = match drone.phase.as_str() {
             "Outbound" => ("1/3", "outbound"),
             "Mining" => ("2/3", "mining"),
@@ -1309,7 +1309,7 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
             _ => ("done", "delivering"),
         };
         let target_name = state
-            .asteroids
+            .homes.asteroids
             .iter()
             .find(|a| a.id == drone.target)
             .map(|a| a.name.clone())
@@ -1354,12 +1354,12 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
             "The drone brings this load home and stays docked."
         };
         ui.label(RichText::new(next).size(theme.font_size_small).color(theme.text_muted()));
-        if let Some(r) = &state.drone_readout {
+        if let Some(r) = &state.homes.drone_readout {
             drone_cost_rows(ui, theme, r);
         }
     }
     if stop {
-        state.auto_mine_enabled = false;
+        state.homes.auto_mine_enabled = false;
     }
 }
 
@@ -1388,7 +1388,7 @@ fn drone_cost_rows(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::minin
 /// Launch waiting for the battery with its Cancel. Nothing without the drone's data.
 fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_systems::mining::{kwh, DroneRequest};
-    let Some(r) = state.drone_readout.clone() else { return };
+    let Some(r) = state.homes.drone_readout.clone() else { return };
     let mut req: Option<DroneRequest> = None;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Drone at its dock").size(theme.font_size_small).strong().color(theme.text_primary()));
@@ -1444,9 +1444,9 @@ fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// ticked before any launch waits for the launch. Called by the main loop
 /// after the systems tick.
 pub(crate) fn sync_keep_mining(state: &mut GuiState, store_has_order: bool) {
-    if state.auto_mine_enabled && state.prev_auto_mine_enabled && !store_has_order && state.last_drone_order.is_some() {
-        state.auto_mine_enabled = false;
-        state.prev_auto_mine_enabled = false;
+    if state.homes.auto_mine_enabled && state.homes.prev_auto_mine_enabled && !store_has_order && state.homes.last_drone_order.is_some() {
+        state.homes.auto_mine_enabled = false;
+        state.homes.prev_auto_mine_enabled = false;
     }
 }
 
@@ -1546,11 +1546,11 @@ pub(crate) fn draw_garden_section(
     // (towers, beds, racks, tanks, fields) and how many of each, as tiles,
     // so the section shows the whole garden at a glance, not just the two
     // plantable tower designs. Data-driven from data/machines/home.ron.
-    let areas = state.garden_areas.clone();
+    let areas = state.homes.garden_areas.clone();
     if !areas.is_empty() {
         let total: u32 = areas.iter().map(|a| a.count).sum();
         // The Home page's food total, computed from the crops (one figure, one source).
-        let grown = state.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day());
+        let grown = state.homes.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day());
         ui.label(
             RichText::new(format!("{} grow areas, {} kinds, {:.0} kcal/day grown", total, areas.len(), grown))
                 .size(theme.font_size_small)
@@ -1559,7 +1559,7 @@ pub(crate) fn draw_garden_section(
         // The home's own air and its loops (2026-09-26, ship life
         // support): the air the whole garden breathes into, and the
         // day's carbon, oxygen and water between it and the tanks.
-        for (line, level) in &state.garden_pests.home_air {
+        for (line, level) in &state.homes.garden_pests.home_air {
             let col = match level { 2 => theme.danger(), 1 => theme.warning(), _ => theme.text_secondary() };
             ui.label(RichText::new(line).size(theme.font_size_small).color(col));
         }
@@ -1588,7 +1588,7 @@ pub(crate) fn draw_garden_section(
     // group per tower (a Plant button in its body), each a compact egui::Grid
     // with fixed columns; the growth bar is capped at theme.status_bar_width.
     // Seed-planted crops fall under "Other crops".
-    if state.build.tower_configs.is_empty() && state.crops.is_empty() {
+    if state.build.tower_configs.is_empty() && state.homes.crops.is_empty() {
         ui.label(
             RichText::new("No garden plots yet. Add an aeroponic tower design at Home.")
                 .color(theme.text_muted()),
@@ -1604,7 +1604,7 @@ pub(crate) fn draw_garden_section(
         // Non-tower grow areas (beds, trays, fields — v0.738 grain
         // loop) get their own groups: crops planted there carry the
         // MACHINE id as their grow-area tag, so the same filter works.
-        for a in &state.garden_areas {
+        for a in &state.homes.garden_areas {
             if a.machine_id.starts_with("aeroponic_tower") {
                 continue;
             }
@@ -1620,7 +1620,7 @@ pub(crate) fn draw_garden_section(
         {
             let mut run: Vec<&crate::gui::GuiCrop> = Vec::new();
             let mut run_tid: Option<&str> = None;
-            for c in &state.crops {
+            for c in &state.homes.crops {
                 let tid = c.tower_id.as_deref();
                 if !run.is_empty() && tid != run_tid {
                     by_group.entry(run_tid).or_default().append(&mut run);
@@ -1643,18 +1643,18 @@ pub(crate) fn draw_garden_section(
             let mut crop_areas: Vec<&str> = by_group
                 .keys()
                 .filter_map(|k| *k)
-                .chain(state.garden_pests.weeds.iter().map(|w| w.area.as_str()))
+                .chain(state.homes.garden_pests.weeds.iter().map(|w| w.area.as_str()))
                 // And an emptied bed with a row cover still on, so it can come off.
-                .chain(state.garden_pests.covers.iter().map(|c| c.area.as_str()))
+                .chain(state.homes.garden_pests.covers.iter().map(|c| c.area.as_str()))
                 .collect();
             crop_areas.sort_unstable();
             crop_areas.dedup();
             let type_of: std::collections::HashMap<String, String> = state
-                .home_machines
+                .homes.home_machines
                 .as_ref()
                 .map(|h| machine_types_of(h, &crop_areas))
                 .unwrap_or_default();
-            for (id, title) in crate::gui::machine_crop_groups(&crop_areas, &known, &type_of, &state.garden_areas) {
+            for (id, title) in crate::gui::machine_crop_groups(&crop_areas, &known, &type_of, &state.homes.garden_areas) {
                 groups.push((Some(id), title));
             }
         }
@@ -1664,15 +1664,15 @@ pub(crate) fn draw_garden_section(
         // Each grow area's rows, looked up by area once a frame (2026-10-31): every group searched
         // every list, and copied what it found, every frame. The first row for an area wins, as
         // the search did.
-        let pests_by_area = rows_by_area(&state.garden_pests.areas, |a| a.area.as_str());
-        let pollinate_by_area = rows_by_area(&state.garden_pests.pollinate_areas, |a| a.area.as_str());
-        let air_by_area = rows_by_area(&state.garden_pests.air, |a| a.0.as_str());
-        let weeds_by_area = rows_by_area(&state.garden_pests.weeds, |w| w.area.as_str());
-        let covers_by_area = rows_by_area(&state.garden_pests.covers, |c| c.area.as_str());
-        let ph_amendments = &state.garden_pests.ph_amendments;
+        let pests_by_area = rows_by_area(&state.homes.garden_pests.areas, |a| a.area.as_str());
+        let pollinate_by_area = rows_by_area(&state.homes.garden_pests.pollinate_areas, |a| a.area.as_str());
+        let air_by_area = rows_by_area(&state.homes.garden_pests.air, |a| a.0.as_str());
+        let weeds_by_area = rows_by_area(&state.homes.garden_pests.weeds, |w| w.area.as_str());
+        let covers_by_area = rows_by_area(&state.homes.garden_pests.covers, |c| c.area.as_str());
+        let ph_amendments = &state.homes.garden_pests.ph_amendments;
         // Each crop's wait and water in words (farming::outlook, 2026-10-12), read from the
         // one map by entity (it was copied per group, every crop's outlook every frame).
-        let outlook_here = &state.garden_pests.outlook;
+        let outlook_here = &state.homes.garden_pests.outlook;
         // ── LAY OUT ONLY WHAT IS ON SCREEN (2026-10-31, gui/widgets/offscreen.rs) ──
         // The section laid out every slot tile of every open group on every draw: about 2,000
         // tiles in the showcase (cpu.garden.page, 5.4 to 6.5 ms a draw), and a farm five times the
@@ -1727,7 +1727,7 @@ pub(crate) fn draw_garden_section(
             let bed: Option<(String, String, u32)> = if cfg.is_none() {
                 tid.as_ref().and_then(|mid| {
                     state
-                        .garden_areas
+                        .homes.garden_areas
                         .iter()
                         .find(|a| &a.machine_id == mid)
                         .and_then(|a| {
@@ -1739,13 +1739,13 @@ pub(crate) fn draw_garden_section(
                             .filter(|c| !c.is_empty());
                             let crop = typed.or_else(|| {
                                 state
-                                    .grow_media
+                                    .homes.grow_media
                                     .iter()
                                     .find(|m| m.matches(mid))
                                     .and_then(|m| m.default_crop.clone())
                             });
                             // One crop per plot of every machine (grow_media `plots`).
-                            let plots = state.grow_media.iter().find(|m| m.matches(mid)).map_or(1, |m| m.plots.max(1));
+                            let plots = state.homes.grow_media.iter().find(|m| m.matches(mid)).map_or(1, |m| m.plots.max(1));
                             crop.map(|c| (mid.clone(), c, a.count.max(1) * plots))
                         })
                 })
@@ -2693,14 +2693,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // clickable; .active() renders the ON state like a pressed button.
                 if widgets::Button::new(t("inventory.start_collapsed"))
                     .hint("inventory.start_collapsed_hint")
-                    .active(state.trees_start_collapsed)
+                    .active(state.homes.trees_start_collapsed)
                     .show(ui, theme)
                 {
-                    state.trees_start_collapsed = !state.trees_start_collapsed;
-                    tree_force = Some(!state.trees_start_collapsed);
+                    state.homes.trees_start_collapsed = !state.homes.trees_start_collapsed;
+                    tree_force = Some(!state.homes.trees_start_collapsed);
                 }
             });
-            let tree_default_open = !state.trees_start_collapsed;
+            let tree_default_open = !state.homes.trees_start_collapsed;
             ui.add_space(theme.spacing_sm);
 
             // ── Status (collapsible) — the live player vitals. Body renders only
@@ -2952,7 +2952,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // live backpack contents inject at the node marked kind:"backpack".
                 // No place data → flat backpack fallback.
                 // ── You & places (collapsible) — closes before the Garden divider ──
-                let header = if state.places.is_empty() { t("inventory.backpack") } else { t("inventory.places") };
+                let header = if state.homes.places.is_empty() { t("inventory.backpack") } else { t("inventory.places") };
                 crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Green, |ui| {
                 if widgets::section_disclosure(ui, theme, ("inv_sec", "places"), header, tree_force) {
                 ui.add_space(theme.spacing_xs);
@@ -2967,9 +2967,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 let placed_sel = with_placed_sel(|s| *s);
                 // Container list computed ONCE for the whole tree render — both the
                 // right-click tile menus and the detail-card dropdowns feed from it.
-                let tree_containers = crate::gui::collect_containers(&state.places);
-                if !state.places.is_empty() {
-                    let places = state.places.clone();
+                let tree_containers = crate::gui::collect_containers(&state.homes.places);
+                if !state.homes.places.is_empty() {
+                    let places = state.homes.places.clone();
                     for (i, place) in places.iter().enumerate() {
                         draw_container(
                             ui,
@@ -3011,13 +3011,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // and either clears the garden selection.
                 if let Some(i) = places_out.clicked_slot {
                     state.acting.selected_slot = if state.acting.selected_slot == Some(i) { None } else { Some(i) };
-                    state.garden_selection = None;
+                    state.homes.garden_selection = None;
                     with_placed_sel(|s| *s = None);
                 }
                 if let Some(idx) = places_out.clicked_placed {
                     with_placed_sel(|s| *s = if *s == Some(idx) { None } else { Some(idx) });
                     state.acting.selected_slot = None;
-                    state.garden_selection = None;
+                    state.homes.garden_selection = None;
                 }
 
                 // Right-click transfer actions from the tiles (v0.736). Same three
@@ -3073,7 +3073,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if let Some(i) = state.acting.selected_slot {
                     if let Some(Some(it)) = state.world.inventory_items.get(i) {
                         let it = it.clone();
-                        let containers = crate::gui::collect_containers(&state.places);
+                        let containers = crate::gui::collect_containers(&state.homes.places);
                         let mut stash_to: Option<String> = None;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
@@ -3132,7 +3132,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             quality: pi.quality,
                             age_s: pi.age_s,
                         };
-                        let containers = crate::gui::collect_containers(&state.places);
+                        let containers = crate::gui::collect_containers(&state.homes.places);
                         let mut move_to: Option<String> = None;
                         let mut take_to_backpack = false;
                         ui.add_space(theme.spacing_xs);
@@ -3211,10 +3211,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Magenta, |ui| {
                 if widgets::section_disclosure(ui, theme, ("inv_sec", "mining"), t("inventory.mining"), tree_force) {
                 ui.add_space(theme.spacing_xs);
-                if state.asteroids.is_empty() {
+                if state.homes.asteroids.is_empty() {
                     ui.label(RichText::new("No asteroids in range.").color(theme.text_muted()));
                 } else {
-                    let drone_active = state.drone_active;
+                    let drone_active = state.homes.drone_active;
                     ui.label(
                         RichText::new(if drone_active {
                             "Your drone is out on a run, one asteroid at a time."
@@ -3228,7 +3228,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Asteroid CARDS: class swatch + name + distance + ore summary; click
                     // one to open its per-asteroid mining modal (matching the garden tiles).
                     let acols = 3usize;
-                    let asts = state.asteroids.clone();
+                    let asts = state.homes.asteroids.clone();
                     ui.columns(acols, |cols| {
                         for (i, ast) in asts.iter().enumerate() {
                             let c = &mut cols[i % acols];
@@ -3239,7 +3239,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
                     ui.add_space(theme.spacing_sm);
-                    draw_mining_map(ui, theme, &asts, &state.drones);
+                    draw_mining_map(ui, theme, &asts, &state.homes.drones);
                     // Unified map (v0.688): this mini-map is a preview; the
                     // Maps page carries the same Home marker, asteroid fan,
                     // and drone dot on the REAL solar-system map.
@@ -3255,7 +3255,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // ── Vehicles (collapsible, Stage 3 v0.680) — every vehicle standing
                 //    in the world: deploy/factory output. Summon one and it DRIVES
                 //    itself to you; watch it come or walk alongside. ──
-                if !state.vehicles.is_empty() || !state.acting.factory_status.is_empty() {
+                if !state.homes.vehicles.is_empty() || !state.acting.factory_status.is_empty() {
                     ui.add_space(theme.spacing_sm);
                     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
                     if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) {
@@ -3284,7 +3284,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .color(theme.text_muted()),
                         );
                         ui.add_space(theme.spacing_xs);
-                        let vehicles = state.vehicles.clone();
+                        let vehicles = state.homes.vehicles.clone();
                         for v in &vehicles {
                             ui.horizontal(|ui| {
                                 widgets::row_cell(ui, theme.cell_name_width, |ui| {
@@ -3394,19 +3394,19 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         state.acting.pending_harvest_many = bits;
     }
     if let Some(c) = garden_acts.pest_control {
-        state.garden_pests.pending = Some(c);
+        state.homes.garden_pests.pending = Some(c);
     }
     if let Some(c) = garden_acts.weed {
-        state.garden_pests.weed_pending = Some(c);
+        state.homes.garden_pests.weed_pending = Some(c);
     }
     if let Some(c) = garden_acts.soil_ph {
-        state.garden_pests.ph_pending = Some(c);
+        state.homes.garden_pests.ph_pending = Some(c);
     }
     if let Some(req) = garden_acts.pollinate {
-        state.garden_pests.pollinate_pending = Some(req);
+        state.homes.garden_pests.pollinate_pending = Some(req);
     }
     if let Some(bits) = garden_acts.clear_crop {
-        state.garden_pests.clear_pending = Some(bits);
+        state.homes.garden_pests.clear_pending = Some(bits);
     }
     // (The drone manifest is built + launched in the per-asteroid mining modal, which
     // sends the trip to the one judge, `GuiState::home_acts`, companion play rung 2.)
@@ -3479,7 +3479,7 @@ mod drone_row_tests {
     }
 
     fn flying(state: &mut GuiState) {
-        state.asteroids = vec![GuiAsteroid {
+        state.homes.asteroids = vec![GuiAsteroid {
             id: "m12".into(),
             name: "Asteroid M-12 (metallic)".into(),
             classification: "M".into(),
@@ -3487,7 +3487,7 @@ mod drone_row_tests {
             position: [60.0, 12.0, -30.0],
             distance: 68.1,
         }];
-        state.drones = vec![GuiDrone {
+        state.homes.drones = vec![GuiDrone {
             manifest: vec![("iron_ore_0".into(), 10)],
             phase: "Outbound".into(),
             cargo_total: 0,
@@ -3512,10 +3512,10 @@ mod drone_row_tests {
         let (ctx, theme) = ctx_and_theme();
         let mut gs = GuiState::default();
         flying(&mut gs);
-        gs.auto_mine_enabled = true;
-        gs.prev_auto_mine_enabled = true;
+        gs.homes.auto_mine_enabled = true;
+        gs.homes.prev_auto_mine_enabled = true;
         click(&ctx, &theme, &mut gs, "Stop");
-        assert!(!gs.auto_mine_enabled, "Stop turns Keep mining off");
+        assert!(!gs.homes.auto_mine_enabled, "Stop turns Keep mining off");
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Stop").is_none(), "nothing left to stop");
         assert!(find_text_in_shapes(&out.shapes, "brings this load home").is_some(), "the row says the trip in the air still comes home");
@@ -3536,7 +3536,7 @@ mod drone_row_tests {
         let mut gs = GuiState::default();
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Drone at its dock").is_none(), "no data, no row");
-        gs.drone_readout = Some(DroneReadout {
+        gs.homes.drone_readout = Some(DroneReadout {
             realistic: true,
             docked: true,
             trip_wh: 4264.0,
@@ -3580,25 +3580,25 @@ mod drone_row_tests {
     fn keep_mining_unticks_when_the_drone_ends_the_order() {
         let order = Some(("m12".to_string(), vec![("iron_ore_0".to_string(), 10)]));
         let mut gs = GuiState::default();
-        gs.auto_mine_enabled = true;
-        gs.prev_auto_mine_enabled = true;
-        gs.last_drone_order = order.clone();
+        gs.homes.auto_mine_enabled = true;
+        gs.homes.prev_auto_mine_enabled = true;
+        gs.homes.last_drone_order = order.clone();
         sync_keep_mining(&mut gs, true);
-        assert!(gs.auto_mine_enabled, "an order still set keeps the box ticked");
+        assert!(gs.homes.auto_mine_enabled, "an order still set keeps the box ticked");
         sync_keep_mining(&mut gs, false);
-        assert!(!gs.auto_mine_enabled && !gs.prev_auto_mine_enabled, "the box is unticked when the drone ended the order");
+        assert!(!gs.homes.auto_mine_enabled && !gs.homes.prev_auto_mine_enabled, "the box is unticked when the drone ended the order");
 
         let mut fresh = GuiState::default();
-        fresh.auto_mine_enabled = true;
-        fresh.prev_auto_mine_enabled = true;
+        fresh.homes.auto_mine_enabled = true;
+        fresh.homes.prev_auto_mine_enabled = true;
         sync_keep_mining(&mut fresh, false);
-        assert!(fresh.auto_mine_enabled, "ticked before any launch: it waits for the launch");
+        assert!(fresh.homes.auto_mine_enabled, "ticked before any launch: it waits for the launch");
 
         let mut ticked_now = GuiState::default();
-        ticked_now.auto_mine_enabled = true;
-        ticked_now.prev_auto_mine_enabled = false;
-        ticked_now.last_drone_order = order;
+        ticked_now.homes.auto_mine_enabled = true;
+        ticked_now.homes.prev_auto_mine_enabled = false;
+        ticked_now.homes.last_drone_order = order;
         sync_keep_mining(&mut ticked_now, false);
-        assert!(ticked_now.auto_mine_enabled, "ticked this frame: the main loop re-arms it");
+        assert!(ticked_now.homes.auto_mine_enabled, "ticked this frame: the main loop re-arms it");
     }
 }

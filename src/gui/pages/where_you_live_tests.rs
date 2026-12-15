@@ -272,8 +272,8 @@ fn where_you_live_in_words() {
     reset_draft();
 
     let mut gs = GuiState::default();
-    gs.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
-    gs.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join("home.ron"));
+    gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
+    gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join("home.ron"));
     let out = home_page(&ctx, &theme, &mut gs);
     assert_eq!(
         missing(&out, &["Where you live", "In this world you live in a Homestead (a family of three).", "Your Home"]),
@@ -300,8 +300,8 @@ fn where_you_live_in_words() {
     assert_eq!(present(&out, &["You have no home on this server yet.", "Choose", "Choose where you live"]), Vec::<String>::new());
 
     let mut gs = GuiState::default();
-    gs.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
-    gs.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join("cabin.ron"));
+    gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
+    gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join("cabin.ron"));
     let out = home_page(&ctx, &theme, &mut gs);
     assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cabin (just you)."]), Vec::<String>::new());
     assert_eq!(

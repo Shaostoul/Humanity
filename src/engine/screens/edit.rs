@@ -214,7 +214,7 @@ fn cursor_ray(state: &EngineState) -> (Vec3, Vec3) {
 
 /// The placed screen `q`'s grab for `handle`, from the home's data as it is now.
 fn grab_for(state: &EngineState, q: &ScreenQuad, handle: Handle, hit: Vec2, frame: Frame) -> Option<ScreenGrab> {
-    let home = state.gui_state.home_machines.as_ref()?;
+    let home = state.gui_state.homes.home_machines.as_ref()?;
     let inst = home.all_instances().into_iter().find(|i| i.id == q.id)?;
     let def = home.catalog.get(&inst.machine)?;
     let sd = def.screen.as_ref()?;
@@ -244,7 +244,7 @@ pub(crate) fn try_pick(state: &mut EngineState) -> bool {
     if !crate::engine::editor::in_storey_band(crate::engine::editor::storey_pick_band(state), centre_y) {
         return false;
     }
-    let locked = state.gui_state.home_machines.as_ref().is_some_and(|h| h.is_locked(&q.id));
+    let locked = state.gui_state.homes.home_machines.as_ref().is_some_and(|h| h.is_locked(&q.id));
     if locked {
         return false;
     }
@@ -277,7 +277,7 @@ pub(crate) fn apply_drag(state: &mut EngineState, grab: &ScreenGrab) {
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
     let grid = state.gui_state.build.construction_grid_snap.then_some(sizes.grid_m);
     let out = drag(grab, hit, !state.shift_held, grid, sizes);
-    let Some(home) = state.gui_state.home_machines.as_mut() else { return };
+    let Some(home) = state.gui_state.homes.home_machines.as_mut() else { return };
     if write_drag(home, grab, out) {
         state.gui_state.build.construction_machines_dirty = true;
     }

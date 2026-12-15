@@ -103,7 +103,7 @@ fn recipe_name(state: &GuiState, id: &str) -> String {
 
 /// An asteroid's name, else its id.
 fn asteroid_name(state: &GuiState, id: &str) -> String {
-    state.asteroids.iter().find(|a| a.id == id).map_or_else(|| id.to_string(), |a| a.name.clone())
+    state.homes.asteroids.iter().find(|a| a.id == id).map_or_else(|| id.to_string(), |a| a.name.clone())
 }
 
 /// The machines an action names, in words: a machine's type name, with how many when several.
@@ -120,12 +120,12 @@ fn machines_words(state: &GuiState, m: &Machines) -> String {
 fn machine_kind_of(state: &GuiState, id: &str) -> String {
     use crate::gui::pages::your_home::machine_name;
     let kind = state
-        .home_acts
+        .homes.home_acts
         .card
         .as_ref()
         .filter(|c| c.machine == id)
         .map(|c| c.kind.clone())
-        .or_else(|| state.home_view.as_ref().and_then(|v| v.machines.iter().find(|m| m.ids.iter().any(|i| i == id)).map(|m| m.machine.clone())));
+        .or_else(|| state.homes.home_view.as_ref().and_then(|v| v.machines.iter().find(|m| m.ids.iter().any(|i| i == id)).map(|m| m.machine.clone())));
     kind.map_or_else(|| id.to_string(), |k| machine_name(state, &k))
 }
 
@@ -150,7 +150,7 @@ pub fn act_words(act: &Act, state: &GuiState) -> String {
 /// How long ago a game-time instant was, in real time at the view's speed: "just now", "5 minutes
 /// ago". Empty with no view to read the clock from.
 fn ago(at: f64, state: &GuiState) -> String {
-    let Some(v) = state.home_view.as_ref() else { return t("home_acts.just_now").to_string() };
+    let Some(v) = state.homes.home_view.as_ref() else { return t("home_acts.just_now").to_string() };
     if v.time_speed <= 0.0 {
         return t("home_acts.just_now").to_string();
     }
@@ -184,7 +184,7 @@ pub fn refusal_words(reason: &Reason, state: &GuiState) -> String {
 
 /// The last refusal `from` got, as a warning line (nothing after a done press).
 pub fn draw_refusal(ui: &mut Ui, theme: &Theme, state: &GuiState, from: Surface) {
-    if let Some(r) = state.home_acts.refusal(from) {
+    if let Some(r) = state.homes.home_acts.refusal(from) {
         ui.add(egui::Label::new(RichText::new(refusal_words(r, state)).size(theme.font_size_small).color(theme.warning())).wrap());
     }
 }
@@ -318,7 +318,7 @@ pub fn power_control(ui: &mut Ui, theme: &Theme, on: u32, count: u32) -> Option<
 /// (`home_actions::recipes_for`). Empty when the catalog does not have the type (a view sent to a
 /// phone names it from the shipped data in rung 6).
 pub fn station_options(state: &GuiState, kind: &str) -> Vec<(String, String)> {
-    let Some(default) = state.home_machines.as_ref().and_then(|h| h.catalog.get(kind)).and_then(|d| d.auto_recipe.clone()) else {
+    let Some(default) = state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(kind)).and_then(|d| d.auto_recipe.clone()) else {
         return Vec::new();
     };
     let Some(station) = state.acting.craft_recipes.iter().find(|r| r.id == default).map(|r| r.station_required.clone()).filter(|s| !s.is_empty()) else {
@@ -333,21 +333,21 @@ pub fn station_options(state: &GuiState, kind: &str) -> Vec<(String, String)> {
 /// card itself, from the options frame_cards publishes): its keep target, its switch and its
 /// thermostat, each sent through the judge, and the card's last refusal.
 pub fn draw_card_controls(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
-    let Some(card) = state.home_acts.card.clone() else { return };
+    let Some(card) = state.homes.home_acts.card.clone() else { return };
     let one = || Machines::Ids(vec![card.machine.clone()]);
     if let Some((recipe, keep)) = &card.controls.makes {
         if let Some(k) = keep_control(ui, theme, &card.machine, *keep) {
-            state.home_acts.send(Surface::Card, Act::Makes { machines: one(), recipe: recipe.clone(), keep: k }, None);
+            state.homes.home_acts.send(Surface::Card, Act::Makes { machines: one(), recipe: recipe.clone(), keep: k }, None);
         }
     }
     if let Some(on) = card.controls.on {
         if let Some(target) = power_control(ui, theme, u32::from(on), 1) {
-            state.home_acts.send(Surface::Card, Act::Power { machines: one(), on: target }, None);
+            state.homes.home_acts.send(Surface::Card, Act::Power { machines: one(), on: target }, None);
         }
     }
     if let Some((set, lo, hi)) = card.controls.setpoint {
         if let Some(c) = setpoint_control(ui, theme, &card.machine, set, lo, hi) {
-            state.home_acts.send(Surface::Card, Act::Setpoint { machines: one(), celsius: c }, None);
+            state.homes.home_acts.send(Surface::Card, Act::Setpoint { machines: one(), celsius: c }, None);
         }
     }
     draw_refusal(ui, theme, state, Surface::Card);

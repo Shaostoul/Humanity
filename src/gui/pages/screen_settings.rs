@@ -115,11 +115,11 @@ pub fn set_size(home: &mut MachineHome, id: &str, size: Option<(f32, f32)>) -> b
 /// The panel, while `state.screen_settings_open` names a placed screen.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(id) = state.world.screen_settings_open.clone() else { return };
-    let Some((name, source, size, custom)) = state.home_machines.as_ref().and_then(|h| current(h, &id)) else {
+    let Some((name, source, size, custom)) = state.homes.home_machines.as_ref().and_then(|h| current(h, &id)) else {
         state.world.screen_settings_open = None;
         return;
     };
-    let posts = state.home_machines.as_ref().map(camera_posts).unwrap_or_default();
+    let posts = state.homes.home_machines.as_ref().map(camera_posts).unwrap_or_default();
     let tuning = &crate::gui::screen_tuning::tuning().sizes;
     let shown = Show::of_source(&source);
     let mut open = true;
@@ -219,7 +219,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if !open {
         state.world.screen_settings_open = None;
     }
-    let Some(home) = state.home_machines.as_mut() else { return };
+    let Some(home) = state.homes.home_machines.as_mut() else { return };
     let mut changed = false;
     if let Some(show) = new_show {
         changed |= set_show(home, &id, &show);

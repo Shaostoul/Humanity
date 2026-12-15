@@ -207,8 +207,8 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         )
     {
         if let Ok(mut s) = slot.lock() {
-            if *s != gui.garden_irrigation {
-                *s = gui.garden_irrigation.clone();
+            if *s != gui.homes.garden_irrigation {
+                *s = gui.homes.garden_irrigation.clone();
             }
         }
     }
@@ -218,21 +218,21 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
         )
     {
         if let Ok(mut s) = slot.lock() {
-            if *s != gui.garden_nutrient {
-                *s = gui.garden_nutrient.clone();
+            if *s != gui.homes.garden_nutrient {
+                *s = gui.homes.garden_nutrient.clone();
             }
         }
     }
     // Settings > Gameplay's garden and ship levels (garden pests, soil pH, pollination,
     // picking, ship life support; data/gameplay/levels.json, 2026-11-12) and the
     // Garden panel's amendment, hand pollination and Clear -> sim.
-    crate::engine::garden_levels::GardenLevels::of(gui.settings.rules_map()).publish(&data, &mut gui.garden_pests);
+    crate::engine::garden_levels::GardenLevels::of(gui.settings.rules_map()).publish(&data, &mut gui.homes.garden_pests);
     // Garden updates (Settings > Gameplay, 2026-10-31, farming::clock): how often the farm advances.
     humanity_systems::farming::clock::publish(&data, f64::from(gui.settings.garden_update_s));
     humanity_systems::farming::humidity::publish_room_bounds(&data, &gui.world.room_bounds); // grow rooms' air
-    let gp = &mut gui.garden_pests;
+    let gp = &mut gui.homes.garden_pests;
     humanity_systems::farming::weeds::publish(&data, gp.weed_pending.take()); // Hoe / Mulch -> sim
-    if let Some(req) = gui.garden_pests.pending.take() {
+    if let Some(req) = gui.homes.garden_pests.pending.take() {
         if let Some(m) = data.get::<std::sync::Mutex<Option<(String, String)>>>("pest_control_request") {
             if let Ok(mut s) = m.lock() {
                 *s = Some(req);

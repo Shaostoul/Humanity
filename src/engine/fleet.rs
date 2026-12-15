@@ -100,8 +100,8 @@ pub fn home_id(world: &mut hecs::World) -> Option<String> {
 /// The held gives as they stand, mirrored into the panel's view.
 fn mirror_held(gs: &mut GuiState, world: &hecs::World) {
     let held = player(world).and_then(|p| world.get::<&TradeSettlements>(p).ok().map(|ts| ts.fleet_held.clone())).unwrap_or_default();
-    if gs.fleet.held != held {
-        gs.fleet.held = held;
+    if gs.homes.fleet.held != held {
+        gs.homes.fleet.held = held;
     }
 }
 
@@ -111,7 +111,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
     match v.get("type").and_then(|t| t.as_str()) {
         Some("game_fleet_ledger") => {
             if let Some(l) = FleetLedger::from_json(v) {
-                state.gui_state.fleet.ledger = Some(l);
+                state.gui_state.homes.fleet.ledger = Some(l);
             }
             true
         }
@@ -124,7 +124,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
             true
         }
         Some("game_fleet_totals") => {
-            state.gui_state.fleet.totals = Some(FleetTotals::from_json(v));
+            state.gui_state.homes.fleet.totals = Some(FleetTotals::from_json(v));
             true
         }
         // The answers that need no word of their own (the ledger follows an adjust).
@@ -132,7 +132,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
         // A fleet store that came into view joins the list (increment 6: the South Commons'
         // store is out of most welcomes' view). Not consumed: co-presence reads it too.
         Some("game_in_view") => {
-            note_store_in_view(&mut state.gui_state.fleet, v);
+            note_store_in_view(&mut state.gui_state.homes.fleet, v);
             false
         }
         // A meal the panel asked for (an AI agent's take_meal answers the same way): eat it, say
@@ -157,8 +157,8 @@ pub(crate) fn on_meal(state: &mut EngineState, v: &serde_json::Value) {
     });
     let said = meal_sentence(v, eaten);
     // The panel and the mess hall's serving counter (engine/mess_hall.rs) both show it.
-    state.gui_state.fleet.counter_status = said.clone();
-    state.gui_state.fleet.status = said;
+    state.gui_state.homes.fleet.counter_status = said.clone();
+    state.gui_state.homes.fleet.status = said;
 }
 
 /// Put one `item` in the player's backpack (a slot is made for it, as a drink's empty vessel
@@ -199,11 +199,11 @@ pub fn meal_sentence(v: &serde_json::Value, eaten: bool) -> String {
 /// this home's gives settles that one (`on_gives`).
 pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &serde_json::Value) {
     let Some(give_id) = v.get("give_id").and_then(|x| x.as_str()) else { return };
-    gs.fleet.sent.retain(|id| id != give_id);
+    gs.homes.fleet.sent.retain(|id| id != give_id);
     let ok = v.get("success").and_then(|x| x.as_bool()) == Some(true);
     let why = v.get("error").and_then(|x| x.as_str()).unwrap_or("refused");
     if !ok && why == "rate_limited" {
-        gs.fleet.next_send_in = gs.fleet.next_send_in.max(GIVE_RETRY_S);
+        gs.homes.fleet.next_send_in = gs.homes.fleet.next_send_in.max(GIVE_RETRY_S);
         return;
     }
     let Some(p) = player_with_settlements(world) else { return };
@@ -223,7 +223,7 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
         held
     };
     if let Some(h) = held {
-        gs.fleet.status = if !ok {
+        gs.homes.fleet.status = if !ok {
             format!("The fleet did not take {} {}: {}. They are going back into your backpack.", h.qty, h.name, refusal_words(why))
         } else if h.creative || v.get("kind").and_then(|k| k.as_str()) == Some("item_creative") {
             format!("The fleet recorded {} {} from Creative mode. Gifts made in Creative mode are not counted, because it makes things from nothing.", h.qty, h.name)
@@ -260,7 +260,7 @@ pub(crate) fn on_gives(gs: &mut GuiState, world: &mut hecs::World, v: &serde_jso
         }
     }
     if taken > 0 {
-        gs.fleet.status = if adjustments.is_empty() {
+        gs.homes.fleet.status = if adjustments.is_empty() {
             format!("The fleet had recorded {taken} gift(s) from this home that your loaded save did not list, so those items left your backpack again.")
         } else {
             format!(
@@ -317,7 +317,7 @@ pub(crate) fn settle_listed(world: &mut hecs::World, home: &str, gives: &[serde_
 /// server to be sent again from the start, one at a time (`send_due`), and this home's recorded
 /// gives asked for again (`tick`).
 pub(crate) fn on_welcome(state: &mut EngineState, v: &serde_json::Value) {
-    let fleet = &mut state.gui_state.fleet;
+    let fleet = &mut state.gui_state.homes.fleet;
     fleet.stores = stores_in(v);
     let t = humanity_systems::ship_power::tally(&state.data_store, humanity_systems::ship_power::PLAYER_HOME, humanity_systems::ship_power::POWER);
     fleet.power_baseline = Some((t.drawn, t.returned));
@@ -370,7 +370,7 @@ pub(crate) fn note_store_in_view(fleet: &mut crate::gui::pages::fleet_ledger::Fl
 /// in the backpack, less what is promised to a confirmed trade and what is already on its way
 /// out (a trade's moves, a move to storage this frame).
 pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
-    let outbox = std::mem::take(&mut gs.fleet.outbox);
+    let outbox = std::mem::take(&mut gs.homes.fleet.outbox);
     if outbox.is_empty() {
         return;
     }
@@ -383,7 +383,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
         if free < give.qty {
-            gs.fleet.status = format!(
+            gs.homes.fleet.status = format!(
                 "Only {free} {} are free to give: the rest are promised to a trade you confirmed or already on their way out of your backpack.",
                 give.name
             );
@@ -393,7 +393,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         let (left, age_s) = inv.remove_worn_aged(&give.item_id, give.qty, give.wear, give.quality);
         let taken = give.qty - left;
         if taken == 0 {
-            gs.fleet.status = "That is no longer in your backpack.".into();
+            gs.homes.fleet.status = "That is no longer in your backpack.".into();
             continue;
         }
         ts.fleet_held.push(FleetHeld {
@@ -408,7 +408,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
             creative: gs.creative_mode,
             age_s,
         });
-        gs.fleet.status = format!("Giving {taken} {} to the fleet...", give.name);
+        gs.homes.fleet.status = format!("Giving {taken} {} to the fleet...", give.name);
     }
     mirror_held(gs, world);
 }
@@ -416,19 +416,19 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
 /// Send the next held give for this server, one at a time and spaced (`GIVE_SPACING_S`), never
 /// one held for another server. Returns the message sent (the tests read it).
 pub(crate) fn send_due(gs: &mut GuiState, world: &mut hecs::World, real_dt: f32) -> Option<serde_json::Value> {
-    gs.fleet.next_send_in -= real_dt;
-    if gs.fleet.next_send_in > 0.0 {
+    gs.homes.fleet.next_send_in -= real_dt;
+    if gs.homes.fleet.next_send_in > 0.0 {
         return None;
     }
     let server = gs.chat.connected_server_url.clone();
-    let next = gs.fleet.held.iter().find(|h| h.server == server && !gs.fleet.sent.contains(&h.give_id)).cloned()?;
+    let next = gs.homes.fleet.held.iter().find(|h| h.server == server && !gs.homes.fleet.sent.contains(&h.give_id)).cloned()?;
     let home = home_id(world)?;
     let msg = crate::gui::pages::fleet_ledger::give_message(&next, &home);
     if let Some(ws) = gs.chat.ws_client.as_ref() {
         ws.send(&msg.to_string());
     }
-    gs.fleet.sent.push(next.give_id);
-    gs.fleet.next_send_in = GIVE_SPACING_S;
+    gs.homes.fleet.sent.push(next.give_id);
+    gs.homes.fleet.next_send_in = GIVE_SPACING_S;
     Some(msg)
 }
 
@@ -437,7 +437,7 @@ pub(crate) fn send_due(gs: &mut GuiState, world: &mut hecs::World, real_dt: f32)
 /// and after a save is put back), held gives sent, and the power report once a minute.
 pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     let p = state.camera.position;
-    state.gui_state.fleet.my_position = Some([p.x, p.y, p.z]);
+    state.gui_state.homes.fleet.my_position = Some([p.x, p.y, p.z]);
     // The fleet's prices are the trade goods registry's: every load and reload sets them
     // (engine/registry_reload.rs `mirror`, 2026-12-11).
     process_outbox(&mut state.gui_state, &mut state.game_world.world);
@@ -447,7 +447,7 @@ pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     }
     ask_for_gives(&mut state.gui_state, &mut state.game_world.world);
     send_due(&mut state.gui_state, &mut state.game_world.world, real_dt);
-    let fleet = &mut state.gui_state.fleet;
+    let fleet = &mut state.gui_state.homes.fleet;
     fleet.power_timer += real_dt;
     if fleet.power_timer < POWER_REPORT_INTERVAL_S {
         return;
@@ -467,14 +467,14 @@ pub(crate) fn ask_for_gives(gs: &mut GuiState, world: &mut hecs::World) -> Optio
     let p = player_with_settlements(world)?;
     let recheck = world.get::<&mut TradeSettlements>(p).map(|mut ts| std::mem::take(&mut ts.fleet_recheck)).unwrap_or(false);
     let home = home_id(world)?;
-    if !recheck && gs.fleet.gives_asked_for.as_deref() == Some(home.as_str()) {
+    if !recheck && gs.homes.fleet.gives_asked_for.as_deref() == Some(home.as_str()) {
         return None;
     }
     let msg = serde_json::json!({ "type": "game_fleet_gives_request", "home": home });
     if let Some(ws) = gs.chat.ws_client.as_ref() {
         ws.send(&msg.to_string());
     }
-    gs.fleet.gives_asked_for = Some(home);
+    gs.homes.fleet.gives_asked_for = Some(home);
     Some(msg)
 }
 
