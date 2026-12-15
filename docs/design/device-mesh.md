@@ -6,6 +6,7 @@
 > - **Built before this design, still there:** the device registry and its wire messages (`DeviceInfo` in `src/relay/relay.rs`; `handle_device_list_request`, `handle_device_label`, `handle_device_revoke` in `src/relay/handlers/msg_handlers.rs`, kept working whatever features a server offers, `src/relay/features.rs`), shown in the desktop's own profile (`src/gui/pages/own_profile.rs`) and the web chat (`web/chat/app.js`); the link-code flow (`link_codes`, `redeem_link_code`).
 > - **Phase A (system info, `device_report`, a My Devices page):** not built. There is no `device_reports` table, no `src/gui/pages/devices.rs` and no `web/pages/devices.html`.
 > - **Phase B and C, the relay's half, by another route (2026-10-22):** the relay's continuous backup ships its database, sealed (AES-256-GCM under a key from the relay's `data/backup.key`, not from a person's recovery phrase), to a folder, an S3-compatible bucket or another HumanityOS server, and restores from it, with an in-app restore drill (`src/relay/backup_stream/`, Server Settings > ADMIN > Backups; runbook [docs/admin/continuous-backup.md](../admin/continuous-backup.md)). The relay pushes; no home device pulls, and a person's devices do not yet back each other up.
+> - **What travels between my devices (planned 2026-12-14):** the section of that name; one way (notes to myself) and a list of kinds a person switches. Not built beyond the kinds that already travel.
 > - **Phase D:** an Android app exists, with the key kept in the Android key store (`docs/reference/cryptography.md`, "Remembering the key on a phone"); LAN sync and remote wipe are not built.
 
 ## Origin
@@ -83,6 +84,82 @@ Subsumes the shipped stopgap into the app.
 - Mobile clients (Android needs a keyring backend + JNI; iOS rides the existing `keyring` crate). Mobile devices become first-class mesh members.
 - Remote wipe: revoke + remote-wipe a lost device's local data (best-effort; only fires when the lost device next connects).
 
+## What travels between my devices (planned 2026-12-14)
+
+The operator, 2026-12-14: "Should we have multiple types of syncs? Like contacts syncs, saves syncs,
+device syncs, peripherals, etc?" The answer planned here: many KINDS a person can see and switch,
+ONE way underneath. Nothing in this section is built yet beyond what "Today" lists.
+
+### Today: two ways (checked against the code 2026-12-14)
+
+1. **Notes to myself.** A signed v2 DM from me to me, sealed to my own key, in my own mailbox on
+   every server the device is connected to. My other devices open it, merge it and never show it as
+   a message. It works when my devices are never online at the same time. The kinds, by their
+   markers in `src/net/dm_pq.rs`: blocks (`CTL_BLOCK`, `CTL_UNBLOCK`), each friend's choice
+   (`CTL_CHOICE`), the always-allow list (`CTL_QUIET_ALLOW`), my own tasks (`CTL_TASK`), my own
+   calendar events (`CTL_CAL`, organisations rung 3b), synced folders (`CTL_FILES`, desktop only;
+   the website swallows them) and organisation changes (`CTL_ORG`, which also go to each member).
+   A mailbox keeps mail for its server's TTL (30 days by default); a device away longer, or a new
+   one, is what the book of [tasks.md](tasks.md) rung 2 closes.
+2. **The website's Sync button** (`web/chat/chat-p2p.js`, `SYNC_STORES`). Website only: no
+   `sync_offer` exists anywhere under `src/`. It runs by hand, over a direct WebRTC connection, so
+   both devices must be online at that moment. It goes to my own devices only (since 2026-10-09)
+   and asks before it merges anything. The data it carries sits unsealed in the browser's
+   localStorage: homes, the home's to-dos and notes, inventory, equipment, the Notes page, the
+   logbook, skills, quests, map pins and map zones. These are the website pages' own data (Profile,
+   Tasks, Inventory, Notes and Settings read them), so real life, not the game
+   ([two-realities.md](two-realities.md)).
+
+### The plan: one way, and a list of kinds
+
+- **One way.** Every kind travels as notes to myself: records merged by id with `updated_at` and
+  deletion markers, packed by `pack_notes` (`src/gui/mine_tasks.rs`, 19,000 bytes a note), each read
+  by a strict reader in both apps held to one fixture, as tasks and calendar events are. Big things
+  (files, saves) go the synced folders' way: versions and a manifest. No kind opens a channel of its
+  own.
+- **A kind is a data entry, not code** ([infinite-of-x.md](infinite-of-x.md)): one file under
+  `data/` listing each kind, with its marker, its words and hint keys, its default (on or off) and
+  its size class (records or files). The code a kind needs is its merge and its reader.
+- **One place to see and switch them,** no new page ([organisations.md](organisations.md) and
+  CLAUDE.md, no duplicate pages): the My Devices page of Phase A once it exists, Settings > Data
+  until then. Each kind shows a tick, what it holds in plain words, when it last went, what waits to
+  go (rung 3b's `unsent` list is the model) and the 30-day limit.
+- **Off** means this device stops sending that kind and ignores arriving notes of it. Nothing is
+  deleted.
+
+### The kinds
+
+| Kind | What it holds | Way | Today |
+|---|---|---|---|
+| Calendar | my own events | notes | travels (rung 3b) |
+| Contacts | the names I give people, the friends list, each friend's choice, blocks, always-allow | notes | blocks, choices and always-allow travel; the rest is checked against the code when the rung is fenced |
+| Folders | the folders I choose | files | travels (desktop) |
+| Peripherals | each device's profile ([hardware-customization.md](hardware-customization.md), designed only), applied only where the same model is plugged in | notes | not built |
+| Saves | my solo worlds' saves (a server world's save is the server's: [character-and-save-custody.md](character-and-save-custody.md)) | files | not built |
+| Settings | the settings marked "travels" | notes | not built |
+| Tasks | my own tasks | notes | travels |
+| The Sync button's stores | each becomes a kind of its own (homes, inventory, the Notes page, the logbook, skills, quests, map pins) | notes | by hand, website only |
+
+**Settings** need a mark on each setting: travels, or stays on this device. It belongs in the one
+settings store the base service's prep is building ([base-service.md](base-service.md), seam 2), as
+data beside each setting. Travels: theme, language, key bindings, notification rules, quiet hours.
+Stays: graphics quality, the microphone and speakers chosen, the window's size and place, the data
+folder, anything that names this machine's hardware.
+
+### Rungs (each in both apps, every test seen red first)
+
+1. The list and its place in Settings, showing the kinds that already travel, each with its tick.
+2. Settings: the travels-or-stays mark in the settings store, and the settings kind.
+3. The Sync button's stores moved onto notes one by one (each compared with its desktop twin
+   first); then the button, `SYNC_STORES` and its channel code are removed.
+4. Contacts: whatever of it does not travel yet.
+5. Saves of solo worlds, the files' way.
+6. Peripherals, once hardware-customization is built.
+
+**Budget:** no work in a frame unless a change is made or a note arrives (as tasks). One sealed
+note per change per connected server (16 or 32 KB with padding); saves and folders cost their size
+once per change.
+
 ## Security model
 
 - **Membership = the identity key.** A device is in your mesh iff it holds your seed (or a link-code-bound sub-device). Inc3b proof-of-possession at identify already gates this.
@@ -96,6 +173,8 @@ Subsumes the shipped stopgap into the app.
 1. Encryption key for backups: derive from the seed (zero extra UX, but a seed compromise exposes all backups) vs. a separate backup passphrase (more secure, more friction)? (For message history, `docs/design/dm-forward-secrecy.md` section 8.3 recommends both together: the recovery phrase and a backup password; its question 1 asks the operator.)
 2. Retention defaults per role, how many snapshots does a battle-station keep vs. an archive device?
 3. Should the dashboard show *real-time* device health (requires devices to stay connected + stream) or *last-report* (cheaper, devices report-then-disconnect)? Last-report is the cheaper default; real-time is a Phase A+ toggle.
+4. (2026-12-14, "What travels between my devices") Which kinds are on by default? Recommendation: every kind except saves, which are large.
+5. (2026-12-14) Should the website's Sync button go, once its stores travel as notes? Recommendation: yes. It is a second way that only the website has, it needs both devices online at once, and it keeps its data unsealed.
 
 ## Relationship to the shipped stopgap
 
