@@ -8,7 +8,7 @@
 // and the request is gone with no error anywhere: the rig carries on as if it had been taken.
 //
 // That happened on 2026-10-20. One `just verify-falls` run's planet Forgiving leg ran in
-// Realistic: its `illness` showcase request was read empty and deleted (run.log had no
+// Realistic: its `illness` showcase request was read empty and deleted (game.log had no
 // "Showcase: illness" line). Every one of the game's request readers now leaves an EMPTY
 // request where it is for 250 ms in case its text is still coming (engine/ipc.rs
 // take_request_text, REQUEST_EMPTY_GRACE), but a reader that waits for "not empty" still

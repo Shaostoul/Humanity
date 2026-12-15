@@ -187,7 +187,7 @@ file*, is missing.
 2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
    started, it says under "Not used this run, because this version cannot read them" the file and
    the line it could not read, and why. The same line is in the game's log,
-   `run.log`, starting with `[built-in data copy] data/items.csv`. The log is in
+   `game.log`, starting with `[built-in data copy] data/items.csv`. The log is in
    `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
    folder.
 3. **Count the commas on your line.** Ten commas, eleven values. A missing or extra comma (often one

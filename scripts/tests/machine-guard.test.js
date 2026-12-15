@@ -76,6 +76,28 @@ test("a --sim run is no game instance, by its command line", () => {
   assert.strictEqual(MG.isSimRun({ pid: 1, name: "rustc.exe", exe: RUSTC, cmd: "rustc --sim" }), false, "only the game's exe is a sim run");
 });
 
+// THE BASE SERVICE (2026-12-15, docs/design/base-service.md rung 1 piece 1a): `HumanityOS --background`
+// is the person's base service, which draws no world; counted as a game it would hold every rig while
+// the operator's HumanityOS sits in the tray. The game is `--play` and still counts, as does a plain
+// launch (no flags) and any command line we cannot read.
+// Red check, run 2026-12-15 with listProcs's isBaseRun filter removed: "the base service was counted as
+// a HumanityOS instance" ([4242, 7070] against [4242]).
+test("the base service and its short commands are no game instance; the game is", () => {
+  const BASE = `7070|HumanityOS.exe|${FOREIGN_EXE}|"${FOREIGN_EXE}" --background --for-game`;
+  const rows = MG.parseProcs(BASE);
+  assert.strictEqual(MG.isBaseRun(rows[0]), true);
+  withFake(`${CLEAN}\n${BASE}`, () => {
+    assert.deepStrictEqual(MG.listInstances().map((p) => p.pid), [4242], "the base service was counted as a HumanityOS instance");
+  });
+  for (const flag of ["--background", "--open chat", "--close chat", "--base-stop", "--base-check 50", "--base-selftest"]) {
+    assert.strictEqual(MG.isBaseRun({ pid: 1, name: "HumanityOS.exe", exe: FOREIGN_EXE, cmd: `"${FOREIGN_EXE}" ${flag}` }), true, flag);
+  }
+  for (const cmd of ["", `"${FOREIGN_EXE}"`, `"${FOREIGN_EXE}" --play`, `"${FOREIGN_EXE}" --backgrounds`, `"${FOREIGN_EXE}" --headless`]) {
+    assert.strictEqual(MG.isBaseRun({ pid: 1, name: "HumanityOS.exe", exe: FOREIGN_EXE, cmd }), false, `isBaseRun(${JSON.stringify(cmd)})`);
+  }
+  assert.strictEqual(MG.isBaseRun({ pid: 1, name: "rustc.exe", exe: RUSTC, cmd: "rustc --background" }), false, "only the game's exe is a base service");
+});
+
 test("the watch list covers the game and the build tools, and nothing idle", () => {
   // Pinned deliberately: a guard that blocks on an IDE's rust-analyzer gets
   // bypassed, and a bypassed guard protects nothing.

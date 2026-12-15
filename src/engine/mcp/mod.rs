@@ -346,7 +346,7 @@ fn start(state: &EngineState) {
 static ENDPOINT: Mutex<Option<serde_json::Value>> = Mutex::new(None);
 
 /// Start the listener and write the endpoint file. `watch`: serve only the look-only tools
-/// (`tools::WATCH_TOOLS`); `logs_dir`: the folder of the run.log the tools read.
+/// (`tools::WATCH_TOOLS`); `logs_dir`: the folder of the game.log the tools read.
 fn launch(watch: bool, logs_dir: Option<PathBuf>) -> Result<String, String> {
     let listener = http::bind_loopback(std::net::SocketAddr::from(([127, 0, 0, 1], 0)))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
@@ -371,7 +371,7 @@ fn launch(watch: bool, logs_dir: Option<PathBuf>) -> Result<String, String> {
         "pid": std::process::id(),
         "version": env!("CARGO_PKG_VERSION"),
         "game_dir": game_dir.display().to_string(),
-        "run_log": logs_dir.map(|d| d.join("run.log").display().to_string()),
+        "game_log": logs_dir.map(|d| d.join("game.log").display().to_string()),
         "protocol_versions": protocol::supported_versions(),
         "started_ms": started_ms,
     });

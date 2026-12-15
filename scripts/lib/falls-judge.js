@@ -776,7 +776,7 @@ function judgeFalls(run) {
   }
 
   // The rig's deck aboard (ship homes increment 7): what the build editor's console answered the
-  // line that places it (the showcase `console` verb's run.log line). A diagnosis, not the proof:
+  // line that places it (the showcase `console` verb's game.log line). A diagnosis, not the proof:
   // each walk leg's `stood_on_deck` is the eye measured standing on it.
   if (legs.some((l) => l && l.kind === "deck")) {
     const dc = run.deck_console || null;
@@ -785,7 +785,7 @@ function judgeFalls(run) {
       "deck_placed",
       !!said && /^added structure #\d+ \(deck\)/.test(said),
       !dc
-        ? "the rig recorded no console answer for its deck (the run.log has no \"Showcase: console\" line: the request was never read, or the build is older than the console verb)"
+        ? "the rig recorded no console answer for its deck (the game.log has no \"Showcase: console\" line: the request was never read, or the build is older than the console verb)"
         : `the console answered "${said === null ? "(nothing)" : said}" to "${dc.line}"` + (said && /^added structure/.test(said) ? "" : ": the deck was not placed (engine/ipc.rs console_this_session, gui/pages/construction.rs exec_construction_command)")
     );
   }
@@ -1047,7 +1047,7 @@ function judgeFalls(run) {
     }
   }
 
-  check("panics", num(run.panics) === 0, `${num(run.panics)} PANIC line(s) in run.log`);
+  check("panics", num(run.panics) === 0, `${num(run.panics)} PANIC line(s) in game.log`);
   const builtin = Array.isArray(run.builtin_data) ? run.builtin_data : [];
   check("no_builtin_data", builtin.length === 0, builtin.length ? `served from the copy built into the exe: ${builtin.slice(0, 3).join(" | ")}` : "every data file read from the tree");
   return { checks, ok: checks.every((c) => c.ok), observed };

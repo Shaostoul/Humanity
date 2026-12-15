@@ -165,7 +165,7 @@ The project's checks fail while `shell.js` is out of date, so the two cannot dri
 
 **You saved, and nothing changed.**
 The app refused your file and kept the menu it had. It refuses the **whole** file for a single
-mistake. The reason is in the app's log, `run.log` in the `logs` folder (on Windows
+mistake. The reason is in the app's log, `game.log` in the `logs` folder (on Windows
 `%APPDATA%\HumanityOS\logs`, or beside the app in portable mode), on a line beginning
 `data/gui/navigation.json was saved but cannot be read`, followed by what is wrong and in which
 entry. The usual causes:

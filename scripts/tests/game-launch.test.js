@@ -85,6 +85,51 @@ test("spawnGame always runs the game with HUMANITY_NO_HANDOFF=1", async () => {
   assert.strictEqual(w.code, 0);
 });
 
+// Rung 1 piece 1a (docs/design/base-service.md, 2026-12-15): a plain launch of HumanityOS hands the
+// game to the base service and ends, so spawnGame starts the GAME itself, `--play`, last; a mode the
+// caller named, and a stand-in that is not the game, get none. The stand-in here is node copied under
+// the game's name, recording its arguments.
+test("spawnGame starts the game itself (--play, last), keeps a mode the caller named, and adds none to another program", async () => {
+  const dir = fs.mkdtempSync(path.join(tmpRoot, "play-"));
+  const game = path.join(dir, P.EXE_NAME);
+  fs.copyFileSync(NODE, game);
+  if (process.platform !== "win32") fs.chmodSync(game, 0o755);
+  const argsOf = async (exe, extra) => {
+    const out = path.join(dir, `args-${Math.random().toString(36).slice(2)}.json`);
+    const w = GL.spawnGame(exe, ["-e", `require('fs').writeFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)))`, out, ...extra], {
+      fresh: judged(exe),
+      rigName: "test",
+      // Its own ledger file: a stand-in under the game's name is a boot to the ledger (lib/boot-ledger.js).
+      env: { ...process.env, HUMANITY_DATA_DIR: dir, HUMANITY_BOOT_LEDGER_FILE: path.join(dir, "boots.jsonl") },
+      log: () => {},
+    });
+    await until(() => w.exited());
+    assert.strictEqual(w.code, 0, `the stand-in ran: ${w.exited()}`);
+    return JSON.parse(fs.readFileSync(out, "utf8"));
+  };
+  assert.deepStrictEqual(await argsOf(game, []), ["--play"], "the game is started as the game, not as a plain launch");
+  assert.deepStrictEqual(await argsOf(game, ["--background"]), ["--background"], "a mode the caller named stays as asked");
+  assert.deepStrictEqual(await argsOf(NODE, []), [], "a program that is not the game gets no mode");
+});
+
+// BUG-524 (2026-12-12): a game runs dropped dev request files only when its launcher set
+// HUMANITY_DEV_IPC (src/engine/ipc_gate.rs), so every rig's boot must carry it, whatever env the rig
+// passed. Seen red with the variable taken out of spawnGame's env: "null" !== "1".
+test("spawnGame always runs the game with HUMANITY_DEV_IPC=1, so it answers the rig's request files", async () => {
+  const out = path.join(tmpRoot, "dev-ipc.json");
+  const env = { ...process.env };
+  delete env.HUMANITY_DEV_IPC;
+  const w = GL.spawnGame(NODE, ["-e", `require('fs').writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.env.HUMANITY_DEV_IPC || null))`], {
+    fresh: judged(NODE),
+    rigName: "test",
+    env,
+    log: () => {},
+  });
+  await until(() => w.exited());
+  assert.strictEqual(JSON.parse(fs.readFileSync(out, "utf8")), "1");
+  assert.strictEqual(w.code, 0);
+});
+
 // Windows only: the hand-off is found by the parent id the handed-off process keeps after the game
 // exits, which only Windows keeps (off Windows an orphan goes to init at once), and the hand-off
 // itself (src/main.rs find_newer_exe, a v*_HumanityOS.exe in the main checkout) is the Windows

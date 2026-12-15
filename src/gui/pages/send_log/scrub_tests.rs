@@ -137,8 +137,8 @@ fn device_addresses_are_gone() {
 #[test]
 fn the_persons_folder_name_is_gone() {
     assert_eq!(
-        scrub_line(r"log file:  C:\Users\Mariana\AppData\Roaming\HumanityOS\logs\run.log"),
-        r"log file:  C:\Users\(you)\AppData\Roaming\HumanityOS\logs\run.log"
+        scrub_line(r"log file:  C:\Users\Mariana\AppData\Roaming\HumanityOS\logs\game.log"),
+        r"log file:  C:\Users\(you)\AppData\Roaming\HumanityOS\logs\game.log"
     );
     gone(r#"path "C:\\Users\\Mariana\\x.ron" missing"#, &["Mariana"]);
     gone("opened /home/mariana/.local/share/HumanityOS/config.json", &["mariana"]);

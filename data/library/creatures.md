@@ -222,7 +222,7 @@ The game does not crash over a broken line.
 - **`creatures.csv`:** if a line cannot be read when the game starts, the game sets your whole file
   aside for that run and uses the creature list built into the program. **Settings > Data** then
   lists the file under "Not used this run, because this version cannot read them", with the line
-  and the reason. The same line is in the game's log, `run.log`, starting with
+  and the reason. The same line is in the game's log, `game.log`, starting with
   `[built-in data copy] data/creatures.csv`. The log is in `%APPDATA%\HumanityOS\logs`, or in the
   `logs` folder beside the game if you keep the game in one folder.
 - **The two `.ron` files:** a file that does not read is set aside the same way. A line that reads

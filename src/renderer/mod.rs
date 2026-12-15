@@ -1059,7 +1059,7 @@ impl Renderer {
 
         // DXC instead of FXC for DX12 shader compilation (v0.865): FXC spent
         // ~17-21 s of every boot compiling the PBR megashader (profiled from
-        // run.log gaps 2026-07-16). DXC compiles the same shaders in a
+        // game.log gaps 2026-07-16). DXC compiles the same shaders in a
         // fraction of the time. We load it DYNAMICALLY when dxcompiler.dll
         // sits beside the exe and fall back to FXC when it does not,
         // so a bare exe still boots (just slower). The static-dxc cargo

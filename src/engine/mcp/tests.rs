@@ -44,7 +44,7 @@ impl FakeGame {
         let dir = humanity_core::test_temp::dir("mcp_game");
         std::fs::create_dir_all(dir.join("debug")).unwrap();
         std::fs::create_dir_all(dir.join("logs")).unwrap();
-        std::fs::write(dir.join("logs").join("run.log"), "[t INFO  boot] ===== HumanityOS starting =====\n").unwrap();
+        std::fs::write(dir.join("logs").join("game.log"), "[t INFO  boot] ===== HumanityOS starting =====\n").unwrap();
         Arc::new(FakeGame { dir, requests: Mutex::new(Vec::new()), server_local: true, answer })
     }
     fn debug(&self, name: &str) -> PathBuf {
@@ -52,7 +52,7 @@ impl FakeGame {
     }
     fn log(&self, line: &str) {
         use std::io::Write;
-        let mut f = std::fs::OpenOptions::new().append(true).open(self.dir.join("logs").join("run.log")).unwrap();
+        let mut f = std::fs::OpenOptions::new().append(true).open(self.dir.join("logs").join("game.log")).unwrap();
         writeln!(f, "{line}").unwrap();
     }
     fn sent(&self) -> Vec<(String, Value)> {
@@ -70,11 +70,11 @@ impl GameLink for FakeGame {
     fn game_dir(&self) -> PathBuf {
         self.dir.to_path_buf()
     }
-    fn run_log(&self) -> Option<PathBuf> {
-        Some(self.dir.join("logs").join("run.log"))
+    fn game_log(&self) -> Option<PathBuf> {
+        Some(self.dir.join("logs").join("game.log"))
     }
     fn crash_log(&self) -> Option<PathBuf> {
-        Some(self.dir.join("logs").join("crash.log"))
+        Some(self.dir.join("logs").join("game-crash.log"))
     }
     fn frame_costs(&self) -> Value {
         json!({ "frame_ms": 16.6, "gpu_timing": "timestamps", "gpu_ms": { "gpu.celestial": 3.5, "gpu.scene": 7.25 } })
@@ -551,6 +551,12 @@ fn a_real_loopback_round_trip_lists_the_tools() {
 /// one every poller reads its file through, and returns once the poller took it and a frame ran
 /// after. Played here by a thread that does what the main loop does each frame: count the frame,
 /// then poll the request.
+///
+/// The thread plays a PERSON'S game (engine/ipc_gate.rs refuses dropped files, BUG-524): the
+/// endpoint's request is not a file and is still taken, which is how the Dev page's watch mode
+/// works in the person's own game. Seen red 2026-12-12 with the file gate moved above
+/// `take_injected` in the funnel (for the relative `debug/` paths every live reader uses): "the
+/// game did not take mcp_test_..._request.json within 10 s".
 #[test]
 fn the_live_link_goes_through_the_ipc_funnel_and_waits_a_frame() {
     super::ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -561,6 +567,7 @@ fn the_live_link_goes_through_the_ipc_funnel_and_waits_a_frame() {
     let main_loop = {
         let (seen, stop, path) = (seen.clone(), stop.clone(), path.clone());
         std::thread::spawn(move || {
+            crate::engine::ipc_gate::set_for_this_thread(crate::engine::ipc_gate::FileRequests::NoSwitch);
             while !stop.load(std::sync::atomic::Ordering::SeqCst) {
                 super::FRAME.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 if let Some(text) = crate::engine::ipc::take_request_text(&path) {

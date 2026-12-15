@@ -62,7 +62,7 @@ const TR = require("./lib/throwaway-relay.js");
 // it and comes back as the manifest's other_build record (BUG-133).
 const { runFreshGate, otherBuildNotice, requireBootCopy, bootRecord } = require("./lib/src-fingerprint.js");
 // Starting the game (the copy checked again right before the spawn, no hand-off,
-// an early exit watched), and what a run.log must not say (BUG-133).
+// an early exit watched), and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 
@@ -83,7 +83,7 @@ const DRY = opt("--dry-verdict", null);
 // over one exe copy or one set of debug/*.json files.
 const RIG = path.join(REPO, ".probe-rig", "live-screen");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const RELAY_DIR = path.join(RIG, "relay");
 const RELAY_LOG = path.join(RIG, "logs", "relay.log");
 
@@ -232,12 +232,12 @@ function judge(m, dir) {
     "no_connection_attempted",
     tail && tail.opened === 0 && tail.said_no_server > 0,
     tail
-      ? `${tail.opened} "opening a viewer" line(s) and ${tail.said_no_server} "No server set" line(s) in the ${tail.bytes} bytes of run.log written after the server was cleared`
+      ? `${tail.opened} "opening a viewer" line(s) and ${tail.said_no_server} "No server set" line(s) in the ${tail.bytes} bytes of game.log written after the server was cleared`
       : "never read",
   );
 
   const panics = Number(m.panics || 0);
-  add("no_panics", panics === 0, `${panics} PANIC line(s) in run.log`);
+  add("no_panics", panics === 0, `${panics} PANIC line(s) in game.log`);
   // BUG-133: a data file served from the copy built into the exe (the tree's
   // was missing or did not parse) makes the run about other data than the tree's.
   const builtin = m.builtin_data || [];
@@ -245,7 +245,7 @@ function judge(m, dir) {
     "no_builtin_data",
     builtin.length === 0,
     builtin.length
-      ? `${builtin.length} line(s) in run.log/relay.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
+      ? `${builtin.length} line(s) in game.log/relay.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
       : "every data file came from the tree's data/ (no built-in copy served)",
   );
   return { checks, pass: checks.every((c) => c.ok) };
@@ -401,7 +401,7 @@ async function waitBoot(timeoutMs, game = null) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
     }
     // An exit before boot finishes, said as one (naming a hand-off if the game made one).
@@ -435,7 +435,7 @@ function logSize() {
     return 0;
   }
 }
-/** The bytes of run.log written after `from`. Reading a TAIL is the point:
+/** The bytes of game.log written after `from`. Reading a TAIL is the point:
  *  the sockets this run legitimately opened earlier must not be able to mask
  *  the one it must not open now. */
 function logTail(from) {
@@ -784,15 +784,15 @@ async function main() {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133): the game's run.log and the relay's log, each line
+  // BUILT-IN DATA (BUG-133): the game's game.log and the relay's log, each line
   // where a loader served the exe's own copy of a data file instead of the tree's.
   manifest.builtin_data = [
     ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
     ...GL.builtinDataLines(fs.existsSync(RELAY_LOG) ? fs.readFileSync(RELAY_LOG, "utf8") : "").map((l) => `relay: ${l}`),
   ];
   try {
-    fs.copyFileSync(LOG, path.join(OUT, "run.log"));
-    manifest.log = "run.log";
+    fs.copyFileSync(LOG, path.join(OUT, "game.log"));
+    manifest.log = "game.log";
   } catch {}
   try {
     fs.copyFileSync(RELAY_LOG, path.join(OUT, "relay.log"));
@@ -804,7 +804,7 @@ async function main() {
   if (!pass) {
     console.log("What to do:");
     console.log(`  1. open the PNGs in ${rel(OUT)} (live before/after, the control pair, the two message pages)`);
-    console.log(`  2. read ${rel(path.join(OUT, "run.log"))} for [Screens] watch: lines (and any PANIC)`);
+    console.log(`  2. read ${rel(path.join(OUT, "game.log"))} for [Screens] watch: lines (and any PANIC)`);
     console.log(`  3. read ${rel(path.join(OUT, "relay.log"))} for what the relay thought of the publisher`);
     console.log(`  4. re-judge without booting: node scripts/verify-live-screen.js --dry-verdict ${rel(path.join(OUT, "manifest.json"))}`);
     console.log("");

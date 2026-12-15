@@ -15,7 +15,7 @@
 //                                    kept progress can ask for false; none does today.
 // The play mode is not a rig's to choose: a rig is a Dev sandbox.
 //
-// NO LIVE SERVER (found 2026-10-05, .probe-rig/screens/logs/run.log). The game remembers every
+// NO LIVE SERVER (found 2026-10-05, .probe-rig/screens/logs/game.log). The game remembers every
 // server it ever connected to in `saved_servers` and dials each one in the background at every
 // boot (src/engine/bg_connections.rs). Four rig sandboxes (the probe sweep's, verify-screens',
 // photograph-home's and make-clips') had united-humanity.us there from an older run, so a

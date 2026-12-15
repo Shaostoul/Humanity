@@ -958,7 +958,7 @@ the world through autopilot, parks facing `wall_screen_6`, and then:
    never fetches a third-party page), `wait_ready` again (a NEW url, still
    on our host, `ready` again), snapshot; the two PNGs must differ;
 3. tasks (`wall_screen_2`): one snapshot that is not a single colour;
-4. zero PANIC lines in the rig's run.log.
+4. zero PANIC lines in the rig's game.log.
 
 Evidence lands in `.probe-rig/screens/runs/<stamp>/` (the PNG pairs, a
 viewport capture of the screens den, the manifest with every done file
@@ -1030,7 +1030,7 @@ things:
   (a `find`, not a pixel guess);
 - with the server cleared, the wall says "No server set" and reports
   `may_connect: false`, **and no socket was opened**: the screen logs one
-  line per socket it opens, and the rig reads the tail of run.log written
+  line per socket it opens, and the rig reads the tail of game.log written
   after the server was cleared, where that line must appear zero times.
   Reading a tail is the point, so the sockets the run legitimately opened
   earlier cannot mask the one it must not open now;

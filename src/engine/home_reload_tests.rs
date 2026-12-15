@@ -150,7 +150,7 @@ fn a_design_that_no_longer_fits_its_plot_is_refused() {
 /// file that does not parse refuses the rebuild, even when the design beside it reads.
 ///
 /// Seen red 2026-12-12 with the machine file's own parse not counted: "the reason is the parse,
-/// with its line" failed with "did not load (see run.log)", words that send a person to a log.
+/// with its line" failed with "did not load (see game.log)", words that send a person to a log.
 #[test]
 fn a_saved_machine_file_comes_back_and_a_broken_one_refuses_everything() {
     let (root, ship, machines, files) = start();

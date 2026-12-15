@@ -32,8 +32,18 @@
 // the pipe the way a second launch does (`--open chat`, `--close chat`), and hidden from the screen
 // (the rig's HUMANITY_NO_FOCUS). The base service writes logs/base.log, kept with the evidence.
 //
+// THE LAUNCH (--launch, 2026-12-15: docs/design/base-service.md, rung 1 piece 1a, "one launch, two
+// programs"). A plain launch of the rig's copy, as a double-click makes one (quiet, the rig's
+// HUMANITY_NO_FOCUS): it must end within seconds, leaving one base service (`--background
+// --for-game`) and one game (`--play`) that connected back to it (game.log's `[BaseLine] connected`).
+// The game boots to its first frame; the base service and the game are sampled side by side; a
+// SECOND plain launch must end too and start no second game (the base service brings the running
+// one forward instead); then the game is closed the way a person closes it (a close, not a kill),
+// and the base service, started for it, must end by itself. Times each step. The game runs on the
+// rig's throwaway identity, like --base.
+//
 // Usage:
-//   node scripts/measure-footprint.js [--base] [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
+//   node scripts/measure-footprint.js [--base | --launch] [--exe PATH] [--settle-s N] [--sample-s N] [--no-wait]
 //                                     [--wait-min N] [--allow-other-build "<reason>"]
 // Writes .probe-rig/footprint/runs/<stamp>/manifest.json and prints a table.
 // Exit 0 = every state measured. 1 = refused (nothing booted). 2 = a state could not be reached.
@@ -65,9 +75,10 @@ const SAMPLE_S = Number(opt("--sample-s", "10"));
 const RIG = path.join(REPO, ".probe-rig", "footprint");
 const RUNS = path.join(RIG, "runs");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const BASE = args.includes("--base");
 const BASE_LOG = path.join(RIG, "logs", "base.log");
+const LAUNCH = args.includes("--launch");
 // How many pings and pipe checks the base mode times.
 const ROUNDS = 50;
 const TIMEOUT_MS = 15 * 60 * 1000;
@@ -148,7 +159,7 @@ async function tray(body) {
 async function waitBoot(game, timeoutMs) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
-    if (/PANIC/.test(logText())) throw new Error("PANIC during boot (see run.log)");
+    if (/PANIC/.test(logText())) throw new Error("PANIC during boot (see game.log)");
     if (/\[Boot\] first frame drawn/.test(logText())) return;
     if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
     await sleep(1000);
@@ -272,7 +283,7 @@ async function main() {
     if (game && !game.exited()) forceKill(game);
   }
   clearTimeout(watchdog);
-  if (fs.existsSync(LOG)) fs.copyFileSync(LOG, path.join(OUT, "run.log"));
+  if (fs.existsSync(LOG)) fs.copyFileSync(LOG, path.join(OUT, "game.log"));
   // A data file served from the copy built into the exe is not this tree's data: the run fails.
   run.builtin_data = GL.builtinDataLines(logText());
   save();
@@ -286,7 +297,7 @@ async function main() {
     console.log(`| ${s.state} | ${s.working_set_mb} | ${s.private_mb} | ${s.cpu_pct_of_one_core} | ${s.gpu_dedicated_mb ?? "-"} | ${s.gpu_shared_mb ?? "-"} | ${s.gpu_busiest_pct ?? "-"}${s.gpu_busiest ? " (" + s.gpu_busiest + ")" : ""} |`);
   }
   if (!PLAT.IS_WINDOWS) log("video memory and the GPU's use are read from Windows' GPU counters; not measured on this system");
-  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, run.log)`);
+  log(`evidence: ${path.relative(REPO, OUT)} (manifest.json, game.log)`);
   process.exit(run.error || builtin || run.states.length < 4 ? 2 : 0);
 }
 
@@ -428,5 +439,140 @@ async function mainBase() {
   process.exit(run.error || run.states.length < 3 ? 2 : 0);
 }
 
+/** The rig copy's processes now, by role (a plain launch's two programs): the base service, the
+ *  game, and the plain launches still running. Matched by the exe's path and the command line. */
+function rigProcesses() {
+  const exe = path.join(RIG, PLAT.EXE_NAME).toLowerCase();
+  const mine = PLAT.listProcesses().filter((p) => String(p.exe || "").toLowerCase() === exe);
+  const has = (p, flag) => new RegExp(`(^|\\s)${flag}(\\s|$)`).test(String(p.cmd || ""));
+  return {
+    base: mine.filter((p) => has(p, "--background")),
+    game: mine.filter((p) => has(p, "--play")),
+    launch: mine.filter((p) => !has(p, "--background") && !has(p, "--play")),
+  };
+}
+/** Wait until `test` holds (checked every 200 ms) or `ms` pass; true when it held. */
+async function until(test, ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (test()) return true;
+    await sleep(200);
+  }
+  return test();
+}
+/** One plain launch of the rig's copy (spawnGame, so the boot lock, the sandbox and the ledger apply),
+ *  waited for: its exit code and how long it ran. */
+async function plainLaunch() {
+  const t0 = Date.now();
+  const l = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
+    fresh: FRESH,
+    rigName: "measure-footprint",
+    log,
+    cwd: RIG,
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1" },
+    lowImpact: BOOT_PLAN.lowImpact,
+    plainLaunch: true,
+  });
+  l.expectExit(); // a plain launch ends by design: no hand-off hunt
+  l.child.unref();
+  if (!(await until(() => !!l.exited(), 30000))) throw new Error("a plain launch was still running after 30 s (it should hand the game over and end)");
+  return { code: l.code, ms: Date.now() - t0 };
+}
+async function mainLaunch() {
+  setupRig();
+  seedSandboxIdentity();
+  if (fs.existsSync(BASE_LOG)) fs.truncateSync(BASE_LOG, 0);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
+  const OUT = path.join(RUNS, `launch-${stamp}`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const run = {
+    kind: `${RIG_NAME} --launch`,
+    stamp,
+    exe: EXE,
+    binary: bootRecord(FRESH, path.join(RIG, PLAT.EXE_NAME)),
+    ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}),
+    machine: { platform: process.platform, cores: os.cpus().length, cpu: os.cpus()[0] && os.cpus()[0].model, ram_mb: Math.round(os.totalmem() / 1048576) },
+    steps: {},
+    states: [],
+    error: null,
+  };
+  const save = () => fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(run, null, 2));
+  const step = (name, value) => {
+    run.steps[name] = value;
+    log(`${name}: ${JSON.stringify(value)}`);
+  };
+  const killAll = () => {
+    const now = rigProcesses();
+    for (const p of [...now.game, ...now.base, ...now.launch]) PLAT.killTree(p.pid, { force: true });
+  };
+  const watchdog = setTimeout(() => {
+    log(`TIMEOUT after ${TIMEOUT_MS / 60000} min`);
+    run.error = "timeout";
+    save();
+    killAll();
+    process.exit(2);
+  }, TIMEOUT_MS);
+  try {
+    if (rigProcesses().game.length || rigProcesses().base.length) throw new Error("the rig's copy is already running (a previous run left it): close it first");
+    // 1. The plain launch: it ends, leaving a base service and a game.
+    const first = await plainLaunch();
+    step("first launch", { exit_code: first.code, ran_ms: first.ms });
+    if (first.code !== 0) throw new Error(`the plain launch exited ${first.code} (0 means the base service took the game; see game.log for "[Launch]")`);
+    if (!(await until(() => rigProcesses().base.length === 1 && rigProcesses().game.length === 1, 30000))) {
+      const p = rigProcesses();
+      throw new Error(`after the launch: ${p.base.length} base service(s) and ${p.game.length} game(s), expected one of each`);
+    }
+    const { base: [base], game: [game] } = rigProcesses();
+    step("programs", { base: { pid: base.pid, cmd: base.cmd.replace(/^.*?HumanityOS(\.exe)?"?\s*/i, "") }, game: { pid: game.pid, cmd: game.cmd.replace(/^.*?HumanityOS(\.exe)?"?\s*/i, "") } });
+    if (!/--for-game/.test(base.cmd)) throw new Error("the base service a plain launch started lacks --for-game (it would outlive the game)");
+    // 2. The game boots, and connects back to the base service.
+    const t0 = Date.now();
+    if (!(await until(() => /\[Boot\] first frame drawn/.test(logText()) || /PANIC/.test(logText()), 300000))) throw new Error("the game drew no first frame in 5 min");
+    if (/PANIC/.test(logText())) throw new Error("PANIC in the game (see game.log)");
+    step("game first frame after", { ms: Date.now() - t0 });
+    if (!/\[BaseLine\] connected to the base service/.test(logText())) throw new Error("the game did not connect back to its base service (no [BaseLine] connected in game.log)");
+    if (!/Play: started the game/.test(baseLogText())) throw new Error("base.log does not say it started the game");
+    await sleep(SETTLE_MS);
+    run.states.push(await sample(base.pid, "base service, the game running"));
+    run.states.push(await sample(game.pid, "the game, Title screen"));
+    // 3. A second plain launch: it ends, and no second game starts.
+    const second = await plainLaunch();
+    step("second launch", { exit_code: second.code, ran_ms: second.ms });
+    if (second.code !== 0) throw new Error(`the second launch exited ${second.code}`);
+    await sleep(3000);
+    const after = rigProcesses();
+    step("after the second launch", { bases: after.base.length, games: after.game.length });
+    if (after.game.length !== 1 || after.game[0].pid !== game.pid) throw new Error(`a second launch changed the games: ${after.game.map((p) => p.pid).join(", ")} (expected only ${game.pid})`);
+    if (after.base.length !== 1) throw new Error(`a second launch left ${after.base.length} base services`);
+    if (!/Play: the game \(process \d+\) runs already/.test(baseLogText())) throw new Error("base.log does not say the second Play found the game running");
+    // 4. Close the game as a person does (a close, not a kill): the base service ends by itself.
+    const tClose = Date.now();
+    PLAT.killTree(game.pid, { force: false, tree: false });
+    if (!(await until(() => rigProcesses().game.length === 0, 30000))) throw new Error("the game did not close within 30 s of a close");
+    step("game closed after", { ms: Date.now() - tClose });
+    const tEnd = Date.now();
+    if (!(await until(() => rigProcesses().base.length === 0, 15000))) throw new Error("the base service, started for the game, was still running 15 s after the game closed");
+    step("base service ended after the game", { ms: Date.now() - tEnd });
+    if (!/started for the game, ends/.test(baseLogText())) throw new Error("base.log does not say why it ended");
+  } catch (e) {
+    log(`ERROR: ${e.message}`);
+    run.error = e.message;
+    killAll();
+  }
+  clearTimeout(watchdog);
+  for (const [from, to] of [[BASE_LOG, "base.log"], [LOG, "game.log"]]) if (fs.existsSync(from)) fs.copyFileSync(from, path.join(OUT, to));
+  save();
+  if (OTHER_BUILD) log(otherBuildNotice(OTHER_BUILD));
+  console.log("");
+  console.log("| State | RAM held (MB) | Private (MB) | Processor (% of one core) | Video memory (MB) | Shared GPU memory (MB) |");
+  console.log("|---|---|---|---|---|---|");
+  for (const s of run.states) console.log(`| ${s.state} | ${s.working_set_mb} | ${s.private_mb} | ${s.cpu_pct_of_one_core} | ${s.gpu_dedicated_mb ?? "-"} | ${s.gpu_shared_mb ?? "-"} |`);
+  log(`${run.error ? "FAILED: " + run.error : "every step passed"}; evidence: ${path.relative(REPO, OUT)} (manifest.json, base.log, game.log)`);
+  process.exit(run.error ? 2 : 0);
+}
+
 if (BASE) mainBase();
+else if (LAUNCH) mainLaunch();
 else main();

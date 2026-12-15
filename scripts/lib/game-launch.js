@@ -30,7 +30,7 @@
 //      file) behaves differently. Every such fallback logs one marker line
 //      (crates/humanity-core/src/embedded_data.rs note_builtin_copy; scripts/lib/compiled-in.js
 //      refuses a loader that does not), and builtinDataLines() finds them in a
-//      run.log so the rig can refuse the run.
+//      game.log so the rig can refuse the run.
 //
 //   4. The game ran on settings the rig was not built on (2026-10-04): fresh
 //      installs start in Normal mode with progress kept, and a rig's sandbox is a
@@ -106,7 +106,7 @@ let windowNoteSaid = false;
 /** The marker crates/humanity-core/src/embedded_data.rs BUILTIN_COPY_MARKER writes (a test pins the two). */
 const BUILTIN_COPY_MARKER = "[built-in data copy]";
 
-/** The run.log lines that say the run served a built-in copy of a data file. */
+/** The game.log lines that say the run served a built-in copy of a data file. */
 function builtinDataLines(text) {
   return String(text || "")
     .split(/\r?\n/)
@@ -120,7 +120,7 @@ function builtinDataRefusal(lines) {
   return [
     `BUILT-IN DATA: the run served ${lines.length} data file(s) from the copy compiled into the exe, not from this tree's data/:`,
     ...lines.slice(0, 8).map((l) => `  ${l.replace(/^.*?\[built-in data copy\]\s*/, "")}`),
-    ...(lines.length > 8 ? [`  ... and ${lines.length - 8} more (run.log)`] : []),
+    ...(lines.length > 8 ? [`  ... and ${lines.length - 8} more (game.log)`] : []),
     "A file the tree has that the loader could not use (missing, or it does not parse) is not what a",
     "rebuild would run, so this run says nothing about this tree. Fix the file (just validate-data), then run again.",
   ].join("\n");
@@ -186,12 +186,20 @@ function reapHandoff(pid, pattern = /HumanityOS/i) {
  *                 debug/low_impact.json once it has written it)
  * }
  */
+/// The command-line modes of HumanityOS (src/main.rs) other than a plain launch: a caller that names
+/// one asked for that program, and spawnGame adds no `--play` in front of it.
+const MODES = ["--play", "--headless", "--sim", "--background", "--open", "--close", "--base-stop", "--base-check", "--base-selftest", "--restore-backup", "--backup-drill", "--check-db"];
+const hasMode = (args) => (args || []).some((a) => MODES.includes(a));
+
 function spawnGame(exe, args, opts = {}) {
   const rigName = opts.rigName || "rig";
   requireBootCopy(exe, opts.fresh, rigName);
   // HUMANITY_NO_FOCUS always (point 8): a rig's boot is a developer's quiet boot, hidden from the
   // operator's screen by the game itself, whatever env the rig passed.
-  const env = { ...(opts.env || process.env), HUMANITY_NO_HANDOFF: "1", HUMANITY_NO_FOCUS: "1" };
+  // HUMANITY_DEV_IPC always (2026-12-12, BUG-524): the game runs the request files a rig drops in
+  // its debug/ only when its launcher asked for that AND its files are a sandbox (the data folder
+  // below, or portable.txt); a person's own game ignores them (src/engine/ipc_gate.rs).
+  const env = { ...(opts.env || process.env), HUMANITY_NO_HANDOFF: "1", HUMANITY_NO_FOCUS: "1", HUMANITY_DEV_IPC: "1" };
   // A SANDBOX DATA FOLDER ALWAYS (2026-12-01, after BUG-443): the rig copy's own folder unless the
   // rig named one, so config.json, identity.json, saves, messages and every store beside them land
   // in the sandbox, never in the person's own folder (portable mode alone left the messages and the
@@ -200,6 +208,19 @@ function spawnGame(exe, args, opts = {}) {
   // in its place (node.exe in game-launch.test.js) gets no folder written beside it.
   const isGame = MG.isGameName(path.basename(exe)) || fs.existsSync(path.join(path.dirname(path.resolve(exe)), "portable.txt"));
   if (isGame && !String(env.HUMANITY_DATA_DIR || "").trim()) env.HUMANITY_DATA_DIR = path.dirname(path.resolve(exe));
+  // THE GAME ITSELF, NOT A PLAIN LAUNCH (2026-12-15, docs/design/base-service.md rung 1 piece 1a): a
+  // plain launch of HumanityOS hands the game to the person's base service and ends at once, so a rig
+  // would watch a launcher exit and the game appear under another process. A rig starts the game
+  // itself, `--play`, in its sandbox, where no base service runs (the game runs on its own, holding
+  // its key, as the whole app did before the split). A mode the caller named is left as asked.
+  // `opts.plainLaunch`: the one exception, a rig that checks the plain launch itself (measure-footprint
+  // --launch); it calls expectExit() at once, since the launcher ends by design.
+  // LAST, not first: the game reads it anywhere, and a test's stand-in (node under the game's name,
+  // `-e <script> <arg>`) takes it as one more argument of its script; a first `--play` is a node
+  // option node refuses (exit 9). A stand-in run with no arguments at all cannot take it anywhere:
+  // its test sets HOS_TEST_STAND_IN_GAME=1 (verify-runtime-gate.test.js), never a rig.
+  const standIn = String(env.HOS_TEST_STAND_IN_GAME || "").trim() === "1";
+  if (isGame && !hasMode(args) && !opts.plainLaunch && !standIn) args = [...(args || []), "--play"];
   // LOW IMPACT (point 7): only the rig asks, never the shell it was started from.
   delete env[LOW_IMPACT_ENV];
   if (opts.lowImpact) env[LOW_IMPACT_ENV] = String(opts.lowImpact);
@@ -310,7 +331,7 @@ function spawnGame(exe, args, opts = {}) {
           `v*_HumanityOS.exe (src/main.rs find_newer_exe)${w.query_failed ? ", and the process list could not be read to look for one" : ", though no handed-off process was found"}`
         );
       }
-      return `the game ${w.exit} (see run.log)`;
+      return `the game ${w.exit} (see game.log)`;
     },
   };
   // THE BOOT'S LEDGER LINE (point 8): written once, when the game exits or the rig's process ends,

@@ -159,6 +159,9 @@ pub mod input;
 /// the engine's state, so they are here (the crate split's rung 0, part B, 2026-10-31).
 pub mod hot_reload_gates;
 pub mod ipc;
+/// Which games answer dev request FILES (2026-12-12, BUG-524): only a developer's sandbox, never a
+/// person's own game on their real identity. The request funnel asks it once per read.
+pub mod ipc_gate;
 pub mod ipc_parse;
 /// A screenshot request's `find`: where the captured frame itself drew a named text (2026-11-21,
 /// the copresence meeting's picture race), answered from that frame's shapes.
@@ -250,6 +253,10 @@ pub mod tray;
 /// Closing to the tray: the hidden window that draws nothing and reads its sockets a few times a
 /// second, showing it again, and the event loop's wake-up and outside-close hooks (rung 2 part 2).
 pub mod tray_window;
+/// The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a): connected as
+/// the game starts, it brings the game forward when a second launch asks for it.
+#[cfg(not(target_os = "android"))]
+pub(crate) mod base_line;
 /// The app going to the background and coming back: Android's drawing surface dropped on
 /// `suspended` and made again on the next `resumed` (Android rung A1, docs/design/platforms.md);
 /// since 2026-12-04 also the activity going for good, which ends the process (BUG-463).

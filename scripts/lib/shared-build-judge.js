@@ -671,14 +671,14 @@ function judgeSharedBuild(run, evidence = {}) {
   add("moves_walkers_never_corrected", !!wl && wl.length === 0, !wl ? "not recorded: the builders' corrections" : wl.length ? `a builder was corrected: ${wl[0]}` : "no builder was ever corrected");
   for (const c of judgeWalks(m.walks, m.turns).checks) checks.push(c);
   const panics = num(m.panics);
-  add("no_panics", panics === 0, Number.isFinite(panics) ? `${panics} PANIC line(s) in run.log` : "not recorded: run.log's PANIC lines");
+  add("no_panics", panics === 0, Number.isFinite(panics) ? `${panics} PANIC line(s) in game.log` : "not recorded: game.log's PANIC lines");
   add(
     "no_builtin_data",
     Array.isArray(m.builtin_data) && m.builtin_data.length === 0,
     !Array.isArray(m.builtin_data)
       ? "not recorded: which data files came from the copy built into the exe"
       : m.builtin_data.length
-        ? `${m.builtin_data.length} line(s) in run.log/relay.log serving a built-in copy: ${String(m.builtin_data[0]).replace(/^.*?\[built-in data copy\]\s*/, "")}`
+        ? `${m.builtin_data.length} line(s) in game.log/relay.log serving a built-in copy: ${String(m.builtin_data[0]).replace(/^.*?\[built-in data copy\]\s*/, "")}`
         : "every data file came from the tree's data/ (no built-in copy served), in the game and the relay",
   );
   return { pass: checks.every((c) => c.ok), checks };

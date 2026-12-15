@@ -1011,7 +1011,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // Settings > Graphics > Furniture detail (gui/furniture_detail.rs): 1 draws each model's
     // texture as it ships, 2 halves each side, 0 draws the plain boxes. The model textures and
     // meshes this build uploads, and the time it takes, are measured for the Settings page's memory
-    // figures, its hardware notice and the run.log line a budget check reads.
+    // figures, its hardware notice and the game.log line a budget check reads.
     let started = std::time::Instant::now();
     let divisor = crate::gui::furniture_detail::texture_divisor(
         &state.gui_state.prefs.settings.furniture_detail,
@@ -1300,7 +1300,7 @@ pub(crate) fn publish_grow_plots(state: &mut EngineState) {
 /// uploads what is finished a few milliseconds at a time
 /// ([`drain_plant_work`]). A machine keeps its old plants until its new ones
 /// are up, so nothing blinks. Measured on the photograph-home rig before the
-/// move (run.log's "rebuild breakdown" and "frame times" lines): entering
+/// move (game.log's "rebuild breakdown" and "frame times" lines): entering
 /// the world built the garden in ONE frame of 1,804 ms (1,314 ms of it
 /// loading the stage models, 306 ms geometry, 184 ms upload, 3.21 million
 /// vertices); a whole-garden change took a 313 ms pass inside a 466 ms frame
@@ -1311,7 +1311,7 @@ pub(crate) fn publish_grow_plots(state: &mut EngineState) {
 /// frame, and in the quieter run every rebuild's worst frame was 3.3 to
 /// 6.7 ms. In the other, with other compiles sharing the machine, 6 of 26
 /// rebuilds reached 8 to 30 ms, each in one step that usually costs a few
-/// milliseconds (a 56,000-vertex upload, a plan); run.log's "slow
+/// milliseconds (a 56,000-vertex upload, a plan); game.log's "slow
 /// plant-pass frame" lines name the step whenever that happens.
 pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     use std::hash::{Hash, Hasher};
@@ -1398,7 +1398,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     }
     // The pass's main-thread milliseconds show on the Performance page
     // (cpu.plant_rebuild, in the vegetation slice); the worker's do not
-    // cost the frame and are summarised in run.log by `note_plant_rebuild`.
+    // cost the frame and are summarised in game.log by `note_plant_rebuild`.
     let _cost = humanity_core::frame_costs::stage("cpu.plant_rebuild");
     let t0 = std::time::Instant::now();
     let mut pass = std::mem::take(&mut state.garden_draw.plants);
@@ -1868,7 +1868,7 @@ struct DrainStats {
     collect_ms: f64,
 }
 
-/// A plant-pass frame this slow (main thread, ms) is written to run.log
+/// A plant-pass frame this slow (main thread, ms) is written to game.log
 /// with where its time went, so a hitch the pass still causes can be traced
 /// rather than guessed at (2026-09-27).
 const SLOW_PLANT_FRAME_MS: f64 = 8.0;
@@ -1946,7 +1946,7 @@ fn upload_plant_group(
     verts
 }
 
-/// The rebuild that just went idle, into run.log (`note_plant_rebuild`).
+/// The rebuild that just went idle, into game.log (`note_plant_rebuild`).
 fn finish_plant_batch(state: &EngineState, pass: &mut PlantPass) {
     let b = std::mem::take(&mut pass.batch);
     let checksum = pass
@@ -2079,7 +2079,7 @@ pub(crate) struct PlantPass {
     // reuse: asks for the draw list to be gathered again from the groups, whose own reuse obeys
     // the switch (`home_reuse::garden_full_rebuild_due`).
     objects_dirty: bool,
-    /// Totals of the rebuild in progress, for run.log.
+    /// Totals of the rebuild in progress, for game.log.
     batch: PlantBatch,
     /// The data files a plan reads, parsed, and how long the last plan
     /// spent re-reading them (0 when they were unchanged).
@@ -2218,7 +2218,7 @@ struct PlantBatch {
     verts: usize,
 }
 
-/// Running totals behind the plant-rebuild line in run.log.
+/// Running totals behind the plant-rebuild line in game.log.
 struct PlantRebuildLog {
     since: std::time::Instant,
     rebuilds: u32,
@@ -2259,7 +2259,7 @@ struct PlantRebuild {
     checksum: Option<u64>,
 }
 
-/// Summarise the garden plant rebuilds in run.log (2026-09-26): the first
+/// Summarise the garden plant rebuilds in game.log (2026-09-26): the first
 /// rebuild and the first that builds any geometry (the full build after the
 /// garden is sown, the expensive one) at once, then one line per ten seconds
 /// at most. A fresh world's clock runs fast, so some crop changes stage every
@@ -2319,7 +2319,7 @@ fn note_plant_rebuild(r: PlantRebuild) {
 /// it has none left to do, the worst and the mean frame, and the plant
 /// pass's own main-thread milliseconds. A rebuild big enough to matter (a
 /// quarter of a million vertices, or any frame over twice the typical one)
-/// is written to run.log as one line, so a hitch is a reading, not a guess.
+/// is written to game.log as one line, so a hitch is a reading, not a guess.
 struct HitchProbe {
     last: Option<std::time::Instant>,
     recent: std::collections::VecDeque<f32>,

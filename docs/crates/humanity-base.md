@@ -4,10 +4,11 @@
 
 The base service, `HumanityOS --background` ([base-service.md](../design/base-service.md)): the program
 that stays running in the tray, light, with tools opened from it, while the game (`--play`, Project
-Universe) is a second program started from it. Today (rung 0, 2026-12-15) it holds the local pipe's
-server (`base/pipe_server.rs`), the tool windows (`base/tool_window.rs`: Chat alone on the pages-only
-GPU), the short commands that reach it (`base/cli.rs`: `--open`, `--close`, `--base-stop`,
-`--base-check`) and its start (`base/mod.rs`). It is a crate of its own, and a sibling of the game
+Universe) is a second program started from it. Today (rung 0, and rung 1 piece 1a, 2026-12-15) it
+holds the local pipe's server (`base/pipe_server.rs`), the tool windows (`base/tool_window.rs`: Chat
+alone on the pages-only GPU), the short commands that reach it (`base/cli.rs`: the plain launch's
+`play`, `--open`, `--close`, `--base-stop`, `--base-check`) and its start (`base/mod.rs`), which since
+piece 1a starts the game (`spawn_game`, `HumanityOS --play`) and keeps a line to it. It is a crate of its own, and a sibling of the game
 rather than under it, because from rung 1 it is the only code that loads the person's key: the
 game's crates may not use it, so nothing running inside the game can reach the key.
 
@@ -16,12 +17,12 @@ game's crates may not use it, so nothing running inside the game can reach the k
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `all(feature = "native", not(target_os = "android"))`: `base/`
-- **Size:** 1,315 lines in 5 files, 123 of them in 1 test files.
+- **Size:** 1,747 lines in 5 files, 177 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 14, net 6, protocol 6, core 2, renderer 2.
-- **May be used by** (the plan): app. **Used today by:** app 1.
+- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 14, net 8, protocol 7, core 2, renderer 2.
+- **May be used by** (the plan): app. **Used today by:** app 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 5 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 7 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-engine base::
@@ -32,8 +33,9 @@ just test-lib --crate humanity-engine base::
 | Item | References | From |
 |---|---:|---|
 | `base` | 1 | app 1 |
+| `base::cli::play` | 1 | app 1 |
 
-All 1 items shown.
+All 2 items shown.
 <!-- end generated -->
 
 ## Rules
@@ -52,7 +54,14 @@ All 1 items shown.
   `hum/base-pipe-check/v1`), so it can never be turned into a chat, request or object signature
   (docs/reference/cryptography.md).
 - It never takes focus unless the asking program says so (`Show::Focus`); a rig's windows open hidden
-  (CLAUDE.md, the operator's machine).
+  (CLAUDE.md, the operator's machine). The game it starts gets the launch's choice in
+  `HUMANITY_LAUNCH_SHOW`, never `HUMANITY_TAKE_FOCUS` (removed from the game's environment).
+- Who may ask what (`not_allowed`, piece 1a): any of this person's programs may ask Play, Stop, Ping,
+  Open and Close; only this same program may ask for a signature (`SignCheck`) or hold the game's
+  line (`GameEvents`), and the line only for the game it started, checked by process id. Another
+  version gets `OtherVersion` and one request of the stable subset (`humanity_protocol::pipe`).
+- It runs below normal priority (Windows, `mod priority`); the game it starts gets the launch's own
+  priority class, not the base service's.
 
 ## How to test it
 
@@ -63,13 +72,17 @@ All 1 items shown.
 - `node scripts/measure-footprint.js --base` (`just measure-footprint --base`): boots `--background`
   in the rig sandbox with a throwaway identity and measures it with no window, with the Chat window,
   and after it closed, plus `--base-check`'s signed round trips.
+- `node scripts/measure-footprint.js --launch`: piece 1a's proof in the rig sandbox. A plain launch
+  ends, leaving one base service and one game connected back to it; a second launch starts no second
+  game; closing the game ends the base service started for it.
 
 ## Open work
 
-- Rung 1 (base-service.md, section 8): the tray icon, one base service per person, the unlock rules
-  and the Settings section, the messages duty, and the game started as `--play` without the key.
-- The Linux and macOS peer check (`SO_PEERCRED`, `getpeereid`) beside the folder's permissions: rung 1
-  (`src/net/local_pipe.rs`).
+- Rung 1 (base-service.md, section 8), pieces 1b to 1g: one writer of config.json, the unlock rules,
+  the messages duty, the tray and Settings, the game without the key, calls and the proof.
+- The peer check on macOS and the BSDs (`getpeereid` gives the account, not the process, so
+  "same program" cannot be told there and is assumed); Linux checks both (`SO_PEERCRED` and
+  `/proc/<pid>/exe`). Below-normal priority on Linux and macOS (`mod priority` lowers only on Windows).
 - It is not a real crate yet: cutting it waits on `humanity-gui` and `humanity-net` being cut
   ([crate-split.md](../design/crate-split.md)).
 

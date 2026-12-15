@@ -322,7 +322,7 @@ pub const REGION_MARGIN_M: f32 = 4.0;
 /// (its home and how far it roams), `REGION_MARGIN_M` past it. None with no walkers. Never where
 /// they stand: the region, and so the mesh, holds while they walk (a walker cannot leave it, its
 /// edge being no floor), where taking in their places built the mesh again every frame (the rig's
-/// run.log, 2026-11-13: 141 builds in 10 s).
+/// game.log, 2026-11-13: 141 builds in 10 s).
 pub fn region<'a>(agents: impl IntoIterator<Item = &'a Agent>) -> Option<(Vec2, Vec2)> {
     let mut out: Option<(Vec2, Vec2)> = None;
     for a in agents {

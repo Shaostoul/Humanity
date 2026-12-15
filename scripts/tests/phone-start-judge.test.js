@@ -1,7 +1,7 @@
 // The verdict of `just verify-phone-start` (scripts/lib/phone-start-judge.js; Android rung A1,
 // 2026-11-20): a phone starts pages-only and draws only on change, and a desktop starts pages-first
 // and prepares the 3D world when Play is pressed (the default) or beside the pages
-// (engine/world_prep.rs). Pure node, no game: each test feeds the judge run.log lines shaped as
+// (engine/world_prep.rs). Pure node, no game: each test feeds the judge game.log lines shaped as
 // engine/redraw.rs, engine/renderer_slot.rs and engine/world_prep.rs write them, and breaks one rule
 // at a time. A judge that cannot fail proves nothing, so every rule here is seen failing on its own.
 //

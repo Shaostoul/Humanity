@@ -25,6 +25,12 @@ The render loop polls for request files each frame, consumes them, and
 answers with a `*_done.json`. This is how AI agents and scripts see and
 drive the live 3D game (2D egui pages have `just snapshots` instead).
 
+**Only in a developer's sandbox (2026-12-12, BUG-524):** a game runs these files only when
+its launcher set `HUMANITY_DEV_IPC=1` and its files are a sandbox (`portable.txt`, or a data
+folder named by `HUMANITY_DATA_DIR`). Every rig (`spawnGame`) and `just launch-bg` set both; a
+person's own game, the operator's included, ignores the files and says so once in game.log
+(`src/engine/ipc_gate.rs`, `docs/design/dev-ipc.md`, "Who may drop files").
+
 | Drop this | What happens | Answer |
 |-----------|--------------|--------|
 | `debug/screenshot_request.json` (any content, or `{"width":3840,"height":2160}` for hi-res) | Captures the current viewport to `debug/screenshot_N.png` (N monotonic per session; hi-res renders one offscreen frame, no HUD) | `debug/screenshot_done.json`: `{"ok":true,"path":...}` **plus `fps` and `frame_ms_avg`** (mean of the 120-frame ring buffer), which is what makes A/B perf measurement a file drop |
@@ -49,7 +55,8 @@ terrain flicker):
 2. Junction the repo's data + assets in (PowerShell:
    `New-Item -ItemType Junction data -Target C:\Humanity\data`, same for
    `assets`), so the probe runs the repo's current content without copying.
-3. Launch, then drop `debug/autopilot_request.json` with `"server_url": ""`
+3. Launch it with `HUMANITY_DEV_IPC=1` in its environment (without it the game ignores
+   every request file below), then drop `debug/autopilot_request.json` with `"server_url": ""`
    (offline world, no relay noise, satisfies the identity guard).
 4. Stage the shot: `debug/camera_request.json` (scenic view, bookmark, or
    lat/lon + `"aim":"sun"`), optionally showcase time-of-day.
@@ -283,10 +290,10 @@ broadcast copy (`stream_capture.rs`) and the one-time billboard bake.
 
 ## Log-line telemetry
 
-Logs land in `%APPDATA%/HumanityOS/logs/run.log` (portable: `logs/` next to
-the exe). The panic hook always writes the cause to run.log/crash.log, read
-them FIRST on any boot failure. The launch before this one is `run.prev.log`
-beside them (each start moves run.log there first, `src/log_files.rs`).
+Logs land in `%APPDATA%/HumanityOS/logs/game.log` (portable: `logs/` next to
+the exe). The panic hook always writes the cause to game.log/game-crash.log, read
+them FIRST on any boot failure. The launch before this one is `game.prev.log`
+beside them (each start moves game.log there first, `src/log_files.rs`).
 
 - **`[ChunkDiag]`** (`src/lib.rs`) - the terrain streaming heartbeat: draw
   count, max depth, budget saturation, build requests, cache size, resident

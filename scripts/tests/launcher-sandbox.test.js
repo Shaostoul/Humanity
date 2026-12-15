@@ -128,6 +128,20 @@ test("every Justfile recipe that runs the game sets HUMANITY_DATA_DIR", () => {
   assert.deepStrictEqual([...new Set(bad)], [], `Justfile recipes ${[...new Set(bad)].join(", ")} run the game with no HUMANITY_DATA_DIR (a sandbox folder, as launch-bg does)`);
 });
 
+// BUG-524 (2026-12-12): a game runs dropped dev request files only when its launcher set
+// HUMANITY_DEV_IPC and its files are a sandbox (src/engine/ipc_gate.rs). spawnGame sets it for every
+// rig (scripts/tests/game-launch.test.js); `just launch-bg`, the developer's quick boot that people
+// drop screenshot requests at, sets it on its run line. Seen red with it taken off that line.
+test("just launch-bg asks for the dev request files (HUMANITY_DEV_IPC=1)", () => {
+  const text = fs.readFileSync(path.join(ROOT, "Justfile"), "utf8").replace(/\r\n/g, "\n");
+  const at = text.indexOf("\nlaunch-bg:");
+  assert.ok(at >= 0, "the Justfile has a launch-bg recipe");
+  const body = text.slice(at + 1).split("\n").slice(1).filter((l) => /^\s+\S/.test(l));
+  const run = body.find((l) => /\{\{game_exe\}\}/.test(l));
+  assert.ok(run, "launch-bg runs the game");
+  assert.match(run, /\bHUMANITY_DEV_IPC=1\b/, "launch-bg must set HUMANITY_DEV_IPC=1 or its game ignores every request file dropped at it");
+});
+
 test("the lint finds a launch with no sandbox (positive control)", () => {
   const unsandboxed = 'const child = spawn(exe, ["--headless"], { cwd: dir, env: process.env });\n';
   assert.deepStrictEqual(launchesIn(unsandboxed).map((l) => l.sandboxed), [false]);

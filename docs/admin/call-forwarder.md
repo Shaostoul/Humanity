@@ -139,7 +139,7 @@ apps tell them the server cannot carry calls yet. Private people's calls still c
    `{"urls":"stun:united-humanity.us:3478"}`.
 4. Check from outside, from your own PC: in the desktop app choose Settings > Privacy > Calls and
    voice rooms > Direct, join a voice room with someone, and look in
-   `%APPDATA%\HumanityOS\logs\run.log` for `WebRTC: learned server-reflexive address ... (via STUN`
+   `%APPDATA%\HumanityOS\logs\game.log` for `WebRTC: learned server-reflexive address ... (via STUN`
    naming the server: that is the STUN responder answering through the firewall. Set it back to
    Private afterwards if you prefer.
 

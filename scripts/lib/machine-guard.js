@@ -169,6 +169,15 @@ function psQuery() {
 /// tells it from a boot; a process whose command line we may not read is not one (erring loud).
 const isSimRun = (p) => !!p && isGameName(p.name) && /(^|\s)--sim(\s|$)/.test(String(p.cmd || ""));
 
+/// Is this process the base service, or one of the short commands that talk to it (2026-12-15,
+/// docs/design/base-service.md rung 1 piece 1a)? `HumanityOS --background` is the person's base
+/// service: the same exe as the game, but it draws no world and holds no GPU until a tool window
+/// opens (21 MB, measured at rung 0), and it runs for as long as the person keeps it. Counted as a game
+/// it would hold every rig while the operator's HumanityOS sits in the tray. The game itself is
+/// `--play`, and still counts. `--open`, `--close` and `--base-*` are short programs that ask it
+/// something and end. Decided by the command line, as for a sim run; one we may not read is a game.
+const isBaseRun = (p) => !!p && isGameName(p.name) && /(^|\s)(--background|--open|--close|--base-stop|--base-check|--base-selftest)(\s|$)/.test(String(p.cmd || ""));
+
 /// Parse the `pid|name|exe` lines the query prints into records. PURE: the
 /// whole point is that a test can hand it a busy machine without one existing.
 /// A process whose ExecutablePath we may not read comes back with exe "" -
@@ -231,9 +240,9 @@ function elsewhereText(list = P.listProcesses()) {
 }
 
 /// Everything the OS can see right now from the watched set, less the simulation runs (isSimRun:
-/// no window, no GPU, no build).
+/// no window, no GPU, no build) and the base service with its short commands (isBaseRun: no world).
 function listProcs() {
-  return parseProcs(lister ? lister() : defaultLister()).filter((p) => !isSimRun(p));
+  return parseProcs(lister ? lister() : defaultLister()).filter((p) => !isSimRun(p) && !isBaseRun(p));
 }
 
 /// Only the game. verify-runtime and verify-screens gate on this: their rule is
@@ -317,7 +326,7 @@ function foreignProcs(own = {}) {
 
 /// What a booted game needs free, MB: its own working set at world entry plus room for the
 /// build slot's compiles not to push it into paging. 6 GB is a starting figure, not a
-/// measurement: lower it (HUMANITY_RIG_MIN_FREE_MB) once a rig's run.log has recorded the real one.
+/// measurement: lower it (HUMANITY_RIG_MIN_FREE_MB) once a rig's game.log has recorded the real one.
 const RIG_MIN_FREE_MB_DEFAULT = 6144;
 const rigMinFreeMb = () => {
   const v = Number(process.env.HUMANITY_RIG_MIN_FREE_MB);
@@ -942,6 +951,8 @@ module.exports = {
   isGameName,
   // 2026-11-15: `HumanityOS --sim ...` runs, which no guard counts (headless sim runner risk 4).
   isSimRun,
+  // 2026-12-15: the base service (`--background`) and its short commands, which no guard counts.
+  isBaseRun,
   // 2026-10-22: the operator's own GPU-heavy programs: a picture or timing rig waits for
   // them, a behaviour rig runs beside them in low impact (scripts/lib/rig-needs.js).
   OPERATOR_APPS,

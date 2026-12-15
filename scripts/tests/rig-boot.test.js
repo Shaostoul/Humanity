@@ -140,7 +140,7 @@ test("every script that spawns the game is classified (a new rig must decide)", 
 // hand-off) the rig did not ask for; game-launch.test.js runs it for real. What
 // is left to check per rig is structural: the game is started ONLY through
 // spawnGame (a raw spawn of the game exe is a failure; the --headless relay
-// verify-live-screen starts is not the game), and the run.log is checked for a
+// verify-live-screen starts is not the game), and the game.log is checked for a
 // built-in data copy. The gate's place BEFORE the rig is touched is then run
 // for real, for every rig, in the refusal test below.
 // Red first, 2026-10-03, against the rigs of c15a4be8b:

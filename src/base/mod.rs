@@ -22,22 +22,40 @@
 //! - Measured by `just measure-footprint --base` (scripts/measure-footprint.js), the numbers in the
 //!   design's rung 0 section.
 //!
-//! WHAT RUNG 0 DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, no signing
+//! RUNG 1, PIECE 1a (2026-12-15): one launch, two programs.
+//! - A plain launch (a double-click, the Start menu, `just play`) is a short program
+//!   ([`cli::play`]) that asks this base service to start the game, starting it first when none runs
+//!   (`--background --for-game`), and ends.
+//! - The base service starts the game as its own process (`HumanityOS --play`, [`spawn_game`]),
+//!   passing on how the launch was made (the game's own test, its parent being Explorer, would read
+//!   the base service as a script: `humanity_protocol::pipe::LAUNCH_SHOW_ENV`), and with the priority
+//!   the launch had, while the base service itself drops to below normal (rule 8).
+//! - The game connects back as it starts (src/engine/base_line.rs) and waits on its line
+//!   (`ToBase::GameEvents`); a second launch's Play brings the running game forward through it
+//!   instead of starting another.
+//! - A base service started for the game ends when the game ends and no tool window is open; one
+//!   started by `--background` alone keeps running. Keeping it running after the game is piece 1e's
+//!   setting.
+//! - Who may ask what (`humanity_protocol::pipe`, the module notes): Play, Stop and Ping any of the
+//!   person's programs, another version included; the pipe check and the game's line only this very
+//!   program file, and the line only from the game this base service started.
+//!
+//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, no signing
 //! for other programs beyond the pipe check, and it WRITES NO SETTINGS ([`run_background`] holds the
-//! settings store): until rung 1 makes the base service the one writer of config.json, the app writes
-//! it, and two writers would undo each other (the design's "Before rung 1", item 1). Nothing starts it
-//! but a person or a script typing `--background`; no setting or shortcut offers it yet.
+//! settings store) until piece 1b makes it the one writer of config.json; the game holds its own key
+//! until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
+//! tray's Quit, which ends both, is piece 1e's.
 
 pub mod cli;
 pub mod pipe_server;
 pub mod tool_window;
 
 use crate::net::keys::{IdentityKeys, Signing};
-use crate::net::local_pipe::{self, Address};
+use crate::net::local_pipe::{self, Address, Peer};
 use humanity_protocol::pipe::{self, FromBase, Show, ToBase};
 use pipe_server::{BindError, Handler, Listener};
 use std::sync::mpsc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
@@ -53,12 +71,32 @@ pub const TOOL_PAGES: &[&str] = &["chat"];
 /// How long a pipe request waits for the event loop to open a window before it answers.
 const OPEN_WAIT: Duration = Duration::from_secs(30);
 
+/// How long a base service started for the game waits for the launch's Play before it ends: the
+/// launch that started it asks within a second, so this only ends one whose launch died meanwhile.
+const PLAY_WAIT: Duration = Duration::from_secs(120);
+
+/// The game this base service started, as the pipe's threads see it (the event loop owns the rest).
+#[derive(Default)]
+struct GameSlot {
+    /// Its process, while it runs or starts.
+    pid: Option<u32>,
+    /// Its line: what the base service asks of it next, waited for by its `GameEvents`.
+    events: Option<Arc<Mutex<mpsc::Receiver<FromBase>>>>,
+}
+
+/// The game slot, shared by the event loop and the pipe's threads.
+type Shared = Arc<Mutex<GameSlot>>;
+
 /// What the pipe's threads ask of the event loop, which owns every window.
 pub enum BaseEvent {
     /// Open (or bring forward) a tool window; the answer goes back on `reply`.
     Open { page: String, show: Show, reply: mpsc::Sender<FromBase> },
     /// Close a tool window (as its own close button would); the answer goes back on `reply`.
     Close { page: String, reply: mpsc::Sender<FromBase> },
+    /// Start the game, or bring it forward (`ToBase::Play`); the answer goes back on `reply`.
+    Play { show: Show, reply: mpsc::Sender<FromBase> },
+    /// The game's process ended, with its exit code when it had one.
+    GameEnded { pid: u32, code: Option<i32> },
     /// Stop the base service.
     Stop,
 }
@@ -74,13 +112,14 @@ pub fn address() -> std::io::Result<Address> {
     local_pipe::address_for(&config_dir())
 }
 
-/// `HumanityOS --background`: run the base service until it is asked to stop. The exit code: 0 after a
-/// stop, or when another base service already runs for this person (it keeps running); 1 when it
-/// could not start.
-pub fn run_background() -> i32 {
+/// `HumanityOS --background`: run the base service until it is asked to stop. `for_game`: a plain
+/// launch started it (`--for-game`), so it ends with the game (the module notes). The exit code: 0
+/// after a stop, or when another base service already runs for this person (it keeps running); 1
+/// when it could not start.
+pub fn run_background(for_game: bool) -> i32 {
     crate::log_files::init(crate::log_files::BASE_LOGS);
     let started = Instant::now();
-    log::info!("[Base] starting: the base service, rung 0 (docs/design/base-service.md)");
+    log::info!("[Base] starting: the base service, rung 1 piece 1a{} (docs/design/base-service.md)", if for_game { ", for the game" } else { "" });
 
     let addr = match address() {
         Ok(a) => a,
@@ -108,6 +147,9 @@ pub fn run_background() -> i32 {
     // Until rung 1 the app owns config.json (the module notes).
     crate::config::hold_settings_saves("the base service, until rung 1 makes it the one writer of the settings");
 
+    // Rule 8: the base service runs below normal priority; the game it starts gets the launch's own.
+    let game_priority = priority::lower_own();
+
     let keys = unlock();
 
     let event_loop = match EventLoop::<BaseEvent>::with_user_event().build() {
@@ -118,13 +160,22 @@ pub fn run_background() -> i32 {
         }
     };
     let proxy = event_loop.create_proxy();
-    if let Err(e) = listener.serve(VERSION, handler(keys, proxy, started)) {
+    let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
+    if let Err(e) = listener.serve(VERSION, handler(keys, proxy.clone(), started, shared.clone())) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
     log::info!("[Base] ready: listening at {} after {:.0} ms; sleeping until a program asks", addr.path.display(), started.elapsed().as_secs_f64() * 1000.0);
 
-    let mut app = BaseApp { windows: Vec::new() };
+    let mut app = BaseApp {
+        windows: Vec::new(),
+        game: None,
+        shared,
+        proxy,
+        game_priority,
+        play_by: for_game.then(|| Instant::now() + PLAY_WAIT),
+        for_game,
+    };
     if let Err(e) = event_loop.run_app(&mut app) {
         log::error!("[Base] the event loop ended with an error: {e}");
         return 1;
@@ -149,16 +200,30 @@ fn unlock() -> Option<IdentityKeys> {
     keys
 }
 
-/// The pipe's requests (the module notes), answered on each connection's thread. Windows are the
-/// event loop's, so opening one is asked of it and waited for.
-pub fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started: Instant) -> Handler {
-    Arc::new(move |request| handle(request, keys.as_ref(), &proxy, started))
+/// The pipe's requests (the module notes), answered on each connection's thread. Windows and the game
+/// are the event loop's, so opening one is asked of it and waited for.
+fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started: Instant, shared: Shared) -> Handler {
+    Arc::new(move |request, peer| handle(request, peer, keys.as_ref(), &proxy, started, &shared))
 }
 
-fn handle(request: ToBase, keys: Option<&IdentityKeys>, proxy: &EventLoopProxy<BaseEvent>, started: Instant) -> FromBase {
+fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &EventLoopProxy<BaseEvent>, started: Instant, shared: &Shared) -> FromBase {
+    if let Some(refused) = not_allowed(&request, peer) {
+        log::warn!("[Base] refused {request:?} from process {}: another program of this person's", peer.pid);
+        return refused;
+    }
     match request {
         ToBase::Ping => FromBase::Pong { pid: std::process::id(), up_ms: started.elapsed().as_millis() as u64 },
+        // A hello from another version (pipe_server::converse): say ours, and whether the game runs.
+        ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: shared.lock().map(|s| s.pid.is_some()).unwrap_or(false) },
         ToBase::SignCheck { nonce } => sign_check(&nonce, keys),
+        ToBase::Play { show } => {
+            let (reply, answer) = mpsc::channel();
+            if proxy.send_event(BaseEvent::Play { show, reply }).is_err() {
+                return FromBase::Refused { why: "the base service is stopping".into() };
+            }
+            answer.recv_timeout(OPEN_WAIT).unwrap_or_else(|_| FromBase::Refused { why: "the game did not start in time".into() })
+        }
+        ToBase::GameEvents { pid } => game_events(pid, peer, shared),
         ToBase::Open { page, show } => {
             if !TOOL_PAGES.contains(&page.as_str()) {
                 return FromBase::Refused { why: format!("no tool window draws \"{page}\" yet (rung 0 has {TOOL_PAGES:?})") };
@@ -181,9 +246,33 @@ fn handle(request: ToBase, keys: Option<&IdentityKeys>, proxy: &EventLoopProxy<B
             let _ = proxy.send_event(BaseEvent::Stop);
             FromBase::Stopping
         }
-        // The hello is the conversation's, never the handler's (pipe_server::converse).
-        ToBase::Hello { .. } => FromBase::Refused { why: "the hello comes once".into() },
     }
+}
+
+/// Whether `peer` may ask `request` (`humanity_protocol::pipe`, "Who may ask what"): `None` when it
+/// may. Every peer is this person's (the server half refused any other account); signing and the
+/// game's line are this very program's alone, and the rest is harmless.
+fn not_allowed(request: &ToBase, peer: &Peer) -> Option<FromBase> {
+    match request {
+        ToBase::SignCheck { .. } | ToBase::GameEvents { .. } if !peer.same_program => Some(FromBase::Refused { why: "only this very program may ask that".into() }),
+        _ => None,
+    }
+}
+
+/// The game's line (`humanity_protocol::pipe`, the module notes): wait for the next thing asked of
+/// the game. Only for this very program (checked by [`not_allowed`]), and only for the game this base
+/// service started.
+fn game_events(pid: u32, peer: &Peer, shared: &Shared) -> FromBase {
+    let events = match shared.lock() {
+        Ok(slot) if slot.pid == Some(pid) && (peer.pid == pid || peer.pid == 0) => slot.events.clone(),
+        _ => None,
+    };
+    let Some(events) = events else {
+        return FromBase::Refused { why: format!("process {pid} is not the game this base service started") };
+    };
+    // Waits here until the event loop sends something, or drops the line when the game ends.
+    let next = events.lock().ok().and_then(|rx| rx.recv().ok());
+    next.unwrap_or_else(|| FromBase::Refused { why: "the game's line ended".into() })
 }
 
 /// Sign the pipe check: the base service's own nonce, then the domain-separated hash of both
@@ -204,9 +293,140 @@ pub fn sign_check(nonce: &str, keys: Option<&IdentityKeys>) -> FromBase {
     FromBase::Signed { base_nonce: hex::encode(ours), public_key: keys.public_key_hex(), signature: hex::encode(signature) }
 }
 
-/// The event loop's side: the tool windows. With none open it does nothing at all between events.
+/// The game this base service started, as the event loop holds it.
+struct Game {
+    pid: u32,
+    /// Its line's sending half: dropped when the game ends, which ends its waiting `GameEvents`.
+    tx: mpsc::Sender<FromBase>,
+}
+
+/// The event loop's side: the tool windows and the game. With no window open and nothing asked it
+/// does nothing at all between events.
 struct BaseApp {
     windows: Vec<tool_window::ToolWindow>,
+    game: Option<Game>,
+    shared: Shared,
+    proxy: EventLoopProxy<BaseEvent>,
+    /// The priority class the game is started with (the launch's own; Windows only).
+    game_priority: Option<u32>,
+    /// A base service started for the game ends when the game ends and no tool window is open.
+    for_game: bool,
+    /// Until the first Play: when a base service started for the game gives up waiting for it.
+    play_by: Option<Instant>,
+}
+
+impl BaseApp {
+    /// Start the game, or bring it forward (`ToBase::Play`).
+    fn play(&mut self, show: Show) -> FromBase {
+        self.play_by = None;
+        if let Some(g) = &self.game {
+            if show == Show::Focus {
+                let _ = g.tx.send(FromBase::Focus);
+            }
+            log::info!("[Base] Play: the game (process {}) runs already{}", g.pid, if show == Show::Focus { "; brought forward" } else { "" });
+            return FromBase::Playing { pid: g.pid, started: false };
+        }
+        let mut child = match spawn_game(show, self.game_priority) {
+            Ok(c) => c,
+            Err(e) => {
+                log::error!("[Base] the game could not start: {e}");
+                return FromBase::Refused { why: format!("the game could not start: {e}") };
+            }
+        };
+        let pid = child.id();
+        let (tx, rx) = mpsc::channel();
+        if let Ok(mut slot) = self.shared.lock() {
+            slot.pid = Some(pid);
+            slot.events = Some(Arc::new(Mutex::new(rx)));
+        }
+        self.game = Some(Game { pid, tx });
+        // A thread that sleeps until the game's process ends (no polling), then tells the loop.
+        let proxy = self.proxy.clone();
+        let waited = std::thread::Builder::new().name("base-game-wait".into()).spawn(move || {
+            let code = child.wait().ok().and_then(|s| s.code());
+            let _ = proxy.send_event(BaseEvent::GameEnded { pid, code });
+        });
+        if let Err(e) = waited {
+            log::error!("[Base] the thread watching the game could not start ({e}): its end will not be noticed");
+        }
+        log::info!("[Base] Play: started the game (process {pid}, {show:?})");
+        FromBase::Playing { pid, started: true }
+    }
+
+    /// The game's process ended.
+    fn game_ended(&mut self, event_loop: &ActiveEventLoop, pid: u32, code: Option<i32>) {
+        if self.game.as_ref().map(|g| g.pid) != Some(pid) {
+            return;
+        }
+        self.game = None; // drops the line's sender: its waiting GameEvents ends
+        if let Ok(mut slot) = self.shared.lock() {
+            *slot = GameSlot::default();
+        }
+        match code {
+            Some(0) => log::info!("[Base] the game (process {pid}) ended"),
+            Some(c) => log::warn!("[Base] the game (process {pid}) ended with exit code {c}: if it crashed, game-crash.log beside this log says why"),
+            None => log::warn!("[Base] the game (process {pid}) ended with no exit code (ended by the system or a signal)"),
+        }
+        self.end_if_done(event_loop);
+    }
+
+    /// A base service started for the game ends once the game has ended and no tool window is open.
+    fn end_if_done(&self, event_loop: &ActiveEventLoop) {
+        if self.for_game && self.game.is_none() && self.windows.is_empty() && self.play_by.is_none() {
+            log::info!("[Base] the game ended and no tool window is open: this base service, started for the game, ends");
+            event_loop.exit();
+        }
+    }
+}
+
+/// Start the game: this same program with `--play` (piece 1a). It inherits this process's
+/// environment, less `HUMANITY_TAKE_FOCUS`, since how this launch was made goes with it instead
+/// (`LAUNCH_SHOW_ENV`: the game would read the base service as a script's launch and open behind).
+/// On Windows it starts with `priority`, the class the launch had before this base service lowered
+/// its own (a child inherits a below-normal class otherwise).
+pub fn spawn_game(show: Show, priority: Option<u32>) -> std::io::Result<std::process::Child> {
+    let exe = std::env::current_exe()?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("--play").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.env_remove("HUMANITY_TAKE_FOCUS");
+    cmd.env(pipe::LAUNCH_SHOW_ENV, pipe::launch_show_value(show));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        if let Some(class) = priority {
+            cmd.creation_flags(class);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = priority;
+    cmd.spawn()
+}
+
+/// The base service's own priority (rule 8).
+mod priority {
+    /// Lower this process to below normal and return the class it had, for the game it starts. Off
+    /// Windows nothing is lowered: a child cannot be given back a higher priority there without
+    /// privileges, and the game must not run niced (a known gap; the share guard covers the rigs).
+    #[cfg(windows)]
+    pub fn lower_own() -> Option<u32> {
+        use windows::Win32::System::Threading::{GetCurrentProcess, GetPriorityClass, SetPriorityClass, BELOW_NORMAL_PRIORITY_CLASS};
+        // SAFETY: the pseudo-handle of this process; both calls only read or set its priority class.
+        unsafe {
+            let had = GetPriorityClass(GetCurrentProcess());
+            if had == 0 {
+                return None;
+            }
+            if SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS).is_err() {
+                log::warn!("[Base] could not lower this process to below normal priority");
+            }
+            Some(had)
+        }
+    }
+
+    #[cfg(not(windows))]
+    pub fn lower_own() -> Option<u32> {
+        None
+    }
 }
 
 impl ApplicationHandler<BaseEvent> for BaseApp {
@@ -244,12 +464,20 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                     None => FromBase::Refused { why: format!("no {page} window is open") },
                 };
                 let _ = reply.send(answer);
+                self.end_if_done(event_loop);
             }
+            BaseEvent::Play { show, reply } => {
+                let answer = self.play(show);
+                let _ = reply.send(answer);
+                // A game that could not start leaves a base service started for it with nothing to do.
+                self.end_if_done(event_loop);
+            }
+            BaseEvent::GameEnded { pid, code } => self.game_ended(event_loop, pid, code),
             BaseEvent::Stop => event_loop.exit(),
         }
     }
 
-    fn window_event(&mut self, _event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(i) = self.windows.iter().position(|w| w.id() == id) else {
             return;
         };
@@ -258,6 +486,8 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
             // no-window state (measured: the design's rung 0 table).
             let w = self.windows.remove(i);
             log::info!("[Base] the {} window closed", w.page);
+            drop(w);
+            self.end_if_done(event_loop);
             return;
         }
         self.windows[i].on_window_event(event);
@@ -266,7 +496,16 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         // Sleep until the next event, or until the soonest repaint a window's page asked for (a
         // blinking cursor, an animation); never a fixed tick.
-        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).min();
+        // A base service started for the game whose launch never asked Play ends at its deadline.
+        if let Some(by) = self.play_by {
+            if Instant::now() >= by {
+                log::warn!("[Base] started for the game, but no launch asked Play within {} s: ending", PLAY_WAIT.as_secs());
+                self.play_by = None;
+                self.end_if_done(event_loop);
+                return;
+            }
+        }
+        let soonest = self.windows.iter().filter_map(|w| w.repaint_at()).chain(self.play_by).min();
         event_loop.set_control_flow(match soonest {
             Some(at) => ControlFlow::WaitUntil(at),
             None => ControlFlow::Wait,
@@ -316,21 +555,36 @@ fn selftest_steps() -> Result<Vec<String>, String> {
     let keys = IdentityKeys::generate();
     let public = keys.public_key_hex();
     let started = Instant::now();
-    let handler: Handler = Arc::new(move |request| match request {
+    let handler: Handler = Arc::new(move |request, _peer| match request {
         ToBase::Open { page, .. } if !TOOL_PAGES.contains(&page.as_str()) => FromBase::Refused { why: format!("no tool window draws \"{page}\"") },
         ToBase::Open { page, .. } => FromBase::Opened { page },
         ToBase::Close { page } => FromBase::Closed { page },
         ToBase::Stop => FromBase::Stopping,
         ToBase::Ping => FromBase::Pong { pid: std::process::id(), up_ms: started.elapsed().as_millis() as u64 },
         ToBase::SignCheck { nonce } => sign_check(&nonce, Some(&keys)),
-        ToBase::Hello { .. } => FromBase::Refused { why: "hello twice".into() },
+        ToBase::Play { .. } => FromBase::Playing { pid: std::process::id(), started: false },
+        ToBase::GameEvents { .. } => FromBase::Refused { why: "no game in the selftest".into() },
+        ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: false },
     });
     listener.serve(VERSION, handler).map_err(|e| format!("serve: {e}"))?;
 
     match local_pipe::Client::connect(&addr, "0.0.0-not-this-version") {
-        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => done.push("a program of another version is refused at the hello".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => done.push("a program of another version is not welcomed".into()),
         Err(e) => return Err(format!("another version failed oddly: {e}")),
         Ok(_) => return Err("a program of another version was welcomed".into()),
+    }
+    match local_pipe::Client::reach(&addr, "0.0.0-not-this-version").map_err(|e| format!("reach: {e}"))? {
+        local_pipe::Reached::OtherVersion { mut client, version, .. } if version == VERSION => {
+            match client.ask(&ToBase::Ping).map_err(|e| format!("ping across versions: {e}"))? {
+                FromBase::Pong { .. } => {}
+                other => return Err(format!("a ping across versions answered {other:?}")),
+            }
+            if client.ask(&ToBase::Ping).is_ok() {
+                return Err("a second request across versions was answered".into());
+            }
+            done.push("another version gets the base service's version and one request of the stable subset".into());
+        }
+        _ => return Err("reaching across versions did not say the base service's version".into()),
     }
     let mut client = local_pipe::Client::connect(&addr, VERSION).map_err(|e| format!("connect: {e}"))?;
     done.push(format!("welcomed by process {}", client.base_pid));

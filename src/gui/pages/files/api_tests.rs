@@ -306,7 +306,7 @@ fn the_words_say_what_they_mean() {
 }
 
 /// A MEMBERS-ONLY FILE IS FETCHED WITH THE SESSION'S TOKEN IN A HEADER, NEVER IN THE ADDRESS (the
-/// relay's W3b): an address ends up in error words, run.log and lists. A public one at its own
+/// relay's W3b): an address ends up in error words, game.log and lists. A public one at its own
 /// address, with no token at all.
 ///
 /// Seen red 2026-10-11 with the members' route not used: "left: \"https://h/api/files/file/7\" /

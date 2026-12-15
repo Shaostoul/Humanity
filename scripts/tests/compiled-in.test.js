@@ -418,7 +418,7 @@ test('RULES: a disk read AFTER the built-in read is not "disk first"', () => {
 
 test('RULES: a fallback that never says so at run time is not "disk first"', () => {
   // The shape of every masked edit: the disk copy fails to parse, the built-in
-  // copy is served, and nothing in run.log that a rig could catch says so.
+  // copy is served, and nothing in game.log that a rig could catch says so.
   const a = analyse({
     "src/g5.rs": `pub fn table() -> String {
     match std::fs::read_to_string("data/g5.ron") {

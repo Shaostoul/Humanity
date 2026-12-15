@@ -36,7 +36,7 @@ test("f32 rounding of the pose is inside the tolerance", () => {
 });
 
 test("BUG-132 first pass: pose plus the Earth-to-home offset FAILS", () => {
-  // The exact position run.log printed for home-overview-noon on v0.1442.0.
+  // The exact position game.log printed for home-overview-noon on v0.1442.0.
   const done = { ok: true, station: "home", position: [32629394.0, -2489632.5, -26913838.0], yaw_pitch: [0, -0.42] };
   const v = judgeStationPark(OVERVIEW, done);
   assert.strictEqual(v.ok, false);

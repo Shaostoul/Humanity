@@ -18,7 +18,7 @@
 //!    the app's storage root, so a relative `data/` resolves to the data written out on first run.
 //! 2. **The log to logcat.** stdout and stderr go nowhere on Android; they are piped to the
 //!    system log under the tag `HumanityOS`, so `adb logcat -s HumanityOS` shows every log line and
-//!    a panic's message (the run.log and crash.log files are written as on a desktop, inside the
+//!    a panic's message (the game.log and game-crash.log files are written as on a desktop, inside the
 //!    app's folder).
 //! 3. **The app**, as a desktop runs it (`crate::run_android`), on an event loop built on the
 //!    activity.
@@ -45,10 +45,10 @@ fn android_main(app: AndroidApp) {
 }
 
 /// End the process once the app's loop is over: 0 when it ended, 1 after a panic (whose message
-/// the panic hook has already written to run.log and crash.log). `_exit`, not `exit`: no C++
+/// the panic hook has already written to game.log and game-crash.log). `_exit`, not `exit`: no C++
 /// destructors of the graphics driver or Android's libraries run while their threads still do
 /// (a crash there would show "HumanityOS keeps stopping"); everything the app keeps was saved by
-/// the way out (`quit::save_before_exit`, which also flushes the settings), and run.log is written
+/// the way out (`quit::save_before_exit`, which also flushes the settings), and game.log is written
 /// as it goes. The last line goes straight to logcat, which the pipe's thread might not reach.
 fn end_process(code: i32) -> ! {
     let line = format!("HumanityOS: the app's loop is over (code {code}); the process ends, so the next open starts fresh");

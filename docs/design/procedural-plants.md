@@ -693,7 +693,7 @@ touches PSOs or bind groups. The bar for each:
    the VPS deploy red for 25 consecutive releases)
 3. Launch `target/release/HumanityOS.exe` with **`HUMANITY_NO_FOCUS=1`** in its env
 4. **Enter the world**: `node scripts/probe-sweep.js --only blue-marble-12000km --exe target/release/HumanityOS.exe`, expect panics=0
-5. Grep `%APPDATA%/HumanityOS/logs/run.log` for `PANIC`
+5. Grep `%APPDATA%/HumanityOS/logs/game.log` for `PANIC`
 6. A homestead-with-planted-tower capture via `debug/screenshot_request.json`
 7. Before adding any group-3 binding: grep `texture_bind_group_layout` for every
    `create_bind_group` site and count entries at each

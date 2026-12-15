@@ -23,7 +23,7 @@
 //   (--allow-other-build runs a build that is NOT this tree, on purpose, e.g. a
 //   red check against an old build: passed to scripts/check-fresh-exe.js and
 //   recorded in the sweep manifest as other_build)
-//   node scripts/verify-runtime.js --dry-verdict <manifest.json> [--log <run.log>]
+//   node scripts/verify-runtime.js --dry-verdict <manifest.json> [--log <game.log>]
 // Exit 0 = every vantage reached the world and captured, zero panics.
 // Exit 1 = refused to run (stale binary, missing vantage, rig already busy, an
 //          unknown flag, a machine that never went quiet): nothing was judged.
@@ -211,7 +211,7 @@ console.log("");
 // the manifest being re-read.
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
 let OUT = path.join(RIG, "sweeps", stamp);
-let LOG = path.join(RIG, "logs", "run.log");
+let LOG = path.join(RIG, "logs", "game.log");
 // Set by the freshness gate in step 3 when --allow-other-build let a different
 // build through; null otherwise (and always null in --dry-verdict mode, which
 // reads the record back out of the manifest instead).
@@ -233,7 +233,7 @@ if (DRY) {
   const manifest = path.resolve(DRY);
   if (!fs.existsSync(manifest)) refuse([`--dry-verdict: no such manifest: ${manifest}`]);
   OUT = path.dirname(manifest);
-  const sibling = path.join(OUT, "run.log");
+  const sibling = path.join(OUT, "game.log");
   LOG = path.resolve(opt("--log", fs.existsSync(sibling) ? sibling : LOG));
   console.log(`[dry] verdict only, nothing booted: ${rel(manifest)}`);
   console.log("");
@@ -404,8 +404,8 @@ function panicExcerpt() {
 function logTail(n) {
   if (!fs.existsSync(LOG)) {
     return PHASE === "booted"
-      ? "(no run.log at all - the game process started but never wrote its log)"
-      : "(no run.log at all - the exe never started)";
+      ? "(no game.log at all - the game process started but never wrote its log)"
+      : "(no game.log at all - the exe never started)";
   }
   return fs.readFileSync(LOG, "utf8").split(/\r?\n/).filter(Boolean).slice(-n).join("\n");
 }

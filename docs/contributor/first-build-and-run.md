@@ -143,7 +143,7 @@ that is (live, on entering the world, or on restart) is in [dev-loop.md](dev-loo
 
 ## Step 5. Read the log
 
-The app writes `run.log` in its logs folder (`log_dir` in `src/log_files.rs`):
+The app writes `game.log` in its logs folder (`log_dir` in `src/log_files.rs`):
 
 | System | Logs folder |
 |---|---|
@@ -152,15 +152,15 @@ The app writes `run.log` in its logs folder (`log_dir` in `src/log_files.rs`):
 | A portable start | `logs` beside the program |
 
 `HUMANITY_DATA_DIR` does **not** move the logs: a sandboxed start and your own HumanityOS write the
-same folder. Each start renames the previous `run.log` to `run.prev.log`; a crash also writes
-`crash.log` there. The same lines are copied to the terminal's error output (`LogTee` in
-`src/log_files.rs`), but `run.log` is the place to read them.
+same folder. Each start renames the previous `game.log` to `game.prev.log`; a crash also writes
+`game-crash.log` there. The same lines are copied to the terminal's error output (`LogTee` in
+`src/log_files.rs`), but `game.log` is the place to read them.
 
 ```bash
-grep -n "starting =====\|Data directory\|shader compiler\|first frame drawn\|window: \|\[Audio\]" "$APPDATA/HumanityOS/logs/run.log"
+grep -n "starting =====\|Data directory\|shader compiler\|first frame drawn\|window: \|\[Audio\]" "$APPDATA/HumanityOS/logs/game.log"
 ```
 
-(On Linux, replace the path with `~/.local/share/HumanityOS/logs/run.log`.) The lines that mean it
+(On Linux, replace the path with `~/.local/share/HumanityOS/logs/game.log`.) The lines that mean it
 worked, in the order they appear:
 
 | Line | What it means |
@@ -172,7 +172,7 @@ worked, in the order they appear:
 | `[Audio] off: this instance was launched in the background by a script ...` | Silent until you click into the window (step 3) |
 | `[Boot] first frame drawn N ms after the window opened ...` | The first picture was drawn: the app is up (`src/engine/redraw.rs`) |
 
-A line containing `PANIC` means it crashed; the same text is in `crash.log`.
+A line containing `PANIC` means it crashed; the same text is in `game-crash.log`.
 
 ## Step 6. Close it
 

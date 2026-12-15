@@ -221,13 +221,13 @@ fn request_and_wait(link: &dyn GameLink, request: &str, body: &Value, done: &str
 }
 
 fn log_len(link: &dyn GameLink) -> u64 {
-    link.run_log().and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len())
+    link.game_log().and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len())
 }
 
 /// The log's text from byte `from` on.
 fn log_since(link: &dyn GameLink, from: u64) -> String {
     use std::io::{Read, Seek, SeekFrom};
-    let Some(path) = link.run_log() else { return String::new() };
+    let Some(path) = link.game_log() else { return String::new() };
     let Ok(mut f) = std::fs::File::open(path) else { return String::new() };
     if f.seek(SeekFrom::Start(from)).is_err() {
         return String::new();
@@ -667,11 +667,11 @@ pub(crate) fn panic_blocks(text: &str) -> Vec<String> {
 }
 
 fn logs(link: &dyn GameLink, args: &Value) -> Value {
-    let Some(run_log) = link.run_log() else {
+    let Some(game_log) = link.game_log() else {
         return tool_error("this game's log folder is not known");
     };
     if args.get("panics").and_then(|p| p.as_bool()) == Some(true) {
-        let text = std::fs::read_to_string(&run_log).unwrap_or_default();
+        let text = std::fs::read_to_string(&game_log).unwrap_or_default();
         let blocks = panic_blocks(&text);
         let crash = link
             .crash_log()
@@ -679,17 +679,17 @@ fn logs(link: &dyn GameLink, args: &Value) -> Value {
             .map(|l| l.join("\n"))
             .unwrap_or_default();
         let head = if blocks.is_empty() {
-            format!("No PANIC in this launch's log ({}).", run_log.display())
+            format!("No PANIC in this launch's log ({}).", game_log.display())
         } else {
-            format!("{} PANIC block(s) in {}:\n\n{}", blocks.len(), run_log.display(), blocks.join("\n\n"))
+            format!("{} PANIC block(s) in {}:\n\n{}", blocks.len(), game_log.display(), blocks.join("\n\n"))
         };
-        let text = format!("{head}\n\nThe end of crash.log (kept across launches):\n{crash}");
-        return text_result(bounded(text, Some(run_log.as_path())), Some(json!({ "panics": blocks.len() })));
+        let text = format!("{head}\n\nThe end of game-crash.log (kept across launches):\n{crash}");
+        return text_result(bounded(text, Some(game_log.as_path())), Some(json!({ "panics": blocks.len() })));
     }
     let n = args.get("lines").and_then(|v| v.as_u64()).unwrap_or(60).clamp(1, 2000) as usize;
     let contains = args.get("contains").and_then(|c| c.as_str()).filter(|c| !c.is_empty());
-    match tail_lines(&run_log, n, contains) {
-        Ok(lines) => text_result(bounded(lines.join("\n"), Some(run_log.as_path())), Some(json!({ "path": run_log.display().to_string(), "lines": lines.len() }))),
+    match tail_lines(&game_log, n, contains) {
+        Ok(lines) => text_result(bounded(lines.join("\n"), Some(game_log.as_path())), Some(json!({ "path": game_log.display().to_string(), "lines": lines.len() }))),
         Err(e) => tool_error(format!("could not read the log: {e}")),
     }
 }

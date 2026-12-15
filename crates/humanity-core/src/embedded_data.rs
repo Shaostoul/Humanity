@@ -690,7 +690,7 @@ pub fn load_text_or_embedded<T>(
 /// last build, the rig reports green, and the next build, which embeds the
 /// broken file, behaves differently (`ground/materials.ron` would panic at its
 /// `expect`). This line is how that run is caught: every rig refuses a run
-/// whose run.log carries it (`scripts/lib/game-launch.js` builtinDataLines,
+/// whose game.log carries it (`scripts/lib/game-launch.js` builtinDataLines,
 /// which matches BUILTIN_COPY_MARKER; a test pins the two together).
 ///
 /// `scripts/lib/compiled-in.js` only counts a fallback as "disk first" when its

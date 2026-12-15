@@ -42,7 +42,7 @@
 //              under the nameplate the game drew (a window drawn over it
 //              fails, which is what hid it on this rig's third run).
 // Everything is saved under .probe-rig/copresence/runs/<stamp>/: manifest.json
-// beside samples.json (the recorder's frames), the two PNGs, run.log,
+// beside samples.json (the recorder's frames), the two PNGs, game.log,
 // relay.log and walker.log.
 //
 // NEVER PRODUCTION: the relay is one this rig started, on loopback, with a
@@ -341,7 +341,7 @@ const SJ = require("./lib/starts-judge.js");
 // it and comes back as the manifest's other_build record (BUG-133).
 const { runFreshGate, otherBuildNotice, requireBootCopy, bootRecord } = require("./lib/src-fingerprint.js");
 // Starting the game (the copy checked again right before the spawn, no hand-off,
-// an early exit watched), and what a run.log must not say (BUG-133).
+// an early exit watched), and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 // A brand-new identity every run (BUG-316).
 const RID = require("./lib/rig-identity.js");
@@ -438,7 +438,7 @@ const FIRST_RUN_BUTTONS = ["Use this privacy level"];
 
 const RIG = path.join(REPO, ".probe-rig", "copresence");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const RIG_EXE = path.join(RIG, PLAT.EXE_NAME);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -511,7 +511,7 @@ function verdict(m, dir) {
     add("recorded", false, samplesPath ? `no samples at ${rel(samplesPath)}` : "nothing was recorded");
   }
   const panics = Number(m.panics || 0);
-  add("no_panics", panics === 0, `${panics} PANIC line(s) in run.log`);
+  add("no_panics", panics === 0, `${panics} PANIC line(s) in game.log`);
   // BUG-133: a data file served from the copy built into the exe (the tree's
   // was missing or did not parse) makes the run about other data than the tree's.
   // Not recorded fails (the increment 2 review's finding 15, the same pattern in --plots).
@@ -522,7 +522,7 @@ function verdict(m, dir) {
     !Array.isArray(builtin)
       ? "not recorded: which data files came from the copy built into the exe"
       : builtin.length
-        ? `${builtin.length} line(s) in run.log/relay.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
+        ? `${builtin.length} line(s) in game.log/relay.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
         : "every data file came from the tree's data/ (no built-in copy served)",
   );
   return { checks, pass: checks.every((c) => c.ok), stats: judged ? judged.stats : null };
@@ -738,7 +738,7 @@ async function waitBoot(timeoutMs, game = null) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
     }
     // An exit before boot finishes, said as one (naming a hand-off if the game made one).
@@ -912,16 +912,16 @@ async function main() {
     manifest.foreign_before = MG.foreignProcs({ pids: [gamePid, relay.pid], exe: RIG_EXE, gameOnly: true, ...BOOT_PLAN.own }).map(MG.describe);
     step("launch", true, `game pid ${gamePid} from ${rel(RIG_EXE)} (background, no focus)`);
     await waitBoot(180000, game);
-    step("boot", true, "booted (run.log: cloud noise volumes generated, no PANIC)");
+    step("boot", true, "booted (game.log: cloud noise volumes generated, no PANIC)");
     clearDone("autopilot_done.json");
     req("autopilot_request.json", { server_url: relay.httpUrl, user_name: "CopresenceRig", character_name: "CopresenceRig" });
     const ap = await waitFile("autopilot_done.json", 300000);
     if (!ap || ap.ok !== true) {
-      const last = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").trim().split(/\r?\n/).pop() : "(no run.log)";
+      const last = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").trim().split(/\r?\n/).pop() : "(no game.log)";
       throw new Error(
         ap
           ? `the autopilot refused: ${ap.error || JSON.stringify(ap)}`
-          : `the game never answered the autopilot request in 300 s (still booting? the last line of run.log: ${last})`,
+          : `the game never answered the autopilot request in 300 s (still booting? the last line of game.log: ${last})`,
       );
     }
     step("autopilot", true, `entering the world as ${ap.character_name} on ${ap.server_url}`);
@@ -1125,7 +1125,7 @@ async function main() {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133): the game's run.log and the relay's log, each line
+  // BUILT-IN DATA (BUG-133): the game's game.log and the relay's log, each line
   // where a loader served the exe's own copy of a data file instead of the tree's.
   manifest.builtin_data = [
     ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
@@ -1133,7 +1133,7 @@ async function main() {
   ];
   fs.writeFileSync(path.join(OUT, "walker.log"), walkerOut.map((o) => `${o.at_s.toFixed(2)}s ${o.line}`).join("\n") + "\n");
   try {
-    fs.copyFileSync(LOG, path.join(OUT, "run.log"));
+    fs.copyFileSync(LOG, path.join(OUT, "game.log"));
   } catch {}
   if (relay) {
     try {
@@ -1154,7 +1154,7 @@ async function main() {
     console.log(`  1. read the first FAIL line above and the step log above it: each says what it saw`);
     if (fs.existsSync(path.join(OUT, "shot_a.png"))) console.log(`  2. look at ${rel(path.join(OUT, "shot_a.png"))} and shot_b.png: is the teal figure there?`);
     if (fs.existsSync(path.join(OUT, "samples.json"))) console.log(`  3. samples.json holds every frame's drawn position and phase (Interpolating, Extrapolating, Holding)`);
-    console.log(`  4. read walker.log, relay.log ("Game:" lines) and run.log (any PANIC) in ${rel(OUT)}`);
+    console.log(`  4. read walker.log, relay.log ("Game:" lines) and game.log (any PANIC) in ${rel(OUT)}`);
     console.log(`  5. re-judge without booting: node scripts/verify-copresence.js --dry-verdict ${rel(path.join(OUT, "manifest.json"))}`);
     console.log("");
   }
@@ -1765,9 +1765,9 @@ function plotsVerdict(m, dir) {
   // Every walk arrived, and no turn finished one (R4).
   for (const c of judgeWalks(m.walks, m.turns).checks) checks.push(c);
   const panics = Number(m.panics || 0);
-  add("no_panics", panics === 0, `${panics} PANIC line(s) in run.log`);
+  add("no_panics", panics === 0, `${panics} PANIC line(s) in game.log`);
   // BUG-133, as the default rig: a data file served from the copy built into the exe makes the
-  // run about other data than the tree's. Both boots' run.logs and the relay's log. Not recorded
+  // run about other data than the tree's. Both boots' game.logs and the relay's log. Not recorded
   // fails (increment 2 review, finding 15).
   add(
     "no_builtin_data",
@@ -1775,7 +1775,7 @@ function plotsVerdict(m, dir) {
     !Array.isArray(m.builtin_data)
       ? "not recorded: which data files came from the copy built into the exe"
       : m.builtin_data.length
-        ? `${m.builtin_data.length} line(s) in run.log/relay.log serving a built-in copy: ${m.builtin_data[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
+        ? `${m.builtin_data.length} line(s) in game.log/relay.log serving a built-in copy: ${m.builtin_data[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
         : "every data file came from the tree's data/ (no built-in copy served), in both boots and the relay",
   );
   return { checks, pass: checks.every((c) => c.ok), stats };
@@ -1812,14 +1812,14 @@ function guestVerdict(m, dir) {
   for (const c of judgeHonestMoves(honestOf(m, dir)).checks) checks.push(c);
   for (const c of judgeWalks(m.walks, m.turns).checks) checks.push(c);
   const panics = Number(m.panics || 0);
-  add("no_panics", panics === 0, `${panics} PANIC line(s) in run.log`);
+  add("no_panics", panics === 0, `${panics} PANIC line(s) in game.log`);
   add(
     "no_builtin_data",
     Array.isArray(m.builtin_data) && m.builtin_data.length === 0,
     !Array.isArray(m.builtin_data)
       ? "not recorded: which data files came from the copy built into the exe"
       : m.builtin_data.length
-        ? `${m.builtin_data.length} line(s) in run.log/relay.log serving a built-in copy: ${m.builtin_data[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
+        ? `${m.builtin_data.length} line(s) in game.log/relay.log serving a built-in copy: ${m.builtin_data[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
         : "every data file came from the tree's data/ (no built-in copy served)",
   );
   return { checks, pass: checks.every((c) => c.ok), stats: null };
@@ -1939,7 +1939,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     holding = null;
   };
   let killed = false;
-  // PANIC lines of a first session's run.log, kept when the second boot starts a fresh one.
+  // PANIC lines of a first session's game.log, kept when the second boot starts a fresh one.
   let earlierPanics = 0;
   let earlierBuiltin = [];
   const killGame = () => {
@@ -2160,7 +2160,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     child.unref();
     step(`${label}launch`, true, `game pid ${gamePid} from ${rel(RIG_EXE)} (background, no focus)`);
     await waitBoot(180000, plotsGame);
-    step(`${label}boot`, true, "booted (run.log: cloud noise volumes generated, no PANIC)");
+    step(`${label}boot`, true, "booted (game.log: cloud noise volumes generated, no PANIC)");
     const fromMenu = entry.kind === "menu";
     clearDone("autopilot_done.json");
     req("autopilot_request.json", { server_url: relay.httpUrl, user_name: "CopresencePlots", character_name: "CopresencePlots", enter: !fromMenu });
@@ -3100,7 +3100,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
   letGo();
   clearTimeout(watchdog);
   manifest.panics = earlierPanics + panicCount();
-  // BUILT-IN DATA (BUG-133): both boots' run.logs and the relay's log, each line where a
+  // BUILT-IN DATA (BUG-133): both boots' game.logs and the relay's log, each line where a
   // loader served the exe's own copy of a data file instead of the tree's.
   manifest.builtin_data = [
     ...earlierBuiltin,
@@ -3115,7 +3115,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
   // the corrections the relay's log says it sent can be told apart: the rest are the game's (R7).
   manifest.walker_keys = [...new Set(walkerOut.map((o) => (o.line.match(/\(key ([0-9a-f]{16})\.\.\.\)/) || [])[1]).filter(Boolean))];
   try {
-    fs.copyFileSync(LOG, path.join(out, "run.log"));
+    fs.copyFileSync(LOG, path.join(out, "game.log"));
   } catch {}
   if (relay) {
     try {
@@ -3744,7 +3744,7 @@ async function runBuildOnce(runStamp, cleanups) {
     game.child.unref();
     step("launch", true, `game pid ${gamePid} from ${rel(RIG_EXE)} (background, no focus)`);
     await waitBoot(180000, game);
-    step("boot", true, "booted (run.log: cloud noise volumes generated, no PANIC)");
+    step("boot", true, "booted (game.log: cloud noise volumes generated, no PANIC)");
     clearDone("autopilot_done.json");
     req("autopilot_request.json", { server_url: relay.httpUrl, user_name: "CopresenceBuild", character_name: "CopresenceBuild" });
     const ap = await waitFile("autopilot_done.json", 300000);
@@ -4054,7 +4054,7 @@ async function runBuildOnce(runStamp, cleanups) {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133), as every rig: the game's run.log and the relay's log.
+  // BUILT-IN DATA (BUG-133), as every rig: the game's game.log and the relay's log.
   manifest.builtin_data = [
     ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
     ...(relay ? GL.builtinDataLines(relay.logText()).map((l) => `relay: ${l}`) : []),
@@ -4067,7 +4067,7 @@ async function runBuildOnce(runStamp, cleanups) {
   // from theirs (judgeHonestMoves, as --plots).
   manifest.walker_keys = [...new Set(walkerOut.map((o) => (o.line.match(/\(key ([0-9a-f]{16})\.\.\.\)/) || [])[1]).filter(Boolean))];
   try {
-    fs.copyFileSync(LOG, path.join(out, "run.log"));
+    fs.copyFileSync(LOG, path.join(out, "game.log"));
   } catch {}
   if (relay) {
     try {
@@ -4555,7 +4555,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
     game.child.unref();
     step("launch", true, `game pid ${gamePid} from ${rel(RIG_EXE)} (background, no focus)`);
     await waitBoot(180000, game);
-    step("boot", true, "booted (run.log: cloud noise volumes generated, no PANIC)");
+    step("boot", true, "booted (game.log: cloud noise volumes generated, no PANIC)");
     clearDone("autopilot_done.json");
     req("autopilot_request.json", { server_url: relay.httpUrl, user_name: HOUSE_GAME_NAME, character_name: HOUSE_GAME_NAME });
     const ap = await waitFile("autopilot_done.json", 300000);
@@ -4987,7 +4987,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133), as every rig: the game's run.log and the relay's log.
+  // BUILT-IN DATA (BUG-133), as every rig: the game's game.log and the relay's log.
   manifest.builtin_data = [
     ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
     ...(relay ? GL.builtinDataLines(relay.logText()).map((l) => `relay: ${l}`) : []),
@@ -4999,7 +4999,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
   // Ada's key (first 16 hex digits), so the relay's corrections to the game can be told from hers.
   manifest.walker_keys = [...new Set(walkerOut.map((o) => (o.line.match(/\(key ([0-9a-f]{16})\.\.\.\)/) || [])[1]).filter(Boolean))];
   try {
-    fs.copyFileSync(LOG, path.join(out, "run.log"));
+    fs.copyFileSync(LOG, path.join(out, "game.log"));
   } catch {}
   if (relay) {
     try {
@@ -5353,7 +5353,7 @@ async function runStartsOnce(runStamp, cleanups) {
     game.child.unref();
     step("launch", true, `game pid ${gamePid} from ${rel(RIG_EXE)} (background, no focus), paired with its own home`);
     await waitBoot(180000, game);
-    step("boot", true, "booted (run.log: cloud noise volumes generated, no PANIC)");
+    step("boot", true, "booted (game.log: cloud noise volumes generated, no PANIC)");
     // The autopilot makes the identity, connects to the relay and enters the world: with the home
     // pairing the world is its own home, and nothing joins the server's.
     clearDone("autopilot_done.json");
@@ -5654,7 +5654,7 @@ async function runStartsOnce(runStamp, cleanups) {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133), as every rig: the game's run.log and the relay's log.
+  // BUILT-IN DATA (BUG-133), as every rig: the game's game.log and the relay's log.
   manifest.builtin_data = [
     ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
     ...(relay ? GL.builtinDataLines(relay.logText()).map((l) => `relay: ${l}`) : []),
@@ -5665,7 +5665,7 @@ async function runStartsOnce(runStamp, cleanups) {
   manifest.walker_corrections = walkerOut.filter((o) => CORRECTED_RE.test(o.line)).map((o) => `[${o.who}] ${o.line}`);
   manifest.walker_keys = [...new Set(walkerOut.map((o) => (o.line.match(/\(key ([0-9a-f]{16})\.\.\.\)/) || [])[1]).filter(Boolean))];
   try {
-    fs.copyFileSync(LOG, path.join(out, "run.log"));
+    fs.copyFileSync(LOG, path.join(out, "game.log"));
   } catch {}
   if (relay) {
     try {

@@ -1,7 +1,7 @@
 {
   "_about": "The play journal's kinds (docs/design/play-journal.md): each kind is one file, journal/<id>.jsonl, beside the logs folder. src/engine/play_journal.rs records them; scripts/mcp-server.js (dev_play_journal) and the Dev page read these words. A new kind is a row here and a record() call at the place that knows the event. Never in any kind: the words of a message, a key, a token, a recovery phrase, a file's contents.",
   "kinds": [
-    { "id": "log", "built": true, "about": "Every warning and error line the game logged (its level and module), the same words run.log holds." },
+    { "id": "log", "built": true, "about": "Every warning and error line the game logged (its level and module), the same words game.log holds." },
     { "id": "panic", "built": true, "about": "A panic's message and the version, written at once." },
     { "id": "mark", "built": true, "about": "Mark this moment (F8): its number, its picture (marks/<n>.png), the page and where the player stood." },
     { "id": "frame", "built": true, "about": "A hitch: a frame of at least 100 ms and three times the recent average, at most one every 2 s." },

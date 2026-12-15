@@ -2,17 +2,17 @@
 //!
 //! Three files in one folder (`log_dir`), each written by [`init`] here (the app calls it through
 //! lib.rs `init_logging`):
-//! - `run.log`: everything the app writes while it runs, from this start on.
-//! - `run.prev.log`: the run before this one. As the app starts it moves the last run's run.log
-//!   here and begins a new, empty run.log (`start_log`). One generation only: the next start
+//! - `game.log`: everything the app writes while it runs, from this start on.
+//! - `game.prev.log`: the run before this one. As the app starts it moves the last run's game.log
+//!   here and begins a new, empty game.log (`start_log`). One generation only: the next start
 //!   replaces it, so the folder never fills with old logs.
-//! - `crash.log`: every panic (its message, where, and a backtrace), appended across runs by the
+//! - `game-crash.log`: every panic (its message, where, and a backtrace), appended across runs by the
 //!   panic hook. It is never emptied by the app.
 //!
-//! WHY the previous run is kept. Until 2026-12-05 every start emptied run.log. A person whose app
+//! WHY the previous run is kept. Until 2026-12-05 every start emptied game.log. A person whose app
 //! had closed by itself opened it again to send the log ("Send my log", gui/pages/send_log.rs), and
 //! the crashed run's log was gone the moment the app came up; the very log a helper needed was the
-//! one a restart destroyed. Now it waits in run.prev.log, and Send my log offers it by default.
+//! one a restart destroyed. Now it waits in game.prev.log, and Send my log offers it by default.
 //!
 //! THE BASE SERVICE'S OWN THREE (2026-12-15, docs/design/base-service.md): `HumanityOS --background`
 //! writes base.log, base.prev.log and base-crash.log in the same folder ([`BASE_LOGS`]), so the two
@@ -20,17 +20,17 @@
 //! both programs set them up the same way; only the app keeps the play journal beside them.
 //!
 //! On a phone `init_logging` runs once per PROCESS (BUG-462, lib.rs says why), so a windowed app
-//! that takes over a connection started with no window keeps the same run.log, and the log is moved
+//! that takes over a connection started with no window keeps the same game.log, and the log is moved
 //! aside only when a new process starts.
 
 use std::path::{Path, PathBuf};
 
 /// This run's log.
-pub(crate) const RUN: &str = "run.log";
-/// The run before this one: run.log as the last run left it.
-pub(crate) const PREVIOUS: &str = "run.prev.log";
+pub(crate) const RUN: &str = "game.log";
+/// The run before this one: game.log as the last run left it.
+pub(crate) const PREVIOUS: &str = "game.prev.log";
 /// Every panic, appended across runs.
-pub(crate) const CRASH: &str = "crash.log";
+pub(crate) const CRASH: &str = "game-crash.log";
 
 /// One program's three log names: this run's, the run before it, and its panics.
 pub(crate) struct LogNames {
@@ -42,7 +42,7 @@ pub(crate) struct LogNames {
     pub play_journal: bool,
 }
 
-/// The app's (the game's, after the split) logs: run.log, run.prev.log, crash.log.
+/// The app's (the game's, after the split) logs: game.log, game.prev.log, game-crash.log.
 pub(crate) const APP_LOGS: LogNames = LogNames { run: RUN, previous: PREVIOUS, crash: CRASH, play_journal: true };
 
 /// The base service's own logs (docs/design/base-service.md, rung 0, 2026-12-15), beside the app's in
@@ -68,12 +68,12 @@ pub(crate) fn log_dir() -> PathBuf {
 }
 
 /// Begin this run's log in `dir` under one program's `names` and return it, open for writing: the last
-/// run's log (run.log, base.log) becomes the previous one first, replacing the one before it.
+/// run's log (game.log, base.log) becomes the previous one first, replacing the one before it.
 pub(crate) fn start_log(dir: &Path, names: &LogNames) -> std::io::Result<std::fs::File> {
     let run = dir.join(names.run);
     // std's rename replaces whatever is at the new name, on every platform, so there is never more
-    // than one previous run. On a first start there is no run.log to move. A move that fails for
-    // any other reason leaves run.log to be emptied below, as every start did before 2026-12-05:
+    // than one previous run. On a first start there is no game.log to move. A move that fails for
+    // any other reason leaves game.log to be emptied below, as every start did before 2026-12-05:
     // this run's log matters more than the last one's.
     let _ = std::fs::rename(&run, dir.join(names.previous));
     std::fs::File::create(&run)
@@ -108,24 +108,24 @@ impl std::io::Write for LogTee {
     }
 }
 
-/// Crash-safe logging (v0.601): a file logger at `<logs>/run.log` (tee'd to stderr) PLUS a panic
+/// Crash-safe logging (v0.601): a file logger at `<logs>/game.log` (tee'd to stderr) PLUS a panic
 /// hook that writes the panic message + location + backtrace to the log AND a persistent
-/// `crash.log` (appended across launches). So when the windowed exe crashes there is NO console
-/// to read -- the cause is already on disk. The operator says "it crashed"; I read run.log.
+/// `game-crash.log` (appended across launches). So when the windowed exe crashes there is NO console
+/// to read -- the cause is already on disk. The operator says "it crashed"; I read game.log.
 ///
-/// The run before this one is kept (2026-12-05): each start first moves the last run's run.log
-/// to `run.prev.log` (one generation, replaced at the next start), then begins an empty run.log
+/// The run before this one is kept (2026-12-05): each start first moves the last run's game.log
+/// to `game.prev.log` (one generation, replaced at the next start), then begins an empty game.log
 /// (log_files.rs `start_log`; the folder is log_files.rs `log_dir`). So after a crash and a
-/// relaunch the crashed run is run.prev.log, its panic at its end, and "Send my log" offers it
-/// (gui/pages/send_log.rs). Until then every start emptied run.log, and the log of a crash was
+/// relaunch the crashed run is game.prev.log, its panic at its end, and "Send my log" offers it
+/// (gui/pages/send_log.rs). Until then every start emptied game.log, and the log of a crash was
 /// gone the moment the app was opened again to send it.
 ///
 /// Once per process (2026-12-04, BUG-462): on a phone the connection can start with no window
 /// after a restart (engine/connection_only.rs), and the windowed app that takes over later in
-/// the same process keeps its log, so run.log holds both, in order. The move to run.prev.log
+/// the same process keeps its log, so game.log holds both, in order. The move to game.prev.log
 /// happens here too, so only a new process moves the log aside, never the takeover.
 ///
-/// Each program writes its own three files (`names`: the app's run.log, the base service's base.log,
+/// Each program writes its own three files (`names`: the app's game.log, the base service's base.log,
 /// docs/design/base-service.md); only the app keeps the play journal. Once per process: the first
 /// call's names win.
 pub(crate) fn init(names: LogNames) {
@@ -208,7 +208,7 @@ mod tests {
         std::io::Write::write_all(&mut f, words.as_bytes()).unwrap();
     }
 
-    /// A start keeps the last run's log as run.prev.log and begins an empty run.log; the start after
+    /// A start keeps the last run's log as game.prev.log and begins an empty game.log; the start after
     /// replaces it, so there is only ever one previous run, never a pile.
     #[test]
     fn a_start_keeps_the_last_run_and_only_the_last() {
@@ -217,7 +217,7 @@ mod tests {
 
         // The first start ever: nothing to keep.
         write_run(&dir, "first run, then a crash\n");
-        assert_eq!(names(&dir), [RUN], "a first start made something besides run.log");
+        assert_eq!(names(&dir), [RUN], "a first start made something besides game.log");
 
         // The start after it: the crashed run is kept, the new log starts empty.
         let f = start_log(&dir, &APP_LOGS).unwrap();
@@ -225,7 +225,7 @@ mod tests {
         assert_eq!(read(RUN), "", "this run's log did not start empty");
         drop(f);
 
-        // Two more starts: run.prev.log is always the run just before, and nothing stacks up.
+        // Two more starts: game.prev.log is always the run just before, and nothing stacks up.
         write_run(&dir, "second run\n");
         write_run(&dir, "third run\n");
         assert_eq!(read(PREVIOUS), "second run\n");

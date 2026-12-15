@@ -3837,7 +3837,7 @@ pub(crate) mod tests {
     }
 
     /// The standstill-flicker contract (v0.1077, from the operator's field
-    /// report + run.log forensics): the walk depends on built patches it never
+    /// report + game.log forensics): the walk depends on built patches it never
     /// draws (split parents, provably-invisible drops). Those must be reported
     /// in `Selection::required` so the LRU stamps them, because evicting ONE
     /// collapses the subtree below it (restricted descent draws the stalled

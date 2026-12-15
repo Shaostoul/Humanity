@@ -72,7 +72,7 @@ const RN = require("./lib/rig-needs.js");
 const DXC = require("./lib/dxc-dlls.js");
 // The freshness gate and the boot-copy check (BUG-133).
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
-// Starting the game, and what a run.log must not say (BUG-133).
+// Starting the game, and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 
@@ -99,7 +99,7 @@ if (!(WAIT_MIN > 0)) {
   process.exit(1);
 }
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const OUT = path.resolve(opt("--out", path.join(RIG, `boot-timing-${LABEL}.json`)));
 // How long to keep a booted instance up after "playable" waiting for the
 // background cloud PSOs to land (their numbers are part of the report).
@@ -307,7 +307,7 @@ async function oneRun(n) {
     run: n,
     wall_ms: wallMs,
     panics,
-    // BUILT-IN DATA (BUG-133): run.log lines where a loader served the exe's
+    // BUILT-IN DATA (BUG-133): game.log lines where a loader served the exe's
     // own copy of a data file instead of the tree's; any at all fails the run.
     builtin_data: GL.builtinDataLines(logText),
     early_exit: earlyExit,

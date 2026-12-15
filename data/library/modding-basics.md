@@ -271,7 +271,7 @@ the files again** on that page; and each download catalogue when its section of 
 4. **For keys, look at Settings > Controls.** A key file the game refused is named at the top of
    the keys, with each wrong line and what to fix; a message at the corner of the screen (a
    "toast") says so too the moment you save.
-5. **Read the log.** Each run writes a log file, `run.log`: on Windows in
+5. **Read the log.** Each run writes a log file, `game.log`: on Windows in
    `%APPDATA%\HumanityOS\logs`, or in a `logs` folder next to the program in Portable mode. Open it
    in your text editor and search for the file's name:
    - `Hot-reload: game.csv` means the game saw you save it;
@@ -382,7 +382,7 @@ Documents, and edit it there.
 
 **The game will not start after my change.** It should not happen: a file the game cannot read is
 set aside, not fatal. Put your copy back (section 6), start the game, and if it still fails, read
-`crash.log` in the logs folder and ask for help in the community chat at
+`game-crash.log` in the logs folder and ask for help in the community chat at
 [united-humanity.us](https://united-humanity.us), with the file you changed.
 
 ## Where to go next

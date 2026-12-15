@@ -55,7 +55,7 @@ egui's immediate-mode loop polls every queue once a frame.
 Every TLS connection the app makes (the chat socket, ureq, the call stream on port 443) uses rustls
 with one provider; which key exchange it offers is in
 [cryptography.md](../reference/cryptography.md), row "Transport". `WsClient` writes the agreed group
-to run.log on every connection.
+to game.log on every connection.
 
 ### 2.2 Signing in on the chat socket
 

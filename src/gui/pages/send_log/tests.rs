@@ -8,11 +8,11 @@
 //! when the test ends: a test never reads or writes the logs of whoever runs it.
 //!
 //! RED FIRST (2026-12-05). Run against the code before the run before this one and the crash record
-//! could be sent (`copy_from` reading run.log alone, the way the old `load` did, and a start that
-//! emptied run.log), 6 of the 24 tests then in this filter failed:
-//!   log_files.rs a_start_keeps_the_last_run_and_only_the_last: "run.prev.log: The system cannot
-//!     find the file specified. (the folder holds ["run.log"])"
-//!   the_crash_record_is_scrubbed_like_the_rest: "There is no log to send" (crash.log never read)
+//! could be sent (`copy_from` reading game.log alone, the way the old `load` did, and a start that
+//! emptied game.log), 6 of the 24 tests then in this filter failed:
+//!   log_files.rs a_start_keeps_the_last_run_and_only_the_last: "game.prev.log: The system cannot
+//!     find the file specified. (the folder holds ["game.log"])"
+//!   the_crash_record_is_scrubbed_like_the_rest: "There is no log to send" (game-crash.log never read)
 //!   every_chosen_part_goes_under_its_own_line and the_panel_opens_with_every_log_there_is_chosen:
 //!     the copy's parts were [] where [ThisRun, LastRun, Crashes] was wanted
 //!   the_copy_stays_under_the_cap: "the copy is 262339 bytes, over the cap of 262144" (the old copy
@@ -38,7 +38,7 @@ const SECRETS: [&str; 8] = [
 pub(super) fn sample_log() -> String {
     [
         "[2026-12-03T10:22:31.004Z INFO  humanity_engine] ===== HumanityOS v0.1587.0 starting =====",
-        r"[2026-12-03T10:22:31.005Z INFO  humanity_engine] log file:  C:\Users\Mariana\AppData\Roaming\HumanityOS\logs\run.log",
+        r"[2026-12-03T10:22:31.005Z INFO  humanity_engine] log file:  C:\Users\Mariana\AppData\Roaming\HumanityOS\logs\game.log",
         "[2026-12-03T10:22:33.120Z WARN  humanity_engine::gui] upload failed: https://chat.example/api/upload?token=tok-9f8e7d6c&encrypted=1: timed out",
         "[2026-12-03T10:22:34.000Z INFO  humanity_engine::net] identified as a1b2c3d4e5f6c0ffee11223344556677a1b2c3d4e5f6c0ffee11223344556677",
         "[2026-12-03T10:22:35.500Z INFO  humanity_engine::net::webrtc] ICE candidate 203.0.113.77:54021 typ srflx",

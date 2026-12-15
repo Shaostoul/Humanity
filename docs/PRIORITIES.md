@@ -2328,7 +2328,7 @@ it). Nothing built in the app.
 
 ---
 
-### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 built 2026-12-15)
+### K. The base service and Hardware (designed 2026-12-13, prep done 2026-12-15, rung 0 and rung 1 piece 1a built 2026-12-15)
 
 Operator, 2026-12-13, after his new SOLAKAKA E9 Pro mouse froze (diagnosed the same day as a fault in
 the mouse: the wheel still worked during freezes, on cable, on two USB controllers, with no vendor
@@ -2367,9 +2367,15 @@ measured 2026-12-15** (`src/base/`, `HumanityOS --background`; design section 8,
 window the base service holds 21 MB (10 MB private) and uses no processor; a signed round trip over the
 pipe takes 1.7 ms; the Chat tool window costs 371 MB and 184 MB of video memory, nearly today's whole
 Title screen, which is rung 2's first job; the game's own code is about 26 MB of the 146 MB exe, about
-4% of the first download, so one file stays. Next: rung 1 (the tray, one base service per person, the
-unlock rules and Settings, the messages duty, the game as `--play` without the key). Hardware stays
-designed only.
+4% of the first download, so one file stays. **Rung 1 planned in seven pieces and piece 1a built
+2026-12-15** (the operator: "Let's proceed."; design section 8, "1a, built"): a plain launch hands the
+game to the person's base service (`HumanityOS --play`), starting one if none runs, and ends; the game
+connects back, so a second launch brings it forward instead of opening a second game; the game's logs
+are `game.log`, `game.prev.log` and `game-crash.log`; rigs start `--play` directly. Measured: the
+launch ends in 1.0 s, the base service beside the game holds 22 MB and no processor, the game's own
+cost is unchanged, and closing the game ends its base service in 0.8 s. Next: piece 1b (one writer of
+`config.json`, through merge patches), then 1c to 1g (the unlock rules, the messages duty, the tray
+and Project Universe, the game without the key, calls and the proof). Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

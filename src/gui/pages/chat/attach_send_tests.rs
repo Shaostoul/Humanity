@@ -387,7 +387,7 @@ fn every_upload_carries_this_connections_token_for_this_server() {
 
 /// NO UPLOAD TOKEN IN WHAT A FAILED UPLOAD SAYS (the 2026-10-11 review of the Media page): an
 /// upload carries the token in its address (`?token=`), ureq 2 wrote the whole address into its
-/// error words, and those words reach the screen and run.log. The words keep the address, with
+/// error words, and those words reach the screen and game.log. The words keep the address, with
 /// the token taken out. (ureq 3, 2026-12-06, writes no address into its words; the rule stays, for
 /// whatever else may.)
 /// Seen red 2026-10-11 with `upload_error_words` returning ureq's words as they were: "the token

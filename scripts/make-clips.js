@@ -61,7 +61,7 @@ const DXC = require("./lib/dxc-dlls.js");
 const G = require("./rig-graphics.js");
 // The freshness gate and the boot-copy check (BUG-133).
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
-// Starting the game, and what a run.log must not say (BUG-133).
+// Starting the game, and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 
@@ -81,10 +81,10 @@ const RIG = path.join(REPO, ".probe-rig", "clips");
 // `let` so scripts/tests/make-clips.test.js can point the request files and the
 // log at a scratch folder (useRigDirs) and play the game's side of them.
 let DEBUG = path.join(RIG, "debug");
-let LOG = path.join(RIG, "logs", "run.log");
+let LOG = path.join(RIG, "logs", "game.log");
 function useRigDirs(dir) {
   DEBUG = path.join(dir, "debug");
-  LOG = path.join(dir, "logs", "run.log");
+  LOG = path.join(dir, "logs", "game.log");
 }
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
 const OUT = path.resolve(opt("--out", path.join(os.homedir(), "Videos", "HumanityOS clips", stamp)));
@@ -225,8 +225,8 @@ const fatal = (m) => Object.assign(new Error(m), { fatal: true });
 // 17 to 23 minutes on the long shots (2026-10-02 review).
 let game = null;
 function checkGame() {
-  if (panicCount()) throw fatal("the game panicked (see .probe-rig/clips/logs/run.log)");
-  if (game && game.exit) throw fatal(`${game.describe()} (.probe-rig/clips/logs/run.log)`);
+  if (panicCount()) throw fatal("the game panicked (see .probe-rig/clips/logs/game.log)");
+  if (game && game.exit) throw fatal(`${game.describe()} (.probe-rig/clips/logs/game.log)`);
 }
 // Wait for `name` to appear and return its JSON; null on timeout. With
 // `refusedName`, that file appearing first is the answer instead (the engine's
@@ -252,7 +252,7 @@ async function waitBoot(timeoutMs) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw fatal("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw fatal("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
     }
     checkGame();

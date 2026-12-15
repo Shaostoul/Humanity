@@ -1,5 +1,6 @@
-//! The base service's tests (rung 0): the pipe's conversation, the pipe check, and both halves of
-//! the pipe in one process (the same steps `HumanityOS --base-selftest` runs on Linux in CI).
+//! The base service's tests (rung 0, and rung 1 piece 1a): the pipe's conversation across versions,
+//! who may ask what, the game's line, the pipe check, and both halves of the pipe in one process
+//! (the same steps `HumanityOS --base-selftest` runs on Linux in CI).
 
 use super::pipe_server::{converse, Handler};
 use super::*;
@@ -46,43 +47,96 @@ impl Write for Scripted {
 }
 
 fn pong_handler() -> Handler {
-    Arc::new(|request| match request {
+    Arc::new(|request, _peer| match request {
         ToBase::Ping => FromBase::Pong { pid: 1, up_ms: 2 },
         ToBase::Stop => FromBase::Stopping,
+        ToBase::Play { .. } => FromBase::Playing { pid: 3, started: false },
+        ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.into(), pid: 1, game: true },
         other => FromBase::Refused { why: format!("{other:?}") },
     })
 }
+
+/// A peer that is this very program (the tests' own process).
+const SAME: Peer = Peer { pid: 1, same_program: true };
+/// A peer that is another program of this person's (another copy or version of HumanityOS).
+const OTHER: Peer = Peer { pid: 2, same_program: false };
 
 /// The hello comes first and must carry this version; then one answer per request, in order.
 #[test]
 fn a_conversation_opens_with_a_matching_hello() {
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Ping, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler());
+    converse(&mut s, VERSION, &pong_handler(), SAME);
     let answers = s.answers();
     assert!(matches!(answers[0], FromBase::Welcome { ref version, .. } if version == VERSION), "{answers:?}");
     assert_eq!(&answers[1..], &[FromBase::Pong { pid: 1, up_ms: 2 }, FromBase::Pong { pid: 1, up_ms: 2 }]);
 }
 
-/// Another version is refused at the hello and nothing after it is answered (one file keeps both
-/// programs the same version); a conversation that skips the hello is refused too.
+/// Another version (an update replaced the exe under a running base service) gets the base service's
+/// version and ONE request of the stable subset, Play, Stop or Ping, and nothing after it; any other
+/// request is refused. A conversation that skips the hello is refused too.
 #[test]
-fn another_version_or_no_hello_is_refused() {
-    let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler());
+fn another_version_gets_one_request_of_the_stable_subset() {
+    let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, ToBase::Play { show: Show::Focus }, ToBase::Ping]);
+    converse(&mut s, VERSION, &pong_handler(), OTHER);
     let answers = s.answers();
-    assert_eq!(answers.len(), 1, "nothing is answered after a refused hello: {answers:?}");
-    assert!(matches!(answers[0], FromBase::Refused { .. }));
+    assert_eq!(answers.len(), 2, "one request across versions, then the end: {answers:?}");
+    assert!(matches!(answers[0], FromBase::OtherVersion { game: true, .. }), "{answers:?}");
+    assert_eq!(answers[1], FromBase::Playing { pid: 3, started: false });
+
+    for request in [ToBase::Open { page: "chat".into(), show: Show::Focus }, ToBase::SignCheck { nonce: "ab".repeat(32) }, ToBase::GameEvents { pid: 1 }] {
+        let mut s = Scripted::sending(&[ToBase::Hello { version: "0.0.1".into() }, request.clone(), ToBase::Ping]);
+        converse(&mut s, VERSION, &pong_handler(), SAME);
+        let answers = s.answers();
+        assert_eq!(answers.len(), 2, "{request:?}: {answers:?}");
+        assert!(matches!(answers[1], FromBase::Refused { .. }), "{request:?} is not in the stable subset: {answers:?}");
+    }
 
     let mut s = Scripted::sending(&[ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler());
+    converse(&mut s, VERSION, &pong_handler(), SAME);
     assert!(matches!(s.answers()[..], [FromBase::Refused { .. }]), "{:?}", s.answers());
+}
+
+/// Who may ask what: signing and the game's line only this very program; Play, Stop, Ping, Open
+/// and Close any program of this person's.
+#[test]
+fn only_this_program_may_sign_or_hold_the_line() {
+    for request in [ToBase::SignCheck { nonce: "ab".repeat(32) }, ToBase::GameEvents { pid: 2 }] {
+        assert!(matches!(not_allowed(&request, &OTHER), Some(FromBase::Refused { .. })), "{request:?} from another program");
+        assert_eq!(not_allowed(&request, &SAME), None, "{request:?} from this program");
+    }
+    for request in [ToBase::Ping, ToBase::Stop, ToBase::Play { show: Show::Behind }, ToBase::Open { page: "chat".into(), show: Show::Hidden }, ToBase::Close { page: "chat".into() }] {
+        assert_eq!(not_allowed(&request, &OTHER), None, "{request:?} is harmless");
+    }
+}
+
+/// The game's line: only the game this base service started gets it; it waits for what the base
+/// service asks, in order, and ends when the base service drops the game.
+#[test]
+fn the_game_line_is_the_started_games_alone() {
+    let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
+    let game = Peer { pid: 40, same_program: true };
+    assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "no game started yet");
+
+    let (tx, rx) = mpsc::channel();
+    {
+        let mut slot = shared.lock().unwrap();
+        slot.pid = Some(40);
+        slot.events = Some(Arc::new(Mutex::new(rx)));
+    }
+    assert!(matches!(game_events(41, &Peer { pid: 41, same_program: true }, &shared), FromBase::Refused { .. }), "another process is not the game");
+    assert!(matches!(game_events(40, &Peer { pid: 41, same_program: true }, &shared), FromBase::Refused { .. }), "a process naming the game's pid is not the game");
+
+    tx.send(FromBase::Focus).unwrap();
+    assert_eq!(game_events(40, &game, &shared), FromBase::Focus);
+    drop(tx); // the game ended: the event loop drops its sender
+    assert!(matches!(game_events(40, &game, &shared), FromBase::Refused { .. }), "the line ends with the game");
 }
 
 /// A stop is answered and ends the conversation: nothing after it is read.
 #[test]
 fn a_stop_ends_the_conversation() {
     let mut s = Scripted::sending(&[ToBase::Hello { version: VERSION.into() }, ToBase::Stop, ToBase::Ping]);
-    converse(&mut s, VERSION, &pong_handler());
+    converse(&mut s, VERSION, &pong_handler(), SAME);
     let answers = s.answers();
     assert_eq!(answers.len(), 2, "{answers:?}");
     assert_eq!(answers[1], FromBase::Stopping);
@@ -118,5 +172,5 @@ fn the_pipe_check_signs_only_what_it_should() {
 #[test]
 fn the_selftest_passes() {
     let steps = selftest_steps().unwrap_or_else(|e| panic!("the base selftest failed: {e}"));
-    assert!(steps.len() >= 8, "{steps:?}");
+    assert!(steps.len() >= 9, "{steps:?}");
 }

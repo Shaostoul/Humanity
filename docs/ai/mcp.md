@@ -71,7 +71,7 @@ state, and closes the game.
 | `game_map` | The Maps page's verbs, returning its report | showcase `map*`, `debug/map_done.json` |
 | `game_home_state` | The home's power, water and air as the HUD shows them, the storey and elevators, the room GI table | the recorder's `home_systems`, `debug/room_gi.json` |
 | `game_frame_costs` | Frame time, GPU ms per pass, CPU ms per stage, VRAM and RAM | the Performance page's store |
-| `game_logs` | The tail of run.log (optionally filtered), or every PANIC block and the end of crash.log. This launch only: the launch before it is `run.prev.log` in the same logs folder (each start moves run.log there, src/log_files.rs) | the log files |
+| `game_logs` | The tail of game.log (optionally filtered), or every PANIC block and the end of game-crash.log. This launch only: the launch before it is `game.prev.log` in the same logs folder (each start moves game.log there, src/log_files.rs) | the log files |
 | `game_wait` | Wait for frames, seconds, the world being loaded, or a log line | frame counter, recorder, log |
 | `game_request` | The other read-only dumps: remote_players recordings, door_points, cloudmap, cloud_profile_dump | those requests |
 
@@ -159,6 +159,19 @@ so the handler has finished and its done file is written. Tool calls run one at 
   `HUMANITY_DEV_MCP=1` and `HUMANITY_FRAME_COSTS=1` (a test holds it to that). A rig is
   refused while `game_boot`'s game is up, and the game is closed when the bridge exits or
   sits idle.
+- **The file channel underneath is gated too (2026-12-12, BUG-524).** Until then the dev IPC's
+  dropped files ran in every game, the person's own included, on their real identity, which sits
+  unlocked in memory: any program on the computer could click through its pages or photograph
+  them. Now a game takes a file from its `debug/` only when its launcher set
+  `HUMANITY_DEV_IPC=1` (`spawnGame` does for every rig, and so for `game_boot`; `just launch-bg`
+  does) AND its files are a sandbox (portable, or a data folder named by `HUMANITY_DATA_DIR`).
+  Any other game leaves the file where it is and says once in game.log why
+  (`src/engine/ipc_gate.rs`; the reasons, and why the requests that only read are gated too, are
+  in [dev-ipc.md](../design/dev-ipc.md), "Who may drop files"). The endpoint's own requests are
+  not files (`mcp::take_injected`, taken before the gate), so a rig's endpoint and the watch mode
+  keep working. **So a request file dropped at the operator's own game (`just play`, `just
+  launch`, the taskbar exe, which run from the repo root) is ignored**: boot a rig or `just
+  launch-bg` to drive a game by files.
 
 ## The protocol, and why not an SDK
 

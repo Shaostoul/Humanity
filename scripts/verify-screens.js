@@ -35,7 +35,7 @@
 //               still be on our host, the status must be ready again, and
 //               the snapshot must differ.
 //   tasks       snapshot wall_screen_2: not a single colour (a page drew).
-//   panics      zero PANIC lines in the rig's run.log.
+//   panics      zero PANIC lines in the rig's game.log.
 //
 // Every event goes through debug/screen_request.json, which the engine feeds
 // into the same ScreenCore event API the look ray uses (never a side path),
@@ -97,7 +97,7 @@ const { copyExeIntoRig } = require("./lib/rig-exe-copy.js");
 // it and comes back as the manifest's other_build record (BUG-133).
 const { runFreshGate, otherBuildNotice, requireBootCopy, bootRecord } = require("./lib/src-fingerprint.js");
 // Starting the game (the copy checked again right before the spawn, no hand-off,
-// an early exit watched), and what a run.log must not say (BUG-133).
+// an early exit watched), and what a game.log must not say (BUG-133).
 const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 
@@ -119,7 +119,7 @@ const SELF_TEST = flag("--self-test");
 // copy or one set of debug/*.json files.
 const RIG = path.join(REPO, ".probe-rig", "screens");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 
 // THE SCREENS UNDER TEST, fixed on purpose: these are the placed instances
 // in data/machines/home.ron. Renaming one there must break this gate loudly
@@ -364,7 +364,7 @@ function judge(m, dir) {
   }
 
   const panics = Number(m.panics || 0);
-  add("no_panics", panics === 0, `${panics} PANIC line(s) in run.log`);
+  add("no_panics", panics === 0, `${panics} PANIC line(s) in game.log`);
   // BUG-133: a data file served from the copy built into the exe (the tree's
   // was missing or did not parse) makes the run about other data than the tree's.
   const builtin = m.builtin_data || [];
@@ -372,7 +372,7 @@ function judge(m, dir) {
     "no_builtin_data",
     builtin.length === 0,
     builtin.length
-      ? `${builtin.length} line(s) in run.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
+      ? `${builtin.length} line(s) in game.log serving a built-in copy: ${builtin[0].replace(/^.*?\[built-in data copy\]\s*/, "")}`
       : "every data file came from the tree's data/ (no built-in copy served)",
   );
   return { checks, pass: checks.every((c) => c.ok) };
@@ -603,7 +603,7 @@ async function waitBoot(timeoutMs, game = null) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return true;
     }
     // An exit before boot finishes, said as one (naming a hand-off if the game made one).
@@ -905,13 +905,13 @@ async function main() {
   manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
 
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
-  // BUILT-IN DATA (BUG-133): each run.log line where a loader served the exe's
+  // BUILT-IN DATA (BUG-133): each game.log line where a loader served the exe's
   // own copy of a data file instead of the tree's.
   manifest.builtin_data = GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : "");
   // The rig's log, copied beside the manifest so the folder is complete.
   try {
-    fs.copyFileSync(LOG, path.join(OUT, "run.log"));
-    manifest.log = "run.log";
+    fs.copyFileSync(LOG, path.join(OUT, "game.log"));
+    manifest.log = "game.log";
   } catch {}
   save();
   if (!KEEP_OPEN) kill();
@@ -920,7 +920,7 @@ async function main() {
   if (!pass) {
     console.log("What to do:");
     console.log(`  1. open the PNGs in ${rel(OUT)} (before/after pairs, the tasks page, the viewport)`);
-    console.log(`  2. read ${rel(path.join(OUT, "run.log"))} for [Screens] and web_reader lines (and any PANIC)`);
+    console.log(`  2. read ${rel(path.join(OUT, "game.log"))} for [Screens] and web_reader lines (and any PANIC)`);
     console.log("  3. re-judge without booting: node scripts/verify-screens.js --dry-verdict " + rel(path.join(OUT, "manifest.json")));
     console.log("");
   }

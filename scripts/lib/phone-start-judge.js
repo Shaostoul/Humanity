@@ -1,5 +1,5 @@
 // The verdict of scripts/verify-phone-start.js (Android rung A1, 2026-11-20; docs/design/platforms.md):
-// reads each boot's run.log and judges it. Pure: no game, no files, so scripts/tests/
+// reads each boot's game.log and judges it. Pure: no game, no files, so scripts/tests/
 // phone-start-judge.test.js holds every rule, one broken at a time.
 //
 // THE BOOTS the rig makes, and what each must show:
@@ -84,7 +84,7 @@ const BUSY_LONG_GAP_SHARE_MAX = 0.05;
  *  ms (a stage or the present waiting on a busy PC), so the cap sits between. */
 const BUSY_WORST_GAP_MAX_MS = 300;
 
-/** The numbers a boot's run.log carries (engine/redraw.rs, engine/renderer_slot.rs and engine/world_prep.rs write them). */
+/** The numbers a boot's game.log carries (engine/redraw.rs, engine/renderer_slot.rs and engine/world_prep.rs write them). */
 function parseLog(text) {
   const t = String(text || "");
   const out = { first_frame_ms: null, pages_only: null, counts: [], strays: [], redraw: [], built_for: [], panics: 0, ready_ms: null, prep_ms: null, on_frame: null, during: null, windows: [], gaps: [], pressed: false, opened_ms: null, loaded_ms: null };

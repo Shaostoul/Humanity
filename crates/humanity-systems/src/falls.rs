@@ -183,7 +183,7 @@ pub fn player_landed(world: &mut hecs::World, impact_m_s: f32) {
         .find(|(_, (_, _, _, dead))| dead.is_none())
         .map(|(e, _)| e);
     // One line a landing (only landings that can hurt reach here, so a jump's is the most there is):
-    // what a rig reads to see a fall reached the body, and what anyone reading run.log after
+    // what a rig reads to see a fall reached the body, and what anyone reading game.log after
     // "my health dropped for no reason" needs (scripts/verify-falls.js).
     match body {
         Some(body) => {

@@ -135,7 +135,7 @@ For the curious, here is what happens inside the game code:
 
 - The game is forgiving. If a model file is missing or broken, the game
   skips it and draws the fallback box instead of crashing. Check the log
-  (`run.log` in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder
+  (`game.log` in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder
   beside the app if you keep everything beside it) for a warning line
   naming your file.
 - If your new machine does not appear at all, or the home's other

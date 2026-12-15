@@ -193,7 +193,7 @@ A server's ship is the server's. When you play in a shared world:
 
 - **Your home looks like the default again.** A design file the game cannot read is moved aside, in
   the same folder, as `<kind>.invalid-<numbers>.ron` (for example `homestead.invalid-1765400000.ron`),
-  and the game uses its own built-in design. Your text is safe in the moved file. The log (`run.log`
+  and the game uses its own built-in design. Your text is safe in the moved file. The log (`game.log`
   in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the app if you keep everything beside
   it) has a line with `QUARANTINED` saying what was wrong. Fix the file, rename it back, and start the
   game again. The ship file is treated the same way (`ship_structure.invalid-<numbers>.ron`).

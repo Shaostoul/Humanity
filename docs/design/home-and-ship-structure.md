@@ -197,7 +197,7 @@ A ship file or home design that does not parse (or a ship file invalid beyond dr
 "QUARANTINED to ..." (`quarantine`, `ship_structure.rs`). The built-in copy loads on the next read. If
 the ship cannot be assembled at all, the world loads the old Fibonacci layout instead and the build
 editor shows "The ship did not load (...); the default home is showing instead. Your files were kept.
-See logs/run.log." (`world_sim.rs`).
+See logs/game.log." (`world_sim.rs`).
 
 ## 3. Data and modding
 

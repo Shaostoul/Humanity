@@ -56,7 +56,7 @@
 // writes health per frame, and in its done JSON the home session's vitals (health, wounds by id
 // and name) and a `falls` block (landings handed to the body, the last one's speed, the mode,
 // gravity, flight, aboard). The showcase `illness` verb sets Settings > Gameplay > Illness and
-// injury as its radio does. The run.log's "[Falls]" lines (crates/humanity-systems/src/falls.rs player_landed)
+// injury as its radio does. The game.log's "[Falls]" lines (crates/humanity-systems/src/falls.rs player_landed)
 // are kept in the manifest.
 //
 // ON A PLANET'S GROUND (the second increment, 2026-10-20). A planet has its own walk
@@ -103,7 +103,7 @@
 //         planet_build::built_floor_radius, surface_move::walk_rest)
 //   FAIL  planet_deck_fall.dropped         the eye fell 0.00 m (from r 6371692.40 to 6371692.40)
 //   RESULT: FAIL  80/82 passed
-// The run.log said "Showcase: build -> 4 of 4 pieces stood up", so the deck was there; every other
+// The game.log said "Showcase: build -> 4 of 4 pieces stood up", so the deck was there; every other
 // leg passed (tests/fixtures/falls/red-deck-floor-disabled.json). With the floor, this tree's
 // build, 88/88: the eye stood 3.12 m over the sand it later came to rest on (the deck's 3.20 m,
 // less the sand's 0.05 m clearance and the ground between), walked off the edge, fell 3.12 m, and
@@ -124,7 +124,7 @@
 // arm and `hold_keys` both call it).
 //
 // A REQUEST LOST MID-WRITE. One run's planet Forgiving leg ran in Realistic: its `illness` request
-// was read while the rig was still writing it, empty, and deleted (run.log had no "Showcase:
+// was read while the rig was still writing it, empty, and deleted (game.log had no "Showcase:
 // illness" line). The rig now writes every request to a side name and renames it into place
 // (scripts/lib/write-request.js, the one writer every rig shares), and
 // the game leaves an empty showcase request for the next frame (engine/ipc.rs take_request_text).
@@ -274,7 +274,7 @@ const TIMEOUT_MS = Number(opt("--timeout-min", "10")) * 60 * 1000;
 
 const RIG = path.join(REPO, ".probe-rig", "falls");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 
 /** The deck walks aboard (ship homes increment 7): forward is held long enough to walk the deck's
  *  `edge_m` to its edge and its `walk_on_m` past it at the walk speed the game reports
@@ -489,7 +489,7 @@ function setupRig() {
  *  game polls for the file every frame and deletes it once read, so a plain write can be caught
  *  between creating the file and filling it: the game reads it empty, deletes it, and the request
  *  is lost with no error anywhere. That lost the planet Forgiving leg's `illness` verb on
- *  2026-10-20 (the run.log has no "Showcase: illness -> Forgiving" line, and the leg ran in
+ *  2026-10-20 (the game.log has no "Showcase: illness -> Forgiving" line, and the leg ran in
  *  Realistic). */
 function req(name, body) {
   WR.writeRequest(path.join(DEBUG, name), body);
@@ -516,7 +516,7 @@ async function waitBoot(timeoutMs, game) {
   while (Date.now() - t0 < timeoutMs) {
     if (fs.existsSync(LOG)) {
       const txt = fs.readFileSync(LOG, "utf8");
-      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see run.log)");
+      if (/PANIC/.test(txt)) throw new Error("PANIC during boot (see game.log)");
       if (/Cloud noise volumes generated|\[Boot\] first frame drawn/.test(txt)) return;
     }
     if (game.exited()) throw new Error(`before it finished booting, ${game.describe()}`);
@@ -538,7 +538,7 @@ async function showcase(body) {
 }
 /** One line of the build editor's console on the live home (the showcase `console` verb, engine/
  *  ipc.rs `console_this_session`: never written to a data file or a save), and its answer, read
- *  back from run.log's "Showcase: console <line> -> <answer>" (null when no such line comes). */
+ *  back from game.log's "Showcase: console <line> -> <answer>" (null when no such line comes). */
 async function consoleLine(line) {
   const marker = `Showcase: console ${line} -> `;
   const seen = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").split(/\r?\n/).filter((l) => l.includes(marker)).length : 0);
@@ -693,7 +693,7 @@ async function main() {
     const deckSaid = await consoleLine(DK.console);
     manifest.deck_console = { line: DK.console, said: deckSaid };
     save();
-    log(`the console said: ${deckSaid === null ? "(nothing: no Showcase: console line in run.log)" : deckSaid}`);
+    log(`the console said: ${deckSaid === null ? "(nothing: no Showcase: console line in game.log)" : deckSaid}`);
     await sleep(1500); // the home rebuilt with the deck in it
 
     // Each deck walk: the mode, stood on the deck facing its edge, a look before, then forward held
@@ -918,7 +918,7 @@ async function main() {
   manifest.low_impact = RN.manifestRecord(BOOT_PLAN, game.low_impact && game.low_impact.confirmed);
   save();
   try {
-    fs.copyFileSync(LOG, path.join(OUT, "run.log"));
+    fs.copyFileSync(LOG, path.join(OUT, "game.log"));
   } catch {}
   if (KEEP_OPEN) log(`left running (--keep-open): ${PLAT.killCommand(pid)} to close it`);
   else kill();
@@ -927,7 +927,7 @@ async function main() {
   if (manifest.builtin_data.length) log(GL.builtinDataRefusal(manifest.builtin_data));
   for (const l of RN.verdictLines(manifest.low_impact)) log(l);
   if (manifest.falls_log.length) {
-    log("run.log's fall lines:");
+    log("game.log's fall lines:");
     for (const l of manifest.falls_log) log(`  ${l.replace(/^\[[^\]]*\]\s*/, "")}`);
   }
   const result = printVerdict(manifest, manifest.error ? `(the run stopped early: ${manifest.error}) ` : "RESULT: ");

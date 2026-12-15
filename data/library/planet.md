@@ -159,7 +159,7 @@ without rebuilding.
 - The game is forgiving. If a planet file has a mistake in it, the game
   skips that file and keeps running instead of crashing. Your broken
   planet stays a plain dot in the sky. The game's log says which file and
-  where: open `run.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs`
+  where: open `game.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs`
   folder beside the app, if you keep everything beside it) and search for
   "Could not load planet def".
 - If your new world does not appear at all, check that its file name is

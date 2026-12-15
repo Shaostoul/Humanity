@@ -330,7 +330,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
                 crate::engine::net_route::install_planet_defs(state, bakes);
                 state.boot_timer.record_background("planet_defs_prebuild", prebuild);
             }
-            // The prebuild thread died (a panic, already in run.log): bake
+            // The prebuild thread died (a panic, already in game.log): bake
             // here instead, the way every later entry does.
             Err(_) => reload_planet_defs(state),
         }

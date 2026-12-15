@@ -63,6 +63,8 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     crate::engine::key_cards::pump(&mut state.gui_state); // key cards wanted: asked of the server, a batch at a time
     crate::engine::notify::pump(state); // Settings > Notifications' test notice and sound preview, when asked
     crate::engine::tray::pump(state); // the tray icon (made or taken down as Settings says), its clicks and the notices' clicks
+    #[cfg(not(target_os = "android"))]
+    crate::engine::base_line::pump(state); // what the base service asked of the game (a second launch: come forward)
     // ── Poll WebSocket messages from relay server ──
     let mut ws_dropped = false;
     if let Some(ref mut ws) = state.gui_state.chat.ws_client {
@@ -625,7 +627,7 @@ pub(crate) fn on_frame(
             if let Some(msg) = val.get("message").and_then(|v| v.as_str()) {
                 // Clipped (2026-10-02): a trade list arrives here
                 // on every connect and can run to many KB, all of
-                // which used to land in run.log.
+                // which used to land in game.log.
                 log::info!("Relay system message: {}", clip(msg, 160));
                 humanity_core::debug::push_debug(format!("System: {}", clip(msg, 160)));
                 // Relay throttled this connection (per-IP identify rate
@@ -1660,7 +1662,7 @@ mod clip_tests {
         assert_eq!(super::clip(&frame, 300), format!("{}...", "a".repeat(299)));
         assert_eq!(super::clip("short", 300), "short");
         let list = format!("__trade_list__:{}", "x".repeat(5000));
-        assert_eq!(super::clip(&list, 160).len(), 163, "a long trade list is clipped for run.log");
+        assert_eq!(super::clip(&list, 160).len(), 163, "a long trade list is clipped for game.log");
     }
 }
 

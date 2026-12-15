@@ -48,7 +48,7 @@ const WR = require("./lib/write-request.js");
 const REPO = path.resolve(__dirname, "..");
 const RIG = path.join(REPO, ".probe-rig");
 const DEBUG = path.join(RIG, "debug");
-const LOG = path.join(RIG, "logs", "run.log");
+const LOG = path.join(RIG, "logs", "game.log");
 const plan = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const OUT = path.resolve(process.argv[3]);
 fs.mkdirSync(OUT, { recursive: true });

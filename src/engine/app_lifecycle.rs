@@ -131,7 +131,7 @@ pub(crate) fn ended(has_surface: bool, ask: impl FnOnce() -> Result<bool, String
 
 /// Run the phone's start (src/android.rs `android_main`) and give the code the process ends with:
 /// 0 when the event loop ended (the activity went, or a Quit), 1 when it panicked (the panic hook
-/// has already written it to run.log and crash.log). The process always ends after it, because
+/// has already written it to game.log and game-crash.log). The process always ends after it, because
 /// winit cannot build a second event loop in the same process (the module docs). Before
 /// 2026-12-04 a panic reached android-activity, which finished the activity and left the process,
 /// and its stay-connected service, running: every later open in it closed again at once.

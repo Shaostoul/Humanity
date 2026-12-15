@@ -21,7 +21,7 @@ pub(crate) trait GameLink: Send + Sync {
     /// The game's working folder: its `debug/` (the IPC's answers) is under it.
     fn game_dir(&self) -> PathBuf;
     /// This launch's log, and the crash log kept across launches.
-    fn run_log(&self) -> Option<PathBuf>;
+    fn game_log(&self) -> Option<PathBuf>;
     fn crash_log(&self) -> Option<PathBuf>;
     /// The Performance page's measurements, freshly sampled.
     fn frame_costs(&self) -> Value;
@@ -95,12 +95,12 @@ impl GameLink for LiveLink {
         self.game_dir.clone()
     }
 
-    fn run_log(&self) -> Option<PathBuf> {
-        self.logs_dir.as_ref().map(|d| d.join("run.log"))
+    fn game_log(&self) -> Option<PathBuf> {
+        self.logs_dir.as_ref().map(|d| d.join("game.log"))
     }
 
     fn crash_log(&self) -> Option<PathBuf> {
-        self.logs_dir.as_ref().map(|d| d.join("crash.log"))
+        self.logs_dir.as_ref().map(|d| d.join("game-crash.log"))
     }
 
     fn frame_costs(&self) -> Value {

@@ -175,7 +175,7 @@ is missing.
    or names the file it did not read and why. Press **Reload data files now** to make it check.
 2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
    started, it says under "Not used this run, because this version cannot read them" the file, the
-   line and why. The game's log, `run.log`, has the same line, starting with
+   line and why. The game's log, `game.log`, has the same line, starting with
    `[built-in data copy] data/status_effects.csv`. The log is in `%APPDATA%\HumanityOS\logs`, or in
    the `logs` folder beside the game if you keep the game in one folder.
 3. **Count the commas.** Twelve per line. A comma inside the description shifts everything after it.
