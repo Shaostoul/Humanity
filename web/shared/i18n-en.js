@@ -190,6 +190,7 @@ window.HOS_I18N_EN = {
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "copy": "Copy",
     "delete": "Delete",
     "edit": "Edit",
     "search": "Search",
