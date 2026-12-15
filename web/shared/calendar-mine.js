@@ -181,11 +181,15 @@
     const l = {
       records: (records || []).map(C.normalize).filter(Boolean),
       hidden: [],
-      // Ticks changed here since the last save (a read then keeps them rather than the record's).
+      // Ticks changed here since the last save (a read then keeps them rather than the record's), and
+      // a count of those changes, so a save clears the flag only when no tick changed while it was
+      // being written (save() says why).
       hiddenChanged: false,
+      hiddenGen: 0,
       // Rung 3f: the reminder chosen here for each organisation's event, and what rang here.
       orgRemind: [],
       orgRemindChanged: false,
+      orgRemindGen: 0,
       rang: [],
       // Rung 3b: the ids whose latest version waits to go to my other devices, oldest first, and
       // what this page did to them since it last saved (a read keeps those changes over the
@@ -230,6 +234,7 @@
         if (!next) return false;
         l.orgRemind = next;
         l.orgRemindChanged = true;
+        l.orgRemindGen++;
         return true;
       },
       /** Has this occurrence (calendar-remind.js rangOf) rung in this browser? */
@@ -253,6 +258,7 @@
         else if (!on && !has && isCalendarId(id) && l.hidden.length < HIDDEN_MAX) l.hidden = [...l.hidden, id].sort();
         else return;
         l.hiddenChanged = true;
+        l.hiddenGen++;
       },
       get(id) { return l.events().find((e) => e.id === id) || null; },
       stamp(id, now) {
@@ -409,6 +415,14 @@
           if (problem && problem.kind === 'unreadable') return false;
           try {
             if (!await take(await read())) throw new Error('the browser would not read your events back first');
+            // What this write carries: the marks made up to here. A change can land while it is being
+            // written (a save a note's arrival started, beside a change on the page); its marks are
+            // the next save's, so the end below clears only these (2026-12-14: clearing them all lost
+            // such a change's "waits to go" and turned a tick made then back on).
+            const added = [...store.unsentAdded];
+            const sentNow = [...store.unsentSent];
+            const hiddenGen = store.hiddenGen;
+            const orgRemindGen = store.orgRemindGen;
             const iv = root.crypto.getRandomValues(new Uint8Array(12));
             const plain = new TextEncoder().encode(bodyText(store.records, { hidden: store.hidden, orgRemind: store.orgRemind, rang: store.rang, unsent: store.unsent, hw: store.hw }));
             const ct = new Uint8Array(await root.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
@@ -417,10 +431,11 @@
             tx.objectStore('meta').put({ scope, v: VERSION, iv, ct });
             await done;
             failed = null;
-            store.hiddenChanged = false;
-            store.orgRemindChanged = false;
-            store.unsentAdded.clear();
-            store.unsentSent.clear();
+            if (store.hiddenGen === hiddenGen) store.hiddenChanged = false;
+            if (store.orgRemindGen === orgRemindGen) store.orgRemindChanged = false;
+            // A mark made again since is still in the list, and the record just written holds it.
+            for (const id of added) store.unsentAdded.delete(id);
+            for (const [id, at] of sentNow) if (store.unsentSent.get(id) === at) store.unsentSent.delete(id);
             return true;
           } catch (e) {
             failed = String((e && e.message) || e);

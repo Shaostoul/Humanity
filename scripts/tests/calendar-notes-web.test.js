@@ -160,9 +160,19 @@ async function device(who, relay, { idb = fakeIdb(), bind = true } = {}) {
   return { ctx, M, store, session, notes, changes, idb };
 }
 
-/** Let the stand-ins' turns and the real crypto run out. */
+/** Let the stand-ins' turns and the real crypto run out. Enough for a check that something did
+ *  NOT happen; a check that something ARRIVED waits for it with arrived() instead. */
 async function quiet() {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 15));
+}
+
+/** Wait until `cond()` holds, up to 10 s, for a check that something arrived: the real ML-KEM opens
+ *  and signature checks can outlast quiet()'s 90 ms on a loaded machine (2026-12-14: "fetched after
+ *  the resync" read null once in a full rig-tests run beside a build, and passed alone). The assert
+ *  after it still decides, with its own words. `cond` may be async (a re-read of the stored copy). */
+async function arrived(cond, ms = 10000) {
+  const end = Date.now() + ms;
+  while (!(await cond()) && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
 }
 
 /** One of my own events: timed, at the garden, with a reminder. */
@@ -264,6 +274,7 @@ test('the words never reach a server: only sealed notes to my own mailbox, kept 
   assert.deepEqual([...again.store.unsent], ['b'.repeat(32)], 'a page opened again still knows it waits');
   again.session.bind();
   await quiet();
+  await arrived(() => again.session.sent.filter((f) => f.type === 'dm_put').length >= 1 && again.store.unsent.length === 0);
   const puts = again.session.sent.filter((f) => f.type === 'dm_put');
   assert.equal(puts.length, 1, 'it went on the sign-in');
   assert.equal(again.M.parseNote((await openPut(again, me, puts[0])).text)[0].title, 'Cart day');
@@ -287,6 +298,7 @@ test('two open pages lose no waiting change: a page that never touches the marks
   assert.deepEqual(await reread(), ['a'.repeat(32)], 'the chat tab\'s save kept the waiting id');
   cal.session.bind();
   await quiet();
+  await arrived(async () => (await reread()).length === 0);
   assert.deepEqual(await reread(), [], 'it went on the sign-in');
   chat.noteRang({ cal: 'mine', event: 'a'.repeat(32), n: 1, start: 6 });
   await chat.save();
@@ -309,6 +321,7 @@ test('an event made on one device arrives on my other device and never on anyone
   await laptop.store.save();
   await laptop.notes.sendKept();
   await quiet();
+  await arrived(() => (phone.store.get(id) || {}).title === 'Renew the passport' && phone.changes.length > 0);
   assert.equal((phone.store.get(id) || {}).title, 'Renew the passport', 'my phone has it');
   assert.ok(phone.changes.length > 0, 'and the page was told to draw again');
   assert.equal(evesPhone.store.get(id), null, 'not Eve\'s');
@@ -319,17 +332,20 @@ test('an event made on one device arrives on my other device and never on anyone
   await laptop.store.save();
   await laptop.notes.sendKept();
   await quiet();
+  await arrived(() => (phone.store.get(id) || {}).title === 'Renew the passport at the post office');
   assert.equal(phone.store.get(id).title, 'Renew the passport at the post office', 'the change too');
   assert.ok(laptop.store.remove(id, 3000));
   await laptop.store.save();
   await laptop.notes.sendKept();
   await quiet();
+  await arrived(() => phone.store.get(id) === null);
   assert.equal(phone.store.get(id), null, 'the deletion reached my phone too');
   assert.ok(phone.store.record(id).deleted, 'kept as its marker');
 
   // From the mailbox: a tablet that was off reads all of it on its sign-in, and the first note again
   // cannot bring the event back.
   const tablet = await device(me, relay);
+  await arrived(() => tablet.store.hw[HOST] === relay.box(me.key).length);
   assert.equal(tablet.store.get(id), null, 'read from my mailbox in order: deleted');
   assert.ok(tablet.store.record(id) && tablet.store.record(id).deleted);
   assert.equal(tablet.store.hw[HOST], relay.box(me.key).length, 'the read position is past what it read');
@@ -370,6 +386,7 @@ test('only the events travel: the ticks, the reminder choices and what rang stay
   await laptop.store.save();
   await laptop.notes.sendKept();
   await quiet();
+  await arrived(() => laptop.session.sent.length > 0 && phone.store.get('a'.repeat(32)));
   const text = (await openPut(laptop, me, laptop.session.sent[0])).text;
   assert.deepEqual(Object.keys(JSON.parse(text.slice(laptop.M.CTL_CAL.length))), ['events'], 'the note holds events alone');
   assert.ok(!text.includes(org), 'no organisation\'s id rides in it');
@@ -400,6 +417,7 @@ test('BUG-466: a note skipped on the way, or after a resync, is fetched, and the
   await laptop.store.save();
   await laptop.notes.sendKept();
   await quiet();
+  await arrived(() => phone.store.get('b'.repeat(32)) && phone.store.get('a'.repeat(32)) && phone.store.hw[HOST] === hw + 2);
   assert.ok(phone.store.get('b'.repeat(32)), 'the live note was taken');
   assert.ok(phone.store.get('a'.repeat(32)), 'and the skipped one fetched');
   assert.equal(phone.store.hw[HOST], hw + 2, 'the read position past both, and never past one unread');
@@ -414,6 +432,7 @@ test('BUG-466: a note skipped on the way, or after a resync, is fetched, and the
   assert.equal(phone.store.get('c'.repeat(32)), null);
   phone.session.hear({ type: 'resync' });
   await quiet();
+  await arrived(() => phone.store.get('c'.repeat(32)));
   assert.ok(phone.store.get('c'.repeat(32)), 'fetched after the resync');
 });
 
@@ -482,6 +501,7 @@ test('the Calendar page starts it: one session, shared with the organisation eng
   await page.run('saveEvent()');
   await settle();
   await quiet();
+  await arrived(() => sessions[0].sent.some((f) => f.type === 'dm_put') && page.run('store.unsent').length === 0);
   const puts = sessions[0].sent.filter((f) => f.type === 'dm_put');
   assert.equal(puts.length, 1, 'saving an event sends its note');
   assert.equal(puts[0].to, me.key, 'to me');

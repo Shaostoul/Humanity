@@ -12,8 +12,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const seed = (b) => new Uint8Array(32).fill(b);
 
-/** An in-memory IndexedDB with in-line keys, enough for the store; `refuse(key)` fails that read. */
-function fakeIdb({ refuse } = {}) {
+/** An in-memory IndexedDB with in-line keys, enough for the store; `refuse(key)` fails that read;
+ *  `onPut(value)` is called as a write is asked for, before it lands (a test acts in that moment). */
+function fakeIdb({ refuse, onPut } = {}) {
   const dbs = new Map();
   const later = (f) => setTimeout(f, 0);
   return {
@@ -43,7 +44,7 @@ function fakeIdb({ refuse } = {}) {
               };
               return {
                 get: (k) => op(() => (store.has(k) ? structuredClone(store.get(k)) : undefined), refuse && refuse(k)),
-                put: (v) => op(() => { store.set(v[store.keyPath], structuredClone(v)); return v[store.keyPath]; }),
+                put: (v) => { if (onPut) onPut(v); return op(() => { store.set(v[store.keyPath], structuredClone(v)); return v[store.keyPath]; }); },
                 delete: (k) => op(() => { store.delete(k); }),
               };
             };

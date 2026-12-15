@@ -311,3 +311,41 @@ test('the reminders\' lists ride in the sealed text as the desktop writes them, 
   assert.equal(c.forgetOldRang(1797703200000 + 86400000 + 1), true, 'a day after it started it is forgotten');
   assert.ok(!c.hasRung({ cal: 'mine', event: 'a'.repeat(32), n: 0, start: 1797703200000 }));
 });
+
+/** A change made while a save is being written keeps its marks (2026-12-14). A save starts whenever
+ *  a note from my other device arrives (calendar-mine.js notesOn), so the page's own change can land
+ *  between that save's text being made and its write finishing. The write's end used to clear every
+ *  mark, the new one too: the next save then read the record back without it, so the event was kept
+ *  but never sent to my other devices, and a calendar ticked off in that moment came back on. Found
+ *  by scripts/tests/calendar-notes-web.test.js under load. Seen red, each half of the fix undone on
+ *  its own: "it still waits to go" found []; "the tick made during the write stayed" found it shown; "and the reminder chosen then" found none;
+ *  "what went during the write does not wait again" found it waiting. */
+test('a change made while a save is being written still waits to go, and a tick made then stays', async () => {
+  const ORG = '1'.repeat(64);
+  let during = null;
+  const idb = fakeIdb({ onPut: () => { if (during) { const act = during; during = null; act(); } } });
+  const s = await opened(idb, 9);
+  during = () => {
+    assert.ok(s.saveEvent(event('b', 'Made during the write'), 2000));
+    s.setShown(ORG, false);
+    assert.ok(s.setOrgRemind(ORG, 'c'.repeat(32), 10));
+    s.save();
+  };
+  await s.save(); // its write is where the change above lands
+  await s.save(); // after the save the change asked for
+  assert.deepEqual([...s.unsent], ['b'.repeat(32)], 'it still waits to go');
+  assert.equal(s.shows(ORG), false, 'the tick made during the write stayed');
+  assert.equal(s.orgRemindOf(ORG, 'c'.repeat(32)), 10, 'and the reminder chosen then');
+  const again = await opened(idb, 9);
+  assert.deepEqual([...again.unsent], ['b'.repeat(32)], 'and the stored record says so');
+  assert.equal(again.shows(ORG), false, 'the tick too');
+  assert.ok(again.get('b'.repeat(32)), 'and the event itself');
+
+  // And one that went while a save was being written does not come back as waiting (the record that
+  // save wrote still lists it; the sent mark is what drops it at the next read).
+  during = () => { s.sent(['b'.repeat(32)]); s.save(); };
+  await s.save();
+  await s.save();
+  assert.deepEqual([...s.unsent], [], 'what went during the write does not wait again');
+  assert.deepEqual([...(await opened(idb, 9)).unsent], [], 'nor in the stored record');
+});
