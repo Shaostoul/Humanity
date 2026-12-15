@@ -166,6 +166,13 @@ while a failing test unwinds aborts the whole test program. The headless context
 changes as it ends (`src/gui/headless.rs`). Code that paints (engine/frame_ui_paint.rs, the screens'
 `run_and_render`, the snapshot harness's `upload`) takes the changes as it applies them.
 
+**A test-only item's gate puts `test` first: `#[cfg(all(test, feature = "native"))]`, never
+`all(feature = "native", test)`.** The two mean the same to rustc, but `scripts/lib/compiled-in.js`
+(which tells the rigs what test code the exe carries) knows only the listed forms and fails on any
+other with "a test cfg this check does not understand". BUG-522's gate in the other order turned
+CI's Verify red on 2026-12-14 while every Rust check passed. `just rig-tests` runs it: run it before
+pushing Rust that adds a test cfg.
+
 ## Web gotchas
 
 - `settings.js` has `injectGearButton()` -- don't call it on pages that also load `shell.js` (already fixed: guards for `a[href="/settings"]`)

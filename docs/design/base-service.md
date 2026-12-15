@@ -1,9 +1,11 @@
 # The base service: HumanityOS running light in the background, tools opened from the tray
 
-**Status: planned 2026-12-13, nothing built.** The operator, the same day: "Sounds like a good idea,
+**Status: planned 2026-12-13; the preparation in section 8 under way since 2026-12-14 (seams 1 to 3,
+prep C and E done, prep B sorted on paper; the rungs not started).** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
-that full idea; the rungs at the end are the order to build it in, once he gives the go-ahead. His
-answers of 2026-12-14 are recorded in section 9.
+that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
+recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
+this. Let's start that."
 
 **How it grew.** It started as a light mode that keeps a few jobs running with the app closed, for
 [hardware-customization.md](hardware-customization.md)'s remapped keys ("Could we make it like a plugin
@@ -100,7 +102,8 @@ others to the core?" Checked against the code that day:
 | The phone | One program, as today | `src/android.rs` |
 
 `src/engine/` holds parts of both today (the tray, calls, reminders and the network pump beside the frame
-loop); rung 1 sorts them, and the base service's parts move out of the engine folder into `src/base/`.
+loop); prep C (section 8) sorts them file by file, and at rung 1 the base service's parts move out of the
+engine folder into `src/base/`.
 
 **The game connects to the base service, not to the servers.** The base service is the only holder of
 the person's key and of their server connections. The game talks to it over the local pipe the way it
@@ -310,8 +313,8 @@ Each of these is decided here, so rung 1 starts on solid ground:
 5. **Links and notice clicks go to the base service.** `humanityos://` links (`src/links/`) and clicks on
    notices (`src/notifications/clicks.rs`) are handled by the base service, which opens the right tool
    window, or the game when the link is for the game.
-6. **The pipe speaks the server's own messages.** The game's network code (`src/net/ws_client.rs`,
-   `src/net/client.rs`) talks to a server over a WebSocket today. It gains one more way to carry the
+6. **The pipe speaks the server's own messages.** The game's network code (`WsClient`,
+   `src/net/ws_client.rs`) talks to a server over a WebSocket today. It gains one more way to carry the
    same messages, the pipe, so chat and the rest need no second protocol.
 7. **Android stays one program.** The phone build is the same library loaded by Android's NativeActivity
    in one process (`src/android.rs`), with its Java stay-connected service as its base; the split is
@@ -380,9 +383,33 @@ them. Each is a plain refactor that ships on its own and is tested before anythi
 2. **One way to change a setting.** Every write to `config.json` goes through one settings store
    (today `AppConfig::save` and `save_soon`). In the base service it writes the file; in the game it
    asks the base service.
-3. **One way to reach a server.** The network code (`src/net/ws_client.rs`, `client.rs`) talks through
+
+   **Built 2026-12-14 (checked against the code that day).** The store is two methods,
+   `GuiState::save_settings` (waits for the disk) and `GuiState::save_settings_soon` (the save
+   writer's thread), in `src/config.rs`. The 49 places that each wrote
+   `AppConfig::from_gui_state(..).save()` or `.save_soon()` themselves, in 26 files, now call one of
+   the two. `tests/settings_persistence_lint.rs` (`every_settings_save_goes_through_the_settings_store`)
+   keeps it so: outside `src/config.rs` and test code, no settings snapshot (one named read
+   excepted: a rig's light overlay at boot), no `save_at` and no `save_order`. Reads stay as they
+   are (`AppConfig::load()` in five places); which program answers them is rung 1's question. The
+   identity file (`src/config/identity_file.rs`) and the kept copies (`identity_kept.rs`) are separate
+   files with their own writers, and move into `src/base/` with the key loading.
+3. **One way to reach a server.** The network code (`src/net/ws_client.rs`) talks through
    one link that can be a WebSocket (to a server) or the pipe (to the base service), carrying the same
    messages.
+
+   **Built 2026-12-14 (checked against the code that day).** The link already existed:
+   `WsClient` (`src/net/ws_client.rs`) is the only way the app reaches a server's message socket.
+   Its callers see only two channels of JSON frames, and `WsClient::connect_identifying` is the one
+   place that chooses how they travel: today a thread running `run_connection` over a WebSocket,
+   at rung 1 the pipe as well. `src/net/client.rs` was the second way: `NetClient`, a WebSocket
+   client for game messages that nothing ever built, since game frames come over the chat socket.
+   It was removed. `tests/server_link_lint.rs` keeps it so: outside test code, only `ws_client.rs`
+   and the two live-video streams (`live.rs`, `live_viewer.rs`, each one video stream to or from
+   the relay, not messages) open a WebSocket. A new opener needs a line there, with its reason.
+   HTTP was already one client (`src/net/http.rs`, held by `tests/http_client_lint.rs`). Which
+   program makes each HTTP request is rung 1's question: the tool pages that call a server's API
+   live in the base service.
 
 **Prep B: carve `GuiState`.** It is one struct of about 2,500 lines of fields (`src/gui/mod.rs`, lines 532
 to 3011), holding every page's state and the world's HUD together. It is split into one part per area
@@ -390,8 +417,83 @@ to 3011), holding every page's state and the world's HUD together. It is split i
 or shared, so a tool window can hold only what its page needs. A refactor worth doing anyway (CLAUDE.md:
 the planned pass against needless nesting).
 
-**Prep C: sort `src/engine/`'s 244 files** into the base service's, the game's and both, as a list in this
+**Sorted on paper 2026-12-15 (checked against the code that day):** all 873 fields of `GuiState`
+(`src/gui/mod.rs`, lines 495 to 3018), each in exactly one area (checked field by field). The
+struct's own section comments are no guide: they have drifted (the one headed "voice input prefs"
+holds 118 fields of many kinds), so the sort goes by what each field is, mostly by its name's first
+word, with the exceptions named. 407 fields are the base service's, 416 the game's, 50 shared.
+
+| Area | Program | Fields | What defines it |
+|---|---|---|---|
+| Identity, unlocking, keys | Base service | 40 | `passphrase_*`, `pin_*`, `identity_*`, `account_*`, the auto-unlock and key-card fields, `recovery` |
+| Chat, messages, groups, organisations | Base service | 127 | `chat_*`, `p2p_*`, `ws_*`, `dm_*`, `notif_*`, the group and channel dialogs (`show_add_server_modal` and the like), blocking and reach, reports, uploads |
+| Calls and voice | Base service | 25 | `voice_*`, `call_*`, the microphone test, `webrtc` |
+| Profile and people | Base service | 41 | `profile_*` (the person's own profile, not the character), `own_profile`, privacy tiers |
+| Servers: settings, admin, relay control, host node, backups | Base service | 44 | `server_*`, `relay_*`, `vps_*`, `game_bans` and `game_admin_*` (issued to the server from a tool page), `system_health*` |
+| Governance, laws, civilization, donations | Base service | 41 | `governance_*`, `laws_*`, `civ_*`, `donate_*` |
+| Market, listings, trades, wallet | Base service | 29 | `listing_*`, `wallet_*`, `trades`, reviews |
+| Tool pages | Base service | 53 | Tasks, Calendar, Notes, Calculator, Files, Websites, Library, How-to, the Maps page's data, Stuff, Watch (`watch_*`), Testing (`qa_*`) |
+| Updates, downloads, notices | Base service | 7 | `updater`, `notify`, the star catalog download |
+| The world mirrored each frame | Game | 71 | the block the engine writes every frame: vitals, inventory, `game_time`, `weather_*`, `power_*`, `water_*`, `air_*`, `station_*`, `time_*`, the HUD's `show_hud`, `show_roof`, `show_hull` |
+| Building, the construction editor | Game | 107 | `construction_*`, `machine_*`, `showroom_*`, build placing, conduits, rails, `ship_structure` |
+| Acting in the world | Game | 63 | `pending_*` (requests the frame takes), crafting, abilities, vendors, equipment |
+| People, creatures, talk in the world | Game | 22 | `npc_*`, `copresence_*`, `livestock_*`, `talk`, `ai_watch` |
+| Homes, gardens, farming, mining, vehicles | Game | 39 | `home_*`, `own_home`, `garden_*`, crops, drones, vehicles, `fleet` |
+| Characters, the Play picker, saves, skills, quests | Game | 27 | `launcher_*`, `characters`, appearance and outfit, `save_slot`, `skills`, `quests` |
+| Dev and cheats for the world | Game | 86 | `cloud_*` (the F10 sidebar), `cheat_*`, `diag_*`, `screenshot_*`, `studio_*`, the planet tuner, the world's dev overlays |
+| The world's wall screens | Game | 1 | `screen_settings_open` |
+| Navigation, the page shell, help | Shared | 27 | `active_page`, `nav_*`, history, help, toasts, onboarding, the in-game chat strip's mode |
+| Settings, controls, sound, the data registries | Shared | 23 | `settings`, `keybind_*`, `audio_*`, `keymaps`, the taxonomies both programs read |
+
+The carve itself moves each area into a struct of its own (`GuiState { chat: ChatState, .. }`), one
+area per commit, while `just lanes` shows nobody mid-edit in `src/gui/mod.rs`: the GUI session works
+there most days, so the code waits for a quiet hour and the paper sort is the plan it follows. A
+page that reads a game area is not `light` (section 4).
+
+**Prep C: sort `src/engine/`'s files** into the base service's, the game's and both, as a list in this
 document, so rung 1's move is one mechanical commit (files moved, no logic changed).
+
+**Sorted 2026-12-14 (checked against the code that day):** 204 working files, test files left out
+(they move with what they test), `mcp/` and `screens/` included. The sort follows the table in section 2,
+and every file is in exactly one list (checked file by file that day).
+
+- **Base service (34), to `src/base/` at rung 1:** connections, the blocking and safety half that
+  touches the socket, the server-side social frames, calls, notices, the tray and the duties.
+  `account_erase`, `bg_connections`, `block`, `calendar_notes`, `call_relay`, `choice`, `connection_only`,
+  `dm`, `file_transfer`, `frame_net`, `frame_ws_poll`, `frame_ws_poll_offers`, `friend_code`, `group_report`,
+  `held`, `key_cards`, `launch_focus`, `mailbox`, `member_rows`, `notify`, `org_chat`, `org_door`, `org_mail`,
+  `owner`, `protected`, `put_answer`, `quiet_allow`, `reach`, `reminders`, `report`, `synced_folders`, `tray`,
+  `tray_window`, `warnings`.
+- **Game (142), staying in `src/engine/`:** the world, its frame stages, the build editor, homes and
+  gardens, the simulation, the probes and rigs, the Maps page's world layer (it draws with the 3D
+  renderer), in-world screens, world saves, the world's multiplayer (`net_route`, `frame_copresence`,
+  `shared_build`, `server_rules`: the game's own world connection) and the dev control link (`ipc`,
+  `mcp/`; the base service gets its own when a check needs one). Every `frame_*` stage not listed above or below,
+  every `*_probe`, `sim_*`, `home_*`, `map_*` and `screens/*` file, and: `animation`, `boot_ledger`,
+  `build_place`, `built_uses`, `capture_find`, `carry_load`, `color`, `crowd_walk`, `death_pack`, `doors`,
+  `drone`, `editor`, `editor_storeys`, `feet_ground`, `footing`, `fruiting_tent`, `fungus_mesh`,
+  `furniture_detail`, `garden_levels`, `garden_mirror`, `geom`, `household`, `household_world`, `interact`,
+  `ipc_parse`, `look_textures`, `low_impact`, `medbay`, `mess_hall`, `mine_tasks`, `mirrors`, `move_check`,
+  `movie`, `near_tree_models`, `neighbour_gardens`, `neighbour_rooms`, `own_home`, `pipe_markers`,
+  `planet_build`, `plant_layout`, `plant_pass`, `play_journal_frame`, `practice_view`, `quest_hooks`,
+  `rig_walk`, `rig_window`, `room_gi`, `save_slot`, `sfx`, `stock_piles`, `survival_env`, `talk`,
+  `tree_card_stage`, `tree_ground`, `verbs`, `wake`, `walk_pace`, `world_hold`, `world_load`, `world_prep`,
+  `world_sim`. (`frame_lock` is the camera's lock to a planet, not unlocking: game.)
+- **Both (28): split at rung 1 or shared by both programs.** Each program runs its own frame loop and
+  draws egui pages, so the frame's machinery is shared: `frame_clock`, `frame_keys` (the world's keys
+  are the game's), `frame_mouse`, `frame_prelude`, `frame_ui_paint`, `frame_ui_run`, `frame_vars`, `input`,
+  `keybind_capture`, `redraw`, `splash`, `no_gpu`, `quit` (each writes its own before it closes), `mod`.
+  Both read the data: `registries`, `registry_reload`, `hot_reload_gates` (world rebuilds are the
+  game's). Split by part: `engine_boot` and `state` (carved by prep B: the base service's boot and
+  state, the game's); `renderer_slot` (the pages' GPU in both, the world renderer in the game);
+  `frame_load_screens` (the network pump to the base service, loading and in-world screens to the game);
+  `frame_hud_voice` (the frame counter to the game, the voice keys and the updater to the base
+  service); `frame_tail` (screenshots, the play journal and the movie to the game; the settings save goes
+  through the store in both); `frame_audio` and `music` (section 2's music row); `fleet` (the server's
+  answers to the base service, the backpack's items to the game); `skills_mirror` (the pages read the
+  skills the game's world moves); `app_lifecycle` (the phone, one program either way).
+
+The sort is a plan, not a fence: a file that changes job before rung 1 moves to the list that fits.
 
 **Prep D: measure today first.** Memory, processor and video memory of today's program at the Title
 screen, in the world, and hidden in the tray, so the split's gain is a before-and-after, not a guess.

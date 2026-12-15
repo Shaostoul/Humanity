@@ -15,8 +15,6 @@ pub mod http;
 #[cfg(feature = "native")]
 pub mod part_file;
 #[cfg(feature = "native")]
-pub mod client;
-#[cfg(feature = "native")]
 pub mod sync;
 #[cfg(feature = "native")]
 pub mod ws_client;

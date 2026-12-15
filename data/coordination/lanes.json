@@ -53,6 +53,27 @@
       ]
     },
     {
+      "id": "base",
+      "label": "The base service: the key holder, the tray, notices, duties and the split into two programs",
+      "owns": [
+        "src/base/",
+        "src/net/keys.rs",
+        "src/notifications/",
+        "src/links/",
+        "src/engine/tray.rs",
+        "src/engine/tray_window.rs",
+        "src/engine/notify.rs",
+        "src/engine/reminders.rs",
+        "src/engine/synced_folders.rs",
+        "src/engine/connection_only.rs",
+        "src/engine/launch_focus.rs",
+        "docs/design/base-service.md",
+        "tests/key_holder_lint.rs",
+        "tests/server_link_lint.rs"
+      ],
+      "_note": "Active 2026-12-14+, operator-approved (\"I like this. Let's start that.\"): prep A, C and E of docs/design/base-service.md, section 8, then its rungs. Prep C sorts src/engine/ into the base service's files, the game's and both; at rung 1 the base service's move into src/base/ as ONE mechanical commit, made only when `just lanes` shows nobody mid-edit in them. Until then the engine and relay lanes keep the rest of their files, and this lane's seams (the key holder, the settings store, the server link) are held by lints any session can run."
+    },
+    {
       "id": "ocean-weather",
       "label": "ABYSSAL adoption arc: ocean disaster events, lightning, waterspout, foam, spray, rain (carved out of engine while active)",
       "owns": [

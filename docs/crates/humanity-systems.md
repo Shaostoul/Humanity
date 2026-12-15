@@ -23,7 +23,7 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 13, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 506, ship 29, terrain 7.
-- **May be used by** (the plan): relay, gui, engine. **Used today by:** engine 682, gui 213, relay 10.
+- **May be used by** (the plan): relay, gui, engine. **Used today by:** engine 686, gui 213, relay 10.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 964 tests, and this runs exactly them, checked against every test's name:
 
@@ -37,7 +37,7 @@ just test-lib --crate humanity-systems
 |---|---:|---|
 | `inventory::ItemRegistry` | 30 | engine 28, gui 2 |
 | `inventory::placed::PlacedItem` | 23 | engine 15, gui 8 |
-| `persistence::live_save::active_home` | 15 | engine 11, gui 4 |
+| `persistence::live_save::active_home` | 16 | engine 12, gui 4 |
 | `construction` | 11 | engine 11 |
 | `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
 | `inventory::Inventory` | 11 | engine 11 |
@@ -47,11 +47,11 @@ just test-lib --crate humanity-systems
 | `persistence::slot_path` | 9 | engine 8, gui 1 |
 | `time::GameTime` | 9 | engine 9 |
 | `fluids::FluidTable` | 8 | engine 8 |
+| `persistence::live_save::active_home_machines_path` | 8 | engine 8 |
 | `quests::QuestTracker` | 8 | engine 5, gui 3 |
 | `weather::WeatherCondition` | 8 | engine 5, gui 3 |
-| `crafting::Recipe` | 7 | gui 7 |
 
-And 435 more items, 726 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
+And 435 more items, 728 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
 <!-- end generated -->
 
 ## Rules

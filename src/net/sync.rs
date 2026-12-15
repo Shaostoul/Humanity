@@ -861,7 +861,8 @@ pub struct NetSyncSystem {
     clock_step: Option<f32>,
     /// Local player ID assigned by server.
     local_player_id: Option<u32>,
-    /// Pending messages to process (filled by the engine loop from NetClient::poll).
+    /// Pending messages to process (queued by engine/net_route.rs from the game frames that arrive on
+    /// the chat socket, `WsClient`).
     pending_messages: Vec<NetMessage>,
     /// The players and crew members the relay took off our screen (`EntityDespawn`, its
     /// `game_out_of_view`, or a leave): an update about one that is still on its way is ignored,
@@ -905,7 +906,7 @@ impl NetSyncSystem {
     }
 
     /// Queue messages for processing on next tick.
-    /// Called by the engine loop after NetClient::poll().
+    /// Called by engine/net_route.rs as the server link's game frames arrive.
     pub fn queue_messages(&mut self, messages: Vec<NetMessage>) {
         self.pending_messages.extend(messages);
     }

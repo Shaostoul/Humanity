@@ -2357,8 +2357,11 @@ tools first"): the first download holds HumanityOS without the game, and Project
 comes as a pack on first Play (base-service rung 3). Research: `docs/reference/research/2026-12-13-hardware-customization/`;
 legal: `docs/reference/findings/2026-12-13-device-settings-formats.md`. **Prep started 2026-12-14** (the
 operator, on the code homes and humanity-base: "I like this. Let's start that."): seam 1, the key holder
-(`src/net/keys.rs`, `tests/key_holder_lint.rs`), landed; next seam 2 (one settings store), seam 3 (one
-server link), then prep C (sorting `src/engine/`). Hardware stays designed only.
+(`src/net/keys.rs`, `tests/key_holder_lint.rs`), seam 2, one settings store (`GuiState::save_settings`),
+seam 3, one server link (`WsClient`, `tests/server_link_lint.rs`), prep C (`src/engine/` sorted into the
+base service's, the game's and both, listed in the design) and prep E (the `base` lane) landed, and
+prep B's sort of `GuiState`'s 873 fields is on paper. Next: prep B's carve (when `src/gui/mod.rs` is
+quiet) and prep D (measure today's program), then rung 0. Hardware stays designed only.
 
 ## TIER 1: hardening before invites scale beyond a known group
 

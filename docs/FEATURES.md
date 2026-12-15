@@ -4964,7 +4964,7 @@ real velocity the sender now sends, teleports snapped (`SnapshotBuffer`,
 `PositionSender` in `src/net/sync.rs`). A scripted second player
 (`scripts/second-player.js`) signs in as a real identity and walks a path, for
 testing with one person (`just verify-second-player`).
-- Native: `src/net/protocol.rs`, `src/net/client.rs`, `src/net/sync.rs`
+- Native: `src/net/protocol.rs`, `src/net/sync.rs` (its frames come over the chat socket, `src/net/ws_client.rs`)
 
 ### Mod Support
 Mod manifest format, directory scanning, load order, path override resolution.

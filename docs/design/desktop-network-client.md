@@ -5,8 +5,10 @@ first chat (its honest link states and reconnect ladder since the 2026-08-13 out
 per saved server (multi-connection stage 3); WebRTC on str0m (`src/net/webrtc.rs`, in git since
 2026-05-29), relay-only for calls since 2026-10-09; device-to-device files since 2026-10-11; the
 HTTP client on ureq 3 since
-2026-12-06; synced folders since 2026-12-10. One module, `src/net/client.rs`, has no caller
-(section 6). This document is the map; each subsystem's own design doc holds its depth.
+2026-12-06; synced folders since 2026-12-10. One way to reach a server since 2026-12-14: the
+unused second client `src/net/client.rs` was removed and `tests/server_link_lint.rs` keeps every
+message socket in `WsClient` (base-service prep A, seam 3). This document is the map; each
+subsystem's own design doc holds its depth.
 **Code:** `src/net/` (79 files, the `humanity-net` crate's folder, compiled under
 `feature = "native"`), driven by `src/engine/frame_net.rs`, `frame_ws_poll.rs`, `bg_connections.rs`,
 `net_route.rs` and the pages under `src/gui/`.
@@ -225,10 +227,6 @@ The crate card's Rules section is canonical; in short:
 
 ## 6. Limits and known gaps
 
-- **`src/net/client.rs` (`NetClient`) has no caller.** It is a second WebSocket client for
-  `NetMessage` that nothing constructs: game traffic arrives on the chat socket instead (2.5). Two
-  comments in `sync.rs` (:864, :908) still say the engine fills the sync queue "from
-  NetClient::poll". Keeping or removing it is the operator's call; suggestion: remove it (KISS).
 - **Some P2P group calls block the GUI thread**: `refresh_p2p_groups`, invite, join, leave and
   disband in `src/gui/pages/chat/p2p_groups.rs` call `api_v2` synchronously (their comments say
   "promote to a background tokio task if it ever feels janky"); loads and message posts run on
@@ -257,7 +255,8 @@ worker threads like the rest.
 - `src/net/http.rs`: the one HTTP client and its TLS; `tests/http_client_lint.rs`.
 - `src/net/identity.rs`: the identity, signed requests, the request clock.
 - `src/net/api_v2.rs`: signed objects for P2P groups.
-- `src/net/sync.rs`, `src/net/protocol.rs`: the shared world's state. `src/net/client.rs`: unused.
+- `src/net/sync.rs`, `src/net/protocol.rs`: the shared world's state (its frames arrive on the chat
+  socket and `src/engine/net_route.rs` queues them).
 - `src/net/webrtc.rs`, `call_relay.rs`, `call_connection.rs`, `turn_stream.rs`, `voice.rs`: calls.
 - `src/net/file_offer.rs`, `file_transfer.rs`, `file_link.rs`, `part_file.rs`: big files.
 - `src/net/dm_pq.rs`, `dm_store.rs`, `mailbox_fetch.rs`, `self_mail.rs`, `put_pacer.rs`,
