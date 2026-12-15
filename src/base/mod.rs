@@ -40,14 +40,19 @@
 //!   person's programs, another version included; the pipe check and the game's line only this very
 //!   program file, and the line only from the game this base service started.
 //!
-//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, no signing
-//! for other programs beyond the pipe check, and it WRITES NO SETTINGS ([`run_background`] holds the
-//! settings store) until piece 1b makes it the one writer of config.json; the game holds its own key
-//! until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
+//! RUNG 1, PIECE 1b (2026-12-15): the one writer of config.json (settings.rs). The game started by
+//! this base service sends what it changed as a merge patch (`ToBase::Settings`, this very program
+//! only); the tool windows hand theirs over in this process; one thread writes each change to the
+//! file as it is on disk, in order, and passes it on to the game (on its line) and to every other
+//! window, which take it (`config::take_settings`).
+//!
+//! WHAT IT DOES NOT DO YET, so nobody relies on it: no tray, no duties, no connection, and no signing
+//! for other programs beyond the pipe check; the game holds its own key until piece 1f. Stopping the base service (`--base-stop`) leaves a running game running: the
 //! tray's Quit, which ends both, is piece 1e's.
 
 pub mod cli;
 pub mod pipe_server;
+pub mod settings;
 pub mod tool_window;
 
 use crate::net::keys::{IdentityKeys, Signing};
@@ -82,6 +87,9 @@ struct GameSlot {
     pid: Option<u32>,
     /// Its line: what the base service asks of it next, waited for by its `GameEvents`.
     events: Option<Arc<Mutex<mpsc::Receiver<FromBase>>>>,
+    /// The line's sending half, for the settings writer's thread (a change another program made goes
+    /// to the game, piece 1b). Dropped with the slot when the game ends, as the event loop's is.
+    line: Option<mpsc::Sender<FromBase>>,
 }
 
 /// The game slot, shared by the event loop and the pipe's threads.
@@ -97,6 +105,9 @@ pub enum BaseEvent {
     Play { show: Show, reply: mpsc::Sender<FromBase> },
     /// The game's process ended, with its exit code when it had one.
     GameEnded { pid: u32, code: Option<i32> },
+    /// The settings changed (written by the one writer, piece 1b): every tool window but the one that
+    /// made the change takes it.
+    SettingsChanged { patch: serde_json::Value, from: settings::MadeBy },
     /// Stop the base service.
     Stop,
 }
@@ -144,13 +155,8 @@ pub fn run_background(for_game: bool) -> i32 {
         }
     };
 
-    // Until rung 1 the app owns config.json (the module notes).
-    crate::config::hold_settings_saves("the base service, until rung 1 makes it the one writer of the settings");
-
     // Rule 8: the base service runs below normal priority; the game it starts gets the launch's own.
     let game_priority = priority::lower_own();
-
-    let keys = unlock();
 
     let event_loop = match EventLoop::<BaseEvent>::with_user_event().build() {
         Ok(el) => el,
@@ -161,7 +167,22 @@ pub fn run_background(for_game: bool) -> i32 {
     };
     let proxy = event_loop.create_proxy();
     let shared: Shared = Arc::new(Mutex::new(GameSlot::default()));
-    if let Err(e) = listener.serve(VERSION, handler(keys, proxy.clone(), started, shared.clone())) {
+
+    // The one writer of config.json (piece 1b; src/base/settings.rs): the game's changes come over
+    // the pipe, the tool windows' in this process, and each written change goes to the others.
+    let writer = match settings::Writer::start(crate::config::write_settings_patch, pass_on(proxy.clone(), shared.clone())) {
+        Ok(w) => w,
+        Err(e) => {
+            log::error!("[Base] the settings writer's thread could not start: {e}");
+            return 1;
+        }
+    };
+    crate::config::route_settings_saves(Some(Arc::new(settings::InProcess(writer.clone()))), "the base service is the one writer of config.json");
+
+    // After the writer is routed, so anything the unlock saves goes through it as well.
+    let keys = unlock();
+
+    if let Err(e) = listener.serve(VERSION, handler(keys, proxy.clone(), started, shared.clone(), writer)) {
         log::error!("[Base] the pipe's thread could not start: {e}");
         return 1;
     }
@@ -200,10 +221,43 @@ fn unlock() -> Option<IdentityKeys> {
     keys
 }
 
+/// Where a written settings change goes (piece 1b): to the game on its line unless the game made it,
+/// and to the event loop for the tool windows, which skip the window that made it.
+fn pass_on(proxy: EventLoopProxy<BaseEvent>, shared: Shared) -> impl Fn(settings::MadeBy, &serde_json::Value) + Send + 'static {
+    move |from, patch| {
+        let line = match shared.lock() {
+            // A program over the pipe with no process id (the system did not say) is taken to be the
+            // game: it is the only program that sends settings.
+            Ok(slot) => match from {
+                settings::MadeBy::Program(pid) if pid == 0 || slot.pid == Some(pid) => None,
+                _ => slot.line.clone(),
+            },
+            Err(_) => None,
+        };
+        if let Some(line) = line {
+            let _ = line.send(FromBase::SettingsChanged { patch: patch.clone() });
+        }
+        let _ = proxy.send_event(BaseEvent::SettingsChanged { patch: patch.clone(), from });
+    }
+}
+
 /// The pipe's requests (the module notes), answered on each connection's thread. Windows and the game
 /// are the event loop's, so opening one is asked of it and waited for.
-fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started: Instant, shared: Shared) -> Handler {
-    Arc::new(move |request, peer| handle(request, peer, keys.as_ref(), &proxy, started, &shared))
+fn handler(keys: Option<IdentityKeys>, proxy: EventLoopProxy<BaseEvent>, started: Instant, shared: Shared, writer: Arc<settings::Writer>) -> Handler {
+    Arc::new(move |request, peer| {
+        if let ToBase::Settings { patch } = request {
+            if let Some(refused) = not_allowed(&ToBase::Settings { patch: serde_json::Value::Null }, peer) {
+                log::warn!("[Base] refused a settings change from process {}: another program of this person's", peer.pid);
+                return refused;
+            }
+            // Written in order with every other change before it is answered (src/base/settings.rs).
+            return match writer.submit(patch, settings::MadeBy::Program(peer.pid), true) {
+                Ok(()) => FromBase::Saved,
+                Err(why) => FromBase::Refused { why },
+            };
+        }
+        handle(request, peer, keys.as_ref(), &proxy, started, &shared)
+    })
 }
 
 fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &EventLoopProxy<BaseEvent>, started: Instant, shared: &Shared) -> FromBase {
@@ -246,15 +300,17 @@ fn handle(request: ToBase, peer: &Peer, keys: Option<&IdentityKeys>, proxy: &Eve
             let _ = proxy.send_event(BaseEvent::Stop);
             FromBase::Stopping
         }
+        // Answered by the handler, which holds the settings writer (`handler`).
+        ToBase::Settings { .. } => FromBase::Refused { why: "the settings are written by the handler".into() },
     }
 }
 
 /// Whether `peer` may ask `request` (`humanity_protocol::pipe`, "Who may ask what"): `None` when it
-/// may. Every peer is this person's (the server half refused any other account); signing and the
-/// game's line are this very program's alone, and the rest is harmless.
+/// may. Every peer is this person's (the server half refused any other account); signing, the game's
+/// line and writing the settings are this very program's alone, and the rest is harmless.
 fn not_allowed(request: &ToBase, peer: &Peer) -> Option<FromBase> {
     match request {
-        ToBase::SignCheck { .. } | ToBase::GameEvents { .. } if !peer.same_program => Some(FromBase::Refused { why: "only this very program may ask that".into() }),
+        ToBase::SignCheck { .. } | ToBase::GameEvents { .. } | ToBase::Settings { .. } if !peer.same_program => Some(FromBase::Refused { why: "only this very program may ask that".into() }),
         _ => None,
     }
 }
@@ -338,6 +394,7 @@ impl BaseApp {
         if let Ok(mut slot) = self.shared.lock() {
             slot.pid = Some(pid);
             slot.events = Some(Arc::new(Mutex::new(rx)));
+            slot.line = Some(tx.clone());
         }
         self.game = Some(Game { pid, tx });
         // A thread that sleeps until the game's process ends (no polling), then tells the loop.
@@ -473,6 +530,13 @@ impl ApplicationHandler<BaseEvent> for BaseApp {
                 self.end_if_done(event_loop);
             }
             BaseEvent::GameEnded { pid, code } => self.game_ended(event_loop, pid, code),
+            BaseEvent::SettingsChanged { patch, from } => {
+                for w in &mut self.windows {
+                    if from != settings::MadeBy::Window(w.origin()) {
+                        w.take_settings(&patch);
+                    }
+                }
+            }
             BaseEvent::Stop => event_loop.exit(),
         }
     }
@@ -564,6 +628,7 @@ fn selftest_steps() -> Result<Vec<String>, String> {
         ToBase::SignCheck { nonce } => sign_check(&nonce, Some(&keys)),
         ToBase::Play { .. } => FromBase::Playing { pid: std::process::id(), started: false },
         ToBase::GameEvents { .. } => FromBase::Refused { why: "no game in the selftest".into() },
+        ToBase::Settings { .. } => FromBase::Refused { why: "no settings are written in the selftest".into() },
         ToBase::Hello { .. } => FromBase::OtherVersion { version: VERSION.to_string(), pid: std::process::id(), game: false },
     });
     listener.serve(VERSION, handler).map_err(|e| format!("serve: {e}"))?;

@@ -378,6 +378,10 @@ fn code_without_tests(text: &str) -> String {
     kept.join("\n")
 }
 
+/// The one file outside src/config.rs that applies settings changes to config.json: the base service,
+/// which hands `config::write_settings_patch` to its one writer thread.
+const BASE_WRITER: &str = "src/base/mod.rs";
+
 #[test]
 fn every_settings_save_goes_through_the_settings_store() {
     let mut files = Vec::new();
@@ -396,6 +400,12 @@ fn every_settings_save_goes_through_the_settings_store() {
         }
         if code.contains(".save_at(") || code.contains("save_order::") {
             wrong.push(format!("{rel}: writes config.json itself; save with state.save_settings() or state.save_settings_soon()"));
+        }
+        // The one writer of config.json while the base service runs (docs/design/base-service.md,
+        // rung 1 piece 1b, 2026-12-15): only the base service applies a settings change to the file.
+        // Seen red 2026-12-15 with a call added to src/engine/base_line.rs.
+        if code.contains("write_settings_patch") && rel != BASE_WRITER {
+            wrong.push(format!("{rel}: applies a settings change to config.json itself; only the base service's one writer ({BASE_WRITER}) does"));
         }
     }
     assert!(wrong.is_empty(), "a settings save outside the settings store (src/config.rs):\n  {}", wrong.join("\n  "));

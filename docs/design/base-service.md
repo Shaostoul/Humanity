@@ -2,8 +2,8 @@
 
 **Status: planned 2026-12-13; the preparation in section 8 done 2026-12-14 to 12-15 (seams 1 to 3,
 preps B to E); rung 0, the skeleton, built and measured 2026-12-15 (section 8, "Rung 0, built"); rung 1 planned in
-seven pieces and piece 1a, one launch and two programs, built and measured the same day (section 8,
-"1a, built").** The operator, 2026-12-13: "Sounds like a good idea,
+seven pieces; piece 1a, one launch and two programs, and piece 1b, the base service as the one writer
+of config.json, built and measured the same day (section 8, "1a, built" and "1b, built").** The operator, 2026-12-13: "Sounds like a good idea,
 let's add it. ... I don't want to develop until we have the full idea fleshed out." This document is
 that full idea; the rungs at the end are the order to build it in. His answers of 2026-12-14 are
 recorded in section 9. The go-ahead for the preparation, 2026-12-14, quoting the code-homes plan: "I like
@@ -396,7 +396,8 @@ them. Each is a plain refactor that ships on its own and is tested before anythi
    excepted: a rig's light overlay at boot), no `save_at` and no `save_order`. Reads stay as they
    are (`AppConfig::load()` in five places); which program answers them is rung 1's question. The
    identity file (`src/config/identity_file.rs`) and the kept copies (`identity_kept.rs`) are separate
-   files with their own writers, and move into `src/base/` with the key loading.
+   files with their own writers, and move into `src/base/` with the key loading. Since piece 1b the
+   two methods send a merge patch to the base service when one runs (rung 1, "1b, built").
 3. **One way to reach a server.** The network code (`src/net/ws_client.rs`) talks through
    one link that can be a WebSocket (to a server) or the pipe (to the base service), carrying the same
    messages.
@@ -570,7 +571,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    adds its own and signs a domain-separated hash of both (`Signing::PipeCheck`,
    `hum/base-pipe-check/v1`), and the asker verifies it, so the check can never be passed off as a chat,
    request or object signature. At rung 0 the base service writes no settings
-   (`config::hold_settings_saves`), runs no connection, no tray and no duty; it writes `base.log`,
+   (`config::hold_settings_saves`, gone since piece 1b made it the one writer), runs no connection, no tray and no duty; it writes `base.log`,
    `base.prev.log` and `base-crash.log` beside the app's logs (`src/log_files.rs`, where the logger
    moved from lib.rs so both programs set it up the same way). The crate plan gained `humanity-base`
    (`src/base/`, a sibling of the game that the game may not use) and `humanity-app` (`src/main.rs`,
@@ -698,6 +699,57 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      (the tray's Mute) is never undone by a whole-file write; the base service applies it, writes the
      file in order and tells the game and every tool window, which take the change. A game started with
      `--play` alone (a rig) writes its own, as today, until piece 1f.
+
+     **1b, built 2026-12-15** (checked against the code that day). The merge patch is
+     `crates/humanity-core/src/merge_patch.rs` (`apply` and `diff`, every example of the RFC's
+     appendix tested); the store is `src/config.rs`; the one writer is `src/base/settings.rs`; the
+     game's half is `src/engine/base_line.rs`. Decisions the plan left open, made in the building:
+     - *What a program last knew.* Each program's settings carry `SettingsKnown` (in
+       `GuiState::prefs`): the file as the program loaded it, moved on by each save and each change it
+       takes. A save sends `diff(known, now)` and nothing when nothing changed; a program that never
+       loaded (a fresh install skips the load) sends every key, as a whole-file save writes them.
+       Known is the file as loaded, not the settings after the start: so the first save after a load
+       also writes what the start filled in or changed (a key the file left out; a start-up
+       migration's removal, such as a plaintext key taken out of config.json, which must reach the
+       file).
+     - *Routing.* `config::route_settings_saves` hands a program's saves to a writer: the base service
+       routes its own windows' saves to its writer thread in-process (`settings::InProcess`), and the
+       game routes its saves over a second pipe connection on a thread of its own, so the frame never
+       waits on the pipe; a save that waited for the disk still waits (up to 10 s, then writes here).
+       A game that reaches a base service it was not started by routes its saves too (the file must
+       have one writer); it gets no line, so it does not take the others' changes (a known gap).
+     - *The write.* One thread, in order: read config.json as it is now, apply the patch, keep the
+       identity's file if the write would empty it (BUG-443), write it whole (`atomic_write`). A key no
+       version of the app knows now stays in the file, where a whole-file save dropped it. Only
+       `src/base/mod.rs` may hand the patch-writer to a thread (`tests/settings_persistence_lint.rs`).
+     - *Passing it on.* A written change goes to the game on its line (`FromBase::SettingsChanged`)
+       unless the game made it, and to every tool window but the one that made it (each window's saves
+       carry its window id as their origin).
+     - *Taking a change.* The load splits in place: `apply_settings`, every setting into the running
+       program, and `apply_start_up`, what only a start does (the play mode's free-resources preset,
+       a home pairing's solo start, the identity, the room Chat opens on). `take_settings` runs the
+       program's own settings with the patch laid over them through `apply_settings`, so its unsaved
+       changes stay; two things a round trip through the file would lose are kept by hand (a mute of
+       this session alone, never saved; a saved server removed elsewhere is removed here too, since the
+       start only adds). The game's frame then applies the settings as after the Settings page.
+     - *The base service going away.* A save the base service does not take makes the game write
+       config.json itself again from then on, starting with one whole save of its settings, so a change
+       sent and never written is not lost.
+     - *The protected setup* keeps its own file, which no patch carries: the game, which loads it at its
+       start and holds the Settings page that changes it, still writes it when it changed (a gap rung 2
+       closes); no other program writes it. The Chat tool window now loads it, so it keeps to the lock
+       (at rung 0 it drew Chat without it).
+     - *Who may write.* `ToBase::Settings` is this same program's alone, beside the signature and the
+       line, and is not in the stable subset across versions.
+
+     **Measured in the rig** (`node scripts/measure-footprint.js --launch`, the release build,
+     2026-12-15): the game's first save, 1.0 s after it started (taking the rig's legacy plaintext key
+     out of the file), and the tray's change of a setting were both written by the base service
+     (`base.log`: "wrote a change from process ..."), the second in config.json 117 ms after it was
+     asked, with a key no version knows still in the file and no config.json written by the game
+     (`game.log` has no "Saved config"). The rest of 1a's proof still passes: one base service and
+     one game, 23 MB held by the base service beside the game, a second launch starting no second
+     game, and the base service ending 0.5 s after the game closed.
    - **1c. The unlock rules.** The base service opens the identity the way the person chose: from the
      keychain for "Remember on this device"; for Quick PIN and Always ask it starts locked, and a small
      tool window asks for the PIN or the passphrase. Locking wipes the key from memory. Unlocked until
@@ -838,6 +890,13 @@ later (CLAUDE.md: fix the doc in the same change):
   `src/engine/launch_focus.rs` (`HUMANITY_LAUNCH_SHOW`); who may ask what, `src/net/local_pipe.rs`
   (`check_peer`, `Peer`, `Client::reach`); the proof, `node scripts/measure-footprint.js --launch`; the
   game's logs, `src/log_files.rs` `APP_LOGS` (`game.log`, `game.prev.log`, `game-crash.log`).
+- One writer of config.json (rung 1 piece 1b): the merge patch, `crates/humanity-core/src/merge_patch.rs`;
+  the store's patches, routing and taking a change, `src/config.rs` (`SettingsKnown`,
+  `route_settings_saves`, `take_settings`, `write_settings_patch`, `apply_settings` and
+  `apply_start_up`) and its tests, `src/config/settings_patch_tests.rs`; the one writer,
+  `src/base/settings.rs`; passing changes on, `src/base/mod.rs` (`pass_on`); the game's sender,
+  `src/engine/base_line.rs`; the rule that only the base service applies a patch,
+  `tests/settings_persistence_lint.rs`.
 - The page dispatch and second-context drawing: [gui-architecture.md](gui-architecture.md);
   `src/gui/dispatch.rs`, `src/gui/screen_surface.rs`.
 - The tray and closing to it: [notifications.md](notifications.md), "The tray"; `src/engine/tray_window.rs`.

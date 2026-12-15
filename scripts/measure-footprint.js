@@ -36,7 +36,10 @@
 // programs"). A plain launch of the rig's copy, as a double-click makes one (quiet, the rig's
 // HUMANITY_NO_FOCUS): it must end within seconds, leaving one base service (`--background
 // --for-game`) and one game (`--play`) that connected back to it (game.log's `[BaseLine] connected`).
-// The game boots to its first frame; the base service and the game are sampled side by side; a
+// The game boots to its first frame. The game then changes a setting (the tray's `setting`), and the
+// base service, the one writer of config.json since piece 1b, must write it: base.log says so, the
+// file holds it and still holds a key no version knows (a whole-file write would drop it), and the
+// game wrote no config.json of its own. The base service and the game are sampled side by side; a
 // SECOND plain launch must end too and start no second game (the base service brings the running
 // one forward instead); then the game is closed the way a person closes it (a close, not a kill),
 // and the base service, started for it, must end by itself. Times each step. The game runs on the
@@ -306,6 +309,7 @@ async function main() {
  *  32 random bytes as the plaintext key the app loads without asking (AppConfig's needs_key_migration
  *  path), in the rig's own config.json. Any identity file a run of the app left in the sandbox goes,
  *  or its encrypted key would win and the base service would start locked. */
+const KEPT_KEY = "measure_footprint_kept";
 function seedSandboxIdentity() {
   const cfgPath = path.join(RIG, "config.json");
   let cfg = {};
@@ -314,6 +318,8 @@ function seedSandboxIdentity() {
   } catch {}
   cfg.private_key_hex = require("crypto").randomBytes(32).toString("hex");
   delete cfg.public_key_hex;
+  // A key no version of the app knows, which only a write that patches the file keeps (--launch).
+  cfg[KEPT_KEY] = new Date().toISOString();
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
   for (const f of fs.readdirSync(RIG)) {
     if (/^identity(\.kept-\d+)?\.json$/.test(f)) fs.rmSync(path.join(RIG, f), { force: true });
@@ -471,7 +477,9 @@ async function plainLaunch() {
     cwd: RIG,
     detached: true,
     stdio: "ignore",
-    env: { ...process.env, HUMANITY_NO_FOCUS: "1" },
+    // The game inherits this through its base service. Its tray, so the tray request that changes a
+    // setting (`setting`) is answered; clicks on notices NOT (HUMANITY_TRAY_CLICKS unset).
+    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_TRAY: "1", HUMANITY_TRAY_CLICKS: "" },
     lowImpact: BOOT_PLAN.lowImpact,
     plainLaunch: true,
   });
@@ -534,6 +542,24 @@ async function mainLaunch() {
     step("game first frame after", { ms: Date.now() - t0 });
     if (!/\[BaseLine\] connected to the base service/.test(logText())) throw new Error("the game did not connect back to its base service (no [BaseLine] connected in game.log)");
     if (!/Play: started the game/.test(baseLogText())) throw new Error("base.log does not say it started the game");
+    // 2b. The one writer of config.json (piece 1b): the game changes a setting as the tray's own
+    // choice does (`setting`, saved at once), and the base service writes it. The file keeps a key no
+    // version knows (a whole-file write by the game would drop it), and the game itself writes no
+    // config.json after it connected.
+    const cfgPath = path.join(RIG, "config.json");
+    const readCfg = () => JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    const keptBefore = readCfg()[KEPT_KEY];
+    const desktop = !(readCfg().notifications && readCfg().notifications.desktop === true);
+    const tSetting = Date.now();
+    await tray({ action: "setting", desktop });
+    const wrote = new RegExp(`settings: wrote a change from process ${game.pid} \\(notifications\\)`);
+    if (!(await until(() => wrote.test(baseLogText()), 15000))) throw new Error(`base.log does not say it wrote the game's settings change (looked for "${wrote.source}")`);
+    const after1b = readCfg();
+    const gameWrote = logText().split("[BaseLine] connected to the base service")[1] || "";
+    step("setting written by the base service after", { ms: Date.now() - tSetting, desktop: after1b.notifications && after1b.notifications.desktop, kept: after1b[KEPT_KEY] === keptBefore });
+    if (!after1b.notifications || after1b.notifications.desktop !== desktop) throw new Error(`config.json's notifications.desktop is ${JSON.stringify(after1b.notifications && after1b.notifications.desktop)}, expected ${desktop}`);
+    if (keptBefore === undefined || after1b[KEPT_KEY] !== keptBefore) throw new Error(`config.json lost "${KEPT_KEY}": a whole-file write replaced the base service's patch`);
+    if (/Saved config to/.test(gameWrote)) throw new Error("the game wrote config.json itself after it connected to the base service (game.log: Saved config to)");
     await sleep(SETTLE_MS);
     run.states.push(await sample(base.pid, "base service, the game running"));
     run.states.push(await sample(game.pid, "the game, Title screen"));

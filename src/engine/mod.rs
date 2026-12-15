@@ -253,8 +253,10 @@ pub mod tray;
 /// Closing to the tray: the hidden window that draws nothing and reads its sockets a few times a
 /// second, showing it again, and the event loop's wake-up and outside-close hooks (rung 2 part 2).
 pub mod tray_window;
-/// The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a): connected as
-/// the game starts, it brings the game forward when a second launch asks for it.
+/// The game's line to its base service (docs/design/base-service.md, rung 1 pieces 1a and 1b):
+/// connected as the game starts, it brings the game forward when a second launch asks for it, sends
+/// the game's settings to the base service (the one writer of config.json) and takes the changes
+/// other programs made.
 #[cfg(not(target_os = "android"))]
 pub(crate) mod base_line;
 /// The app going to the background and coming back: Android's drawing surface dropped on

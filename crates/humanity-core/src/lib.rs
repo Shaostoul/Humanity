@@ -46,6 +46,9 @@ pub mod i18n;
 pub mod build_permission;
 /// The crash-safe file write (was `persistence::write_atomic`).
 pub mod atomic_write;
+/// JSON Merge Patch (RFC 7396): what changed in a JSON document, for the one writer of config.json
+/// (docs/design/base-service.md, rung 1 piece 1b).
+pub mod merge_patch;
 /// One encrypted file per identity on this device, the rule every private store shares (2026-12-10,
 /// was `gui::sealed_file`): My tasks, Organisations, the Profile's private sections, Stuff and the
 /// synced folders' state.
