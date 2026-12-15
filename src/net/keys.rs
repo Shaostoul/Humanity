@@ -18,7 +18,7 @@
 //! signing policy will decide by the [`Signing`] kind (a chat line at once, a vote only after the
 //! person's click in the base service's own window).
 //!
-//! HOW TO USE IT: `state.identity_keys` is `Some` while the identity is unlocked. Ask it for what you
+//! HOW TO USE IT: `state.identity.identity_keys` is `Some` while the identity is unlocked. Ask it for what you
 //! need by name: [`IdentityKeys::sign_chat`], [`IdentityKeys::sign_request`],
 //! [`IdentityKeys::sign_object`], [`IdentityKeys::dm_keypair`], [`IdentityKeys::file_key`] and the
 //! rest. Never add a method that hands out the secret: [`IdentityKeys::secret`] exists only for the
