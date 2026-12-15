@@ -309,11 +309,13 @@ function seedSandboxIdentity() {
   }
 }
 const baseLogText = () => (fs.existsSync(BASE_LOG) ? fs.readFileSync(BASE_LOG, "utf8") : "");
-/** One short command of the rig's copy of the exe (a second launch): its exit code and what it printed. */
+/** One short command of the rig's copy of the exe (a second launch): its exit code and what it printed.
+ *  It gets the sandbox data folder spawnGame gives the base service (the exe's own folder), so both
+ *  name the same pipe and neither can reach the person's own base service or data. */
 function cli(cmdArgs) {
   const res = require("child_process").spawnSync(path.join(RIG, PLAT.EXE_NAME), cmdArgs, {
     cwd: RIG,
-    env: { ...process.env, HUMANITY_NO_FOCUS: "1", HUMANITY_NO_HANDOFF: "1" },
+    env: { ...process.env, HUMANITY_DATA_DIR: RIG, HUMANITY_NO_FOCUS: "1", HUMANITY_NO_HANDOFF: "1" },
     encoding: "utf8",
     timeout: 90000,
     windowsHide: true,

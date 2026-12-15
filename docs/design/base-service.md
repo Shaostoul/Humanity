@@ -577,7 +577,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
    **Measured** (`node scripts/measure-footprint.js --base`: the release build in the rig's sandbox
    with a throwaway identity seeded into its own config.json, the operator's PC, i7-8700K, 32 GB,
    RTX 4070; each state left 20 s and sampled over 10 s; the Chat window opened and closed over the
-   pipe, hidden from the screen):
+   pipe, hidden from the screen; a second run the same morning agreed to the megabyte):
 
    | State | RAM held | Private memory | Processor | Video memory (+ shared) |
    |---|---|---|---|---|
