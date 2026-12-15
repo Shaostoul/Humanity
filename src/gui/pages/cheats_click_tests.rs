@@ -63,7 +63,7 @@ fn click_switch(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, la
 #[test]
 fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_says() {
     let mut state = GuiState::default();
-    state.settings.play_mode = PlayMode::Normal;
+    state.prefs.settings.play_mode = PlayMode::Normal;
     let (ctx, mut theme) = crate::gui::pages::apps::tests::ctx_and_theme();
     theme.cheats_enabled = false;
     let normal = tf("cheats.need_dev_mode", &[("mode", &t("play_mode.normal"))]);
@@ -84,11 +84,11 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     assert_eq!(state.shell.active_page, crate::gui::GuiPage::Settings, "Change the play mode opens Settings");
 
     // Dev with the switch off: the switch is the reason, and the switch turns the cheats on.
-    state.settings.play_mode = PlayMode::Dev;
+    state.prefs.settings.play_mode = PlayMode::Dev;
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.switched_off")), "the switch is the reason now");
     click_switch(&ctx, &mut theme, &mut state, t("cheats.switch"));
     assert!(theme.cheats_enabled, "the switch turns the cheats on");
-    assert!(state.pending_theme_save, "and asks for the theme file to be saved at the frame's end");
+    assert!(state.prefs.pending_theme_save, "and asks for the theme file to be saved at the frame's end");
     assert!(state.cheats_active(&theme), "the gate every cheat asks agrees");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.ready")), "the page says the cheats are on");
 

@@ -553,7 +553,7 @@ pub(crate) fn apply_home_save(
     // the catch-up below sets to now.
     crate::save_load::hold_world();
     if let Some(save) = home_save {
-        if !crate::save_load::applies_progress(save, gui_state.settings.fresh_world_each_launch) {
+        if !crate::save_load::applies_progress(save, gui_state.prefs.settings.fresh_world_each_launch) {
             crate::save_load::apply_identity(&mut game_world.world, save);
             log::info!(
                 "Fresh home this session: kept the character '{}', started from the default home (Settings > Gameplay)",
@@ -585,16 +585,16 @@ pub(crate) fn apply_home_save(
             );
             // The player's modes before the time-away catch-up below, which charges the drone
             // (and decides whether the ship powers it) by them (first-hour audit S5).
-            humanity_systems::mining::publish_mode(data_store, humanity_systems::mining::Mode::from_level(gui_state.settings.level("mining_drone")).unwrap_or_default());
+            humanity_systems::mining::publish_mode(data_store, humanity_systems::mining::Mode::from_level(gui_state.prefs.settings.level("mining_drone")).unwrap_or_default());
             // The garden's and the ship's levels too (2026-11-12): who powers the air machines, and
             // the garden levels the catch-up's growth plays at.
-            crate::engine::garden_levels::GardenLevels::of(gui_state.settings.rules_map()).publish(data_store, &mut gui_state.homes.garden_pests);
+            crate::engine::garden_levels::GardenLevels::of(gui_state.prefs.settings.rules_map()).publish(data_store, &mut gui_state.homes.garden_pests);
             let resumed = crate::save_load::resume_home(
                 &mut game_world.world,
                 data_store,
                 save,
-                gui_state.settings.offline_progression,
-                gui_state.settings.time_speed,
+                gui_state.prefs.settings.offline_progression,
+                gui_state.prefs.settings.time_speed,
                 gui_state.homes.home_machines.as_ref(),
             );
             // Home storage, the notice, the Keep mining switch.

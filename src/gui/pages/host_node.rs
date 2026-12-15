@@ -1290,7 +1290,7 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
     let was_old = |u: &str| old.contains(&norm(u));
     if was_old(&state.servers.server_url) {
         state.servers.server_url = url.clone();
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     if let Some(i) = state.chat.chat_servers.iter().position(|s| was_old(&s.url)) {
         if state.chat.chat_servers.iter().any(|s| s.url == url) {
@@ -1299,7 +1299,7 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
             state.chat.chat_servers[i].url = url.clone();
             state.chat.chat_servers[i].id = format!("srv_{url}");
         }
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     state.chat.chat_servers.retain(|s| !was_old(&s.url));
     if state.chat.chat_servers.iter().any(|s| s.url == url) {
@@ -1314,7 +1314,7 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
         channels: Vec::new(),
         voice_channels: Vec::new(),
     });
-    state.settings_dirty = true; // saved servers persist now
+    state.prefs.settings_dirty = true; // saved servers persist now
 }
 
 /// The two reach choices under "Who can connect", each saying what it changes and what it risks:

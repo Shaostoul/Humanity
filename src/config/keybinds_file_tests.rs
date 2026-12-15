@@ -25,7 +25,7 @@ fn save(path: &Path, text: &str) {
 
 /// What the key does now: the actions a press of `code` alone drives.
 fn does(gui: &crate::gui::GuiState, code: &str) -> Vec<GameAction> {
-    gui.keybinds.actions_for(code, Mods::NONE, true)
+    gui.prefs.keybinds.actions_for(code, Mods::NONE, true)
 }
 
 /// Poll the watcher until it reports a change, or give up after a few seconds.
@@ -87,7 +87,7 @@ fn a_broken_edit_is_refused_with_words_and_the_last_good_map_stays() {
         save(&person, text);
         reload(&mut gui, &data, &person);
         assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "{what}: T stopped opening the inventory");
-        let (file, lines) = gui.keybind_file_problems.first().unwrap_or_else(|| panic!("{what}: no words on screen"));
+        let (file, lines) = gui.prefs.keybind_file_problems.first().unwrap_or_else(|| panic!("{what}: no words on screen"));
         assert_eq!(file, &humanity_core::i18n::t("controls.person_file"));
         assert!(lines[0].contains(&format!("{line}")), "{what}: the words name the line: {lines:?}");
         assert!(gui.shell.pending_toasts.iter().any(|(_, k)| *k == crate::gui::ToastKind::Error), "{what}: a toast says so");
@@ -96,7 +96,7 @@ fn a_broken_edit_is_refused_with_words_and_the_last_good_map_stays() {
 
     save(&person, "[interaction]\ninventory = [\"T\"]\njump = [\"J\"]\n");
     reload(&mut gui, &data, &person);
-    assert!(gui.keybind_file_problems.is_empty(), "fixed: the words go");
+    assert!(gui.prefs.keybind_file_problems.is_empty(), "fixed: the words go");
     assert_eq!(does(&gui, "KeyJ"), vec![GameAction::Jump]);
 }
 
@@ -108,15 +108,15 @@ fn a_broken_defaults_file_keeps_the_keys_and_says_so() {
     let mut gui = crate::gui::GuiState::default();
     load_at_boot(&mut gui, &data, &person);
     std::fs::write(data.join(FILE), "[movement]\njump = [\"Space\"\n").unwrap();
-    let before = gui.keybinds.clone();
+    let before = gui.prefs.keybinds.clone();
     reload(&mut gui, &data, &person);
-    assert_eq!(gui.keybinds, before, "the keys stay");
-    assert_eq!(gui.keybind_file_problems[0].0, humanity_core::i18n::t("controls.defaults_file"));
+    assert_eq!(gui.prefs.keybinds, before, "the keys stay");
+    assert_eq!(gui.prefs.keybind_file_problems[0].0, humanity_core::i18n::t("controls.defaults_file"));
 
     let mut fresh = crate::gui::GuiState::default();
     load_at_boot(&mut fresh, &data, &person);
     assert_eq!(does(&fresh, "KeyW"), vec![GameAction::MoveForward], "the built-in copy stands in");
-    assert!(!fresh.keybind_file_problems.is_empty(), "and the screen says why");
+    assert!(!fresh.prefs.keybind_file_problems.is_empty(), "and the screen says why");
 }
 
 /// Our own save coming back through the watcher changes nothing and says nothing.
@@ -125,11 +125,11 @@ fn reading_back_our_own_save_is_quiet() {
     let (_dir, data, person) = scratch();
     let mut gui = crate::gui::GuiState::default();
     load_at_boot(&mut gui, &data, &person);
-    gui.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
-    save_to(&gui.keybinds, &person).unwrap();
-    let before = gui.keybinds.clone();
+    gui.prefs.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
+    save_to(&gui.prefs.keybinds, &person).unwrap();
+    let before = gui.prefs.keybinds.clone();
     reload(&mut gui, &data, &person);
-    assert_eq!(gui.keybinds, before);
+    assert_eq!(gui.prefs.keybinds, before);
     let said: Vec<&String> = gui.shell.pending_toasts.iter().map(|(w, _)| w).collect();
     assert!(said.is_empty(), "{said:?}");
 }
@@ -146,13 +146,13 @@ fn the_controls_page_writes_the_persons_file_and_not_config_json() {
     let (_dir, data, person) = scratch();
     let mut gui = crate::gui::GuiState::default();
     load_at_boot(&mut gui, &data, &person);
-    gui.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
-    gui.keybinds_dirty = true;
-    gui.settings_dirty = false;
+    gui.prefs.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
+    gui.prefs.keybinds_dirty = true;
+    gui.prefs.settings_dirty = false;
     save_if_changed_at(&mut gui, &person);
     let written = std::fs::read_to_string(&person).unwrap_or_else(|e| panic!("the person's key file was not written: {e}"));
     assert!(written.contains("inventory = [\"T\"]"), "the change is in the file: {written}");
-    assert!(!gui.keybinds_dirty && !gui.settings_dirty, "written once, and config.json not marked");
+    assert!(!gui.prefs.keybinds_dirty && !gui.prefs.settings_dirty, "written once, and config.json not marked");
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&gui)).unwrap();
     for word in ["keybind", "voice_ptt", "KeyT", "push_to_talk"] {
         assert!(!json.contains(word), "config.json carries a key ({word}): {json}");
@@ -175,19 +175,19 @@ fn a_file_refused_at_start_is_kept_and_its_good_lines_survive_the_next_save() {
     save(&person, mine);
     let mut gui = crate::gui::GuiState::default();
     load_at_boot(&mut gui, &data, &person);
-    assert!(!gui.keybind_file_problems.is_empty(), "the bad line is on screen");
+    assert!(!gui.prefs.keybind_file_problems.is_empty(), "the bad line is on screen");
     assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "a line that read is used at start: T does {:?} where it opened the inventory", does(&gui, "KeyT"));
     assert_eq!(does(&gui, "KeyX"), vec![GameAction::Crouch], "so is the line after the bad one");
     assert_eq!(does(&gui, "KeyY"), vec![GameAction::ToggleRoof], "and the last");
     assert_eq!(does(&gui, "Space"), vec![GameAction::Jump], "the line to fix keeps its default");
 
     // A key changed on the Controls page, the frame's tail writes the file.
-    gui.keybinds.force_bind(GameAction::Interact, false, "KeyU");
-    gui.keybinds_dirty = true;
+    gui.prefs.keybinds.force_bind(GameAction::Interact, false, "KeyU");
+    gui.prefs.keybinds_dirty = true;
     save_if_changed_at(&mut gui, &person);
     let kept = person.with_file_name("keybinds.kept-1.toml");
     assert_eq!(std::fs::read_to_string(&kept).unwrap_or_else(|e| panic!("the refused file was not kept: {e}")), mine, "kept whole, typo and all");
-    assert_eq!(gui.keybind_file_kept.as_deref(), Some(kept.as_path()), "the Controls page can say where it is");
+    assert_eq!(gui.prefs.keybind_file_kept.as_deref(), Some(kept.as_path()), "the Controls page can say where it is");
     let written = std::fs::read_to_string(&person).unwrap();
     for line in ["inventory = [\"T\"]", "crouch = [\"X\"]", "toggle_roof = [\"Y\"]", "interact = [\"U\"]"] {
         assert!(written.contains(line), "{line} survived the save: {written}");
@@ -195,8 +195,8 @@ fn a_file_refused_at_start_is_kept_and_its_good_lines_survive_the_next_save() {
     assert!(gui.shell.pending_toasts.iter().any(|(w, _)| w.contains("keybinds.kept-1.toml")), "a toast says so: {:?}", gui.shell.pending_toasts.iter().map(|(w, _)| w).collect::<Vec<_>>());
 
     // A second save over a file that now reads keeps no second copy.
-    gui.keybinds.force_bind(GameAction::Interact, false, "KeyK");
-    gui.keybinds_dirty = true;
+    gui.prefs.keybinds.force_bind(GameAction::Interact, false, "KeyK");
+    gui.prefs.keybinds_dirty = true;
     save_if_changed_at(&mut gui, &person);
     assert!(!person.with_file_name("keybinds.kept-2.toml").exists(), "a file that reads is written as before");
 }
@@ -247,8 +247,8 @@ fn a_file_refused_while_running_is_kept_before_the_page_writes() {
     let edit = "[interaction]\ninventory = [\"T\"]\njump = [\"Spce\"]\n";
     save(&person, edit);
     reload(&mut gui, &data, &person);
-    gui.keybinds.force_bind(GameAction::Interact, false, "KeyU");
-    gui.keybinds_dirty = true;
+    gui.prefs.keybinds.force_bind(GameAction::Interact, false, "KeyU");
+    gui.prefs.keybinds_dirty = true;
     save_if_changed_at(&mut gui, &person);
     assert_eq!(std::fs::read_to_string(person.with_file_name("keybinds.kept-1.toml")).unwrap_or_default(), edit, "the edit is kept whole");
 }

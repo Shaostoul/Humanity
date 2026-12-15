@@ -36,7 +36,7 @@ fn a_file_its_sender_could_not_check_says_so() {
     let mut gs = GuiState::default();
     gs.profile.profile_public_key = "me".into();
     gs.servers.server_url = "http://127.0.0.1:9".into();
-    gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
+    gs.prefs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
     let msg = ChatMessage { sender_name: "Ann".into(), sender_key: "ann".into(), content: build_file_marker_unchecked(&att), channel: "dm:ann".into(), ..Default::default() };
     let p = plan(&gs, &msg, &att);
     assert!(p.unchecked, "the plan reads the marker's unchecked");

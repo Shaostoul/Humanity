@@ -86,7 +86,7 @@ pub(crate) fn play_click(state: &mut EngineState) {
 /// The Settings > Audio volumes as the mixer takes them: master, music, sound effects, interface,
 /// notifications, ambience (Settings > Music's Ambience Volume).
 pub(crate) fn wanted_volumes(state: &EngineState) -> [f32; 6] {
-    let s = &state.gui_state.settings;
+    let s = &state.gui_state.prefs.settings;
     [s.master_volume, s.music_volume, s.sfx_volume, s.ui_volume, s.notifications_volume, s.music.ambience_volume]
 }
 

@@ -18,7 +18,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // precision limiter.
     let mut slept = std::time::Duration::ZERO;
     {
-        let s = &state.gui_state.settings;
+        let s = &state.gui_state.prefs.settings;
         let cap = if state.window_focused || s.fps_background_sync {
             if s.fps_foreground_unlimited { 0 } else { s.fps_foreground }
         } else {

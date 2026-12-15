@@ -22,7 +22,7 @@ pub(crate) fn run(state: &mut EngineState) {
             &mut state.game_world.world,
             &state.gui_state.build.placed_items,
             &state.data_store,
-            !state.gui_state.settings.fresh_world_each_launch,
+            !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
     }
@@ -39,7 +39,7 @@ pub(crate) fn run(state: &mut EngineState) {
         .get::<std::sync::Mutex<f32>>("vitals_drain_scale")
     {
         if let Ok(mut g) = m.lock() {
-            *g = state.gui_state.settings.vitals_drain_rate(); // the server's in its shared world
+            *g = state.gui_state.prefs.settings.vitals_drain_rate(); // the server's in its shared world
         }
     }
     // 2) Hostile wildlife: flipping OFF despawns wild hostiles
@@ -49,7 +49,7 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         use std::sync::atomic::{AtomicU8, Ordering};
         static PREV_HOSTILE: AtomicU8 = AtomicU8::new(u8::MAX);
-        let cur = (state.gui_state.settings.level_value("hostile_wildlife") > 0.0) as u8;
+        let cur = (state.gui_state.prefs.settings.level_value("hostile_wildlife") > 0.0) as u8;
         let prev = PREV_HOSTILE.swap(cur, Ordering::Relaxed);
         if prev == 1 && cur == 0 {
             let doomed: Vec<hecs::Entity> = state
@@ -352,7 +352,7 @@ pub(crate) fn run(state: &mut EngineState) {
             state.gui_state.build.construction_unsaved = true;
             // An edit outside the Dev mode makes the home the character's own:
             // from now on every save records it (engine/own_home.rs).
-            if !crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode) {
+            if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
                 state.gui_state.world.own_home_live = true;
             }
         }
@@ -414,7 +414,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     state.gui_state.build.construction_save_note = format!("Save FAILED: {e}");
                 }
             }
-        } else if !crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode) {
+        } else if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
             // The legacy fallback layout (the ship did not assemble) has no home
             // design of the player's to keep, and outside Dev nothing is written
             // to the data files.
@@ -510,7 +510,7 @@ pub(crate) fn run(state: &mut EngineState) {
             &mut state.game_world.world,
             &state.gui_state.build.placed_items,
             &state.data_store,
-            !state.gui_state.settings.fresh_world_each_launch,
+            !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
         state.controller.showroom_lock = false;

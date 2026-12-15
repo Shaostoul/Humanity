@@ -287,8 +287,8 @@ pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 
 /// Check the added games again (whether each program and its folder are there).
 pub(super) fn recheck_added(state: &mut GuiState) {
-    state.tools.apps.games.added = games::other::games(&state.settings.apps_added);
-    state.tools.apps.games.added_from = Some(state.settings.apps_added.clone());
+    state.tools.apps.games.added = games::other::games(&state.prefs.settings.apps_added);
+    state.tools.apps.games.added_from = Some(state.prefs.settings.apps_added.clone());
     rebuild_all(state);
 }
 
@@ -301,18 +301,18 @@ pub(super) fn same_file(a: &Path, b: &Path) -> bool {
 /// open, so the person sees where it went.
 pub(crate) fn add_added(state: &mut GuiState, exe: &Path) {
     let name = games::other::name_from_file(exe);
-    if state.settings.apps_added.iter().any(|a| same_file(&a.exe, exe)) {
+    if state.prefs.settings.apps_added.iter().any(|a| same_file(&a.exe, exe)) {
         state.tools.apps.say(format!("{name} is already on the list."), false);
         return;
     }
-    if state.settings.apps_added.len() >= MAX_ADDED {
+    if state.prefs.settings.apps_added.len() >= MAX_ADDED {
         state.tools.apps.say(format!("At most {MAX_ADDED} programs can be added here. Remove one first."), true);
         return;
     }
-    let mut list = state.settings.apps_added.clone();
+    let mut list = state.prefs.settings.apps_added.clone();
     list.push(AddedApp { name: name.clone(), exe: exe.to_path_buf() });
-    state.settings.apps_added = list;
-    state.settings_dirty = true;
+    state.prefs.settings.apps_added = list;
+    state.prefs.settings_dirty = true;
     state.tools.apps.say(format!("Added {name}."), false);
     recheck_added(state);
     super::select(&mut state.tools.apps, Picked::Game(Store::Added, exe.display().to_string()));
@@ -320,10 +320,10 @@ pub(crate) fn add_added(state: &mut GuiState, exe: &Path) {
 
 /// Take the added game whose program is `exe` off the list. The game itself is not touched.
 pub(crate) fn remove_added(state: &mut GuiState, exe: &Path) {
-    let mut list = state.settings.apps_added.clone();
+    let mut list = state.prefs.settings.apps_added.clone();
     list.retain(|a| !same_file(&a.exe, exe));
-    state.settings.apps_added = list;
-    state.settings_dirty = true;
+    state.prefs.settings.apps_added = list;
+    state.prefs.settings_dirty = true;
     if state.tools.apps.games.renaming.as_ref().is_some_and(|(p, _)| same_file(p, exe)) {
         state.tools.apps.games.renaming = None;
     }
@@ -333,12 +333,12 @@ pub(crate) fn remove_added(state: &mut GuiState, exe: &Path) {
 pub(crate) fn rename_added(state: &mut GuiState, exe: &Path, name: &str) {
     let name: String = name.trim().chars().take(200).collect();
     if !name.is_empty() {
-        let mut list = state.settings.apps_added.clone();
+        let mut list = state.prefs.settings.apps_added.clone();
         for a in list.iter_mut().filter(|a| same_file(&a.exe, exe)) {
             a.name = name.clone();
         }
-        state.settings.apps_added = list;
-        state.settings_dirty = true;
+        state.prefs.settings.apps_added = list;
+        state.prefs.settings_dirty = true;
     }
     state.tools.apps.games.renaming = None;
 }

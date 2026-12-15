@@ -594,7 +594,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         let wave = if let Some(fft) = state
                             .ocean_fft
                             .as_ref()
-                            .filter(|_| state.gui_state.settings.water_fft)
+                            .filter(|_| state.gui_state.prefs.settings.water_fft)
                         {
                             humanity_terrain::ocean_fft::wave_height_shoaled_fft_m(
                                 p, t, depth_m, fft,

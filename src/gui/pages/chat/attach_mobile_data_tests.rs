@@ -51,7 +51,7 @@ fn with_picture() -> (GuiState, ChatMessage, DmAttachment) {
 #[test]
 fn on_mobile_data_a_picture_waits_for_a_tap_and_says_its_size() {
     let (mut gs, msg, att) = with_picture();
-    assert_eq!(gs.settings.files_in_messages.pictures_on_mobile_data, MobileDataPictures::Tap, "Tap to load is the default");
+    assert_eq!(gs.prefs.settings.files_in_messages.pictures_on_mobile_data, MobileDataPictures::Tap, "Tap to load is the default");
     gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
     let plan = super::super::attach_view::plan(&gs, &msg, &att);
     assert_eq!(plan.show, super::super::attach_view::Show::AskMobileData, "on mobile data it waits");
@@ -67,7 +67,7 @@ fn on_mobile_data_a_picture_waits_for_a_tap_and_says_its_size() {
     gs.tools.files_flow.mobile.asked = Some((Instant::now(), false));
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "on Wi-Fi it loads");
     gs.tools.files_flow.mobile.asked = Some((Instant::now(), true));
-    gs.settings.files_in_messages.pictures_on_mobile_data = MobileDataPictures::Load;
+    gs.prefs.settings.files_in_messages.pictures_on_mobile_data = MobileDataPictures::Load;
     assert_eq!(super::super::attach_view::plan(&gs, &msg, &att).show, super::super::attach_view::Show::Load, "Load them: it loads on mobile data too");
 }
 

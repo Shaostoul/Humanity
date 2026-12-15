@@ -340,7 +340,7 @@ pub(crate) fn auto_seed_showcase(state: &mut EngineState) {
     };
     if let Err(why) = showcase_gate(
         &state.game_world.world,
-        state.gui_state.settings.play_mode,
+        state.gui_state.prefs.settings.play_mode,
         state.gui_state.player.creative_mode,
     ) {
         diag(why);
@@ -1358,11 +1358,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
-            let s = &mut state.gui_state.settings;
+            let s = &mut state.gui_state.prefs.settings;
             let field = if slot == 0 { &mut s.fp_body } else { &mut s.reduce_motion };
             if *field != on {
                 *field = on;
-                state.gui_state.settings_dirty = true;
+                state.gui_state.prefs.settings_dirty = true;
             }
             log::info!("Showcase: {verb} -> {on}");
         }
@@ -1618,7 +1618,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         match parse_showcase_pin(&f) {
             Some(pin) => {
                 state.fov_pin = fov_pin_from(pin);
-                state.camera.fov_degrees = effective_fov(state.fov_pin, state.gui_state.settings.fov);
+                state.camera.fov_degrees = effective_fov(state.fov_pin, state.gui_state.prefs.settings.fov);
                 log::info!("Showcase: fov -> {} deg", state.camera.fov_degrees);
             }
             None => log::warn!("Showcase: fov \"{f}\" is not a number or \"auto\" - lens unchanged"),
@@ -2392,12 +2392,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // run because the portable sandbox boots with the default config, gpu
     // particles off). Same live-flip pattern as lights_tiled below.
     if let Some(t) = grab("gpu_precip") {
-        state.gui_state.settings.gpu_particles = t == "1";
-        log::info!("Showcase: gpu_particles -> {}", state.gui_state.settings.gpu_particles);
+        state.gui_state.prefs.settings.gpu_particles = t == "1";
+        log::info!("Showcase: gpu_particles -> {}", state.gui_state.prefs.settings.gpu_particles);
     }
     if let Some(t) = grab("lights_tiled") {
-        state.gui_state.settings.lights_tiled = t == "1";
-        log::info!("Tiled light lists: {}", state.gui_state.settings.lights_tiled);
+        state.gui_state.prefs.settings.lights_tiled = t == "1";
+        log::info!("Tiled light lists: {}", state.gui_state.prefs.settings.lights_tiled);
     }
     // "pack_depth":"13".."20" and "pack_within_m":"200" set how deep, and how near the camera,
     // the terrain refines inside an installed map pack (whole-Earth maps, the rung between 2 and 3;
@@ -2421,8 +2421,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // A/B knob that separates cloud-deck artifacts from water/sky ones
     // (v0.958, the grazing horizon sheet-band hunt).
     if let Some(c) = grab("clouds") {
-        state.gui_state.settings.planet_clouds = c == "1";
-        log::info!("Planet clouds: {}", state.gui_state.settings.planet_clouds);
+        state.gui_state.prefs.settings.planet_clouds = c == "1";
+        log::info!("Planet clouds: {}", state.gui_state.prefs.settings.planet_clouds);
     }
     // Optional "cloud_cover":"0.75" pins the cloud deck's effective
     // coverage (clouds depth increment); "cloud_cover":"auto" returns
@@ -2456,10 +2456,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // with zero rig coverage rots silently - this key is what lets a
     // vantage photograph the Medium march at all.
     if let Some(q) = grab("cloud_quality") {
-        state.gui_state.settings.cloud_quality = q.to_ascii_lowercase();
+        state.gui_state.prefs.settings.cloud_quality = q.to_ascii_lowercase();
         log::info!(
             "Showcase: cloud_quality -> {}",
-            state.gui_state.settings.cloud_quality
+            state.gui_state.prefs.settings.cloud_quality
         );
     }
     // {"bounced_light_detail":"low"} sets Settings > Graphics > Bounced light
@@ -2472,8 +2472,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(d) = grab("bounced_light_detail") {
         let id = d.to_ascii_lowercase();
         if crate::renderer::bounced_light_detail::is_detail_level(&id) {
-            state.gui_state.settings.bounced_light_detail = id;
-            log::info!("Showcase: bounced_light_detail -> {}", state.gui_state.settings.bounced_light_detail);
+            state.gui_state.prefs.settings.bounced_light_detail = id;
+            log::info!("Showcase: bounced_light_detail -> {}", state.gui_state.prefs.settings.bounced_light_detail);
         } else {
             let known: Vec<&str> = crate::renderer::bounced_light_detail::detail_levels().iter().map(|l| l.id.as_str()).collect();
             log::warn!("Showcase: bounced_light_detail {id:?} is not a level ({})", known.join(", "));
@@ -6341,7 +6341,7 @@ mod console_verb_tests {
     fn dev_session() -> crate::gui::GuiState {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut gui = crate::gui::GuiState::default();
-        gui.settings.play_mode = PlayMode::Dev;
+        gui.prefs.settings.play_mode = PlayMode::Dev;
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
         gui.build.construction_zone = ship.home_zone_index();
         gui.build.ship_structure = Some(ship);

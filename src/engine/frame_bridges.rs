@@ -97,7 +97,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // the position sync), travels, and Return home steps back in.
         // Non-Dev modes keep the hard gate.
         let dev_mode =
-            state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
+            state.gui_state.prefs.settings.play_mode == crate::config::PlayMode::Dev;
         if state.gui_state.world_people.copresence_active && !dev_mode {
             log::warn!("Dev travel: requires Dev play mode while in the shared world");
         } else if target == "home" {
@@ -255,7 +255,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // gravity settle, planet held still) next frame.
     if let Some(target) = state.gui_state.acting.pending_cheat_surface.take() {
         let dev_mode =
-            state.gui_state.settings.play_mode == crate::config::PlayMode::Dev;
+            state.gui_state.prefs.settings.play_mode == crate::config::PlayMode::Dev;
         if state.gui_state.world_people.copresence_active && !dev_mode {
             log::warn!("Dev travel: surface landing requires Dev play mode while in the shared world");
         } else if let Some(body) = humanity_core::cosmos::find_body(&target) {

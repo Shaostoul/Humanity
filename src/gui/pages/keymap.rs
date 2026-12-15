@@ -96,14 +96,14 @@ pub(crate) fn current_context(state: &GuiState) -> &'static str {
 /// keys you see).
 pub(crate) fn binds_for(state: &GuiState, name: &str) -> Vec<KeyBind> {
     state
-        .keymaps
+        .prefs.keymaps
         .iter()
         .find(|c| c.context == name)
-        .or_else(|| state.keymaps.iter().find(|c| c.context == "Menu"))
+        .or_else(|| state.prefs.keymaps.iter().find(|c| c.context == "Menu"))
         .map(|c| {
             c.binds
                 .iter()
-                .map(|b| KeyBind { action: b.action.clone(), keys: live_keys(&b.keys, &state.keybinds) })
+                .map(|b| KeyBind { action: b.action.clone(), keys: live_keys(&b.keys, &state.prefs.keybinds) })
                 .collect()
         })
         .unwrap_or_default()

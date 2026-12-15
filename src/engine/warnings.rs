@@ -62,7 +62,7 @@ fn looked_at(gs: &GuiState, msg: &ChatMessage) -> bool {
 /// Whether the warnings look at `msg`, and who sent it: a message `looked_at` covers, with
 /// "Warnings on messages" On. None otherwise.
 pub(crate) fn checked_sender(gs: &GuiState, msg: &ChatMessage) -> Option<Sender> {
-    (gs.settings.warnings_on_messages && looked_at(gs, msg)).then(|| sender_of(gs, &msg.sender_key))
+    (gs.prefs.settings.warnings_on_messages && looked_at(gs, msg)).then(|| sender_of(gs, &msg.sender_key))
 }
 
 /// The warnings to show under `msg`, in the file's order, less the ones dismissed with "Got it".
@@ -231,10 +231,10 @@ mod tests {
         let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), "warn-switch");
         let m = msg("dm:dana", "dana", 20, "Act now and send me a gift card: https://example.com/pay");
         assert!(!shown_under(&gs, &m).is_empty() && links_held(&gs, &m), "On: warnings and the link line");
-        gs.settings.warnings_on_messages = false;
+        gs.prefs.settings.warnings_on_messages = false;
         assert!(shown_under(&gs, &m).is_empty(), "Off: no warnings");
         assert!(links_held(&gs, &m), "Off: the link line stays");
-        gs.settings.warnings_on_messages = true;
+        gs.prefs.settings.warnings_on_messages = true;
         assert!(!shown_under(&gs, &m).is_empty());
         tidy(&gs);
     }

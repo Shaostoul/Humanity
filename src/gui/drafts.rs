@@ -84,7 +84,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft {
         name: "recovery phrase being restored",
         files: &["src/gui/pages/title.rs", "src/gui/pages/settings.rs"],
-        unsent: |gs| words(&gs.settings.seed_phrase_input),
+        unsent: |gs| words(&gs.prefs.settings.seed_phrase_input),
     },
     Draft { name: "organisation's About or pasted card", files: &["src/gui/pages/orgs.rs"], unsent: |gs| crate::gui::pages::orgs::unsent(&gs.chat.orgs_page) },
     Draft {

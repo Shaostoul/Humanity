@@ -67,7 +67,7 @@ pub fn step_chat(state: &mut GuiState) {
     if state.world_people.talk.chat.phase == Phase::Off {
         return;
     }
-    let prefer = state.settings.ai_brain.clone();
+    let prefer = state.prefs.settings.ai_brain.clone();
     let said = {
         let mut c = crate::ai::shared::client();
         c.poll();
@@ -179,7 +179,7 @@ fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     match state.world_people.talk.chat.availability {
         Availability::Offered => {}
         Availability::NoAi => {
-            if !state.settings.ai_talk_offer_dismissed {
+            if !state.prefs.settings.ai_talk_offer_dismissed {
                 ui.add_space(theme.spacing_xs);
                 small(ui, tf("talk.ai.offer", &[("name", &name), ("size", &state.world_people.talk.offer_size)]), theme.text_muted());
                 ui.horizontal(|ui| {
@@ -188,8 +188,8 @@ fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         close_card(state);
                     }
                     if Button::secondary(t("talk.ai.offer_dismiss")).hint("talk.ai.offer_dismiss_hint").show(ui, theme) {
-                        state.settings.ai_talk_offer_dismissed = true;
-                        state.settings_dirty = true;
+                        state.prefs.settings.ai_talk_offer_dismissed = true;
+                        state.prefs.settings_dirty = true;
                     }
                 });
             }

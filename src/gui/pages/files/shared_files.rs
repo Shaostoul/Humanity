@@ -359,7 +359,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     let rows = rows_of(state, mine);
     let selected = state.tools.files.shared.selected.clone();
     let mut picked: Option<String> = None;
-    crate::gui::widgets::fling::vertical(ui, "shared_files_list", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+    crate::gui::widgets::fling::vertical(ui, "shared_files_list", state.prefs.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         if rows.is_empty() {
             ui.label(
                 RichText::new(if mine { t("files.places.your_shared_files_empty") } else { t("files.places.shared_files_empty") })
@@ -435,7 +435,11 @@ fn draw_file_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     let bg = theme.bg_card();
     // A third of the way down, as the other places' middle panes show a file.
     ui.add_space((ui.available_height() * 0.3 - theme.spacing_lg).max(0.0));
-    let crate::gui::GuiState { chat: crate::gui::areas::chat::ChatArea { image_cache, chat_model_view, chat_video, .. }, settings, .. } = state;
+    let crate::gui::GuiState {
+        chat: crate::gui::areas::chat::ChatArea { image_cache, chat_model_view, chat_video, .. },
+        prefs: crate::gui::areas::prefs::PrefsArea { settings, .. },
+        ..
+    } = state;
     crate::gui::pages::chat::public_files::draw(ui, theme, image_cache, chat_model_view, chat_video, &settings.ffmpeg_path, &card, bg);
 }
 
@@ -452,7 +456,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
     let my_key = state.profile.profile_public_key.clone();
     let mut remove = false;
     let mut put = false;
-    crate::gui::widgets::fling::vertical(ui, "shared_file_details", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+    crate::gui::widgets::fling::vertical(ui, "shared_file_details", state.prefs.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&row.name, None));
             ui.label(RichText::new(&row.name).size(theme.font_size_heading).strong().color(theme.text_primary()));

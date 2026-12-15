@@ -727,7 +727,7 @@ pub fn draw(
                 });
                 widgets::form_row(ui, theme, t("market.form_category"), |ui| {
                     let selected = state
-                        .market_categories
+                        .prefs.market_categories
                         .iter()
                         .find(|c| c.id == ps.o_category_id)
                         .map(|c| c.label.as_str())
@@ -735,7 +735,7 @@ pub fn draw(
                     egui::ComboBox::from_id_salt("pub_o_cat")
                         .selected_text(selected)
                         .show_ui(ui, |ui| {
-                            for c in &state.market_categories {
+                            for c in &state.prefs.market_categories {
                                 if ui
                                     .selectable_label(ps.o_category_id == c.id, &c.label)
                                     .on_hover_text(&c.desc)

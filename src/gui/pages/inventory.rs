@@ -2613,8 +2613,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // `data/inventory/equipment_slots.json` (lazily: guards against the GUI
     // rendering before lib.rs has wired the loaded data into GuiState).
     with_state(|ps| {
-        if ps.equipped.is_empty() && !state.equipment_slots.is_empty() {
-            ps.equipped = state.equipment_slots.iter()
+        if ps.equipped.is_empty() && !state.prefs.equipment_slots.is_empty() {
+            ps.equipped = state.prefs.equipment_slots.iter()
                 .map(|(id, _)| (id.clone(), None))
                 .collect();
         }
@@ -2654,7 +2654,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // bridge in lib.rs enforces it, so no toggle is shown), while
             // Creative/Dev preset it on but keep this toggle live so resource
             // consumption can be tested without leaving the mode.
-            if state.settings.play_mode.allows(crate::config::Capability::FreeResources) {
+            if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
                 widgets::toggle(ui, theme, "Creative mode", &mut state.player.creative_mode);
                 ui.label(
                     RichText::new(if state.player.creative_mode {
@@ -2930,11 +2930,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                     ui.add_space(theme.spacing_xs);
                 }
-                let slots = state.equipment_slots.clone();
+                let slots = state.prefs.equipment_slots.clone();
                 ui.horizontal_wrapped(|ui| {
                     for (slot_id, label) in &slots {
                         let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
-                        let display = worn.as_ref().map(|id| state.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
+                        let display = worn.as_ref().map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
                         if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
                             state.acting.pending_unequip = Some(slot_id.clone());
                         }
@@ -3077,7 +3077,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut stash_to: Option<String> = None;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.world_dev.quality_levels, &state.item_registry);
+                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.world_dev.quality_levels, &state.prefs.item_registry);
                             // Stash the whole stack OUT of the live backpack into a
                             // container (the backpack <-> container half of transfer).
                             if !containers.is_empty() {
@@ -3137,7 +3137,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let mut take_to_backpack = false;
                         ui.add_space(theme.spacing_xs);
                         widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.item_registry);
+                            draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.prefs.item_registry);
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal(|ui| {
                                 ui.label(

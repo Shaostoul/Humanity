@@ -46,7 +46,7 @@ impl Rows {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, self.size)), time: Some(self.t), events, ..Default::default() };
         let (theme, state, with_page, hints) = (&mut self.theme, &mut self.state, self.with_page, self.hints);
         let mode = if hints { crate::gui::HintDisplay::Full } else { crate::gui::HintDisplay::Off };
-        state.settings.hint_display = mode;
+        state.prefs.settings.hint_display = mode;
         self.ctx.run_pass(input, |ctx| {
             crate::gui::widgets::hint::set_mode(ctx, mode);
             draw_nav_bar(ctx, theme, state);
@@ -267,7 +267,7 @@ fn the_preview_switch_off_means_no_preview() {
     let menu = crate::gui::navigation::menu();
     let chat: Vec<String> = category(&menu, "chat").items.iter().map(words_of).collect();
     let mut r = Rows::new(TV);
-    r.state.settings.nav_preview = false;
+    r.state.prefs.settings.nav_preview = false;
     let out = r.frame(Vec::new());
     r.move_to(at(&out, &t_dyn(&category(&menu, "play").button.label)));
     let out = r.wait(1.0);
@@ -360,13 +360,13 @@ fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<Str
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.settings.font_size = percent;
+    state.prefs.settings.font_size = percent;
     state.shell.active_page = page;
     state.shell.active_dev_section = dev_section.to_string();
     let mut out = None;
     for i in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), time: Some(i as f64 / 60.0), ..Default::default() };
-        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size, &Default::default());
+        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.prefs.settings.font_size, &Default::default());
         out = Some(ctx.run_pass(input, |ctx| draw_nav_bar(ctx, &theme, &mut state)));
     }
     let out = out.expect("ran");

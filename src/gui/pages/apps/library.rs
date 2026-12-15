@@ -78,7 +78,7 @@ pub(super) fn ensure_orders(state: &mut GuiState) {
         entries: state.tools.external_catalog.len(),
         tools: apps.own_tools.len(),
         search: apps.search.trim().to_lowercase(),
-        view: state.settings.apps_view.clone(),
+        view: state.prefs.settings.apps_view.clone(),
         store: apps.games.store,
     };
     if apps.orders.key.as_ref() == Some(&key) {
@@ -151,7 +151,7 @@ pub(super) fn count(state: &GuiState, section: Section) -> usize {
 /// colour, with its name and how many), and only what is on this computer.
 pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<Act> {
     let mut acts = Vec::new();
-    let mut view = state.settings.apps_view.clone();
+    let mut view = state.prefs.settings.apps_view.clone();
     let sorts = sorts_for(&view);
     let shown = if sorts.contains(&view.sort) { view.sort } else { SortBy::Name };
     let pills: Vec<(SortBy, &str, &str)> = sorts.iter().map(|s| (*s, s.words(), s.tip())).collect();
@@ -179,7 +179,7 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
         }
     });
     ui.add_space(theme.spacing_xs);
-    if view != state.settings.apps_view {
+    if view != state.prefs.settings.apps_view {
         acts.push(Act::View(view));
     }
     acts
@@ -248,7 +248,7 @@ fn line_with_why(ui: &mut Ui, theme: &Theme, text: &str, tip: &str, why: (&'stat
 /// you added always show, each saying how to fill it.
 pub(super) fn parts(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<Act> {
     let mut acts = Vec::new();
-    let view = &state.settings.apps_view;
+    let view = &state.prefs.settings.apps_view;
     for section in Section::ALL {
         if !view.shows(section) {
             continue;
@@ -311,7 +311,7 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     ui.add_space(theme.spacing_xs);
     ui.label(RichText::new(games::NOT_AFFILIATED).size(theme.font_size_small).color(theme.text_muted()));
     if page.games.all.iter().any(super::covers::EpicCovers::has_covers) {
-        let mut on = state.settings.apps_epic_covers;
+        let mut on = state.prefs.settings.apps_epic_covers;
         let resp = ui.checkbox(&mut on, RichText::new(super::covers::SWITCH).size(theme.font_size_small).color(theme.text_secondary())).on_hover_text(super::covers::SWITCH_TIP);
         if resp.changed() {
             acts.push(Act::EpicCovers(on));
@@ -325,13 +325,13 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
 /// Games (or what was added), in `order`, as tiles or rows.
 fn games_shelf(ui: &mut Ui, theme: &Theme, state: &GuiState, order: &[usize], acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
-    let sort = state.settings.apps_view.sort;
+    let sort = state.prefs.settings.apps_view.sort;
     // When some of these tiles have a picture (and so a name line under it), the others keep that
     // line's room empty, so the buttons of a row line up.
     let any_art = order.iter().any(|&i| has_art(page, &page.games.all[i]));
-    match state.settings.apps_view.layout {
+    match state.prefs.settings.apps_view.layout {
         Layout::Grid => shelf::grid(ui, theme, order, TILE_W, |ui, i, w| game_tile(ui, theme, page, &page.games.all[i], w, sort, any_art, acts)),
-        Layout::List => games_list(ui, theme, page, &state.settings.apps_view, order, acts),
+        Layout::List => games_list(ui, theme, page, &state.prefs.settings.apps_view, order, acts),
     }
 }
 
@@ -648,7 +648,7 @@ fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
         ui.label(RichText::new(format!("No HumanityOS tool holds \"{}\".", page.search.trim())).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
-    match state.settings.apps_view.layout {
+    match state.prefs.settings.apps_view.layout {
         Layout::Grid => shelf::grid(ui, theme, order, TILE_W, |ui, i, w| tool_tile(ui, theme, page, i, w, acts)),
         Layout::List => tools_list(ui, theme, page, order, acts),
     }
@@ -732,7 +732,7 @@ fn tools_list(ui: &mut Ui, theme: &Theme, page: &AppsState, order: &[usize], act
 /// lines below.
 fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
-    let view = &state.settings.apps_view;
+    let view = &state.prefs.settings.apps_view;
     band(ui, theme, section, count(state, section), |_| {});
     let cats = categories(&state.tools.external_catalog, section);
     if cats.len() > 1 {
@@ -769,7 +769,7 @@ fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
 pub(super) fn how_it_works(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<Act> {
     use crate::gui::widgets::how_it_works as how;
     let mut acts = Vec::new();
-    let view = &state.settings.apps_view;
+    let view = &state.prefs.settings.apps_view;
     how::panel(ui, theme, |ui| {
         for section in Section::ALL {
             let shown = view.shows(section) && (section == Section::Games || count(state, section) > 0);
@@ -811,7 +811,7 @@ fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
-    let view = &state.settings.apps_view;
+    let view = &state.prefs.settings.apps_view;
     match view.layout {
         Layout::Grid if view.sort == SortBy::Category => {
             let mut start = 0;
@@ -1032,7 +1032,7 @@ fn entry_columns_for(width: f32, services: bool) -> Vec<EntryColumn> {
 /// then a row each.
 fn entries_list(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
-    let view = &state.settings.apps_view;
+    let view = &state.prefs.settings.apps_view;
     let services = section != Section::Programs;
     let width = ui.available_width();
     let columns = entry_columns_for(width, services);

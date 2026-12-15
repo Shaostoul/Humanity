@@ -77,23 +77,23 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
     let protected = crate::engine::protected::is_on(state);
     // The word seen is kept per server and person (a different recovery phrase starts with none).
     let seen_key = policy::accept_seen_key(&server, &state.profile.profile_public_key);
-    match policy::accept_step(&state.settings.files_in_messages, &seen_key, &word, stored, protected) {
+    match policy::accept_step(&state.prefs.settings.files_in_messages, &seen_key, &word, stored, protected) {
         AcceptStep::Settled => {
-            let prefs = &mut state.settings.files_in_messages;
+            let prefs = &mut state.prefs.settings.files_in_messages;
             if prefs.accept_unsent {
                 // A choice of this device's is saved there: this device has chosen.
                 prefs.accept_unsent = false;
                 prefs.accept_chosen = true;
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             state.profile.own_profile.accept_sent.remove(&server);
             note_seen(state, seen_key, word);
         }
         AcceptStep::Send => {
-            let prefs = &mut state.settings.files_in_messages;
+            let prefs = &mut state.prefs.settings.files_in_messages;
             if !prefs.accept_unsent {
                 prefs.accept_unsent = true;
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             let mine = prefs.accept_from.word().to_string();
             if state.profile.own_profile.accept_sent.get(&server) != Some(&mine) {
@@ -102,8 +102,8 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
             }
         }
         AcceptStep::Take(take) => {
-            state.settings.files_in_messages.accept_from = take;
-            state.settings_dirty = true;
+            state.prefs.settings.files_in_messages.accept_from = take;
+            state.prefs.settings_dirty = true;
             note_seen(state, seen_key, word);
         }
         AcceptStep::Keep => {}
@@ -113,16 +113,16 @@ pub(crate) fn sync_accepts(state: &mut GuiState) {
 /// Record the word a server holds for the person once settled (kept in the config, so it holds
 /// across runs). `seen_key` is empty without a server or a key: nothing is remembered then.
 fn note_seen(state: &mut GuiState, seen_key: String, word: String) {
-    let seen = &mut state.settings.files_in_messages.accept_seen;
+    let seen = &mut state.prefs.settings.files_in_messages.accept_seen;
     if !seen_key.is_empty() && seen.get(&seen_key) != Some(&word) {
         seen.insert(seen_key, word);
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 
 /// Settings > Privacy, "Files in messages".
 pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let protected = crate::engine::protected::is_on(state);
     ui.label(RichText::new("Files in messages").size(theme.font_size_title).color(theme.text_primary()));
     widgets::setting_hint(
@@ -134,7 +134,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
     );
     ui.add_space(theme.spacing_sm);
 
-    let current = state.settings.files_in_messages.accept_from;
+    let current = state.prefs.settings.files_in_messages.accept_from;
     let mut accept = current;
     widgets::form_row(ui, theme, "Accept files from", |ui| {
         for a in AcceptFrom::ALL {
@@ -146,11 +146,11 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         }
     });
     if accept != current {
-        let prefs = &mut state.settings.files_in_messages;
+        let prefs = &mut state.prefs.settings.files_in_messages;
         prefs.accept_from = accept;
         prefs.accept_unsent = true;
         prefs.accept_chosen = true;
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
         state.profile.own_profile.accept_sent.clear(); // a new choice goes, even one made before this run
     }
     widgets::setting_hint(
@@ -165,7 +165,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         ui.label(RichText::new("The protected setup: this can be closed here, not opened.").size(theme.font_size_small).color(theme.text_muted()));
     }
 
-    let mut show = state.settings.files_in_messages.show_pictures_from;
+    let mut show = state.prefs.settings.files_in_messages.show_pictures_from;
     widgets::form_row(ui, theme, "Show pictures without asking from", |ui| {
         if protected {
             ui.label(RichText::new("Nobody (the protected setup)").color(theme.text_secondary()));
@@ -174,9 +174,9 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
             ui.radio_value(&mut show, ShowPictures::Nobody, "Nobody");
         }
     });
-    if show != state.settings.files_in_messages.show_pictures_from {
-        state.settings.files_in_messages.show_pictures_from = show;
-        state.settings_dirty = true;
+    if show != state.prefs.settings.files_in_messages.show_pictures_from {
+        state.prefs.settings.files_in_messages.show_pictures_from = show;
+        state.prefs.settings_dirty = true;
     }
 
     // Pictures on mobile data (2026-11-30, chat/attach_mobile_data.rs): every picture in the chat,
@@ -184,14 +184,14 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
     {
         use crate::gui::widgets::hint::Hint;
         use humanity_core::i18n::t;
-        let mut on_data = state.settings.files_in_messages.pictures_on_mobile_data;
+        let mut on_data = state.prefs.settings.files_in_messages.pictures_on_mobile_data;
         widgets::form_row(ui, theme, t("chat_data.mobile_data_label"), |ui| {
             ui.radio_value(&mut on_data, MobileDataPictures::Load, t("chat_data.mobile_data_load")).hint("chat_data.mobile_data_load_hint");
             ui.radio_value(&mut on_data, MobileDataPictures::Tap, t("chat_data.mobile_data_tap")).hint("chat_data.mobile_data_tap_hint");
         });
-        if on_data != state.settings.files_in_messages.pictures_on_mobile_data {
-            state.settings.files_in_messages.pictures_on_mobile_data = on_data;
-            state.settings_dirty = true;
+        if on_data != state.prefs.settings.files_in_messages.pictures_on_mobile_data {
+            state.prefs.settings.files_in_messages.pictures_on_mobile_data = on_data;
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("chat_data.mobile_data_about"));
     }
@@ -202,7 +202,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         use crate::gui::widgets::hint::Hint;
         use humanity_core::i18n::{t, t_dyn, tf};
         let rules = crate::net::voice_note::rules();
-        let chosen = rules.level(&state.settings.files_in_messages.voice_level).id.clone();
+        let chosen = rules.level(&state.prefs.settings.files_in_messages.voice_level).id.clone();
         let mut pick = chosen.clone();
         widgets::form_row(ui, theme, t("voice_note.level_title"), |ui| {
             for level in &rules.levels {
@@ -210,8 +210,8 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
             }
         });
         if pick != chosen {
-            state.settings.files_in_messages.voice_level = pick;
-            state.settings_dirty = true;
+            state.prefs.settings.files_in_messages.voice_level = pick;
+            state.prefs.settings_dirty = true;
         }
         let sizes: Vec<String> = rules
             .levels
@@ -221,15 +221,15 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         widgets::setting_hint(ui, theme, hint, &format!("{} {}", t("voice_note.level_intro"), sizes.join(" ")));
     }
 
-    if widgets::toggle(ui, theme, "Show the attach button in private conversations", &mut state.settings.files_in_messages.attach_button) {
-        state.settings_dirty = true;
+    if widgets::toggle(ui, theme, "Show the attach button in private conversations", &mut state.prefs.settings.files_in_messages.attach_button) {
+        state.prefs.settings_dirty = true;
     }
     widgets::setting_hint(ui, theme, hint, "Off: you still receive files, but send none from a direct message or a group.");
 
     if protected {
         ui.label(RichText::new(policy::PROTECTED_ALWAYS).size(theme.font_size_small).color(theme.text_secondary()));
-    } else if widgets::toggle(ui, theme, policy::SWITCH_LABEL, &mut state.settings.files_in_messages.remove_details) {
-        state.settings_dirty = true;
+    } else if widgets::toggle(ui, theme, policy::SWITCH_LABEL, &mut state.prefs.settings.files_in_messages.remove_details) {
+        state.prefs.settings_dirty = true;
     }
     widgets::setting_hint(
         ui,
@@ -242,7 +242,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
 
 /// Settings > Data, "Kept files".
 pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let dir = crate::net::kept_files::kept_dir();
     let size_words = crate::gui::widgets::file_browser::human_size;
     ui.label(RichText::new("Kept files").color(theme.text_secondary()).strong());
@@ -255,7 +255,7 @@ pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
          under your identity, so they still open after the server removes its copy (after 30 days on \
          most servers). When this is full, the ones opened longest ago go first.",
     );
-    let cap_mb = state.settings.files_in_messages.kept_cap_mb;
+    let cap_mb = state.prefs.settings.files_in_messages.kept_cap_mb;
     let used = crate::net::kept_files::used(&dir);
     ui.label(RichText::new(format!("Using {} of {}.", size_words(used), size_words(cap_mb.saturating_mul(1024 * 1024)))).color(theme.text_primary()));
     let mut mb = cap_mb;
@@ -264,8 +264,8 @@ pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
         widgets::slider(ui, theme, egui::Slider::new(&mut mb, lo..=hi).logarithmic(true));
     });
     if mb != cap_mb {
-        state.settings.files_in_messages.kept_cap_mb = mb;
-        state.settings_dirty = true;
+        state.prefs.settings.files_in_messages.kept_cap_mb = mb;
+        state.prefs.settings_dirty = true;
         crate::net::kept_files::evict(&dir, mb.saturating_mul(1024 * 1024));
     }
     if widgets::secondary_button(ui, theme, "Clear kept files") {

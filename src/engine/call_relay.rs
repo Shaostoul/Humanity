@@ -61,7 +61,7 @@ pub(crate) fn pump(gs: &mut GuiState) {
     }
     if let Some(webrtc) = &gs.calls.webrtc {
         let words = crate::net::call_connection::words();
-        let public = crate::net::call_connection::public_stun_hosts(mode, &gs.settings.call_public_stun, words);
+        let public = crate::net::call_connection::public_stun_hosts(mode, &gs.prefs.settings.call_public_stun, words);
         webrtc.set_call_connection(mode, public);
     }
     let wanted = wanted_scope(gs);
@@ -99,7 +99,7 @@ pub(crate) fn replace_ended_manager(gs: &mut GuiState, now: Instant) {
 /// The call connection mode that applies now: the person's choice (Settings > Privacy), except
 /// that the protected setup is always Private (src/net/call_connection.rs `effective`).
 pub(crate) fn effective_call_connection(gs: &GuiState) -> crate::net::call_connection::CallConnection {
-    crate::net::call_connection::effective(gs.settings.call_connection, crate::engine::protected::is_on(gs))
+    crate::net::call_connection::effective(gs.prefs.settings.call_connection, crate::engine::protected::is_on(gs))
 }
 
 /// A frame the message pump did not handle. True when it was a `call_credentials` reply (taken
@@ -377,7 +377,7 @@ mod tests {
         let mut gs = app();
         pump(&mut gs);
         assert!(!gs.calls.call_relay.direct(), "Private by default");
-        gs.settings.call_connection = CallConnection::Direct;
+        gs.prefs.settings.call_connection = CallConnection::Direct;
         pump(&mut gs);
         assert!(gs.calls.call_relay.direct(), "Direct reaches the call UI");
         assert_eq!(effective_call_connection(&gs), CallConnection::Direct);

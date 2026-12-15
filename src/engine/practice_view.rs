@@ -65,7 +65,7 @@ fn times(x: f32) -> String {
 
 /// One frame of practice quality (see the module notes).
 pub(crate) fn run(state: &mut EngineState) {
-    let mode = LearningMode::from_level(state.gui_state.settings.level("skill_learning")).unwrap_or_default();
+    let mode = LearningMode::from_level(state.gui_state.prefs.settings.level("skill_learning")).unwrap_or_default();
     quality::publish_mode(&state.data_store, mode);
     let helpers = helpers_near(state);
     quality::publish_helpers(&state.data_store, helpers.clone());

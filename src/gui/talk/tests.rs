@@ -114,7 +114,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, offer).is_some(), "the one-time offer of AI");
     click(&ctx, &theme, &mut gs, offer);
-    assert!(gs.settings.ai_talk_offer_dismissed, "dismissed, it stays dismissed");
+    assert!(gs.prefs.settings.ai_talk_offer_dismissed, "dismissed, it stays dismissed");
 
     let mut gs = GuiState::default();
     open(&mut gs, "CB-7", Availability::NoAi);

@@ -226,13 +226,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             widgets::section_header(ui, theme, w("title"));
             ui.add_space(theme.spacing_sm);
-            if widgets::how_it_works::toggle(ui, theme, state.settings.how_to_how_open) {
-                state.settings.how_to_how_open = !state.settings.how_to_how_open;
-                state.settings_dirty = true;
+            if widgets::how_it_works::toggle(ui, theme, state.prefs.settings.how_to_how_open) {
+                state.prefs.settings.how_to_how_open = !state.prefs.settings.how_to_how_open;
+                state.prefs.settings_dirty = true;
             }
         });
         ui.label(RichText::new(w("line")).color(theme.text_muted()).size(theme.font_size_small));
-        if state.settings.how_to_how_open {
+        if state.prefs.settings.how_to_how_open {
             widgets::how_it_works::panel(ui, theme, |ui| {
                 for key in ["how_lists", "how_views", "how_runs", "how_review", "how_ai"] {
                     widgets::how_it_works::line(ui, theme, w(key));
@@ -252,7 +252,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         };
         announce_timers(ui, &lib, state);
         let arrange = widgets::panes::arrange_for(ui.available_size(), 3, MIN_PANE, theme.spacing_md);
-        let mut shares = widgets::panes::checked(&state.settings.how_to_layout, &SHARES);
+        let mut shares = widgets::panes::checked(&state.prefs.settings.how_to_layout, &SHARES);
         let moved = widgets::panes::show(ui, theme, egui::Id::unique("how_to_panes"), arrange, &mut shares, &SHARES, MIN_PANE, |ui, i, _card| {
             let id = egui::Id::unique(("how_to_pane", i));
             egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, false]).show(ui, |ui| match i {
@@ -262,10 +262,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             });
         });
         if moved.changed {
-            state.settings.how_to_layout = shares;
+            state.prefs.settings.how_to_layout = shares;
         }
         if moved.settled {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     }));
 }

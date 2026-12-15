@@ -10,7 +10,7 @@ use crate::engine::state::EngineState;
 /// Once a frame: rebuild the home's bodies when the Furniture detail level or the installed model
 /// packs changed since they were last built.
 pub(crate) fn before_scene(state: &mut EngineState) {
-    if state.machine_objects.is_empty() || !crate::gui::furniture_detail::needs_rebuild(&state.gui_state.settings.furniture_detail) {
+    if state.machine_objects.is_empty() || !crate::gui::furniture_detail::needs_rebuild(&state.gui_state.prefs.settings.furniture_detail) {
         return;
     }
     log::info!("[FurnitureDetail] level or model packs changed; rebuilding the home's bodies");

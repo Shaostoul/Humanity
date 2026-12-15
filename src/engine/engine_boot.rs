@@ -115,7 +115,7 @@ impl EngineState {
         // Keymaps used to load lazily on the first F1 press. The top-right help
         // button can open the same panel without F1 ever being touched, so they
         // are loaded up front now; the lazy path below stays as a safety net.
-        gui_state.keymaps = crate::gui::pages::keymap::load_keymaps(&data_dir);
+        gui_state.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(&data_dir);
         // Home storage at the start, from the sim side so the headless homestead has the same stores
         // (the saved pool replaces it below, after the config, when progress is being kept).
         crate::engine::sim_boot::seed_home_storage(&mut gui_state, &data_dir);
@@ -136,11 +136,11 @@ impl EngineState {
         gui_state.tools.library = lib.sections;
         gui_state.tools.library_tags = lib.tag_groups;
         gui_state.tools.curriculum = crate::gui::load_curriculum(&data_dir);
-        gui_state.equipment_slots = crate::gui::load_equipment_slots(&data_dir);
+        gui_state.prefs.equipment_slots = crate::gui::load_equipment_slots(&data_dir);
         let (sevs, cats) = crate::gui::load_bug_taxonomy(&data_dir);
-        gui_state.bug_severities = sevs;
-        gui_state.bug_categories = cats;
-        gui_state.crafting_category_groups = crate::gui::load_crafting_category_groups(&data_dir);
+        gui_state.prefs.bug_severities = sevs;
+        gui_state.prefs.bug_categories = cats;
+        gui_state.prefs.crafting_category_groups = crate::gui::load_crafting_category_groups(&data_dir);
         // Load the runtime ECS registries (items / recipes / plants / status
         // effects / skills / quests / containers) into the DataStore EAGERLY at
         // startup — so the menu-driven loops (inventory / crafting / skills /
@@ -167,7 +167,7 @@ impl EngineState {
         // pages (`world_prep::at_boot` below). A phone never builds them.
         // The starter vehicles of a brand-new home (engine/sim_boot.rs).
         crate::engine::sim_boot::starter_vehicles(&mut game_world, &data_store);
-        gui_state.market_categories = crate::gui::load_market_categories(&data_dir);
+        gui_state.prefs.market_categories = crate::gui::load_market_categories(&data_dir);
         gui_state.world_dev.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
         gui_state.world_dev.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
         gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);
@@ -234,7 +234,7 @@ impl EngineState {
         // slider, so a saved low/high mouse sensitivity never took effect on startup.
         // The settings_dirty block (in the render loop) applies fov + sensitivity +
         // window mode + render distance from gui_state.settings, so trip it once here.
-        gui_state.settings_dirty = true;
+        gui_state.prefs.settings_dirty = true;
 
         // Downloadable star catalogs installed? (v0.800 extended;
         // 2026-07-11 ultra) One metadata stat per tier at boot;
@@ -350,7 +350,7 @@ impl EngineState {
             // weather texture stays zero (= procedural sky) until the
             // first grid arrives.
             weather_grid: None,
-            weather_rx: if opts.services && gui_state.settings.live_weather {
+            weather_rx: if opts.services && gui_state.prefs.settings.live_weather {
                 let (tx, rx) = std::sync::mpsc::channel();
                 crate::net::live_weather::spawn(tx);
                 Some(rx)

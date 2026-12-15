@@ -151,7 +151,7 @@ fn the_groups_draw_in_the_launchers_colours() {
     assert!(blue < at(Place::Shared) && at(Place::Shared) < at(Place::SharedFiles), "blue's under its");
 
     // The fold heads each place's line in its group's colour.
-    state.settings.files_how_open = true;
+    state.prefs.settings.files_how_open = true;
     let out = settled(&fctx, &ftheme, &mut state);
     for line in [super::super::how::line_of(Place::Yours), super::super::how::line_of(Place::YourSharedFiles)] {
         assert!(find_text_in_shapes(&out.shapes, line).is_some(), "the fold says {line:?}");

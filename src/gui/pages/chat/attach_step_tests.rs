@@ -77,7 +77,7 @@ fn frames_until_looked(gs: &mut GuiState) {
 #[test]
 fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
     let mut gs = app();
-    gs.settings.files_in_messages = FilesInMessages { remove_details: false, ..Default::default() };
+    gs.prefs.settings.files_in_messages = FilesInMessages { remove_details: false, ..Default::default() };
     let photo = fixture("jpeg-phone.jpg");
     let job = attach_send::attach_file_job(&mut gs, &photo).expect("a job");
     open(&mut gs, job, &photo);
@@ -99,11 +99,11 @@ fn a_photo_waits_for_send_and_a_plain_file_goes_at_once() {
     assert!(gs.chat.clipboard_upload.is_some(), "its upload started at once");
 
     let mut gs = app();
-    gs.settings.files_in_messages.remove_details = false;
+    gs.prefs.settings.files_in_messages.remove_details = false;
     gs.chat.protected.setup.on = true;
     assert!(remove_at_start(&gs), "the protected setup always removes");
     remember_switch(&mut gs, false);
-    assert!(!gs.settings_dirty, "and does not remember a choice it did not let the person make");
+    assert!(!gs.prefs.settings_dirty, "and does not remember a choice it did not let the person make");
 
     let mut gs = app();
     gs.tools.files_flow.accepts.insert((norm_server_url("http://127.0.0.1:9"), "ann".into()), ("Ann".into(), AcceptFrom::Friends.word().into()));
@@ -163,7 +163,7 @@ fn the_member_answer_gives_the_word() {
 fn send_a_file_shows_the_file_with_its_type_then_what_is_hidden_in_it() {
     use crate::gui::widgets::tint_section::{painted, text_starts_at, Tint};
     let mut gs = app();
-    gs.settings.files_in_messages = FilesInMessages { remove_details: false, ..Default::default() };
+    gs.prefs.settings.files_in_messages = FilesInMessages { remove_details: false, ..Default::default() };
     let photo = fixture("jpeg-phone.jpg");
     let job = attach_send::attach_file_job(&mut gs, &photo).expect("a job");
     open(&mut gs, job, &photo);

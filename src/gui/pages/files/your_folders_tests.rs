@@ -70,8 +70,8 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     picker.current_dir = root.to_path_buf();
     tap(&ctx, &theme, &mut state, &format!("Use folder: {}", name_of(&root)));
     assert!(state.tools.files.folders.picker.is_none(), "the picker closes");
-    assert_eq!(state.settings.files_folders, vec![root.to_path_buf()], "the folder is added");
-    assert!(state.settings_dirty, "and the settings are saved with it");
+    assert_eq!(state.prefs.settings.files_folders, vec![root.to_path_buf()], "the folder is added");
+    assert!(state.prefs.settings_dirty, "and the settings are saved with it");
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, &name_of(&root)) && exact(&out, &root.display().to_string()), "its row shows its name and its path");
 
@@ -80,12 +80,12 @@ fn a_folder_is_added_and_removed_and_survives_a_restart() {
     let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.settings.files_folders, vec![root.to_path_buf()], "the folder survives a restart");
+    assert_eq!(fresh.prefs.settings.files_folders, vec![root.to_path_buf()], "the folder survives a restart");
 
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     tap(&ctx, &theme, &mut state, REMOVE);
-    assert!(state.settings.files_folders.is_empty(), "Remove forgets it");
-    assert!(state.settings_dirty, "and that is saved too");
+    assert!(state.prefs.settings.files_folders.is_empty(), "Remove forgets it");
+    assert!(state.prefs.settings_dirty, "and that is saved too");
     assert!(state.tools.files.folders.root.is_none(), "it is no longer open");
     assert!(root.is_dir(), "nothing on the disk is touched");
 }
@@ -101,7 +101,7 @@ fn sub_folders_open_and_up_stops_at_the_folder_added() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = on_the_tab();
     let root = folder("yf_up");
-    state.settings.files_folders = vec![root.to_path_buf()];
+    state.prefs.settings.files_folders = vec![root.to_path_buf()];
     assert!(shows(&settled(&ctx, &theme, &mut state), PICK_ONE), "with none open, it says to click one");
     tap(&ctx, &theme, &mut state, &name_of(&root));
     assert_eq!(state.tools.files.folders.root, Some(root.to_path_buf()), "the row's click opens it");
@@ -256,14 +256,14 @@ fn a_folder_that_is_not_there_says_so() {
     let mut state = on_the_tab();
     let parent = humanity_core::test_temp::dir("yf_missing");
     let gone = parent.join("unplugged_drive_folder");
-    state.settings.files_folders = vec![gone.clone()];
+    state.prefs.settings.files_folders = vec![gone.clone()];
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, MISSING), "its row says it is not there");
     assert!(exact(&out, &gone.display().to_string()), "with its path");
     tap(&ctx, &theme, &mut state, "unplugged_drive_folder");
     assert!(state.tools.files.folders.root.is_none(), "a click on it opens nothing");
     tap(&ctx, &theme, &mut state, REMOVE);
-    assert!(state.settings.files_folders.is_empty(), "Remove still takes it off");
+    assert!(state.prefs.settings.files_folders.is_empty(), "Remove still takes it off");
 }
 
 /// A DOUBLE-CLICK ON A FOLDER OPENS IT AND TICKS NOTHING: its first click opens the folder, and its

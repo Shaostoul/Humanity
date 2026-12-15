@@ -216,7 +216,7 @@ pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
         .show(root, |ui| {
             // A flick keeps the list going and slows to a stop (widgets/fling.rs).
-            let reduce = state.settings.reduce_motion;
+            let reduce = state.prefs.settings.reduce_motion;
             widgets::fling::vertical(ui, "chat_people_scroll", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 draw_rows(ui, theme, state, &query);

@@ -23,7 +23,7 @@ use humanity_core::i18n::t;
 
 /// Settings > Privacy, "Calls and voice rooms".
 pub(crate) fn draw_calls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let words = cc::words();
     let protected = crate::engine::protected::is_on(state);
     let heading = if words.heading.is_empty() { t("settings.calls.heading") } else { words.heading.as_str() };
@@ -37,7 +37,7 @@ pub(crate) fn draw_calls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         ui.add_space(theme.spacing_xs);
     }
 
-    let current = state.settings.call_connection;
+    let current = state.prefs.settings.call_connection;
     let mut chosen = current;
     for mode in CallConnection::ALL {
         let mw = words.mode(mode);
@@ -55,13 +55,13 @@ pub(crate) fn draw_calls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         });
     }
     if chosen != current {
-        state.settings.call_connection = chosen;
-        state.settings_dirty = true;
+        state.prefs.settings.call_connection = chosen;
+        state.prefs.settings_dirty = true;
     }
 
     // The third mode: which public service, named, so the person knows who sees the address.
-    if state.settings.call_connection == CallConnection::DirectPublicStun && !protected && !words.public_stun.is_empty() {
-        let picked = words.public_stun(&state.settings.call_public_stun).map(|s| s.id.clone()).unwrap_or_default();
+    if state.prefs.settings.call_connection == CallConnection::DirectPublicStun && !protected && !words.public_stun.is_empty() {
+        let picked = words.public_stun(&state.prefs.settings.call_public_stun).map(|s| s.id.clone()).unwrap_or_default();
         let mut pick = picked.clone();
         let label = if words.public_stun_label.is_empty() { t("settings.calls.which_service") } else { words.public_stun_label.as_str() };
         widgets::form_row(ui, theme, label, |ui| {
@@ -69,9 +69,9 @@ pub(crate) fn draw_calls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 ui.radio_value(&mut pick, s.id.clone(), &s.name).hint("settings.calls.service_hint");
             }
         });
-        if pick != picked || state.settings.call_public_stun.is_empty() {
-            state.settings.call_public_stun = pick;
-            state.settings_dirty = true;
+        if pick != picked || state.prefs.settings.call_public_stun.is_empty() {
+            state.prefs.settings.call_public_stun = pick;
+            state.prefs.settings_dirty = true;
         }
     }
 }

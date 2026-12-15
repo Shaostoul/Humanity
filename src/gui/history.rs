@@ -349,8 +349,8 @@ impl GuiState {
         match &place.at {
             At::Page => {}
             At::Settings(c) => {
-                self.settings.category = *c;
-                self.settings.scroll_to_section = Some(*c);
+                self.prefs.settings.category = *c;
+                self.prefs.settings.scroll_to_section = Some(*c);
             }
             At::Section(id) if place.page == GuiPage::Dev => self.shell.active_dev_section = id.clone(),
             At::Section(id) => self.profile.active_profile_section = id.clone(),
@@ -381,7 +381,7 @@ impl GuiState {
                 // The how-to list is the how-to page with nothing open.
                 GuiPage::HowTo => self.tools.how_to.open = None,
                 // Settings with no section chosen is its top, as `/settings` with no `#` is.
-                GuiPage::Settings => self.settings.scroll_to_section = Some(SettingsCategory::Account),
+                GuiPage::Settings => self.prefs.settings.scroll_to_section = Some(SettingsCategory::Account),
                 _ => {}
             }
         }
@@ -512,7 +512,7 @@ pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
         (false, false)
     } else {
         use humanity_core::input::bindings::GameAction;
-        let keys = &state.keybinds;
+        let keys = &state.prefs.keybinds;
         ctx.input_mut(|i| {
             let (mut back, mut forward) = (false, false);
             i.events.retain(|e| {

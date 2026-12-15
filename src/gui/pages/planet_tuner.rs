@@ -220,7 +220,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             // Same two-part gate as the Dev section: Dev play mode first
             // (names the real blocker), then the cheats kill-switch.
-            if !state.settings.play_mode.allows(crate::config::Capability::DevTools) {
+            if !state.prefs.settings.play_mode.allows(crate::config::Capability::DevTools) {
                 widgets::card(ui, theme, |ui| {
                     ui.label(
                         RichText::new("The Planet Tuner is Dev-mode only.")
@@ -378,7 +378,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::setting_hint(
         ui,
         theme,
-        state.settings.hint_display,
+        state.prefs.settings.hint_display,
         "Walking, jumping, and falling on this body. Earth 9.81, Moon 1.62. \
          The gravity curve below can vary it with altitude and depth.",
     );
@@ -386,7 +386,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::setting_hint(
         ui,
         theme,
-        state.settings.hint_display,
+        state.prefs.settings.hint_display,
         "Whether an unsuited human can breathe the open surface air (below \
          the 8 km ceiling). Off means suit rules outside the hull.",
     );
@@ -415,7 +415,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::setting_hint(
             ui,
             theme,
-            state.settings.hint_display,
+            state.prefs.settings.hint_display,
             "RGB = per-channel scattering strength (Earth scatters blue \
              hardest, so its sky is blue); alpha = overall density.",
         );
@@ -429,7 +429,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::setting_hint(
             ui,
             theme,
-            state.settings.hint_display,
+            state.prefs.settings.hint_display,
             "How fast the air thins with altitude. Earth 8500, Mars 11100.",
         );
     }
@@ -450,7 +450,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::setting_hint(
             ui,
             theme,
-            state.settings.hint_display,
+            state.prefs.settings.hint_display,
             "This body uses a real elevation grid, so sea level is measured \
              from the grid at load time; the sea_level field is ignored.",
         );
@@ -465,7 +465,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::setting_hint(
         ui,
         theme,
-        state.settings.hint_display,
+        state.prefs.settings.hint_display,
         "Mountain height as a fraction of the planet's radius. Earth's real \
          relief is about 0.003.",
     );
@@ -484,7 +484,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::setting_hint(
         ui,
         theme,
-        state.settings.hint_display,
+        state.prefs.settings.hint_display,
         "Caps appear where |sin latitude| exceeds this. Above 1.0 disables \
          caps entirely (the Moon).",
     );

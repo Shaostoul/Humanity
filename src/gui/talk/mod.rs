@@ -310,7 +310,7 @@ pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &hum
         places: data.get::<humanity_systems::quests::DestinationList>("quest_destinations"),
         ship: data.get::<humanity_systems::quests::ShipPlaces>(humanity_systems::quests::SHIP_PLACES_KEY),
     };
-    let mode = gs.settings.ai_talk_mode.clone();
+    let mode = gs.prefs.settings.ai_talk_mode.clone();
     gs.world_people.talk.open(&opening, &mode);
 }
 

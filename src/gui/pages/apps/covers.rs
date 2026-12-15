@@ -82,7 +82,7 @@ pub(crate) fn wanted(games: &[Game]) -> Vec<String> {
 /// came back and ask for the covers not asked yet (one job at a time).
 pub(super) fn update(ctx: &egui::Context, state: &mut GuiState) {
     let covers = &mut state.tools.apps.covers;
-    if !state.settings.apps_epic_covers {
+    if !state.prefs.settings.apps_epic_covers {
         if !covers.textures.is_empty() || !covers.asked.is_empty() || covers.rx.is_some() {
             *covers = EpicCovers { jobs_started: covers.jobs_started, ..EpicCovers::default() };
         }
@@ -156,9 +156,9 @@ fn decode(bytes: &[u8]) -> Result<Picture, String> {
 
 /// The switch, turned to `on`: kept in the settings (saved), and the page says what it does.
 pub(super) fn set(state: &mut GuiState, on: bool) {
-    if state.settings.apps_epic_covers != on {
-        state.settings.apps_epic_covers = on;
-        state.settings_dirty = true;
+    if state.prefs.settings.apps_epic_covers != on {
+        state.prefs.settings.apps_epic_covers = on;
+        state.prefs.settings_dirty = true;
     }
 }
 

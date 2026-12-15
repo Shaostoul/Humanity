@@ -40,7 +40,7 @@ fn show_words(s: Show) -> (&'static str, &'static str) {
 fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) -> bool {
     use crate::notifications::stay_connected as stay;
     let refused = egui::Id::unique("stay_connected_refused");
-    let s = &mut state.settings.notifications;
+    let s = &mut state.prefs.settings.notifications;
     let changed = with_hint(ui, stay::HINT, |ui| widgets::toggle(ui, theme, t(stay::LABEL), &mut s.stay_connected));
     widgets::setting_hint(ui, theme, hint, t(stay::HINT));
     if changed {
@@ -58,14 +58,14 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
     if stay::notices_allowed() == Some(false) {
         widgets::alert(ui, theme, widgets::AlertKind::Info, t(stay::BLOCKED));
     }
-    if state.settings.notifications.stay_connected {
+    if state.prefs.settings.notifications.stay_connected {
         battery_rows(ui, theme);
     }
     // What a locked phone shows of a notice (2026-11-20): with a screen lock (a PIN, pattern or
     // password; a swipe-only lock shows it whole, as the hint says) a line saying only that something
     // new arrived, on by default (2026-12-01), nothing once the person turns this off; the hint says the line hides the message only where the phone's own "hide sensitive
     // content" setting is on (notifications::toast, the Android Backend).
-    let s = &mut state.settings.notifications;
+    let s = &mut state.prefs.settings.notifications;
     let line = with_hint(ui, stay::LOCK_SCREEN_HINT, |ui| widgets::toggle(ui, theme, t(stay::LOCK_SCREEN_LABEL), &mut s.lock_screen_line));
     widgets::setting_hint(ui, theme, hint, t(stay::LOCK_SCREEN_HINT));
     changed | line
@@ -163,17 +163,17 @@ pub(crate) fn mute_choices(ui: &mut egui::Ui) -> Option<u64> {
 
 /// Settings > Notifications.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let now = n::now_secs();
-    if state.settings.notifications.mutes.prune(now) {
-        state.settings_dirty = true;
+    if state.prefs.settings.notifications.mutes.prune(now) {
+        state.prefs.settings_dirty = true;
     }
 
     // ── On this computer ──
     widgets::subsection_header(ui, theme, accent, t("notifications.device_heading"), "");
     widgets::card(ui, theme, |ui| {
         widgets::setting_hint(ui, theme, hint, t("notifications.device_note"));
-        let s = &mut state.settings.notifications;
+        let s = &mut state.prefs.settings.notifications;
         let mut dirty = false;
         dirty |= with_hint(ui, "notifications.desktop_hint", |ui| widgets::toggle(ui, theme, t("notifications.desktop"), &mut s.desktop));
         widgets::setting_hint(ui, theme, hint, t("notifications.desktop_hint"));
@@ -248,13 +248,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
         if humanity_core::platform::device::phone() {
             dirty |= phone_rows(ui, theme, state, hint);
             if dirty {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             return;
         }
 
         // The notification area (rung 2, part 2): the tray icon, and closing into it.
-        let s = &mut state.settings.notifications;
+        let s = &mut state.prefs.settings.notifications;
         dirty |= with_hint(ui, "notifications.tray_hint", |ui| widgets::toggle(ui, theme, t("notifications.tray"), &mut s.tray));
         widgets::setting_hint(ui, theme, hint, t("notifications.tray_hint"));
         // A desktop's own rule, said where a person meets it (CLAUDE.md, "Saying what we will not
@@ -270,7 +270,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             ui.label(RichText::new(t("notifications.close_to_tray_needs_tray")).size(theme.font_size_small).color(theme.text_muted()));
         }
         if dirty {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     });
 
@@ -371,7 +371,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
 /// conversation's menu (the note above says so).
 fn draw_allow_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("notifications.quiet_allow_heading")).color(theme.text_primary()));
-    let people: Vec<String> = state.settings.notifications.allow_list(&state.profile.profile_public_key).map(|l| l.allowed().map(str::to_string).collect()).unwrap_or_default();
+    let people: Vec<String> = state.prefs.settings.notifications.allow_list(&state.profile.profile_public_key).map(|l| l.allowed().map(str::to_string).collect()).unwrap_or_default();
     if people.is_empty() {
         ui.label(RichText::new(t("notifications.quiet_allow_empty")).size(theme.font_size_small).color(theme.text_muted()));
     }
@@ -388,14 +388,14 @@ fn draw_allow_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// "Your home" (rung 3): a switch per game event the simulation raises, on this computer.
 fn draw_events(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let file = n::data::get();
     widgets::setting_hint(ui, theme, hint, t("notifications.events_note"));
     for e in file.game_events.iter().filter(|e| e.built) {
-        let mut on = state.settings.notifications.event_on(file, &e.id);
+        let mut on = state.prefs.settings.notifications.event_on(file, &e.id);
         if with_hint(ui, e.hint.as_str(), |ui| widgets::toggle(ui, theme, t_dyn(&e.label), &mut on)) {
-            state.settings.notifications.set_event(file, &e.id, on);
-            state.settings_dirty = true;
+            state.prefs.settings.notifications.set_event(file, &e.id, on);
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t_dyn(&e.hint));
     }
@@ -403,16 +403,16 @@ fn draw_events(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The muted list: Mute everything, then each muted server and room, each with Unmute.
 fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) {
-    let hint = state.settings.hint_display;
-    let mutes = state.settings.notifications.mutes.clone();
+    let hint = state.prefs.settings.hint_display;
+    let mutes = state.prefs.settings.notifications.mutes.clone();
     match mutes.everything_muted(now) {
         Some(until) => {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("notifications.muted_everything")).color(theme.text_primary()));
                 ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
                 if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
-                    state.settings.notifications.mutes.unmute_everything();
-                    state.settings_dirty = true;
+                    state.prefs.settings.notifications.mutes.unmute_everything();
+                    state.prefs.settings_dirty = true;
                 }
             });
         }
@@ -420,8 +420,8 @@ fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) 
             let menu = ui.menu_button(t("notifications.mute_everything"), |ui| mute_choices(ui));
             menu.response.hint("notifications.mute_everything_hint");
             if let Some(seconds) = menu.inner.flatten() {
-                state.settings.notifications.mutes.mute_everything(now, seconds);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.mute_everything(now, seconds);
+                state.prefs.settings_dirty = true;
             }
         }
     }
@@ -441,8 +441,8 @@ fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) 
             ui.label(RichText::new(words).color(theme.text_primary()));
             ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
             if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
-                state.settings.notifications.mutes.unmute_person(&conversation);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_person(&conversation);
+                state.prefs.settings_dirty = true;
             }
         });
     }
@@ -452,8 +452,8 @@ fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) 
             ui.label(RichText::new(name).color(theme.text_primary()));
             ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
             if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
-                state.settings.notifications.mutes.unmute_server(&url);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_server(&url);
+                state.prefs.settings_dirty = true;
             }
         });
     }
@@ -464,8 +464,8 @@ fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) 
             ui.label(RichText::new(words).color(theme.text_primary()));
             ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
             if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
-                state.settings.notifications.mutes.unmute_room(url, room);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_room(url, room);
+                state.prefs.settings_dirty = true;
             }
         });
     }
@@ -484,21 +484,21 @@ pub(crate) fn level_words(level: n::Level) -> &'static str {
 /// mentions: a room set to nothing is as quiet as one muted until unmuted, so it is listed here
 /// where the mutes are, never left to be found only from its right-click.
 fn draw_room_levels(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if state.settings.notifications.room_levels.is_empty() {
+    if state.prefs.settings.notifications.room_levels.is_empty() {
         return;
     }
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     ui.separator();
     ui.label(RichText::new(t("notifications.levels_heading")).size(theme.font_size_small).color(theme.text_secondary()).strong());
-    let levels: Vec<(String, n::Level)> = state.settings.notifications.room_levels.iter().map(|(k, l)| (k.clone(), *l)).collect();
+    let levels: Vec<(String, n::Level)> = state.prefs.settings.notifications.room_levels.iter().map(|(k, l)| (k.clone(), *l)).collect();
     for (key, level) in levels {
         let (url, room) = key.split_once('|').unwrap_or((key.as_str(), ""));
         let words = tf("notifications.room_level_row", &[("room", &room), ("server", &server_name(state, url)), ("level", &level_words(level))]);
         ui.horizontal(|ui| {
             ui.label(RichText::new(words).color(theme.text_primary()));
             if widgets::Button::secondary(t("notifications.level_reset")).hint("notifications.level_reset_hint").show(ui, theme) {
-                state.settings.notifications.set_room_level(url, room, n::Level::Mentions);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.set_room_level(url, room, n::Level::Mentions);
+                state.prefs.settings_dirty = true;
             }
         });
     }

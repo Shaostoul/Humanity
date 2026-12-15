@@ -249,7 +249,7 @@ pub(crate) fn settings_row_at(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     if !super::wip_shown(version) {
         return;
     }
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let small = theme.font_size_small;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("wip.settings_label")).color(theme.text_primary()));

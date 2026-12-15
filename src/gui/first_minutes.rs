@@ -149,8 +149,8 @@ fn go(state: &mut GuiState, place: &Place) {
         _ => SettingsCategory::Account,
     });
     if let Some(c) = section {
-        state.settings.category = c;
-        state.settings.scroll_to_section = Some(c);
+        state.prefs.settings.category = c;
+        state.prefs.settings.scroll_to_section = Some(c);
     }
     if let Some(page) = place.page.as_deref() {
         if let Some(p) = crate::gui::dispatch::page_from_id(page) {

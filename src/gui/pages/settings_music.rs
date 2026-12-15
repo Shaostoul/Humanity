@@ -26,12 +26,12 @@ use crate::gui::{widgets, GuiPage, GuiState};
 
 /// Draw Settings > Music. Marks the settings dirty when anything changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let mut dirty = false;
     let tones = if state.tools.music_dev.readout.tones.is_empty() { vec![528.0] } else { state.tools.music_dev.readout.tones.clone() };
 
     // What plays: said in the Music page's own words, and the way to the one place that chooses it.
-    let now = crate::gui::pages::music::now_playing_words(&state.settings.music, &state.tools.music_dev.readout);
+    let now = crate::gui::pages::music::now_playing_words(&state.prefs.settings.music, &state.tools.music_dev.readout);
     let mut choose = false;
     widgets::subsection_header(ui, theme, accent, t("settings.music.what_plays"), "");
     widgets::card(ui, theme, |ui| {
@@ -47,7 +47,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
         state.go(GuiPage::Music, crate::gui::How::From);
     }
 
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     widgets::subsection_header(ui, theme, accent, t("settings.music.music"), "");
     widgets::card(ui, theme, |ui| {
         dirty |= with_hint(ui, "settings.music.music_on_hint", |ui| widgets::toggle(ui, theme, t("settings.music.music_on"), &mut m.music_on));
@@ -101,7 +101,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
         }
     });
     if dirty {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 

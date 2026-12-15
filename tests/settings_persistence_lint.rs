@@ -132,12 +132,12 @@ const SETTINGS_FILES: &[&str] = &[
     "src/gui/pages/settings/map_packs.rs",
 ];
 
-/// Pull every `state.settings.<field>` that the Settings files bind to a widget
+/// Pull every `state.prefs.settings.<field>` that the Settings files bind to a widget
 /// or assign to. Those are the fields a person can actually change.
 fn bound_settings() -> HashSet<String> {
     let src: String = SETTINGS_FILES.iter().map(|f| read(f)).collect::<Vec<_>>().join("\n");
     let mut out = HashSet::new();
-    for pat in ["&mut state.settings.", "state.settings."] {
+    for pat in ["&mut state.prefs.settings.", "state.prefs.settings."] {
         let mut from = 0usize;
         while let Some(i) = src[from..].find(pat) {
             let start = from + i + pat.len();
@@ -150,9 +150,9 @@ fn bound_settings() -> HashSet<String> {
                 continue;
             }
             // Only count it if this really is a binding or an assignment, not a
-            // read like `state.settings.font_size` used to size another widget.
+            // read like `state.prefs.settings.font_size` used to size another widget.
             let rest = src[start + name.len()..].trim_start();
-            let is_binding = src[..start].ends_with("&mut state.settings.");
+            let is_binding = src[..start].ends_with("&mut state.prefs.settings.");
             let is_assign = rest.starts_with('=') && !rest.starts_with("==");
             if is_binding || is_assign {
                 out.insert(name);
@@ -176,7 +176,7 @@ fn assigns_in(haystack: &str, lhs: &str) -> bool {
         from = after;
         let rest = haystack[after..].trim_start();
         // Reject a longer identifier that merely starts with `lhs`
-        // (`state.settings.fov` must not match `state.settings.fov_locked`).
+        // (`state.prefs.settings.fov` must not match `state.prefs.settings.fov_locked`).
         let next = haystack[after..].chars().next().unwrap_or(' ');
         if next.is_ascii_alphanumeric() || next == '_' {
             continue;
@@ -190,7 +190,7 @@ fn assigns_in(haystack: &str, lhs: &str) -> bool {
 
 /// config.rs up to its first test module (`#[cfg(test)]` then `mod`). The load
 /// leg is looked for here only: config.rs's own tests set fields on a GuiState
-/// before saving it (`state.settings.x = false;`), and counting those as the
+/// before saving it (`state.prefs.settings.x = false;`), and counting those as the
 /// load leg let a setting with no load leg at all pass (found 2026-10-10 while
 /// proving this lint red for step F's "Warnings on messages").
 fn production_code(config: &str) -> &str {
@@ -234,17 +234,15 @@ fn every_setting_the_ui_exposes_is_persisted() {
             continue;
         }
         let on_config = struct_body.contains(&format!("pub {field}:"));
-        let saved = save_body.contains(&format!("{field}: state.settings.{field}"))
-            || save_body.contains(&format!("{field}: state.{field}"));
+        let saved = save_body.contains(&format!("{field}: state.prefs.settings.{field}"));
         // Match the ASSIGNMENT, not a particular right-hand side. Many fields
         // are loaded through a conditional or a match that spans lines
-        // (`state.settings.sky_glow_tier = if self.sky_glow_tier == "ultra" {`),
+        // (`state.prefs.settings.sky_glow_tier = if self.sky_glow_tier == "ultra" {`),
         // and an exact `= self.<field>` match reports all of those as missing.
         // Searched in the production code only (`production_code`): a test that
         // sets the field before a save is not a load.
         let production = production_code(&config);
-        let loaded = assigns_in(production, &format!("state.settings.{field}"))
-            || assigns_in(production, &format!("state.{field}"));
+        let loaded = assigns_in(production, &format!("state.prefs.settings.{field}"));
 
         if !on_config || !saved || !loaded {
             let mut missing = Vec::new();

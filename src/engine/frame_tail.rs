@@ -52,7 +52,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // boot + one fetch per 30 min); latest wins if
     // several queued. Toggle off = stop uploading
     // (the last real map stays until restart).
-    if state.gui_state.settings.live_weather {
+    if state.gui_state.prefs.settings.live_weather {
         let mut latest: Option<Vec<u8>> = None;
         if let Some(rx) = &state.weather_rx {
             while let Ok(grid) = rx.try_recv() {
@@ -295,7 +295,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     crate::model_packs::ui::tick(&mut crate::model_packs::ui::shared(), &state.data_dir);
     // Map packs (2026-12-09, platforms.md S8): the Maps page's and Settings > Data's Download / Remove.
     humanity_core::frame_costs::lap("lap.map_packs");
-    crate::map_packs::ui::tick(&mut crate::map_packs::ui::shared(), &state.data_dir, state.gui_state.settings.map_packs_on_wifi);
+    crate::map_packs::ui::tick(&mut crate::map_packs::ui::shared(), &state.data_dir, state.gui_state.prefs.settings.map_packs_on_wifi);
     // Garment texture levels and packs (2026-11-10): Settings > Graphics > Garment textures.
     humanity_core::frame_costs::lap("lap.garment_textures");
     crate::engine::look_textures::tick(&state.data_dir);
@@ -426,10 +426,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                 // Point the setting back at the texture that exists;
                 // leaving it on ultra would just warn-and-fall-back
                 // every world entry.
-                if state.gui_state.settings.sky_glow_tier == "ultra" {
-                    state.gui_state.settings.sky_glow_tier =
+                if state.gui_state.prefs.settings.sky_glow_tier == "ultra" {
+                    state.gui_state.prefs.settings.sky_glow_tier =
                         "standard".to_string();
-                    state.gui_state.settings_dirty = true;
+                    state.gui_state.prefs.settings_dirty = true;
                 }
                 log::info!(
                     "Ultra Milky Way glow texture removed; standard glow on next world entry"
@@ -459,28 +459,28 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         .ok()
         .map(|m| m.len());
         if state.gui_state.world.galaxy_glow_installed.is_some()
-            && state.gui_state.settings.sky_glow_tier != "ultra"
+            && state.gui_state.prefs.settings.sky_glow_tier != "ultra"
         {
-            state.gui_state.settings.sky_glow_tier = "ultra".to_string();
-            state.gui_state.settings_dirty = true;
+            state.gui_state.prefs.settings.sky_glow_tier = "ultra".to_string();
+            state.gui_state.prefs.settings_dirty = true;
         }
     }
 
     // A video's volume bar moved: the last volume is saved with the settings
     // (humanity_core::audio::start_volume, Settings > Audio).
     if humanity_core::audio::start_volume::take_unsaved() {
-        state.gui_state.settings_dirty = true;
+        state.gui_state.prefs.settings_dirty = true;
     }
     // A key changed on Settings > Controls: the person's own key file is written (never
     // config.json, 2026-12-08: config/keybinds_file.rs).
     crate::config::keybinds_file::save_if_changed(&mut state.gui_state);
     // The Cheats page's switch changed (2026-12-11): the theme file keeps it (`Theme::cheats_enabled`).
-    if std::mem::take(&mut state.gui_state.pending_theme_save) {
+    if std::mem::take(&mut state.gui_state.prefs.pending_theme_save) {
         state.theme.save();
     }
     // ── Apply settings changes from GUI to engine ──
-    if state.gui_state.settings_dirty {
-        state.gui_state.settings_dirty = false;
+    if state.gui_state.prefs.settings_dirty {
+        state.gui_state.prefs.settings_dirty = false;
         humanity_core::frame_costs::lap("lap.settings_apply");
 
         // FOV. Clamped to a sane range so a degenerate
@@ -493,22 +493,22 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         // (A showcase lens pin outranks it: ipc::effective_fov.)
         state.camera.fov_degrees = crate::engine::ipc::effective_fov(
             state.fov_pin,
-            state.gui_state.settings.fov,
+            state.gui_state.prefs.settings.fov,
         );
 
         // Mouse sensitivity + invert Y (v0.909: the
         // invert toggle used to be decorative).
-        state.controller.mouse_sensitivity = state.gui_state.settings.mouse_sensitivity;
-        state.controller.invert_y = state.gui_state.settings.invert_y;
+        state.controller.mouse_sensitivity = state.gui_state.prefs.settings.mouse_sensitivity;
+        state.controller.invert_y = state.gui_state.prefs.settings.invert_y;
         // Crouch: held or toggled (2026-11-09).
-        state.controller.set_crouch_toggle(state.gui_state.settings.crouch_toggle);
+        state.controller.set_crouch_toggle(state.gui_state.prefs.settings.crouch_toggle);
 
         // The walking pace (2026-11-09): Realistic or Simplified speeds
         // from data/game.csv. This block also runs on the boot frame.
         crate::engine::walk_pace::apply(state);
 
         // VSync (v0.909: used to be decorative).
-        gpu!(state).renderer.set_vsync(state.gui_state.settings.vsync);
+        gpu!(state).renderer.set_vsync(state.gui_state.prefs.settings.vsync);
 
         // Window presentation mode (v0.454).
         // Background instances (HUMANITY_NO_FOCUS) must NOT
@@ -525,11 +525,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         // Nor a rig's low-impact window (engine::low_impact): it
         // stays the small window it was made, whoever clicks in.
         if !state.background_no_cursor && crate::engine::low_impact::window().is_none() {
-            apply_window_mode_once(&gpu!(state).window, state.gui_state.settings.window_mode);
+            apply_window_mode_once(&gpu!(state).window, state.gui_state.prefs.settings.window_mode);
         }
 
         // Render distance → camera far plane
-        state.camera.far = state.gui_state.settings.render_distance;
+        state.camera.far = state.gui_state.prefs.settings.render_distance;
 
         // Persist settings to config file, on the save writer's thread: the save flushes to the
         // disk, which held the boot frame 394 ms beside other agents' compiles (config.rs

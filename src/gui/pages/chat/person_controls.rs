@@ -46,7 +46,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
         return;
     }
     let me = state.profile.profile_public_key.clone();
-    let mut c = state.settings.person_controls.get(&me, key);
+    let mut c = state.prefs.settings.person_controls.get(&me, key);
     let before = c;
 
     ui.add_space(theme.spacing_md);
@@ -120,8 +120,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
             let words = tf("notifications.muted_notice", &[("until", &crate::gui::pages::settings::notifications::until_words(until))]);
             ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
             if widgets::Button::ghost(t("notifications.unmute_person")).size(widgets::ButtonSize::Small).hint("notifications.unmute_hint").show(ui, theme) {
-                state.settings.notifications.mutes.unmute_person(&conversation);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_person(&conversation);
+                state.prefs.settings_dirty = true;
             }
         });
     }
@@ -130,8 +130,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
     note(ui, theme, t("person.kept_here"));
 
     if c != before {
-        keep(&mut state.settings.person_controls, &me, key, c);
-        state.settings_dirty = true;
+        keep(&mut state.prefs.settings.person_controls, &me, key, c);
+        state.prefs.settings_dirty = true;
     }
 }
 

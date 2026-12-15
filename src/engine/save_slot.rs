@@ -312,7 +312,7 @@ pub(crate) fn write_active(state: &mut EngineState) -> Look {
         &mut state.game_world.world,
         &state.gui_state.build.placed_items,
         &state.data_store,
-        !state.gui_state.settings.fresh_world_each_launch,
+        !state.gui_state.prefs.settings.fresh_world_each_launch,
         state.gui_state.world.own_home.as_ref(),
     );
     humanity_core::play_journal::record("world", "Saved the game", serde_json::json!({ "server": state.gui_state.servers.server_url }));
@@ -394,7 +394,7 @@ pub fn take_up_before_home(
     look: &Look,
 ) -> Result<TakenUp, String> {
     let (save, path, fresh) = open_slot(saves_dir, data_dir, starts, slot, start, household, look)?;
-    let applied = what_to_apply(data_dir, starts, &save, gui.settings.fresh_world_each_launch);
+    let applied = what_to_apply(data_dir, starts, &save, gui.prefs.settings.fresh_world_each_launch);
     set_active_home(ActiveHome::of_save(slot.clone(), path.clone(), &save));
     gui.player.save_slot = slot.clone();
     crate::save_load::put_save_on_world(world, data, gui, data_dir, &applied, true);
@@ -547,7 +547,7 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
         Some(s) => s.ship_file(),
         None => ShipStructure::load_ship_file(&state.data_dir)?,
     };
-    let dev = crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode);
+    let dev = crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode);
     let own = state.gui_state.world.own_home.clone();
     let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
     reload_household(state);
@@ -729,7 +729,7 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
         &mut state.game_world.world,
         &state.gui_state.build.placed_items,
         &state.data_store,
-        !state.gui_state.settings.fresh_world_each_launch,
+        !state.gui_state.prefs.settings.fresh_world_each_launch,
         state.gui_state.world.own_home.as_ref(),
     );
 }

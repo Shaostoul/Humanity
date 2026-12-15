@@ -437,8 +437,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_xs);
 
                         // Severity + Category dropdowns (lists from data/bugs/taxonomy.json)
-                        let severities = &state.bug_severities;
-                        let categories = &state.bug_categories;
+                        let severities = &state.prefs.bug_severities;
+                        let categories = &state.prefs.bug_categories;
                         let sev_label = severities.get(bs.severity_idx).map(String::as_str).unwrap_or("");
                         let cat_label = categories.get(bs.category_idx).map(String::as_str).unwrap_or("");
                         ui.horizontal(|ui| {

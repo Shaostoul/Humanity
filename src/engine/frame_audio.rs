@@ -18,7 +18,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
         crate::gui::pages::chat::voice_note::sync_sound(&mut state.gui_state.calls.voice_notes, audio);
         // Settings > Audio > Even out loudness (2026-11-06): read as each
         // sound starts (humanity_core::audio::levels).
-        audio.set_even_loudness(state.gui_state.settings.even_loudness);
+        audio.set_even_loudness(state.gui_state.prefs.settings.even_loudness);
     }
     // Honest volume sliders: every bus's slider into kira, only when one
     // moved (engine/sfx.rs: master, music, sound effects, interface,
@@ -112,7 +112,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
     // genuine activation. Read it HERE: handle_platform_output consumes
     // full_output.platform_output below. The catalogue drives the file and
     // its "ui" bus the interface volume.
-    if crate::gui::ui_click_should_sound(&full_output.platform_output.events, state.gui_state.settings.ui_sounds_enabled) {
+    if crate::gui::ui_click_should_sound(&full_output.platform_output.events, state.gui_state.prefs.settings.ui_sounds_enabled) {
         crate::engine::sfx::play_click(state);
     }
 

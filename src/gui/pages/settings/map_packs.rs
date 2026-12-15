@@ -28,7 +28,7 @@ fn small(ui: &mut egui::Ui, theme: &Theme, color: Color32, text: impl Into<Strin
 /// build, or this thread's phone preview: the seam review, 2026-12-09, found the phone sweep drew the
 /// desktop's subsection, its Wi-Fi setting never measured, because this asked `cfg!` alone).
 pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    let mut on_wifi = state.settings.map_packs_on_wifi;
+    let mut on_wifi = state.prefs.settings.map_packs_on_wifi;
     let phone = humanity_core::platform::device::phone();
     #[cfg(test)]
     let drawn_here = PACKS_HERE.with(|here| match here.borrow_mut().as_mut() {
@@ -43,9 +43,9 @@ pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     if !drawn_here {
         draw_section(ui, theme, hint, &mut crate::map_packs::ui::shared(), &mut on_wifi, phone);
     }
-    if on_wifi != state.settings.map_packs_on_wifi {
-        state.settings.map_packs_on_wifi = on_wifi;
-        state.settings_dirty = true;
+    if on_wifi != state.prefs.settings.map_packs_on_wifi {
+        state.prefs.settings.map_packs_on_wifi = on_wifi;
+        state.prefs.settings_dirty = true;
     }
 }
 

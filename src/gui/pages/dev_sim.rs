@@ -75,7 +75,7 @@ fn start(args: &'static [&'static str]) {
 
 /// Draw the card.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("dev.sim.title")).size(theme.font_size_body).strong().color(theme.text_primary()));
         widgets::setting_hint(ui, theme, hint, t("dev.sim.about"));

@@ -401,7 +401,7 @@ pub(crate) fn draw_block(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     // Web: no mirror (the module's doc says why: the website has no log files to send).
     let people: Vec<(String, String)> = state.chat.chat_dms.iter().map(|d| (d.user_key.clone(), shown_name(&d.user_name, &d.user_key))).collect();
     let signed_in = crate::gui::pages::chat::upload_token_here(state).is_some();
-    let reduce_motion = state.settings.reduce_motion;
+    let reduce_motion = state.prefs.settings.reduce_motion;
     let asked = with_panel(|p| draw(ui, theme, p, &people, signed_in, reduce_motion));
     match asked {
         Some(Asked::Open) => with_panel(|p| *p = opened()),

@@ -537,7 +537,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         None
     } else {
         state
-            .market_categories
+            .prefs.market_categories
             .iter()
             .find(|c| c.label == state.market.listing_filter_category)
             .map(|c| c.id.clone())
@@ -804,7 +804,7 @@ fn draw_offerings(
                     widgets::badge_sm(
                         ui,
                         theme,
-                        cat_label(&state.market_categories, &o.category),
+                        cat_label(&state.prefs.market_categories, &o.category),
                         super::market::category_color(&o.category),
                     );
                     let kind_note = if o.kind == "service" {
@@ -940,7 +940,7 @@ fn draw_detail(
             widgets::badge(
                 ui,
                 theme,
-                cat_label(&state.market_categories, &o.category),
+                cat_label(&state.prefs.market_categories, &o.category),
                 super::market::category_color(&o.category),
             );
             if o.reality == "sim" {

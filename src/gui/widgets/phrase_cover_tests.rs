@@ -211,7 +211,7 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
     state.shell.onboarding_step = 2;
     state.profile.user_name = "Explorer".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.settings.seed_phrase_visible = true;
+    state.prefs.settings.seed_phrase_visible = true;
     let phrase = phrase();
     let mut frame = |events: Vec<egui::Event>| pass(&ctx, true, events, |ctx: &egui::Context| crate::gui::pages::title::draw(ctx, &theme, &mut state));
     frame(vec![]);

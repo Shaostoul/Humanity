@@ -1014,7 +1014,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // figures, its hardware notice and the run.log line a budget check reads.
     let started = std::time::Instant::now();
     let divisor = crate::gui::furniture_detail::texture_divisor(
-        &state.gui_state.settings.furniture_detail,
+        &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
     let mut texture_bytes: HashMap<String, u64> = HashMap::new();

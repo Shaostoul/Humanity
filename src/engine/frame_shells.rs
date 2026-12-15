@@ -190,7 +190,7 @@ let mut atmo_shell_obj: Option<RenderObject> = None;
 // Only the body whose regions carry an emitting layer gets the emission marker:
 // the buffer holds one body's ovals, so a marker elsewhere draws the wrong planet.
 let mut aurora_here = false;
-let clouds_on = state.gui_state.settings.planet_clouds;
+let clouds_on = state.gui_state.prefs.settings.planet_clouds;
 if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     // Quality tier (clouds increment 3):
     // rides in the material's roughness
@@ -199,7 +199,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     // (body, tier) so the Settings
     // selector applies live.
     let quality = crate::renderer::clouds::quality_param(
-        &state.gui_state.settings.cloud_quality,
+        &state.gui_state.prefs.settings.cloud_quality,
     );
     let ckey = (b.id.clone(), quality as u8);
     let cmat = if let Some(&m) =
@@ -474,7 +474,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     ) {
         (true, Some(tc)) => 2.0 + tc.clamp(0.0, 1.0),
         (true, None) => 1.0,
-        _ if !state.gui_state.settings.live_weather => 1.0,
+        _ if !state.gui_state.prefs.settings.live_weather => 1.0,
         // Live weather ON: pure MODIS placement at EVERY altitude. The storm's
         // pull toward the procedural field is a REGION now (g_env_place), so it
         // applies where the storm is instead of where the camera is.
@@ -604,7 +604,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
                     * (d.radius / 1000.0) as f32,
                 temporal,
                 pin,
-                state.gui_state.settings.live_weather,
+                state.gui_state.prefs.settings.live_weather,
                 cov_eff,
                 cam_r_ratio,
                 visual_scale,
@@ -1115,7 +1115,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
 if let Some(ac) = d.atmosphere_color {
     if ac[3] > 0.0 && d.atmosphere_scale > 0.0 {
         let scatter =
-            state.gui_state.settings.planet_atmo_scatter;
+            state.gui_state.prefs.settings.planet_atmo_scatter;
         let mat_key = (b.id.clone(), scatter);
         let amat = if let Some(&m) =
             state.planet_atmo_materials.get(&mat_key)
@@ -1271,7 +1271,7 @@ if let Some(f) =
 // renderer::emission_pass for the pass and for why a marker rides this list.
 let aurora_marker = if !aurora_here { None } else { crate::renderer::emission_pass::aurora_marker(
     state.renderer, state.planet_atmo_materials, atmo_shell_obj.as_ref(),
-    &b.id, state.gui_state.settings.planet_atmo_scatter,
+    &b.id, state.gui_state.prefs.settings.planet_atmo_scatter,
     d.atmosphere_color.unwrap_or([0.0; 4]), d,
 ) };
 match (cloud_shell_obj, atmo_shell_obj) {

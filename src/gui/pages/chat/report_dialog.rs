@@ -276,8 +276,8 @@ fn draw_send_to(ui: &mut egui::Ui, theme: &Theme, g: &mut GroupTarget, me: &str,
 /// written through `settings_dirty` like every other local setting. It stays on this device and
 /// is never part of a report.
 fn remember_country(state: &mut GuiState, code: &str) {
-    state.settings.outside_help_country = code.to_string();
-    state.settings_dirty = true;
+    state.prefs.settings.outside_help_country = code.to_string();
+    state.prefs.settings_dirty = true;
 }
 
 /// Help outside this server (10e-ii), under a danger reason's help: the country picker, then for

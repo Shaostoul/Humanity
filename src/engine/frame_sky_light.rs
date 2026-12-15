@@ -264,18 +264,18 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
             .1;
         }
         humanity_terrain::planet_chunks::GRASS_DENSITY_BITS.store(
-            state.gui_state.settings.grass_density.to_bits(),
+            state.gui_state.prefs.settings.grass_density.to_bits(),
             std::sync::atomic::Ordering::Relaxed,
         );
         humanity_terrain::grass::GRASS_FAR_BITS.store(
-            state.gui_state.settings.grass_far_m.to_bits(),
+            state.gui_state.prefs.settings.grass_far_m.to_bits(),
             std::sync::atomic::Ordering::Relaxed,
         );
         humanity_terrain::planet_chunks::GRASS_DETAIL_BITS.store(
-            state.gui_state.settings.grass_detail.to_bits(),
+            state.gui_state.prefs.settings.grass_detail.to_bits(),
             std::sync::atomic::Ordering::Relaxed,
         );
-        let s = state.gui_state.settings.aerial_strength.clamp(0.0, 2.0);
+        let s = state.gui_state.prefs.settings.aerial_strength.clamp(0.0, 2.0);
         let mut sigma = 0.0f32;
         let mut cap = 25_000.0f32;
         let mut sky = [0.0f32; 3];
@@ -414,7 +414,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
                 let fog_alt_fade =
                     (-(fog_alt_m.max(0.0)) / FOG_LAYER_H_M).exp();
                 let t = (w.intensity
-                    * state.gui_state.settings.fog_density
+                    * state.gui_state.prefs.settings.fog_density
                     * fog_alt_fade)
                     .clamp(0.0, 1.0);
                 let sigma_fog = (50.0_f32).ln() / vis_min_m;

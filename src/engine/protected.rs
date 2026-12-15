@@ -118,7 +118,7 @@ pub(crate) fn allows_typed(gs: &mut GuiState, text: &str) -> bool {
 fn approve(gs: &mut GuiState, key: &str) {
     if gs.chat.protected.setup.on && !key.is_empty() && !gs.chat.protected.setup.is_approved(key) {
         gs.chat.protected.setup.approved.push(key.to_string());
-        gs.settings_dirty = true;
+        gs.prefs.settings_dirty = true;
     }
 }
 
@@ -128,7 +128,7 @@ pub(crate) fn forget(gs: &mut GuiState, key: &str) {
     let before = gs.chat.protected.setup.approved.len();
     gs.chat.protected.setup.approved.retain(|k| !k.eq_ignore_ascii_case(key));
     if gs.chat.protected.setup.approved.len() != before {
-        gs.settings_dirty = true;
+        gs.prefs.settings_dirty = true;
     }
 }
 
@@ -148,7 +148,7 @@ pub(crate) fn try_pin(gs: &mut GuiState, pin: &str, now: u64) -> PinTry {
     };
     let answer = gs.chat.protected.setup.try_pin(pin, now, max_wrong, wait);
     if !matches!(answer, PinTry::Waiting(_) | PinTry::NoPin) {
-        gs.settings_dirty = true;
+        gs.prefs.settings_dirty = true;
     }
     answer
 }
@@ -245,7 +245,7 @@ pub(crate) fn submit_new_pin(gs: &mut GuiState) -> bool {
             gs.chat.protected.setup.pin = Some(v);
             gs.chat.protected.setup.wrong_tries = 0;
             gs.chat.protected.setup.wait_until = 0;
-            gs.settings_dirty = true;
+            gs.prefs.settings_dirty = true;
             let waiting = gs.chat.protected.prompt.as_ref().and_then(|p| p.action.clone());
             match waiting {
                 Some(action) => {
@@ -304,20 +304,20 @@ pub(crate) fn perform(gs: &mut GuiState, action: ProtectedAction) {
         JoinVoice(room) => crate::gui::pages::chat::set_voice_room(gs, &room, true),
         WarningsOff => {
             if allows(gs, WarningsOff) {
-                gs.settings.warnings_on_messages = false;
-                gs.settings_dirty = true;
+                gs.prefs.settings.warnings_on_messages = false;
+                gs.prefs.settings_dirty = true;
             }
         }
         ShowPictures => {
             if allows(gs, ShowPictures) {
                 gs.chat.protected.setup.pictures_hidden = false;
-                gs.settings_dirty = true;
+                gs.prefs.settings_dirty = true;
             }
         }
         ShowPublicRooms => {
             if allows(gs, ShowPublicRooms) {
                 gs.chat.protected.setup.public_rooms_hidden = false;
-                gs.settings_dirty = true;
+                gs.prefs.settings_dirty = true;
             }
         }
         ChangePin => {
@@ -351,7 +351,7 @@ fn turn_off(gs: &mut GuiState) {
     gs.chat.protected.setup = ProtectedSetup::default();
     gs.chat.protected.phrase_shown = false;
     cancel(gs);
-    gs.settings_dirty = true;
+    gs.prefs.settings_dirty = true;
 }
 
 // ── Turning it on ───────────────────────────────────────────────────────────────────────────
@@ -494,8 +494,8 @@ pub(crate) fn apply(gs: &mut GuiState) {
     gs.chat.protected.setup = ProtectedSetup::applied(&preset, pin, &gs.profile.profile_public_key, kept);
     gs.chat.protected.step = None;
     gs.chat.protected.line.clear();
-    gs.settings.warnings_on_messages = true;
-    gs.settings_dirty = true;
+    gs.prefs.settings.warnings_on_messages = true;
+    gs.prefs.settings_dirty = true;
 }
 
 // ── What it changes on screen ───────────────────────────────────────────────────────────────

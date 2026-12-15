@@ -254,14 +254,14 @@ fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-                let current = section_name(state.settings.category);
+                let current = section_name(state.prefs.settings.category);
                 let mut chosen = None;
                 egui::ComboBox::from_id_salt("settings_section_pick")
                     .selected_text(current)
                     .width(ui.available_width() - ui.spacing().item_spacing.x)
                     .show_ui(ui, |ui| {
                         for (_, cat) in SECTIONS {
-                            if ui.selectable_label(state.settings.category == *cat, section_name(*cat)).hint("settings.section_option_hint").clicked() {
+                            if ui.selectable_label(state.prefs.settings.category == *cat, section_name(*cat)).hint("settings.section_option_hint").clicked() {
                                 chosen = Some(*cat);
                             }
                         }
@@ -310,7 +310,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             let time = ui.ctx().input(|i| i.time) as f32;
             let attack_pulse = state.acting.attack_pulse_active;
             for (_, cat) in categories {
-                let is_active = state.settings.category == *cat;
+                let is_active = state.prefs.settings.category == *cat;
                 let accent = section_accent(*cat, theme);
                 // Inactive items wear their section colour; the active one goes
                 // bright white so the animated border is the highlight.
@@ -355,7 +355,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
             // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
-            let reduce = state.settings.reduce_motion;
+            let reduce = state.prefs.settings.reduce_motion;
             crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
                     let visible_top = ui.clip_rect().top();
                     let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
@@ -446,7 +446,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                             active_section = *cat;
                         }
                     }
-                    state.settings.category = active_section;
+                    state.prefs.settings.category = active_section;
                 });
         }));
 }
@@ -465,7 +465,7 @@ const SECTION_HOLD_FRAMES: u8 = 30;
 /// drawing, and the person's first touch or scroll lets go of it at once.
 fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
     let id = egui::Id::unique("settings_section_hold");
-    let fresh = if ui.ctx().will_discard() { None } else { state.settings.scroll_to_section.take() };
+    let fresh = if ui.ctx().will_discard() { None } else { state.prefs.settings.scroll_to_section.take() };
     if let Some(target) = fresh {
         ui.ctx().data_mut(|d| d.insert_temp(id, (target, SECTION_HOLD_FRAMES)));
     }
@@ -929,15 +929,15 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 // Derive Dilithium+Kyber + reconnect to advertise it.
                 state.apply_pq_identity();
-                state.settings.seed_phrase_visible = true;
-                state.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
+                state.prefs.settings.seed_phrase_visible = true;
+                state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
                 // Prompt to encrypt the new seed with a passphrase.
                 state.identity.passphrase_needed = true;
                 state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
             }
-            if !state.settings.seed_phrase_recovery_status.is_empty() {
+            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                ui.label(RichText::new(&state.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
+                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
             }
         } else {
             widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
@@ -1102,8 +1102,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     let seed = crate::net::identity::generate_new_seed();
                     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                     state.apply_pq_identity();
-                    state.settings.seed_phrase_visible = true;
-                    state.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
+                    state.prefs.settings.seed_phrase_visible = true;
+                    state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
                     state.identity.passphrase_needed = true;
                     state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
                     // Drop the cached device-link QR so it rebuilds for the NEW identity.
@@ -1129,13 +1129,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         }
         ui.add_space(theme.spacing_xs);
 
-        let words = if state.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
+        let words = if state.prefs.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
         if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
-            state.settings.seed_phrase_show_recover = !state.settings.seed_phrase_show_recover;
-            state.settings.seed_phrase_recovery_status.clear();
+            state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
+            state.prefs.settings.seed_phrase_recovery_status.clear();
         }
 
-        if state.settings.seed_phrase_show_recover {
+        if state.prefs.settings.seed_phrase_show_recover {
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
@@ -1144,7 +1144,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // .font(). Typing 24 recovery words is the highest-stakes text
             // entry in the product and it belongs in a face where the
             // letterforms separate.
-            let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.settings.seed_phrase_input)
+            let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input)
                 .font(egui::FontId::monospace(theme.font_size_small))
                 .desired_width(ui.available_width())
                 .desired_rows(3)
@@ -1154,12 +1154,12 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
             // Above a phone's keyboard, and the words numbered under it (2026-11-22).
             crate::gui::visible_area::keep_in_view(ui, &phrase_box);
-            widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.settings.seed_phrase_input);
+            widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.prefs.settings.seed_phrase_input);
 
             ui.add_space(theme.spacing_sm);
 
             if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
-                let phrase = state.settings.seed_phrase_input.trim().to_string();
+                let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
                 match restore_from_phrase(state, &phrase) {
                     Ok(()) => {
                         let key = format!(
@@ -1167,25 +1167,25 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                             humanity_core::text::prefix(&state.profile.profile_public_key, 8),
                             humanity_core::text::suffix(&state.profile.profile_public_key, 8)
                         );
-                        state.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
+                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
                         // Clear the input
-                        state.settings.seed_phrase_input.clear();
-                        state.settings.seed_phrase_show_recover = false;
+                        state.prefs.settings.seed_phrase_input.clear();
+                        state.prefs.settings.seed_phrase_show_recover = false;
                     }
                     Err(e) => {
-                        state.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
+                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
                     }
                 }
             }
 
-            if !state.settings.seed_phrase_recovery_status.is_empty() {
+            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                let color = if recover_failed(&state.settings.seed_phrase_recovery_status) {
+                let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
                     theme.danger()
                 } else {
                     theme.success()
                 };
-                ui.label(RichText::new(&state.settings.seed_phrase_recovery_status).color(color).size(theme.font_size_small));
+                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(theme.font_size_small));
             }
         }
     });
@@ -1534,7 +1534,7 @@ fn donate_type_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Deb
 pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
     // Read the hint-display mode ONCE up front; every `setting_hint` call below
     // uses it. Captured (Copy) so it does not re-borrow `state` per call.
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let accent = section_accent(SettingsCategory::Appearance, theme);
     // ── Basics: the everyday knobs (theme, text size, help text, timestamps) ──
     // Words by key and a hint on every control (the ELI5 mandate, 2026-10-22):
@@ -1544,22 +1544,22 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     use crate::gui::widgets::{with_hint, Hint};
     widgets::subsection_header(ui, theme, accent, t("settings.basics"), "");
     widgets::card(ui, theme, |ui| {
-        if with_hint(ui, "settings.dark_mode_desc", |ui| widgets::toggle(ui, theme, t("settings.dark_mode"), &mut state.settings.dark_mode)) {
-            state.settings_dirty = true;
+        if with_hint(ui, "settings.dark_mode_desc", |ui| widgets::toggle(ui, theme, t("settings.dark_mode"), &mut state.prefs.settings.dark_mode)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.dark_mode_desc"));
 
         // The whole app's zoom, 100% to 200%, applied when the slider is let go (gui/font_size.rs,
         // BUG-225); its hint is the same description line.
-        if crate::gui::font_size::setting_row(ui, theme, &mut state.settings.font_size) {
-            state.settings_dirty = true;
+        if crate::gui::font_size::setting_row(ui, theme, &mut state.prefs.settings.font_size) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.font_size_desc"));
 
         // The top menu's preview (navigation rung 2; docs/design/navigation.md section 4.1, the
         // operator 2026-11-03: "Yes with option for off"): read by pages/escape_menu.rs.
-        if with_hint(ui, "settings.nav_preview_desc", |ui| widgets::toggle(ui, theme, t("settings.nav_preview"), &mut state.settings.nav_preview)) {
-            state.settings_dirty = true;
+        if with_hint(ui, "settings.nav_preview_desc", |ui| widgets::toggle(ui, theme, t("settings.nav_preview"), &mut state.prefs.settings.nav_preview)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.nav_preview_desc"));
 
@@ -1567,27 +1567,27 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         // (2026-11-30, docs/design/navigation-redesign.md): the Menu page's last chapter, the same
         // radio buttons, so a computer on the two rows can choose the one-row bar from here.
         if crate::gui::pages::menu::bar_choices(ui, theme, state) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
 
         // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
         // Off, Folded, Unfolded; its key is the keymap's (data/keybinds.toml), named in the hint.
         if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat.chat_footer) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.keybinds));
+        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.prefs.keybinds));
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
-        if hint_display_picker(ui, theme, &mut state.settings.hint_display) {
-            state.settings_dirty = true;
+        if hint_display_picker(ui, theme, &mut state.prefs.settings.hint_display) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.hints_desc"));
 
         // The language the app's words are shown in (2026-10-22): every
         // data/i18n/<code>.json, each with how much of it is translated so far.
-        if language_picker(ui, theme, &mut state.settings.language) {
-            state.settings_dirty = true;
+        if language_picker(ui, theme, &mut state.prefs.settings.language) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.language_hint"));
 
@@ -1598,7 +1598,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             let label = if fm.started && !fm.done { t("tour.settings_continue") } else { t("tour.settings_start") };
             if widgets::Button::secondary(label).hint("tour.settings_tour_hint").show(ui, theme) {
                 state.shell.first_minutes.resume();
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
         });
         widgets::setting_hint(ui, theme, hint, t("tour.settings_tour_hint"));
@@ -2102,7 +2102,7 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     // Copy the description-display mode into a local so the per-control hints
     // below don't re-borrow `state` inside the card closures (which already
     // capture it), and so `theme` stays free of any live mutable borrow.
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
 
     // Snapshot styling values up-front so we can borrow theme mutably
     // for the field references inside the cards.
@@ -2233,7 +2233,7 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     }
 
     if changed {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 
@@ -2519,7 +2519,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
             });
 
             if any_changed {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
 
             return;
@@ -2899,7 +2899,7 @@ pub(crate) fn draw_notifications_content(ui: &mut egui::Ui, theme: &Theme, state
 pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         // Solana address
         ui.horizontal(|ui| {
@@ -2999,20 +2999,20 @@ fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintD
 pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::{with_hint, Hint};
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let accent = section_accent(SettingsCategory::Audio, theme);
     widgets::subsection_header(ui, theme, accent, t("settings.audio.volumes"), "");
     widgets::card(ui, theme, |ui| {
-        if widgets::labeled_slider(ui, theme, t("settings.audio.master"), &mut state.settings.master_volume, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("settings.audio.master"), &mut state.prefs.settings.master_volume, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.master_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.music"), &mut state.settings.music_volume, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("settings.audio.music"), &mut state.prefs.settings.music_volume, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.music_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.sfx"), &mut state.settings.sfx_volume, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("settings.audio.sfx"), &mut state.prefs.settings.sfx_volume, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.sfx_desc"));
         // Interface sounds (v0.1112): button clicks and other UI feedback ride
@@ -3021,36 +3021,36 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // level. Answers "clicking makes a sound even if I don't click anything
         // is fairly loud" - the click is now gentle by default and fully
         // adjustable here.
-        if widgets::toggle(ui, theme, t("settings.audio.ui_sounds"), &mut state.settings.ui_sounds_enabled) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("settings.audio.ui_sounds"), &mut state.prefs.settings.ui_sounds_enabled) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_sounds_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.ui_volume"), &mut state.settings.ui_volume, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("settings.audio.ui_volume"), &mut state.prefs.settings.ui_volume, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_volume_desc"));
         // Notifications (2026-11-07, BUG-265; docs/design/loudness.md rung 4): every notice's chime
         // rides its own bus, so the clicks above can go silent without silencing a notice.
-        if with_hint(ui, "settings.notifications_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.notifications_volume"), &mut state.settings.notifications_volume, 0.0..=1.0)) {
-            state.settings_dirty = true;
+        if with_hint(ui, "settings.notifications_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.notifications_volume"), &mut state.prefs.settings.notifications_volume, 0.0..=1.0)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.notifications_volume_hint"));
         // Even out loudness (2026-11-06, docs/design/loudness.md): every sound at its kind's
         // loudness (humanity_core::audio::levels). Words by key, its hint its description.
-        if with_hint(ui, "settings.even_loudness_hint", |ui| widgets::toggle(ui, theme, t("settings.even_loudness"), &mut state.settings.even_loudness)) {
-            state.settings_dirty = true;
+        if with_hint(ui, "settings.even_loudness_hint", |ui| widgets::toggle(ui, theme, t("settings.even_loudness"), &mut state.prefs.settings.even_loudness)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.even_loudness_hint"));
     });
     // Sound levels (2026-11-06; settings/sound_levels.rs): each shipped sound's own level, on top
     // of Even out loudness, with Play and Reset.
     if sound_levels::draw_kept(ui, theme, hint, accent) {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     // What volume a new video starts at (2026-11-06; humanity_core::audio::start_volume): every
     // video the app plays, in chat, on the Media page and on a screen in the world.
     if video_start_choices(ui, theme, hint, accent) {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     // Instruments (2026-11-06, music.md rung 6): the recorded instruments the music plays.
     instruments::draw_instruments(ui, theme, hint, accent, &mut crate::instrument_packs::ui::shared());
@@ -3061,13 +3061,13 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     widgets::card(ui, theme, |ui| {
         // Enumerate audio devices once (cpal enumeration is slow, and the active
         // test repaints at 60fps, so never enumerate per frame). Refresh on demand.
-        if !state.audio_devices_loaded {
-            state.audio_input_devices = crate::net::voice::list_input_devices();
-            state.audio_output_devices = crate::net::voice::list_output_devices();
-            state.audio_devices_loaded = true;
+        if !state.prefs.audio_devices_loaded {
+            state.prefs.audio_input_devices = crate::net::voice::list_input_devices();
+            state.prefs.audio_output_devices = crate::net::voice::list_output_devices();
+            state.prefs.audio_devices_loaded = true;
         }
-        let in_devs = state.audio_input_devices.clone();
-        let out_devs = state.audio_output_devices.clone();
+        let in_devs = state.prefs.audio_input_devices.clone();
+        let out_devs = state.prefs.audio_output_devices.clone();
         // Mark settings dirty on a device pick so the choice persists to
         // config.json (the combos alone never set the dirty flag, so a
         // device selection silently failed to save; wiring-audit fix).
@@ -3075,13 +3075,13 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("settings.audio.input")).size(theme.font_size_small).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("audio_in_dev")
-                .selected_text(if state.audio_input_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.audio_input_device.clone() })
+                .selected_text(if state.prefs.audio_input_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_input_device.clone() })
                 .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.audio_input_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.input_default_hint").changed() {
+                    if ui.selectable_value(&mut state.prefs.audio_input_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.input_default_hint").changed() {
                         dev_changed = true;
                     }
                     for d in &in_devs {
-                        if ui.selectable_value(&mut state.audio_input_device, d.clone(), d).hint("settings.audio.input_device_hint").changed() {
+                        if ui.selectable_value(&mut state.prefs.audio_input_device, d.clone(), d).hint("settings.audio.input_device_hint").changed() {
                             dev_changed = true;
                         }
                     }
@@ -3092,13 +3092,13 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("settings.audio.output")).size(theme.font_size_small).color(theme.text_secondary()));
             egui::ComboBox::from_id_salt("audio_out_dev")
-                .selected_text(if state.audio_output_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.audio_output_device.clone() })
+                .selected_text(if state.prefs.audio_output_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_output_device.clone() })
                 .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.audio_output_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.output_default_hint").changed() {
+                    if ui.selectable_value(&mut state.prefs.audio_output_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.output_default_hint").changed() {
                         dev_changed = true;
                     }
                     for d in &out_devs {
-                        if ui.selectable_value(&mut state.audio_output_device, d.clone(), d).hint("settings.audio.output_device_hint").changed() {
+                        if ui.selectable_value(&mut state.prefs.audio_output_device, d.clone(), d).hint("settings.audio.output_device_hint").changed() {
                             dev_changed = true;
                         }
                     }
@@ -3107,11 +3107,11 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .hint("settings.audio.output_hint");
         });
         if dev_changed {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.devices_desc"));
         if widgets::Button::ghost(t("settings.audio.refresh")).hint("settings.audio.refresh_hint").show(ui, theme) {
-            state.audio_devices_loaded = false;
+            state.prefs.audio_devices_loaded = false;
         }
 
         // ── Input processing (v0.488): gain, noise filter, transmit mode ──
@@ -3120,7 +3120,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         let mut gain_pct = state.calls.voice_gain * 100.0;
         if widgets::labeled_slider(ui, theme, t("settings.audio.gain"), &mut gain_pct, 0.0..=200.0) {
             state.calls.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.audio.gain_desc"));
 
@@ -3133,7 +3133,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
                 if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
                     state.calls.voice_filter_mode = m;
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -3142,7 +3142,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
         if crate::net::voice::OWN_ECHO_CANCELLER {
             if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.calls.voice_echo_cancel) {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_hint"));
         } else {
@@ -3164,7 +3164,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 };
                 if ui.selectable_label(selected, m.label()).hint(tip).clicked() && !selected {
                     state.calls.voice_transmit_mode = m;
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -3183,7 +3183,7 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             let mut vad_pct = state.calls.voice_vad_threshold * 100.0;
             if widgets::labeled_slider(ui, theme, t("settings.audio.threshold"), &mut vad_pct, 0.0..=30.0) {
                 state.calls.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, t("settings.audio.threshold_desc"));
         }
@@ -3282,7 +3282,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
     let f = |v: &serde_json::Value| v.as_f64().map(|x| x as f32);
     let b = |v: &serde_json::Value| v.as_bool();
     for (k, v) in &p.values {
-        let s = &mut state.settings;
+        let s = &mut state.prefs.settings;
         let ok = match k.as_str() {
             "cloud_quality" => { if let Some(x) = v.as_str() { s.cloud_quality = x.to_string(); true } else { false } }
             "bounced_light_detail" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::bounced_light_detail::is_detail_level(x)) { s.bounced_light_detail = x.to_string(); true } else { false } }
@@ -3329,7 +3329,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             log::warn!("[GraphicsPreset] {}: key {} not applied (unknown or wrong type)", p.id, k);
         }
     }
-    state.settings_dirty = true;
+    state.prefs.settings_dirty = true;
     log::info!("[GraphicsPreset] applied {}", p.id);
 }
 
@@ -3339,7 +3339,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
 pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     // ── Play mode (task #50): Normal | Creative | Dev ──
     // The one ladder every cheat/scope gate hangs off; see
     // crate::config::PlayMode for the full design + tested truth table.
@@ -3349,11 +3349,11 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         ui.label(RichText::new(t("settings.gameplay.play_mode")).color(theme.text_secondary()).strong());
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.play_mode_desc"));
         for mode in crate::config::PlayMode::ALL {
-            let selected = state.settings.play_mode == mode;
+            let selected = state.prefs.settings.play_mode == mode;
             if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).clicked()
                 && !selected
             {
-                state.settings.play_mode = mode;
+                state.prefs.settings.play_mode = mode;
                 // The mode PRESETS the creative (free resources) flag right
                 // now; the per-frame bridge in lib.rs keeps Normal honest even
                 // if something else flips the flag later. Deliberately does
@@ -3362,7 +3362,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                 // paused (per the mode's own description).
                 state.player.creative_mode =
                     mode.allows(crate::config::Capability::FreeResources);
-                state.settings_dirty = true; // persists play_mode to config.json
+                state.prefs.settings_dirty = true; // persists play_mode to config.json
             }
             widgets::setting_hint(ui, theme, hint, mode.hint());
         }
@@ -3394,12 +3394,12 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // Your body in first person and Reduce motion (2026-11-10, character animation rung 2b):
         // the operator's question 4, "yes, with a Settings switch and a Reduce motion option".
         ui.add_space(theme.spacing_sm);
-        if crate::gui::widgets::with_hint(ui, "settings.fp_body_hint", |ui| widgets::toggle(ui, theme, t("settings.fp_body"), &mut state.settings.fp_body)) {
-            state.settings_dirty = true;
+        if crate::gui::widgets::with_hint(ui, "settings.fp_body_hint", |ui| widgets::toggle(ui, theme, t("settings.fp_body"), &mut state.prefs.settings.fp_body)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.fp_body_note"));
-        if crate::gui::widgets::with_hint(ui, "settings.reduce_motion_hint", |ui| widgets::toggle(ui, theme, t("settings.reduce_motion"), &mut state.settings.reduce_motion)) {
-            state.settings_dirty = true;
+        if crate::gui::widgets::with_hint(ui, "settings.reduce_motion_hint", |ui| widgets::toggle(ui, theme, t("settings.reduce_motion"), &mut state.prefs.settings.reduce_motion)) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.reduce_motion_note"));
         ui.add_space(theme.spacing_sm);
@@ -3409,12 +3409,12 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         ui.label(RichText::new(t("settings.gameplay.hud_vitals")).color(theme.text_secondary()));
         ui.horizontal(|ui| {
             for mode in crate::config::HudVitals::ALL {
-                let selected = state.settings.hud_vitals == mode;
+                let selected = state.prefs.settings.hud_vitals == mode;
                 if ui.radio(selected, RichText::new(mode.label()).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
                     && !selected
                 {
-                    state.settings.hud_vitals = mode;
-                    state.settings_dirty = true;
+                    state.prefs.settings.hud_vitals = mode;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -3437,15 +3437,15 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // from the default home, so what you see is what a new player gets. Off
         // by default since 2026-10-04 (progress is kept between launches).
         ui.add_space(theme.spacing_sm);
-        if widgets::toggle(ui, theme, t("settings.gameplay.fresh_world"), &mut state.settings.fresh_world_each_launch) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("settings.gameplay.fresh_world"), &mut state.prefs.settings.fresh_world_each_launch) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.fresh_world_desc"));
         // Offline progression (operator, 2026-09-21). The companion to 1x: at
         // real agricultural time the wait happens while you are away.
         ui.add_space(theme.spacing_sm);
-        if widgets::toggle(ui, theme, t("settings.gameplay.offline"), &mut state.settings.offline_progression) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("settings.gameplay.offline"), &mut state.prefs.settings.offline_progression) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.offline_desc"));
 
@@ -3469,10 +3469,10 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                 (false, t("settings.gameplay.pipes_simplified"), "settings.gameplay.pipes_simplified_hint"),
                 (true, t("settings.gameplay.pipes_full"), "settings.gameplay.pipes_full_hint"),
             ] {
-                let selected = state.settings.pipe_marking_full == full;
+                let selected = state.prefs.settings.pipe_marking_full == full;
                 if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint(tip).clicked() && !selected {
-                    state.settings.pipe_marking_full = full;
-                    state.settings_dirty = true;
+                    state.prefs.settings.pipe_marking_full = full;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -3481,29 +3481,29 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 
 pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         // Range max 1.0 keeps the slider in the usable band AND selects the widget's
         // 2-decimal display (max <= 1.0), so a low value like 0.11 is visible and tunable
         // instead of rounding to "0.1". 1.0 here is a fast 0.01 rad per mouse-pixel.
-        if widgets::labeled_slider(ui, theme, t("settings.controls.mouse_sensitivity"), &mut state.settings.mouse_sensitivity, 0.02..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("settings.controls.mouse_sensitivity"), &mut state.prefs.settings.mouse_sensitivity, 0.02..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.controls.mouse_sensitivity_desc"));
-        if widgets::toggle(ui, theme, t("settings.controls.invert_y"), &mut state.settings.invert_y) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("settings.controls.invert_y"), &mut state.prefs.settings.invert_y) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.controls.invert_y_desc"));
         // Aim assist on in-world screens (2026-11-06, docs/design/in-world-screens.md): on by
         // default; the cone's range is data/gui/screens.json's.
         {
-            if widgets::toggle(ui, theme, t("settings.screen_aim_assist"), &mut state.settings.screen_aim_assist) {
-                state.settings_dirty = true;
+            if widgets::toggle(ui, theme, t("settings.screen_aim_assist"), &mut state.prefs.settings.screen_aim_assist) {
+                state.prefs.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, t("settings.screen_aim_assist_hint"));
             let aim = &crate::gui::screen_tuning::tuning().aim;
-            if widgets::labeled_slider(ui, theme, t("settings.screen_aim_cone"), &mut state.settings.screen_aim_cone_deg, aim.cone_deg_min..=aim.cone_deg_max) {
-                state.settings_dirty = true;
+            if widgets::labeled_slider(ui, theme, t("settings.screen_aim_cone"), &mut state.prefs.settings.screen_aim_cone_deg, aim.cone_deg_min..=aim.cone_deg_max) {
+                state.prefs.settings_dirty = true;
             }
             widgets::setting_hint(ui, theme, hint, t("settings.screen_aim_cone_hint"));
             // Crouch: held or toggled (2026-11-09, the look's small step from rung 2a's report), so
@@ -3513,10 +3513,10 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             ui.label(RichText::new(t("settings.crouch_mode")).color(theme.text_secondary()));
             ui.horizontal(|ui| {
                 for (toggle, label, tip) in [(false, "settings.crouch_hold", "settings.crouch_hold_hint"), (true, "settings.crouch_toggle", "settings.crouch_toggle_hint")] {
-                    let selected = state.settings.crouch_toggle == toggle;
+                    let selected = state.prefs.settings.crouch_toggle == toggle;
                     if ui.radio(selected, RichText::new(t(label)).color(theme.text_primary())).hint(tip).clicked() && !selected {
-                        state.settings.crouch_toggle = toggle;
-                        state.settings_dirty = true;
+                        state.prefs.settings.crouch_toggle = toggle;
+                        state.prefs.settings_dirty = true;
                     }
                 }
             });
@@ -3535,7 +3535,7 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 
 pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     // Privacy tiers (2026-08-23): the preset chooser + the server-enforced
     // presence switch live in pages::privacy (shared with the first-connect
     // modal). The old standalone "Show Online Status" toggle merged into it
@@ -3561,8 +3561,8 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // exactly what leaves the machine, per the GUI-first rule: nobody should
     // have to read a design doc to know what a switch sends.
     widgets::card(ui, theme, |ui| {
-        if widgets::toggle(ui, theme, t("settings.readable_web.toggle"), &mut state.settings.readable_web) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("settings.readable_web.toggle"), &mut state.prefs.settings.readable_web) {
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.readable_web.desc"));
     });
@@ -3578,11 +3578,11 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
             let resp = ui.add(
-                egui::TextEdit::singleline(&mut state.settings.ffmpeg_path).touch(ui)
+                egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
                     .hint_text(t("settings.media.ffmpeg_placeholder")),
             )
@@ -3596,7 +3596,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 // The picker lists executables on Windows and everything on
                 // other platforms (a Linux ffmpeg has no extension).
                 let exts: &[&str] = if cfg!(target_os = "windows") { &["exe"] } else { &[] };
-                let start = std::path::Path::new(state.settings.ffmpeg_path.trim())
+                let start = std::path::Path::new(state.prefs.settings.ffmpeg_path.trim())
                     .parent()
                     .filter(|p| p.is_dir())
                     .map(|p| p.to_path_buf());
@@ -3612,7 +3612,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         });
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
-        let status = media_status_line(&state.settings.ffmpeg_path);
+        let status = media_status_line(&state.prefs.settings.ffmpeg_path);
         ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
         widgets::setting_hint(
             ui,
@@ -3629,7 +3629,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             FilePickerResult::Cancelled => {}
             FilePickerResult::Picked(paths) => {
                 if let Some(path) = paths.first() {
-                    state.settings.ffmpeg_path = path.display().to_string();
+                    state.prefs.settings.ffmpeg_path = path.display().to_string();
                     state.save_settings();
                 }
             }
@@ -3735,7 +3735,7 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_systems::persistence;
     use humanity_core::i18n::{t, tf};
     use crate::gui::widgets::with_hint;
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     ui.label(RichText::new(t("settings.data.snapshots")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
     let desc = tf("settings.data.snapshots_desc", &[
@@ -3912,7 +3912,7 @@ pub(crate) fn restore_snapshot_into_game(
         // the restored home is safe on disk (a character-only save leaves the
         // progress in the file untouched), it just is not what you are playing.
         // (Never for a server's save, which always loads whole.)
-        if gui.settings.fresh_world_each_launch && !active.is_server() {
+        if gui.prefs.settings.fresh_world_each_launch && !active.is_server() {
             Ok(humanity_core::i18n::t("settings.data.restored_fresh").to_string())
         } else {
             Ok(humanity_core::i18n::t("settings.data.restored_loading").to_string())
@@ -3925,7 +3925,7 @@ pub(crate) fn restore_snapshot_into_game(
 
 pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, tf};
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     // "Send my log" (2026-12-03, pages/send_log.rs): first in this section, where a person in
     // trouble finds it without reading past the storage paths. Web: no mirror, the website has no
     // run.log to send (send_log.rs says so in full).
@@ -3994,7 +3994,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 /// audit of whether we are honouring them.
 pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     own_licence::draw_own_licence(ui, theme);
-    contributors::draw_contributors(ui, theme, &state.credits.contributions);
+    contributors::draw_contributors(ui, theme, &state.prefs.credits.contributions);
     third_party::draw_third_party(ui, theme);
     ui.label(
         RichText::new(humanity_core::i18n::t("credits.others_heading"))
@@ -4009,7 +4009,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     );
     ui.add_space(theme.spacing_md);
 
-    if state.credits.sources.is_empty() {
+    if state.prefs.credits.sources.is_empty() {
         ui.label(
             RichText::new(humanity_core::i18n::t("settings.credits.read_failed"))
             .size(theme.font_size_small)
@@ -4018,7 +4018,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         return;
     }
 
-    for src in state.credits.sources.clone() {
+    for src in state.prefs.credits.sources.clone() {
         ui.add_space(theme.spacing_sm);
         ui.horizontal(|ui| {
             ui.label(
@@ -4402,16 +4402,16 @@ mod veg_lod_range_tests {
         cfg.grass_harvest_cap = 900_000.0;
         let mut state = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut state);
-        assert_eq!(state.settings.tree_model_distance, 1200.0);
-        assert_eq!(state.settings.veg_tree_card_m, 6000.0);
-        assert_eq!(state.settings.grass_far_m, 120.0);
-        assert_eq!(state.settings.near_tree_budget, 2048.0);
-        assert_eq!(state.settings.grass_harvest_cap, 900_000.0);
+        assert_eq!(state.prefs.settings.tree_model_distance, 1200.0);
+        assert_eq!(state.prefs.settings.veg_tree_card_m, 6000.0);
+        assert_eq!(state.prefs.settings.grass_far_m, 120.0);
+        assert_eq!(state.prefs.settings.near_tree_budget, 2048.0);
+        assert_eq!(state.prefs.settings.grass_harvest_cap, 900_000.0);
         // And the ceilings still bite: nothing is unbounded.
         let mut wild = config::AppConfig::default();
         wild.grass_far_m = 1.0e9;
         wild.apply_to_gui_state(&mut state);
-        assert_eq!(state.settings.grass_far_m, config::GRASS_FAR_MAX_M);
+        assert_eq!(state.prefs.settings.grass_far_m, config::GRASS_FAR_MAX_M);
     }
 
     /// ZERO MEANS OFF, AND SURVIVES A RESTART (2026-09-18). The three
@@ -4428,9 +4428,9 @@ mod veg_lod_range_tests {
         cfg.grass_detail = 0.0;
         let mut state = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut state);
-        assert_eq!(state.settings.tree_density, 0.0, "tree_density 0 was rewritten at apply");
-        assert_eq!(state.settings.grass_density, 0.0, "grass_density 0 was rewritten at apply");
-        assert_eq!(state.settings.grass_detail, 0.0, "grass_detail 0 was rewritten at apply");
+        assert_eq!(state.prefs.settings.tree_density, 0.0, "tree_density 0 was rewritten at apply");
+        assert_eq!(state.prefs.settings.grass_density, 0.0, "grass_density 0 was rewritten at apply");
+        assert_eq!(state.prefs.settings.grass_detail, 0.0, "grass_detail 0 was rewritten at apply");
         // The values the config writes back are the ones the state holds, so
         // the next boot reads 0 again: a real round trip, not a one-way apply.
         let back = config::AppConfig::from_gui_state(&state);
@@ -4443,18 +4443,18 @@ mod veg_lod_range_tests {
         neg.grass_density = -2.0;
         neg.grass_detail = -1.0;
         neg.apply_to_gui_state(&mut state);
-        assert_eq!(state.settings.tree_density, 0.0, "negative tree_density must clamp to 0");
-        assert_eq!(state.settings.grass_density, 0.0, "negative grass_density must clamp to 0");
-        assert_eq!(state.settings.grass_detail, 0.0, "negative grass_detail must clamp to 0");
+        assert_eq!(state.prefs.settings.tree_density, 0.0, "negative tree_density must clamp to 0");
+        assert_eq!(state.prefs.settings.grass_density, 0.0, "negative grass_density must clamp to 0");
+        assert_eq!(state.prefs.settings.grass_detail, 0.0, "negative grass_detail must clamp to 0");
 
         let mut wild = config::AppConfig::default();
         wild.tree_density = 7.0;
         wild.grass_density = 7.0;
         wild.grass_detail = 7.0;
         wild.apply_to_gui_state(&mut state);
-        assert_eq!(state.settings.tree_density, humanity_terrain::planet_chunks::TREE_DENSITY_MAX);
-        assert_eq!(state.settings.grass_density, humanity_terrain::grass::GRASS_COVER_MAX);
-        assert_eq!(state.settings.grass_detail, 1.0);
+        assert_eq!(state.prefs.settings.tree_density, humanity_terrain::planet_chunks::TREE_DENSITY_MAX);
+        assert_eq!(state.prefs.settings.grass_density, humanity_terrain::grass::GRASS_COVER_MAX);
+        assert_eq!(state.prefs.settings.grass_detail, 1.0);
 
         // The Settings sliders offer the same floor the config accepts: the
         // page must not show a range the boot path would then refuse.

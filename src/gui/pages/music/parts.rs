@@ -80,7 +80,7 @@ fn meter(ui: &mut egui::Ui, theme: &Theme, size: Vec2, level: f32, colour: Color
 /// The parts row. Changes go into `tu` (the tuning the page shows), which the page writes into the
 /// person's choice.
 pub(super) fn parts_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, tu: &mut Tune, wide: bool) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let plays = parts_playing(state);
     let status = state.tools.music_dev.readout.score;
     let levels = status.map(|s| s.roles).unwrap_or([0.0; ROLES]);

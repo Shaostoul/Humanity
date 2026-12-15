@@ -27,11 +27,11 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDi
     widgets::setting_hint(ui, theme, hint, t("settings.garden_updates.hint"));
     ui.horizontal_wrapped(|ui| {
         for (secs, key) in clock::CHOICES {
-            let selected = (f64::from(state.settings.garden_update_s) - secs).abs() < 1e-3;
+            let selected = (f64::from(state.prefs.settings.garden_update_s) - secs).abs() < 1e-3;
             let pressed = ui.radio(selected, RichText::new(t(key)).color(theme.text_primary())).hint("settings.garden_updates.choice_hint").clicked();
             if pressed && !selected {
-                state.settings.garden_update_s = secs as f32;
-                state.settings_dirty = true;
+                state.prefs.settings.garden_update_s = secs as f32;
+                state.prefs.settings_dirty = true;
             }
         }
     });

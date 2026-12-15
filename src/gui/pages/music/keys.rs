@@ -55,7 +55,7 @@ pub(super) fn handle(ctx: &egui::Context, state: &mut GuiState, sh: &mut Shown) 
     if pressed(Key::U) {
         state.tools.music_page.up_next_open = !state.tools.music_page.up_next_open;
     }
-    if pressed(Key::L) && state.settings.music.written.is_empty() {
+    if pressed(Key::L) && state.prefs.settings.music.written.is_empty() {
         super::like::like(state, sh);
     }
     for (k, tab) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4].into_iter().zip(Tab::ALL) {

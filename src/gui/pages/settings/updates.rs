@@ -30,7 +30,7 @@ use crate::gui::{GuiState, VERSION};
 use crate::updater::{InstallMode, UpdateChannel, UpdateState, UpdateTarget};
 
 pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let phone = state.updates.updater.target == UpdateTarget::Phone;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(tf("app_update.current_version", &[("version", &VERSION)])).strong());
@@ -50,7 +50,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.radio_value(&mut state.updates.updater.channel, UpdateChannel::Disabled, t("app_update.look_off"))
             .hint("app_update.look_off_hint");
         if state.updates.updater.channel != before {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("app_update.look_note"));
 
@@ -63,7 +63,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             for choice in &crate::updater::choices::check_every().choices {
                 if ui.radio(chosen == choice.id, t_dyn(&choice.words)).hint_dyn(&choice.hint).clicked() && chosen != choice.id {
                     state.updates.updater.set_check_every(&choice.id);
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
             }
             widgets::setting_hint(ui, theme, hint, t("app_update.how_often_note"));
@@ -80,7 +80,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
                 .hint("app_update.install_ask_hint");
             if state.updates.updater.install_mode != before {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             // Always shown, whatever the hints setting: what the default does, Wi-Fi and the size
             // (the batch critic, 2026-11-28: people who pay for every megabyte must see it).
@@ -91,12 +91,12 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             if state.updates.updater.install_mode == InstallMode::ByItself {
                 ui.add_space(theme.spacing_xs);
                 if ui.checkbox(&mut state.updates.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
                 // Only while charging (off by default, 2026-11-29): saves battery; never stops a
                 // Download or Install the person taps.
                 if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
                 // The program alone when the newest release carries the update APK (2026-11-28,
                 // src/updater/data_sync.rs: what an update usually downloads), else the whole APK.
@@ -118,7 +118,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
                 .hint("app_update.install_ask_desktop_hint");
             if state.updates.updater.install_mode != before {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             ui.label(RichText::new(t("app_update.install_note_desktop")).size(theme.font_size_small).color(theme.text_muted()));
             if state.updates.updater.files_left_alone {
@@ -149,7 +149,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             if state.updates.updater.install_mode == InstallMode::ByItself {
                 ui.add_space(theme.spacing_xs);
                 if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
                 // What this computer says about its power, when that changes what the setting does
                 // (the hardware-notice rule): no battery, or a power state not read here.

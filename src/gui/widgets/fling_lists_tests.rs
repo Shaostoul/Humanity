@@ -49,7 +49,7 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
         s.interaction.tooltip_delay = 1.0e6;
     });
     let mut state = GuiState::default();
-    state.settings.reduce_motion = reduce;
+    state.prefs.settings.reduce_motion = reduce;
     state.go(page, How::Replace);
     let mut t = 0.0;
     let mut tick = |events: Vec<egui::Event>| -> egui::FullOutput {

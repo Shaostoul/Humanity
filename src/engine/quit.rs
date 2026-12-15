@@ -43,7 +43,7 @@ pub(crate) fn save_game(state: &mut EngineState) {
         &mut state.game_world.world,
         &state.gui_state.build.placed_items,
         &state.data_store,
-        !state.gui_state.settings.fresh_world_each_launch,
+        !state.gui_state.prefs.settings.fresh_world_each_launch,
         state.gui_state.world.own_home.as_ref(),
     );
 }

@@ -220,7 +220,7 @@ pub fn ship_editing_allowed(mode: PlayMode, in_shared_world: bool) -> bool {
 /// `ship_editing_allowed` for this session as it stands: its play mode, and whether it is in a
 /// shared world (`GuiState::copresence_active`, set from the join until the session leaves).
 pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
-    ship_editing_allowed(gui.settings.play_mode, gui.world_people.copresence_active)
+    ship_editing_allowed(gui.prefs.settings.play_mode, gui.world_people.copresence_active)
 }
 
 impl PlayMode {
@@ -1734,52 +1734,52 @@ impl AppConfig {
             first_minutes: state.shell.first_minutes.clone(),
             wip_mute: crate::gui::bottom_strip::mute::kept(state.calls.wip_mute.as_ref()),
             chat_footer: state.chat.chat_footer.clone(),
-            fov: state.settings.fov,
-            mouse_sensitivity: state.settings.mouse_sensitivity,
-            invert_y: state.settings.invert_y,
-            screen_aim_assist: state.settings.screen_aim_assist,
-            screen_aim_cone_deg: state.settings.screen_aim_cone_deg,
-            master_volume: state.settings.master_volume,
-            music_volume: state.settings.music_volume,
-            sfx_volume: state.settings.sfx_volume,
-            ui_volume: state.settings.ui_volume,
-            notifications_volume: state.settings.notifications_volume,
-            ui_sounds_enabled: state.settings.ui_sounds_enabled,
-            even_loudness: state.settings.even_loudness,
+            fov: state.prefs.settings.fov,
+            mouse_sensitivity: state.prefs.settings.mouse_sensitivity,
+            invert_y: state.prefs.settings.invert_y,
+            screen_aim_assist: state.prefs.settings.screen_aim_assist,
+            screen_aim_cone_deg: state.prefs.settings.screen_aim_cone_deg,
+            master_volume: state.prefs.settings.master_volume,
+            music_volume: state.prefs.settings.music_volume,
+            sfx_volume: state.prefs.settings.sfx_volume,
+            ui_volume: state.prefs.settings.ui_volume,
+            notifications_volume: state.prefs.settings.notifications_volume,
+            ui_sounds_enabled: state.prefs.settings.ui_sounds_enabled,
+            even_loudness: state.prefs.settings.even_loudness,
             video_start: humanity_core::audio::start_volume::choice().0.as_str().to_string(),
             video_start_volume: humanity_core::audio::start_volume::choice().1,
             video_last_volume: humanity_core::audio::start_volume::last_volume(),
             sound_levels: humanity_core::audio::sound_levels::all(),
-            fullscreen: state.settings.fullscreen,
-            window_mode: state.settings.window_mode,
+            fullscreen: state.prefs.settings.fullscreen,
+            window_mode: state.prefs.settings.window_mode,
             nav_display_mode: state.shell.nav.display,
             nav_separator: state.shell.nav.separator.clone(),
             nav_top_bar: state.shell.nav.top_bar,
             chat_last_rooms: state.shell.nav.last_rooms.clone(),
-            online_status_visible: state.settings.online_status_visible,
-            privacy_tier: state.settings.privacy_tier.clone(),
-            warnings_on_messages: state.settings.warnings_on_messages,
-            dm_preview_lines: state.settings.dm_preview_lines,
-            outside_help_country: state.settings.outside_help_country.clone(),
-            files_in_messages: state.settings.files_in_messages.clone(),
-            person_controls: state.settings.person_controls.clone(),
+            online_status_visible: state.prefs.settings.online_status_visible,
+            privacy_tier: state.prefs.settings.privacy_tier.clone(),
+            warnings_on_messages: state.prefs.settings.warnings_on_messages,
+            dm_preview_lines: state.prefs.settings.dm_preview_lines,
+            outside_help_country: state.prefs.settings.outside_help_country.clone(),
+            files_in_messages: state.prefs.settings.files_in_messages.clone(),
+            person_controls: state.prefs.settings.person_controls.clone(),
             files_unfinished_uploads: state.tools.files.unfinished.clone(),
-            files_folders: state.settings.files_folders.clone(),
-            files_layout: state.settings.files_layout.clone(),
-            apps_added: state.settings.apps_added.clone(),
-            apps_view: state.settings.apps_view.clone(),
-            apps_epic_covers: state.settings.apps_epic_covers,
-            apps_how_open: state.settings.apps_how_open,
-            files_how_open: state.settings.files_how_open,
-            how_to_view: state.settings.how_to_view,
-            how_to_how_open: state.settings.how_to_how_open,
-            how_to_layout: state.settings.how_to_layout.clone(),
+            files_folders: state.prefs.settings.files_folders.clone(),
+            files_layout: state.prefs.settings.files_layout.clone(),
+            apps_added: state.prefs.settings.apps_added.clone(),
+            apps_view: state.prefs.settings.apps_view.clone(),
+            apps_epic_covers: state.prefs.settings.apps_epic_covers,
+            apps_how_open: state.prefs.settings.apps_how_open,
+            files_how_open: state.prefs.settings.files_how_open,
+            how_to_view: state.prefs.settings.how_to_view,
+            how_to_how_open: state.prefs.settings.how_to_how_open,
+            how_to_layout: state.prefs.settings.how_to_layout.clone(),
             protected_setup: Some(state.chat.protected.setup.clone()),
-            font_size: state.settings.font_size,
-            nav_preview: state.settings.nav_preview,
-            dark_mode: state.settings.dark_mode,
-            hint_display: state.settings.hint_display,
-            language: state.settings.language.clone(),
+            font_size: state.prefs.settings.font_size,
+            nav_preview: state.prefs.settings.nav_preview,
+            dark_mode: state.prefs.settings.dark_mode,
+            hint_display: state.prefs.settings.hint_display,
+            language: state.prefs.settings.language.clone(),
             saved_servers: state
                 .chat.chat_servers
                 .iter()
@@ -1795,77 +1795,77 @@ impl AppConfig {
             host_node_tailnet: state.servers.host_node.tailnet,
             server_folds: state.chat.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
             account_erased_on: state.identity.account_erased_on.clone(),
-            render_distance: state.settings.render_distance,
-            water_detail_depth: state.settings.water_detail_depth,
-            lights_tiled: state.settings.lights_tiled,
-            bounced_light_detail: state.settings.bounced_light_detail.clone(),
-            furniture_detail: state.settings.furniture_detail.clone(),
-            garment_textures: state.settings.garment_textures.clone(),
-            map_packs_on_wifi: state.settings.map_packs_on_wifi,
+            render_distance: state.prefs.settings.render_distance,
+            water_detail_depth: state.prefs.settings.water_detail_depth,
+            lights_tiled: state.prefs.settings.lights_tiled,
+            bounced_light_detail: state.prefs.settings.bounced_light_detail.clone(),
+            furniture_detail: state.prefs.settings.furniture_detail.clone(),
+            garment_textures: state.prefs.settings.garment_textures.clone(),
+            map_packs_on_wifi: state.prefs.settings.map_packs_on_wifi,
             onboarding_quest_progress: state.shell.onboarding_quest_progress.clone(),
-            vsync: state.settings.vsync,
-            fps_foreground: state.settings.fps_foreground,
-            fps_foreground_unlimited: state.settings.fps_foreground_unlimited,
-            fps_background: state.settings.fps_background,
-            fps_background_sync: state.settings.fps_background_sync,
-            planet_detail: state.settings.planet_detail,
-            sky_orbit_mode: state.settings.sky_orbit_mode.clone(),
-            sky_constellations: state.settings.sky_constellations,
-            sky_milkyway_glow: state.settings.sky_milkyway_glow,
-            sky_milkyway_intensity: state.settings.sky_milkyway_intensity,
-            sky_glow_tier: state.settings.sky_glow_tier.clone(),
-            sky_star_halos: state.settings.sky_star_halos,
-            star_catalog_tier: state.settings.star_catalog_tier.clone(),
-            world_prep: state.settings.world_prep.clone(),
-            planet_lod_px: state.settings.planet_lod_px,
-            terrain_split_px: state.settings.terrain_split_px,
-            terrain_patch_budget: state.settings.terrain_patch_budget,
-            terrain_detail_distance: state.settings.terrain_detail_distance,
-            tree_model_distance: state.settings.tree_model_distance,
-            near_tree_budget: state.settings.near_tree_budget,
-            grass_far_m: state.settings.grass_far_m,
-            grass_harvest_cap: state.settings.grass_harvest_cap,
-            tree_density: state.settings.tree_density,
-            grass_density: state.settings.grass_density,
-            grass_detail: state.settings.grass_detail,
-            veg_tree_card_m: state.settings.veg_tree_card_m,
-            sun_shadows: state.settings.sun_shadows,
-            local_shadows: state.settings.local_shadows.clone(),
-            anti_aliasing: state.settings.anti_aliasing.clone(),
-            film_blur: state.settings.film_blur,
-            mirror_reflections: state.settings.mirror_reflections.clone(),
-            sharpening: state.settings.sharpening,
-            shadow_strength: state.settings.shadow_strength,
-            sun_aperture_mm: state.settings.sun_aperture_mm,
-            time_speed: state.settings.time_speed,
-            hours_per_day: state.settings.hours_per_day,
-            days_per_year: state.settings.days_per_year,
-            garden_update_s: state.settings.garden_update_s,
-            music: state.settings.music.clone(),
-            offline_progression: state.settings.offline_progression,
-            fresh_world_each_launch: state.settings.fresh_world_each_launch,
-            godray_intensity: state.settings.godray_intensity,
-            aerial_strength: state.settings.aerial_strength,
-            ssao_strength: state.settings.ssao_strength,
-            terrain_builds_per_frame: state.settings.terrain_builds_per_frame,
-            planet_max_subdiv: state.settings.planet_max_subdiv,
-            planet_chunked: state.settings.planet_chunked,
-            terrain_lod_fade: state.settings.terrain_lod_fade,
-            planet_atmo_scatter: state.settings.planet_atmo_scatter,
-            planet_clouds: state.settings.planet_clouds,
-            live_weather: state.settings.live_weather,
-            readable_web: state.settings.readable_web,
-            call_connection: state.settings.call_connection.id().to_string(),
-            call_public_stun: state.settings.call_public_stun.clone(),
-            notifications: state.settings.notifications.clone(),
-            screen_media: state.settings.screen_media.clone(),
-            ffmpeg_path: state.settings.ffmpeg_path.clone(),
+            vsync: state.prefs.settings.vsync,
+            fps_foreground: state.prefs.settings.fps_foreground,
+            fps_foreground_unlimited: state.prefs.settings.fps_foreground_unlimited,
+            fps_background: state.prefs.settings.fps_background,
+            fps_background_sync: state.prefs.settings.fps_background_sync,
+            planet_detail: state.prefs.settings.planet_detail,
+            sky_orbit_mode: state.prefs.settings.sky_orbit_mode.clone(),
+            sky_constellations: state.prefs.settings.sky_constellations,
+            sky_milkyway_glow: state.prefs.settings.sky_milkyway_glow,
+            sky_milkyway_intensity: state.prefs.settings.sky_milkyway_intensity,
+            sky_glow_tier: state.prefs.settings.sky_glow_tier.clone(),
+            sky_star_halos: state.prefs.settings.sky_star_halos,
+            star_catalog_tier: state.prefs.settings.star_catalog_tier.clone(),
+            world_prep: state.prefs.settings.world_prep.clone(),
+            planet_lod_px: state.prefs.settings.planet_lod_px,
+            terrain_split_px: state.prefs.settings.terrain_split_px,
+            terrain_patch_budget: state.prefs.settings.terrain_patch_budget,
+            terrain_detail_distance: state.prefs.settings.terrain_detail_distance,
+            tree_model_distance: state.prefs.settings.tree_model_distance,
+            near_tree_budget: state.prefs.settings.near_tree_budget,
+            grass_far_m: state.prefs.settings.grass_far_m,
+            grass_harvest_cap: state.prefs.settings.grass_harvest_cap,
+            tree_density: state.prefs.settings.tree_density,
+            grass_density: state.prefs.settings.grass_density,
+            grass_detail: state.prefs.settings.grass_detail,
+            veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
+            sun_shadows: state.prefs.settings.sun_shadows,
+            local_shadows: state.prefs.settings.local_shadows.clone(),
+            anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
+            film_blur: state.prefs.settings.film_blur,
+            mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
+            sharpening: state.prefs.settings.sharpening,
+            shadow_strength: state.prefs.settings.shadow_strength,
+            sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
+            time_speed: state.prefs.settings.time_speed,
+            hours_per_day: state.prefs.settings.hours_per_day,
+            days_per_year: state.prefs.settings.days_per_year,
+            garden_update_s: state.prefs.settings.garden_update_s,
+            music: state.prefs.settings.music.clone(),
+            offline_progression: state.prefs.settings.offline_progression,
+            fresh_world_each_launch: state.prefs.settings.fresh_world_each_launch,
+            godray_intensity: state.prefs.settings.godray_intensity,
+            aerial_strength: state.prefs.settings.aerial_strength,
+            ssao_strength: state.prefs.settings.ssao_strength,
+            terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
+            planet_max_subdiv: state.prefs.settings.planet_max_subdiv,
+            planet_chunked: state.prefs.settings.planet_chunked,
+            terrain_lod_fade: state.prefs.settings.terrain_lod_fade,
+            planet_atmo_scatter: state.prefs.settings.planet_atmo_scatter,
+            planet_clouds: state.prefs.settings.planet_clouds,
+            live_weather: state.prefs.settings.live_weather,
+            readable_web: state.prefs.settings.readable_web,
+            call_connection: state.prefs.settings.call_connection.id().to_string(),
+            call_public_stun: state.prefs.settings.call_public_stun.clone(),
+            notifications: state.prefs.settings.notifications.clone(),
+            screen_media: state.prefs.settings.screen_media.clone(),
+            ffmpeg_path: state.prefs.settings.ffmpeg_path.clone(),
             cloud_res_div: state.world_dev.cloud_dev_res_div.clamp(1, 4),
-            track_station: state.settings.track_station,
-            maps_open_where_left: state.settings.maps_open_where_left,
-            ai_talk_mode: state.settings.ai_talk_mode.clone(),
-            ai_brain: state.settings.ai_brain.clone(),
-            ai_talk_offer_dismissed: state.settings.ai_talk_offer_dismissed,
+            track_station: state.prefs.settings.track_station,
+            maps_open_where_left: state.prefs.settings.maps_open_where_left,
+            ai_talk_mode: state.prefs.settings.ai_talk_mode.clone(),
+            ai_brain: state.prefs.settings.ai_brain.clone(),
+            ai_talk_offer_dismissed: state.prefs.settings.ai_talk_offer_dismissed,
             update_channel: state.updates.updater.channel,
             update_install: state.updates.updater.install_mode,
             update_mobile_data: state.updates.updater.on_mobile_data,
@@ -1874,25 +1874,25 @@ impl AppConfig {
             update_signed_seen: state.updates.updater.signed_seen,
             update_world_files: state.updates.updater.world_files.clone(),
             update_holds: state.updates.updater.holds.clone(),
-            planet_surface_detail: state.settings.planet_surface_detail,
-            water_fft: state.settings.water_fft,
-            water_clarity: state.settings.water_clarity,
-            precip_density: state.settings.precip_density,
-            fog_density: state.settings.fog_density,
-            gpu_particles: state.settings.gpu_particles,
-            far_tree_sheet: state.settings.far_tree_sheet,
-            cloud_quality: state.settings.cloud_quality.clone(),
-            gameplay: state.settings.gameplay.clone(),
-            vitals_drain: state.settings.vitals_drain,
-            fp_body: state.settings.fp_body,
-            reduce_motion: state.settings.reduce_motion,
-            crouch_toggle: state.settings.crouch_toggle,
-            pipe_marking_full: state.settings.pipe_marking_full,
-            play_mode: state.settings.play_mode,
-            hud_vitals: state.settings.hud_vitals,
+            planet_surface_detail: state.prefs.settings.planet_surface_detail,
+            water_fft: state.prefs.settings.water_fft,
+            water_clarity: state.prefs.settings.water_clarity,
+            precip_density: state.prefs.settings.precip_density,
+            fog_density: state.prefs.settings.fog_density,
+            gpu_particles: state.prefs.settings.gpu_particles,
+            far_tree_sheet: state.prefs.settings.far_tree_sheet,
+            cloud_quality: state.prefs.settings.cloud_quality.clone(),
+            gameplay: state.prefs.settings.gameplay.clone(),
+            vitals_drain: state.prefs.settings.vitals_drain,
+            fp_body: state.prefs.settings.fp_body,
+            reduce_motion: state.prefs.settings.reduce_motion,
+            crouch_toggle: state.prefs.settings.crouch_toggle,
+            pipe_marking_full: state.prefs.settings.pipe_marking_full,
+            play_mode: state.prefs.settings.play_mode,
+            hud_vitals: state.prefs.settings.hud_vitals,
             // v0.488 voice input prefs (top-level GuiState, not SettingsState).
-            voice_input_device: state.audio_input_device.clone(),
-            voice_output_device: state.audio_output_device.clone(),
+            voice_input_device: state.prefs.audio_input_device.clone(),
+            voice_output_device: state.prefs.audio_output_device.clone(),
             voice_gain: state.calls.voice_gain,
             voice_filter_mode: state.calls.voice_filter_mode,
             voice_echo_cancel: state.calls.voice_echo_cancel,
@@ -1962,64 +1962,64 @@ impl AppConfig {
         state.shell.first_minutes = self.first_minutes.clone();
         state.calls.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
         state.chat.chat_footer = self.chat_footer.clone();
-        state.settings.fov = self.fov;
+        state.prefs.settings.fov = self.fov;
         // Guard against a non-positive saved value (a 0.0 would freeze the camera look).
-        state.settings.mouse_sensitivity = if self.mouse_sensitivity > 0.0 {
+        state.prefs.settings.mouse_sensitivity = if self.mouse_sensitivity > 0.0 {
             self.mouse_sensitivity
         } else {
             default_mouse_sensitivity()
         };
-        state.settings.invert_y = self.invert_y;
-        state.settings.screen_aim_assist = self.screen_aim_assist;
+        state.prefs.settings.invert_y = self.invert_y;
+        state.prefs.settings.screen_aim_assist = self.screen_aim_assist;
         let aim = &crate::gui::screen_tuning::tuning().aim;
-        state.settings.screen_aim_cone_deg = self.screen_aim_cone_deg.clamp(aim.cone_deg_min, aim.cone_deg_max);
-        state.settings.master_volume = self.master_volume;
-        state.settings.music_volume = self.music_volume;
-        state.settings.sfx_volume = self.sfx_volume;
-        state.settings.ui_volume = self.ui_volume;
-        state.settings.notifications_volume = self.notifications_volume.clamp(0.0, 1.0);
-        state.settings.ui_sounds_enabled = self.ui_sounds_enabled;
-        state.settings.even_loudness = self.even_loudness;
+        state.prefs.settings.screen_aim_cone_deg = self.screen_aim_cone_deg.clamp(aim.cone_deg_min, aim.cone_deg_max);
+        state.prefs.settings.master_volume = self.master_volume;
+        state.prefs.settings.music_volume = self.music_volume;
+        state.prefs.settings.sfx_volume = self.sfx_volume;
+        state.prefs.settings.ui_volume = self.ui_volume;
+        state.prefs.settings.notifications_volume = self.notifications_volume.clamp(0.0, 1.0);
+        state.prefs.settings.ui_sounds_enabled = self.ui_sounds_enabled;
+        state.prefs.settings.even_loudness = self.even_loudness;
         // The video start volume is held process-wide (every player asks it when a video starts).
         humanity_core::audio::start_volume::set_choice(humanity_core::audio::start_volume::StartAt::from_config_str(&self.video_start), self.video_start_volume);
         humanity_core::audio::start_volume::restore_last_volume(self.video_last_volume);
         // The person's sound levels too: the mixer asks for a sound's level as it starts.
         humanity_core::audio::sound_levels::restore(&self.sound_levels);
-        state.settings.fullscreen = self.fullscreen;
-        state.settings.window_mode = self.window_mode;
+        state.prefs.settings.fullscreen = self.fullscreen;
+        state.prefs.settings.window_mode = self.window_mode;
         state.shell.nav.display = self.nav_display_mode;
         state.shell.nav.separator = self.nav_separator.clone();
         state.shell.nav.top_bar = self.nav_top_bar;
         state.shell.nav.last_rooms = self.chat_last_rooms.clone();
-        state.settings.online_status_visible = self.online_status_visible;
-        state.settings.privacy_tier = self.privacy_tier.clone();
-        state.settings.warnings_on_messages = self.warnings_on_messages;
-        state.settings.dm_preview_lines = self.dm_preview_lines;
-        state.settings.outside_help_country = self.outside_help_country.clone();
-        state.settings.files_in_messages = self.files_in_messages.clone();
-        state.settings.person_controls = self.person_controls.clone();
+        state.prefs.settings.online_status_visible = self.online_status_visible;
+        state.prefs.settings.privacy_tier = self.privacy_tier.clone();
+        state.prefs.settings.warnings_on_messages = self.warnings_on_messages;
+        state.prefs.settings.dm_preview_lines = self.dm_preview_lines;
+        state.prefs.settings.outside_help_country = self.outside_help_country.clone();
+        state.prefs.settings.files_in_messages = self.files_in_messages.clone();
+        state.prefs.settings.person_controls = self.person_controls.clone();
         state.tools.files.unfinished = self.files_unfinished_uploads.clone();
-        state.settings.files_folders = self.files_folders.clone();
-        state.settings.files_layout = self.files_layout.checked();
-        state.settings.apps_added = self.apps_added.clone();
-        state.settings.apps_view = self.apps_view.clone();
-        state.settings.apps_epic_covers = self.apps_epic_covers;
-        state.settings.apps_how_open = self.apps_how_open;
-        state.settings.files_how_open = self.files_how_open;
-        state.settings.how_to_view = self.how_to_view;
-        state.settings.how_to_how_open = self.how_to_how_open;
-        state.settings.how_to_layout = crate::gui::widgets::panes::checked(&self.how_to_layout, &crate::gui::pages::how_to::SHARES);
+        state.prefs.settings.files_folders = self.files_folders.clone();
+        state.prefs.settings.files_layout = self.files_layout.checked();
+        state.prefs.settings.apps_added = self.apps_added.clone();
+        state.prefs.settings.apps_view = self.apps_view.clone();
+        state.prefs.settings.apps_epic_covers = self.apps_epic_covers;
+        state.prefs.settings.apps_how_open = self.apps_how_open;
+        state.prefs.settings.files_how_open = self.files_how_open;
+        state.prefs.settings.how_to_view = self.how_to_view;
+        state.prefs.settings.how_to_how_open = self.how_to_how_open;
+        state.prefs.settings.how_to_layout = crate::gui::widgets::panes::checked(&self.how_to_layout, &crate::gui::pages::how_to::SHARES);
         // The protected setup is NOT applied from here: it lives in its own file, which boot reads
         // whether or not config.json exists or reads (`load_protected_setup`, lib.rs).
         // Clamp the ranges the UI enforces, so a hand-edited config cannot
         // produce an unusable window (a 0 font size or a 0 m far plane).
-        state.settings.font_size = crate::gui::font_size::checked(self.font_size);
-        state.settings.nav_preview = self.nav_preview;
-        state.settings.dark_mode = self.dark_mode;
-        state.settings.hint_display = self.hint_display;
+        state.prefs.settings.font_size = crate::gui::font_size::checked(self.font_size);
+        state.prefs.settings.nav_preview = self.nav_preview;
+        state.prefs.settings.dark_mode = self.dark_mode;
+        state.prefs.settings.hint_display = self.hint_display;
         // The language: a code no file provides (a translation removed since)
         // falls back to English rather than leaving the choice pointing nowhere.
-        state.settings.language = if humanity_core::i18n::set_language(&self.language) {
+        state.prefs.settings.language = if humanity_core::i18n::set_language(&self.language) {
             self.language.clone()
         } else {
             humanity_core::i18n::set_language("en");
@@ -2049,13 +2049,13 @@ impl AppConfig {
         state.servers.host_node.tailnet = self.host_node_tailnet;
         state.chat.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
         state.identity.account_erased_on = self.account_erased_on.clone();
-        state.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
-        state.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
-        state.settings.lights_tiled = self.lights_tiled;
+        state.prefs.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
+        state.prefs.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
+        state.prefs.settings.lights_tiled = self.lights_tiled;
         // Checked against the SAME list the Settings chooser draws (the levels
         // file), never a list of its own: cloud_quality's separate whitelist
         // turned "ultra" back into "high" on every boot (see below).
-        state.settings.bounced_light_detail =
+        state.prefs.settings.bounced_light_detail =
             if crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail) {
                 self.bounced_light_detail.clone()
             } else {
@@ -2067,47 +2067,47 @@ impl AppConfig {
                 default_bounced_light_detail()
             };
         // Checked against the levels file the Settings chooser draws, the same way.
-        state.settings.furniture_detail = if crate::gui::furniture_detail::is_level(&self.furniture_detail) {
+        state.prefs.settings.furniture_detail = if crate::gui::furniture_detail::is_level(&self.furniture_detail) {
             self.furniture_detail.clone()
         } else {
             log::warn!("config: unknown furniture_detail {:?}, falling back to {}", self.furniture_detail, default_furniture_detail());
             default_furniture_detail()
         };
-        state.settings.map_packs_on_wifi = self.map_packs_on_wifi;
-        state.settings.garment_textures = if crate::gui::garment_textures::is_level(&self.garment_textures) {
+        state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;
+        state.prefs.settings.garment_textures = if crate::gui::garment_textures::is_level(&self.garment_textures) {
             self.garment_textures.clone()
         } else {
             log::warn!("config: unknown garment_textures {:?}, falling back to {}", self.garment_textures, default_garment_textures());
             default_garment_textures()
         };
         state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
-        state.settings.vsync = self.vsync;
+        state.prefs.settings.vsync = self.vsync;
         // Clamp hand-edited values to the UI's range (a 1 FPS cap would
         // make the app look hung; 1000 covers any real display).
-        state.settings.fps_foreground = self.fps_foreground.clamp(10, 1000);
-        state.settings.fps_foreground_unlimited = self.fps_foreground_unlimited;
-        state.settings.fps_background = self.fps_background.clamp(5, 1000);
-        state.settings.fps_background_sync = self.fps_background_sync;
-        state.settings.planet_detail = self.planet_detail;
-        state.settings.sky_orbit_mode = self.sky_orbit_mode.clone();
-        state.settings.sky_constellations = self.sky_constellations;
-        state.settings.sky_milkyway_glow = self.sky_milkyway_glow;
+        state.prefs.settings.fps_foreground = self.fps_foreground.clamp(10, 1000);
+        state.prefs.settings.fps_foreground_unlimited = self.fps_foreground_unlimited;
+        state.prefs.settings.fps_background = self.fps_background.clamp(5, 1000);
+        state.prefs.settings.fps_background_sync = self.fps_background_sync;
+        state.prefs.settings.planet_detail = self.planet_detail;
+        state.prefs.settings.sky_orbit_mode = self.sky_orbit_mode.clone();
+        state.prefs.settings.sky_constellations = self.sky_constellations;
+        state.prefs.settings.sky_milkyway_glow = self.sky_milkyway_glow;
         // Clamp a hand-edited/corrupt saved value to the slider's range (a
         // huge multiplier would white out the whole sky).
-        state.settings.sky_milkyway_intensity = self.sky_milkyway_intensity.clamp(0.0, 2.0);
+        state.prefs.settings.sky_milkyway_intensity = self.sky_milkyway_intensity.clamp(0.0, 2.0);
         // Sanitize the glow tier: anything but the known ultra value (a
         // hand-edited config, a future removed tier) means standard.
-        state.settings.sky_glow_tier = if self.sky_glow_tier == "ultra" {
+        state.prefs.settings.sky_glow_tier = if self.sky_glow_tier == "ultra" {
             "ultra".to_string()
         } else {
             "standard".to_string()
         };
-        state.settings.sky_star_halos = self.sky_star_halos;
+        state.prefs.settings.sky_star_halos = self.sky_star_halos;
         // Sanitize the star-catalog tier ceiling: known values pass through,
         // anything else (hand-edited/empty/old config) means "auto" so a player
         // who downloaded a bigger catalog is never silently downgraded.
-        state.settings.world_prep = crate::gui::world_prep_choice::Choice::from_id(&self.world_prep).id().to_string();
-        state.settings.star_catalog_tier = match self.star_catalog_tier.trim().to_ascii_lowercase().as_str() {
+        state.prefs.settings.world_prep = crate::gui::world_prep_choice::Choice::from_id(&self.world_prep).id().to_string();
+        state.prefs.settings.star_catalog_tier = match self.star_catalog_tier.trim().to_ascii_lowercase().as_str() {
             "standard" | "minimal" => "standard".to_string(),
             "extended" => "extended".to_string(),
             "ultra" => "ultra".to_string(),
@@ -2115,35 +2115,35 @@ impl AppConfig {
         };
         // Guard a corrupted saved value (a 0/negative threshold would pin
         // every body at max subdivision).
-        state.settings.planet_lod_px = if self.planet_lod_px >= 1.0 {
+        state.prefs.settings.planet_lod_px = if self.planet_lod_px >= 1.0 {
             self.planet_lod_px
         } else {
             default_planet_lod_px()
         };
-        state.settings.planet_max_subdiv = self
+        state.prefs.settings.planet_max_subdiv = self
             .planet_max_subdiv
             .clamp(0.0, humanity_terrain::planet::MAX_SKY_SUBDIVISION as f32);
         // Planet LOD knobs (v0.887 fix, operator: "my settings changes for
         // some of the graphics aren't actually saving"): these three SAVED
         // since v0.873 but were never applied at load, so every boot reset
         // them to defaults. Clamps mirror the Settings sliders.
-        state.settings.terrain_split_px = self.terrain_split_px.clamp(2.0, 24.0);
-        state.settings.terrain_patch_budget = self.terrain_patch_budget.clamp(256.0, 12288.0);
-        state.settings.terrain_detail_distance =
+        state.prefs.settings.terrain_split_px = self.terrain_split_px.clamp(2.0, 24.0);
+        state.prefs.settings.terrain_patch_budget = self.terrain_patch_budget.clamp(256.0, 12288.0);
+        state.prefs.settings.terrain_detail_distance =
             self.terrain_detail_distance.clamp(0.5, 3.0);
         // Vegetation LOD (v0.1109): clamp to the shared ceilings, not to a
         // local literal. The old 400 m / 3000 m literals here were the reason
         // a typed value could never outlive a restart.
-        state.settings.tree_model_distance =
+        state.prefs.settings.tree_model_distance =
             self.tree_model_distance.clamp(0.0, TREE_MODEL_MAX_M);
-        state.settings.near_tree_budget =
+        state.prefs.settings.near_tree_budget =
             self.near_tree_budget.clamp(1.0, NEAR_TREE_BUDGET_MAX);
         // Floor is the ramp's mid anchor plus a metre: a far edge at or inside
         // the mid anchor would invert the last leg of the ramp.
-        state.settings.grass_far_m = self
+        state.prefs.settings.grass_far_m = self
             .grass_far_m
             .clamp(humanity_terrain::grass::GRASS_MID_M + 1.0, GRASS_FAR_MAX_M);
-        state.settings.grass_harvest_cap =
+        state.prefs.settings.grass_harvest_cap =
             self.grass_harvest_cap.clamp(1000.0, GRASS_HARVEST_CAP_MAX);
         // ZERO MEANS OFF for all three vegetation knobs (2026-09-18). These
         // floors were 0.1, which silently rewrote a typed 0 at the next boot
@@ -2152,42 +2152,42 @@ impl AppConfig {
         // clamps still bite at the ceilings and at 0; the shared range
         // constants are the ones the terrain code counts with, so the config
         // cannot admit a value the streams would refuse.
-        state.settings.tree_density = self.tree_density.clamp(
+        state.prefs.settings.tree_density = self.tree_density.clamp(
             humanity_terrain::planet_chunks::TREE_DENSITY_MIN,
             humanity_terrain::planet_chunks::TREE_DENSITY_MAX,
         );
-        state.settings.grass_density = self.grass_density.clamp(
+        state.prefs.settings.grass_density = self.grass_density.clamp(
             humanity_terrain::grass::GRASS_COVER_MIN,
             humanity_terrain::grass::GRASS_COVER_MAX,
         );
-        state.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
-        state.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
-        state.settings.sun_shadows = self.sun_shadows;
-        state.settings.film_blur = self.film_blur;
+        state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
+        state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
+        state.prefs.settings.sun_shadows = self.sun_shadows;
+        state.prefs.settings.film_blur = self.film_blur;
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
-        state.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
+        state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
             self.mirror_reflections.clone()
         } else {
             log::warn!("config: unknown mirror_reflections {:?}, falling back to {}", self.mirror_reflections, default_mirror_reflections());
             default_mirror_reflections()
         };
         // Checked against the levels file the Settings chooser draws (data/gui/shadow_levels.json).
-        state.settings.local_shadows = if crate::renderer::local_shadows::is_level(&self.local_shadows) {
+        state.prefs.settings.local_shadows = if crate::renderer::local_shadows::is_level(&self.local_shadows) {
             self.local_shadows.clone()
         } else {
             log::warn!("config: unknown local_shadows {:?}, falling back to {}", self.local_shadows, default_local_shadows());
             default_local_shadows()
         };
-        state.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
+        state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
             log::warn!("config: unknown anti_aliasing {:?}, falling back to {}", self.anti_aliasing, default_anti_aliasing());
             default_anti_aliasing()
         };
-        state.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
-        state.settings.shadow_strength = self.shadow_strength;
+        state.prefs.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
+        state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.
-        state.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {
+        state.prefs.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {
             self.sun_aperture_mm.clamp(crate::renderer::sun_disc::APERTURE_MIN_MM, crate::renderer::sun_disc::APERTURE_MAX_MM)
         } else {
             default_sun_aperture_mm()
@@ -2195,39 +2195,39 @@ impl AppConfig {
         // Clamped on the way IN, not only in the UI: a hand-edited config with 0
         // would freeze the world, and a huge value would ripen the whole garden
         // the instant the save loaded.
-        state.settings.time_speed = humanity_systems::time::clamp_time_speed(self.time_speed);
-        state.settings.hours_per_day = humanity_systems::time::clamp_hours_per_day(self.hours_per_day);
-        state.settings.days_per_year = humanity_systems::time::clamp_days_per_year(self.days_per_year);
+        state.prefs.settings.time_speed = humanity_systems::time::clamp_time_speed(self.time_speed);
+        state.prefs.settings.hours_per_day = humanity_systems::time::clamp_hours_per_day(self.hours_per_day);
+        state.prefs.settings.days_per_year = humanity_systems::time::clamp_days_per_year(self.days_per_year);
         // Clamped on the way in like the clock: a hand-edited config past an hour (the longest
         // choice), or not a number, is taken as the nearest choice allows.
-        state.settings.garden_update_s = humanity_systems::farming::clock::clamp_choice(f64::from(self.garden_update_s)) as f32;
-        state.settings.music = self.music.clone();
-        state.settings.offline_progression = self.offline_progression;
-        state.settings.fresh_world_each_launch = self.fresh_world_each_launch;
-        state.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
-        state.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
-        state.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
-        state.settings.terrain_builds_per_frame =
+        state.prefs.settings.garden_update_s = humanity_systems::farming::clock::clamp_choice(f64::from(self.garden_update_s)) as f32;
+        state.prefs.settings.music = self.music.clone();
+        state.prefs.settings.offline_progression = self.offline_progression;
+        state.prefs.settings.fresh_world_each_launch = self.fresh_world_each_launch;
+        state.prefs.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
+        state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
+        state.prefs.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
+        state.prefs.settings.terrain_builds_per_frame =
             self.terrain_builds_per_frame.clamp(6.0, 64.0);
-        state.settings.planet_chunked = self.planet_chunked;
-        state.settings.terrain_lod_fade = self.terrain_lod_fade;
-        state.settings.planet_atmo_scatter = self.planet_atmo_scatter;
-        state.settings.planet_clouds = self.planet_clouds;
-        state.settings.live_weather = self.live_weather;
-        state.settings.readable_web = self.readable_web;
-        state.settings.call_connection = crate::net::call_connection::CallConnection::from_id(&self.call_connection);
-        state.settings.call_public_stun = self.call_public_stun.clone();
-        state.settings.notifications = self.notifications.clone();
-        state.settings.screen_media = self.screen_media.clone();
-        state.settings.ffmpeg_path = self.ffmpeg_path.clone();
+        state.prefs.settings.planet_chunked = self.planet_chunked;
+        state.prefs.settings.terrain_lod_fade = self.terrain_lod_fade;
+        state.prefs.settings.planet_atmo_scatter = self.planet_atmo_scatter;
+        state.prefs.settings.planet_clouds = self.planet_clouds;
+        state.prefs.settings.live_weather = self.live_weather;
+        state.prefs.settings.readable_web = self.readable_web;
+        state.prefs.settings.call_connection = crate::net::call_connection::CallConnection::from_id(&self.call_connection);
+        state.prefs.settings.call_public_stun = self.call_public_stun.clone();
+        state.prefs.settings.notifications = self.notifications.clone();
+        state.prefs.settings.screen_media = self.screen_media.clone();
+        state.prefs.settings.ffmpeg_path = self.ffmpeg_path.clone();
         // The cloud resolution rides GuiState directly (the F10 page and the
         // renderer read cloud_dev_res_div); the config is its persistence.
         state.world_dev.cloud_dev_res_div = self.cloud_res_div.clamp(1, 4);
-        state.settings.track_station = self.track_station;
-        state.settings.maps_open_where_left = self.maps_open_where_left;
-        state.settings.ai_talk_mode = self.ai_talk_mode.clone();
-        state.settings.ai_brain = self.ai_brain.clone();
-        state.settings.ai_talk_offer_dismissed = self.ai_talk_offer_dismissed;
+        state.prefs.settings.track_station = self.track_station;
+        state.prefs.settings.maps_open_where_left = self.maps_open_where_left;
+        state.prefs.settings.ai_talk_mode = self.ai_talk_mode.clone();
+        state.prefs.settings.ai_brain = self.ai_brain.clone();
+        state.prefs.settings.ai_talk_offer_dismissed = self.ai_talk_offer_dismissed;
         state.updates.updater.channel = self.update_channel;
         state.updates.updater.install_mode = self.update_install;
         state.updates.updater.on_mobile_data = self.update_mobile_data;
@@ -2236,13 +2236,13 @@ impl AppConfig {
         state.updates.updater.signed_seen = self.update_signed_seen;
         state.updates.updater.world_files = self.update_world_files.clone();
         state.updates.updater.holds = self.update_holds.clone();
-        state.settings.planet_surface_detail = self.planet_surface_detail;
-        state.settings.water_fft = self.water_fft;
-        state.settings.water_clarity = self.water_clarity;
-        state.settings.precip_density = self.precip_density;
-        state.settings.fog_density = self.fog_density;
-        state.settings.gpu_particles = self.gpu_particles;
-        state.settings.far_tree_sheet = self.far_tree_sheet;
+        state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
+        state.prefs.settings.water_fft = self.water_fft;
+        state.prefs.settings.water_clarity = self.water_clarity;
+        state.prefs.settings.precip_density = self.precip_density;
+        state.prefs.settings.fog_density = self.fog_density;
+        state.prefs.settings.gpu_particles = self.gpu_particles;
+        state.prefs.settings.far_tree_sheet = self.far_tree_sheet;
         // Guard a corrupted saved value: only known tiers pass through;
         // anything else falls back to the high default.
         //
@@ -2257,7 +2257,7 @@ impl AppConfig {
         //
         // `every_offered_cloud_quality_survives_a_round_trip` now drives this
         // from the same tier list the chooser uses, so the two cannot drift again.
-        state.settings.cloud_quality =
+        state.prefs.settings.cloud_quality =
             if ["low", "medium", "high", "ultra"].contains(&self.cloud_quality.as_str()) {
                 self.cloud_quality.clone()
             } else {
@@ -2275,26 +2275,26 @@ impl AppConfig {
         // choice, erasing the evidence it had ever been made.
         log::info!(
             "config: cloud renderer tier = {}",
-            state.settings.cloud_quality
+            state.prefs.settings.cloud_quality
         );
-        state.settings.gameplay = self.gameplay.clone();
-        state.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
-        state.settings.fp_body = self.fp_body;
-        state.settings.reduce_motion = self.reduce_motion;
-        state.settings.crouch_toggle = self.crouch_toggle;
-        state.settings.pipe_marking_full = self.pipe_marking_full;
+        state.prefs.settings.gameplay = self.gameplay.clone();
+        state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
+        state.prefs.settings.fp_body = self.fp_body;
+        state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.crouch_toggle = self.crouch_toggle;
+        state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
         // Play mode (task #50): restore the persisted mode, then PRESET the
         // creative (free resources) flag from it -- GuiState defaults that
         // flag to true (early-dev posture), so a Normal-mode player must get
         // survival from frame 0, not from the first bridge tick. Inside
         // Creative/Dev the Inventory page's Creative toggle stays a live
         // fine-tune on top of this preset.
-        state.settings.play_mode = self.play_mode;
-        state.settings.hud_vitals = self.hud_vitals;
+        state.prefs.settings.play_mode = self.play_mode;
+        state.prefs.settings.hud_vitals = self.hud_vitals;
         state.player.creative_mode = self.play_mode.allows(Capability::FreeResources);
         // v0.488 voice input prefs.
-        state.audio_input_device = self.voice_input_device.clone();
-        state.audio_output_device = self.voice_output_device.clone();
+        state.prefs.audio_input_device = self.voice_input_device.clone();
+        state.prefs.audio_output_device = self.voice_output_device.clone();
         state.calls.voice_gain = self.voice_gain;
         state.calls.voice_filter_mode = self.voice_filter_mode;
         state.calls.voice_echo_cancel = self.voice_echo_cancel;
@@ -2547,7 +2547,7 @@ mod play_mode_tests {
                 "ship_editing_allowed({mode:?}, in a shared world: {joined}) should be {want}"
             );
             let mut gui = crate::gui::GuiState::default();
-            gui.settings.play_mode = mode;
+            gui.prefs.settings.play_mode = mode;
             gui.world_people.copresence_active = joined;
             assert_eq!(ship_editing_for(&gui), want, "ship_editing_for({mode:?}, copresence_active {joined}) should be {want}");
         }
@@ -2579,8 +2579,8 @@ mod play_mode_tests {
         assert!(!old.fresh_world_each_launch);
         // No config.json at all: GuiState's own defaults are what the game runs with.
         let gui = crate::gui::GuiState::default();
-        assert_eq!(gui.settings.play_mode, PlayMode::Normal);
-        assert!(!gui.settings.fresh_world_each_launch, "GuiState keeps progress between launches by default");
+        assert_eq!(gui.prefs.settings.play_mode, PlayMode::Normal);
+        assert!(!gui.prefs.settings.fresh_world_each_launch, "GuiState keeps progress between launches by default");
         assert!(!gui.player.creative_mode, "Normal mode starts with no free resources");
     }
 
@@ -2604,8 +2604,8 @@ mod play_mode_tests {
         assert!(cfg.fresh_world_each_launch);
         let mut gui = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut gui);
-        assert_eq!(gui.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
-        assert!(gui.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
+        assert_eq!(gui.prefs.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
+        assert!(gui.prefs.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
         assert!(gui.player.creative_mode, "the Dev mode gives free resources");
         assert_eq!(gui.servers.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
@@ -2730,7 +2730,7 @@ mod play_mode_tests {
         sv::note_volume(0.3);
         sv::set_choice(StartAt::Set, 0.05);
         let mut gui = crate::gui::GuiState::default();
-        gui.settings.even_loudness = false;
+        gui.prefs.settings.even_loudness = false;
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
         // The restart: the app's own choice back at its defaults, then the config read.
         sv::use_on_this_thread(StartAt::Last, 1.0, 1.0);
@@ -2738,7 +2738,7 @@ mod play_mode_tests {
         serde_json::from_str::<AppConfig>(&saved).expect("the config loads").apply_to_gui_state(&mut after);
         assert_eq!(sv::last_volume(), 0.3, "the remembered volume survives a restart");
         assert_eq!(sv::choice(), (StartAt::Set, 0.05), "and the choice with its set volume");
-        assert!(!after.settings.even_loudness, "Even out loudness off stays off");
+        assert!(!after.prefs.settings.even_loudness, "Even out loudness off stays off");
         let old: AppConfig = serde_json::from_str(r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false}"#).unwrap();
         assert_eq!((old.video_start.as_str(), old.video_start_volume, old.video_last_volume, old.even_loudness), ("last", 1.0, 1.0, true), "an older config starts at the defaults");
     }
@@ -2792,13 +2792,13 @@ mod play_mode_tests {
 
         // And the GUI legs agree: save from state, load into state.
         let mut state = crate::gui::GuiState::default();
-        state.settings.readable_web = true;
+        state.prefs.settings.readable_web = true;
         let saved = AppConfig::from_gui_state(&state);
         assert!(saved.readable_web);
         let mut fresh = crate::gui::GuiState::default();
-        assert!(!fresh.settings.readable_web);
+        assert!(!fresh.prefs.settings.readable_web);
         saved.apply_to_gui_state(&mut fresh);
-        assert!(fresh.settings.readable_web, "apply_to_gui_state must carry the opt-in");
+        assert!(fresh.prefs.settings.readable_web, "apply_to_gui_state must carry the opt-in");
     }
 
     /// How calls connect (10p): Private for a config written before the setting existed and for a
@@ -2812,27 +2812,27 @@ mod play_mode_tests {
         let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         old.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.call_connection, CallConnection::Private, "an old config is Private");
+        assert_eq!(fresh.prefs.settings.call_connection, CallConnection::Private, "an old config is Private");
         let mut new_install = crate::gui::GuiState::default();
         AppConfig::default().apply_to_gui_state(&mut new_install);
-        assert_eq!(new_install.settings.call_connection, CallConnection::Private, "a fresh install is Private");
+        assert_eq!(new_install.prefs.settings.call_connection, CallConnection::Private, "a fresh install is Private");
 
         let mut state = crate::gui::GuiState::default();
-        state.settings.call_connection = CallConnection::DirectPublicStun;
-        state.settings.call_public_stun = "two".into();
+        state.prefs.settings.call_connection = CallConnection::DirectPublicStun;
+        state.prefs.settings.call_public_stun = "two".into();
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         assert!(json.contains("\"call_connection\":\"direct_public_stun\""), "the mode is written: {json}");
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut after = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut after);
-        assert_eq!(after.settings.call_connection, CallConnection::DirectPublicStun, "the chosen mode survives a restart");
-        assert_eq!(after.settings.call_public_stun, "two", "and the service chosen");
+        assert_eq!(after.prefs.settings.call_connection, CallConnection::DirectPublicStun, "the chosen mode survives a restart");
+        assert_eq!(after.prefs.settings.call_public_stun, "two", "and the service chosen");
 
         let unknown: AppConfig = serde_json::from_str(r#"{"server_url":"x","call_connection":"by_carrier_pigeon"}"#).unwrap();
         assert_eq!(unknown.server_url, "x", "the rest of the config still loads");
         let mut s = crate::gui::GuiState::default();
         unknown.apply_to_gui_state(&mut s);
-        assert_eq!(s.settings.call_connection, CallConnection::Private, "an unknown mode is Private");
+        assert_eq!(s.prefs.settings.call_connection, CallConnection::Private, "an unknown mode is Private");
     }
 
     /// "Warnings on messages" (step F of blocking-and-safe-mode.md 10g): On for a config written
@@ -2844,14 +2844,14 @@ mod play_mode_tests {
         let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
         assert!(old.warnings_on_messages, "on by default, old configs included");
         let mut state = crate::gui::GuiState::default();
-        assert!(state.settings.warnings_on_messages, "on in a fresh app");
-        state.settings.warnings_on_messages = false;
+        assert!(state.prefs.settings.warnings_on_messages, "on in a fresh app");
+        state.prefs.settings.warnings_on_messages = false;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         assert!(json.contains("\"warnings_on_messages\":false"), "the switch is written: {json}");
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert!(!fresh.settings.warnings_on_messages, "Off must STAY off across a restart");
+        assert!(!fresh.prefs.settings.warnings_on_messages, "Off must STAY off across a restart");
     }
 
     /// The report dialog's outside help country (blocking-and-safe-mode.md 10e-ii): none for a
@@ -2864,12 +2864,12 @@ mod play_mode_tests {
         assert_eq!(old.outside_help_country, "", "nothing picked in an old config");
         for pick in ["GB", "other"] {
             let mut state = crate::gui::GuiState::default();
-            state.settings.outside_help_country = pick.to_string();
+            state.prefs.settings.outside_help_country = pick.to_string();
             let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
             let back: AppConfig = serde_json::from_str(&json).unwrap();
             let mut fresh = crate::gui::GuiState::default();
             back.apply_to_gui_state(&mut fresh);
-            assert_eq!(fresh.settings.outside_help_country, pick, "the pick survives a restart");
+            assert_eq!(fresh.prefs.settings.outside_help_country, pick, "the pick survives a restart");
         }
     }
 
@@ -2882,14 +2882,14 @@ mod play_mode_tests {
         let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
         assert_eq!(old.files_in_messages, FilesInMessages::default(), "the defaults in an old config");
         let mut state = crate::gui::GuiState::default();
-        assert_eq!(state.settings.files_in_messages, FilesInMessages::default(), "the defaults in a fresh app");
+        assert_eq!(state.prefs.settings.files_in_messages, FilesInMessages::default(), "the defaults in a fresh app");
         let chosen = FilesInMessages { accept_from: AcceptFrom::Nobody, show_pictures_from: ShowPictures::Nobody, attach_button: false, remove_details: false, kept_cap_mb: 7, accept_unsent: true, accept_chosen: true, accept_seen: [("https://one.example".to_string(), "nobody".to_string())].into(), pictures_on_mobile_data: crate::net::files_policy::MobileDataPictures::Load, voice_level: "clearer".to_string() };
-        state.settings.files_in_messages = chosen.clone();
+        state.prefs.settings.files_in_messages = chosen.clone();
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.files_in_messages, chosen, "the choices survive a restart");
+        assert_eq!(fresh.prefs.settings.files_in_messages, chosen, "the choices survive a restart");
     }
 
     /// Per-person controls (docs/design/per-person-controls.md): nothing chosen in a config written
@@ -2902,15 +2902,15 @@ mod play_mode_tests {
         let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
         assert_eq!(old.person_controls, PeopleControls::default(), "nothing chosen in an old config");
         let mut state = crate::gui::GuiState::default();
-        state.settings.person_controls.set("me", "ann", Controls { notices: Notices::Nothing, files: FilesChoice::UpTo, files_mb: 25 });
-        state.settings.person_controls.set("me", "ben", Controls { files: FilesChoice::Never, ..Default::default() });
-        let chosen = state.settings.person_controls.clone();
+        state.prefs.settings.person_controls.set("me", "ann", Controls { notices: Notices::Nothing, files: FilesChoice::UpTo, files_mb: 25 });
+        state.prefs.settings.person_controls.set("me", "ben", Controls { files: FilesChoice::Never, ..Default::default() });
+        let chosen = state.prefs.settings.person_controls.clone();
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.person_controls, chosen, "the choices for each person survive a restart");
-        assert_eq!(fresh.settings.person_controls.get("me", "ann").mb(), 25);
+        assert_eq!(fresh.prefs.settings.person_controls, chosen, "the choices for each person survive a restart");
+        assert_eq!(fresh.prefs.settings.person_controls.get("me", "ann").mb(), 25);
     }
 
     /// THE GAMEPLAY LEVELS SURVIVE A SAVE AND A LOAD, AND AN OLD FILE READS AS THE DEFAULTS
@@ -2924,9 +2924,9 @@ mod play_mode_tests {
     #[test]
     fn the_gameplay_levels_survive_a_save_and_a_load_and_an_old_file_reads_as_the_defaults() {
         let mut state = crate::gui::GuiState::default();
-        assert_eq!(state.settings.level("body_heat"), "forgiving", "body heat starts Forgiving");
-        assert_eq!(state.settings.level("death"), "simplified", "death starts Simplified");
-        assert_eq!(state.settings.level("hostile_wildlife"), "off", "hostile wildlife starts off");
+        assert_eq!(state.prefs.settings.level("body_heat"), "forgiving", "body heat starts Forgiving");
+        assert_eq!(state.prefs.settings.level("death"), "simplified", "death starts Simplified");
+        assert_eq!(state.prefs.settings.level("hostile_wildlife"), "off", "hostile wildlife starts off");
         // The garden's and the ship's levels too (2026-11-12): seen red 2026-11-12 before
         // data/gameplay/levels.json listed them: "garden_pests stays at realistic after a restart".
         let chosen = [
@@ -2946,14 +2946,14 @@ mod play_mode_tests {
             ("life_support", "realistic"),
         ];
         for (id, level) in chosen {
-            state.settings.set_level(id, level);
+            state.prefs.settings.set_level(id, level);
         }
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         assert!(json.contains("\"body_heat\":\"off\"") && json.contains("\"walk_pace\":\"brisk\""), "the levels are written: {json}");
         let mut fresh = crate::gui::GuiState::default();
         serde_json::from_str::<AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
         for (id, level) in chosen {
-            assert_eq!(fresh.settings.level(id), level, "{id} stays at {level} after a restart");
+            assert_eq!(fresh.prefs.settings.level(id), level, "{id} stays at {level} after a restart");
         }
         // A config.json written before the levels: its switches are not read, nothing fails.
         let mut old = serde_json::to_value(AppConfig::default()).unwrap();
@@ -2970,11 +2970,11 @@ mod play_mode_tests {
         let read: AppConfig = serde_json::from_value(old).expect("an old config.json still loads");
         let mut after = crate::gui::GuiState::default();
         read.apply_to_gui_state(&mut after);
-        assert_eq!(after.settings.level("body_heat"), "forgiving", "and plays at the defaults");
-        assert_eq!(after.settings.level("hostile_wildlife"), "off");
+        assert_eq!(after.prefs.settings.level("body_heat"), "forgiving", "and plays at the defaults");
+        assert_eq!(after.prefs.settings.level("hostile_wildlife"), "off");
         let garden = [("garden_pests", "gentle"), ("pollination", "gentle"), ("soil_ph", "gentle"), ("picking", "forgiving"), ("life_support", "station_supplied")];
         for (id, level) in garden {
-            assert_eq!(after.settings.level(id), level, "an old {id} switch reads as the default");
+            assert_eq!(after.prefs.settings.level(id), level, "an old {id} switch reads as the default");
         }
     }
 
@@ -2986,14 +2986,14 @@ mod play_mode_tests {
     #[test]
     fn the_first_person_body_and_reduce_motion_survive_a_save_and_an_old_file_reads() {
         let mut state = crate::gui::GuiState::default();
-        assert!(state.settings.fp_body && !state.settings.reduce_motion, "the body starts shown, Reduce motion off");
-        state.settings.fp_body = false;
-        state.settings.reduce_motion = true;
+        assert!(state.prefs.settings.fp_body && !state.prefs.settings.reduce_motion, "the body starts shown, Reduce motion off");
+        state.prefs.settings.fp_body = false;
+        state.prefs.settings.reduce_motion = true;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert!(!fresh.settings.fp_body && fresh.settings.reduce_motion, "both stay chosen after a restart");
+        assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
@@ -3009,14 +3009,14 @@ mod play_mode_tests {
     #[test]
     fn the_pipe_marking_mode_survives_a_save_and_a_load() {
         let mut state = crate::gui::GuiState::default();
-        assert!(!state.settings.pipe_marking_full, "pipe markings start Simplified");
-        state.settings.pipe_marking_full = true;
+        assert!(!state.prefs.settings.pipe_marking_full, "pipe markings start Simplified");
+        state.prefs.settings.pipe_marking_full = true;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         assert!(json.contains("\"pipe_marking_full\":true"), "the pipe marking mode is written");
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert!(fresh.settings.pipe_marking_full, "Full pipe markings stay chosen after a restart");
+        assert!(fresh.prefs.settings.pipe_marking_full, "Full pipe markings stay chosen after a restart");
     }
 
     /// The Garden updates choice (2026-10-31, farm-clock.md rung 2) starts at every second,
@@ -3025,7 +3025,7 @@ mod play_mode_tests {
     fn the_garden_updates_choice_survives_a_save_and_a_load_and_an_old_config_reads_every_second() {
         // 2026-10-31, docs/design/farm-clock.md rung 2: Settings > Gameplay > Garden updates.
         let mut state = crate::gui::GuiState::default();
-        assert_eq!(state.settings.garden_update_s, 1.0, "the garden starts at every second");
+        assert_eq!(state.prefs.settings.garden_update_s, 1.0, "the garden starts at every second");
         assert_eq!(AppConfig::default().garden_update_s, 1.0, "a fresh install too");
         // A config written before the setting existed (every config before 2026-10-31): the
         // field is missing, and it loads as every second.
@@ -3034,22 +3034,22 @@ mod play_mode_tests {
         let back: AppConfig = serde_json::from_value(old).expect("an old config without the field loads");
         assert_eq!(back.garden_update_s, 1.0);
         // A choice round-trips, through JSON and both GuiState legs.
-        state.settings.garden_update_s = 60.0;
+        state.prefs.settings.garden_update_s = 60.0;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         assert!(json.contains("\"garden_update_s\":60.0"), "the choice is written");
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.garden_update_s, 60.0, "every minute stays chosen after a restart");
+        assert_eq!(fresh.prefs.settings.garden_update_s, 60.0, "every minute stays chosen after a restart");
         // A hand-edited value past an hour (the longest offered) is held at an hour; one that is
         // not a number, every frame.
         let mut wild = AppConfig::default();
         wild.garden_update_s = 1.0e9;
         wild.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.garden_update_s, 3_600.0);
+        assert_eq!(fresh.prefs.settings.garden_update_s, 3_600.0);
         wild.garden_update_s = f32::NAN;
         wild.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.garden_update_s, 0.0);
+        assert_eq!(fresh.prefs.settings.garden_update_s, 0.0);
     }
 
     /// The per-screen video choice and the ffmpeg path survive a save and a
@@ -3075,15 +3075,15 @@ mod play_mode_tests {
         assert_eq!(back.ffmpeg_path, "C:/Apps/ffmpeg/bin");
 
         let mut state = crate::gui::GuiState::default();
-        state.settings.screen_media = c.screen_media.clone();
-        state.settings.ffmpeg_path = c.ffmpeg_path.clone();
+        state.prefs.settings.screen_media = c.screen_media.clone();
+        state.prefs.settings.ffmpeg_path = c.ffmpeg_path.clone();
         let saved = AppConfig::from_gui_state(&state);
         assert_eq!(saved.screen_media, c.screen_media, "from_gui_state carries the choices");
         assert_eq!(saved.ffmpeg_path, c.ffmpeg_path);
         let mut fresh = crate::gui::GuiState::default();
         saved.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.screen_media, c.screen_media, "apply_to_gui_state carries them back");
-        assert_eq!(fresh.settings.ffmpeg_path, c.ffmpeg_path);
+        assert_eq!(fresh.prefs.settings.screen_media, c.screen_media, "apply_to_gui_state carries them back");
+        assert_eq!(fresh.prefs.settings.ffmpeg_path, c.ffmpeg_path);
     }
 }
 
@@ -3329,7 +3329,7 @@ mod saved_servers_tests {
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
             assert_eq!(
-                st.settings.cloud_quality, tier,
+                st.prefs.settings.cloud_quality, tier,
                 "cloud quality '{tier}' did not survive load: the loader whitelist \
                  and the Settings chooser have drifted apart"
             );
@@ -3350,13 +3350,13 @@ mod saved_servers_tests {
         assert!(levels.len() >= 4, "the shipped file offers Low to Ultra");
         for level in levels {
             let mut before = crate::gui::GuiState::default();
-            before.settings.bounced_light_detail = level.id.clone();
+            before.prefs.settings.bounced_light_detail = level.id.clone();
             let json = serde_json::to_string(&AppConfig::from_gui_state(&before)).expect("config serializes");
             let cfg: AppConfig = serde_json::from_str(&json).expect("config parses");
             let mut after = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut after);
             assert_eq!(
-                after.settings.bounced_light_detail, level.id,
+                after.prefs.settings.bounced_light_detail, level.id,
                 "bounced light detail '{}' did not survive a restart",
                 level.id
             );
@@ -3364,7 +3364,7 @@ mod saved_servers_tests {
         let cfg: AppConfig = serde_json::from_str(r#"{"bounced_light_detail":"retina"}"#).expect("config parses");
         let mut st = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut st);
-        assert_eq!(st.settings.bounced_light_detail, "high", "an unknown level loads as High");
+        assert_eq!(st.prefs.settings.bounced_light_detail, "high", "an unknown level loads as High");
         assert_eq!(AppConfig::default().bounced_light_detail, "high", "a fresh install is on High");
     }
 
@@ -3378,18 +3378,18 @@ mod saved_servers_tests {
         assert!(levels.len() >= 4, "the shipped file offers Auto, Full, Simple and Boxes");
         for level in levels {
             let mut before = crate::gui::GuiState::default();
-            before.settings.furniture_detail = level.id.clone();
+            before.prefs.settings.furniture_detail = level.id.clone();
             let json = serde_json::to_string(&AppConfig::from_gui_state(&before)).expect("config serializes");
             let cfg: AppConfig = serde_json::from_str(&json).expect("config parses");
             let mut after = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut after);
-            assert_eq!(after.settings.furniture_detail, level.id, "furniture detail '{}' did not survive a restart", level.id);
+            assert_eq!(after.prefs.settings.furniture_detail, level.id, "furniture detail '{}' did not survive a restart", level.id);
         }
         for raw in [r#"{"furniture_detail":"retina"}"#, "{}"] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.settings.furniture_detail, "auto", "{raw} loads as Auto");
+            assert_eq!(st.prefs.settings.furniture_detail, "auto", "{raw} loads as Auto");
         }
     }
 
@@ -3403,18 +3403,18 @@ mod saved_servers_tests {
         assert!(levels.len() >= 2, "the shipped file offers several levels");
         for level in levels {
             let mut before = crate::gui::GuiState::default();
-            before.settings.garment_textures = level.id.clone();
+            before.prefs.settings.garment_textures = level.id.clone();
             let json = serde_json::to_string(&AppConfig::from_gui_state(&before)).expect("config serializes");
             let cfg: AppConfig = serde_json::from_str(&json).expect("config parses");
             let mut after = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut after);
-            assert_eq!(after.settings.garment_textures, level.id, "garment textures '{}' did not survive a restart", level.id);
+            assert_eq!(after.prefs.settings.garment_textures, level.id, "garment textures '{}' did not survive a restart", level.id);
         }
         for raw in [r#"{"garment_textures":"full"}"#, "{}"] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.settings.garment_textures, "1k", "{raw} loads as 1K");
+            assert_eq!(st.prefs.settings.garment_textures, "1k", "{raw} loads as 1K");
         }
     }
 
@@ -3428,18 +3428,18 @@ mod saved_servers_tests {
     fn the_sun_aperture_survives_a_restart() {
         let round_trip = |mm: f32| {
             let mut before = crate::gui::GuiState::default();
-            before.settings.sun_aperture_mm = mm;
+            before.prefs.settings.sun_aperture_mm = mm;
             let json = serde_json::to_string(&AppConfig::from_gui_state(&before)).expect("config serializes");
             let cfg: AppConfig = serde_json::from_str(&json).expect("config parses");
             let mut after = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut after);
-            after.settings.sun_aperture_mm
+            after.prefs.settings.sun_aperture_mm
         };
         assert_eq!(round_trip(3.0), 3.0, "a 3 mm opening did not survive a restart");
         assert_eq!(round_trip(0.0), crate::renderer::sun_disc::APERTURE_MIN_MM, "held at the narrowest");
         assert_eq!(round_trip(9000.0), crate::renderer::sun_disc::APERTURE_MAX_MM, "held at the widest");
         assert_eq!(AppConfig::default().sun_aperture_mm, 30.0, "a fresh install is on 30 mm");
-        assert_eq!(crate::gui::GuiState::default().settings.sun_aperture_mm, 30.0, "the settings start on 30 mm");
+        assert_eq!(crate::gui::GuiState::default().prefs.settings.sun_aperture_mm, 30.0, "the settings start on 30 mm");
     }
 }
 

@@ -105,10 +105,10 @@ fn demo_state() -> GuiState {
     )
     .map(|h| h.loops)
     .unwrap_or_default();
-    s.equipment_slots = crate::gui::load_equipment_slots(data);
-    s.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
+    s.prefs.equipment_slots = crate::gui::load_equipment_slots(data);
+    s.prefs.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
     s.acting.craft_recipes = crate::gui::load_crafting_recipes(data);
-    s.market_categories = crate::gui::load_market_categories(data);
+    s.prefs.market_categories = crate::gui::load_market_categories(data);
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
@@ -125,7 +125,7 @@ fn demo_state() -> GuiState {
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
     // resources. Set explicitly since fresh installs start in Normal (2026-10-04), so the
     // snapshots do not change with that default (scripts/lib/rig-gameplay.js pins the same).
-    s.settings.play_mode = crate::config::PlayMode::Dev;
+    s.prefs.settings.play_mode = crate::config::PlayMode::Dev;
     s.player.creative_mode = true;
     // Returning-user state so the title screen shows the loaded hub, not first-run onboarding.
     s.shell.onboarding_complete = true;
@@ -493,7 +493,7 @@ pub(crate) fn render_page_png_checked(
         // pages that re-apply the theme inside the frame keep this setting.
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
         let mut state = demo_state();
-        state.settings.font_size = percent;
+        state.prefs.settings.font_size = percent;
         let zoom = crate::gui::font_size::zoom_for(percent);
         let raw_input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
@@ -536,21 +536,21 @@ pub(crate) fn render_page_png_checked(
         if zoom != 1.0 {
             let mut prime = raw_input.clone();
             prime.time = Some(0.0);
-            before_pass(&ctx, &mut prime, &mut state.settings.font_size);
+            before_pass(&ctx, &mut prime, &mut state.prefs.settings.font_size);
             let mut primed = ctx.run_pass(prime, |_| {});
             upload(&mut renderer, device, queue, &mut primed.textures_delta);
         }
         for warm_t in [Some(0.0_f64), None] {
             let mut warm_input = raw_input.clone();
             warm_input.time = warm_t;
-            before_pass(&ctx, &mut warm_input, &mut state.settings.font_size);
+            before_pass(&ctx, &mut warm_input, &mut state.prefs.settings.font_size);
             let mut warm = ctx.run_pass(warm_input, |ctx| {
                 frame(ctx, &mut theme, &mut state);
             });
             upload(&mut renderer, device, queue, &mut warm.textures_delta);
         }
         let mut raw_input = raw_input;
-        before_pass(&ctx, &mut raw_input, &mut state.settings.font_size);
+        before_pass(&ctx, &mut raw_input, &mut state.prefs.settings.font_size);
         let mut full_output = ctx.run_pass(raw_input, |ctx| {
             frame(ctx, &mut theme, &mut state);
         });
@@ -1117,7 +1117,7 @@ fn snapshot_notification_settings() {
     render_page_png("notification_settings", 960, 2300, |ctx, theme, state| {
         let now = crate::notifications::now_secs();
         state.profile.profile_public_key = "me".into();
-        let n = &mut state.settings.notifications;
+        let n = &mut state.prefs.settings.notifications;
         if n.mutes.servers.is_empty() {
             n.mutes.mute_everything(now, 3600);
             n.mutes.mute_server("https://united-humanity.us", now, 0);
@@ -1235,8 +1235,8 @@ fn snapshot_chat_muted_server() {
     render_page_png("chat_muted_server", 1280, 900, |ctx, theme, state| {
         let url = state.servers.server_url.clone();
         let key = crate::gui::pages::chat::norm_server_url(&url);
-        if state.settings.notifications.mutes.servers.is_empty() {
-            state.settings.notifications.mutes.mute_server(&key, crate::notifications::now_secs(), 0);
+        if state.prefs.settings.notifications.mutes.servers.is_empty() {
+            state.prefs.settings.notifications.mutes.mute_server(&key, crate::notifications::now_secs(), 0);
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -1269,7 +1269,7 @@ fn snapshot_instruments_settings() {
     let packs = std::sync::Mutex::new(packs);
     render_page_png("instruments_settings", 960, 1400, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            let hint = state.settings.hint_display;
+            let hint = state.prefs.settings.hint_display;
             crate::gui::pages::settings::instruments::draw_instruments(ui, theme, hint, theme.info(), &mut packs.lock().unwrap());
         });
     });
@@ -1295,7 +1295,7 @@ fn snapshot_sound_levels() {
     let section = std::sync::Mutex::new(crate::gui::pages::settings::sound_levels::SoundLevelsUi::reading(repo.join("data"), repo.join("assets")));
     render_page_png("sound_levels", 960, 1500, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            let hint = state.settings.hint_display;
+            let hint = state.prefs.settings.hint_display;
             let mut s = section.lock().unwrap();
             crate::gui::pages::settings::sound_levels::draw(ui, theme, &mut s, hint, theme.info());
         });
@@ -1334,7 +1334,7 @@ fn snapshot_settings_privacy() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings_hints_off() {
     render_page_png("audio_settings_hints_off", 960, 1100, |ctx, theme, state| {
-        state.settings.hint_display = crate::gui::HintDisplay::Off;
+        state.prefs.settings.hint_display = crate::gui::HintDisplay::Off;
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
     });
 }
@@ -1343,7 +1343,7 @@ fn snapshot_settings_privacy() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings_hints_hover() {
     render_page_png("audio_settings_hints_hover", 960, 1100, |ctx, theme, state| {
-        state.settings.hint_display = crate::gui::HintDisplay::Hover;
+        state.prefs.settings.hint_display = crate::gui::HintDisplay::Hover;
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
     });
 }
@@ -1797,7 +1797,7 @@ fn chat_video_snapshot(name: &str, playing: bool) {
                 let from = if url.contains("not_a_film") { &not_film } else { &fixture };
                 std::fs::copy(from, &copy).map(|_| copy).map_err(|e| e.to_string())
             }));
-            state.settings.ffmpeg_path = fake.display().to_string();
+            state.prefs.settings.ffmpeg_path = fake.display().to_string();
             state.chat.chat_messages.retain(|m| m.channel != "global");
             state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
             let posts: &[&str] = if playing {
@@ -1825,7 +1825,7 @@ fn chat_video_snapshot(name: &str, playing: bool) {
             }
             state.chat.chat_active_channel = "global".into();
             let slide = format!("{SERVER}/uploads/1760000000000_sliding_bar.mp4");
-            let ffmpeg = state.settings.ffmpeg_path.clone();
+            let ffmpeg = state.prefs.settings.ffmpeg_path.clone();
             state.chat.chat_video.press_play(&slide, "sliding_bar.mp4", &ffmpeg);
             assert!(state.chat.chat_video.wait_for_picture_or_words(&slide, ctx), "the fixture shows a picture");
             if !playing {
@@ -2473,7 +2473,7 @@ fn snapshot_reports_hold_waiting() {
     // a licence notice that silently stops drawing is a compliance failure, not
     // a cosmetic one, and a snapshot is how that gets noticed.
     render_page_png("credits_settings", 960, 1400, |ctx, theme, state| {
-        state.credits = humanity_core::credits::Credits::load(std::path::Path::new(
+        state.prefs.credits = humanity_core::credits::Credits::load(std::path::Path::new(
             concat!(env!("HUMANITY_REPO_ROOT"), "/data"),
         ));
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_credits_content);
@@ -2525,7 +2525,7 @@ fn snapshot_garment_textures() {
             let meshes = shipped_mesh_plan();
             let card = crate::renderer::bounced_light_detail::AdapterMemory { name: "NVIDIA GeForce RTX 4070".into(), integrated: false, dedicated_bytes: Some(12 << 30) };
             let line = crate::gui::garment_textures::compressed_line(Some(&card));
-            let hint = state.settings.hint_display;
+            let hint = state.prefs.settings.hint_display;
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: None, partial: &partial, read_error: None, remove_error: None };
             crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
@@ -2540,13 +2540,13 @@ fn snapshot_garment_textures_2k() {
     // pack downloading (40 of its MB here), so 1K is drawn until it installs, and the line saying how
     // many garments are drawn at their own largest at 2K (their pictures were made smaller).
     render_page_png("garment_textures_2k", 960, 520, |ctx, theme, state| {
-        state.settings.garment_textures = "2k".into();
+        state.prefs.settings.garment_textures = "2k".into();
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let plan = shipped_garment_plan(true);
             let meshes = shipped_mesh_plan();
             let card = crate::renderer::bounced_light_detail::AdapterMemory { name: "NVIDIA GeForce RTX 4070".into(), integrated: false, dedicated_bytes: Some(12 << 30) };
             let line = crate::gui::garment_textures::compressed_line(Some(&card));
-            let hint = state.settings.hint_display;
+            let hint = state.prefs.settings.hint_display;
             let pack = crate::gui::garment_textures::packs::catalog().packs.first().map(|p| (p.id.clone(), p.bytes)).unwrap_or_default();
             let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading };
             let partial = Default::default();
@@ -2608,13 +2608,13 @@ fn snapshot_garment_textures_no_bc() {
     // fits), and the block-compression notice (what the textures need, what this card has, what works
     // instead). The own-mesh pool's line is the same on any card (its buffers are not textures).
     render_page_png("garment_textures_no_bc", 960, 560, |ctx, theme, state| {
-        state.settings.garment_textures = "2k".into();
+        state.prefs.settings.garment_textures = "2k".into();
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let plan = shipped_garment_plan(false);
             let meshes = shipped_mesh_plan();
             let card = crate::renderer::bounced_light_detail::AdapterMemory { name: "Test GPU".into(), integrated: false, dedicated_bytes: Some(4 << 30) };
             let notice = crate::gui::garment_textures::hardware_notice(Some(false), Some(&card));
-            let hint = state.settings.hint_display;
+            let hint = state.prefs.settings.hint_display;
             let installed: Vec<String> = crate::gui::garment_textures::packs::catalog().packs.iter().map(|p| p.id.clone()).collect();
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: None, notice: notice.as_deref(), card: Some(&card), installed: &installed, download: None, partial: &partial, read_error: None, remove_error: None };
@@ -2918,7 +2918,7 @@ fn snapshot_files_your_folders() {
         if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
             state.tools.files.place = media::Place::YourFolders;
-            state.settings.files_folders = vec![root.clone(), scratch.join("Old drive")];
+            state.prefs.settings.files_folders = vec![root.clone(), scratch.join("Old drive")];
             media::your_folders::add_folder(state, &root);
             let server = state.tools.files.server.clone();
             from_here::with(|r| r.add(from_here::Sent { server, item: 1, title: "Garden this morning".into(), file: from_here::Local::of(&root.join("garden.png")), at_ms: 1 }));
@@ -3003,7 +3003,7 @@ fn snapshot_files_how() {
     render_page_png("files_how", 1280, 820, |ctx, theme, state| {
         if state.tools.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.settings.files_how_open = true;
+            state.prefs.settings.files_how_open = true;
         }
         media::draw(ctx, theme, state);
     });
@@ -3102,8 +3102,8 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
     state.tools.apps.programs.sources = apps::programs::Where::These(fx.programs.sources.clone());
     state.tools.external_catalog = apps::programs_tests::shipped_catalog();
     state.tools.apps.own_tools = apps::own_tools::shipped();
-    state.settings.apps_added = fx.added.clone();
-    state.settings.apps_view = view;
+    state.prefs.settings.apps_added = fx.added.clone();
+    state.prefs.settings.apps_view = view;
     apps::read_now(state);
     let mut wanted = Vec::new();
     for g in &state.tools.apps.games.all {
@@ -3209,7 +3209,7 @@ fn snapshot_apps_how() {
     render_page_png("apps_how", 1440, 1300, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
             apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
-            state.settings.apps_how_open = true;
+            state.prefs.settings.apps_how_open = true;
         }
         apps::draw(ctx, theme, state);
     });
@@ -3858,7 +3858,7 @@ fn snapshot_nav_bar_full() {
 fn settings_appearance_at(name: &str, w: u32, h: u32, percent: f32) {
     render_page_png_at(name, w, h, percent, |ctx, theme, state| {
         ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
-        state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Appearance);
+        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Appearance);
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Settings);
     });
 }
@@ -4206,7 +4206,7 @@ fn snapshot_onboarding_identity() {
         state.shell.onboarding_step = 2;
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-        state.settings.seed_phrase_visible = true;
+        state.prefs.settings.seed_phrase_visible = true;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -4443,9 +4443,9 @@ fn restore_on_phone(state: &mut GuiState) {
     state.shell.onboarding_complete = false;
     state.shell.onboarding_step = 2;
     state.identity.identity_keys = None;
-    state.settings.seed_phrase_visible = false;
-    state.settings.seed_phrase_show_recover = true;
-    state.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
+    state.prefs.settings.seed_phrase_visible = false;
+    state.prefs.settings.seed_phrase_show_recover = true;
+    state.prefs.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
 }
 
 /// The Chat page on a phone (412 x 915 points, drawn at 2x, the status and navigation bars painted
@@ -4513,7 +4513,7 @@ fn snapshot_title_phrase_phone() {
     render_page_png_covered("title_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = 2;
-        state.settings.seed_phrase_visible = true;
+        state.prefs.settings.seed_phrase_visible = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4811,7 +4811,7 @@ fn rooms_with_active(name: &str, home_active: bool) {
             });
             state.chat.chat_server_folds.insert(other.into(), false);
             // united-humanity.us's #feedback muted until unmuted: the room row's muted mark.
-            state.settings.notifications.mutes.mute_room(HOME, "feedback", crate::notifications::now_secs(), 0);
+            state.prefs.settings.notifications.mutes.mute_room(HOME, "feedback", crate::notifications::now_secs(), 0);
             state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
@@ -4843,7 +4843,7 @@ fn dm_previews_at(name: &str, lines: u8) {
                 dm("Bela", "dlth3:bela", "The seedlings came up this morning, all twelve of them, and the tomatoes are already taller than the peppers. Come and see them before the weekend.", false),
                 dm("Chidi", "dlth3:chidi", "You: Thanks! The seed potatoes arrived today and they look healthy. I will plant them on Saturday if the rain holds off.", false),
             ];
-            state.settings.dm_preview_lines = lines;
+            state.prefs.settings.dm_preview_lines = lines;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -5332,12 +5332,12 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
         store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "invite,message,trade,voice_message".into() });
         state.chat.dm_store = Some(store);
     }
-    state.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {
+    state.prefs.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {
         notices: crate::net::person_controls::Notices::Mentions,
         files: crate::net::person_controls::FilesChoice::UpTo,
         files_mb: 25,
     });
-    state.settings.notifications.mutes.mute_person(&format!("dm:{target}"), crate::notifications::now_secs(), 0);
+    state.prefs.settings.notifications.mutes.mute_person(&format!("dm:{target}"), crate::notifications::now_secs(), 0);
     // Opened with no name, as a DM row's View Profile did (BUG-244): the card finds "Aria".
     state.chat.chat_user_modal_open = true;
     state.chat.chat_user_modal_name = String::new();
@@ -5676,7 +5676,7 @@ fn snapshot_settings_recovery() {
 fn snapshot_planet_tuner() {
     render_page_png("planet_tuner", 1280, 2200, |ctx, theme, state| {
         state.shell.active_dev_section = "planet_tuner".into();
-        state.settings.play_mode = crate::config::PlayMode::Dev;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         theme.cheats_enabled = true;
         let def: humanity_terrain::planet::PlanetDef = ron::from_str(
             r#"(
@@ -6461,7 +6461,7 @@ fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
     }
     let idx = state.acting.craft_recipes.iter().position(|r| r.id == "cook_roast_chicken").expect("the roast recipe ships");
     state.acting.craft_selected = Some(idx);
-    state.settings.set_level("cooking", level);
+    state.prefs.settings.set_level("cooking", level);
     if thermometer {
         state.world.inventory_items.push(Some(GuiItemSlot { item_id: "food_thermometer_0".into(), name: "Food Thermometer".into(), quantity: 1, ..Default::default() }));
     }
@@ -6486,10 +6486,10 @@ fn snapshot_crafting_cooking() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_settings_gameplay_joined() {
     render_page_png("settings_gameplay_joined", 960, 2600, |ctx, theme, state| {
-        if state.settings.server_rules.is_none() {
-            state.settings.set_level("body_heat", "off");
+        if state.prefs.settings.server_rules.is_none() {
+            state.prefs.settings.set_level("body_heat", "off");
             let realistic = crate::relay::storage::GameplayRules::preset("realistic").unwrap();
-            state.settings.server_rules = Some(crate::relay::storage::GameplayRules { levels: realistic.levels_in_play(), ..realistic });
+            state.prefs.settings.server_rules = Some(crate::relay::storage::GameplayRules { levels: realistic.levels_in_play(), ..realistic });
         }
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_gameplay_content);
     });
@@ -6572,7 +6572,7 @@ fn preserving_card_state_with(state: &mut GuiState, level: &str, canner_at_home:
     }
     let idx = state.acting.craft_recipes.iter().position(|r| r.id == "can_carrots").expect("the carrot canning recipe ships");
     state.acting.craft_selected = Some(idx);
-    state.settings.set_level("preserving", level);
+    state.prefs.settings.set_level("preserving", level);
     for (id, name, n) in [("vegetable_carrot_0", "Carrot", 4), ("canning_jar_0", "Canning Jar (pint)", 2), ("knife_utility_0", "Utility Knife", 1), ("pressure_canner_0", "Pressure Canner", 1)] {
         if id == "pressure_canner_0" && canner_at_home {
             state.homes.home_storage_here = true;
@@ -7152,7 +7152,7 @@ fn snapshot_stuff_phone() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_cheats() {
     render_page_png("cheats", 1280, 2000, |ctx, theme, state| {
-        state.settings.play_mode = crate::config::PlayMode::Dev;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         theme.cheats_enabled = true;
         // The species list is the creature registry's rows, set on the GUI by the registries' load
         // (engine/registry_reload.rs `mirror`), which a headless page never runs.
@@ -7175,7 +7175,7 @@ fn snapshot_cheats() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_cheats_unavailable() {
     render_page_png("cheats_unavailable", 1280, 1100, |ctx, theme, state| {
-        state.settings.play_mode = crate::config::PlayMode::Normal;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         theme.cheats_enabled = false;
         crate::gui::pages::cheats::draw(ctx, theme, state);
     });
@@ -7331,7 +7331,7 @@ fn snapshot_studio() {
 fn snapshot_help_button_closed() {
     render_page_png("help_button_closed", 1280, 200, |ctx, theme, state| {
         let data = std::path::Path::new("data");
-        state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
+        state.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(data);
         state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         state.shell.active_page = crate::gui::GuiPage::Chat;
         state.shell.help_panel_pinned = false;
@@ -7348,7 +7348,7 @@ fn snapshot_help_button_closed() {
 fn snapshot_help_panel_open() {
     render_page_png("help_panel_open", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
-        state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
+        state.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(data);
         state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         state.shell.active_page = crate::gui::GuiPage::Chat;
         state.shell.help_panel_pinned = true;
@@ -7366,7 +7366,7 @@ fn snapshot_help_panel_open() {
 fn snapshot_help_f1_world() {
     render_page_png("help_f1_world", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
-        state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
+        state.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(data);
         state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         // active_page None with nothing else active IS the world context.
         state.shell.active_page = crate::gui::GuiPage::None;
@@ -7391,7 +7391,7 @@ fn snapshot_help_f1_world() {
 fn snapshot_help_f1_prose_page() {
     render_page_png("help_f1_prose_page", 1280, 900, |ctx, theme, state| {
         let data = std::path::Path::new("data");
-        state.keymaps = crate::gui::pages::keymap::load_keymaps(data);
+        state.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(data);
         state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(data);
         // Chat is the densest help page we ship, so it is the worst case for overflow.
         state.shell.active_page = crate::gui::GuiPage::Chat;
@@ -7715,7 +7715,7 @@ fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab
     r.mood = "mothership_calm".into();
     // The person's own choice (2026-11-14: kept in their settings, the one state the score, this
     // page and Settings > Music read).
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     m.genre = "electro_swing".into();
     m.game_chooses = false;
     m.mood = "mothership_calm".into();
@@ -7794,9 +7794,9 @@ fn snapshot_music_now_playing_written() {
             let r = &mut state.tools.music_dev.readout;
             let lib = r.lib.clone().expect("the music data");
             let piece = std::sync::Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").expect("listed")).expect("it reads"));
-            state.settings.music.written = "fur_elise".into();
+            state.prefs.settings.music.written = "fur_elise".into();
             state.tools.music_page.queue.now = Some(crate::gui::pages::music::queue::Item::Written { id: "fur_elise".into() });
-            let choice = crate::gui::pages::music::written_choice(&state.settings.music, Some(&lib));
+            let choice = crate::gui::pages::music::written_choice(&state.prefs.settings.music, Some(&lib));
             if let Some(p) = r.playing.as_mut() {
                 p.choice = Some(choice);
             }
@@ -7865,7 +7865,7 @@ fn snapshot_phone_music_now_playing() {
 fn snapshot_music_explore_styles() {
     render_page_png("music_explore_styles", 2560, 2600, |ctx, theme, state| {
         music_snapshot_state(state, crate::gui::pages::music::Tab::Explore);
-        state.settings.music.style = "solo_piano".into();
+        state.prefs.settings.music.style = "solo_piano".into();
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Music);
     });
 }

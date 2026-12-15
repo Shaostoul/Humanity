@@ -536,7 +536,7 @@ pub(crate) fn capture(state: &mut EngineState, texture: &wgpu::Texture) {
             Err(e) => return finish(state, rec, Err(e)),
         };
         if rec.encoder.is_none() {
-            match spawn_encoder(&rec.spec, w, h, &state.gui_state.settings.ffmpeg_path) {
+            match spawn_encoder(&rec.spec, w, h, &state.gui_state.prefs.settings.ffmpeg_path) {
                 Ok(enc) => rec.encoder = Some(enc),
                 Err(e) => return finish(state, rec, Err(e)),
             }

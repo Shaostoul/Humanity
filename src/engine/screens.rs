@@ -952,8 +952,8 @@ pub(crate) fn update(state: &mut EngineState) {
         state.screens.press = None;
     }
     let so = state.station_off;
-    let assist = state.gui_state.settings.screen_aim_assist;
-    let cone = state.gui_state.settings.screen_aim_cone_deg;
+    let assist = state.gui_state.prefs.settings.screen_aim_assist;
+    let cone = state.gui_state.prefs.settings.screen_aim_cone_deg;
     let aimed = ray.and_then(|(o, d)| state.screens.aim_at(o, d.normalize_or_zero(), so, assist, cone, &crate::gui::screen_tuning::tuning().aim));
     let screens = &mut state.screens;
     let held = screens.ipc.as_ref().map(|i| i.surface);

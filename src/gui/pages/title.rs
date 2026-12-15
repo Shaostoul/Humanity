@@ -708,8 +708,8 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Show the 24 recovery words RIGHT HERE (below) instead of
                 // sending a brand-new user hunting through Settings for the
                 // only backup of their account (first-run friction pass).
-                state.settings.seed_phrase_visible = true;
-                state.settings.seed_phrase_recovery_status =
+                state.prefs.settings.seed_phrase_visible = true;
+                state.prefs.settings.seed_phrase_recovery_status =
                     "Identity created. Your 24 recovery words are below, covered until you show them: write them down before you continue.".to_string();
                 state.identity.passphrase_needed = true;
                 state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
@@ -729,7 +729,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // scariest step in the whole funnel for a non-technical person -- the
     // words appear here with plain instructions the moment the identity is
     // created, not behind a Settings page they have never opened) ──
-    if state.settings.seed_phrase_visible {
+    if state.prefs.settings.seed_phrase_visible {
         if let Some(words) = state
             .identity.identity_keys
             .as_ref()
@@ -770,10 +770,10 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.horizontal(|ui| {
                 ui.add_space(side_pad(ui));
                 if widgets::secondary_button(ui, theme, FIRST_RUN_DONE) {
-                    state.settings.seed_phrase_visible = false;
+                    state.prefs.settings.seed_phrase_visible = false;
                     // The tour's first step (gui/first_minutes.rs) is already done.
                     state.shell.first_minutes.phrase_written = true;
-                    state.settings.seed_phrase_recovery_status =
+                    state.prefs.settings.seed_phrase_recovery_status =
                         "Good. Keep that paper somewhere safe -- you can see the words again any time in Settings -> Identity.".to_string();
                 }
             });
@@ -785,10 +785,10 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
         if crate::gui::widgets::touch::small_button(ui, 
-            if state.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
+            if state.prefs.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
         ).clicked() {
-            state.settings.seed_phrase_show_recover = !state.settings.seed_phrase_show_recover;
-            state.settings.seed_phrase_recovery_status.clear();
+            state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
+            state.prefs.settings.seed_phrase_recovery_status.clear();
         }
     });
     // ── Or scan the code another device of yours shows (2026-12-08, the village pilot's gap
@@ -802,12 +802,12 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
 
-    if state.settings.seed_phrase_show_recover {
+    if state.prefs.settings.seed_phrase_show_recover {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             ui.vertical(|ui| {
-                let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.settings.seed_phrase_input).touch(ui)
+                let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input).touch(ui)
                     .id(egui::Id::unique(PHRASE_BOX_ID))
                     .desired_width(field_width(ui))
                     .desired_rows(2)
@@ -817,25 +817,25 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // On a phone, kept above the keyboard with the line being typed showing, and the
                 // words numbered under it to check against the paper (2026-11-22).
                 crate::gui::visible_area::keep_in_view(ui, &phrase_box);
-                widgets::phrase_typed::numbered(ui, theme, "first_run_restore", &state.settings.seed_phrase_input);
+                widgets::phrase_typed::numbered(ui, theme, "first_run_restore", &state.prefs.settings.seed_phrase_input);
                 ui.add_space(4.0);
                 if widgets::primary_button(ui, theme, "Recover") {
-                    let phrase = state.settings.seed_phrase_input.trim().to_string();
+                    let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
                     match crate::net::identity::seed_from_phrase(&phrase).map(|s| s.to_vec()) {
                         // Restoring from the words means they are on paper already.
                         Ok(privkey_bytes) => recover_from_seed(state, privkey_bytes, true),
                         Err(e) => {
-                            state.settings.seed_phrase_recovery_status = format!("Error: {}", e);
+                            state.prefs.settings.seed_phrase_recovery_status = format!("Error: {}", e);
                         }
                     }
                 }
-                if !state.settings.seed_phrase_recovery_status.is_empty() {
-                    let color = if state.settings.seed_phrase_recovery_status.starts_with("Error") {
+                if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+                    let color = if state.prefs.settings.seed_phrase_recovery_status.starts_with("Error") {
                         theme.danger()
                     } else {
                         theme.success()
                     };
-                    ui.label(RichText::new(&state.settings.seed_phrase_recovery_status).color(color).size(11.0));
+                    ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(11.0));
                 }
             });
         });
@@ -897,7 +897,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
     // wallet's key is derived under its own label).
     // The key holder first (src/net/keys.rs): the identity is asked of it, never derived here.
     let Some(keys) = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes) else {
-        state.settings.seed_phrase_recovery_status = "Error deriving PQ identity: not a 32-byte key".to_string();
+        state.prefs.settings.seed_phrase_recovery_status = "Error deriving PQ identity: not a 32-byte key".to_string();
         return;
     };
     match keys.pq_identity() {
@@ -905,7 +905,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             if on_paper {
                 state.shell.first_minutes.phrase_written = true;
             }
-            state.settings.seed_phrase_recovery_status = format!(
+            state.prefs.settings.seed_phrase_recovery_status = format!(
                 "Recovered: {}...{}",
                 humanity_core::text::prefix(&pq.dilithium_hex, 8),
                 humanity_core::text::suffix(&pq.dilithium_hex, 8)
@@ -916,14 +916,14 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             // card (same path as unlock).
             state.apply_pq_identity();
             state.identity.identity_recovered = true;
-            state.settings.seed_phrase_input.clear();
-            state.settings.seed_phrase_show_recover = false;
+            state.prefs.settings.seed_phrase_input.clear();
+            state.prefs.settings.seed_phrase_show_recover = false;
             // Prompt for a passphrase to encrypt the seed.
             state.identity.passphrase_needed = true;
             state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }
         Err(e) => {
-            state.settings.seed_phrase_recovery_status =
+            state.prefs.settings.seed_phrase_recovery_status =
                 format!("Error deriving PQ identity: {}", e);
         }
     }
@@ -1062,7 +1062,7 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let world = device::has(Capability::World3d);
     let show_icon = state.shell.nav.display.show_icon();
     let server_connected = state.servers.server_connected;
-    let reduce = state.settings.reduce_motion;
+    let reduce = state.prefs.settings.reduce_motion;
     let mut chosen: Option<crate::gui::navigation::NavButton> = None;
     let mut enter = false;
     let mut quit = false;

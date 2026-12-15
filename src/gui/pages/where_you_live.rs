@@ -580,7 +580,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
 /// "Home Design"): the live save's start and household, the household sub-choice when its start
 /// has two, and where to go to live somewhere else.
 pub fn draw_settings_section(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    draw_settings_section_with(ui, theme, state.settings.hint_display, starts());
+    draw_settings_section_with(ui, theme, state.prefs.settings.hint_display, starts());
 }
 
 /// [`draw_settings_section`] over a given starts file and hint mode.

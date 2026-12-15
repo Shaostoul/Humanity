@@ -424,7 +424,7 @@ fn the_household_choice_is_the_saves() {
     click(&ctx, "Just you", &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     assert_eq!(active_home().household, "solo", "the live save's household is now solo");
     assert_eq!(humanity_systems::persistence::live_save::active_home_machines_path(data), data.join("machines").join("home_solo.ron"), "and the household file follows it");
-    assert!(!gs.settings_dirty, "Settings is not marked to be saved: the household is the save's");
+    assert!(!gs.prefs.settings_dirty, "Settings is not marked to be saved: the household is the save's");
     assert_eq!(serde_json::to_value(AppConfig::from_gui_state(&gs)).unwrap(), config_before, "nothing AppConfig writes changed");
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     assert_eq!(missing(&out, &["In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Settings says so");
@@ -432,7 +432,7 @@ fn the_household_choice_is_the_saves() {
     click(&ctx, "A family of three", &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     assert_eq!(active_home().household, "family");
     assert_eq!(humanity_systems::persistence::live_save::active_home_machines_path(data), data.join("machines").join("home.ron"));
-    assert!(!gs.settings_dirty);
+    assert!(!gs.prefs.settings_dirty);
     assert_eq!(serde_json::to_value(AppConfig::from_gui_state(&gs)).unwrap(), config_before);
     set_active_home(ActiveHome::offline());
 }

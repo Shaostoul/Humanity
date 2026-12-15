@@ -44,7 +44,7 @@ fn ode_to_joy_playing(tag: &str) -> (humanity_core::test_temp::TempPath, Inputs,
 fn page_over(r: &MusicReadout, settings: &MusicSettings, tab: Tab) -> GuiState {
     let mut gui = GuiState::default();
     gui.tools.music_page.fav_loaded = true;
-    gui.settings.music = settings.clone();
+    gui.prefs.settings.music = settings.clone();
     gui.tools.music_dev.readout = r.clone();
     gui.tools.music_page.tab = tab;
     gui
@@ -93,7 +93,7 @@ fn with_a_written_piece_playing_a_genre_card_plays_composed_music() {
     let out = draw(&mut gui, Vec::new());
     let words = r.lib.as_deref().and_then(|l| l.genres.iter().find(|g| g.id == genre)).map(|g| crate::gui::pages::music::genre_label(&g.id, &g.words, &g.name)).expect("the chosen genre in the data");
     draw(&mut gui, click(card_at(&out, &words, false)));
-    inp.settings = gui.settings.music.clone();
+    inp.settings = gui.prefs.settings.music.clone();
     run_until_composed(&mut rt, &mut mix, &inp, "a genre card");
     assert_eq!(rt.score_genres, vec![genre], "composed music in the genre clicked");
 }
@@ -111,7 +111,7 @@ fn with_a_written_piece_playing_a_mood_card_plays_composed_music() {
     let out = draw(&mut gui, Vec::new());
     let tension = crate::gui::pages::music::mood_words(r.lib.as_deref(), "tension");
     draw(&mut gui, click(card_at(&out, &tension, true)));
-    inp.settings = gui.settings.music.clone();
+    inp.settings = gui.prefs.settings.music.clone();
     let r = run_until_composed(&mut rt, &mut mix, &inp, "a mood card");
     assert_eq!(r.playing.as_ref().and_then(|p| p.choice.as_ref()).and_then(|c| c.mood.clone()).as_deref(), Some("tension"), "composed music in the mood clicked");
 }
@@ -133,9 +133,9 @@ fn with_a_written_piece_playing_next_plays_the_station() {
     let (_, ctx) = crate::gui::pages::music::tests_v3::draw_kept(&mut gui, egui::vec2(1600.0, 1000.0), Vec::new(), None);
     let next = ctx.read_response(crate::gui::pages::music::transport::button_id(crate::gui::pages::music::transport::NEXT)).expect("the transport bar draws Next").rect;
     crate::gui::pages::music::tests_v3::draw_kept(&mut gui, egui::vec2(1600.0, 1000.0), click(next.center()), Some(ctx));
-    inp.settings = gui.settings.music.clone();
+    inp.settings = gui.prefs.settings.music.clone();
     run_until_composed(&mut rt, &mut mix, &inp, "the transport bar's Next");
-    assert!(gui.settings_dirty, "the choice is saved");
+    assert!(gui.prefs.settings_dirty, "the choice is saved");
 }
 
 /// THE AUDITION STILL GOES BACK TO THE WRITTEN PIECE: with Ode to Joy playing, a genre card's Listen
@@ -152,8 +152,8 @@ fn an_audition_over_a_written_piece_goes_back_to_it() {
     let listen = humanity_core::i18n::t("music_page.listen").replace("{{n}}", &(crate::gui::pages::music::AUDITION_S as u32).to_string());
     let first = *texts_at(&out, &listen).first().expect("each card has Listen");
     draw(&mut gui, click(first.center()));
-    assert_eq!(gui.settings.music.written, "ode_to_joy", "Listen leaves the written piece chosen");
-    inp.settings = gui.settings.music.clone();
+    assert_eq!(gui.prefs.settings.music.written, "ode_to_joy", "Listen leaves the written piece chosen");
+    inp.settings = gui.prefs.settings.music.clone();
     inp.audition = gui.tools.music_page.audition.as_ref().map(|a| a.choice.clone());
     assert!(inp.audition.is_some(), "Listen asks for an audition");
     let r = run_until(&mut rt, &mut mix, &inp, 4000, |r| r.audition_s.is_some());

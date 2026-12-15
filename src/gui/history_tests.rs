@@ -138,13 +138,13 @@ fn a_settings_section_is_a_step() {
     let mut s = on(&[GuiPage::Chat]);
     s.go_to(Place::settings(SettingsCategory::Audio), How::Beside);
     s.go_to(Place::settings(SettingsCategory::Graphics), How::Beside);
-    assert_eq!(s.settings.scroll_to_section, Some(SettingsCategory::Graphics));
-    s.settings.scroll_to_section = None; // the page scrolled there
-    s.settings.category = SettingsCategory::Privacy; // and the person scrolled on
+    assert_eq!(s.prefs.settings.scroll_to_section, Some(SettingsCategory::Graphics));
+    s.prefs.settings.scroll_to_section = None; // the page scrolled there
+    s.prefs.settings.category = SettingsCategory::Privacy; // and the person scrolled on
     s.note_place();
     assert_eq!(s.shell.history.len(), 3, "scrolling is not a step");
     assert!(s.back());
-    assert_eq!((s.shell.active_page, s.settings.scroll_to_section), (GuiPage::Settings, Some(SettingsCategory::Audio)));
+    assert_eq!((s.shell.active_page, s.prefs.settings.scroll_to_section), (GuiPage::Settings, Some(SettingsCategory::Audio)));
     assert!(s.back() && s.shell.active_page == GuiPage::Chat);
 }
 

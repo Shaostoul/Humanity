@@ -147,11 +147,11 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
     );
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
-        let mut on = state.settings.warnings_on_messages;
+        let mut on = state.prefs.settings.warnings_on_messages;
         if widgets::toggle(ui, theme, "Warnings on messages", &mut on) {
             if on {
-                state.settings.warnings_on_messages = true;
-                state.settings_dirty = true;
+                state.prefs.settings.warnings_on_messages = true;
+                state.prefs.settings_dirty = true;
             } else {
                 // Step G: with the protected setup on, turning them off needs the PIN.
                 crate::engine::protected::perform(state, crate::net::protected::ProtectedAction::WarningsOff);

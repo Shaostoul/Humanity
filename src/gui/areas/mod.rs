@@ -19,3 +19,4 @@ pub mod homes;
 pub mod player;
 pub mod world_dev;
 pub mod shell;
+pub mod prefs;

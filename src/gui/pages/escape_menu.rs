@@ -380,7 +380,7 @@ fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         let secondary_last: Rect = ctx.data(|d| d.get_temp(Id::unique(SECONDARY_RECT_ID))).unwrap_or(Rect::NOTHING);
         let in_more = egui::Popup::is_id_open(ctx, Id::unique(SECONDARY_MORE));
         let in_rows = in_more || pointer.is_some_and(|p| primary.rect.contains(p) || secondary_last.contains(p));
-        let h = step(prev, now, primary.hovered, in_rows, docked_cat, state.settings.nav_preview, timings.preview_rest_ms as f64 / 1000.0, timings.preview_leave_ms as f64 / 1000.0);
+        let h = step(prev, now, primary.hovered, in_rows, docked_cat, state.prefs.settings.nav_preview, timings.preview_rest_ms as f64 / 1000.0, timings.preview_leave_ms as f64 / 1000.0);
         // The timers ask for a repaint when they end (the row would otherwise wait for input).
         if let Some((_, since)) = h.resting.filter(|_| h.preview.is_none()) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((since + timings.preview_rest_ms as f64 / 1000.0 - now).max(0.0)));

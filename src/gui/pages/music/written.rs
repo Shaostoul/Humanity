@@ -185,7 +185,7 @@ fn filter_combo(ui: &mut egui::Ui, id: &str, w: f32, all: &str, hint: &'static s
 
 /// Written music: the search, the sort and the filters, the list, and the chosen piece's details.
 pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32, wide: bool) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let scores: Vec<ScoreEntry> = super::files::all_scores(state);
     let mut dirty = false;
     widgets::subsection_header(ui, theme, accent, t("music_page.written"), t("music_page.written_note"));
@@ -238,7 +238,7 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
     let order = catalogue(&scores, &state.tools.music_page.written_query);
     ui.label(RichText::new(t("music_page.written_count").replace("{{n}}", &order.len().to_string()).replace("{{total}}", &scores.len().to_string())).size(theme.font_size_small).color(theme.text_muted()));
     // The details show the piece chosen, else the one playing, else the first in the list.
-    let selected = state.tools.music_page.written_selected.clone().filter(|id| scores.iter().any(|e| &e.id == id)).or_else(|| (!state.settings.music.written.is_empty()).then(|| state.settings.music.written.clone())).or_else(|| order.first().map(|&i| scores[i].id.clone()));
+    let selected = state.tools.music_page.written_selected.clone().filter(|id| scores.iter().any(|e| &e.id == id)).or_else(|| (!state.prefs.settings.music.written.is_empty()).then(|| state.prefs.settings.music.written.clone())).or_else(|| order.first().map(|&i| scores[i].id.clone()));
     let mut pick: Option<String> = None;
     // The list: true when Play or Stop changed the settings, and the row chosen.
     let list = |ui: &mut egui::Ui, state: &mut GuiState| -> (bool, Option<String>) {
@@ -312,13 +312,13 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
         state.tools.music_page.written_selected = Some(id);
     }
     if dirty {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 
 /// Play, or Stop for the piece the person chose. True when the settings changed.
 fn play_button(ui: &mut egui::Ui, state: &mut GuiState, e: &ScoreEntry) -> bool {
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     if m.written == e.id {
         if ui.button(t("music_page.written_stop")).hint("music_page.written_stop_hint").clicked() {
             m.written.clear();
@@ -334,7 +334,7 @@ fn play_button(ui: &mut egui::Ui, state: &mut GuiState, e: &ScoreEntry) -> bool 
 /// What the chosen piece is doing now (playing, or starting at the next bar), and why it could not
 /// be read when it could not.
 fn status(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, e: &ScoreEntry, accent: Color32) {
-    if state.settings.music.written == e.id {
+    if state.prefs.settings.music.written == e.id {
         let now = if state.tools.music_dev.readout.written.as_deref() == Some(e.id.as_str()) { t("music_page.written_playing") } else { t("music_page.written_starting") };
         ui.label(RichText::new(now).color(accent));
     }

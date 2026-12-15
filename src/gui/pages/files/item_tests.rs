@@ -83,7 +83,7 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     state.tools.files.token_mark = humanity_core::text::prefix(&blake3::hash(token.as_bytes()).to_hex(), 16).to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     // Files go up exactly as they are here: what the cleaning does is not what these test.
-    state.settings.files_in_messages.remove_details = false;
+    state.prefs.settings.files_in_messages.remove_details = false;
     state
 }
 

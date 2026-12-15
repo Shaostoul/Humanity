@@ -66,7 +66,7 @@ impl GuiState {
             return false;
         }
         self.shell.controls_hint_shown = true;
-        self.shell.pending_notices.push(controls_hint(&self.keybinds));
+        self.shell.pending_notices.push(controls_hint(&self.prefs.keybinds));
         true
     }
 }

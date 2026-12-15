@@ -129,7 +129,7 @@ pub(crate) fn federated_line(gs: &GuiState, server: &str, my_name: &str, frame: 
 
 /// Is `key` on this identity's always-allow list (rung 3, `notifications::allow`)?
 fn always_allowed(gs: &GuiState, key: &str) -> bool {
-    gs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
+    gs.prefs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
 }
 
 /// A DM candidate, for a DM newly taken in from `server`'s mailbox.
@@ -282,7 +282,7 @@ pub(crate) fn outcome_at(gs: &GuiState, c: &Candidate, now: i64, minute: u16, fo
         on_screen: on_screen(gs, c),
         last_notice: last_notice(&gs.updates.notify, c),
     };
-    let out = n::decide(file, c, &synced, &gs.settings.notifications, &at);
+    let out = n::decide(file, c, &synced, &gs.prefs.settings.notifications, &at);
     log::debug!("notifications: a {} -> {}", c.kind, out.why.code());
     out
 }
@@ -297,7 +297,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
         return;
     }
     let file = n::data::get();
-    let local = &state.gui_state.settings.notifications;
+    let local = &state.gui_state.prefs.settings.notifications;
     let show = local.show;
     // This kind's own sound (rung 3); the rule already said whether a sound plays at all.
     let sound_id = local.sound_of(file, &c.kind).map(str::to_string);
@@ -345,7 +345,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     }
     if out.toast {
         let expire_ms = if is_call { RING_FOR.as_millis() as u32 } else { n::toast::EXPIRE_MS };
-        let lock_screen_line = state.gui_state.settings.notifications.lock_screen_line;
+        let lock_screen_line = state.gui_state.prefs.settings.notifications.lock_screen_line;
         n::toast::show(n::toast::Toast { title, body, tag, group: c.kind.clone(), launch, expire_ms, lock_screen_line, place });
     }
     // The taskbar button's flash, until the window is in front: a person's launch only (a rig's
@@ -410,10 +410,10 @@ pub(crate) fn pump(state: &mut EngineState) {
             launch,
             expire_ms: n::toast::EXPIRE_MS,
             // The test notice follows the choice, so a person sees what a locked phone will show.
-            lock_screen_line: state.gui_state.settings.notifications.lock_screen_line,
+            lock_screen_line: state.gui_state.prefs.settings.notifications.lock_screen_line,
             place: None,
         });
-        let s = &state.gui_state.settings.notifications;
+        let s = &state.gui_state.prefs.settings.notifications;
         if s.sound {
             if let Some(id) = s.sound_of(n::data::get(), "dm").map(str::to_string) {
                 play(state, &id);
@@ -523,7 +523,7 @@ mod tests {
     fn every_candidate_from_a_person_carries_their_level_from_the_card() {
         use crate::net::person_controls::{Controls, Notices};
         let mut g = gs();
-        g.settings.person_controls.set("me", "k1", Controls { notices: Notices::Nothing, ..Default::default() });
+        g.prefs.settings.person_controls.set("me", "k1", Controls { notices: Notices::Nothing, ..Default::default() });
         let from = |f: &str, t: &str| crate::net::dm_pq::DmInner { from: f.into(), to: t.into(), ts: 1, text: "hi".into(), sig_b64: String::new(), cert: None };
         assert_eq!(dm(&g, "https://a.example", &from("k1", "me")).from_level, Some(n::Level::Nothing), "their DM");
         assert_eq!(dm(&g, "https://a.example", &from("me", "k1")).from_level, None, "my own DM to them");
@@ -532,7 +532,7 @@ mod tests {
         assert_eq!(contact_request(&g, "https://a.example", "k1").from_level, Some(n::Level::Nothing), "their contact request");
         let line = room_line(&g, "https://a.example", "Ann", "global", "k1", "Ben", "hello", None).expect("a room line");
         assert_eq!(line.from_level, Some(n::Level::Nothing), "their line in a room");
-        g.settings.person_controls.set("me", "k1", Controls { notices: Notices::Mentions, ..Default::default() });
+        g.prefs.settings.person_controls.set("me", "k1", Controls { notices: Notices::Mentions, ..Default::default() });
         assert_eq!(call(&g, "k1", "Ben").from_level, Some(n::Level::Mentions), "the level as chosen");
         let t = task(&g, "https://a.example", &serde_json::json!({ "task_id": 7, "by_key": "k1", "title": "x" })).expect("a task");
         assert_eq!(t.from_level, None, "a task is the server's, not the person's");

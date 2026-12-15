@@ -142,7 +142,7 @@ pub(crate) fn sun_azimuth(state: &EngineState) -> f64 {
 /// the CPU spectrum is built, so the shader and the buoyancy twin flip
 /// together and never disagree mid-build.
 pub(crate) fn ground_anchor(state: &EngineState) -> [f32; 4] {
-    let fft = if state.gui_state.settings.water_fft && state.ocean_fft.is_some() {
+    let fft = if state.gui_state.prefs.settings.water_fft && state.ocean_fft.is_some() {
         1.0
     } else {
         0.0
@@ -172,7 +172,7 @@ pub(crate) fn ground_anchor(state: &EngineState) -> [f32; 4] {
 /// patch collapsed a level too early, and the sea turned into giant
 /// plates. Poked into light4_cone_inner.xyzw.
 pub(crate) fn ocean_anchor256(state: &EngineState) -> [f32; 4] {
-    let split_px = state.gui_state.settings.terrain_split_px.clamp(2.0, 24.0);
+    let split_px = state.gui_state.prefs.settings.terrain_split_px.clamp(2.0, 24.0);
     let viewport_h = gpu_ref!(state).renderer.surface_size().1 as f32;
     let px_per_rad = viewport_h / state.camera.fov_degrees.max(1.0).to_radians();
     let k = px_per_rad / split_px.max(0.1);
@@ -193,7 +193,7 @@ pub(crate) fn ocean_anchor256(state: &EngineState) -> [f32; 4] {
 /// frame-locked planet's cloud seed + deck coverage + on/off. Zeroes
 /// (shadows off) away from any cloudy body or with clouds disabled.
 pub(crate) fn cloud_ground_params(state: &EngineState) -> (f32, f32, bool) {
-    if !state.gui_state.settings.planet_clouds {
+    if !state.gui_state.prefs.settings.planet_clouds {
         return (0.0, 0.0, false);
     }
     let body = state.frame_lock_body.as_deref().unwrap_or("earth");

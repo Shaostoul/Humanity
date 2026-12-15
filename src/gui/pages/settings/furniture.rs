@@ -49,10 +49,10 @@ fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Hin
     // A grid, so the memory figures line up for comparing.
     crate::gui::widgets::fitted_grid("furniture_detail_levels", 3, ui).show(ui, |ui| {
         for level in fd::levels() {
-            let sel = state.settings.furniture_detail == level.id;
+            let sel = state.prefs.settings.furniture_detail == level.id;
             if ui.selectable_label(sel, RichText::new(t_dyn(&level.words)).size(theme.font_size_small)).hint("furniture_detail.level_hint").clicked() && !sel {
-                state.settings.furniture_detail = level.id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.furniture_detail = level.id.clone();
+                state.prefs.settings_dirty = true;
             }
             muted(ui, theme, t_dyn(&level.note));
             let memory = fd::level_memory_words(&level.id).map(|m| tf("furniture_detail.memory", &[("memory", &m)])).unwrap_or_default();
@@ -65,15 +65,15 @@ fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Hin
         muted(ui, theme, t("furniture_detail.memory_unmeasured"));
     }
     let card = crate::renderer::bounced_light_detail::adapter_memory();
-    if fd::level(&state.settings.furniture_detail).texture_divisor.is_none() {
-        let now = match fd::texture_divisor(&state.settings.furniture_detail, card) {
+    if fd::level(&state.prefs.settings.furniture_detail).texture_divisor.is_none() {
+        let now = match fd::texture_divisor(&state.prefs.settings.furniture_detail, card) {
             2 => t("furniture_detail.level.simple"),
             0 => t("furniture_detail.level.boxes"),
             _ => t("furniture_detail.level.full"),
         };
         muted(ui, theme, tf("furniture_detail.auto_now", &[("level", &now)]));
     }
-    let (line, warning) = fd::hardware_notice(&state.settings.furniture_detail);
+    let (line, warning) = fd::hardware_notice(&state.prefs.settings.furniture_detail);
     muted(ui, theme, line);
     if let Some(w) = warning {
         warn(ui, theme.warning(), theme, w);

@@ -399,9 +399,9 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
 
 /// Keep a new view in the settings (marked for saving).
 pub(crate) fn keep_view(state: &mut GuiState, view: View) {
-    if state.settings.apps_view != view {
-        state.settings.apps_view = view;
-        state.settings_dirty = true;
+    if state.prefs.settings.apps_view != view {
+        state.prefs.settings.apps_view = view;
+        state.prefs.settings_dirty = true;
     }
 }
 
@@ -435,7 +435,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if opened {
         games::start_reading(state);
         programs::start_reading(state);
-    } else if state.tools.apps.games.added_from.as_ref() != Some(&state.settings.apps_added) {
+    } else if state.tools.apps.games.added_from.as_ref() != Some(&state.prefs.settings.apps_added) {
         games::recheck_added(state);
     }
     games::poll(ctx, state);
@@ -485,14 +485,14 @@ fn draw_head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Vec<Act>
         ui.add_space(theme.spacing_md);
         refresh = widgets::Button::ghost(REFRESH).tooltip("Look again for the games and programs installed on this computer.").show(ui, theme);
         ui.add_space(theme.spacing_sm);
-        how = widgets::how_it_works::toggle(ui, theme, state.settings.apps_how_open);
+        how = widgets::how_it_works::toggle(ui, theme, state.prefs.settings.apps_how_open);
     });
     ui.label(RichText::new(INTRO).size(theme.font_size_small).color(theme.text_secondary()));
     if how {
-        state.settings.apps_how_open = !state.settings.apps_how_open;
-        state.settings_dirty = true;
+        state.prefs.settings.apps_how_open = !state.prefs.settings.apps_how_open;
+        state.prefs.settings_dirty = true;
     }
-    let acts = if state.settings.apps_how_open { library::how_it_works(ui, theme, state) } else { Vec::new() };
+    let acts = if state.prefs.settings.apps_how_open { library::how_it_works(ui, theme, state) } else { Vec::new() };
     if let Some((words, problem)) = &state.tools.apps.status {
         let color = if *problem { theme.warning() } else { theme.text_secondary() };
         ui.label(RichText::new(words).size(theme.font_size_small).color(color));

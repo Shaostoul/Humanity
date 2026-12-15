@@ -56,7 +56,7 @@ pub(crate) fn authors_data_files(mode: PlayMode) -> bool {
 /// The character's own home that applies now: the save's, unless the Dev mode is authoring the
 /// data files (Dev always builds and sees the default home).
 pub(crate) fn in_effect(gui: &GuiState) -> Option<&SavedHome> {
-    gui.world.own_home.as_ref().filter(|_| !authors_data_files(gui.settings.play_mode))
+    gui.world.own_home.as_ref().filter(|_| !authors_data_files(gui.prefs.settings.play_mode))
 }
 
 /// The home design the world load puts on the player's plot in place of the design file's, if
@@ -95,7 +95,7 @@ pub(crate) enum Kept {
 /// into `gui.own_home`, and NO file written (the caller writes the save, `keep_edits_now`). Pure
 /// on `gui` and the files under `data_dir`.
 pub(crate) fn keep_editor_edits(gui: &mut GuiState, data_dir: &Path, machines_path: &Path) -> Result<Kept, String> {
-    if authors_data_files(gui.settings.play_mode) {
+    if authors_data_files(gui.prefs.settings.play_mode) {
         return write_data_files(gui, data_dir, machines_path).map(Kept::DataFiles);
     }
     keep_own_home(gui).map(Kept::Save)
@@ -157,7 +157,7 @@ pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
     })?;
     gui.world.own_home = Some(own);
     gui.world.own_home_live = true;
-    Ok(if gui.settings.fresh_world_each_launch {
+    Ok(if gui.prefs.settings.fresh_world_each_launch {
         "Kept for this session only: \"Start every session from the default home\" is on \
          (Settings > Gameplay), so your next session starts from the default home."
             .to_string()
@@ -172,7 +172,7 @@ pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
 /// the own home as it is in the Dev mode, before the world has loaded, and for a character in
 /// the default home.
 pub(crate) fn refresh_own_home(gui: &mut GuiState) {
-    if !gui.world.own_home_live || authors_data_files(gui.settings.play_mode) {
+    if !gui.world.own_home_live || authors_data_files(gui.prefs.settings.play_mode) {
         return;
     }
     if let Some(now) = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()) {
@@ -192,7 +192,7 @@ pub(crate) fn keep_edits_now(state: &mut EngineState) -> Result<String, String> 
                 &mut state.game_world.world,
                 &state.gui_state.build.placed_items,
                 &state.data_store,
-                !state.gui_state.settings.fresh_world_each_launch,
+                !state.gui_state.prefs.settings.fresh_world_each_launch,
                 state.gui_state.world.own_home.as_ref(),
             );
             Ok(note)
@@ -236,7 +236,7 @@ pub(crate) fn machines_for_world(gui: &mut GuiState, path: &Path) -> Option<Mach
 /// home is taken up (to be written back), and the home standing is left as it is.
 pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_systems::persistence::WorldSave) {
     state.gui_state.world.own_home = save.home.clone();
-    if authors_data_files(state.gui_state.settings.play_mode) {
+    if authors_data_files(state.gui_state.prefs.settings.play_mode) {
         return;
     }
     let path = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
@@ -410,7 +410,7 @@ mod tests {
     /// A session on `dir`: the ship assembled onto the default plot, the machines loaded.
     fn session(dir: &Path, mode: PlayMode) -> GuiState {
         let mut gui = GuiState::default();
-        gui.settings.play_mode = mode;
+        gui.prefs.settings.play_mode = mode;
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble(dir, None).expect("the ship assembles"));
         gui.homes.home_machines = humanity_systems::grow_machines::load_home(&dir.join("machines").join("home.ron"));
         gui
@@ -581,7 +581,7 @@ mod tests {
         let mut save = humanity_systems::persistence::WorldSave::new_offline("t", "homestead");
         save.home = normal.world.own_home.clone();
         let mut dev = GuiState::default();
-        dev.settings.play_mode = PlayMode::Dev;
+        dev.prefs.settings.play_mode = PlayMode::Dev;
         dev.homes.home_machines = humanity_systems::grow_machines::load_home(&machines_path);
         assert!(!adopt_saved_home(&mut dev, &save), "Dev does not apply the save's home");
         assert!(dev.world.own_home.is_some(), "but keeps it, to write back into the save");

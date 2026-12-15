@@ -17,13 +17,13 @@ pub(crate) fn run(state: &mut EngineState) {
     // displacement tile that the buoyancy twin reads -
     // drawn == sampled by construction. ~0.4 ms release;
     // moves to a worker (or GPU compute) in increment 4.
-    if !state.gui_state.settings.water_fft {
+    if !state.gui_state.prefs.settings.water_fft {
         // Trains mode: fixed amplitude sum, so the crest is the
         // old constant and every bound behaves as before.
         gpu!(state).renderer.sea_crest_m =
             humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M;
     }
-    if state.gui_state.settings.water_fft {
+    if state.gui_state.prefs.settings.water_fft {
         let ocean_seed = state
             .planet_defs
             .get("earth")

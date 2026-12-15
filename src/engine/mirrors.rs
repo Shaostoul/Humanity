@@ -287,7 +287,7 @@ pub fn pick(quads: &[QuadGeom], eye: Vec3, view_proj: Mat4, screen: (u32, u32), 
 
 /// The level id in force: the showcase pin, else Settings.
 pub(crate) fn level_id(state: &EngineState) -> String {
-    gpu_ref!(state).renderer.mirror.pin.clone().unwrap_or_else(|| state.gui_state.settings.mirror_reflections.clone())
+    gpu_ref!(state).renderer.mirror.pin.clone().unwrap_or_else(|| state.gui_state.prefs.settings.mirror_reflections.clone())
 }
 
 /// Decide this frame's reflecting mirror (step 1 of the module doc). Call once a frame before the

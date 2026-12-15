@@ -155,7 +155,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let under = under(state);
     // A flick keeps the list going and slows to a stop, unless Reduce motion is on (widgets/fling.rs,
     // 2026-12-01: on the operator's phone the list stopped dead where the finger lifted).
-    let reduce = state.settings.reduce_motion;
+    let reduce = state.prefs.settings.reduce_motion;
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(egui::Margin::symmetric(8, 0))).show(root, |ui| {
         let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
         let scrolled = crate::gui::widgets::fling::vertical(ui, "menu_page_scroll", reduce, area, |ui| {
@@ -254,7 +254,7 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
             ChapterKind::Help => help_chapter(ui, theme, state, under.map(|u| u.0)),
             ChapterKind::BarChoices => {
                 if bar_choices(ui, theme, state) {
-                    state.settings_dirty = true;
+                    state.prefs.settings_dirty = true;
                 }
             }
         }

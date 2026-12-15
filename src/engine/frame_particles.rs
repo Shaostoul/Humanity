@@ -205,7 +205,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // ceiling so the extra drops can exist.
                     let dens = state
                         .gui_state
-                        .settings
+                        .prefs.settings
                         .precip_density
                         .clamp(0.1, 100.0);
                     (
@@ -223,7 +223,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // needs BOTH a higher rate and room for the drops.
         let precip_cap = state
             .gui_state
-            .settings
+            .prefs.settings
             .precip_density
             .clamp(0.1, 100.0);
         let precip_pos = state.camera.position + state.camera.up * 13.0;
@@ -240,12 +240,12 @@ pub(crate) fn run(state: &mut EngineState) {
         // are small, bursty and short-lived, exactly the case
         // where the measured fork/join and dispatch overheads
         // outweigh the work.
-        if state.gui_state.settings.gpu_particles && (want_rain || want_snow) {
+        if state.gui_state.prefs.settings.gpu_particles && (want_rain || want_snow) {
             let key = if want_snow { "snow" } else { "rain" };
             if let Some(def) = state.particle_system.def(key) {
                 let dens = state
                     .gui_state
-                    .settings
+                    .prefs.settings
                     .precip_density
                     .clamp(0.1, 100.0);
                 // Same steady-state law the CPU path learned in

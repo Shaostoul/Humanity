@@ -246,7 +246,7 @@ fn the_split_is_kept() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = two_items(&ctx);
     settled(&ctx, &theme, &mut state);
-    let before = state.settings.files_layout.across.clone();
+    let before = state.prefs.settings.files_layout.across.clone();
     // The handle: the gap after the list pane (its card's right edge, then the spacing).
     let total = 1280.0 - 2.0 * theme.panel_margin - 2.0 * theme.spacing_md;
     let x = theme.panel_margin + before[0] * total + theme.spacing_md / 2.0;
@@ -257,20 +257,20 @@ fn the_split_is_kept() {
     for step in 1..=10 {
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(egui::pos2(x + step as f32 * 10.0, y))]);
     }
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos: egui::pos2(x + 100.0, y), button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-    let after = state.settings.files_layout.across.clone();
+    let after = state.prefs.settings.files_layout.across.clone();
     assert!(after[0] > before[0] + 0.03, "the list is wider: {before:?} then {after:?}");
-    assert!(state.settings_dirty, "the release asks for the settings to be saved");
+    assert!(state.prefs.settings_dirty, "the release asks for the settings to be saved");
 
     let config = crate::config::AppConfig::from_gui_state(&state);
     let mut loaded = GuiState::default();
     config.apply_to_gui_state(&mut loaded);
-    assert_eq!(loaded.settings.files_layout.across, after, "the config keeps the split");
+    assert_eq!(loaded.prefs.settings.files_layout.across, after, "the config keeps the split");
     let mut broken = config.clone();
     broken.files_layout.across = vec![f32::NAN, 1.0];
     broken.apply_to_gui_state(&mut loaded);
-    assert_eq!(loaded.settings.files_layout.across, panes::ACROSS.to_vec(), "a split that is not usable loads as the default");
+    assert_eq!(loaded.prefs.settings.files_layout.across, panes::ACROSS.to_vec(), "a split that is not usable loads as the default");
 }
 
 /// A SOUND IS SHOWN AS ONE, WITH PLAY HERE (2026-10-19): an item whose own file is a song shows

@@ -897,7 +897,7 @@ impl VideoProvider {
             return;
         }
         self.adopted = true;
-        if let Some(p) = gui_state.settings.screen_media.get(screen_id) {
+        if let Some(p) = gui_state.prefs.settings.screen_media.get(screen_id) {
             log::info!("[Screens] video screen {screen_id}: remembered file {}", p.display());
             self.chosen = Some(p.clone());
             self.start_ingest(p.clone());
@@ -1266,7 +1266,7 @@ impl VideoProvider {
         }
         self.remember_pending = false;
         if let Some(p) = &self.chosen {
-            gui_state.settings.screen_media.insert(screen_id.to_string(), p.clone());
+            gui_state.prefs.settings.screen_media.insert(screen_id.to_string(), p.clone());
             gui_state.save_settings();
             log::info!("[Screens] video screen {screen_id}: remembered {}", p.display());
         }
@@ -1284,7 +1284,7 @@ impl ScreenProvider for VideoProvider {
     ) {
         // The settings this provider needs from the GUI state, and the
         // remembered choice, before anything is opened.
-        let setting = gui_state.settings.ffmpeg_path.clone();
+        let setting = gui_state.prefs.settings.ffmpeg_path.clone();
         self.set_ffmpeg_setting(&setting);
         let screen_id = surface.core.id.clone();
         self.adopt_remembered(&screen_id, gui_state);
@@ -2512,7 +2512,7 @@ mod tests {
     fn a_remembered_file_wins_on_boot_and_a_pick_is_remembered() {
         let demo_abs = data_dir().join(DEMO);
         let mut state = GuiState::default();
-        state.settings.screen_media.insert("s".into(), demo_abs.clone());
+        state.prefs.settings.screen_media.insert("s".into(), demo_abs.clone());
 
         let mut p = VideoProvider::new("media/nothing.webm");
         p.display_px = Some((1280, 720));
@@ -2540,7 +2540,7 @@ mod tests {
             std::env::remove_var("HUMANITY_DATA_DIR");
         }
         assert!(!r.remember_pending);
-        assert_eq!(st.settings.screen_media.get("wall_x"), Some(&demo_abs));
+        assert_eq!(st.prefs.settings.screen_media.get("wall_x"), Some(&demo_abs));
         assert!(scratch_dir.join("config.json").is_file(), "saved through the normal config path");
         let saved: crate::config::AppConfig =
             serde_json::from_str(&std::fs::read_to_string(scratch_dir.join("config.json")).unwrap()).unwrap();

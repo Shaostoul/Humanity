@@ -51,7 +51,7 @@ pub(crate) fn draw_kept(state: &mut GuiState, size: egui::Vec2, events: Vec<Even
 pub(crate) fn composed_playing() -> (GuiState, Arc<MusicLibrary>) {
     let (mut state, lib) = music_state();
     let res = Arc::new(humanity_music::Resolved::new(&lib, &humanity_music::SampleLibrary::new()).expect("resolve"));
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     m.game_chooses = false;
     m.genre = "electro_swing".into();
     m.mood = "mothership_calm".into();
@@ -262,7 +262,7 @@ fn the_queue_survives_a_restart() {
     let path = dir.join("music").join("queue.json");
     let (mut state, _) = music_state();
     state.tools.music_page.queue_path = Some(path.clone());
-    state.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut state.settings.music, 8.0);
+    state.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut state.prefs.settings.music, 8.0);
     state.tools.music_page.queue.add(piece(42));
     state.tools.music_page.queue.add(Item::Station { genre: "lofi".into(), mood: "tension".into(), seed: 9, tune: Default::default() });
     state.tools.music_page.save_queue();

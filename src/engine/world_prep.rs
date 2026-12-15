@@ -417,8 +417,8 @@ fn start_prebuilds(state: &mut EngineState) {
         // The scene's format from the surface's, without reaching for the world's renderer.
         let scene_format = crate::renderer::scene_target::scene_format_for(gpu.renderer.surface_format()); // display-format: the scene target's format is derived from it, as the world renderer derives it
         let sky_dir = state.data_dir.clone();
-        let tier_setting = state.gui_state.settings.star_catalog_tier.clone();
-        let ultra_glow = state.gui_state.settings.sky_glow_tier == "ultra";
+        let tier_setting = state.gui_state.prefs.settings.star_catalog_tier.clone();
+        let ultra_glow = state.gui_state.prefs.settings.sky_glow_tier == "ultra";
         let spawned = std::thread::Builder::new().name("star-sky".into()).spawn(move || {
             crate::renderer::world_build::build_thread();
             let t = Instant::now();

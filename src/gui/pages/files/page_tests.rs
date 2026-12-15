@@ -76,7 +76,7 @@ pub(crate) fn page_state(answer: ListAnswer, signed_in: bool) -> GuiState {
 
 /// Show the Gallery (every item as a tile with its buttons) instead of the three panes.
 pub(crate) fn gallery(state: &mut GuiState) {
-    state.settings.files_layout.gallery = true;
+    state.prefs.settings.files_layout.gallery = true;
 }
 
 pub(crate) fn item(id: i64, title: &str, kind: &str, by: (&str, &str)) -> Item {

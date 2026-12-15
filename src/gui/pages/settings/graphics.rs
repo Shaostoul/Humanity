@@ -236,17 +236,17 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     // A grid, so the four memory figures line up for comparing.
     crate::gui::widgets::fitted_grid("bounced_light_detail_levels", 2, ui).show(ui, |ui| {
         for level in gi::detail_levels() {
-            let sel = state.settings.bounced_light_detail == level.id;
+            let sel = state.prefs.settings.bounced_light_detail == level.id;
             if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).hint("settings.graphics.bounced_light_level_hint").clicked() && !sel {
-                state.settings.bounced_light_detail = level.id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.bounced_light_detail = level.id.clone();
+                state.prefs.settings_dirty = true;
             }
             muted(ui, theme, level.words());
             ui.end_row();
         }
     });
     graphics_hint(ui, theme, hint, "bounced_light_detail");
-    let level = gi::detail_level(&state.settings.bounced_light_detail);
+    let level = gi::detail_level(&state.prefs.settings.bounced_light_detail);
     let (card, warning) = gi::memory_check(level, gi::adapter_memory());
     muted(ui, theme, card);
     if let Some(w) = warning {
@@ -266,11 +266,11 @@ fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     let secs = |ms: u64| format!("{:.1}", ms as f64 / 1000.0);
     crate::gui::widgets::fitted_grid("world_prep_choices", 2, ui).show(ui, |ui| {
         for c in Choice::ALL {
-            let sel = state.settings.world_prep == c.id();
+            let sel = state.prefs.settings.world_prep == c.id();
             let name = t_dyn(&format!("graphics.world_prep_choice.{}", c.id()));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.world_prep_hint").clicked() && !sel {
-                state.settings.world_prep = c.id().to_string();
-                state.settings_dirty = true;
+                state.prefs.settings.world_prep = c.id().to_string();
+                state.prefs.settings_dirty = true;
             }
             let words = match (c == this_start, pages, ready) {
                 (true, Some(p), Some(r)) => tf("graphics.world_prep_measured", &[("pages", &secs(p)), ("world", &secs(r))]),
@@ -282,7 +282,7 @@ fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
         }
     });
     graphics_hint(ui, theme, hint, "world_prep");
-    if state.settings.world_prep != this_start.id() {
+    if state.prefs.settings.world_prep != this_start.id() {
         muted(ui, theme, t("graphics.world_prep_next_start"));
     }
 }
@@ -297,11 +297,11 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     group_label(ui, theme, "graphics.local_shadows");
     crate::gui::widgets::fitted_grid("local_shadow_levels", 2, ui).show(ui, |ui| {
         for level in ls::levels() {
-            let sel = state.settings.local_shadows == level.id;
+            let sel = state.prefs.settings.local_shadows == level.id;
             let name = t_dyn(&format!("graphics.local_shadows_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.local_shadows_level_hint").clicked() && !sel {
-                state.settings.local_shadows = level.id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.local_shadows = level.id.clone();
+                state.prefs.settings_dirty = true;
             }
             let words = if level.atlas == 0 {
                 t("graphics.local_shadows_level_off").to_string()
@@ -324,7 +324,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     graphics_hint(ui, theme, hint, "local_shadows");
     // The card's own memory against the chosen level (the hardware-notice rule): an eighth of it is
     // where the line warns, as the garment textures' does.
-    let level = ls::level(&state.settings.local_shadows);
+    let level = ls::level(&state.prefs.settings.local_shadows);
     if level.atlas > 0 {
         // The share of it the partial casters' transmittance atlas holds (renderer/shadow_transmit.rs).
         muted(ui, theme, tf("graphics.local_shadows_transmit", &[("memory", &mb_words(level.atlas_bytes())), ("transmit", &mb_words(level.transmit_bytes()))]));
@@ -393,11 +393,11 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
 /// memory at this window's size is worked out beside it; its time is measured (gpu.film_blur).
 fn draw_film_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::renderer::bounced_light_detail::mb_words;
-    if widgets::toggle(ui, theme, t("graphics.film_blur"), &mut state.settings.film_blur) {
-        state.settings_dirty = true;
+    if widgets::toggle(ui, theme, t("graphics.film_blur"), &mut state.prefs.settings.film_blur) {
+        state.prefs.settings_dirty = true;
     }
     graphics_hint(ui, theme, hint, "film_blur");
-    if state.settings.film_blur {
+    if state.prefs.settings.film_blur {
         // The pyramid at this window's size, in physical pixels (the render's size).
         let px = ui.ctx().content_rect().size() * ui.ctx().pixels_per_point();
         let (w, h) = (px.x.round().max(1.0) as u32, px.y.round().max(1.0) as u32);
@@ -418,18 +418,18 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     group_label(ui, theme, "graphics.anti_aliasing");
     crate::gui::widgets::fitted_grid("anti_aliasing_modes", 2, ui).show(ui, |ui| {
         for id in taa::MODES {
-            let sel = state.settings.anti_aliasing == *id;
+            let sel = state.prefs.settings.anti_aliasing == *id;
             let name = t_dyn(&format!("graphics.anti_aliasing_choice.{id}"));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.anti_aliasing_choice_hint").clicked() && !sel {
-                state.settings.anti_aliasing = id.to_string();
-                state.settings_dirty = true;
+                state.prefs.settings.anti_aliasing = id.to_string();
+                state.prefs.settings_dirty = true;
             }
             muted(ui, theme, t_dyn(&format!("graphics.anti_aliasing_says.{id}")));
             ui.end_row();
         }
     });
     graphics_hint(ui, theme, hint, "anti_aliasing");
-    if state.settings.anti_aliasing == "temporal" {
+    if state.prefs.settings.anti_aliasing == "temporal" {
         // The history at this window's size, in physical pixels.
         let px = ui.ctx().content_rect().size() * ui.ctx().pixels_per_point();
         let (w, h) = (px.x.round().max(1.0) as u32, px.y.round().max(1.0) as u32);
@@ -449,8 +449,8 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             }
             None => muted(ui, theme, tf("graphics.anti_aliasing_memory", &[("used", &mb_words(used)), ("size", &size)])),
         }
-        if widgets::labeled_slider(ui, theme, t("graphics.sharpening"), &mut state.settings.sharpening, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.sharpening"), &mut state.prefs.settings.sharpening, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sharpening");
     }
@@ -458,7 +458,7 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
 }
 
 pub(crate) fn draw_graphics_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     // The section accent drives every subsection header below, so the whole
     // ladder (section title > subsection > group label) wears one colour.
     let accent = section_accent(SettingsCategory::Graphics, theme);
@@ -479,10 +479,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         group_label(ui, theme, "graphics.window_mode");
         ui.horizontal_wrapped(|ui| {
             for mode in crate::config::WindowMode::ALL {
-                let selected = state.settings.window_mode == mode;
+                let selected = state.prefs.settings.window_mode == mode;
                 if ui.selectable_label(selected, t_dyn(&format!("graphics.window_mode_choice.{}", window_mode_key(mode)))).hint("settings.graphics.window_mode_choice_hint").clicked() && !selected {
-                    state.settings.window_mode = mode;
-                    state.settings_dirty = true;
+                    state.prefs.settings.window_mode = mode;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -501,8 +501,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
         });
         graphics_hint(ui, theme, hint, "presets");
-        if widgets::toggle(ui, theme, t("graphics.vsync"), &mut state.settings.vsync) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.vsync"), &mut state.prefs.settings.vsync) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "vsync");
         // Frame-rate caps (v0.1016, operator request: "set background and
@@ -510,37 +510,37 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // alt-tabbed away (e.g. chatting on the website while the game
         // runs). The pacing itself lives in the redraw loop.
         if with_hint(ui, "settings.graphics.fps_foreground_unlimited_hint", |ui| {
-            widgets::toggle(ui, theme, t("graphics.fps_foreground_unlimited"), &mut state.settings.fps_foreground_unlimited)
+            widgets::toggle(ui, theme, t("graphics.fps_foreground_unlimited"), &mut state.prefs.settings.fps_foreground_unlimited)
         }) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
-        if !state.settings.fps_foreground_unlimited {
-            let mut v = state.settings.fps_foreground as f32;
+        if !state.prefs.settings.fps_foreground_unlimited {
+            let mut v = state.prefs.settings.fps_foreground as f32;
             if with_hint(ui, "settings.graphics.fps_foreground_cap_hint", |ui| widgets::labeled_slider(ui, theme, t("graphics.fps_foreground"), &mut v, 10.0..=240.0)) {
-                state.settings.fps_foreground = v.round() as u32;
-                state.settings_dirty = true;
+                state.prefs.settings.fps_foreground = v.round() as u32;
+                state.prefs.settings_dirty = true;
             }
         }
         graphics_hint(ui, theme, hint, "fps_foreground");
         if with_hint(ui, "settings.graphics.fps_background_sync_hint", |ui| {
-            widgets::toggle(ui, theme, t("graphics.fps_background_sync"), &mut state.settings.fps_background_sync)
+            widgets::toggle(ui, theme, t("graphics.fps_background_sync"), &mut state.prefs.settings.fps_background_sync)
         }) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
-        if !state.settings.fps_background_sync {
-            let mut v = state.settings.fps_background as f32;
+        if !state.prefs.settings.fps_background_sync {
+            let mut v = state.prefs.settings.fps_background as f32;
             if with_hint(ui, "settings.graphics.fps_background_cap_hint", |ui| widgets::labeled_slider(ui, theme, t("graphics.fps_background"), &mut v, 5.0..=240.0)) {
-                state.settings.fps_background = v.round() as u32;
-                state.settings_dirty = true;
+                state.prefs.settings.fps_background = v.round() as u32;
+                state.prefs.settings_dirty = true;
             }
         }
         graphics_hint(ui, theme, hint, "fps_background");
-        if widgets::labeled_slider(ui, theme, t("graphics.fov"), &mut state.settings.fov, 60.0..=120.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.fov"), &mut state.prefs.settings.fov, 60.0..=120.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "fov");
-        if widgets::labeled_slider(ui, theme, t("graphics.render_distance"), &mut state.settings.render_distance, 50.0..=2000.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.render_distance"), &mut state.prefs.settings.render_distance, 50.0..=2000.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "render_distance");
         draw_world_prep(ui, theme, state, hint);
@@ -549,51 +549,51 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         widgets::setting_hint(ui, theme, hint, t("graphics.section_planets_hint"));
         // Procedural fractal surfaces (oceans, continents, polar caps) vs the
         // old flat single-color spheres. Data lives in data/planets/<id>.ron.
-        if widgets::toggle(ui, theme, t("graphics.planet_detail"), &mut state.settings.planet_detail) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.planet_detail"), &mut state.prefs.settings.planet_detail) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_detail");
-        if widgets::labeled_slider(ui, theme, t("graphics.planet_lod_px"), &mut state.settings.planet_lod_px, 4.0..=64.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.planet_lod_px"), &mut state.prefs.settings.planet_lod_px, 4.0..=64.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_lod_px");
         // Ceiling raised 7 -> 9 (2026-07-11) for FTL close approaches; the
         // top levels only trigger when one planet fills the screen (see
         // terrain::planet::MAX_SKY_SUBDIVISION for the face/memory table).
-        if widgets::labeled_slider(ui, theme, t("graphics.planet_max_subdiv"), &mut state.settings.planet_max_subdiv, 0.0..=9.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.planet_max_subdiv"), &mut state.prefs.settings.planet_max_subdiv, 0.0..=9.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_max_subdiv");
         widgets::subsection_header(ui, theme, accent, t("graphics.section_ground"), t("graphics.section_ground_note"));
         // Chunked planetary LOD (2026-07-11): quadtree surface patches that
         // follow the camera once a planet fills the screen, replacing the
         // heavy uniform level 8-9 spheres near heightmap planets (Earth).
-        if widgets::toggle(ui, theme, t("graphics.planet_chunked"), &mut state.settings.planet_chunked) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.planet_chunked"), &mut state.prefs.settings.planet_chunked) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_chunked");
         // Geomorph crossfades (v0.920): LOD swaps dissolve instead of pop.
-        if widgets::toggle(ui, theme, t("graphics.terrain_lod_fade"), &mut state.settings.terrain_lod_fade) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.terrain_lod_fade"), &mut state.prefs.settings.terrain_lod_fade) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "terrain_lod_fade");
         // Planet LOD knobs (v0.873, operator: "I want to see more real
         // terrain further away from me... add settings for all these
         // variables"). All four apply live next frame.
-        if widgets::labeled_slider(ui, theme, t("graphics.terrain_split_px"), &mut state.settings.terrain_split_px, 2.0..=24.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.terrain_split_px"), &mut state.prefs.settings.terrain_split_px, 2.0..=24.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "terrain_split_px");
-        if widgets::labeled_slider(ui, theme, t("graphics.terrain_patch_budget"), &mut state.settings.terrain_patch_budget, 256.0..=12288.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.terrain_patch_budget"), &mut state.prefs.settings.terrain_patch_budget, 256.0..=12288.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "terrain_patch_budget");
-        if widgets::labeled_slider(ui, theme, t("graphics.terrain_detail_distance"), &mut state.settings.terrain_detail_distance, 0.5..=3.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.terrain_detail_distance"), &mut state.prefs.settings.terrain_detail_distance, 0.5..=3.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "terrain_detail_distance");
-        if widgets::labeled_slider(ui, theme, t("graphics.terrain_builds_per_frame"), &mut state.settings.terrain_builds_per_frame, 6.0..=64.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.terrain_builds_per_frame"), &mut state.prefs.settings.terrain_builds_per_frame, 6.0..=64.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "terrain_builds_per_frame");
         // ── Detail distances by item type (v0.965, operator: "a settings
@@ -619,12 +619,12 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             warn(ui, theme, tf("graphics.not_connected", &[("names", &names.join(", "))]));
         }
         let tree_label = humanity_core::lod_registry::category("tree").map_or(t("graphics.trees"), |c| c.label.as_str());
-        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.tree_model_distance", &[("tree", &tree_label)]), &mut state.settings.tree_model_distance, 0.0..=400.0, crate::config::TREE_MODEL_MAX_M, 2.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.tree_model_distance", &[("tree", &tree_label)]), &mut state.prefs.settings.tree_model_distance, 0.0..=400.0, crate::config::TREE_MODEL_MAX_M, 2.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "tree_model_distance");
-        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.near_tree_budget", &[("tree", &tree_label)]), &mut state.settings.near_tree_budget, 32.0..=1024.0, crate::config::NEAR_TREE_BUDGET_MAX, 4.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.near_tree_budget", &[("tree", &tree_label)]), &mut state.prefs.settings.near_tree_budget, 32.0..=1024.0, crate::config::NEAR_TREE_BUDGET_MAX, 4.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "near_tree_budget");
         {
@@ -632,12 +632,12 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             // ends the model stage, and the engine handles running out
             // GRACEFULLY (it tracks how far models actually reached and hands
             // over to cards exactly there). The triangles are worked out.
-            let budget = state.settings.near_tree_budget.max(1.0);
+            let budget = state.prefs.settings.near_tree_budget.max(1.0);
             let tris_m = budget * 155_000.0 / 1.0e6;
             muted(ui, theme, tf("graphics.near_tree_budget_cost", &[("tris", &format!("{tris_m:.1}"))]));
         }
-        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.veg_tree_card_m", &[("tree", &tree_label)]), &mut state.settings.veg_tree_card_m, 100.0..=3000.0, crate::config::TREE_CARD_MAX_M, 10.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, &tf("graphics.veg_tree_card_m", &[("tree", &tree_label)]), &mut state.prefs.settings.veg_tree_card_m, 100.0..=3000.0, crate::config::TREE_CARD_MAX_M, 10.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "veg_tree_card_m");
         {
@@ -647,7 +647,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             // built that level - which depends on 'Terrain sharpness' and
             // 'Terrain patch budget', not on this control. The engine measures
             // the reach every selection; print it.
-            let requested = state.settings.veg_tree_card_m;
+            let requested = state.prefs.settings.veg_tree_card_m;
             let reach = humanity_terrain::far_trees::measured_card_reach_m();
             if reach.is_finite() {
                 let effective = humanity_terrain::far_trees::effective_card_far_m(requested, reach);
@@ -665,8 +665,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // beside each slider is there so exactly 0 can be TYPED, not just
         // dragged to; the range constants are the same ones the terrain code
         // counts with.
-        if widgets::labeled_slider_entry(ui, theme, t("graphics.tree_density"), &mut state.settings.tree_density, humanity_terrain::planet_chunks::TREE_DENSITY_MIN..=humanity_terrain::planet_chunks::TREE_DENSITY_MAX, humanity_terrain::planet_chunks::TREE_DENSITY_MAX, 0.01) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, t("graphics.tree_density"), &mut state.prefs.settings.tree_density, humanity_terrain::planet_chunks::TREE_DENSITY_MIN..=humanity_terrain::planet_chunks::TREE_DENSITY_MAX, humanity_terrain::planet_chunks::TREE_DENSITY_MAX, 0.01) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "tree_density");
         // GRASS DRAW DISTANCE (v0.1109). The operator's headline ask: "I would
@@ -674,17 +674,17 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // further away." Everything under it is a live estimate rather than a
         // static sentence, because the two costs that matter (instance count
         // and harvest walk) both depend on the COVERAGE slider as well.
-        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_far_m"), &mut state.settings.grass_far_m, 12.0..=80.0, crate::config::GRASS_FAR_MAX_M, 0.5) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_far_m"), &mut state.prefs.settings.grass_far_m, 12.0..=80.0, crate::config::GRASS_FAR_MAX_M, 0.5) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_far_m");
         {
-            let far = state.settings.grass_far_m;
-            let cover = state.settings.grass_density;
+            let far = state.prefs.settings.grass_far_m;
+            let cover = state.prefs.settings.grass_density;
             let drawn = grass_drawn_estimate(far, cover);
             let harvest = grass_harvest_estimate(far, cover);
             let walk = grass_harvest_walk_multiple(far);
-            let cap = state.settings.grass_harvest_cap;
+            let cap = state.prefs.settings.grass_harvest_cap;
             muted(
                 ui,
                 theme,
@@ -701,20 +701,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 warn(ui, theme, tf("graphics.grass_far_over_cap", &[("harvest", &thousands(harvest)), ("cap", &thousands(cap)), ("fits", &format!("{:.0}", grass_far_within_cap(cap, cover)))]));
             }
         }
-        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_harvest_cap"), &mut state.settings.grass_harvest_cap, 50_000.0..=500_000.0, crate::config::GRASS_HARVEST_CAP_MAX, 500.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_harvest_cap"), &mut state.prefs.settings.grass_harvest_cap, 50_000.0..=500_000.0, crate::config::GRASS_HARVEST_CAP_MAX, 500.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_harvest_cap");
-        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_density"), &mut state.settings.grass_density, humanity_terrain::grass::GRASS_COVER_MIN..=humanity_terrain::grass::GRASS_COVER_MAX, humanity_terrain::grass::GRASS_COVER_MAX, 0.02) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_density"), &mut state.prefs.settings.grass_density, humanity_terrain::grass::GRASS_COVER_MIN..=humanity_terrain::grass::GRASS_COVER_MAX, humanity_terrain::grass::GRASS_COVER_MAX, 0.02) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_density");
-        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_detail"), &mut state.settings.grass_detail, 0.0..=1.0, 1.0, 0.01) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider_entry(ui, theme, t("graphics.grass_detail"), &mut state.prefs.settings.grass_detail, 0.0..=1.0, 1.0, 0.01) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_detail");
-        if widgets::labeled_slider(ui, theme, t("graphics.water_detail_depth"), &mut state.settings.water_detail_depth, 14.0..=20.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.water_detail_depth"), &mut state.prefs.settings.water_detail_depth, 14.0..=20.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "water_detail_depth");
         for cat in humanity_core::lod_registry::categories() {
@@ -738,77 +738,77 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.
-        if widgets::toggle(ui, theme, t("graphics.sun_shadows"), &mut state.settings.sun_shadows) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.sun_shadows"), &mut state.prefs.settings.sun_shadows) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sun_shadows");
         draw_local_shadows(ui, theme, state, hint);
         // "Many lights at once" (renamed from "Tiled light lists" on 2026-08-25, renderer
         // jargon nobody would search for; the term is kept in the hint for anyone who knows it).
-        if widgets::toggle(ui, theme, t("graphics.lights_tiled"), &mut state.settings.lights_tiled) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.lights_tiled"), &mut state.prefs.settings.lights_tiled) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "lights_tiled");
         draw_bounced_light_detail(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
-        if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.settings.shadow_strength, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "shadow_strength");
-        if widgets::labeled_slider(ui, theme, t("graphics.aerial_strength"), &mut state.settings.aerial_strength, 0.0..=2.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.aerial_strength"), &mut state.prefs.settings.aerial_strength, 0.0..=2.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "aerial_strength");
-        if widgets::labeled_slider(ui, theme, t("graphics.godray_intensity"), &mut state.settings.godray_intensity, 0.0..=1.5) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.godray_intensity"), &mut state.prefs.settings.godray_intensity, 0.0..=1.5) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "godray_intensity");
         // The Sun's glare (2026-10-21, renderer/sun_disc.rs) is the diffraction of the camera's
         // opening, and how wide it spreads depends on how wide that opening is. It was a dev key
         // only (showcase `sun_aperture_mm`) until the GUI-first rule caught it (2026-10-22).
-        if widgets::labeled_slider(ui, theme, t("graphics.sun_aperture_mm"), &mut state.settings.sun_aperture_mm, 1.0..=100.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.sun_aperture_mm"), &mut state.prefs.settings.sun_aperture_mm, 1.0..=100.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
-        if widgets::labeled_slider(ui, theme, t("graphics.ssao_strength"), &mut state.settings.ssao_strength, 0.0..=1.5) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.ssao_strength"), &mut state.prefs.settings.ssao_strength, 0.0..=1.5) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "ssao_strength");
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel
         // tint, kept forever-dev style as the A/B reference + a safety hatch.
-        if widgets::toggle(ui, theme, t("graphics.planet_atmo_scatter"), &mut state.settings.planet_atmo_scatter) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.planet_atmo_scatter"), &mut state.prefs.settings.planet_atmo_scatter) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_atmo_scatter");
         // Animated procedural cloud deck (clouds increment 1): a second
         // translucent shell under the atmosphere, on planets whose RON
         // declares cloud_coverage. Applies live.
-        if widgets::toggle(ui, theme, t("graphics.planet_clouds"), &mut state.settings.planet_clouds) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.planet_clouds"), &mut state.prefs.settings.planet_clouds) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_clouds");
         // Live weather (v0.874): NASA GIBS MODIS cloud fraction placed on
         // the game sky. Fetcher spawns once per session; the toggle gates
         // both the spawn and per-frame uploads.
-        if state.settings.planet_clouds {
-            if widgets::toggle(ui, theme, t("graphics.live_weather"), &mut state.settings.live_weather) {
-                state.settings_dirty = true;
+        if state.prefs.settings.planet_clouds {
+            if widgets::toggle(ui, theme, t("graphics.live_weather"), &mut state.prefs.settings.live_weather) {
+                state.prefs.settings_dirty = true;
             }
             graphics_hint(ui, theme, hint, "live_weather");
         }
         // Cloud quality ladder (clouds increment 3). Applies live: the cloud
         // material is made per (body, quality), so flipping tiers rebuilds
         // it the next frame the deck draws.
-        if state.settings.planet_clouds {
+        if state.prefs.settings.planet_clouds {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.cloud_quality")).color(theme.text_secondary()));
                 for val in ["low", "medium", "high", "ultra"] {
-                    let sel = state.settings.cloud_quality == val;
+                    let sel = state.prefs.settings.cloud_quality == val;
                     if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.cloud_quality_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.cloud_quality_choice_hint").clicked() && !sel {
-                        state.settings.cloud_quality = val.to_string();
-                        state.settings_dirty = true;
+                        state.prefs.settings.cloud_quality = val.to_string();
+                        state.prefs.settings_dirty = true;
                     }
                 }
             });
@@ -816,15 +816,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         // Close-range surface detail (v0.816): animated ocean waves + land
         // micro-texture on planets with real imagery. Applies live.
-        if widgets::toggle(ui, theme, t("graphics.planet_surface_detail"), &mut state.settings.planet_surface_detail) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.planet_surface_detail"), &mut state.prefs.settings.planet_surface_detail) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "planet_surface_detail");
         // Underwater clarity (v0.1054). Deliberately a slider rather than a
         // toggle: the operator wants the physical fade AND the ability to keep
         // seeing far underwater for exploration.
-        if widgets::labeled_slider(ui, theme, t("graphics.water_clarity"), &mut state.settings.water_clarity, 0.0..=1.0) {
-            state.settings_dirty = true;
+        if widgets::labeled_slider(ui, theme, t("graphics.water_clarity"), &mut state.prefs.settings.water_clarity, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "water_clarity");
 
@@ -835,37 +835,37 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("graphics.sky_orbit_mode")).color(theme.text_secondary()));
             for val in ["off", "planets", "planets_moons"] {
-                let sel = state.settings.sky_orbit_mode == val;
+                let sel = state.prefs.settings.sky_orbit_mode == val;
                 if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.sky_orbit_mode_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.sky_orbit_choice_hint").clicked() && !sel {
-                    state.settings.sky_orbit_mode = val.to_string();
-                    state.settings_dirty = true;
+                    state.prefs.settings.sky_orbit_mode = val.to_string();
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
         graphics_hint(ui, theme, hint, "sky_orbit_mode");
-        if widgets::toggle(ui, theme, t("graphics.sky_constellations"), &mut state.settings.sky_constellations) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.sky_constellations"), &mut state.prefs.settings.sky_constellations) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sky_constellations");
         // Milky Way glow (2026-07-10): the baked all-sky texture of real
         // integrated catalog starlight (data/galaxy_glow.png), drawn behind
         // the star points. Both controls apply live.
         if with_hint(ui, "settings.graphics.milkyway_glow_toggle_hint", |ui| {
-            widgets::toggle(ui, theme, t("graphics.sky_milkyway_glow"), &mut state.settings.sky_milkyway_glow)
+            widgets::toggle(ui, theme, t("graphics.sky_milkyway_glow"), &mut state.prefs.settings.sky_milkyway_glow)
         }) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
-        if state.settings.sky_milkyway_glow {
+        if state.prefs.settings.sky_milkyway_glow {
             if with_hint(ui, "settings.graphics.milkyway_intensity_hint", |ui| {
-                widgets::labeled_slider(ui, theme, t("graphics.sky_milkyway_intensity"), &mut state.settings.sky_milkyway_intensity, 0.0..=2.0)
+                widgets::labeled_slider(ui, theme, t("graphics.sky_milkyway_intensity"), &mut state.prefs.settings.sky_milkyway_intensity, 0.0..=2.0)
             }) {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
         }
         graphics_hint(ui, theme, hint, "sky_milkyway_glow");
-        if state.settings.sky_milkyway_glow {
+        if state.prefs.settings.sky_milkyway_glow {
             // Its texture's memory, worked out: RGBA8 with no mip levels (renderer/stars.rs).
-            let ultra = state.settings.sky_glow_tier == "ultra" && state.world.galaxy_glow_installed.is_some();
+            let ultra = state.prefs.settings.sky_glow_tier == "ultra" && state.world.galaxy_glow_installed.is_some();
             let (w, h): (u64, u64) = if ultra { (16384, 8192) } else { (8192, 4096) };
             muted(ui, theme, tf("graphics.glow_memory", &[("memory", &crate::renderer::bounced_light_detail::mb_words(w * h * 4)), ("width", &w.to_string()), ("height", &h.to_string())]));
         }
@@ -874,22 +874,22 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // below (background thread, progress bar, retry on FAILED). The
         // chooser only offers Ultra once the file is installed; while absent
         // the Download button stands in for it.
-        if state.settings.sky_milkyway_glow {
+        if state.prefs.settings.sky_milkyway_glow {
             ui.add_space(theme.spacing_xs);
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.sky_glow_tier")).color(theme.text_secondary()).size(theme.font_size_small));
-                let std_sel = state.settings.sky_glow_tier != "ultra";
+                let std_sel = state.prefs.settings.sky_glow_tier != "ultra";
                 if ui.selectable_label(std_sel, RichText::new(t("graphics.sky_glow_standard")).size(theme.font_size_small)).hint("settings.graphics.glow_standard_hint").clicked() && !std_sel {
-                    state.settings.sky_glow_tier = "standard".to_string();
-                    state.settings_dirty = true;
+                    state.prefs.settings.sky_glow_tier = "standard".to_string();
+                    state.prefs.settings_dirty = true;
                 }
                 match state.world.galaxy_glow_installed {
                     Some(bytes) => {
-                        let ultra_sel = state.settings.sky_glow_tier == "ultra";
+                        let ultra_sel = state.prefs.settings.sky_glow_tier == "ultra";
                         let words = tf("graphics.sky_glow_ultra_installed", &[("mb", &(bytes / 1_048_576).to_string())]);
                         if ui.selectable_label(ultra_sel, RichText::new(words).size(theme.font_size_small)).hint("settings.graphics.glow_ultra_hint").clicked() && !ultra_sel {
-                            state.settings.sky_glow_tier = "ultra".to_string();
-                            state.settings_dirty = true;
+                            state.prefs.settings.sky_glow_tier = "ultra".to_string();
+                            state.prefs.settings_dirty = true;
                         }
                     }
                     None => {
@@ -927,8 +927,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // Star halos (2026-07-11): soft photographic glow + a faint 4-point
         // diffraction cross on the ~50 brightest stars (mag <= 2), drawn
         // additively over the star points. Applies live.
-        if widgets::toggle(ui, theme, t("graphics.sky_star_halos"), &mut state.settings.sky_star_halos) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.sky_star_halos"), &mut state.prefs.settings.sky_star_halos) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sky_star_halos");
 
@@ -958,10 +958,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             ui.label(RichText::new(t("graphics.star_catalog_tier")).size(theme.font_size_small).color(theme.text_secondary()));
             ui.horizontal_wrapped(|ui| {
                 for val in ["auto", "standard", "extended", "ultra"] {
-                    let selected = state.settings.star_catalog_tier == val;
+                    let selected = state.prefs.settings.star_catalog_tier == val;
                     if ui.selectable_label(selected, t_dyn(&format!("graphics.star_catalog_tier_choice.{val}"))).hint("settings.graphics.star_catalog_tier_choice_hint").clicked() && !selected {
-                        state.settings.star_catalog_tier = val.to_string();
-                        state.settings_dirty = true;
+                        state.prefs.settings.star_catalog_tier = val.to_string();
+                        state.prefs.settings_dirty = true;
                     }
                 }
             });
@@ -1014,20 +1014,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // FFT ocean (v0.1029, water-fft.md increment 1). Applies live: the
         // spectrum builds on first use; the mode flag rides the per-frame
         // uniform so geometry and buoyancy flip together.
-        if widgets::toggle(ui, theme, t("graphics.water_fft"), &mut state.settings.water_fft) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.water_fft"), &mut state.prefs.settings.water_fft) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "water_fft");
         // GPU particle simulation (v0.1068). Same shape as the FFT-ocean
         // toggle: experimental, default off, CPU path stays as the fallback.
-        if widgets::toggle(ui, theme, t("graphics.gpu_particles"), &mut state.settings.gpu_particles) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.gpu_particles"), &mut state.prefs.settings.gpu_particles) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "gpu_particles");
         // Far-tree card sheet (v0.1022, default off since v0.1029): kept
         // for A/B against the upcoming impostor system.
-        if widgets::toggle(ui, theme, t("graphics.far_tree_sheet"), &mut state.settings.far_tree_sheet) {
-            state.settings_dirty = true;
+        if widgets::toggle(ui, theme, t("graphics.far_tree_sheet"), &mut state.prefs.settings.far_tree_sheet) {
+            state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "far_tree_sheet");
 

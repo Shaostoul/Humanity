@@ -137,7 +137,7 @@ fn poll_request(state: &mut EngineState) {
     // Settings > AI's brain choice for this run ("auto", "characters-quick", "characters-rich"): the
     // rig measures each installed brain in turn. Not saved (the rig's game is portable and throwaway).
     if let Some(brain) = req.get("brain").and_then(|v| v.as_str()) {
-        state.gui_state.settings.ai_brain = brain.to_string();
+        state.gui_state.prefs.settings.ai_brain = brain.to_string();
     }
     if let Some(name) = req.get("open").and_then(|v| v.as_str()) {
         if let Some(fake) = req.get("dev_fake").and_then(|v| v.as_bool()) {

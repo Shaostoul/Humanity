@@ -229,7 +229,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             let all = t("market.all");
             let mut cat_strs: Vec<&str> = vec![all];
-            cat_strs.extend(state.market_categories.iter().map(|c| c.label.as_str()));
+            cat_strs.extend(state.prefs.market_categories.iter().map(|c| c.label.as_str()));
             let active_idx = cat_strs.iter().position(|c| {
                 (*c == all && state.market.listing_filter_category.is_empty())
                     || state.market.listing_filter_category == *c
@@ -665,7 +665,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         });
                         widgets::form_row(ui, theme, t("market.form_category"), |ui| {
                             let create_cats: Vec<String> =
-                                state.market_categories.iter().map(|c| c.label.clone()).collect();
+                                state.prefs.market_categories.iter().map(|c| c.label.clone()).collect();
                             egui::ComboBox::from_id_salt("new_listing_category")
                                 .selected_text(if state.market.listing_new_category.is_empty() { t("market.select") } else { &state.market.listing_new_category })
                                 .show_ui(ui, |ui| {

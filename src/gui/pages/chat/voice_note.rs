@@ -225,9 +225,9 @@ fn start(state: &mut GuiState, mode: Mode) {
         return; // the card says why, and asks
     }
     let rules = vn::rules();
-    let level = rules.level(&state.settings.files_in_messages.voice_level).clone();
+    let level = rules.level(&state.prefs.settings.files_in_messages.voice_level).clone();
     let max_bytes = max_bytes_here(state, &channel);
-    match Recorder::start(&state.audio_input_device, level.bitrate_bps, rules.max_ms(), max_bytes) {
+    match Recorder::start(&state.prefs.audio_input_device, level.bitrate_bps, rules.max_ms(), max_bytes) {
         Ok(recorder) => state.calls.voice_notes.active = Some(Active { recorder, channel, mode, slid_away: false }),
         Err(e) => {
             let words = error_words(&e);

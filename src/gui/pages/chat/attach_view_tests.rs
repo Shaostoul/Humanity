@@ -227,7 +227,7 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     assert!(matches!(gs.chat.image_cache.status(&p.key), ImageStatus::Idle), "nothing is fetched before Accept");
 
     // Accepting files from anyone: a stranger's picture still waits for the pictures rule's click.
-    gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
+    gs.prefs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Anyone;
     assert_eq!(show(&gs, "p2pgroup:g1", "cy", &att), Show::AskNotFriend, "a stranger's picture waits for a click");
     let p = plan(&gs, &stranger, &att);
     let (texts, _) = draw_frame(&ctx, &mut gs.chat.image_cache, "Cy", &att, &p);
@@ -235,12 +235,12 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     assert!(texts.iter().any(|t| t == "Click to show map.png."), "{texts:?}");
     // Pictures without asking from nobody: a friend's waits too; files from nobody: not even a
     // friend's is fetched; our own always loads.
-    gs.settings.files_in_messages.show_pictures_from = crate::net::files_policy::ShowPictures::Nobody;
+    gs.prefs.settings.files_in_messages.show_pictures_from = crate::net::files_policy::ShowPictures::Nobody;
     assert_eq!(show(&gs, "p2pgroup:g1", "ann", &att), Show::AskPicture, "a friend's picture waits under Nobody");
-    gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Nobody;
+    gs.prefs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Nobody;
     assert_eq!(show(&gs, "dm:ann", "ann", &att), Show::NotAccepted("X sent a file. You do not accept files in messages. Accept this one?".into()));
     assert_eq!(show(&gs, "p2pgroup:g1", "me", &att), Show::Load, "our own always loads");
-    gs.settings.files_in_messages = Default::default();
+    gs.prefs.settings.files_in_messages = Default::default();
 
     // The click lets it load.
     gs.chat.image_cache.allow(&cache_key(&att));
@@ -284,7 +284,7 @@ fn a_private_file_follows_the_senders_profile_card() {
     let show = |gs: &GuiState, from: &str, att: &DmAttachment| plan(gs, &carrying("dm:x", from, "X", att), att).show;
     let upto = Controls { files: FilesChoice::UpTo, files_mb: 1, ..Default::default() };
 
-    gs.settings.person_controls.set("me", "cy", upto);
+    gs.prefs.settings.person_controls.set("me", "cy", upto);
     assert_eq!(show(&gs, "cy", &small), Show::AskNotFriend, "within the size: taken, the picture waits for its click");
     assert_eq!(
         show(&gs, "cy", &big),
@@ -292,7 +292,7 @@ fn a_private_file_follows_the_senders_profile_card() {
         "over the size: asked first"
     );
 
-    gs.settings.person_controls.set("me", "ann", Controls { files: FilesChoice::Ask, ..Default::default() });
+    gs.prefs.settings.person_controls.set("me", "ann", Controls { files: FilesChoice::Ask, ..Default::default() });
     assert_eq!(
         show(&gs, "ann", &small),
         Show::NotAccepted("You chose to be asked about every file from X. Accept this one?".into()),
@@ -301,7 +301,7 @@ fn a_private_file_follows_the_senders_profile_card() {
     gs.chat.image_cache.allow(&cache_key(&small));
     assert_eq!(show(&gs, "ann", &small), Show::Load, "after Accept it loads");
 
-    gs.settings.person_controls.set("me", "ann", Controls { files: FilesChoice::Never, ..Default::default() });
+    gs.prefs.settings.person_controls.set("me", "ann", Controls { files: FilesChoice::Never, ..Default::default() });
     let never = Show::Refused("You chose not to take files from X.".into());
     assert_eq!(show(&gs, "ann", &small), never, "never: refused, even after a click");
     let p = plan(&gs, &carrying("dm:ann", "ann", "X", &big), &big);
@@ -312,7 +312,7 @@ fn a_private_file_follows_the_senders_profile_card() {
     assert!(!texts.iter().any(|t| t.starts_with("Click to")), "never: no Accept to press: {texts:?}");
     assert!(matches!(gs.chat.image_cache.status(&p.key), ImageStatus::Idle), "nothing fetched");
 
-    gs.settings.person_controls.set("me", "me", Controls { files: FilesChoice::Never, ..Default::default() });
+    gs.prefs.settings.person_controls.set("me", "me", Controls { files: FilesChoice::Never, ..Default::default() });
     assert_eq!(show(&gs, "me", &big), Show::Load, "our own files are never asked about");
 
     gs.chat.protected.setup.on = true;

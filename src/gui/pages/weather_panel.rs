@@ -298,7 +298,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 // time speed, 2026-09-27): this slider changes it for good.
                 if crate::gui::widgets::slider(ui, theme,
                         egui::Slider::new(
-                            &mut state.settings.time_speed,
+                            &mut state.prefs.settings.time_speed,
                             humanity_systems::time::MIN_TIME_SPEED..=humanity_systems::time::MAX_TIME_SPEED,
                         )
                             .text("Time speed")
@@ -307,14 +307,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                     )
                     .changed()
                 {
-                    state.settings.time_speed = humanity_systems::time::clamp_time_speed(state.settings.time_speed);
-                    state.settings_dirty = true;
+                    state.prefs.settings.time_speed = humanity_systems::time::clamp_time_speed(state.prefs.settings.time_speed);
+                    state.prefs.settings_dirty = true;
                 }
                 ui.label(
                     RichText::new(format!(
                         "{:.0}x real time. A full day takes {}.",
-                        state.settings.time_speed,
-                        fmt_day_length(day_h as u32, state.settings.time_speed)
+                        state.prefs.settings.time_speed,
+                        fmt_day_length(day_h as u32, state.prefs.settings.time_speed)
                     ))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
@@ -542,14 +542,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             ui.label(RichText::new("Effect strength").strong().color(theme.accent()));
             ui.add_space(2.0);
             if crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.settings.precip_density, 0.1..=100.0)
+                    egui::Slider::new(&mut state.prefs.settings.precip_density, 0.1..=100.0)
                         .text("Precipitation density")
                         .logarithmic(true)
                         .fixed_decimals(2),
                 )
                 .changed()
             {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             ui.label(
                 RichText::new(
@@ -559,13 +559,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 .color(theme.text_muted()),
             );
             if crate::gui::widgets::slider(ui, theme,
-                    egui::Slider::new(&mut state.settings.fog_density, 0.0..=4.0)
+                    egui::Slider::new(&mut state.prefs.settings.fog_density, 0.0..=4.0)
                         .text("Fog / dust density")
                         .fixed_decimals(2),
                 )
                 .changed()
             {
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
             ui.label(
                 RichText::new(

@@ -114,7 +114,7 @@ fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) 
     let eye = state.camera.position;
     let levels = humanity_ship::levels::ship_levels(ship);
     let level = humanity_ship::levels::level_at(&levels, eye.y - state.controller.eye_height()).map(|i| levels[i].ordinal);
-    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, Some(ship), &g.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
+    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, Some(ship), &g.prefs.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
     (level, room)
 }
 
@@ -150,7 +150,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         room,
     });
     let open = state.gui_state.shell.active_page == GuiPage::Maps;
-    let where_left = state.gui_state.settings.maps_open_where_left;
+    let where_left = state.gui_state.prefs.settings.maps_open_where_left;
     frame_update(&mut state.gui_state.tools.maps, me, open, where_left);
 }
 

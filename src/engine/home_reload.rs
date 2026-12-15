@@ -296,7 +296,7 @@ pub(crate) fn waits(joined: bool, editing: bool, files_are_home: bool) -> Option
 /// them; outside it, a character's own home in its save wins, and a server's save builds the
 /// shipped design.
 fn files_are_home(state: &EngineState) -> bool {
-    let dev = crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode);
+    let dev = crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode);
     let server = matches!(humanity_systems::persistence::live_save::active_home().slot, humanity_systems::persistence::SaveSlot::Server { .. });
     dev || (!server && crate::engine::own_home::in_effect(&state.gui_state).is_none())
 }

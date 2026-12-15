@@ -77,17 +77,17 @@ pub(crate) fn preselect(ctx: &egui::Context, state: &mut GuiState, device: Optio
         return;
     }
     state.shell.language_step_preselected = true;
-    if state.settings.language != "en" {
+    if state.prefs.settings.language != "en" {
         return;
     }
     if let Some(code) = device {
-        apply(ctx, &mut state.settings.language, code);
+        apply(ctx, &mut state.prefs.settings.language, code);
     }
 }
 
 /// Continue: the language stays as chosen, it is saved with the settings, and the welcome follows.
 pub(crate) fn continue_to_welcome(state: &mut GuiState) {
-    state.settings_dirty = true;
+    state.prefs.settings_dirty = true;
     state.shell.onboarding_step = WELCOME;
 }
 
@@ -108,10 +108,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let width = ui.available_width().min(LIST_WIDTH);
         ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
             for (code, name) in humanity_core::i18n::languages() {
-                let chosen = state.settings.language == code;
+                let chosen = state.prefs.settings.language == code;
                 let pressed = widgets::Button::secondary(name).active(chosen).full_width().hint("onboarding.language_option_hint").show(ui, theme);
                 if pressed && !chosen {
-                    apply(&ctx, &mut state.settings.language, code);
+                    apply(&ctx, &mut state.prefs.settings.language, code);
                 }
                 ui.add_space(theme.spacing_xs);
             }

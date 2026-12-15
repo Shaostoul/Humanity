@@ -221,7 +221,7 @@ pub(crate) fn construction_duplicate(state: &mut EngineState) {
         // in the home free. Paid only when a copy will be made: a locked ship machine or an
         // array cell is not copied (below). Creative and Dev go on exactly as before.
         let mut paid = None;
-        if !g.settings.play_mode.allows(crate::config::Capability::FreeResources) {
+        if !g.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
             let copy = g.homes.home_machines.as_ref().filter(|h| !h.is_locked(&id)).and_then(|h| {
                 let m = h.instances.iter().find(|m| m.id == id)?;
                 let label = h.catalog.get(&m.machine).map(|d| d.label.clone()).filter(|l| !l.is_empty());
@@ -602,7 +602,7 @@ pub(crate) fn take_one(
 /// `pay_for_machine` for the live game: the play mode's free resources, the home's storage when
 /// it is in reach where the player stands (`HomeStore::here`), the item registry.
 fn pay_for_editor_machine(state: &mut EngineState, machine_type: &str, label: &str) -> Result<Option<String>, String> {
-    let free = state.gui_state.settings.play_mode.allows(crate::config::Capability::FreeResources);
+    let free = state.gui_state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources);
     let storage = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).reachable();
     let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     pay_for_machine(&mut state.game_world.world, &mut state.gui_state.build.placed_items, storage, items, free, machine_type, label)

@@ -31,7 +31,7 @@ fn state_on(page: GuiPage, mode: Mode) -> GuiState {
     s.chat.connected_server_url = "https://chat.example.test".into();
     s.chat.chat_active_channel = "global".into();
     s.chat.chat_footer.mode = mode;
-    s.keymaps = crate::gui::pages::keymap::load_keymaps(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    s.prefs.keymaps = crate::gui::pages::keymap::load_keymaps(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
     s.chat.chat_messages = vec![line("Ada", "the seeds are in", 1_000), line("Grace", "the tomatoes are ripe", 2_000)];
     s
 }

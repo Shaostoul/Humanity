@@ -54,7 +54,7 @@ fn setup() -> (egui::Context, Theme, GuiState) {
 #[test]
 fn every_key_is_listed_and_a_change_goes_to_the_key_file() {
     let (ctx, theme, mut state) = setup();
-    state.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
+    state.prefs.keybinds.force_bind(GameAction::Inventory, false, "KeyT");
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     for action in GameAction::ALL {
@@ -64,18 +64,18 @@ fn every_key_is_listed_and_a_change_goes_to_the_key_file() {
     assert!(drawn(&out, t("controls.reserved.alt_f4")).is_some(), "the keys the system keeps, with why");
 
     let at = drawn(&out, t("controls.reset_all")).expect("Reset all is drawn");
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     click(&ctx, &theme, &mut state, at);
-    assert!(state.keybinds.is(GameAction::Inventory, "KeyI"), "Reset all put the defaults back");
-    assert!(state.keybinds_dirty, "the key file is marked for writing");
-    assert!(!state.settings_dirty, "Reset all marked config.json for saving");
+    assert!(state.prefs.keybinds.is(GameAction::Inventory, "KeyI"), "Reset all put the defaults back");
+    assert!(state.prefs.keybinds_dirty, "the key file is marked for writing");
+    assert!(!state.prefs.settings_dirty, "Reset all marked config.json for saving");
 }
 
 /// A key file that did not read is shown with its words, so nobody needs the log.
 #[test]
 fn a_refused_key_file_is_shown_with_the_line_to_fix() {
     let (ctx, theme, mut state) = setup();
-    state.keybind_file_problems = vec![(t("controls.person_file").to_string(), vec!["Line 3: \"Spce\" is not a key name".to_string()])];
+    state.prefs.keybind_file_problems = vec![(t("controls.person_file").to_string(), vec!["Line 3: \"Spce\" is not a key name".to_string()])];
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(drawn(&out, "Line 3: \"Spce\" is not a key name").is_some());
@@ -91,9 +91,9 @@ fn a_refused_key_file_is_shown_with_the_line_to_fix() {
 #[test]
 fn the_page_says_what_happens_to_a_refused_key_file_and_where_its_copy_went() {
     let (ctx, theme, mut state) = setup();
-    state.keybind_file_problems = vec![(t("controls.person_file").to_string(), vec!["Line 3: \"Spce\" is not a key name".to_string()])];
+    state.prefs.keybind_file_problems = vec![(t("controls.person_file").to_string(), vec!["Line 3: \"Spce\" is not a key name".to_string()])];
     let kept = std::path::PathBuf::from("settings").join("keybinds.kept-1.toml");
-    state.keybind_file_kept = Some(kept.clone());
+    state.prefs.keybind_file_kept = Some(kept.clone());
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(drawn(&out, t("controls.problem_kept_person")).is_some(), "the page does not say what a change here does to a file that did not read");

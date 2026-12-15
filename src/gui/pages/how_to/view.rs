@@ -71,13 +71,13 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
         for (v, key) in [(View::Short, "view_short"), (View::Full, "view_full")] {
-            if widgets::Button::tab(w(key), state.settings.how_to_view == v).tooltip(w("view_tip")).show(ui, theme) && state.settings.how_to_view != v {
-                state.settings.how_to_view = v;
-                state.settings_dirty = true;
+            if widgets::Button::tab(w(key), state.prefs.settings.how_to_view == v).tooltip(w("view_tip")).show(ui, theme) && state.prefs.settings.how_to_view != v {
+                state.prefs.settings.how_to_view = v;
+                state.prefs.settings_dirty = true;
             }
         }
     });
-    let v = state.settings.how_to_view;
+    let v = state.prefs.settings.how_to_view;
 
     // ── Stop and call someone if: first, before the steps ──
     if !h.stop_and_call.is_empty() {

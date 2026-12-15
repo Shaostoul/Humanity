@@ -123,14 +123,14 @@ pub fn playing_name(state: &GuiState) -> String {
     if let Some(piece) = r.written_piece.as_ref() {
         return score_words(&piece.entry).0;
     }
-    let sh = super::shown(&state.settings.music, r);
+    let sh = super::shown(&state.prefs.settings.music, r);
     super::like::liked_favourite(state, &sh).name
 }
 
 /// Your music's "Music files" card: the piece playing saved as MIDI or MEI to a name and folder the
 /// person chooses, and a MIDI file opened as a piece of their own.
 pub(super) fn files_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::subsection_header(ui, theme, accent, t("music_page.files_title"), t("music_page.files_note"));
     widgets::card(ui, theme, |ui| {
         let playing = state.tools.music_dev.readout.written_piece.is_some() || state.tools.music_dev.readout.playing.is_some();
@@ -311,9 +311,9 @@ pub(super) fn own_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             Ok(()) => t("music_page.own_removed").replace("{{title}}", &e.name),
             Err(why) => t("music_page.files_failed").replace("{{why}}", &why),
         });
-        if state.settings.music.written == e.id {
-            state.settings.music.written.clear();
-            state.settings_dirty = true;
+        if state.prefs.settings.music.written == e.id {
+            state.prefs.settings.music.written.clear();
+            state.prefs.settings_dirty = true;
         }
         state.tools.music_page.written_selected = None;
         done = true;

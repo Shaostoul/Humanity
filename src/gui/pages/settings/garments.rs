@@ -143,11 +143,11 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     crate::gui::widgets::fitted_grid("garment_texture_levels", 3, ui).show(ui, |ui| {
         for lp in &plan.levels {
             let level = gt::level(&lp.id);
-            let sel = state.settings.garment_textures == lp.id;
+            let sel = state.prefs.settings.garment_textures == lp.id;
             let label = RichText::new(t_dyn(&level.words)).size(theme.font_size_small);
             if ui.selectable_label(sel, label).hint("garment_textures.level_hint").clicked() && !sel {
-                state.settings.garment_textures = lp.id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.garment_textures = lp.id.clone();
+                state.prefs.settings_dirty = true;
                 // Picking a level that needs a download starts it (its size was on the row).
                 if !busy {
                     asked.download = lp.packs.iter().find(|p| !installed(p)).cloned();
@@ -163,7 +163,7 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
         }
     });
     graphics_hint(ui, theme, hint, "garment_textures");
-    let chosen = state.settings.garment_textures.clone();
+    let chosen = state.prefs.settings.garment_textures.clone();
     let drawn = gt::effective(plan, &chosen, installed);
     let chosen_plan = plan.level(&chosen).or(drawn);
     if let Some(lp) = chosen_plan.and_then(gt::below_words) {

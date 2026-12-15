@@ -85,7 +85,7 @@ fn not_now_leaves_it_off_and_the_offer_shows_once() {
     let not_now = exactly(&out.shapes, t("onboarding.stay_off")).expect("Not now is drawn");
     let asked = crate::notifications::stay_connected::ASKED.with(|n| n.get());
     tap(&ctx, &theme, &mut state, not_now.center());
-    assert!(!state.settings.notifications.stay_connected, "Not now must leave staying connected off");
+    assert!(!state.prefs.settings.notifications.stay_connected, "Not now must leave staying connected off");
     // Notices are wanted either way (2026-12-01, BUG-447). Seen red 2026-12-01 with only Turn on
     // asking: "Not now must still ask Android to allow notifications".
     assert_eq!(crate::notifications::stay_connected::ASKED.with(|n| n.get()), asked + 1, "Not now must still ask Android to allow notifications");
@@ -109,10 +109,10 @@ fn it_is_on_only_when_the_person_turns_it_on() {
     for _ in 0..2 {
         out = frame(&ctx, &theme, &mut state, Vec::new());
     }
-    assert!(!state.settings.notifications.stay_connected, "drawing the offer must not turn it on");
+    assert!(!state.prefs.settings.notifications.stay_connected, "drawing the offer must not turn it on");
     let on = exactly(&out.shapes, t("onboarding.stay_on")).expect("Turn on is drawn");
     tap(&ctx, &theme, &mut state, on.center());
-    assert!(state.settings.notifications.stay_connected, "Turn on turns staying connected on");
+    assert!(state.prefs.settings.notifications.stay_connected, "Turn on turns staying connected on");
     assert_eq!(state.shell.onboarding_step, READY);
     humanity_core::platform::device::set_phone_preview_here(None);
 }

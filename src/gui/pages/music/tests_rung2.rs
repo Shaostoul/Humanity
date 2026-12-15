@@ -48,7 +48,7 @@ fn key(k: Key) -> Vec<Event> {
 /// Electro swing, seed 5, in the calm mood, as the person's choice.
 fn swing_chosen() -> (GuiState, Arc<humanity_music::MusicLibrary>) {
     let (mut state, lib) = music_state();
-    let s = &mut state.settings.music;
+    let s = &mut state.prefs.settings.music;
     s.game_chooses = false;
     s.genre = "electro_swing".into();
     s.mood = "mothership_calm".into();
@@ -58,7 +58,7 @@ fn swing_chosen() -> (GuiState, Arc<humanity_music::MusicLibrary>) {
 
 /// Render 6 seconds of what the person's settings choose, as the score would play it.
 fn render_choice(state: &GuiState, lib: &humanity_music::MusicLibrary) -> Vec<[f32; 2]> {
-    let c = super::chosen(&state.settings.music, Some(lib)).expect("a choice");
+    let c = super::chosen(&state.prefs.settings.music, Some(lib)).expect("a choice");
     let g = lib.genre_index(&c.genre).unwrap() as u16;
     let mood = lib.mood_index(c.mood.as_deref().unwrap()).unwrap() as u16;
     render_tune(lib, MusicContext { mood, genre_a: g, genre_b: g, intensity: c.intensity.unwrap_or(0.3), tune: c.tune, ..Default::default() }, c.seed)
@@ -99,9 +99,9 @@ fn the_mixers_solo_silences_the_other_parts_in_what_plays() {
         .next()
         .expect("the bass's strip draws a Solo button");
     frames(&mut state, vec![vec![], vec![], click(solo.center())], |_, _| {});
-    assert_eq!(state.settings.music.tune.soloed, vec!["bass".to_string()], "the click soloed the bass");
+    assert_eq!(state.prefs.settings.music.tune.soloed, vec!["bass".to_string()], "the click soloed the bass");
     let after = render_choice(&state, &lib);
-    let c = super::chosen(&state.settings.music, Some(&lib)).unwrap();
+    let c = super::chosen(&state.prefs.settings.music, Some(&lib)).unwrap();
     let alone = {
         let g = lib.genre_index(&c.genre).unwrap() as u16;
         let mood = lib.mood_index(c.mood.as_deref().unwrap()).unwrap() as u16;
@@ -128,7 +128,7 @@ fn the_pieces_heard_survive_a_restart_and_clear_empties_them() {
     state.tools.music_page.heard_path = Some(path.clone());
     for id in ["ode_to_joy", "fur_elise"] {
         state.tools.music_dev.readout.written = Some(id.into());
-        let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+        let (s, r) = (state.prefs.settings.music.clone(), state.tools.music_dev.readout.clone());
         state.tools.music_page.note_heard(&s, &r);
     }
     let ids = |list: &[super::Heard]| list.iter().filter_map(|h| h.written.clone()).collect::<Vec<_>>();
@@ -162,7 +162,7 @@ fn a_click_on_a_bar_seeks_the_written_piece_to_it() {
     let (mut state, lib) = music_state();
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let piece = Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").unwrap()).unwrap());
-    state.settings.music.written = "fur_elise".into();
+    state.prefs.settings.music.written = "fur_elise".into();
     state.tools.music_dev.readout.written = Some("fur_elise".into());
     state.tools.music_dev.readout.written_piece = Some(piece.clone());
     state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: 0.5, ..Default::default() });
@@ -213,7 +213,7 @@ fn a_malformed_midi_file_is_refused_with_words_on_the_page() {
 #[test]
 fn the_shortcuts_do_nothing_while_a_text_box_has_the_keyboard() {
     let (mut state, _) = music_state();
-    state.settings.music.music_on = true;
+    state.prefs.settings.music.music_on = true;
     state.tools.music_page.tab = Tab::Written;
     let search = egui::Id::unique(super::written::SEARCH_ID);
     frames(&mut state, vec![vec![], vec![], vec![], key(Key::Space), key(Key::N), key(Key::Num1)], |i, ctx| {
@@ -221,9 +221,9 @@ fn the_shortcuts_do_nothing_while_a_text_box_has_the_keyboard() {
             ctx.memory_mut(|m| m.request_focus(search));
         }
     });
-    assert!(state.settings.music.music_on, "Space while typing in the search box leaves the music on");
+    assert!(state.prefs.settings.music.music_on, "Space while typing in the search box leaves the music on");
     assert_eq!(state.tools.music_page.tab, Tab::Written, "1 while typing leaves the tab");
     frames(&mut state, vec![vec![], vec![], key(Key::Space), key(Key::Num1)], |_, _| {});
-    assert!(!state.settings.music.music_on, "Space with nothing focused pauses the music");
+    assert!(!state.prefs.settings.music.music_on, "Space with nothing focused pauses the music");
     assert_eq!(state.tools.music_page.tab, Tab::NowPlaying, "1 opens Now playing");
 }

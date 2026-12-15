@@ -581,7 +581,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // to the station (2026-09-27).
                 // And what each machine really drew over its last game day (2026-10-22).
                 let basis = humanity_ship::machines::MeterBasis {
-                    life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
+                    life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.prefs.settings.level("life_support")).unwrap_or_default().on_grid(),
                     recorded: Some(&state.build.machine_day_energy),
                 };
                 draw_buildability(ui, theme, home, basis, legend_mode(state));
@@ -608,7 +608,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             });
             // Where a save goes is the play mode's (engine/own_home.rs): only the Dev mode writes
             // the data files; this fallback layout has no home design of the player's to keep.
-            let where_to = if state.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring) {
+            let where_to = if state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring) {
                 "Save layout -> homestead_layout.ron;  Save machines -> home.ron."
             } else {
                 "Outside the Dev mode this fallback layout's changes are not kept."
@@ -1491,7 +1491,7 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// (`engine::editor::pay_for_machine`, which also refuses when there is none), counted from what
 /// this page can see. None in Creative and Dev, where placing is free.
 fn held_machine_cost(state: &GuiState, machine_type: &str, name: &str) -> Option<String> {
-    if state.settings.play_mode.allows(crate::config::Capability::FreeResources) {
+    if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
         return None;
     }
     let item = humanity_ship::machines::placement_item_id(machine_type);
@@ -1556,7 +1556,7 @@ fn legend_look(theme: &Theme, kind: &str, mode: humanity_ship::pipe_marking::Mar
 
 /// The pipe-marking mode the legend follows: the Settings choice, the one the pipes are drawn in.
 fn legend_mode(state: &GuiState) -> humanity_ship::pipe_marking::MarkingMode {
-    humanity_ship::pipe_marking::MarkingMode::from_full(state.settings.pipe_marking_full)
+    humanity_ship::pipe_marking::MarkingMode::from_full(state.prefs.settings.pipe_marking_full)
 }
 
 /// One legend row: the marker swatch for `kind`, then `text` in the legend's text colour.

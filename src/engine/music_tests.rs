@@ -576,14 +576,14 @@ fn a_choice_made_on_the_music_page_plays_after_leaving_it() {
     let page = |gui: &mut crate::gui::GuiState, events: Vec<egui::Event>| frame(size, events, |ctx| crate::gui::pages::music::draw(ctx, &theme, gui));
     page(&mut gui, Vec::new());
     page(&mut gui, crate::gui::pages::music::tests_v3::key(egui::Key::N));
-    assert!(!gui.settings.music.game_chooses, "Next picks the person's own choice");
+    assert!(!gui.prefs.settings.music.game_chooses, "Next picks the person's own choice");
     let seed = crate::gui::pages::music::queue::next_station_seed(20261114);
-    assert_eq!(gui.settings.music.seed, seed, "the station of what plays, its next piece");
+    assert_eq!(gui.prefs.settings.music.seed, seed, "the station of what plays, its next piece");
     // Leave the page: the score reads only the settings the page wrote.
-    inp.settings = gui.settings.music.clone();
+    inp.settings = gui.prefs.settings.music.clone();
     inp.analyse = false;
     run_until(&mut rt, &mut mix, &inp, 3000, |r| r.score.is_some_and(|s| s.piece_seed == seed && s.seconds > 0.0));
-    assert_eq!(rt.score_genres, vec![gui.settings.music.genre.clone()], "in the person's genre");
+    assert_eq!(rt.score_genres, vec![gui.prefs.settings.music.genre.clone()], "in the person's genre");
     let pieces = rt.pieces;
     // On another page and back in the world, the same piece plays on: nothing rebuilt, nothing new.
     for hearing in [Hearing::Page, Hearing::OverWorld, Hearing::World] {
@@ -607,8 +607,8 @@ fn a_choice_made_on_the_music_page_plays_after_leaving_it() {
     let out = page(&mut gui, Vec::new());
     let game = *texts_at(&out, humanity_core::i18n::t("music_page.game_chooses")).first().expect("the page offers Let the game choose");
     page(&mut gui, click(game.left_center() - egui::vec2(10.0, 0.0)));
-    assert!(gui.settings.music.game_chooses, "a click on it lets the game choose");
-    inp.settings = gui.settings.music.clone();
+    assert!(gui.prefs.settings.music.game_chooses, "a click on it lets the game choose");
+    inp.settings = gui.prefs.settings.music.clone();
     run_until(&mut rt, &mut mix, &inp, 3000, |r| r.mood == "tension" && r.score.is_some_and(|s| s.piece_seed != 20261115));
 }
 

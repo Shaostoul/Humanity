@@ -161,7 +161,7 @@ fn card(ui: &mut egui::Ui, theme: &Theme, w: f32, chosen: bool, hint: &'static s
 
 /// Explore: the genre cards, the mood cards, the seed, and the pieces heard.
 pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, accent: Color32, wide: bool) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let lib = state.tools.music_dev.readout.lib.clone();
     let offered = super::controls::genres_of(state);
     let (cols, w) = card_columns(ui, theme, wide);
@@ -170,7 +170,7 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
     widgets::subsection_header(ui, theme, accent, t("music_page.genres_title"), "");
     ui.label(RichText::new(t("music_page.genres_intro")).color(theme.text_secondary()));
     // While a written piece is the music, the cards are the way back to composed music (BUG-343).
-    if let Some(title) = super::written_title(&state.settings.music, &state.tools.music_dev.readout) {
+    if let Some(title) = super::written_title(&state.prefs.settings.music, &state.tools.music_dev.readout) {
         ui.label(RichText::new(t("music_page.explore_written_note").replace("{{title}}", &title)).color(theme.accent()));
     }
     ui.add_space(theme.spacing_xs);
@@ -291,8 +291,8 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
             }
         });
     }
-    if composed && super::back_to_composed(&mut state.settings.music) {
-        state.settings_dirty = true;
+    if composed && super::back_to_composed(&mut state.prefs.settings.music) {
+        state.prefs.settings_dirty = true;
     }
     // A card's Listen is not a click on it: the audition goes back to what played, written or not.
     if let Some(a) = listen {
@@ -313,7 +313,7 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
         .collect();
     egui::Grid::new("music_page_style_cards").num_columns(cols).spacing([gap, gap]).show(ui, |ui| {
         for (i, (id, name, plain)) in style_cards.iter().enumerate() {
-            let chosen = state.settings.music.style == *id;
+            let chosen = state.prefs.settings.music.style == *id;
             let clicked = card(ui, theme, w, chosen, "music_page.style_card_hint", |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(name).size(theme.font_size_heading).strong().color(theme.text_primary()));
@@ -334,8 +334,8 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
         }
     });
     if let Some(id) = pick {
-        state.settings.music.style = id;
-        state.settings_dirty = true;
+        state.prefs.settings.music.style = id;
+        state.prefs.settings_dirty = true;
     }
     // The seed.
     ui.add_space(theme.spacing_md);
@@ -439,12 +439,12 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
     if let Some(h) = play {
         match &h.written {
             Some(id) => {
-                state.settings.music.written = id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.music.written = id.clone();
+                state.prefs.settings_dirty = true;
             }
             None => {
-                if super::back_to_composed(&mut state.settings.music) {
-                    state.settings_dirty = true;
+                if super::back_to_composed(&mut state.prefs.settings.music) {
+                    state.prefs.settings_dirty = true;
                 }
                 sh.genre = h.genre.clone();
                 sh.mood = h.mood.clone();
@@ -460,7 +460,7 @@ fn heard(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
         let e = super::transport::endless(state);
         let item = match &h.written {
             Some(id) => super::queue::Item::Written { id: id.clone() },
-            None => super::queue::Item::Composed { genre: h.genre.clone(), mood: h.mood.clone(), seed: h.seed.max(1), tune: h.tune.clone(), minutes: super::queue::composed_minutes(&state.settings.music, e) },
+            None => super::queue::Item::Composed { genre: h.genre.clone(), mood: h.mood.clone(), seed: h.seed.max(1), tune: h.tune.clone(), minutes: super::queue::composed_minutes(&state.prefs.settings.music, e) },
         };
         let words = super::transport::item_words(state, &item);
         state.tools.music_page.queue.add(item);

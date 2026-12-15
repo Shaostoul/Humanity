@@ -76,7 +76,7 @@ pub fn what_plays(state: &GuiState) -> String {
     if r.danger {
         return t("music_page.q_danger").to_string();
     }
-    now_playing_words(&state.settings.music, r)
+    now_playing_words(&state.prefs.settings.music, r)
 }
 
 /// Seconds as "m:ss" (or "h:mm:ss" past an hour).
@@ -113,22 +113,22 @@ pub fn seek_to_time(state: &mut GuiState, t: f64) {
 /// piece" gives one like it.
 pub fn next(state: &mut GuiState) {
     let e = endless(state);
-    let s = &state.settings.music;
+    let s = &state.prefs.settings.music;
     let q = &mut state.tools.music_page.queue;
     if s.game_chooses && s.written.is_empty() && q.up_next.is_empty() && q.station.is_none() {
         let sh = super::shown(s, &state.tools.music_dev.readout);
         q.station = Some(Item::Station { genre: sh.genre, mood: sh.mood, seed: sh.seed, tune: humanity_music::favourite::SavedTune::default() });
     }
-    state.tools.music_page.queue.next(&mut state.settings.music, e);
-    state.settings_dirty = true;
+    state.tools.music_page.queue.next(&mut state.prefs.settings.music, e);
+    state.prefs.settings_dirty = true;
     state.tools.music_page.save_queue();
 }
 
 /// Previous, the same for every kind (queue.rs).
 pub fn previous(state: &mut GuiState) {
     let e = endless(state);
-    if state.tools.music_page.queue.previous(&mut state.settings.music, e) {
-        state.settings_dirty = true;
+    if state.tools.music_page.queue.previous(&mut state.prefs.settings.music, e) {
+        state.prefs.settings_dirty = true;
         state.tools.music_page.save_queue();
     }
 }
@@ -147,8 +147,8 @@ pub fn cycle_repeat(state: &mut GuiState) {
 
 /// Play or pause the music everywhere (Settings > Music's own switch).
 pub fn play_pause(state: &mut GuiState) {
-    state.settings.music.music_on = !state.settings.music.music_on;
-    state.settings_dirty = true;
+    state.prefs.settings.music.music_on = !state.prefs.settings.music.music_on;
+    state.prefs.settings_dirty = true;
 }
 
 /// "Add to Up next" for `item`, where it is listed (written pieces, favourites, pieces heard).
@@ -170,7 +170,7 @@ fn seek_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, width: f32) 
         ui.label(RichText::new(time_words(pos)).size(small).color(theme.text_secondary()));
         let Some(len) = len else {
             // A station, or the game's piece that plays on: no end to seek in, said in words.
-            let minutes = super::queue::station_minutes(&state.settings.music);
+            let minutes = super::queue::station_minutes(&state.prefs.settings.music);
             let words = if minutes > 0.0 { t("music_page.t_station_no_end").replace("{{n}}", &format!("{minutes:.0}")) } else { t("music_page.t_no_end").to_string() };
             ui.label(RichText::new(words).size(small).color(theme.text_muted()));
             return;
@@ -248,7 +248,7 @@ pub(super) fn bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &m
         if let Some(m) = state.tools.music_page.like_msg.clone() {
             ui.label(RichText::new(m).size(small).color(theme.accent()));
         }
-        if state.settings.music.music_on && !state.tools.music_dev.readout.device {
+        if state.prefs.settings.music.music_on && !state.tools.music_dev.readout.device {
             ui.label(RichText::new(t("music_page.no_device")).size(small).color(theme.text_muted()));
         }
     });
@@ -256,7 +256,7 @@ pub(super) fn bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &m
 
 /// Previous, Play or Pause (the larger round button), Next, Shuffle and Repeat.
 fn playing_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size: f32) {
-    let on = state.settings.music.music_on;
+    let on = state.prefs.settings.music.music_on;
     if IconButton::new(TransportIcon::Previous, PREV, t("music_page.t_prev")).hint("music_page.t_prev_hint").size(size).show(ui, theme).clicked() {
         previous(state);
     }
@@ -295,7 +295,7 @@ fn list_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut
     if rtl {
         up_next(ui, state);
     }
-    let written = !state.settings.music.written.is_empty();
+    let written = !state.prefs.settings.music.written.is_empty();
     let f = super::like::liked_favourite(state, sh);
     let liked = !written && super::like::already_liked(state, &f).is_some();
     let (icon, name, hint) = if written {
@@ -318,27 +318,27 @@ fn list_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut
 /// sits before it on the screen).
 fn volume(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size: f32, rtl: bool) {
     let speaker = |ui: &mut egui::Ui, state: &mut GuiState| {
-        let v = state.settings.music_volume;
+        let v = state.prefs.settings.music_volume;
         let (icon, name, hint) = if v <= 0.0 { (TransportIcon::SpeakerMuted, t("music_page.t_unmute"), "music_page.t_unmute_hint") } else { (TransportIcon::Speaker, t("music_page.t_mute"), "music_page.t_mute_hint") };
         if IconButton::new(icon, MUTE, name).hint(hint).size(size).show(ui, theme).clicked() {
             if v > 0.0 {
                 state.tools.music_page.volume_before_mute = v;
-                state.settings.music_volume = 0.0;
+                state.prefs.settings.music_volume = 0.0;
             } else {
-                state.settings.music_volume = if state.tools.music_page.volume_before_mute > 0.0 { state.tools.music_page.volume_before_mute } else { 0.7 };
+                state.prefs.settings.music_volume = if state.tools.music_page.volume_before_mute > 0.0 { state.tools.music_page.volume_before_mute } else { 0.7 };
             }
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     };
     let slider = |ui: &mut egui::Ui, state: &mut GuiState| {
-        let mut vol = state.settings.music_volume;
+        let mut vol = state.prefs.settings.music_volume;
         ui.spacing_mut().slider_width = 140.0;
         // (In the right-to-left run its name sits before its rail; never wrapped in a layout of its own,
         // which would take the whole row's room and push the buttons onto the others.)
         let r = ui.push_id(VOLUME_ID, |ui| widgets::slider(ui, theme, egui::Slider::new(&mut vol, 0.0..=1.0).show_value(false).text(t("music_page.t_volume")))).inner;
         if r.hint("music_page.t_volume_hint").changed() {
-            state.settings.music_volume = vol;
-            state.settings_dirty = true;
+            state.prefs.settings.music_volume = vol;
+            state.prefs.settings_dirty = true;
         }
     };
     if rtl {
@@ -395,7 +395,7 @@ pub(super) fn up_next_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 }
             });
         }
-        let station = state.tools.music_page.queue.station_or_default(&state.settings.music);
+        let station = state.tools.music_page.queue.station_or_default(&state.prefs.settings.music);
         ui.label(RichText::new(t("music_page.q_station").replace("{{what}}", &item_words(state, &station))).color(theme.text_secondary()));
         let back = state.tools.music_page.queue.history.len();
         ui.label(RichText::new(t("music_page.q_history").replace("{{n}}", &back.to_string())).size(small).color(theme.text_muted()));
@@ -416,8 +416,8 @@ pub(super) fn up_next_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         q.up_next.remove(i);
     } else if let Some(i) = play {
         let item = q.up_next.remove(i);
-        q.play_now(item, &mut state.settings.music, e);
-        state.settings_dirty = true;
+        q.play_now(item, &mut state.prefs.settings.music, e);
+        state.prefs.settings_dirty = true;
     } else {
         changed = false;
     }

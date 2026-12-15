@@ -777,7 +777,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         view::ensure_sheet(state);
         // The choice as the page shows it; the bar, Explore and Tune change `sh`, written back below.
-        let before = shown(&state.settings.music, &state.tools.music_dev.readout);
+        let before = shown(&state.prefs.settings.music, &state.tools.music_dev.readout);
         let mut sh = before.clone();
         // The page's keyboard shortcuts (never while a text box has the keyboard: keys.rs).
         keys::handle(ctx, state, &mut sh);
@@ -826,23 +826,23 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         });
         let lib = state.tools.music_dev.readout.lib.clone();
-        if apply(&mut state.settings.music, lib.as_deref(), &before, &sh) {
-            state.settings_dirty = true;
+        if apply(&mut state.prefs.settings.music, lib.as_deref(), &before, &sh) {
+            state.prefs.settings_dirty = true;
         }
         // A piece heard played again is the composed piece it was, whatever else it shares with the
         // piece before (the queue would take a new genre with the same seed for a station).
         if std::mem::take(&mut state.tools.music_page.choose_composed) {
-            let s = &state.settings.music;
+            let s = &state.prefs.settings.music;
             let e = transport::endless(state);
             let item = queue::Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed: s.seed, tune: s.tune.clone(), minutes: queue::composed_minutes(s, e) };
-            state.tools.music_page.queue.play_now(item, &mut state.settings.music, e);
+            state.tools.music_page.queue.play_now(item, &mut state.prefs.settings.music, e);
             state.tools.music_page.save_queue();
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
         // The queue sees what the controls chose at once (the engine's frame does too, page open or
         // not), so the bar and Up next say it this frame.
         let e = transport::endless(state);
-        if state.tools.music_page.queue.observe(&mut state.settings.music, e) {
+        if state.tools.music_page.queue.observe(&mut state.prefs.settings.music, e) {
             state.tools.music_page.save_queue();
         }
     }));
@@ -891,7 +891,7 @@ fn sound(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown,
         controls::tune(ui, theme, state, sh, accent);
         ui.add_space(theme.spacing_xs);
         if styles::all_written(ui, theme, state) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     });
     crate::gui::widgets::Hint::hint(r.header_response, "music_page.sound_hint");

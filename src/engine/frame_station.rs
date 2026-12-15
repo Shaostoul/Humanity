@@ -221,7 +221,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // frame). Shown when tracked and not aboard.
         state.gui_state.world.target_markers.clear();
         let station_dist = off.length();
-        if state.gui_state.settings.track_station && station_dist > 1_000.0 {
+        if state.gui_state.prefs.settings.track_station && station_dist > 1_000.0 {
             state.gui_state.world.target_markers.push((
                 state.station_def.name.clone(),
                 state.station_off,

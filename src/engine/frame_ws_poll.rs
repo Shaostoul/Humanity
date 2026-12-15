@@ -539,7 +539,7 @@ pub(crate) fn on_frame(
                 // fresh bound socket: server_members flags are
                 // per-server, so a new/wiped server learns the
                 // user's choice immediately. (2026-08-23)
-                if !gs.settings.privacy_tier.is_empty() {
+                if !gs.prefs.settings.privacy_tier.is_empty() {
                     crate::gui::pages::privacy::send_presence_flag(gs);
                 }
             }

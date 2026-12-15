@@ -40,7 +40,7 @@ pub(crate) fn wanted_mode(state: &EngineState) -> MarkingMode {
     state
         .pipe_markers
         .pin
-        .unwrap_or_else(|| MarkingMode::from_full(state.gui_state.settings.pipe_marking_full))
+        .unwrap_or_else(|| MarkingMode::from_full(state.gui_state.prefs.settings.pipe_marking_full))
 }
 
 /// Rebuild the pipes when the marking mode asked for differs from the one they were built in

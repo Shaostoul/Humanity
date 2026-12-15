@@ -375,7 +375,7 @@ impl<'a> WelcomeContext<'a> {
         let other_kind = OtherKind {
             starts: crate::gui::pages::where_you_live::starts(),
             own: crate::engine::own_home::in_effect(&state.gui_state),
-            dev: crate::engine::own_home::authors_data_files(state.gui_state.settings.play_mode),
+            dev: crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode),
             server: humanity_systems::persistence::live_save::active_home().is_server(),
         };
         WelcomeContext {
@@ -848,7 +848,7 @@ pub(crate) fn assemble_for_boot(data_dir: &std::path::Path, gui: &crate::gui::Gu
     let active = humanity_systems::persistence::live_save::active_home();
     let starts = Starts::load(data_dir);
     let own = crate::engine::own_home::in_effect(gui);
-    let dev = crate::engine::own_home::authors_data_files(gui.settings.play_mode);
+    let dev = crate::engine::own_home::authors_data_files(gui.prefs.settings.play_mode);
     match crate::engine::save_slot::home_for(file.clone(), data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own, dev, &active.slot) {
         Ok(ship) => {
             log::info!("load_world: a {} home on plot {:?}", active.start, ship.home_plot().map(|p| &p.id));

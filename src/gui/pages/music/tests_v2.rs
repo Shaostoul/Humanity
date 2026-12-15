@@ -78,7 +78,7 @@ fn fur_elise_playing(now: f64) -> (GuiState, Sheet) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let piece = Arc::new(humanity_music::scores::load_piece(&data, lib.score("fur_elise").expect("listed")).expect("it reads"));
     let sheet = Sheet::from_timeline(&piece.timeline, &piece.staff_roles());
-    state.settings.music.written = "fur_elise".into();
+    state.prefs.settings.music.written = "fur_elise".into();
     state.tools.music_dev.readout.written = Some("fur_elise".into());
     state.tools.music_dev.readout.written_piece = Some(piece);
     state.tools.music_dev.readout.score = Some(humanity_music::MusicStatus { seconds: now, ..Default::default() });
@@ -104,7 +104,7 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
     tune.level_db[1] = -3.0;
     tune.mute = 1 << 7;
     tune.transpose = 2;
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     m.genre = "electro_swing".into();
     m.game_chooses = false;
     m.mood = "mothership_calm".into();
@@ -124,7 +124,7 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
     assert_eq!((kept.level_db[1], kept.mute, kept.transpose), (-3.0, 1 << 7, 2), "with every change made to it");
     assert_eq!(f.name, t("music_page.liked_name").replace("{{genre}}", t("music.genre.electro_swing")).replace("{{seed}}", "4242"), "under a name made for it");
     // Already kept: the button is Liked, and a second click opens Your music with it marked.
-    let sh = super::shown(&state.settings.music, &state.tools.music_dev.readout);
+    let sh = super::shown(&state.prefs.settings.music, &state.tools.music_dev.readout);
     assert!(super::like::already_liked(&state, &super::like::liked_favourite(&state, &sh)).is_some(), "the heart is Liked");
     click_like(&mut state);
     assert_eq!(state.tools.music_page.favourites.favourites.len(), 1, "a second click keeps it once (and never removes it)");
@@ -134,8 +134,8 @@ fn like_keeps_the_playing_piece_and_its_changes_in_one_click() {
     // While the game chooses, the piece that plays now.
     let res = Arc::new(humanity_music::Resolved::new(&lib, &humanity_music::SampleLibrary::new()).expect("resolve"));
     let lofi = lib.genre_index("lofi").unwrap() as u16;
-    state.settings.music.genre = "lofi".into();
-    state.settings.music.game_chooses = true;
+    state.prefs.settings.music.genre = "lofi".into();
+    state.prefs.settings.music.game_chooses = true;
     state.tools.music_dev.readout.mood = "night_watch".into();
     state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 777, ctx: humanity_music::MusicContext { genre_a: lofi, genre_b: lofi, ..Default::default() }, res, lib: lib.clone() });
     state.tools.music_page.tab = Tab::NowPlaying;
@@ -334,7 +334,7 @@ fn the_pieces_heard_list_each_piece_once_newest_first() {
         let mut ctx = humanity_music::MusicContext { genre_a: g, genre_b: g, ..Default::default() };
         ctx.tune.level_db[0] = level;
         state.tools.music_dev.readout.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed, ctx, res: res.clone(), lib: lib.clone() });
-        let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+        let (s, r) = (state.prefs.settings.music.clone(), state.tools.music_dev.readout.clone());
         state.tools.music_page.note_heard(&s, &r);
     };
     play(&mut state, 5, 0.0);
@@ -347,7 +347,7 @@ fn the_pieces_heard_list_each_piece_once_newest_first() {
     assert_eq!(state.tools.music_page.heard.iter().map(|h| h.seed).collect::<Vec<_>>(), [5, 6], "heard again, it moves to the top");
     assert_eq!(state.tools.music_page.heard[0].genre, "lofi");
     state.tools.music_dev.readout.written = Some("ode_to_joy".into());
-    let (s, r) = (state.settings.music.clone(), state.tools.music_dev.readout.clone());
+    let (s, r) = (state.prefs.settings.music.clone(), state.tools.music_dev.readout.clone());
     state.tools.music_page.note_heard(&s, &r);
     assert_eq!(state.tools.music_page.heard[0].written.as_deref(), Some("ode_to_joy"), "a written piece is listed");
 }

@@ -88,7 +88,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // Play-mode gate (task #50): the whole page is Dev-mode tooling. Normal and Creative
             // players get an honest pointer, not a half-working page. (The cheats switch is the
             // Cheats page's: these tools look inside the game and change nothing it allows.)
-            if !state.settings.play_mode.allows(crate::config::Capability::DevTools) {
+            if !state.prefs.settings.play_mode.allows(crate::config::Capability::DevTools) {
                 widgets::card(ui, theme, |ui| {
                     ui.label(RichText::new(t("dev.need_dev_mode")).size(theme.font_size_body).strong().color(theme.text_primary()));
                     ui.label(RichText::new(t("dev.need_dev_mode_detail")).size(theme.font_size_small).color(theme.text_muted()));
@@ -97,7 +97,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
 
             // A finger's flick keeps the page going (widgets/fling.rs).
-            let reduce = state.settings.reduce_motion;
+            let reduce = state.prefs.settings.reduce_motion;
             widgets::fling::vertical(ui, "dev_page", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                 // ── Music (2026-11-06): the danger knob and what the music is doing ──
                 crate::gui::pages::dev_music::draw_card(ui, theme, state);

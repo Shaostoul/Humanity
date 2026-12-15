@@ -35,7 +35,7 @@ fn docked(test: &str, w: f32, h: f32) -> (Chat, String) {
     }
     // Play, as its picture or its Play button does (a press is the inline tests' business; here the
     // screen may be too short at Font Size 200% for the picture's middle to be on it).
-    let ffmpeg = chat.state.settings.ffmpeg_path.clone();
+    let ffmpeg = chat.state.prefs.settings.ffmpeg_path.clone();
     chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
     let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.shows_picture(&Chat::url(A)));
     assert!(held, "it plays in its row: {:?}", texts_of(&out));
@@ -619,7 +619,7 @@ fn a_dock_made_on_the_first_frame_stays() {
     chat.state.chat.chat_video.fetch_for_test = Some(fetch_copies(fixture(), chat.dir.to_path_buf()));
     chat.state.shell.active_page = GuiPage::Library;
     let a = Chat::url(A);
-    let ffmpeg = chat.state.settings.ffmpeg_path.clone();
+    let ffmpeg = chat.state.prefs.settings.ffmpeg_path.clone();
     chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
     assert!(chat.state.chat.chat_video.wait_for_picture_or_words(&a, &chat.ctx.clone()), "the fixture shows a picture");
     let origin = origin_here(&chat.state);

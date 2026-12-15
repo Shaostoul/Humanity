@@ -1175,7 +1175,7 @@ pub fn take_pending_load(gui: &mut crate::gui::GuiState) -> Option<WorldSave> {
 /// (`after_resume`); then in-flight crafts are dropped (the world rewound), the editing copies of
 /// the look follow, and the character snaps aboard next frame.
 pub(crate) fn apply_onto_running_world(state: &mut crate::engine::state::EngineState, save: &WorldSave) {
-    let progress = applies_progress(save, state.gui_state.settings.fresh_world_each_launch);
+    let progress = applies_progress(save, state.gui_state.prefs.settings.fresh_world_each_launch);
     put_save_on_world(&mut state.game_world.world, &mut state.data_store, &mut state.gui_state, &state.data_dir, save, progress);
     if progress {
         // The home goes back to the one this save holds, the character's own or the default,
@@ -1232,8 +1232,8 @@ pub fn settle_save_on_world(
             world,
             data,
             save,
-            gui.settings.offline_progression,
-            gui.settings.time_speed,
+            gui.prefs.settings.offline_progression,
+            gui.prefs.settings.time_speed,
             gui.homes.home_machines.as_ref(),
         );
         after_resume(gui, save, &resumed);

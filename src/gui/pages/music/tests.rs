@@ -108,7 +108,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     let labels: Vec<String> = lib.genres.iter().map(|g| genre_label(&g.id, &g.words, &g.name)).collect();
     let moods: Vec<String> = lib.moods.iter().map(|m| super::mood_words(Some(&lib), &m.id)).collect();
     // Settings > Audio's voice devices are not asked of the machine in a test.
-    state.audio_devices_loaded = true;
+    state.prefs.audio_devices_loaded = true;
     let out = frame(egui::vec2(1600.0, 90000.0), Vec::new(), |ctx| crate::gui::pages::settings::draw(ctx, &mut theme, &mut state));
     assert!(texts(&out).iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning")), "Settings > Music was drawn (its Tuning row)");
     let radios = radio_labels(&out);
@@ -153,7 +153,7 @@ fn settings_music_says_what_the_music_page_says() {
     let ctx_m = humanity_music::MusicContext { mood, genre_a: g, genre_b: g, ..Default::default() };
     let words = humanity_core::i18n::t("music.genre.electro_swing");
     for game_chooses in [false, true] {
-        let m = &mut state.settings.music;
+        let m = &mut state.prefs.settings.music;
         m.genre = "electro_swing".into();
         m.game_chooses = game_chooses;
         m.mood = "mothership_calm".into();
@@ -167,7 +167,7 @@ fn settings_music_says_what_the_music_page_says() {
         assert!(settings.contains(&says), "Settings > Music says what the Music page says: {says:?}");
     }
     // The two ways are said differently: the person's choice is not the game's.
-    let mut s = state.settings.music.clone();
+    let mut s = state.prefs.settings.music.clone();
     let mut r = state.tools.music_dev.readout.clone();
     s.game_chooses = false;
     r.playing.as_mut().unwrap().choice = super::chosen(&s, Some(&lib));
@@ -220,10 +220,10 @@ fn the_written_pieces_list_plays_and_stops_a_piece() {
     assert!(texts(&out).iter().any(|x| x.contains(humanity_core::i18n::t("music.score.composer_beethoven"))), "its composer");
     let play = button_on_row(&out, humanity_core::i18n::t("music_page.written_play"));
     let out = frame(size, click(play), |ctx| super::draw(ctx, &theme, &mut state));
-    assert_eq!(state.settings.music.written, "ode_to_joy", "Play keeps the piece in the person's settings");
-    assert!(state.settings_dirty, "and the settings are saved");
-    assert!(state.settings.music.game_chooses, "who chooses the rest is untouched");
-    let choice = super::chosen(&state.settings.music, Some(&lib)).expect("a written piece is a choice");
+    assert_eq!(state.prefs.settings.music.written, "ode_to_joy", "Play keeps the piece in the person's settings");
+    assert!(state.prefs.settings_dirty, "and the settings are saved");
+    assert!(state.prefs.settings.music.game_chooses, "who chooses the rest is untouched");
+    let choice = super::chosen(&state.prefs.settings.music, Some(&lib)).expect("a written piece is a choice");
     assert_eq!(choice.written.as_deref(), Some("ode_to_joy"), "the score reads it as its choice");
     let _ = out;
     let out = frame(size, Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
@@ -239,8 +239,8 @@ fn the_written_pieces_list_plays_and_stops_a_piece() {
     assert!(settings_music_texts(&mut state).contains(&says), "Settings > Music says what the Music page says: {says:?}");
     let stop = button_on_row(&out, humanity_core::i18n::t("music_page.written_stop"));
     frame(size, click(stop), |ctx| super::draw(ctx, &theme, &mut state));
-    assert!(state.settings.music.written.is_empty(), "Stop clears it");
-    assert!(super::chosen(&state.settings.music, Some(&lib)).is_none(), "and the game chooses again, as before");
+    assert!(state.prefs.settings.music.written.is_empty(), "Stop clears it");
+    assert!(super::chosen(&state.prefs.settings.music, Some(&lib)).is_none(), "and the game chooses again, as before");
 }
 
 /// Filled rectangles a frame drew (the piano roll's notes are such).

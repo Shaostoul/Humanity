@@ -142,8 +142,8 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     }
     if to_safety {
-        state.settings.category = crate::gui::SettingsCategory::Safety;
-        state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Safety);
+        state.prefs.settings.category = crate::gui::SettingsCategory::Safety;
+        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Safety);
         state.go(GuiPage::Settings, crate::gui::How::From);
         close = true;
     }

@@ -75,7 +75,7 @@ pub fn sheet_end(sheet: &Sheet) -> f64 {
 pub(super) fn panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _accent: Color32) {
     let now = state.tools.music_dev.readout.score.map(|s| s.seconds).unwrap_or(0.0);
     // The parts muted in the choice as the page shows it (the person's, or what plays now).
-    let mute = super::shown(&state.settings.music, &state.tools.music_dev.readout).tune.mute;
+    let mute = super::shown(&state.prefs.settings.music, &state.tools.music_dev.readout).tune.mute;
     let endless = state.tools.music_dev.readout.written_piece.is_none() && state.tools.music_dev.readout.next_piece_s.is_none();
     // Taken out for the frame and put back (never copied: a symphony is tens of thousands of notes).
     let cache = state.tools.music_page.sheet.take();

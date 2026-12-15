@@ -1446,7 +1446,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     let third = state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson;
     // TRUE FIRST PERSON (rung 2b): the same body for the first-person eye, its head and neck folded
     // away, unless Settings' "Show my body in first person" is off (the old first-person view).
-    let first = state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.settings.fp_body && state.interact.rung2b_on;
+    let first = state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.prefs.settings.fp_body && state.interact.rung2b_on;
     // A MIRROR shows the player whatever first person draws (2026-11-21, engine/mirrors.rs): with
     // no first-person body of its own, the body is posed for the reflection alone.
     let mirror_only = !third && !first && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && crate::engine::mirrors::wants_my_body(state);
@@ -2077,7 +2077,7 @@ pub(crate) fn draw_people(
     // measures the same drawn feet against the same ground.
     let feet_on = state.gui_state.player.characters.feet_on_world;
     let need_ground = feet_on || state.animation.probe.is_some();
-    let simplified = state.gui_state.settings.level("animation") == "simplified";
+    let simplified = state.gui_state.prefs.settings.level("animation") == "simplified";
     let built = if need_ground && !showroom && state.aboard_station {
         crate::engine::build_place::built_piece_boxes(&state.game_world.world, state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry"), None)
     } else {
@@ -2127,7 +2127,7 @@ pub(crate) fn draw_people(
     // wear them (each drawn in its mean colour for the frames that takes). Decided once a frame.
     let near_cap = state.animation.lib.as_ref().map_or(0, |l| l.characters.tiers.near_cap);
     crate::gui::garment_textures::ensure_read(&state.data_dir);
-    let tex_size = frame_tex_size(&state.animation.garment_arts, near_cap, &state.gui_state.settings.garment_textures, gpu!(state).renderer.block_compression());
+    let tex_size = frame_tex_size(&state.animation.garment_arts, near_cap, &state.gui_state.prefs.settings.garment_textures, gpu!(state).renderer.block_compression());
     let had = state.animation.tex_size.is_some();
     if level_changed(&mut state.animation.tex_size, tex_size) && had {
         log::info!(
@@ -2938,7 +2938,7 @@ pub(crate) fn draw_people(
     rt.me_act = me_act;
     // The first-person eye rides the drawn head (rung 2b), low-passed so a step does not shake the
     // picture (yaw and pitch stay the player's); Reduce motion keeps the eye where the walk puts it.
-    let ride = my_eye.filter(|_| !state.gui_state.settings.reduce_motion);
+    let ride = my_eye.filter(|_| !state.gui_state.prefs.settings.reduce_motion);
     let want = ride.map(|eye| eye - state.camera.position);
     let me_fig = rt.figures.get_mut(&FigureKey::Me);
     match (want, me_fig) {

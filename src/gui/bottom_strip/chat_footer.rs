@@ -146,7 +146,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
         return 0.0;
     }
     let fold = humanity_core::input::bindings::GameAction::ChatFooterFold;
-    let keys = &state.keybinds;
+    let keys = &state.prefs.keybinds;
     let pressed = ctx.input_mut(|i| {
         let before = i.events.len();
         i.events.retain(|e| !keys.egui_pressed(fold, e));

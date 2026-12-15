@@ -191,7 +191,7 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(162);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-frames");
-    gs.settings.warnings_on_messages = false;
+    gs.prefs.settings.warnings_on_messages = false;
     begin(&mut gs);
     read_done(&mut gs);
     gs.chat.protected.pin_first = "5150".into();
@@ -204,7 +204,7 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     for f in &out {
         assert!(!f.to_string().to_lowercase().contains("protect"), "no frame names the setup: {f}");
     }
-    assert!(gs.settings.warnings_on_messages, "warnings on: local, not sent");
+    assert!(gs.prefs.settings.warnings_on_messages, "warnings on: local, not sent");
 
     let answer = serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } });
     crate::engine::reach::on_frame(&mut gs, &answer);
@@ -266,7 +266,7 @@ fn every_locked_action_needs_the_pin() {
         store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
     }
     gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, ..Default::default() });
-    gs.settings.warnings_on_messages = true;
+    gs.prefs.settings.warnings_on_messages = true;
     protect(&mut gs, "7391", &["cy"]);
     let _ = frames(&sent);
 
@@ -321,7 +321,7 @@ fn every_locked_action_needs_the_pin() {
             Box::new(|gs: &mut GuiState| crate::gui::pages::chat::set_voice_room(gs, "lounge", true)),
             |gs: &GuiState, f: &[serde_json::Value]| gs.chat.chat_channels[0].voice_joined && f.iter().any(|f| f["type"] == "voice_room" && f["action"] == "join"),
         ),
-        (ProtectedAction::WarningsOff, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::WarningsOff)), |gs: &GuiState, _: &[serde_json::Value]| !gs.settings.warnings_on_messages),
+        (ProtectedAction::WarningsOff, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::WarningsOff)), |gs: &GuiState, _: &[serde_json::Value]| !gs.prefs.settings.warnings_on_messages),
         (ProtectedAction::ShowPictures, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPictures)), |gs: &GuiState, _: &[serde_json::Value]| !gs.chat.protected.setup.pictures_hidden),
         (ProtectedAction::ShowPublicRooms, Box::new(|gs: &mut GuiState| perform(gs, ProtectedAction::ShowPublicRooms)), |gs: &GuiState, _: &[serde_json::Value]| !gs.chat.protected.setup.public_rooms_hidden),
         (
@@ -599,7 +599,7 @@ fn warnings_show_under_friends_messages_too() {
     let (seed, me) = identity(169);
     let (mut gs, _sent) = app(&me, seed.secret(), "protected-warnings");
     gs.chat.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
-    gs.settings.warnings_on_messages = true;
+    gs.prefs.settings.warnings_on_messages = true;
     {
         let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("dana", true);

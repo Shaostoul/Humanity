@@ -406,7 +406,7 @@ fn the_player_row_plays_pauses_and_jumps() {
 fn a_voice_message_from_someone_not_accepted_waits() {
     let att = crate::net::dm_pq::DmAttachment { url: "/uploads/v.enc".into(), k: "a2V5".into(), n: "bm9uY2U=".into(), name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size: 9_000 };
     let mut gs = in_dm();
-    gs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Nobody;
+    gs.prefs.settings.files_in_messages.accept_from = crate::net::files_policy::AcceptFrom::Nobody;
     gs.chat.chat_messages = vec![crate::gui::ChatMessage {
         sender_name: "Sam".into(),
         sender_key: "sam_key".into(),

@@ -45,7 +45,7 @@ pub(crate) fn pace_for(mode: &str, knob: &mut dyn FnMut(&str) -> Option<f64>) ->
 
 /// Set the controller's walk speed and sprint factor from the walking pace in Settings.
 pub(crate) fn apply(state: &mut EngineState) {
-    let level = state.gui_state.settings.level("walk_pace").to_string();
+    let level = state.gui_state.prefs.settings.level("walk_pace").to_string();
     // Every level's speeds, for Settings' words about each choice.
     let levels: Vec<String> = crate::gui::gameplay_levels::setting("walk_pace").map(|s| s.levels.iter().map(|l| l.id.clone()).collect()).unwrap_or_default();
     state.gui_state.homes.walk_pace_speeds = levels

@@ -72,8 +72,8 @@ pub(super) fn draw_follow_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
             super::ship_view::back_to_me(&mut state.tools.maps);
         }
     }
-    if widgets::toggle(&mut ui, theme, "Open where I left it", &mut state.settings.maps_open_where_left) {
-        state.settings_dirty = true;
+    if widgets::toggle(&mut ui, theme, "Open where I left it", &mut state.prefs.settings.maps_open_where_left) {
+        state.prefs.settings_dirty = true;
     }
 }
 

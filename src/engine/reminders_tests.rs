@@ -158,11 +158,11 @@ fn quiet_hours_hold_a_reminder_back_and_it_rings_when_they_end() {
     crate::gui::calendar_mine::sync(&mut h);
     h.tools.calendar.save_event(mine_at_t('a', "Cart day", Some(60)), 1_000).expect("kept");
     let now_s = (T - 60 * MIN) / 1000;
-    h.settings.notifications.mutes.mute_everything(now_s, 0);
+    h.prefs.settings.notifications.mutes.mute_everything(now_s, 0);
     assert!(look(&mut h, T - 60 * MIN, None).is_empty(), "held while everything is muted");
-    h.settings.notifications.mutes.unmute_everything();
-    h.settings.notifications.mutes.mute_server("", now_s, 0);
-    h.settings.notifications.mutes.mute_person("cal:mine/2026-12-19/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/0", now_s, 0);
+    h.prefs.settings.notifications.mutes.unmute_everything();
+    h.prefs.settings.notifications.mutes.mute_server("", now_s, 0);
+    h.prefs.settings.notifications.mutes.mute_person("cal:mine/2026-12-19/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/0", now_s, 0);
     h.chat.notif_prefs_loaded = false;
     assert_eq!(look(&mut h, T - 50 * MIN, None).len(), 1, "unmuted: rings, whatever else is muted, the server's switches not here");
 }

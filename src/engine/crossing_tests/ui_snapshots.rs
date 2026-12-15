@@ -31,7 +31,7 @@ fn a_long_notice_wraps_inside_the_window() {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     state.shell.pending_notices.push(guest_arrival_example());
-    state.shell.pending_notices.push(crate::gui::first_steps::controls_hint(&state.keybinds));
+    state.shell.pending_notices.push(crate::gui::first_steps::controls_hint(&state.prefs.keybinds));
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 360.0));
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -61,7 +61,7 @@ fn snapshot_first_steps_notices() {
         if state.shell.toasts.is_empty() {
             let now = ctx.input(|i| i.time);
             state.notice(&guest_arrival_example(), now);
-            state.notice(crate::gui::first_steps::controls_hint(&state.keybinds), now);
+            state.notice(crate::gui::first_steps::controls_hint(&state.prefs.keybinds), now);
         }
         crate::gui::widgets::draw_toasts(ctx, theme, state);
     });
@@ -203,7 +203,7 @@ fn snapshot_settings_music() {
         r.lib = Some(lib.clone());
         r.mood = "mothership_calm".into();
         r.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 4242, ctx: ctx_m, res: res.clone(), lib: lib.clone() });
-        state.settings.music.genre = "electro_swing".to_string();
+        state.prefs.settings.music.genre = "electro_swing".to_string();
         theme.apply_to_egui(ctx);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state, theme.nav_dev()));
@@ -233,7 +233,7 @@ fn snapshot_music_stand_ins() {
         r.genres = genres.clone();
         r.piece_minutes = lib.piece_minutes.clone();
         r.lib = Some(lib.clone());
-        state.settings.music.genre = "electro_swing".to_string();
+        state.prefs.settings.music.genre = "electro_swing".to_string();
         state.tools.music_page.fav_loaded = true;
         state.tools.music_page.export_dir_override = Some(std::path::PathBuf::from(r"C:\Users\you\Music\HumanityOS"));
         crate::gui::pages::music::draw(ctx, theme, state);
@@ -327,7 +327,7 @@ fn your_home_state() -> std::cell::RefCell<Option<GuiState>> {
 /// The homestead's page state put in place of the snapshot's, keeping the snapshot's settings (its
 /// Font Size above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
 fn take_home(state: &mut GuiState, mut home: GuiState) {
-    std::mem::swap(&mut home.settings, &mut state.settings);
+    std::mem::swap(&mut home.prefs.settings, &mut state.prefs.settings);
     *state = home;
 }
 

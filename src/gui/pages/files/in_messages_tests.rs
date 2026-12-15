@@ -48,7 +48,7 @@ fn updates(sent: &std::sync::mpsc::Receiver<String>) -> Vec<serde_json::Value> {
 #[test]
 fn a_choice_made_here_goes_with_the_whole_profile_and_waits_for_the_server() {
     let (mut gs, sent) = app("friends");
-    gs.settings.files_in_messages = FilesInMessages { accept_from: AcceptFrom::Nobody, accept_unsent: true, ..Default::default() };
+    gs.prefs.settings.files_in_messages = FilesInMessages { accept_from: AcceptFrom::Nobody, accept_unsent: true, ..Default::default() };
     own_profile::pump(&mut gs);
     let frames = updates(&sent);
     assert_eq!(frames.len(), 1, "one update");
@@ -59,7 +59,7 @@ fn a_choice_made_here_goes_with_the_whole_profile_and_waits_for_the_server() {
         assert_eq!(f[field], want, "{field} is sent as the server holds it");
     }
     assert_eq!(f["socials"], ADA_LINKS);
-    assert!(gs.settings.files_in_messages.accept_unsent, "still waiting until the server's copy carries it");
+    assert!(gs.prefs.settings.files_in_messages.accept_unsent, "still waiting until the server's copy carries it");
 
     // No echo (the server turned it down): not sent again, even after the server's limit.
     gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
@@ -69,12 +69,12 @@ fn a_choice_made_here_goes_with_the_whole_profile_and_waits_for_the_server() {
     // The echo carries it: saved.
     own_profile::keep_copy(&mut gs, SERVER, server_copy("nobody"));
     own_profile::pump(&mut gs);
-    assert!(!gs.settings.files_in_messages.accept_unsent && gs.settings_dirty, "nothing waits any more");
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "and the choice stands");
+    assert!(!gs.prefs.settings.files_in_messages.accept_unsent && gs.prefs.settings_dirty, "nothing waits any more");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "and the choice stands");
 
     // A new choice goes, once the server's limit allows.
-    gs.settings.files_in_messages.accept_from = AcceptFrom::Anyone;
-    gs.settings.files_in_messages.accept_unsent = true;
+    gs.prefs.settings.files_in_messages.accept_from = AcceptFrom::Anyone;
+    gs.prefs.settings.files_in_messages.accept_unsent = true;
     own_profile::pump(&mut gs);
     let f = updates(&sent).pop().expect("the new choice goes");
     assert_eq!(f["accepts_files"], "anyone");
@@ -89,12 +89,12 @@ fn another_devices_choice_is_taken_and_nothing_is_sent() {
     let (mut gs, sent) = app("nobody");
     own_profile::pump(&mut gs);
     assert!(updates(&sent).is_empty(), "nothing is sent while nothing waits");
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "another device's choice is taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "another device's choice is taken");
 
     let (mut gs, _sent) = app("anyone");
     gs.chat.protected.setup.on = true;
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "never more open under the protected setup");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "never more open under the protected setup");
 }
 
 /// A choice made again after another device's was taken goes again (the second review of
@@ -106,16 +106,16 @@ fn another_devices_choice_is_taken_and_nothing_is_sent() {
 #[test]
 fn a_choice_made_again_goes_again() {
     let (mut gs, sent) = app("friends");
-    gs.settings.files_in_messages = FilesInMessages { accept_from: AcceptFrom::Nobody, accept_unsent: true, ..Default::default() };
+    gs.prefs.settings.files_in_messages = FilesInMessages { accept_from: AcceptFrom::Nobody, accept_unsent: true, ..Default::default() };
     own_profile::pump(&mut gs);
     assert_eq!(updates(&sent).len(), 1);
     own_profile::keep_copy(&mut gs, SERVER, server_copy("nobody")); // confirmed
     own_profile::pump(&mut gs);
     own_profile::keep_copy(&mut gs, SERVER, server_copy("anyone")); // another device chose Anyone
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "taken here");
-    gs.settings.files_in_messages.accept_from = AcceptFrom::Nobody; // and Nobody again, here
-    gs.settings.files_in_messages.accept_unsent = true;
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "taken here");
+    gs.prefs.settings.files_in_messages.accept_from = AcceptFrom::Nobody; // and Nobody again, here
+    gs.prefs.settings.files_in_messages.accept_unsent = true;
     gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
     let f = updates(&sent).pop().expect("made again, it goes again");
@@ -159,7 +159,7 @@ fn ada_on(server: &str) -> String {
 #[test]
 fn a_device_that_chose_publishes_its_choice_on_a_server_with_no_profile() {
     let (mut gs, sent) = app("anyone");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
     own_profile::pump(&mut gs);
     assert!(updates(&sent).is_empty(), "the first server holds it already");
 
@@ -169,7 +169,7 @@ fn a_device_that_chose_publishes_its_choice_on_a_server_with_no_profile() {
     let f = updates(&sent).pop().expect("the choice is published there");
     assert_eq!(f["accepts_files"], "anyone");
     assert_eq!(f["bio"], "", "with that server's own (empty) profile");
-    let p = &gs.settings.files_in_messages;
+    let p = &gs.prefs.settings.files_in_messages;
     assert_eq!(p.accept_from, AcceptFrom::Anyone, "the default is not taken");
     assert!(p.accept_unsent, "waiting until that server's copy carries it");
 
@@ -177,7 +177,7 @@ fn a_device_that_chose_publishes_its_choice_on_a_server_with_no_profile() {
     echo.accepts_files = Some("anyone".into());
     own_profile::keep_copy(&mut gs, TWO, echo);
     own_profile::pump(&mut gs);
-    let p = &gs.settings.files_in_messages;
+    let p = &gs.prefs.settings.files_in_messages;
     assert!(!p.accept_unsent, "saved");
     assert_eq!(p.accept_seen.get(&ada_on(TWO)).map(String::as_str), Some("anyone"), "and seen there");
 }
@@ -191,10 +191,10 @@ fn a_device_that_chose_publishes_its_choice_on_a_server_with_no_profile() {
 fn a_device_that_never_chose_takes_the_servers_word() {
     let (mut gs, sent) = app("nobody");
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "the server's word is taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "the server's word is taken");
     assert!(updates(&sent).is_empty(), "nothing is sent");
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("nobody"), "seen there");
-    assert!(!gs.settings.files_in_messages.accept_chosen, "taking is not choosing");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("nobody"), "seen there");
+    assert!(!gs.prefs.settings.files_in_messages.accept_chosen, "taking is not choosing");
 }
 
 /// A server whose word changed since this device last saw it (another device changed it there):
@@ -205,11 +205,11 @@ fn a_device_that_never_chose_takes_the_servers_word() {
 #[test]
 fn a_word_changed_since_this_device_saw_it_is_taken() {
     let (mut gs, sent) = app("nobody");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "another device's change is taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "another device's change is taken");
     assert!(updates(&sent).is_empty(), "nothing goes over it");
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("nobody"));
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("nobody"));
 }
 
 /// Two servers holding different words, each seen before (the second never got this device's
@@ -223,30 +223,30 @@ fn a_word_changed_since_this_device_saw_it_is_taken() {
 #[test]
 fn switching_between_two_servers_flips_nothing() {
     let (mut gs, sent) = app("anyone");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone"), (TWO, "friends")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone"), (TWO, "friends")]);
     own_profile::keep_copy(&mut gs, TWO, server_copy("friends"));
     own_profile::pump(&mut gs);
 
     gs.servers.server_url = TWO.into();
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "switching to the second server flips nothing");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "switching to the second server flips nothing");
     assert_eq!(updates(&sent).pop().expect("the choice goes there")["accepts_files"], "anyone");
 
     // No answer from the second server; back to the first, and to the second again.
     gs.servers.server_url = SERVER.into();
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "nor back");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "nor back");
     gs.servers.server_url = TWO.into();
     gs.profile.own_profile.last_sent.insert(own_profile::current_server(&gs), Instant::now() - Duration::from_secs(40));
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone);
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Anyone);
     assert!(updates(&sent).is_empty(), "not sent again on switching back");
 
     // Its copy carries it at last: seen there.
     own_profile::keep_copy(&mut gs, TWO, server_copy("anyone"));
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(TWO)).map(String::as_str), Some("anyone"));
-    assert!(!gs.settings.files_in_messages.accept_unsent);
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&ada_on(TWO)).map(String::as_str), Some("anyone"));
+    assert!(!gs.prefs.settings.files_in_messages.accept_unsent);
 }
 
 /// The protected setup never takes a more open word: not one another device set on a server, not
@@ -258,21 +258,21 @@ fn switching_between_two_servers_flips_nothing() {
 fn the_protected_setup_never_takes_a_more_open_word() {
     let (mut gs, _sent) = app("anyone");
     gs.chat.protected.setup.on = true;
-    gs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not another device's more open word");
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("friends"), "and not recorded as settled");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not another device's more open word");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("friends"), "and not recorded as settled");
 
     let (mut gs, _sent) = app("anyone");
     gs.chat.protected.setup.on = true;
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not for a device that never chose");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "not for a device that never chose");
 
     let (mut gs, _sent) = app("nobody");
     gs.chat.protected.setup.on = true;
-    gs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[(SERVER, "friends")]);
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "a more closed word is taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "a more closed word is taken");
 }
 
 /// A restore from a different recovery phrase on this device: the words seen were the first
@@ -285,7 +285,7 @@ fn the_protected_setup_never_takes_a_more_open_word() {
 #[test]
 fn a_different_person_on_this_device_starts_with_no_word_seen() {
     let (mut gs, sent) = app("anyone");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[(SERVER, "anyone")]);
     own_profile::pump(&mut gs);
     assert!(updates(&sent).is_empty(), "test setup: settled for the first person");
 
@@ -294,11 +294,11 @@ fn a_different_person_on_this_device_starts_with_no_word_seen() {
     gs.profile.own_profile = Default::default();
     own_profile::keep_copy(&mut gs, SERVER, no_profile_copy());
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "the device's choice stands for the new person");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Anyone, "the device's choice stands for the new person");
     assert_eq!(updates(&sent).pop().expect("and goes to her profile there")["accepts_files"], "anyone");
     let bea = crate::net::files_policy::accept_seen_key(SERVER, "bea");
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&bea), None, "nothing seen for her before her copy carries it");
-    assert_eq!(gs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("anyone"), "the first person's word stays");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&bea), None, "nothing seen for her before her copy carries it");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_seen.get(&ada_on(SERVER)).map(String::as_str), Some("anyone"), "the first person's word stays");
 }
 
 /// A server this device has never seen that holds a profile for the person, with a tighter word
@@ -311,14 +311,14 @@ fn a_different_person_on_this_device_starts_with_no_word_seen() {
 #[test]
 fn a_never_seen_server_holding_a_profile_keeps_the_tighter_word() {
     let (mut gs, sent) = app("nobody");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Anyone, true, &[]);
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "her newer, tighter word is taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Nobody, "her newer, tighter word is taken");
     assert!(updates(&sent).is_empty(), "and nothing looser goes over it");
 
     let (mut gs, sent) = app("anyone");
-    gs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[]);
+    gs.prefs.settings.files_in_messages = prefs(AcceptFrom::Friends, true, &[]);
     own_profile::pump(&mut gs);
-    assert_eq!(gs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "a looser word there is not taken");
+    assert_eq!(gs.prefs.settings.files_in_messages.accept_from, AcceptFrom::Friends, "a looser word there is not taken");
     assert_eq!(updates(&sent).pop().expect("this device's tighter choice goes")["accepts_files"], "friends");
 }

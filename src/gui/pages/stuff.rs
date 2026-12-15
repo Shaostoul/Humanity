@@ -95,7 +95,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
             .show(root, |ui| {
                 // A finger's flick keeps the list scrolling on a phone (widgets/fling.rs).
-                let reduce_motion = state.settings.reduce_motion;
+                let reduce_motion = state.prefs.settings.reduce_motion;
                 widgets::fling::vertical(ui, "stuff_page", reduce_motion, ScrollArea::vertical().id_salt("stuff_page"), |ui| {
                     // A readable column on a wide screen; the whole width on a phone.
                     ui.set_max_width(ui.available_width().min(760.0));

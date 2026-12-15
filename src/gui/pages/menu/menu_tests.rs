@@ -244,7 +244,7 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
     assert!(!prefs::remember_room(&mut state), "a conversation is never kept");
     state.chat.chat_active_channel = "ops".into();
     assert!(prefs::remember_room(&mut state), "a listed room is noted");
-    assert!(state.settings_dirty, "and the config is saved at the frame's end");
+    assert!(state.prefs.settings_dirty, "and the config is saved at the frame's end");
     let text = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("the config writes");
     let saved: crate::config::AppConfig = serde_json::from_str(&text).expect("and reads");
     let restart = || {
@@ -463,7 +463,7 @@ fn a_flick_keeps_the_menu_scrolling_then_it_slows_to_a_stop() {
     for reduce in [false, true] {
         let (ctx, mut theme, _p) = app(true);
         let mut state = on(GuiPage::Notes);
-        state.settings.reduce_motion = reduce;
+        state.prefs.settings.reduce_motion = reduce;
         open(&ctx, &mut state, false);
         let mut t = 0.0;
         for _ in 0..3 {

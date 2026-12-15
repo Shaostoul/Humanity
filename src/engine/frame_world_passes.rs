@@ -55,7 +55,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let cc = state.theme.constellation_line();
                     star_r.set_constellation_style(
                         &gpu!(state).renderer.device,
-                        state.gui_state.settings.sky_constellations,
+                        state.gui_state.prefs.settings.sky_constellations,
                         [
                             cc.r() as f32 / 255.0,
                             cc.g() as f32 / 255.0,
@@ -69,15 +69,15 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // write is skipped while unchanged).
                     star_r.set_glow_style(
                         &gpu!(state).renderer.queue,
-                        state.gui_state.settings.sky_milkyway_glow,
-                        state.gui_state.settings.sky_milkyway_intensity,
+                        state.gui_state.prefs.settings.sky_milkyway_glow,
+                        state.gui_state.prefs.settings.sky_milkyway_intensity,
                     );
                     // Star halos (2026-07-11): a plain
                     // visibility flag, no GPU state to sync
                     // (per-star amplitude/size are baked in
                     // the halo vertex buffer at world load).
                     star_r.show_star_halos =
-                        state.gui_state.settings.sky_star_halos;
+                        state.gui_state.prefs.settings.sky_star_halos;
                     star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades);
                     let mut encoder = gpu!(state).renderer.device.create_command_encoder(
                         &wgpu::CommandEncoderDescriptor { label: Some("Star Encoder") },
@@ -151,7 +151,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // 256 is safe on midrange GPUs; 1000+
                     // needs screen-tile light clustering -
                     // queued as its own arc in PRIORITIES.
-                    let tiled = state.gui_state.settings.lights_tiled;
+                    let tiled = state.gui_state.prefs.settings.lights_tiled;
                     lights.truncate(if tiled { 2048 } else { 256 });
                     // Home lights ride the station (v0.881).
                     // BUG-061 (v0.1095): LINE lights pack their
@@ -312,31 +312,31 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // (shader type 15 animation); app-start-relative so
                 // f32 stays precise for days of uptime.
                 gpu!(state).renderer.detail_distance =
-                    state.gui_state.settings.terrain_detail_distance.clamp(0.5, 3.0);
+                    state.gui_state.prefs.settings.terrain_detail_distance.clamp(0.5, 3.0);
                 // Vegetation LOD (v0.923): the tree-card far
                 // cutoff slider applies live.
                 gpu!(state).renderer.tree_card_far_m =
                     humanity_terrain::far_trees::effective_card_far_m(
-                        state.gui_state.settings.veg_tree_card_m
+                        state.gui_state.prefs.settings.veg_tree_card_m
                             .clamp(100.0, crate::config::TREE_CARD_MAX_M),
                         humanity_terrain::far_trees::measured_card_reach_m(),
                     );
                 // v0.907: the lighting-pass knobs from
                 // Settings > Planets apply every frame.
                 gpu!(state).renderer.sun_shadows =
-                    state.gui_state.settings.sun_shadows;
+                    state.gui_state.prefs.settings.sun_shadows;
                 // Room light shadows (2026-11-10, renderer/local_shadows.rs): the level id.
-                if gpu!(state).renderer.local_shadows.level != state.gui_state.settings.local_shadows {
-                    gpu!(state).renderer.local_shadows.level = state.gui_state.settings.local_shadows.clone();
+                if gpu!(state).renderer.local_shadows.level != state.gui_state.prefs.settings.local_shadows {
+                    gpu!(state).renderer.local_shadows.level = state.gui_state.prefs.settings.local_shadows.clone();
                 }
                 // Frosted plastic (2026-11-13, renderer/film_blur.rs): Blurred or Simple; the
                 // colour pyramid is made, remade for a new window size, or dropped to match.
-                gpu!(state).renderer.film_blur.on = state.gui_state.settings.film_blur;
+                gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;
                 gpu!(state).renderer.ensure_film_pyramid();
                 gpu!(state).renderer.shadow_strength =
-                    state.gui_state.settings.shadow_strength.clamp(0.0, 1.0);
+                    state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
-                    state.gui_state.settings.godray_intensity.clamp(0.0, 1.5);
+                    state.gui_state.prefs.settings.godray_intensity.clamp(0.0, 1.5);
                 // Underwater extinction (v0.1054): only
                 // while submerged, and only as far as the
                 // Settings clarity slider allows. 1 - clarity so
@@ -362,14 +362,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // the over-under look. Always on; the sea
                 // sphere decides per pixel.
                 gpu!(state).renderer.underwater_ext =
-                    1.0 - state.gui_state.settings.water_clarity.clamp(0.0, 1.0);
+                    1.0 - state.gui_state.prefs.settings.water_clarity.clamp(0.0, 1.0);
                 gpu!(state).renderer.ssao_strength =
-                    state.gui_state.settings.ssao_strength.clamp(0.0, 1.5);
+                    state.gui_state.prefs.settings.ssao_strength.clamp(0.0, 1.5);
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
-                if gpu!(state).renderer.taa.mode != state.gui_state.settings.anti_aliasing {
-                    gpu!(state).renderer.taa.mode = state.gui_state.settings.anti_aliasing.clone();
+                if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
+                    gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
                 }
-                gpu!(state).renderer.taa.sharpen = state.gui_state.settings.sharpening.clamp(0.0, 1.0);
+                gpu!(state).renderer.taa.sharpen = state.gui_state.prefs.settings.sharpening.clamp(0.0, 1.0);
                 // (tree_card_hide_m is owned by the near-tree
                 // draw loop since v0.914 - it tracks the
                 // radius models actually cover each frame.)
@@ -593,7 +593,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // (v0.1068). Nothing here knows where the
                     // vertex data came from - the compute pass
                     // wrote the identical layout.
-                    if state.gui_state.settings.gpu_particles {
+                    if state.gui_state.prefs.settings.gpu_particles {
                         gpu!(state)
                             .renderer
                             .draw_gpu_particles_onto(&state.camera, &view);

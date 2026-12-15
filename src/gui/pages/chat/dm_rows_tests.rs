@@ -14,7 +14,7 @@ fn one_conversation(lines: u8) -> GuiState {
     let mut s = GuiState::default();
     s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.chat.chat_dms = vec![ChatDm { user_name: "Bela".into(), user_key: "dlth3:bela".into(), last_message: LONG.into(), timestamp: String::new(), unread: false }];
-    s.settings.dm_preview_lines = lines;
+    s.prefs.settings.dm_preview_lines = lines;
     s
 }
 
@@ -77,15 +77,15 @@ fn each_preview_level_draws_what_it_says() {
 fn the_preview_choice_survives_a_restart() {
     let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
     assert_eq!(old.dm_preview_lines, DEFAULT_LINES, "one line for a config written before the choice");
-    assert_eq!(GuiState::default().settings.dm_preview_lines, DEFAULT_LINES, "one line in a fresh app");
+    assert_eq!(GuiState::default().prefs.settings.dm_preview_lines, DEFAULT_LINES, "one line in a fresh app");
     for (lines, what) in [(0u8, "Names only must stay names only"), (2, "Two lines must stay two lines")] {
         let mut state = GuiState::default();
-        state.settings.dm_preview_lines = lines;
+        state.prefs.settings.dm_preview_lines = lines;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        assert_eq!(fresh.settings.dm_preview_lines, lines, "{what} across a restart");
+        assert_eq!(fresh.prefs.settings.dm_preview_lines, lines, "{what} across a restart");
     }
 }
 

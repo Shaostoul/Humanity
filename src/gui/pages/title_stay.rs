@@ -50,7 +50,7 @@ pub(crate) fn after_identity(state: &GuiState) -> u8 {
 pub(crate) fn choose(state: &mut GuiState, on: bool) {
     crate::notifications::stay_connected::ask_for_notices();
     if on {
-        state.settings.notifications.stay_connected = true;
+        state.prefs.settings.notifications.stay_connected = true;
         // Back by itself after a restart or an update while it is on (BUG-462).
         crate::notifications::stay_connected::follow_restarts(true);
         if !crate::notifications::stay_connected::apply(true) {

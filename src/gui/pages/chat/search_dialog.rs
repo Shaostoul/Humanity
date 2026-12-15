@@ -155,7 +155,7 @@ fn local_part(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, channel: &str,
     };
     note(ui, theme, &status);
     ui.add_space(theme.spacing_xs);
-    let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
+    let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
     widgets::fling::vertical(ui, "chat_find_results", reduce, ScrollArea::vertical().max_height(LIST_TALLEST).auto_shrink([false, true]), |ui| {
         for hit in hits {
             if result_card(ui, theme, state, hit) {
@@ -204,7 +204,7 @@ fn server_part(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, enter: bo
     }
     note(ui, theme, &tn("chat_find.server_results", state.chat.chat_search_results.len() as i64, &[]));
     ui.add_space(theme.spacing_xs);
-    let reduce = state.settings.reduce_motion;
+    let reduce = state.prefs.settings.reduce_motion;
     widgets::fling::vertical(ui, "chat_find_server_results", reduce, ScrollArea::vertical().max_height(LIST_TALLEST).auto_shrink([false, true]), |ui| {
         for r in &state.chat.chat_search_results {
             let resp = widgets::card_clickable(ui, theme, |ui| {

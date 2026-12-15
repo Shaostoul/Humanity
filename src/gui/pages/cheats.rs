@@ -47,8 +47,8 @@ pub fn mode_words(mode: PlayMode) -> &'static str {
 /// first (the real blocker on a game not in Dev), then the switch. The same two facts as
 /// `GuiState::cheats_active`, which every cheat in the engine asks.
 pub fn unavailable_reason(state: &GuiState, theme: &Theme) -> Option<String> {
-    if !state.settings.play_mode.allows(Capability::Cheats) {
-        return Some(tf("cheats.need_dev_mode", &[("mode", &mode_words(state.settings.play_mode))]));
+    if !state.prefs.settings.play_mode.allows(Capability::Cheats) {
+        return Some(tf("cheats.need_dev_mode", &[("mode", &mode_words(state.prefs.settings.play_mode))]));
     }
     if !theme.cheats_enabled {
         return Some(t("cheats.switched_off").to_string());
@@ -67,7 +67,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                 .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_md))
                 .show(root, |ui| {
                     // A finger's flick keeps the page going (widgets/fling.rs).
-                    let reduce = state.settings.reduce_motion;
+                    let reduce = state.prefs.settings.reduce_motion;
                     widgets::fling::vertical(ui, "cheats_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                         ui.label(RichText::new(t("cheats.title")).size(theme.font_size_title).color(theme.text_primary()));
                         ui.label(RichText::new(t("cheats.intro")).size(theme.font_size_small).color(theme.text_muted()));
@@ -92,7 +92,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
     }
     if on != theme.cheats_enabled {
         theme.cheats_enabled = on;
-        state.pending_theme_save = true;
+        state.prefs.pending_theme_save = true;
         ctx.request_repaint();
     }
 }
@@ -134,7 +134,7 @@ fn draw_switch_card(ui: &mut egui::Ui, theme: &Theme, on: &mut bool) {
 fn draw_mode_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         heading(ui, theme, "cheats.mode_heading");
-        let mode = state.settings.play_mode;
+        let mode = state.prefs.settings.play_mode;
         ui.label(RichText::new(tf("cheats.mode_now", &[("mode", &mode_words(mode))])).size(theme.font_size_body).color(theme.text_secondary()));
         note(ui, theme, t("cheats.mode_explained"));
         if widgets::Button::secondary(t("cheats.change_mode")).hint("cheats.change_mode_hint").show(ui, theme) {
@@ -430,7 +430,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         let filter = state.world_dev.cheat_spawn_filter.to_lowercase();
         let mut spawn: Option<String> = None;
         // The list scrolls inside the card, so the page's own scroll still reaches what is under it.
-        let reduce = state.settings.reduce_motion;
+        let reduce = state.prefs.settings.reduce_motion;
         widgets::fling::vertical(ui, "cheats_species", reduce, ScrollArea::vertical().max_height(400.0).auto_shrink([false, true]), |ui| {
             let mut shown = 0usize;
             for s in all.iter() {

@@ -108,13 +108,13 @@ fn a_tapped_language_is_applied_and_continue_saves_it() {
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, "Español");
     assert_eq!(humanity_core::i18n::language(), "es", "the tapped language is not the one in use");
-    assert_eq!(state.settings.language, "es", "the setting does not hold the tapped language");
+    assert_eq!(state.prefs.settings.language, "es", "the setting does not hold the tapped language");
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(exactly(&out.shapes, "Elige tu idioma").is_some(), "the step's heading is not in the chosen language");
 
     tap_text(&ctx, &theme, &mut state, t("onboarding.language_continue"));
     assert_eq!(state.shell.onboarding_step, 0, "Continue does not go on to the welcome");
-    assert!(state.settings_dirty, "Continue does not save the choice");
+    assert!(state.prefs.settings_dirty, "Continue does not save the choice");
     assert_eq!(crate::config::AppConfig::from_gui_state(&state).language, "es", "the saved settings do not carry the language");
     humanity_core::i18n::set_language("en");
 }
@@ -127,17 +127,17 @@ fn the_device_language_is_preselected_once() {
     set_device_language_for_test(Some("fr"));
     let (ctx, theme) = headless();
     frame(&ctx, &theme, &mut state, Vec::new());
-    assert_eq!(state.settings.language, "fr", "the device's language is not preselected");
+    assert_eq!(state.prefs.settings.language, "fr", "the device's language is not preselected");
     assert_eq!(humanity_core::i18n::language(), "fr");
     tap_text(&ctx, &theme, &mut state, "English");
     frame(&ctx, &theme, &mut state, Vec::new());
-    assert_eq!(state.settings.language, "en", "the preselection overrode the person's own tap");
+    assert_eq!(state.prefs.settings.language, "en", "the preselection overrode the person's own tap");
 
     let mut earlier = first_run();
-    earlier.settings.language = "es".into();
+    earlier.prefs.settings.language = "es".into();
     set_device_language_for_test(Some("fr"));
     frame(&ctx, &theme, &mut earlier, Vec::new());
-    assert_eq!(earlier.settings.language, "es", "a language chosen before was replaced by the device's");
+    assert_eq!(earlier.prefs.settings.language, "es", "a language chosen before was replaced by the device's");
     set_device_language_for_test(None);
     humanity_core::i18n::set_language("en");
 }

@@ -84,7 +84,7 @@ impl Chat {
         let mut state = GuiState::default();
         state.chat.chat_active_channel = "global".into();
         state.shell.active_page = crate::gui::GuiPage::Chat; // the dock (rung 3) reads which page is open
-        state.settings.ffmpeg_path = fake.display().to_string();
+        state.prefs.settings.ffmpeg_path = fake.display().to_string();
         state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "ann0".into(), role: "verified".into(), status: String::new() });
         // A video's poster picture (rung 2) is asked of no server: none is there, as for a video
         // posted before poster pictures, unless a test hands one over.

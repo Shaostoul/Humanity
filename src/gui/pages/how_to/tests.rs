@@ -80,7 +80,7 @@ fn ctx_and_state(view: View) -> (egui::Context, GuiState) {
     let mut state = GuiState::default();
     state.tools.how_to.store = RunStore::new(Path::new("target").join("no_such_how_to_runs_test"));
     state.tools.how_to.load_now(&repo().join("data"));
-    state.settings.how_to_view = view;
+    state.prefs.settings.how_to_view = view;
     (ctx, state)
 }
 
@@ -139,14 +139,14 @@ fn a_run_in_progress_shows_where_it_is() {
 #[test]
 fn the_pages_settings_survive_a_restart() {
     let mut state = GuiState::default();
-    state.settings.how_to_view = View::Short;
-    state.settings.how_to_how_open = true;
-    state.settings.how_to_layout = vec![0.3, 0.3, 0.4];
+    state.prefs.settings.how_to_view = View::Short;
+    state.prefs.settings.how_to_how_open = true;
+    state.prefs.settings.how_to_layout = vec![0.3, 0.3, 0.4];
     let saved = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let back: crate::config::AppConfig = serde_json::from_str(&saved).unwrap();
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.settings.how_to_view, View::Short);
-    assert!(fresh.settings.how_to_how_open);
-    assert_eq!(fresh.settings.how_to_layout, vec![0.3, 0.3, 0.4]);
+    assert_eq!(fresh.prefs.settings.how_to_view, View::Short);
+    assert!(fresh.prefs.settings.how_to_how_open);
+    assert_eq!(fresh.prefs.settings.how_to_layout, vec![0.3, 0.3, 0.4]);
 }

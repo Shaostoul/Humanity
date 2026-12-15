@@ -77,7 +77,7 @@ fn ask_metered() -> bool {
 
 /// Do pictures wait for a tap now: Tap to load chosen, and the connection metered?
 pub(crate) fn pictures_wait(state: &GuiState) -> bool {
-    state.settings.files_in_messages.pictures_on_mobile_data == MobileDataPictures::Tap && state.tools.files_flow.mobile.metered()
+    state.prefs.settings.files_in_messages.pictures_on_mobile_data == MobileDataPictures::Tap && state.tools.files_flow.mobile.metered()
 }
 
 /// A room picture's size: Some(size) once its server said (None inside when it did not say), None

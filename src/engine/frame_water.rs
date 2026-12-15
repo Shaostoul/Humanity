@@ -351,7 +351,7 @@ pub(crate) fn push_water_shells(
         // ceiling + the default.
         max_depth: (state
             .gui_state
-            .settings
+            .prefs.settings
             .water_detail_depth
             .round()
             .clamp(14.0, chunks::WATER_MAX_PATCH_DEPTH as f32))

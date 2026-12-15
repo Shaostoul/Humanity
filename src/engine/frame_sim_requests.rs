@@ -185,7 +185,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // Inventory page's Creative toggle as a live fine-tune
     // (testing real consumption while in Dev is legitimate).
     if !gui
-        .settings
+        .prefs.settings
         .play_mode
         .allows(crate::config::Capability::FreeResources)
     {
@@ -226,9 +226,9 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // Settings > Gameplay's garden and ship levels (garden pests, soil pH, pollination,
     // picking, ship life support; data/gameplay/levels.json, 2026-11-12) and the
     // Garden panel's amendment, hand pollination and Clear -> sim.
-    crate::engine::garden_levels::GardenLevels::of(gui.settings.rules_map()).publish(&data, &mut gui.homes.garden_pests);
+    crate::engine::garden_levels::GardenLevels::of(gui.prefs.settings.rules_map()).publish(&data, &mut gui.homes.garden_pests);
     // Garden updates (Settings > Gameplay, 2026-10-31, farming::clock): how often the farm advances.
-    humanity_systems::farming::clock::publish(&data, f64::from(gui.settings.garden_update_s));
+    humanity_systems::farming::clock::publish(&data, f64::from(gui.prefs.settings.garden_update_s));
     humanity_systems::farming::humidity::publish_room_bounds(&data, &gui.world.room_bounds); // grow rooms' air
     let gp = &mut gui.homes.garden_pests;
     humanity_systems::farming::weeds::publish(&data, gp.weed_pending.take()); // Hoe / Mulch -> sim
@@ -241,7 +241,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     }
     // The one game clock's settings -> the TimeSystem (2026-09-27):
     // hours in a day, days in a year, the time speed. Clamped inside.
-    let s = &gui.settings;
+    let s = &gui.prefs.settings;
     humanity_systems::time::publish_settings(&data, s.hours_per_day, s.days_per_year, s.time_speed);
     // Backpack <-> container transfers: drain the GUI's pending ops into
     // the InventorySystem channel (it applies them to the player backpack).

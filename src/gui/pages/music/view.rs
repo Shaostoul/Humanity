@@ -160,8 +160,8 @@ pub(super) fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     widgets::card(ui, theme, |ui| {
         // Which kind of music is the person's, said plainly, and while it is a written piece, how to
         // hear composed music again (BUG-343).
-        ui.label(RichText::new(super::kind_words(&state.settings.music, readout)).strong().color(theme.text_primary()));
-        if super::written_title(&state.settings.music, readout).is_some() {
+        ui.label(RichText::new(super::kind_words(&state.prefs.settings.music, readout)).strong().color(theme.text_primary()));
+        if super::written_title(&state.prefs.settings.music, readout).is_some() {
             ui.label(RichText::new(t("music_page.kind_back")).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.add_space(theme.spacing_xs);

@@ -164,7 +164,7 @@ pub(crate) fn page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiS
     let mut state = GuiState::default();
     state.shell.active_page = GuiPage::Apps;
     state.tools.apps.games.sources = games::Where::These(fx.sources());
-    state.settings.apps_added = added;
+    state.prefs.settings.apps_added = added;
     state
 }
 
@@ -239,7 +239,7 @@ fn six_parts_each_under_its_name_and_in_its_colour() {
     assert!(exact(&out, "Added by you 1") && exact(&out, "Games 8"), "the games and what was added are counted apart");
     let help = format!("Help {}", library::count(&state, Section::Help));
     click(&ctx, &theme, &mut state, &help);
-    assert_eq!(state.settings.apps_view.section, Some(Section::Help));
+    assert_eq!(state.prefs.settings.apps_view.section, Some(Section::Help));
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Crisis Text Line") && !exact(&out, "Feeding America") && !exact(&out, "Orbital Farmstead"), "the Help chip shows Help alone");
 }
@@ -310,14 +310,14 @@ fn epic_covers_only_when_turned_on() {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
     assert!(epic::recorded().is_empty(), "switch off, nothing is asked");
-    assert!(!state.settings.apps_epic_covers, "off unless turned on");
+    assert!(!state.prefs.settings.apps_epic_covers, "off unless turned on");
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, covers::SWITCH), "the switch, saying what it tells Epic");
     assert_eq!(count(&out, "Lantern Valley"), 1, "no cover yet: its name on its plain cover");
 
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     click(&ctx, &theme, &mut state, covers::SWITCH);
-    assert!(state.settings.apps_epic_covers && state.settings_dirty, "turned on, and kept");
+    assert!(state.prefs.settings.apps_epic_covers && state.prefs.settings_dirty, "turned on, and kept");
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
@@ -328,13 +328,13 @@ fn epic_covers_only_when_turned_on() {
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let mut fresh = GuiState::default();
     serde_json::from_str::<crate::config::AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
-    assert!(fresh.settings.apps_epic_covers, "the switch survives a restart");
+    assert!(fresh.prefs.settings.apps_epic_covers, "the switch survives a restart");
 
     click(&ctx, &theme, &mut state, covers::SWITCH);
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    assert!(!state.settings.apps_epic_covers && state.tools.apps.covers.textures.is_empty(), "turned off, let go");
+    assert!(!state.prefs.settings.apps_epic_covers && state.tools.apps.covers.textures.is_empty(), "turned off, let go");
     assert!(epic::recorded().is_empty(), "and nothing more is asked");
 }
 
@@ -363,7 +363,7 @@ fn humanityos_tools_open_their_pages() {
     let fx = fixtures::all("ap_tools");
     let mut state = page_with(&fx, Vec::new());
     state.tools.apps.own_tools = own_tools::shipped();
-    state.settings.apps_view.section = Some(Section::Tools);
+    state.prefs.settings.apps_view.section = Some(Section::Tools);
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
     for t in ["Maps", "Tasks", "Crafting", "Library", "Studio", "Watch", "Files", "Inventory"] {
@@ -414,7 +414,7 @@ fn how_this_page_works_is_folded() {
     let folded = [games::STORES_LINE, games::PICTURES_LINE, games::NOTHING_BY_ITSELF, programs::WHERE_FROM, if cfg!(windows) { programs::FOUND_LINE } else { programs::WINDOWS_ONLY }, programs::SERVICES_LINE];
     let outside = [programs::SAFETY_LINE, programs::NOT_AFFILIATED, games::NOT_AFFILIATED, programs::HELP_LINE, covers::SWITCH];
 
-    assert!(!state.settings.apps_how_open, "closed as the page starts");
+    assert!(!state.prefs.settings.apps_how_open, "closed as the page starts");
     let out = tall(&ctx, &mut state);
     assert!(exact(&out, how_it_works::LABEL), "the toggle, by the heading");
     for line in folded {
@@ -425,9 +425,9 @@ fn how_this_page_works_is_folded() {
         assert!(exact(&out, line), "what a person must see before acting stays: {line}");
     }
 
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     click(&ctx, &theme, &mut state, how_it_works::LABEL);
-    assert!(state.settings.apps_how_open && state.settings_dirty, "opened, and kept");
+    assert!(state.prefs.settings.apps_how_open && state.prefs.settings_dirty, "opened, and kept");
     let out = tall(&ctx, &mut state);
     for line in folded.iter().chain(outside.iter()) {
         assert_eq!(count(&out, line), 1, "open, every line once, word for word: {line}");
@@ -437,7 +437,7 @@ fn how_this_page_works_is_folded() {
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let mut fresh = GuiState::default();
     serde_json::from_str::<crate::config::AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
-    assert!(fresh.settings.apps_how_open, "it survives a restart");
+    assert!(fresh.prefs.settings.apps_how_open, "it survives a restart");
     let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
     old.as_object_mut().unwrap().retain(|k, _| k != "apps_how_open");
     assert!(!serde_json::from_value::<crate::config::AppConfig>(old).unwrap().apps_how_open, "a config without it has it closed");
@@ -451,6 +451,6 @@ fn how_this_page_works_is_folded() {
 
     state.shell.active_page = GuiPage::Apps;
     click(&ctx, &theme, &mut state, how_it_works::LABEL);
-    assert!(!state.settings.apps_how_open, "pressed again, it closes");
+    assert!(!state.prefs.settings.apps_how_open, "pressed again, it closes");
     assert!(!exact(&tall(&ctx, &mut state), games::STORES_LINE));
 }

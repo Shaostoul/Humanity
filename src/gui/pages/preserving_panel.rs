@@ -41,7 +41,7 @@ static PENDING: Mutex<Option<Choice>> = Mutex::new(None);
 
 /// The preserving level the person chose in Settings > Gameplay.
 pub(crate) fn mode(state: &GuiState) -> Mode {
-    Mode::from_level(state.settings.level("preserving")).unwrap_or_default()
+    Mode::from_level(state.prefs.settings.level("preserving")).unwrap_or_default()
 }
 
 /// The card's choice for `recipe_id`, the station's pick until the person changes it.

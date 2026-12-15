@@ -23,26 +23,26 @@ use super::norm_server_url;
 
 /// Until when the server at `url` is muted, if it is now.
 pub(crate) fn server_mute(state: &GuiState, url: &str) -> Option<i64> {
-    state.settings.notifications.mutes.server_muted(&norm_server_url(url), now_secs())
+    state.prefs.settings.notifications.mutes.server_muted(&norm_server_url(url), now_secs())
 }
 
 /// The server's items: "Muted until 14:00" and Unmute server, or Mute server and its lengths.
 pub(crate) fn server_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, url: &str) {
     let key = norm_server_url(url);
     let now = now_secs();
-    match state.settings.notifications.mutes.server_muted(&key, now) {
+    match state.prefs.settings.notifications.mutes.server_muted(&key, now) {
         Some(until) => {
             muted_line(ui, theme, until);
             if ui.button(t("notifications.unmute_server")).hint("notifications.unmute_hint").clicked() {
-                state.settings.notifications.mutes.unmute_server(&key);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_server(&key);
+                state.prefs.settings_dirty = true;
             }
         }
         None => {
             heading(ui, theme, t("notifications.mute_server"), "notifications.mute_server_hint");
             if let Some(seconds) = mute_choices(ui) {
-                state.settings.notifications.mutes.mute_server(&key, now, seconds);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.mute_server(&key, now, seconds);
+                state.prefs.settings_dirty = true;
             }
         }
     }
@@ -51,26 +51,26 @@ pub(crate) fn server_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 /// Until when the room `room` on the server at `url` is muted, if it is now (the room row's muted
 /// mark, chat/channel_row.rs).
 pub(crate) fn room_mute(state: &GuiState, url: &str, room: &str) -> Option<i64> {
-    state.settings.notifications.mutes.room_muted(&norm_server_url(url), room, now_secs())
+    state.prefs.settings.notifications.mutes.room_muted(&norm_server_url(url), room, now_secs())
 }
 
 /// A room's items, as the server's.
 pub(crate) fn room_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, url: &str, room: &str) {
     let key = norm_server_url(url);
     let now = now_secs();
-    match state.settings.notifications.mutes.room_muted(&key, room, now) {
+    match state.prefs.settings.notifications.mutes.room_muted(&key, room, now) {
         Some(until) => {
             muted_line(ui, theme, until);
             if ui.button(t("notifications.unmute_room")).hint("notifications.unmute_hint").clicked() {
-                state.settings.notifications.mutes.unmute_room(&key, room);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_room(&key, room);
+                state.prefs.settings_dirty = true;
             }
         }
         None => {
             heading(ui, theme, t("notifications.mute_room"), "notifications.mute_room_hint");
             if let Some(seconds) = mute_choices(ui) {
-                state.settings.notifications.mutes.mute_room(&key, room, now, seconds);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.mute_room(&key, room, now, seconds);
+                state.prefs.settings_dirty = true;
             }
         }
     }
@@ -81,19 +81,19 @@ pub(crate) fn room_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
 /// `dm:<their key>`: the person's mute holds on every server (notifications/mutes.rs).
 pub(crate) fn person_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, conversation: &str) {
     let now = now_secs();
-    match state.settings.notifications.mutes.person_muted(conversation, now) {
+    match state.prefs.settings.notifications.mutes.person_muted(conversation, now) {
         Some(until) => {
             muted_line(ui, theme, until);
             if ui.button(t("notifications.unmute_person")).hint("notifications.unmute_hint").clicked() {
-                state.settings.notifications.mutes.unmute_person(conversation);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.unmute_person(conversation);
+                state.prefs.settings_dirty = true;
             }
         }
         None => {
             heading(ui, theme, t("notifications.mute_person"), "notifications.mute_person_hint");
             if let Some(seconds) = mute_choices(ui) {
-                state.settings.notifications.mutes.mute_person(conversation, now, seconds);
-                state.settings_dirty = true;
+                state.prefs.settings.notifications.mutes.mute_person(conversation, now, seconds);
+                state.prefs.settings_dirty = true;
             }
         }
     }
@@ -115,14 +115,14 @@ pub(crate) fn person_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 
 /// Until when the conversation `conversation` is muted, if it is now (the DM row's muted mark).
 pub(crate) fn person_mute(state: &GuiState, conversation: &str) -> Option<i64> {
-    state.settings.notifications.mutes.person_muted(conversation, now_secs())
+    state.prefs.settings.notifications.mutes.person_muted(conversation, now_secs())
 }
 
 /// A room's level (rung 2), from its right-click: "Notify me about" and the data file's choices
 /// (every line, mentions and replies, nothing), the room's own marked.
 pub(crate) fn level_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, url: &str, room: &str) {
     let key = norm_server_url(url);
-    let current = state.settings.notifications.room_level(&key, room);
+    let current = state.prefs.settings.notifications.room_level(&key, room);
     heading(ui, theme, t("notifications.level_heading"), "notifications.level_heading_hint");
     for choice in &crate::notifications::data::get().levels {
         let picked = ui
@@ -130,8 +130,8 @@ pub(crate) fn level_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             .hint_dyn(&choice.hint)
             .clicked();
         if picked {
-            state.settings.notifications.set_room_level(&key, room, choice.id);
-            state.settings_dirty = true;
+            state.prefs.settings.notifications.set_room_level(&key, room, choice.id);
+            state.prefs.settings_dirty = true;
         }
     }
 }

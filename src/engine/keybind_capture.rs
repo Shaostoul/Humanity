@@ -37,33 +37,33 @@ const CLEAR_KEY: &str = "Delete";
 /// in-world modal guard. A modifier pressed on its own is not consumed either
 /// while it might start a chord: the capture waits for the key it is held with.
 pub fn handle_keybind_capture(gui: &mut GuiState, key_name: &str, mods: Mods, pressed: bool) -> bool {
-    let Some((action, secondary)) = gui.keybind_capture else {
+    let Some((action, secondary)) = gui.prefs.keybind_capture else {
         return false;
     };
     if !pressed {
         // Letting go of a modifier with no key pressed binds the modifier itself.
-        if key_names::is_modifier(key_name) && gui.keybind_capture_modifier.as_deref() == Some(key_name) {
-            gui.keybind_capture_modifier = None;
+        if key_names::is_modifier(key_name) && gui.prefs.keybind_capture_modifier.as_deref() == Some(key_name) {
+            gui.prefs.keybind_capture_modifier = None;
             bind(gui, action, secondary, key_name);
         }
         return false;
     }
     if key_names::is_modifier(key_name) {
         // Wait: either a key comes while it is held (a chord) or it is let go (the modifier alone).
-        gui.keybind_capture_modifier = Some(key_name.to_string());
+        gui.prefs.keybind_capture_modifier = Some(key_name.to_string());
         return true;
     }
-    gui.keybind_capture_modifier = None;
-    if gui.keybinds.matches(GameAction::MenuBack, key_name, mods) && !mods_differ_from_back(gui, key_name, mods) {
-        gui.keybind_capture = None;
-        gui.keybind_status.clear();
+    gui.prefs.keybind_capture_modifier = None;
+    if gui.prefs.keybinds.matches(GameAction::MenuBack, key_name, mods) && !mods_differ_from_back(gui, key_name, mods) {
+        gui.prefs.keybind_capture = None;
+        gui.prefs.keybind_status.clear();
         return true;
     }
     if key_name == CLEAR_KEY && mods == Mods::NONE {
-        gui.keybinds.clear_slot(action, secondary);
-        gui.keybind_capture = None;
-        gui.keybind_status.clear();
-        gui.keybinds_dirty = true;
+        gui.prefs.keybinds.clear_slot(action, secondary);
+        gui.prefs.keybind_capture = None;
+        gui.prefs.keybind_status.clear();
+        gui.prefs.keybinds_dirty = true;
         return true;
     }
     bind(gui, action, secondary, &chord_text(mods, key_name));
@@ -72,25 +72,25 @@ pub fn handle_keybind_capture(gui: &mut GuiState, key_name: &str, mods: Mods, pr
 
 /// The Back key cancels only when pressed as bound: Shift+Escape may be a key of its own.
 fn mods_differ_from_back(gui: &GuiState, key_name: &str, mods: Mods) -> bool {
-    mods != Mods::NONE && gui.keybinds.keys(GameAction::MenuBack).iter().all(|c| c != &chord_text(mods, key_name))
+    mods != Mods::NONE && gui.prefs.keybinds.keys(GameAction::MenuBack).iter().all(|c| c != &chord_text(mods, key_name))
 }
 
 /// Bind `chord` to the armed slot: refused with a reason for a key the operating system keeps, a
 /// confirm for a key another action holds, else bound and the key file marked for writing.
 fn bind(gui: &mut GuiState, action: GameAction, secondary: bool, chord: &str) {
-    gui.keybind_capture = None;
+    gui.prefs.keybind_capture = None;
     if let Some(why) = reserved_reason(chord) {
-        gui.keybind_status = tf("controls.capture_reserved", &[("key", &pretty_key_name(chord)), ("why", &t_dyn(why))]);
+        gui.prefs.keybind_status = tf("controls.capture_reserved", &[("key", &pretty_key_name(chord)), ("why", &t_dyn(why))]);
         return;
     }
-    match gui.keybinds.try_bind(action, secondary, chord) {
+    match gui.prefs.keybinds.try_bind(action, secondary, chord) {
         BindOutcome::Bound | BindOutcome::AlreadyBound => {
-            gui.keybind_status.clear();
-            gui.keybinds_dirty = true;
+            gui.prefs.keybind_status.clear();
+            gui.prefs.keybinds_dirty = true;
         }
         BindOutcome::Conflict(holder) => {
-            gui.keybind_conflict = Some((action, secondary, chord.to_string(), holder));
-            gui.keybind_status.clear();
+            gui.prefs.keybind_conflict = Some((action, secondary, chord.to_string(), holder));
+            gui.prefs.keybind_status.clear();
         }
     }
 }
@@ -101,8 +101,8 @@ mod tests {
 
     fn armed(action: GameAction, secondary: bool) -> GuiState {
         let mut gui = GuiState::default();
-        gui.keybind_capture = Some((action, secondary));
-        gui.settings_dirty = false;
+        gui.prefs.keybind_capture = Some((action, secondary));
+        gui.prefs.settings_dirty = false;
         gui
     }
 
@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn nothing_armed_consumes_nothing() {
         let mut gui = GuiState::default();
-        gui.keybind_capture = None;
+        gui.prefs.keybind_capture = None;
         assert!(!handle_keybind_capture(&mut gui, "KeyT", Mods::NONE, true));
     }
 
@@ -119,17 +119,17 @@ mod tests {
     fn the_back_key_cancels_without_binding() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "Escape", Mods::NONE, true));
-        assert_eq!(gui.keybind_capture, None);
-        assert!(gui.keybinds.is(GameAction::Inventory, "KeyI"), "bind unchanged");
-        assert!(!gui.keybinds_dirty);
+        assert_eq!(gui.prefs.keybind_capture, None);
+        assert!(gui.prefs.keybinds.is(GameAction::Inventory, "KeyI"), "bind unchanged");
+        assert!(!gui.prefs.keybinds_dirty);
     }
 
     #[test]
     fn delete_clears_the_slot() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "Delete", Mods::NONE, true));
-        assert!(!gui.keybinds.is(GameAction::Inventory, "KeyI"));
-        assert!(gui.keybinds_dirty, "an unbind must persist");
+        assert!(!gui.prefs.keybinds.is(GameAction::Inventory, "KeyI"));
+        assert!(gui.prefs.keybinds_dirty, "an unbind must persist");
     }
 
     /// A key the operating system keeps is refused, in words that say why. The F row is NOT
@@ -139,13 +139,13 @@ mod tests {
     fn a_key_the_system_keeps_is_refused_with_a_reason() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "F4", Mods { alt: true, ..Mods::NONE }, true));
-        assert_eq!(gui.keybind_capture, None);
-        assert!(gui.keybind_status.contains("Alt+F4"), "the person must see why: {}", gui.keybind_status);
-        assert!(gui.keybinds.is(GameAction::Inventory, "KeyI"), "bind unchanged");
-        assert!(!gui.keybinds_dirty);
+        assert_eq!(gui.prefs.keybind_capture, None);
+        assert!(gui.prefs.keybind_status.contains("Alt+F4"), "the person must see why: {}", gui.prefs.keybind_status);
+        assert!(gui.prefs.keybinds.is(GameAction::Inventory, "KeyI"), "bind unchanged");
+        assert!(!gui.prefs.keybinds_dirty);
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "F2", Mods::NONE, true));
-        assert_eq!(gui.keybind_conflict.as_ref().map(|c| c.3), Some(GameAction::PerfOverlay));
+        assert_eq!(gui.prefs.keybind_conflict.as_ref().map(|c| c.3), Some(GameAction::PerfOverlay));
     }
 
     /// THE CONTROLS PAGE WRITES THE PERSON'S KEY FILE, NOT config.json: a bind marks the key file
@@ -157,11 +157,11 @@ mod tests {
     fn free_key_binds_and_marks_the_key_file() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "KeyT", Mods::NONE, true));
-        assert!(gui.keybinds.is(GameAction::Inventory, "KeyT"));
-        assert!(!gui.keybinds.is(GameAction::Inventory, "KeyI"));
-        assert!(gui.keybinds_dirty);
-        assert!(!gui.settings_dirty, "config.json is not saved for a key");
-        assert_eq!(gui.keybind_capture, None);
+        assert!(gui.prefs.keybinds.is(GameAction::Inventory, "KeyT"));
+        assert!(!gui.prefs.keybinds.is(GameAction::Inventory, "KeyI"));
+        assert!(gui.prefs.keybinds_dirty);
+        assert!(!gui.prefs.settings_dirty, "config.json is not saved for a key");
+        assert_eq!(gui.prefs.keybind_capture, None);
     }
 
     /// Ctrl held with a key makes a chord; a modifier pressed and let go alone is a key of its own.
@@ -169,36 +169,36 @@ mod tests {
     fn modifiers_make_chords_or_bind_alone() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "ControlLeft", CTRL, true), "a modifier waits");
-        assert_eq!(gui.keybind_capture, Some((GameAction::Inventory, false)), "still armed");
+        assert_eq!(gui.prefs.keybind_capture, Some((GameAction::Inventory, false)), "still armed");
         assert!(handle_keybind_capture(&mut gui, "KeyK", CTRL, true));
-        assert_eq!(gui.keybinds.keys(GameAction::Inventory)[0], "Ctrl+KeyK");
+        assert_eq!(gui.prefs.keybinds.keys(GameAction::Inventory)[0], "Ctrl+KeyK");
 
         let mut gui = armed(GameAction::Crouch, false);
         handle_keybind_capture(&mut gui, "ControlLeft", CTRL, true);
         handle_keybind_capture(&mut gui, "ControlLeft", Mods::NONE, false);
-        assert_eq!(gui.keybinds.keys(GameAction::Crouch)[0], "ControlLeft", "Ctrl alone may crouch");
+        assert_eq!(gui.prefs.keybinds.keys(GameAction::Crouch)[0], "ControlLeft", "Ctrl alone may crouch");
     }
 
     #[test]
     fn taken_key_raises_the_confirm_instead_of_binding() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "KeyE", Mods::NONE, true)); // Interact's key
-        assert!(gui.keybinds.is(GameAction::Interact, "KeyE"), "map unchanged");
-        assert!(!gui.keybinds.is(GameAction::Inventory, "KeyE"));
+        assert!(gui.prefs.keybinds.is(GameAction::Interact, "KeyE"), "map unchanged");
+        assert!(!gui.prefs.keybinds.is(GameAction::Inventory, "KeyE"));
         let (action, secondary, key, holder) =
-            gui.keybind_conflict.clone().expect("conflict armed");
+            gui.prefs.keybind_conflict.clone().expect("conflict armed");
         assert_eq!(action, GameAction::Inventory);
         assert!(!secondary);
         assert_eq!(key, "KeyE");
         assert_eq!(holder, GameAction::Interact);
-        assert!(!gui.keybinds_dirty);
+        assert!(!gui.prefs.keybinds_dirty);
     }
 
     #[test]
     fn releases_fall_through_unconsumed() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(!handle_keybind_capture(&mut gui, "KeyT", Mods::NONE, false));
-        assert_eq!(gui.keybind_capture, Some((GameAction::Inventory, false)));
+        assert_eq!(gui.prefs.keybind_capture, Some((GameAction::Inventory, false)));
     }
 
     /// The push key is a binding like any other: taking CapsLock for another action asks first,
@@ -207,6 +207,6 @@ mod tests {
     fn the_voice_push_key_is_one_more_binding() {
         let mut gui = armed(GameAction::Inventory, false);
         assert!(handle_keybind_capture(&mut gui, "CapsLock", Mods::NONE, true));
-        assert_eq!(gui.keybind_conflict.as_ref().map(|c| c.3), Some(GameAction::PushToTalk));
+        assert_eq!(gui.prefs.keybind_conflict.as_ref().map(|c| c.3), Some(GameAction::PushToTalk));
     }
 }

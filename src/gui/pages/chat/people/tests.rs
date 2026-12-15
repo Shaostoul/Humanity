@@ -301,5 +301,5 @@ fn one_press_of_who_can_reach_me_lands_on_safety() {
     drop(draw);
     humanity_core::platform::device::set_phone_preview_here(None);
     assert_eq!(s.shell.active_page, GuiPage::Settings, "one press opened Settings");
-    assert_eq!(s.settings.category, SettingsCategory::Safety, "one press landed on Safety");
+    assert_eq!(s.prefs.settings.category, SettingsCategory::Safety, "one press landed on Safety");
 }

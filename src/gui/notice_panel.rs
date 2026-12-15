@@ -91,7 +91,7 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
     let mut keep_open = true;
     let mut picked: Option<Entry> = None;
     let mut clear = false;
-    let show = state.settings.notifications.show;
+    let show = state.prefs.settings.notifications.show;
     let file = n::data::get();
     // The primary row's drop-down (layer 9, gui/layers.rs): under a popup's shade, which used to
     // be the other way round (it was egui's Foreground, over an open dialog's dimmed screen).

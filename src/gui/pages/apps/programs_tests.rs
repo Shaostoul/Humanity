@@ -91,7 +91,7 @@ pub(crate) fn page_with(fx: &Fixture, view: View) -> GuiState {
     state.shell.active_page = GuiPage::Apps;
     state.tools.external_catalog = shipped_catalog();
     state.tools.apps.programs.sources = Where::These(fx.sources.clone());
-    state.settings.apps_view = view;
+    state.prefs.settings.apps_view = view;
     state
 }
 
@@ -158,12 +158,12 @@ fn the_shelf_shows_what_is_installed_and_what_is_not() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, TITLE) && exact(&out, INTRO) && exact(&out, SAFETY_LINE), "the heading, the page's line and the safety line");
     // Where they come from and how what is installed is found are in "How this page works".
-    state.settings.apps_how_open = true;
+    state.prefs.settings.apps_how_open = true;
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, WHERE_FROM), "where the programs come from");
     #[cfg(windows)]
     assert!(exact(&out, FOUND_LINE), "how what is installed is found");
-    state.settings.apps_how_open = false;
+    state.prefs.settings.apps_how_open = false;
     let out = settled(&ctx, &theme, &mut state);
     let n = state.tools.external_catalog.len();
     for chip in [format!("{} {n}", super::ALL), format!("Other programs {}", library::count(&state, Section::Programs)), format!("Help {}", library::count(&state, Section::Help)), format!("Services {}", library::count(&state, Section::Services))] {
@@ -180,13 +180,13 @@ fn the_shelf_shows_what_is_installed_and_what_is_not() {
     assert_eq!(count(&out, OPEN_WEBSITE), 1, "Photopea, which runs in the browser, has Open website");
     assert!(exact(&out, "In browser"), "a program that runs in the browser says so");
 
-    state.settings.apps_view = category("video-editing");
+    state.prefs.settings.apps_view = category("video-editing");
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "20.0.00049") && exact(&out, NO_PROGRAM_SHORT), "DaVinci Resolve is installed, with no program to start");
     let (install, download) = if cfg!(windows) { (3, 0) } else { (0, 3) };
     assert_eq!((count(&out, LAUNCH), count(&out, INSTALL), count(&out, DOWNLOAD)), (0, install, download), "no Launch, and Install or Download only on the three not installed");
 
-    state.settings.apps_view = services("water");
+    state.prefs.settings.apps_view = services("water");
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Appropedia") && exact(&out, "appropedia.org"), "a service's tile, with its website's name");
     assert_eq!((count(&out, OPEN_WEBSITE), count(&out, DOWNLOAD), count(&out, LAUNCH)), (3, 0, 0));
@@ -282,7 +282,7 @@ fn an_entrys_details() {
     assert_eq!(opened(&out), vec![(gimp.download.clone().unwrap(), true)], "Download page opens the project's own download page");
     assert!(recorder::recorded().is_empty(), "neither starts anything");
 
-    state.settings.apps_view = services("water");
+    state.prefs.settings.apps_view = services("water");
     click(&ctx, &theme, &mut state, "Appropedia");
     let out = settled(&ctx, &theme, &mut state);
     assert!(in_row(&out, "Website", "appropedia.org").is_some(), "a service's website");
@@ -327,7 +327,7 @@ fn a_program_steam_installed_has_steams_links() {
     let blender = &state.tools.external_catalog[entry(&state, "Blender")];
     assert_eq!(opened(&out), vec![(blender.url.clone(), true)], "its maker's own website");
 
-    state.settings.apps_view = category("image-editing");
+    state.prefs.settings.apps_view = category("image-editing");
     click(&ctx, &theme, &mut state, "GIMP");
     assert!(!exact(&settled(&ctx, &theme, &mut state), "Store page"), "GIMP has none");
 }
@@ -384,12 +384,12 @@ fn help_and_services_are_split_by_the_data() {
         assert!(exact(&out, name), "{name} is in Help");
     }
     assert!(!exact(&out, "Feeding America"), "Feeding America is not in Help");
-    state.settings.apps_view = View { section: Some(Section::Services), ..View::default() };
+    state.prefs.settings.apps_view = View { section: Some(Section::Services), ..View::default() };
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Services") && !exact(&out, SERVICES_LINE), "Services' band; its line is in How this page works (2026-10-20)");
-    state.settings.apps_how_open = true;
+    state.prefs.settings.apps_how_open = true;
     assert!(exact(&settled(&ctx, &theme, &mut state), SERVICES_LINE), "and there, opened");
-    state.settings.apps_how_open = false;
+    state.prefs.settings.apps_how_open = false;
     let out = settled(&ctx, &theme, &mut state);
     for name in ["Feeding America", "Khan Academy", "Appropedia"] {
         assert!(exact(&out, name), "{name} is in Services");
@@ -458,7 +458,7 @@ fn the_consent_step_comes_before_any_install() {
         click(&ctx, &theme, &mut state, name);
         assert!(!in_details(&settled(&ctx, &theme, &mut state), INSTALL), "{name} has no Install");
     }
-    state.settings.apps_view = services("water");
+    state.prefs.settings.apps_view = services("water");
     click(&ctx, &theme, &mut state, "Appropedia");
     assert!(!exact(&settled(&ctx, &theme, &mut state), INSTALL), "a service has no Install");
 }
@@ -509,7 +509,7 @@ fn install_on_the_tile_opens_the_consent_step_and_runs_nothing() {
     assert!(matches!(state.tools.apps.programs.install, Some(Installing::Asking { entry, .. }) if entry == krita), "the consent step still showing");
 
     click_in_details(&ctx, &theme, &mut state, CANCEL);
-    state.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.layout = Layout::List;
     let out = settled(&ctx, &theme, &mut state);
     let name = texts(&out).into_iter().find(|(t, r)| t == "Krita" && r.left() < details_left()).map(|(_, r)| r).expect("Krita's row");
     let row = texts(&out).into_iter().find(|(t, r)| t == INSTALL && r.left() < details_left() && (r.center().y - name.center().y).abs() < 14.0).map(|(_, r)| r).expect("Install on Krita's row");
@@ -714,15 +714,15 @@ fn the_view_the_sort_and_the_filters_survive_a_restart() {
     let fx = fixture("tl_view");
     let mut state = page_with(&fx, View::default());
     found_in(&ctx, &theme, &mut state);
-    assert_eq!(state.settings.apps_view, View::default(), "a Grid of everything by name first");
+    assert_eq!(state.prefs.settings.apps_view, View::default(), "a Grid of everything by name first");
     click(&ctx, &theme, &mut state, crate::gui::widgets::shelf::LIST);
-    assert!(state.settings_dirty, "kept in the settings");
+    assert!(state.prefs.settings_dirty, "kept in the settings");
     click(&ctx, &theme, &mut state, "Installed first");
     let chip = format!("Other programs {}", library::count(&state, Section::Programs));
     click(&ctx, &theme, &mut state, &chip);
     click(&ctx, &theme, &mut state, "Image Editing and Digital Art");
     let want = View { layout: Layout::List, sort: SortBy::InstalledFirst, section: Some(Section::Programs), programs_category: Some("image-editing".into()), ..View::default() };
-    assert_eq!(state.settings.apps_view, want);
+    assert_eq!(state.prefs.settings.apps_view, want);
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Licence") && exact(&out, "Runs on"), "the List's headings");
     let y = |n: &str| at(&out, n).unwrap_or_else(|| panic!("{n} is drawn")).center().y;
@@ -732,13 +732,13 @@ fn the_view_the_sort_and_the_filters_survive_a_restart() {
     let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.settings.apps_view, want, "the view survives a restart");
+    assert_eq!(fresh.prefs.settings.apps_view, want, "the view survives a restart");
 
     click(&ctx, &theme, &mut state, "Name");
-    assert_eq!(state.settings.apps_view.sort, SortBy::Name, "a click on a heading sorts by it");
+    assert_eq!(state.prefs.settings.apps_view.sort, SortBy::Name, "a click on a heading sorts by it");
     let all = format!("{} {}", super::ALL, Section::ALL.iter().map(|s| library::count(&state, *s)).sum::<usize>());
     click(&ctx, &theme, &mut state, &all);
-    assert_eq!((state.settings.apps_view.section, state.settings.apps_view.programs_category.as_deref()), (None, Some("image-editing")), "All shows every part again, the category kept");
+    assert_eq!((state.prefs.settings.apps_view.section, state.prefs.settings.apps_view.programs_category.as_deref()), (None, Some("image-editing")), "All shows every part again, the category kept");
 
     let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
     old.as_object_mut().unwrap().retain(|k, _| k != "apps_view");
@@ -774,7 +774,7 @@ fn the_sort_and_the_search() {
     let installed_only = order_of(&catalog, found.as_ref(), "software", None, None, true, SortBy::Name, "");
     assert_eq!(installed_only.iter().map(|i| catalog[*i].name.as_str()).collect::<Vec<_>>(), vec!["Blender", "DaVinci Resolve", "GIMP", "Notepad++"], "only what is on this computer");
 
-    state.settings.apps_view = View { sort: SortBy::Category, section: Some(Section::Programs), ..View::default() };
+    state.prefs.settings.apps_view = View { sort: SortBy::Category, section: Some(Section::Programs), ..View::default() };
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "3D Modeling and Animation") && exact(&out, "Image Editing and Digital Art"), "each category under its name");
     let field = at(&out, SEARCH_HINT).expect("the search field's hint").center();
@@ -826,7 +826,7 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    state.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.layout = Layout::List;
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }

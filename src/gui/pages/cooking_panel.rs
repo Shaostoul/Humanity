@@ -36,7 +36,7 @@ thread_local! {
 
 /// The cooking level the person chose in Settings > Gameplay.
 pub(crate) fn mode(state: &GuiState) -> Mode {
-    Mode::from_level(state.settings.level("cooking")).unwrap_or_default()
+    Mode::from_level(state.prefs.settings.level("cooking")).unwrap_or_default()
 }
 
 /// The heat and time to send with a craft of `recipe_id`: the card's setting when the level lets

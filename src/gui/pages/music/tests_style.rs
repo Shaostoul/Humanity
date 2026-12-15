@@ -40,7 +40,7 @@ fn rect_starting(out: &egui::FullOutput, prefix: &str) -> Option<(String, Rect)>
 /// Electro swing, seed 5, in the calm mood, as the person's choice, on the Listen tab.
 fn swing_chosen() -> (GuiState, std::sync::Arc<humanity_music::MusicLibrary>) {
     let (mut state, lib) = music_state();
-    let s = &mut state.settings.music;
+    let s = &mut state.prefs.settings.music;
     s.game_chooses = false;
     s.genre = "electro_swing".into();
     s.mood = "mothership_calm".into();
@@ -51,7 +51,7 @@ fn swing_chosen() -> (GuiState, std::sync::Arc<humanity_music::MusicLibrary>) {
 
 /// `seconds` of what the person's settings choose, as the score would play it.
 fn render_choice(state: &GuiState, lib: &humanity_music::MusicLibrary, seconds: f32) -> Vec<[f32; 2]> {
-    let c = super::chosen(&state.settings.music, Some(lib)).expect("a choice");
+    let c = super::chosen(&state.prefs.settings.music, Some(lib)).expect("a choice");
     let g = lib.genre_index(&c.genre).unwrap() as u16;
     let mood = lib.mood_index(c.mood.as_deref().unwrap()).unwrap() as u16;
     let ctx = MusicContext { mood, genre_a: g, genre_b: g, intensity: c.intensity.unwrap_or(0.3), tune: c.tune, ..Default::default() };
@@ -103,8 +103,8 @@ fn the_swing_and_intensity_sliders_change_what_plays() {
     let swing_prefix = t("music_page.swing_value").split("{{").next().unwrap().to_string();
     let (_, swing) = rect_starting(&out, &swing_prefix).expect("the Tune card draws the Swing slider");
     frames_at(TALL, &mut state, press_on(on_rail(swing, rail, gap, 1.0)));
-    assert_eq!(state.settings.music.tune.swing, Some(0.75), "a click at the slider's right end swings the off-beats at 0.75");
-    let c = super::chosen(&state.settings.music, Some(&lib)).unwrap();
+    assert_eq!(state.prefs.settings.music.tune.swing, Some(0.75), "a click at the slider's right end swings the off-beats at 0.75");
+    let c = super::chosen(&state.prefs.settings.music, Some(&lib)).unwrap();
     assert_eq!(c.tune.swing, 0.75, "the score is asked for that swing");
     let after = render_choice(&state, &lib, 6.0);
     assert!(before.iter().zip(&after).any(|(a, b)| a != b), "and it plays differently from before");
@@ -118,12 +118,12 @@ fn the_swing_and_intensity_sliders_change_what_plays() {
     };
     let at = label(&out);
     frames_at(TALL, &mut state, press_on(on_rail(at, rail, gap, 0.0)));
-    assert_eq!(super::chosen(&state.settings.music, Some(&lib)).unwrap().intensity, Some(0.0), "a click at the left end: heard at intensity 0");
+    assert_eq!(super::chosen(&state.prefs.settings.music, Some(&lib)).unwrap().intensity, Some(0.0), "a click at the left end: heard at intensity 0");
     let calm = rms(&render_choice(&state, &lib, 10.0)[(2.0 * 48000.0) as usize..]);
     let (out, rail, gap) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let at = label(&out);
     frames_at(TALL, &mut state, press_on(on_rail(at, rail, gap, 1.0)));
-    assert_eq!(super::chosen(&state.settings.music, Some(&lib)).unwrap().intensity, Some(1.0), "a click at the right end: heard at intensity 1");
+    assert_eq!(super::chosen(&state.prefs.settings.music, Some(&lib)).unwrap().intensity, Some(1.0), "a click at the right end: heard at intensity 1");
     let busy = rms(&render_choice(&state, &lib, 10.0)[(2.0 * 48000.0) as usize..]);
     let db = 20.0 * (busy / calm.max(1e-12)).log10();
     assert!(db > 1.0, "intensity 1 plays louder than 0: {db:+.1} dB");
@@ -137,14 +137,14 @@ fn the_swing_and_intensity_sliders_change_what_plays() {
 #[test]
 fn the_tuning_is_shown_and_switched_on_the_page() {
     let (mut state, _lib) = swing_chosen();
-    assert_eq!(state.settings.music.tuning, humanity_music::tuning::Tuning::A432);
+    assert_eq!(state.prefs.settings.music.tuning, humanity_music::tuning::Tuning::A432);
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let labels = super::tests::radio_labels(&out);
     assert!(labels.iter().any(|l| l == t("settings.music.tuning_432")), "the Tune card shows A = 432 Hz: {labels:?}");
     let r440 = text_rects(&out).into_iter().find(|(w, _)| w == t("settings.music.tuning_440")).map(|(_, r)| r).expect("the Tune card shows A = 440 Hz");
     frames_at(TALL, &mut state, vec![vec![], vec![], click(r440.left_center() - egui::vec2(10.0, 0.0))]);
-    assert_eq!(state.settings.music.tuning, humanity_music::tuning::Tuning::A440, "a click on 440 switches the tuning");
-    assert!(state.settings_dirty, "and the settings are saved");
+    assert_eq!(state.prefs.settings.music.tuning, humanity_music::tuning::Tuning::A440, "a click on 440 switches the tuning");
+    assert!(state.prefs.settings_dirty, "and the settings are saved");
 }
 
 /// A SOUND STYLE IS CHOSEN FOR ALL WRITTEN MUSIC AND FOR ONE PIECE, AND KEPT (music-page.md section
@@ -164,7 +164,7 @@ fn a_sound_style_is_chosen_for_all_and_for_one_piece_and_kept() {
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let card = text_rects(&out).into_iter().find(|(w, _)| *w == solo).map(|(_, r)| r).expect("Explore draws a card for the Solo piano style");
     frames_at(TALL, &mut state, vec![vec![], vec![], click(card.center())]);
-    assert_eq!(state.settings.music.style, "solo_piano", "the card's click chooses it for all written music");
+    assert_eq!(state.prefs.settings.music.style, "solo_piano", "the card's click chooses it for all written music");
     // Ode to Joy's details.
     state.tools.music_page.tab = Tab::Written;
     state.tools.music_page.written_selected = Some("ode_to_joy".into());
@@ -176,10 +176,10 @@ fn a_sound_style_is_chosen_for_all_and_for_one_piece_and_kept() {
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![], vec![], click(combo.center()), vec![]]);
     let pick = text_rects(&out).into_iter().filter(|(w, _)| *w == retro).map(|(_, r)| r).last().expect("the open list offers Retro FM");
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![], vec![], click(combo.center()), vec![], click(pick.center()), vec![]]);
-    assert_eq!(state.settings.music.styles.get("ode_to_joy").map(String::as_str), Some("retro_fm"), "Retro FM kept for this piece");
-    assert_eq!(state.settings.music.style, "solo_piano", "the style for all written music stays");
-    state.settings.music.written = "ode_to_joy".into();
-    assert_eq!(super::chosen(&state.settings.music, Some(&lib)).and_then(|c| c.style), Some("retro_fm".into()), "the score is asked to play it in Retro FM");
+    assert_eq!(state.prefs.settings.music.styles.get("ode_to_joy").map(String::as_str), Some("retro_fm"), "Retro FM kept for this piece");
+    assert_eq!(state.prefs.settings.music.style, "solo_piano", "the style for all written music stays");
+    state.prefs.settings.music.written = "ode_to_joy".into();
+    assert_eq!(super::chosen(&state.prefs.settings.music, Some(&lib)).and_then(|c| c.style), Some("retro_fm".into()), "the score is asked to play it in Retro FM");
     let _ = out;
     let (out, _, _) = frames_at(TALL, &mut state, vec![vec![]; 3]);
     let lead = super::voice_words("retro_fm_lead");

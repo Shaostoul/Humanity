@@ -30,11 +30,11 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
     ui.label(RichText::new(t("graphics.mirror_reflections")).color(theme.text_secondary()).strong());
     crate::gui::widgets::fitted_grid("mirror_reflection_levels", 2, ui).show(ui, |ui| {
         for level in rm::levels() {
-            let sel = state.settings.mirror_reflections == level.id;
+            let sel = state.prefs.settings.mirror_reflections == level.id;
             let name = t_dyn(&format!("graphics.mirror_reflections_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.mirror_reflections_level_hint").clicked() && !sel {
-                state.settings.mirror_reflections = level.id.clone();
-                state.settings_dirty = true;
+                state.prefs.settings.mirror_reflections = level.id.clone();
+                state.prefs.settings_dirty = true;
             }
             let words = if level.scale <= 0.0 {
                 t("graphics.mirror_reflections_level_off").to_string()
@@ -50,7 +50,7 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
     });
     graphics_hint(ui, theme, hint, "mirror_reflections");
     // What the mirrors drew on the last frame (the engine publishes it, engine/mirrors.rs).
-    if rm::level(&state.settings.mirror_reflections).scale > 0.0 {
+    if rm::level(&state.prefs.settings.mirror_reflections).scale > 0.0 {
         match rm::published_now() {
             Some((w, h)) => muted(ui, theme, tf("graphics.mirror_reflections_now", &[("size", &format!("{w} x {h}")), ("memory", &mb_words(rm::reflection_bytes((w, h))))])),
             None => muted(ui, theme, t("graphics.mirror_reflections_idle")),

@@ -232,7 +232,7 @@ fn draw_on(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Pres
             crate::engine::protected::perform(state, ProtectedAction::ShowPublicRooms);
         } else {
             state.chat.protected.setup.public_rooms_hidden = true;
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     }
     ui.add_space(theme.spacing_sm);
@@ -242,7 +242,7 @@ fn draw_on(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &Pres
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary(&preset.labels.pictures_never).active(pictures_hidden).show(ui, theme) && !pictures_hidden {
             state.chat.protected.setup.pictures_hidden = true;
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
         if widgets::Button::secondary(&preset.labels.pictures_click).active(!pictures_hidden).show(ui, theme) && pictures_hidden {
             crate::engine::protected::perform(state, ProtectedAction::ShowPictures);

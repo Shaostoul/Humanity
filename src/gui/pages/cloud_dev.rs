@@ -777,7 +777,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         state.world_dev.cloud_dev_res_div = res;
         // Persisted since v0.1285 (config cloud_res_div): the choice
         // survives a restart, so play and the rig read the same cost.
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
         changed = true;
     }
 

@@ -67,7 +67,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         egui::ScrollArea::vertical().id_salt("dev_ai_scroll").show(ui, |ui| {
             ui.label(RichText::new(t("dev.ai.title")).size(theme.font_size_title).color(theme.text_primary()));
-            widgets::setting_hint(ui, theme, state.settings.hint_display, t("dev.ai.about"));
+            widgets::setting_hint(ui, theme, state.prefs.settings.hint_display, t("dev.ai.about"));
             ui.add_space(theme.spacing_sm);
             draw_engine(ui, theme, state);
             ui.add_space(theme.spacing_sm);
@@ -79,7 +79,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("dev.ai.engine")).size(theme.font_size_body).strong().color(theme.text_primary()));
         let mut fake = shared::use_dev_fake();
@@ -210,7 +210,7 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 started = true;
             }
             if Button::secondary(t("dev.ai.ask")).hint("dev.ai.ask_hint").disabled(c.engine_path().is_none()).show(ui, theme) {
-                let _ = ask_test_question(&mut c, &state.settings.ai_brain);
+                let _ = ask_test_question(&mut c, &state.prefs.settings.ai_brain);
                 started = true;
             }
             if Button::secondary(t("dev.ai.status")).hint("dev.ai.status_hint").disabled(!matches!(c.state(), State::Running { .. })).show(ui, theme) {
@@ -242,7 +242,7 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         let waiting = dev.pending;
         drop(dev);
-        if waiting && send_pending(&mut c, &state.settings.ai_brain) {
+        if waiting && send_pending(&mut c, &state.prefs.settings.ai_brain) {
             started = true;
         }
         if live || started || waiting {
@@ -328,7 +328,7 @@ pub(crate) fn pretend_for_snapshot(gb: Option<f32>) {
 }
 
 fn draw_pretend(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("dev.ai.pretend_title")).size(theme.font_size_body).strong().color(theme.text_primary()));
         let mut dev = DEV.lock().unwrap_or_else(|p| p.into_inner());

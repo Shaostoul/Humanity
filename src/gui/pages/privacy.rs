@@ -115,7 +115,7 @@ fn ensure_tiers_loaded(state: &mut GuiState) {
         let (default_id, tiers) = load_tiers();
         // A last level the file no longer has (Spotlight, taken out 2026-11-03, BUG-238)
         // pre-selects the default: picked, not applied, until the person presses the button.
-        let chosen = &state.settings.privacy_tier;
+        let chosen = &state.prefs.settings.privacy_tier;
         let known = tiers.iter().any(|t| &t.id == chosen);
         state.profile.privacy_tiers_cache = tiers;
         if state.profile.privacy_tier_selection.is_empty() {
@@ -130,7 +130,7 @@ fn current_tier_name(state: &GuiState) -> Option<&'static str> {
     state
         .profile.privacy_tiers_cache
         .iter()
-        .find(|t| t.id == state.settings.privacy_tier)
+        .find(|t| t.id == state.prefs.settings.privacy_tier)
         .map(|t| humanity_core::i18n::t_dyn(&t.name))
 }
 
@@ -157,9 +157,9 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     // holding the phrase the profile is not sent while the presence flag still is).
     state.profile.profile_directory_listed = !tier.directory_unlisted;
     crate::gui::pages::own_profile::want_save(state);
-    state.settings.online_status_visible = !tier.hide_presence;
+    state.prefs.settings.online_status_visible = !tier.hide_presence;
     // 3) Persist the choice so the first-connect prompt never re-asks.
-    state.settings.privacy_tier = tier.id.clone();
+    state.prefs.settings.privacy_tier = tier.id.clone();
     state.profile.privacy_tier_selection = tier.id.clone();
     state.save_settings();
 }
@@ -242,7 +242,7 @@ fn draw_tier_chooser(
 /// chosen. Default selection = maximum privacy; the relay keeps the account presence-hidden until
 /// a choice lands (fail-private).
 pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.chat.ws_identified && state.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
+    if state.chat.ws_identified && state.prefs.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
         state.profile.privacy_tier_prompt_open = true;
     }
     if state.profile.privacy_tier_prompt_open {
@@ -365,14 +365,14 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // Presence: the SAME persisted switch the old Settings toggle showed,
     // now actually ENFORCED server-side via privacy_update (before
     // 2026-08-23 the toggle was written to config and read by nothing).
-    let mut visible_presence = state.settings.online_status_visible;
+    let mut visible_presence = state.prefs.settings.online_status_visible;
     if ui
         .checkbox(&mut visible_presence, t("privacy.presence_label"))
         .hint("privacy.presence_does")
         .changed()
     {
-        state.settings.online_status_visible = visible_presence;
-        state.settings_dirty = true;
+        state.prefs.settings.online_status_visible = visible_presence;
+        state.prefs.settings_dirty = true;
         send_presence_flag(state);
     }
     widgets::body_hint(ui, theme, t("privacy.presence_does"));
@@ -383,9 +383,9 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     widgets::subsection_label(ui, theme, t("chat.dm_preview_title"));
     widgets::body_hint(ui, theme, t("chat.dm_preview_intro"));
     ui.add_space(theme.spacing_xs);
-    if let Some(lines) = crate::gui::pages::chat::dm_rows::picker(ui, theme, state.settings.dm_preview_lines) {
-        state.settings.dm_preview_lines = lines;
-        state.settings_dirty = true;
+    if let Some(lines) = crate::gui::pages::chat::dm_rows::picker(ui, theme, state.prefs.settings.dm_preview_lines) {
+        state.prefs.settings.dm_preview_lines = lines;
+        state.prefs.settings_dirty = true;
     }
     ui.add_space(theme.spacing_md);
     widgets::subsection_label(ui, theme, t("privacy.seen_title"));
@@ -408,7 +408,7 @@ pub(crate) fn send_presence_flag(state: &GuiState) {
         if client.is_connected() {
             client.send(&serde_json::json!({
                 "type": "privacy_update",
-                "hide_presence": !state.settings.online_status_visible,
+                "hide_presence": !state.prefs.settings.online_status_visible,
             }).to_string());
         }
     }
@@ -481,7 +481,7 @@ mod tests {
         // The way a first launch really starts: no config.json, so AppConfig's defaults applied.
         let mut first_launch = GuiState::default();
         crate::config::AppConfig::default().apply_to_gui_state(&mut first_launch);
-        assert!(first_launch.settings.privacy_tier.is_empty(), "no level chosen yet");
+        assert!(first_launch.prefs.settings.privacy_tier.is_empty(), "no level chosen yet");
         assert_eq!(drawn_switches(&mut first_launch), (false, false), "a fresh install draws both switches as a server keeps a new member (no config.json)");
     }
 
@@ -497,7 +497,7 @@ mod tests {
             let cfg: crate::config::AppConfig = serde_json::from_str(file).expect("a config");
             let mut gs = GuiState::default();
             cfg.apply_to_gui_state(&mut gs);
-            assert_eq!(gs.settings.online_status_visible, seen, "{file}");
+            assert_eq!(gs.prefs.settings.online_status_visible, seen, "{file}");
             assert_eq!(drawn_switches(&mut gs).1, seen, "{file}: the box shows the choice");
             let back = crate::config::AppConfig::from_gui_state(&gs);
             assert_eq!(back.online_status_visible, seen, "{file}: and the next save keeps it");

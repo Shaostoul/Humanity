@@ -212,7 +212,7 @@ fn lib_state<R>(f: impl FnOnce(&mut LibState) -> R) -> R {
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // A finger's flick keeps each of the page's lists going, off with Reduce motion (widgets/fling.rs).
-    let reduce = state.settings.reduce_motion;
+    let reduce = state.prefs.settings.reduce_motion;
     // The reader's Back is the app's (gui/history.rs): shown while the step before is a Library
     // place, counting the Library places in a row behind this one.
     let behind = {

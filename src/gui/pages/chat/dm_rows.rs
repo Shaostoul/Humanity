@@ -72,7 +72,7 @@ pub(crate) fn levels() -> &'static Levels {
 /// How many lines of the last message a DM row shows: the person's choice, never more than the
 /// largest level offers.
 pub(crate) fn preview_lines(state: &GuiState) -> u8 {
-    state.settings.dm_preview_lines.min(levels().most_lines())
+    state.prefs.settings.dm_preview_lines.min(levels().most_lines())
 }
 
 /// The choices, one radio each with its hint, the person's marked. Returns the lines picked.

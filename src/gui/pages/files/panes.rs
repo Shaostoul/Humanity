@@ -90,7 +90,7 @@ pub fn defaults(arrange: Arrange) -> [f32; 3] {
 
 /// The view switch, Panes or Gallery, in the page's heading row.
 pub(crate) fn draw_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let gallery = state.settings.files_layout.gallery;
+    let gallery = state.prefs.settings.files_layout.gallery;
     let small = widgets::ButtonSize::Small;
     let pick = |on: bool, label: &'static str| if on { widgets::Button::primary(label) } else { widgets::Button::secondary(label) };
     if pick(!gallery, PANES).size(small).tooltip(PANES_TIP).show(ui, theme) && gallery {
@@ -103,11 +103,11 @@ pub(crate) fn draw_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
 
 /// Show the panes or the Gallery, and keep the choice.
 pub(crate) fn set_gallery(state: &mut GuiState, on: bool) {
-    if state.settings.files_layout.gallery != on {
-        let mut layout = state.settings.files_layout.clone();
+    if state.prefs.settings.files_layout.gallery != on {
+        let mut layout = state.prefs.settings.files_layout.clone();
         layout.gallery = on;
-        state.settings.files_layout = layout;
-        state.settings_dirty = true;
+        state.prefs.settings.files_layout = layout;
+        state.prefs.settings_dirty = true;
     }
 }
 
@@ -119,7 +119,7 @@ pub(crate) fn set_gallery(state: &mut GuiState, on: bool) {
 pub(crate) fn show_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: usize, mut add: impl FnMut(&mut egui::Ui, &mut GuiState, usize, egui::Rect)) {
     let arrange = widgets::panes::arrange_for(ui.available_size(), n, MIN_PANE, theme.spacing_md);
     let min = if arrange == Arrange::Across { MIN_PANE } else { MIN_PANE_DOWN };
-    let three = state.settings.files_layout.shares(arrange);
+    let three = state.prefs.settings.files_layout.shares(arrange);
     let d3 = defaults(arrange);
     let (mut shares, defs) = if n == 3 { (three.clone(), d3.to_vec()) } else { (vec![three[0], three[1] + three[2]], vec![d3[0], d3[1] + d3[2]]) };
     let moved = widgets::panes::show(ui, theme, egui::Id::unique("media_panes"), arrange, &mut shares, &defs, min, |ui, i, card| {
@@ -137,12 +137,12 @@ pub(crate) fn show_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
             let k = if rest > 0.0 { shares[1] / rest } else { 1.0 };
             vec![shares[0], three[1] * k, three[2] * k]
         };
-        let mut layout = state.settings.files_layout.clone();
+        let mut layout = state.prefs.settings.files_layout.clone();
         layout.set(arrange, &new3);
-        state.settings.files_layout = layout;
+        state.prefs.settings.files_layout = layout;
     }
     if moved.settled {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 

@@ -85,9 +85,9 @@ pub fn notes_for(state: &GuiState, styles: &[SoundStyle], e: &ScoreEntry, style:
 /// Written music's own choice: the style every written piece plays in unless it has its own. True
 /// when the settings changed.
 pub fn all_written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let styles = styles_of(state);
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     let before = m.style.clone();
     let shown = if m.style.is_empty() { t("music_page.style_as_written").to_string() } else { name_of(&styles, &m.style) };
     // The list named by its own label (so a screen reader hears what it chooses: the a11y walk found
@@ -118,10 +118,10 @@ pub fn all_written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
 /// A piece's own choice and how its style plays it: each staff and what plays it, and every note in
 /// words. True when the settings changed.
 pub fn for_piece(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, e: &ScoreEntry) -> bool {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let styles = styles_of(state);
     let imported = is_imported(e);
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     let own = m.styles.get(&e.id).cloned().unwrap_or_default();
     let all_words = match (m.style.as_str(), imported) {
         ("", true) => name_of(&styles, IMPORTED_STYLE),
@@ -162,7 +162,7 @@ pub fn for_piece(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, e: &Sco
         }
     }
     // How it plays: the style's sentence, each staff's instrument, and what has none of ours.
-    let now = state.settings.music.style_for(&e.id, imported);
+    let now = state.prefs.settings.music.style_for(&e.id, imported);
     if let Some(s) = humanity_music::style::find(&styles, now.as_deref()) {
         ui.label(RichText::new(style_plain(s)).size(theme.font_size_small).color(theme.text_secondary()));
         let (plans, _) = s.plan(e, &[]);

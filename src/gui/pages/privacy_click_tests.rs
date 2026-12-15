@@ -70,7 +70,7 @@ impl World {
         state.chat.ws_identified = true;
         state.shell.cursor_free = true;
         state.world.world_entered = true;
-        assert!(state.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
+        assert!(state.prefs.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
         World { ctx, theme, state, t: 1.0 }
     }
 
@@ -141,7 +141,7 @@ impl World {
     /// The window answered: the level applied and kept, the window not drawn.
     fn assert_answered(&self, after: &egui::FullOutput, what: &str) {
         assert!(!self.state.profile.privacy_tier_prompt_open, "{what}: the click closed the window");
-        assert_eq!(self.state.settings.privacy_tier, "private", "{what}: the click applied the level picked (Private, the default)");
+        assert_eq!(self.state.prefs.settings.privacy_tier, "private", "{what}: the click applied the level picked (Private, the default)");
         assert!(World::apply_button(after).is_none(), "{what}: the window is not drawn on the frames after the click");
     }
 }

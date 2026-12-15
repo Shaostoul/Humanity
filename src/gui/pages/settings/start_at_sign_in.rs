@@ -35,7 +35,7 @@ fn same_program(a: &Path, b: &Path) -> bool {
 }
 
 pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let small = |ui: &mut egui::Ui, text: &str, colour: egui::Color32| {
         ui.label(RichText::new(text).color(colour).size(theme.font_size_small));
     };

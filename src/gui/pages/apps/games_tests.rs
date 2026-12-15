@@ -20,7 +20,7 @@ use crate::games::{fixtures, AddedApp, Sources};
 /// The same, shown as a List (a row per game: Play and the store's own button on its line).
 fn list_page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiState {
     let mut state = page_with(fx, added);
-    state.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.layout = Layout::List;
     state
 }
 
@@ -41,7 +41,7 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     let (_dir, exe) = a_program("gp_rows_added");
     let mut state = list_page_with(&fx, vec![AddedApp { name: "Dwarf Fortress Classic".into(), exe }]);
     // The lines and their Whys are in "How this page works" (2026-10-20): open, as the person can.
-    state.settings.apps_how_open = true;
+    state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
 
@@ -184,20 +184,20 @@ fn add_rename_and_remove_survive_a_restart() {
     click(&ctx, &theme, &mut state, "Dwarf Fortress.exe");
     click(&ctx, &theme, &mut state, "Add Dwarf Fortress.exe");
     assert!(state.tools.apps.games.picker.is_none(), "the picker closes");
-    assert_eq!(state.settings.apps_added, vec![AddedApp { name: "Dwarf Fortress".into(), exe: exe.clone() }], "added under its file name");
-    assert!(state.settings_dirty, "and the settings are saved with it");
+    assert_eq!(state.prefs.settings.apps_added, vec![AddedApp { name: "Dwarf Fortress".into(), exe: exe.clone() }], "added under its file name");
+    assert!(state.prefs.settings_dirty, "and the settings are saved with it");
     assert!(state.tools.apps.selected_game().is_some_and(|g| g.name == "Dwarf Fortress"), "its details open");
     let restart = |state: &GuiState| {
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(state)).unwrap();
         let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = GuiState::default();
         back.apply_to_gui_state(&mut fresh);
-        fresh.settings.apps_added
+        fresh.prefs.settings.apps_added
     };
-    assert_eq!(restart(&state), state.settings.apps_added, "the added program survives a restart");
+    assert_eq!(restart(&state), state.prefs.settings.apps_added, "the added program survives a restart");
     assert_eq!(count(&settled(&ctx, &theme, &mut state), g::LAUNCH), 2, "its tile has Launch, and its details too");
 
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     click(&ctx, &theme, &mut state, g::RENAME);
     assert_eq!(state.tools.apps.games.renaming, Some((exe.clone(), "Dwarf Fortress".into())), "Rename edits its name");
     // Type at the end of the name (the field holding it is on Save's line), then press Enter.
@@ -207,17 +207,17 @@ fn add_rename_and_remove_survive_a_restart() {
     frame(&ctx, &theme, &mut state, 0.0, vec![key(egui::Key::End)]);
     frame(&ctx, &theme, &mut state, 0.0, vec![egui::Event::Text(" Classic".into())]);
     click(&ctx, &theme, &mut state, g::SAVE);
-    assert_eq!(state.settings.apps_added[0].name, "Dwarf Fortress Classic", "the new name is kept");
-    assert!(state.tools.apps.games.renaming.is_none() && state.settings_dirty, "and saved");
+    assert_eq!(state.prefs.settings.apps_added[0].name, "Dwarf Fortress Classic", "the new name is kept");
+    assert!(state.tools.apps.games.renaming.is_none() && state.prefs.settings_dirty, "and saved");
     assert_eq!(restart(&state)[0].name, "Dwarf Fortress Classic", "the new name survives a restart");
 
     g::add_added(&mut state, &exe);
-    assert_eq!(state.settings.apps_added.len(), 1, "the same program is not added twice");
+    assert_eq!(state.prefs.settings.apps_added.len(), 1, "the same program is not added twice");
     assert_eq!(state.tools.apps.status, Some(("Dwarf Fortress is already on the list.".into(), false)));
 
-    state.settings_dirty = false;
+    state.prefs.settings_dirty = false;
     click(&ctx, &theme, &mut state, g::REMOVE);
-    assert!(state.settings.apps_added.is_empty() && state.settings_dirty, "Remove takes it off, and that is saved");
+    assert!(state.prefs.settings.apps_added.is_empty() && state.prefs.settings_dirty, "Remove takes it off, and that is saved");
     assert!(restart(&state).is_empty(), "and stays off after a restart");
     assert!(exe.is_file(), "the program itself is not touched");
     settled(&ctx, &theme, &mut state);
@@ -303,7 +303,7 @@ fn why_opens_the_finding_in_the_library() {
     let mut state = page_with(&fx, Vec::new());
     state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     // The Whys are in "How this page works" (2026-10-20).
-    state.settings.apps_how_open = true;
+    state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     click(&ctx, &theme, &mut state, WHY);
     assert_eq!(state.shell.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.tools.apps.status);

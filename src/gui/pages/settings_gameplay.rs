@@ -56,7 +56,7 @@ pub fn draw_group(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
 
 /// While in a server's shared world: which rules play, and that the choices below are its.
 fn draw_server_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hint: HintDisplay) {
-    if let Some(r) = &state.settings.server_rules {
+    if let Some(r) = &state.prefs.settings.server_rules {
         ui.add_space(theme.spacing_sm);
         widgets::setting_hint(ui, theme, hint, &tf("gameplay.server_rules_note", &[("preset", &preset_name(&r.preset))]));
     }
@@ -73,7 +73,7 @@ pub fn preset_name(preset: &str) -> String {
 /// One setting: its name, a radio per level, the chosen level's sentence, and its note. Greyed
 /// at the server's level while the server rules it.
 fn draw_setting(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, s: &Setting) {
-    let ruled = state.settings.server_rules_setting(&s.id);
+    let ruled = state.prefs.settings.server_rules_setting(&s.id);
     if ruled {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t_dyn(&s.words)).color(theme.text_secondary()));
@@ -92,7 +92,7 @@ fn draw_setting(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Hi
     // What the chosen level changes (a slider between two levels says its own number).
     match s.levels.iter().find(|l| chosen.as_deref() == Some(l.id.as_str())) {
         Some(l) => widgets::setting_hint(ui, theme, hint, &fill(state, s, &l.id, t_dyn(&l.says))),
-        None => widgets::setting_hint(ui, theme, hint, &tf("gameplay.vitals_drain_between", &[("rate", &format!("{:.2}", state.settings.vitals_drain))])),
+        None => widgets::setting_hint(ui, theme, hint, &tf("gameplay.vitals_drain_between", &[("rate", &format!("{:.2}", state.prefs.settings.vitals_drain))])),
     }
     for line in note(state, s) {
         widgets::setting_hint(ui, theme, hint, &line);
@@ -106,20 +106,20 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &Sett
             let selected = chosen == Some(l.id.as_str());
             if ui.radio(selected, RichText::new(t_dyn(&l.words)).color(theme.text_primary())).hint_dyn(&l.says).clicked() && !selected {
                 if s.id == VITALS_DRAIN {
-                    state.settings.vitals_drain = l.value.unwrap_or(1.0);
+                    state.prefs.settings.vitals_drain = l.value.unwrap_or(1.0);
                 } else {
-                    state.settings.gameplay.insert(s.id.clone(), l.id.clone());
+                    state.prefs.settings.gameplay.insert(s.id.clone(), l.id.clone());
                 }
-                state.settings_dirty = true;
+                state.prefs.settings_dirty = true;
             }
         }
     });
     if let Some([lo, hi]) = s.slider {
         // Greyed at the server's number while it rules the drain; the person's own otherwise.
-        let mut server = state.settings.vitals_drain_rate();
-        let value = if state.settings.server_rules_setting(&s.id) { &mut server } else { &mut state.settings.vitals_drain };
+        let mut server = state.prefs.settings.vitals_drain_rate();
+        let value = if state.prefs.settings.server_rules_setting(&s.id) { &mut server } else { &mut state.prefs.settings.vitals_drain };
         if widgets::with_hint(ui, "gameplay.level_slider_hint", |ui| widgets::labeled_slider(ui, theme, t_dyn(&s.words), value, lo..=hi)) {
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
         }
     }
 }
@@ -127,11 +127,11 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &Sett
 /// The level chosen: the server's while it rules the setting, else the saved one, or for the
 /// vitals drain the level whose number the slider sits on (None between two of them).
 fn chosen_level(state: &GuiState, s: &Setting) -> Option<String> {
-    if s.id == VITALS_DRAIN && !state.settings.server_rules_setting(&s.id) {
-        let v = state.settings.vitals_drain;
+    if s.id == VITALS_DRAIN && !state.prefs.settings.server_rules_setting(&s.id) {
+        let v = state.prefs.settings.vitals_drain;
         return s.levels.iter().find(|l| l.value.is_some_and(|x| (x - v).abs() < 0.01)).map(|l| l.id.clone());
     }
-    Some(state.settings.level(&s.id).to_string())
+    Some(state.prefs.settings.level(&s.id).to_string())
 }
 
 /// A level's sentence with its numbers filled in: the walking pace's speeds come from
@@ -157,7 +157,7 @@ fn note(state: &GuiState, s: &Setting) -> Vec<String> {
         }
         "animal_care" => lines.push(humanity_systems::animal_care::mode_hint()),
         "death" => {
-            let interact = humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
+            let interact = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
             lines.push(super::settings::death_hint(&state.world.death_pack.rules, &interact));
         }
         "mining_drone" => lines.push(humanity_systems::mining::mode_hint()),
@@ -216,8 +216,8 @@ mod tests {
         let at = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.body_heat"))[0];
         let off = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.level.off")).into_iter().find(|r| r.top() > at.top()).expect("an Off under Body heat");
         frame(&mut state, Some(off.left_center() - egui::vec2(10.0, 0.0)));
-        assert_eq!(state.settings.level("body_heat"), "off", "a click on Body heat's Off chooses it");
-        assert!(state.settings_dirty, "and marks the settings to be saved");
+        assert_eq!(state.prefs.settings.level("body_heat"), "off", "a click on Body heat's Off chooses it");
+        assert!(state.prefs.settings_dirty, "and marks the settings to be saved");
     }
 
     /// IN A SERVER'S SHARED WORLD THE PAGE SHOWS THE SERVER'S RULES, GREYED (2026-11-21): with
@@ -231,9 +231,9 @@ mod tests {
     #[test]
     fn in_a_servers_world_the_page_shows_its_rules_greyed() {
         let mut state = GuiState::default();
-        state.settings.set_level("body_heat", "off");
+        state.prefs.settings.set_level("body_heat", "off");
         let realistic = crate::relay::storage::GameplayRules::preset("realistic").unwrap();
-        state.settings.server_rules = Some(crate::relay::storage::GameplayRules { levels: realistic.levels_in_play(), ..realistic });
+        state.prefs.settings.server_rules = Some(crate::relay::storage::GameplayRules { levels: realistic.levels_in_play(), ..realistic });
         let out = frame(&mut state, None);
         let texts: Vec<String> = out.shapes.iter().flat_map(|c| texts_of(&c.shape)).collect();
         let note = tf("gameplay.server_rules_note", &[("preset", &t_dyn("gameplay.preset.realistic"))]);
@@ -246,11 +246,11 @@ mod tests {
         let at = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.body_heat"))[0];
         let off = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.level.off")).into_iter().find(|r| r.top() > at.top()).expect("an Off under Body heat");
         frame(&mut state, Some(off.left_center() - egui::vec2(10.0, 0.0)));
-        assert!(!state.settings_dirty, "a greyed choice cannot be clicked");
-        state.settings.server_rules = None;
+        assert!(!state.prefs.settings_dirty, "a greyed choice cannot be clicked");
+        state.prefs.settings.server_rules = None;
         let texts: Vec<String> = frame(&mut state, None).shapes.iter().flat_map(|c| texts_of(&c.shape)).collect();
         assert!(!texts.iter().any(|x| *x == tag), "out of the world: no server's rules on the page");
-        assert_eq!(state.settings.level("body_heat"), "off", "and the person's own Off again");
+        assert_eq!(state.prefs.settings.level("body_heat"), "off", "and the person's own Off again");
     }
 
     fn texts_of(s: &egui::Shape) -> Vec<String> {

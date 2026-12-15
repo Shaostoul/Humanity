@@ -2131,7 +2131,7 @@ mod tests {
     #[test]
     fn font_size_leaves_a_wall_screen_at_its_own_scale() {
         let mut state = GuiState::default();
-        state.settings.font_size = crate::gui::font_size::MAX_PERCENT;
+        state.prefs.settings.font_size = crate::gui::font_size::MAX_PERCENT;
         let theme = load_theme();
         let mut core = ScreenCore::new_headless("s", "inventory", 400, 300, &theme);
         let draw = |ctx: &egui::Context, _: &mut GuiState| {

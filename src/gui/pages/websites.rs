@@ -30,7 +30,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
         .show(root, |ui| {
-            if state.settings.readable_web && state.tools.web_view.is_open() {
+            if state.prefs.settings.readable_web && state.tools.web_view.is_open() {
                 draw_reader(ui, theme, state);
             } else {
                 draw_sites(ctx, ui, theme, state);
@@ -82,7 +82,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xl);
     ui.label(RichText::new("BROWSER").size(theme.font_size_small).color(theme.accent()).strong());
     ui.add_space(theme.spacing_sm);
-    let on = state.settings.readable_web;
+    let on = state.prefs.settings.readable_web;
     ui.label(
         RichText::new(if on { "The readable web" } else { "Curated sites, opens in your default browser" })
             .size(theme.font_size_title)
@@ -169,7 +169,7 @@ fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state:
     }
 
     let filter = state.tools.websites_filter.clone();
-    let readable = state.settings.readable_web;
+    let readable = state.prefs.settings.readable_web;
     // Collect the click during the immutable draw, act on it after.
     let mut clicked: Option<String> = None;
     for cat in &state.tools.web_sites.categories {

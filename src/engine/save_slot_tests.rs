@@ -67,7 +67,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     let saves = humanity_core::test_temp::dir("fresh_server_save");
     let mut data = data_store();
     let mut gui = crate::gui::GuiState::default();
-    gui.settings.fresh_world_each_launch = true;
+    gui.prefs.settings.fresh_world_each_launch = true;
 
     // ── Your own home, well lived in ──
     let mut world = hecs::World::new();

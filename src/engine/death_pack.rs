@@ -52,7 +52,7 @@ fn mode(state: &EngineState) -> DeathMode {
 
 /// [`mode`] on the GUI's state alone.
 fn mode_of(gui: &GuiState) -> DeathMode {
-    DeathMode::from_level(gui.settings.level("death")).unwrap_or_default()
+    DeathMode::from_level(gui.prefs.settings.level("death")).unwrap_or_default()
 }
 
 /// Where the player is when the systems tick, for the pack a Realistic death leaves
@@ -312,7 +312,7 @@ pub(crate) fn faces(eye: DVec3, look: DVec3, target: DVec3, reach: f64, facing_c
 /// Once a frame, with the other walk-up prompts: the crosshair prompt at a pack in reach.
 pub(crate) fn frame(state: &mut EngineState) {
     let prompt = target(state).map(|(_, n)| {
-        let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
+        let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
         format!("[{key}] Take back your pack ({})", items_words(n))
     });
     state.gui_state.world.death_pack.prompt = prompt.unwrap_or_default();

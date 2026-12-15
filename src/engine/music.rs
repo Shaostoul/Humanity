@@ -1184,7 +1184,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let on_page = page == GuiPage::Music;
     // The page's export: started on its own thread, and its result handed back to the page.
     if let Some(job) = state.gui_state.tools.music_page.export_request.take() {
-        state.music.start_export(job, state.data_dir.clone(), state.gui_state.settings.music.tuning.a4_hz());
+        state.music.start_export(job, state.data_dir.clone(), state.gui_state.prefs.settings.music.tuning.a4_hz());
     }
     if let Some(done) = state.music.poll_export() {
         state.gui_state.tools.music_page.export_status = match done {
@@ -1197,9 +1197,9 @@ pub(crate) fn frame(state: &mut EngineState) {
         };
     }
     let inputs = Inputs {
-        settings: state.gui_state.settings.music.clone(),
-        master: state.gui_state.settings.master_volume,
-        music_volume: state.gui_state.settings.music_volume,
+        settings: state.gui_state.prefs.settings.music.clone(),
+        master: state.gui_state.prefs.settings.master_volume,
+        music_volume: state.gui_state.prefs.settings.music_volume,
         hearing: h,
         aboard: state.world_loaded && crate::engine::home_plot::aboard(state) && state.aboard_station,
         video_sound: chat_video_sound(state),
@@ -1228,7 +1228,11 @@ pub(crate) fn frame(state: &mut EngineState) {
     }
     state.gui_state.tools.music_dev.readout = readout;
     // The Music page's pieces heard, page open or not (docs/design/music-page.md section 9).
-    let crate::gui::GuiState { tools: crate::gui::areas::tools::ToolsArea { music_page, music_dev, .. }, settings, settings_dirty, .. } = &mut state.gui_state;
+    let crate::gui::GuiState {
+        tools: crate::gui::areas::tools::ToolsArea { music_page, music_dev, .. },
+        prefs: crate::gui::areas::prefs::PrefsArea { settings, settings_dirty, .. },
+        ..
+    } = &mut state.gui_state;
     music_page.note_heard(&settings.music, &music_dev.readout);
     // The one list (version 3, music-page.md section 28.3), page open or not: a choice made anywhere
     // is adopted, and when the item playing ends the next one plays (or the station's next piece).

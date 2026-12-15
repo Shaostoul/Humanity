@@ -115,7 +115,7 @@ pub fn remember_room(state: &mut GuiState) -> bool {
             state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
             state.chat.history_fetched = false;
             state.shell.nav.last_rooms.remove(&server);
-            state.settings_dirty = true;
+            state.prefs.settings_dirty = true;
             return true;
         }
     }
@@ -124,7 +124,7 @@ pub fn remember_room(state: &mut GuiState) -> bool {
         return false;
     }
     state.shell.nav.last_rooms.insert(server, open.clone());
-    state.settings_dirty = true;
+    state.prefs.settings_dirty = true;
     true
 }
 

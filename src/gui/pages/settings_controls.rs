@@ -25,11 +25,11 @@ use humanity_core::input::key_names;
 /// The keys part of the Controls page: the grid by group, the capture's status, the move-or-keep
 /// question, the problems of a key file that did not read, and Reset all.
 pub(crate) fn draw_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     ui.add_space(theme.spacing_md);
     ui.label(RichText::new(t("controls.keybinds_title")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    let back = state.keybinds.key_words(GameAction::MenuBack);
+    let back = state.prefs.keybinds.key_words(GameAction::MenuBack);
     widgets::setting_hint(ui, theme, hint, &tf("controls.keybinds_hint", &[("back", &back)]));
     problems(ui, theme, state);
     status_and_conflict(ui, theme, state);
@@ -39,11 +39,11 @@ pub(crate) fn draw_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // the Settings scroll out 657 points wide on a 412-point phone, and every section after
     // Controls was cut off at the screen's edge (gui::phone_path_tests).
     let stacked = widgets::settings_row_stacks(ui, theme);
-    let groups: Vec<String> = state.keybinds.defaults().groups().into_iter().map(str::to_string).collect();
+    let groups: Vec<String> = state.prefs.keybinds.defaults().groups().into_iter().map(str::to_string).collect();
     for group in groups {
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t_dyn(&format!("controls.group.{group}"))).color(theme.text_muted()).size(theme.font_size_small).strong());
-        let actions: Vec<GameAction> = state.keybinds.defaults().in_group(&group).collect();
+        let actions: Vec<GameAction> = state.prefs.keybinds.defaults().in_group(&group).collect();
         if stacked {
             for action in actions {
                 ui.label(RichText::new(action.label()).color(theme.text_secondary())).hint_dyn(&action.hint_key());
@@ -74,34 +74,34 @@ pub(crate) fn draw_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
     ui.add_space(theme.spacing_sm);
     if widgets::Button::ghost(t("controls.reset_all")).hint("controls.reset_all_hint").show(ui, theme) {
-        state.keybinds.reset_all();
-        state.keybind_capture = None;
-        state.keybind_conflict = None;
-        state.keybind_status.clear();
-        state.keybinds_dirty = true;
+        state.prefs.keybinds.reset_all();
+        state.prefs.keybind_capture = None;
+        state.prefs.keybind_conflict = None;
+        state.prefs.keybind_status.clear();
+        state.prefs.keybinds_dirty = true;
     }
 }
 
 /// After an action's two key slots: that it has more keys than the page shows (they are in the
 /// person's key file), and Reset when its keys are not the defaults.
 fn more_and_reset(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, action: GameAction) {
-    let more = state.keybinds.keys(action).len().saturating_sub(2);
+    let more = state.prefs.keybinds.keys(action).len().saturating_sub(2);
     if more > 0 {
         let n = more.to_string();
         ui.label(RichText::new(tf("controls.more_keys", &[("n", &n)])).color(theme.text_muted()).size(theme.font_size_small));
     }
-    if !state.keybinds.is_default(action) && widgets::Button::secondary(t("controls.reset")).size(ButtonSize::Small).hint("controls.reset_hint").show(ui, theme) {
-        state.keybinds.reset(action);
-        state.keybind_capture = None;
-        state.keybinds_dirty = true;
+    if !state.prefs.keybinds.is_default(action) && widgets::Button::secondary(t("controls.reset")).size(ButtonSize::Small).hint("controls.reset_hint").show(ui, theme) {
+        state.prefs.keybinds.reset(action);
+        state.prefs.keybind_capture = None;
+        state.prefs.keybinds_dirty = true;
     }
 }
 
 /// One key slot as a button: its key, or "Press a key..." while it waits for one. A click arms the
 /// capture (engine/keybind_capture.rs takes the next key press); a click on the armed cell disarms.
 pub(crate) fn key_cell(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, action: GameAction, secondary: bool) {
-    let capturing = state.keybind_capture == Some((action, secondary));
-    let (p, s) = state.keybinds.pair(action);
+    let capturing = state.prefs.keybind_capture == Some((action, secondary));
+    let (p, s) = state.prefs.keybinds.pair(action);
     let raw = if secondary { s } else { p };
     let text = if capturing { t("controls.press_a_key").to_string() } else { pretty_key_name(raw) };
     let (fill, color) = if capturing {
@@ -120,12 +120,12 @@ pub(crate) fn key_cell(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, a
     // re-arm the cell it just closed.
     if resp.clicked() && ui.input(|i| i.pointer.any_click()) {
         if capturing {
-            state.keybind_capture = None;
+            state.prefs.keybind_capture = None;
         } else {
-            state.keybind_capture = Some((action, secondary));
-            state.keybind_capture_modifier = None;
-            state.keybind_conflict = None;
-            state.keybind_status.clear();
+            state.prefs.keybind_capture = Some((action, secondary));
+            state.prefs.keybind_capture_modifier = None;
+            state.prefs.keybind_conflict = None;
+            state.prefs.keybind_status.clear();
         }
     }
     if capturing {
@@ -138,11 +138,11 @@ pub(crate) fn key_cell(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, a
 /// The last capture's one line (a key the system keeps, and why), and the question when the key
 /// pressed belongs to another action: move it here, or keep the keys as they are.
 pub(crate) fn status_and_conflict(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.keybind_status.is_empty() {
+    if !state.prefs.keybind_status.is_empty() {
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(state.keybind_status.clone()).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(state.prefs.keybind_status.clone()).size(theme.font_size_small).color(theme.warning()));
     }
-    let Some((action, secondary, key, holder)) = state.keybind_conflict.clone() else { return };
+    let Some((action, secondary, key, holder)) = state.prefs.keybind_conflict.clone() else { return };
     ui.add_space(theme.spacing_xs);
     egui::Frame::NONE
         .fill(theme.bg_tertiary())
@@ -155,12 +155,12 @@ pub(crate) fn status_and_conflict(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui.horizontal_wrapped(|ui| {
                 let move_label = tf("controls.move_to", &[("action", &action.label())]);
                 if widgets::Button::primary(&move_label).size(ButtonSize::Small).hint("controls.move_to_hint").show(ui, theme) {
-                    state.keybinds.force_bind(action, secondary, &key);
-                    state.keybind_conflict = None;
-                    state.keybinds_dirty = true;
+                    state.prefs.keybinds.force_bind(action, secondary, &key);
+                    state.prefs.keybind_conflict = None;
+                    state.prefs.keybinds_dirty = true;
                 }
                 if widgets::Button::secondary(t("common.cancel")).size(ButtonSize::Small).hint("controls.keep_hint").show(ui, theme) {
-                    state.keybind_conflict = None;
+                    state.prefs.keybind_conflict = None;
                 }
             });
         });
@@ -172,7 +172,7 @@ pub(crate) fn status_and_conflict(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// and, once a copy was kept, where it is. Nothing when both files read.
 fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let person_file = t("controls.person_file");
-    for (file, lines) in &state.keybind_file_problems {
+    for (file, lines) in &state.prefs.keybind_file_problems {
         let kept = if file == person_file { "controls.problem_kept_person" } else { "controls.problem_kept" };
         ui.add_space(theme.spacing_xs);
         egui::Frame::NONE
@@ -187,7 +187,7 @@ fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 }
             });
     }
-    if let Some(copy) = &state.keybind_file_kept {
+    if let Some(copy) = &state.prefs.keybind_file_kept {
         ui.add_space(theme.spacing_xs);
         let words = tf("controls.kept_copy", &[("path", &copy.display().to_string())]);
         egui::Frame::NONE
@@ -213,7 +213,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
         });
         return;
     }
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let person = keybinds_file::person_path();
     let defaults = keybinds_file::defaults_path(&humanity_core::storage::data_dir());
     widgets::card(ui, theme, |ui| {
@@ -229,7 +229,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
         let mut outcome: Option<Result<(), String>> = None;
         ui.horizontal_wrapped(|ui| {
             if widgets::Button::primary(t("controls.open_file")).hint("controls.open_file_hint").show(ui, theme) {
-                outcome = Some(keybinds_file::open_person_file(&state.keybinds));
+                outcome = Some(keybinds_file::open_person_file(&state.prefs.keybinds));
             }
             if widgets::Button::secondary(t("controls.show_folder")).hint("controls.show_folder_hint").show(ui, theme) {
                 if let Some(dir) = person.parent() {
@@ -251,7 +251,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
 /// The keys the operating system keeps, each with why, grouped by reason (the two Windows keys are
 /// one line). No action can have them; the files refuse them in words too.
 pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("controls.reserved_title")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
@@ -277,7 +277,7 @@ pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
 /// Settings > Audio's push key: the same capture as the Controls grid (it is the keymap's
 /// push_to_talk), with the same move-or-keep question when the key is taken.
 pub(crate) fn push_key_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let action = GameAction::PushToTalk;
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(action.label()).size(theme.font_size_small).color(theme.text_secondary())).hint_dyn(&action.hint_key());
@@ -285,7 +285,7 @@ pub(crate) fn push_key_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     });
     status_and_conflict(ui, theme, state);
     // Caps Lock also switches capitals at every push: a fact about that key, said when it is the one.
-    if state.keybinds.keys(action).first().is_some_and(|k| k == "CapsLock") {
+    if state.prefs.keybinds.keys(action).first().is_some_and(|k| k == "CapsLock") {
         widgets::setting_hint(ui, theme, hint, t("controls.caps_lock_note"));
     }
 }

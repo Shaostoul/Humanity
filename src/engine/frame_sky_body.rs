@@ -201,7 +201,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // flipping the toggle applies LIVE.
         let mut surf_flags = if state
             .gui_state
-            .settings
+            .prefs.settings
             .planet_surface_detail
         {
             3.0
@@ -254,7 +254,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // the surface needs ground detail regardless of
     // how many pixels their window has (2026-07-11
     // LOD field report).
-    let chunked_on = state.gui_state.settings.planet_chunked
+    let chunked_on = state.gui_state.prefs.settings.planet_chunked
         && def.is_some()
         && state.planet_heightmaps.contains_key(&b.id)
         && (px > chunk_activation_px || dist < radius_m * 1.5);
@@ -419,12 +419,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // the rest).
         let split_px = state
             .gui_state
-            .settings
+            .prefs.settings
             .terrain_split_px
             .clamp(2.0, 24.0);
         let patch_budget = state
             .gui_state
-            .settings
+            .prefs.settings
             .terrain_patch_budget
             .clamp(64.0, 12288.0)
             as usize;
@@ -446,7 +446,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
             deep: crate::engine::map_meshes::deep_tiles(&b.id),
             // The tree card stage's depth-15 ground within the card
             // distance, tile tier or not (BUG-301).
-            card_floor: crate::engine::tree_card_stage::floor_for(d, &state.gui_state.settings),
+            card_floor: crate::engine::tree_card_stage::floor_for(d, &state.gui_state.prefs.settings),
             split_px,
             px_per_rad: viewport_h / fov_deg.max(1.0).to_radians(),
             max_leaves: patch_budget,
@@ -528,7 +528,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // presentation only. Gated off during
         // activation (everything "appears" at once)
         // and by the Settings toggle.
-        let fade_on = state.gui_state.settings.terrain_lod_fade
+        let fade_on = state.gui_state.prefs.settings.terrain_lod_fade
             && cs.active_last_frame
             && selection.fully_covered;
         if fade_on {
@@ -607,13 +607,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // patches' own bake densities). cs.last_drawn
         // is this frame's selection, set above.
         let veg_bake_density = chunks::tree_density_clamped(
-            state.gui_state.settings.tree_density,
+            state.gui_state.prefs.settings.tree_density,
         );
         let veg_harvest_density =
             cs.harvest_tree_density(veg_bake_density);
         let budget = state
             .gui_state
-            .settings
+            .prefs.settings
             .terrain_builds_per_frame
             .clamp(1.0, 64.0) as usize;
         // The setting is the frame's, not each body's
@@ -1093,8 +1093,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         let grass_on = chunked_drawn
             && above_ground < 60.0
             && humanity_terrain::grass::grass_layer_on(
-                state.gui_state.settings.grass_density,
-                state.gui_state.settings.grass_detail,
+                state.gui_state.prefs.settings.grass_density,
+                state.gui_state.prefs.settings.grass_detail,
             );
         if grass_on {
             // The drawn ground's own LOD: the finest
@@ -1147,7 +1147,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 // the area - and when it binds it cuts
                 // the far rim off rather than thinning,
                 // so the warning below is not optional.
-                let grass_cap = state.gui_state.settings.grass_harvest_cap
+                let grass_cap = state.gui_state.prefs.settings.grass_harvest_cap
                     .clamp(1000.0, crate::config::GRASS_HARVEST_CAP_MAX)
                     as usize;
                 state.near_grass = chunks::near_grass_instances(
@@ -1287,7 +1287,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // this Settings toggle for A/B until then.
         if b.id == "earth"
             && chunked_drawn
-            && state.gui_state.settings.far_tree_sheet
+            && state.gui_state.prefs.settings.far_tree_sheet
         {
             if let Some(rx) = &state.far_tree_pending {
                 match rx.try_recv() {

@@ -16,7 +16,7 @@ pub(crate) fn on_welcome(gui: &mut GuiState, v: &serde_json::Value) {
     if let Some(r) = &rules {
         log::info!("Gameplay: this server's rules, {}", r.preset);
     }
-    gui.settings.server_rules = rules;
+    gui.prefs.settings.server_rules = rules;
 }
 
 /// A `game_rules` (an admin changed them): taken while in the shared world, ignored otherwise
@@ -28,7 +28,7 @@ pub(crate) fn on_game_message(gui: &mut GuiState, v: &serde_json::Value, in_shar
     if in_shared_world {
         if let Some(r) = v.get("rules").and_then(GameplayRules::from_wire) {
             log::info!("Gameplay: this server's rules are now {}", r.preset);
-            gui.settings.server_rules = Some(r);
+            gui.prefs.settings.server_rules = Some(r);
         }
     }
     true
@@ -36,7 +36,7 @@ pub(crate) fn on_game_message(gui: &mut GuiState, v: &serde_json::Value, in_shar
 
 /// Out of the shared world: the person's own levels again.
 pub(crate) fn forget(gui: &mut GuiState) {
-    gui.settings.server_rules = None;
+    gui.prefs.settings.server_rules = None;
 }
 
 #[cfg(test)]
@@ -53,7 +53,7 @@ mod tests {
         crate::engine::drone::bridge_gui(gui, &data);
         let heat = *data.get::<body_heat::Mode>(body_heat::MODE_KEY).expect("body heat published");
         let death = *data.get::<death_pack::DeathMode>(death_pack::MODE_KEY).expect("death published");
-        (heat, death, mining::Mode::from_store(&data), gui.settings.vitals_drain_rate())
+        (heat, death, mining::Mode::from_store(&data), gui.prefs.settings.vitals_drain_rate())
     }
 
     /// A JOINED GAME'S SYSTEMS PLAY THE SERVER'S LEVELS, A CHANGE REACHES THEM, AND LEAVING GIVES
@@ -70,9 +70,9 @@ mod tests {
     fn a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back() {
         let mut gui = GuiState::default();
         for id in ["body_heat", "death", "mining_drone"] {
-            gui.settings.set_level(id, "off");
+            gui.prefs.settings.set_level(id, "off");
         }
-        gui.settings.vitals_drain = 0.0;
+        gui.prefs.settings.vitals_drain = 0.0;
         let own = published(&mut gui);
         assert_eq!((own.0, own.1, own.2, own.3), (body_heat::Mode::Off, death_pack::DeathMode::Off, mining::Mode::Off, 0.0), "solo: the person's own");
 
@@ -94,7 +94,7 @@ mod tests {
         assert!(on_game_message(&mut gui, &change, false), "heard out of the world");
         let left = published(&mut gui);
         assert_eq!((left.0, left.1, left.2, left.3), (body_heat::Mode::Off, death_pack::DeathMode::Off, mining::Mode::Off, 0.0), "left the world: the person's own again, and a change heard outside is ignored");
-        assert_eq!(gui.settings.gameplay.get("body_heat").map(String::as_str), Some("off"), "the person's choice was never touched");
+        assert_eq!(gui.prefs.settings.gameplay.get("body_heat").map(String::as_str), Some("off"), "the person's choice was never touched");
     }
 
     /// THE ROUTER AND THE LEAVING USE THIS MODULE: net_route hands the welcome and a `game_rules`

@@ -28,7 +28,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, sim_t: f64, earth_
         oc.b() as f32 / 255.0,
         oc.a() as f32 / 255.0,
     ];
-    let orbit_mode = state.gui_state.settings.sky_orbit_mode.as_str();
+    let orbit_mode = state.gui_state.prefs.settings.sky_orbit_mode.as_str();
     // Skip the rings in the showroom (no AU-scale sky-rings in the
     // void — they'd reappear now that the celestial pass un-clips
     // them). v0.451. The bodies are already showroom-gated above.

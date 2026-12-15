@@ -9,7 +9,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 /// Once a step, before the systems tick: the bridge on the GUI's state and the DataStore, run by the frame's bridges slice
 /// (`frame_sim::bridges_slice`, the step the soak runs too) and tested without an engine.
 pub(crate) fn bridge_gui(gui: &mut GuiState, data: &DataStore) {
-    humanity_systems::mining::publish_mode(data, humanity_systems::mining::Mode::from_level(gui.settings.level("mining_drone")).unwrap_or_default());
+    humanity_systems::mining::publish_mode(data, humanity_systems::mining::Mode::from_level(gui.prefs.settings.level("mining_drone")).unwrap_or_default());
     if let Some(req) = gui.acting.pending_drone_request.take() {
         humanity_systems::mining::request(data, req);
     }
@@ -33,7 +33,7 @@ mod tests {
         let shown = DroneReadout { trip_wh: 4264.0, ..Default::default() };
         data.insert(READOUT_KEY, Mutex::new(Some(shown.clone())));
         let mut gui = GuiState::default();
-        gui.settings.set_level("mining_drone", "realistic");
+        gui.prefs.settings.set_level("mining_drone", "realistic");
         gui.acting.pending_drone_request = Some(DroneRequest::Repair);
         bridge_gui(&mut gui, &data);
         let handed = *data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).unwrap().lock().unwrap();

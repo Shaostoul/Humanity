@@ -124,8 +124,8 @@ pub fn read(data_dir: &Path, person: &Path) -> Read {
 /// Either way the problems are shown on Settings > Controls until the file is fixed.
 pub fn load_at_boot(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
     let got = read(data_dir, person);
-    gui.keybind_file_problems = got.problems;
-    gui.keybinds = match got.keybinds {
+    gui.prefs.keybind_file_problems = got.problems;
+    gui.prefs.keybinds = match got.keybinds {
         Ok(kb) => kb,
         Err(()) => {
             let defaults = match read_defaults(data_dir) {
@@ -142,7 +142,7 @@ pub fn load_at_boot(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Pa
             Keybinds::with_changes(defaults, &changes)
         }
     };
-    for (file, lines) in &gui.keybind_file_problems {
+    for (file, lines) in &gui.prefs.keybind_file_problems {
         log::warn!("{file}: {}", lines.join(" | "));
     }
 }
@@ -153,15 +153,15 @@ pub fn load_at_boot(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Pa
 /// through the watcher) is quiet.
 pub fn reload(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
     let got = read(data_dir, person);
-    let was_refused = !gui.keybind_file_problems.is_empty();
-    gui.keybind_file_problems = got.problems;
+    let was_refused = !gui.prefs.keybind_file_problems.is_empty();
+    gui.prefs.keybind_file_problems = got.problems;
     match got.keybinds {
         Ok(kb) => {
-            let changed = kb != gui.keybinds;
+            let changed = kb != gui.prefs.keybinds;
             if changed {
-                gui.keybinds = kb;
+                gui.prefs.keybinds = kb;
                 // Keep a capture or a pending move from pointing at keys that are gone.
-                gui.keybind_conflict = None;
+                gui.prefs.keybind_conflict = None;
             }
             if changed || was_refused {
                 log::info!("{FILE}: read again, the new keys work now");
@@ -169,7 +169,7 @@ pub fn reload(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
             }
         }
         Err(()) => {
-            for (file, lines) in &gui.keybind_file_problems {
+            for (file, lines) in &gui.prefs.keybind_file_problems {
                 log::warn!("{file} was refused, the keys stay as they were: {}", lines.join(" | "));
                 let first = lines.first().cloned().unwrap_or_default();
                 gui.shell.pending_toasts.push((
@@ -233,7 +233,7 @@ pub fn save_to(kb: &Keybinds, person: &Path) -> Result<(), String> {
 pub fn save_if_changed(gui: &mut crate::gui::GuiState) {
     #[cfg(test)]
     if super::saves_kept_off_disk() {
-        gui.keybinds_dirty = false;
+        gui.prefs.keybinds_dirty = false;
         return;
     }
     save_if_changed_at(gui, &person_path());
@@ -247,17 +247,17 @@ pub fn save_if_changed(gui: &mut crate::gui::GuiState) {
 /// kept whole as `keybinds.kept-<n>.toml` beside it ([`keep_refused`]), and Settings > Controls and
 /// a toast say where. A file that could not be kept is not written at all.
 pub fn save_if_changed_at(gui: &mut crate::gui::GuiState, person: &Path) {
-    if !gui.keybinds_dirty {
+    if !gui.prefs.keybinds_dirty {
         return;
     }
-    gui.keybinds_dirty = false;
+    gui.prefs.keybinds_dirty = false;
     if read_person(person).is_err() {
         match keep_refused(person) {
             Ok(kept) => {
                 log::warn!("{FILE} did not read, so it was kept whole at {} before the Controls page wrote it", kept.display());
                 let name = kept.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 gui.shell.pending_toasts.push((tf("controls.kept_copy_toast", &[("file", &name)]), crate::gui::ToastKind::Info));
-                gui.keybind_file_kept = Some(kept);
+                gui.prefs.keybind_file_kept = Some(kept);
             }
             Err(e) => {
                 log::warn!("{FILE} did not read and could not be kept ({e}), so it was not written");
@@ -266,7 +266,7 @@ pub fn save_if_changed_at(gui: &mut crate::gui::GuiState, person: &Path) {
             }
         }
     }
-    if let Err(e) = save_to(&gui.keybinds, person) {
+    if let Err(e) = save_to(&gui.prefs.keybinds, person) {
         log::warn!("{FILE}: could not be written: {e}");
         gui.shell.pending_toasts.push((e, crate::gui::ToastKind::Error));
     }

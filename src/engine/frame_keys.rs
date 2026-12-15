@@ -69,7 +69,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
 
         // What this key does, once per event: every action it drives with the modifiers held
         // (a release: every action with this key, so a held action lets go). `does` reads it.
-        let acts = state.gui_state.keybinds.actions_for(&key_name, mods, pressed);
+        let acts = state.gui_state.prefs.keybinds.actions_for(&key_name, mods, pressed);
         let does = |a: GA| acts.contains(&a);
         let back = pressed && does(GA::MenuBack);
 
@@ -205,8 +205,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // page so you can always see what keys do something here. (v0.465)
         if does(GA::KeymapOverlay) {
             state.gui_state.shell.keymap_visible = pressed;
-            if pressed && state.gui_state.keymaps.is_empty() {
-                state.gui_state.keymaps =
+            if pressed && state.gui_state.prefs.keymaps.is_empty() {
+                state.gui_state.prefs.keymaps =
                     crate::gui::pages::keymap::load_keymaps(&state.data_dir);
             }
             return;

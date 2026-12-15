@@ -98,7 +98,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
             channels: Vec::new(),
             voice_channels: Vec::new(),
         });
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     if norm(&state.servers.server_url) != url || state.chat.ws_client.is_none() {
         log::info!("links: joining the server a link named, at the person's yes");

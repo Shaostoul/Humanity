@@ -332,7 +332,7 @@ pub(crate) fn home_has_loops(state: &GuiState) -> bool {
 /// as Settings says.
 pub(crate) fn meter_basis(state: &GuiState) -> humanity_ship::machines::MeterBasis<'_> {
     humanity_ship::machines::MeterBasis {
-        life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
+        life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.prefs.settings.level("life_support")).unwrap_or_default().on_grid(),
         recorded: Some(&state.build.machine_day_energy),
     }
 }

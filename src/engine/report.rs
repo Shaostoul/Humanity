@@ -160,7 +160,7 @@ fn open(gs: &mut GuiState, mut dialog: ReportDialog) {
     // person's location is never looked up.
     ensure_outside_help(gs);
     if let Some(help) = gs.chat.reports.outside_help.as_ref() {
-        dialog.country = outside_help::first_country(help, &gs.settings.outside_help_country);
+        dialog.country = outside_help::first_country(help, &gs.prefs.settings.outside_help_country);
     }
     gs.chat.reports.dialog = Some(dialog);
 }
@@ -428,13 +428,13 @@ mod tests {
         let mut gs = app(&me, &seed, "report-country");
         let help = outside_help::parse(humanity_core::embedded_data::OUTSIDE_HELP_JSON.as_bytes()).expect("the shipped file");
         let listed = help.countries[0].clone();
-        gs.settings.outside_help_country = listed.code.clone();
+        gs.prefs.settings.outside_help_country = listed.code.clone();
         open_for_person(&mut gs, &dana);
         assert!(gs.chat.reports.outside_help.is_some(), "the file loads with the dialog");
         assert_eq!(gs.chat.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(listed.code.as_str()), "the saved pick");
 
         gs.chat.reports.dialog = None;
-        gs.settings.outside_help_country.clear();
+        gs.prefs.settings.outside_help_country.clear();
         open_for_person(&mut gs, &dana);
         assert_eq!(gs.chat.reports.dialog.as_ref().map(|d| d.country.as_str()), Some(outside_help::OTHER), "nothing picked: Another country");
 

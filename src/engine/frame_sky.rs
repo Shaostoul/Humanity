@@ -56,11 +56,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Graphics -> Planets. Meshes are cached per
         // (body, level), so a LOD switch re-uses any level
         // already built this session.
-        let procedural = state.gui_state.settings.planet_detail;
-        let px_per_level = state.gui_state.settings.planet_lod_px.max(1.0);
+        let procedural = state.gui_state.prefs.settings.planet_detail;
+        let px_per_level = state.gui_state.prefs.settings.planet_lod_px.max(1.0);
         let max_level = state
             .gui_state
-            .settings
+            .prefs.settings
             .planet_max_subdiv
             .round()
             .clamp(0.0, humanity_terrain::planet::MAX_SKY_SUBDIVISION as f32)
@@ -89,7 +89,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The glare's aperture: Settings > Graphics > Light and sky (2026-10-22),
         // unless the showcase pins one (`sun_aperture_mm`).
         gpu!(state).renderer.sun_aperture_m = gpu!(state).renderer.sun_aperture_pin.unwrap_or_else(|| {
-            crate::renderer::sun_disc::aperture_from_setting_mm(state.gui_state.settings.sun_aperture_mm)
+            crate::renderer::sun_disc::aperture_from_setting_mm(state.gui_state.prefs.settings.sun_aperture_mm)
         });
 
         humanity_core::frame_costs::span("cpu.span.sky_bodies");

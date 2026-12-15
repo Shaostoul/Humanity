@@ -81,7 +81,7 @@ pub(crate) fn gb_bytes(bytes: u64) -> String {
 
 /// The section, drawn inside Settings' AI band.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let cat = catalog::current();
     let root = paths::ai_root();
     let have = match (&cat, &root) {
@@ -160,13 +160,13 @@ fn draw_talk_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cat
     ui.add_space(theme.spacing_md);
     ui.label(RichText::new(t("ai.talk.mode_title")).color(theme.text_primary()).strong());
     muted(ui, theme, t("ai.talk.mode_intro"));
-    let mut mode = state.settings.ai_talk_mode.clone();
+    let mut mode = state.prefs.settings.ai_talk_mode.clone();
     let (conversational, written) = (crate::gui::talk::chat::TALK_CONVERSATIONAL.to_string(), crate::gui::talk::chat::TALK_WRITTEN.to_string());
     ui.radio_value(&mut mode, conversational, RichText::new(t("ai.talk.mode_conversational")).color(theme.text_primary())).hint("ai.talk.mode_conversational_hint");
     ui.radio_value(&mut mode, written, RichText::new(t("ai.talk.mode_written")).color(theme.text_primary())).hint("ai.talk.mode_written_hint");
-    if mode != state.settings.ai_talk_mode {
-        state.settings.ai_talk_mode = mode;
-        state.settings_dirty = true;
+    if mode != state.prefs.settings.ai_talk_mode {
+        state.prefs.settings.ai_talk_mode = mode;
+        state.prefs.settings_dirty = true;
     }
     let root = paths::ai_root();
     let brains: Vec<(ModelEntry, std::path::PathBuf)> = cat.models.iter().filter(|m| m.kind == "brain" && have.models.contains_key(&m.id)).map(|m| (m.clone(), root.as_deref().map(|r| install::model_file(r, m)).unwrap_or_default())).collect();
@@ -176,14 +176,14 @@ fn draw_talk_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cat
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("ai.talk.brain_title")).color(theme.text_primary()).strong());
     let auto = models::pick_brain(&brains, models::BRAIN_AUTO, hw.memory_total_mb).map(|(m, _)| m.model).unwrap_or_default();
-    let mut pick = state.settings.ai_brain.clone();
+    let mut pick = state.prefs.settings.ai_brain.clone();
     ui.radio_value(&mut pick, models::BRAIN_AUTO.to_string(), RichText::new(tf("ai.talk.brain_auto", &[("model", &auto)])).color(theme.text_primary())).hint("ai.talk.brain_auto_hint");
     for (m, _) in &brains {
         ui.radio_value(&mut pick, m.choice.clone(), RichText::new(&m.model).color(theme.text_primary())).hint("ai.talk.brain_pick_hint");
     }
-    if pick != state.settings.ai_brain {
-        state.settings.ai_brain = pick;
-        state.settings_dirty = true;
+    if pick != state.prefs.settings.ai_brain {
+        state.prefs.settings.ai_brain = pick;
+        state.prefs.settings_dirty = true;
     }
 }
 

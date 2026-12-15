@@ -40,16 +40,16 @@ fn listed_words(genres: &[GenreChoice], id: &str) -> String {
 /// What plays: let the game choose (with what it chooses by: places, a blend, a new piece every few
 /// minutes), or the person's choice. Writes the person's settings.
 pub(super) fn what_plays(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: &Shown, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let genres = genres_of(state);
     let lib = state.tools.music_dev.readout.lib.clone();
     // "A new piece" choices (data/music/pieces.ron, 0 = Never), and the person's own value if it is
     // not among them (a hand-edited config), so it shows as chosen.
     let mut piece_choices = if state.tools.music_dev.readout.piece_minutes.is_empty() { vec![4.0, 0.0] } else { state.tools.music_dev.readout.piece_minutes.clone() };
-    if !piece_choices.iter().any(|c| (c - state.settings.music.piece_minutes).abs() < 1e-3) {
-        piece_choices.push(state.settings.music.piece_minutes);
+    if !piece_choices.iter().any(|c| (c - state.prefs.settings.music.piece_minutes).abs() < 1e-3) {
+        piece_choices.push(state.prefs.settings.music.piece_minutes);
     }
-    let m = &mut state.settings.music;
+    let m = &mut state.prefs.settings.music;
     let mut dirty = false;
     widgets::subsection_header(ui, theme, accent, t("music_page.what_plays"), "");
     widgets::card(ui, theme, |ui| {
@@ -134,14 +134,14 @@ pub(super) fn what_plays(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
         widgets::setting_hint(ui, theme, hint, t("music_page.my_choice_hint"));
     });
     if dirty {
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
 }
 
 /// Tune: the key, the tempo and the lead voices (each part's level, Mute and Solo are the mixer's:
 /// mixer.rs).
 pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut Shown, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let lib = state.tools.music_dev.readout.lib.clone();
     let sheet = state.tools.music_page.sheet.as_ref().map(|s| s.sheet.clone());
     let genre = lib.as_deref().and_then(|l| l.genre_index(&sh.genre).map(|i| &l.genres[i]));
@@ -155,10 +155,10 @@ pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("music_page.tuning")).color(theme.text_secondary()));
             for tuning in humanity_music::tuning::Tuning::ALL {
-                let selected = state.settings.music.tuning == tuning;
+                let selected = state.prefs.settings.music.tuning == tuning;
                 if ui.radio(selected, RichText::new(humanity_core::i18n::t_dyn(tuning.words_key())).color(theme.text_primary())).hint("music_page.tuning_hint").clicked() && !selected {
-                    state.settings.music.tuning = tuning;
-                    state.settings_dirty = true;
+                    state.prefs.settings.music.tuning = tuning;
+                    state.prefs.settings_dirty = true;
                 }
             }
         });
@@ -271,7 +271,7 @@ pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &
 /// Export and Remove, the one Like marked outlined), "my music" for each mood, a pasted share code,
 /// and where exports go. Opening a favourite or a code makes it the person's choice.
 pub(super) fn keep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
-    let hint = state.settings.hint_display;
+    let hint = state.prefs.settings.hint_display;
     let lib = state.tools.music_dev.readout.lib.clone();
     let p = &mut state.tools.music_page;
     let mut changed = false;
@@ -444,14 +444,14 @@ pub(super) fn keep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     let e = super::transport::endless(state);
     let as_item = |f: &Favourite, s: &humanity_music::MusicSettings| super::queue::Item::Composed { genre: f.genre.clone(), mood: f.mood.clone(), seed: f.seed.max(1), tune: f.tune.clone(), minutes: super::queue::composed_minutes(s, e) };
     if let Some(f) = opened {
-        open_favourite(&mut state.settings.music, &f);
-        let item = as_item(&f, &state.settings.music);
-        state.tools.music_page.queue.play_now(item, &mut state.settings.music, e);
+        open_favourite(&mut state.prefs.settings.music, &f);
+        let item = as_item(&f, &state.prefs.settings.music);
+        state.tools.music_page.queue.play_now(item, &mut state.prefs.settings.music, e);
         state.tools.music_page.save_queue();
-        state.settings_dirty = true;
+        state.prefs.settings_dirty = true;
     }
     if let Some(f) = queued {
-        let item = as_item(&f, &state.settings.music);
+        let item = as_item(&f, &state.prefs.settings.music);
         let words = super::transport::item_words(state, &item);
         state.tools.music_page.queue.add(item);
         state.tools.music_page.queue_msg = Some(t("music_page.q_added").replace("{{what}}", &words));

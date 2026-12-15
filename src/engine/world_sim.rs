@@ -348,7 +348,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     spawn_wilds(
         world,
         data_store,
-        gui.settings.level_value("hostile_wildlife"),
+        gui.prefs.settings.level_value("hostile_wildlife"),
         content.contains(&HomeContent::WildSpawns),
     );
 

@@ -948,7 +948,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             }
         }
         // Public files and Media items: a card each (chat/public_files.rs, files/chat_card.rs).
-        public_files::draw_all(ui, theme, &mut state.chat.image_cache, &mut state.chat.chat_model_view, &mut state.chat.chat_video, &state.settings.ffmpeg_path, &posted.files, &msg.server, &state.servers.server_url, row_bg);
+        public_files::draw_all(ui, theme, &mut state.chat.image_cache, &mut state.chat.chat_model_view, &mut state.chat.chat_video, &state.prefs.settings.ffmpeg_path, &posted.files, &msg.server, &state.servers.server_url, row_bg);
         let (cards, needs) = crate::gui::pages::files::chat_card::views(state, &msg.sender_key, msg.timestamp_ms, &posted.items);
         state.tools.files.card_acts.extend(needs);
         crate::gui::pages::files::chat_card::draw_all(ui, theme, &cards, row_bg, &mut state.tools.files.card_acts);

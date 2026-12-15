@@ -85,7 +85,7 @@ pub(crate) fn place_avatar(
 /// pipelines are built for the format the scene target had when it was made.
 pub(crate) fn build_star_sky(state: &mut EngineState) {
     let star_tier_cap = crate::renderer::stars::StarCatalogTier::resolve_cap(
-        &state.gui_state.settings.star_catalog_tier,
+        &state.gui_state.prefs.settings.star_catalog_tier,
     );
     let star_catalog =
         crate::renderer::stars::StarCatalog::load(&state.data_dir, star_tier_cap);
@@ -103,7 +103,7 @@ pub(crate) fn build_star_sky(state: &mut EngineState) {
             // star-tier cap so the dev fast path (cap < 2) ALSO drops the
             // heavy Ultra glow texture, per the operator's "the mega skybox
             // thing AND the other versions".
-            state.gui_state.settings.sky_glow_tier == "ultra" && star_tier_cap >= 2,
+            state.gui_state.prefs.settings.sky_glow_tier == "ultra" && star_tier_cap >= 2,
         )
     });
 }
@@ -348,7 +348,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // Now the orbit is data (data/stations/home.ron), it is propagated on the
     // GAME clock, and the same elements are used here and every frame after.
     {
-        state.gui_state.credits = humanity_core::credits::Credits::load(&state.data_dir);
+        state.gui_state.prefs.credits = humanity_core::credits::Credits::load(&state.data_dir);
         let defs = humanity_ship::station::load_all(&state.data_dir);
         state.station_def = humanity_ship::station::home(&defs);
         let (pos, vel) = humanity_ship::station::orbit::propagate(
@@ -923,7 +923,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
         .collect();
     spawn_herd(&mut state.game_world.world, &state.data_store, &anchors, carries(HomeContent::Herd));
     place_decorations(state, &anchors, carries(HomeContent::Decorations));
-    spawn_wilds(&mut state.game_world.world, &state.data_store, state.gui_state.settings.level_value("hostile_wildlife"), carries(HomeContent::WildSpawns));
+    spawn_wilds(&mut state.game_world.world, &state.data_store, state.gui_state.prefs.settings.level_value("hostile_wildlife"), carries(HomeContent::WildSpawns));
     if let Some(b) = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::home_box) {
         state.hologram_room_center = hologram_spot(b.0);
     }

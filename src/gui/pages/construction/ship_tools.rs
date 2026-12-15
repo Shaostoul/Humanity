@@ -57,7 +57,7 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
             );
         });
         ui.label(
-            RichText::new(pinned_zone_hint(state.settings.play_mode, state.world_people.copresence_active))
+            RichText::new(pinned_zone_hint(state.prefs.settings.play_mode, state.world_people.copresence_active))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -759,11 +759,11 @@ mod tests {
         let mut state = GuiState::default();
         state.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
 
-        state.settings.play_mode = crate::config::PlayMode::Normal;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Plots (28)").is_none(), "no plot editing outside the Dev mode");
 
-        state.settings.play_mode = crate::config::PlayMode::Dev;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         click(&ctx, &theme, &mut state, "Plots (28)");
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "p1  homestead  (yours)  (offline)").is_some(), "your plot, marked");
@@ -814,7 +814,7 @@ mod tests {
         let ship = state.build.ship_structure.as_ref().unwrap();
         let home = ship.home_zone_index();
         let commons = ship.zones.iter().position(|z| z.id == "commons").expect("the Commons");
-        state.settings.play_mode = crate::config::PlayMode::Dev;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
 
         let out = selector_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Add zone").is_some(), "offline, the Dev mode has the whole-ship zone tools");
@@ -827,7 +827,7 @@ mod tests {
         assert!(find_text_in_shapes(&out.shapes, "the ship belongs to the server").is_some(), "the line under it says why");
         assert!(find_text_in_shapes(&out.shapes, "Characters > Your Homes").is_some(), "and where whole-ship editing still works");
 
-        state.settings.play_mode = crate::config::PlayMode::Normal;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         let out = selector_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "The Dev play mode").is_some(), "a Normal player reads how the Dev mode unlocks it");
     }
@@ -843,7 +843,7 @@ mod tests {
     fn the_ships_machines_are_read_only_in_a_shared_world_even_in_dev() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
-        state.settings.play_mode = crate::config::PlayMode::Dev;
+        state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         state.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines").join("home.ron"));
         let locked = |s: &GuiState| s.homes.home_machines.as_ref().expect("the machines load").is_locked("aqua_c1");
         super::super::sync_ship_machine_lock(&mut state);

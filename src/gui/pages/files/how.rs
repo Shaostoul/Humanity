@@ -26,9 +26,9 @@ pub const PAGE_LINE: &str = "Pictures, videos, 3D models and files the people on
 
 /// The toggle, in the heading row: opens or closes the fold, kept in the settings.
 pub(crate) fn toggle(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if how::toggle(ui, theme, state.settings.files_how_open) {
-        state.settings.files_how_open = !state.settings.files_how_open;
-        state.settings_dirty = true;
+    if how::toggle(ui, theme, state.prefs.settings.files_how_open) {
+        state.prefs.settings.files_how_open = !state.prefs.settings.files_how_open;
+        state.prefs.settings_dirty = true;
     }
 }
 
@@ -48,7 +48,7 @@ pub(crate) fn line_of(place: Place) -> &'static str {
 /// The fold, when open: each place's name in its group's colour, and its line, in the places'
 /// order (the page's own line is Shared on <server>'s).
 pub(crate) fn panel(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    if !state.settings.files_how_open {
+    if !state.prefs.settings.files_how_open {
         return;
     }
     how::panel(ui, theme, |ui| {
@@ -82,7 +82,7 @@ mod tests {
     fn how_this_page_works_is_folded() {
         let (ctx, theme) = ctx_and_theme();
         let mut state = page_state(demo_answer(), true);
-        assert!(!state.settings.files_how_open, "closed as the page starts");
+        assert!(!state.prefs.settings.files_how_open, "closed as the page starts");
         let out = settled(&ctx, &theme, &mut state);
         assert_eq!(count(&out, how::LABEL), 1, "the toggle, by the heading");
         assert_eq!(count(&out, PAGE_LINE), 0, "closed, the page's line is not drawn");
@@ -98,9 +98,9 @@ mod tests {
         assert!(count(&out, app_folder::CAUTION) >= 1, "the HumanityOS folder's caution stays");
 
         state.tools.files.place = Place::Shared;
-        state.settings_dirty = false;
+        state.prefs.settings_dirty = false;
         click(&ctx, &theme, &mut state, how::LABEL);
-        assert!(state.settings.files_how_open && state.settings_dirty, "opened, and kept");
+        assert!(state.prefs.settings.files_how_open && state.prefs.settings_dirty, "opened, and kept");
         let out = settled(&ctx, &theme, &mut state);
         for line in [PAGE_LINE, shared_files::HINT, app_folder::CAUTION, your_folders::HINT, line_of(Place::Yours), line_of(Place::YourSharedFiles)] {
             assert_eq!(count(&out, line), 1, "open, each once, word for word: {line}");
@@ -109,13 +109,13 @@ mod tests {
         let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
         let mut fresh = GuiState::default();
         serde_json::from_str::<crate::config::AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
-        assert!(fresh.settings.files_how_open, "it survives a restart");
+        assert!(fresh.prefs.settings.files_how_open, "it survives a restart");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().retain(|k, _| k != "files_how_open");
         assert!(!serde_json::from_value::<crate::config::AppConfig>(old).unwrap().files_how_open, "a config without it has it closed");
 
         click(&ctx, &theme, &mut state, how::LABEL);
-        assert!(!state.settings.files_how_open, "pressed again, it closes");
+        assert!(!state.prefs.settings.files_how_open, "pressed again, it closes");
         assert_eq!(count(&settled(&ctx, &theme, &mut state), PAGE_LINE), 0);
     }
 }

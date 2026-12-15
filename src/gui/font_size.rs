@@ -265,13 +265,13 @@ mod tests {
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = crate::gui::GuiState::default();
-        state.settings.font_size = percent;
+        state.prefs.settings.font_size = percent;
         state.shell.active_page = crate::gui::GuiPage::Settings;
         let mut height = 0.0;
         let mut out = None;
         for _ in 0..3 {
             let mut input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), ..Default::default() };
-            before_frame(&ctx, &mut input, &mut state.settings.font_size, &Default::default());
+            before_frame(&ctx, &mut input, &mut state.prefs.settings.font_size, &Default::default());
             out = Some(ctx.run_pass(input, |ctx| {
                 crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, &mut state);
                 height = ctx.root_ui(|r| r.available_rect_before_wrap()).top();

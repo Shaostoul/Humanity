@@ -157,15 +157,15 @@ fn open_folder(b: &mut Browse, dir: &Path) {
 /// Add `dir` to the folders (once; any spelling of a folder already there is that folder), kept
 /// with the settings, and open it.
 pub(crate) fn add_folder(state: &mut GuiState, dir: &Path) {
-    if !state.settings.files_folders.iter().any(|f| same_folder(f, dir)) {
-        if state.settings.files_folders.len() >= MAX_FOLDERS {
+    if !state.prefs.settings.files_folders.iter().any(|f| same_folder(f, dir)) {
+        if state.prefs.settings.files_folders.len() >= MAX_FOLDERS {
             state.tools.files.folders.status = format!("At most {MAX_FOLDERS} folders can be added here. Remove one first.");
             return;
         }
-        let mut folders = state.settings.files_folders.clone();
+        let mut folders = state.prefs.settings.files_folders.clone();
         folders.push(dir.to_path_buf());
-        state.settings.files_folders = folders;
-        state.settings_dirty = true;
+        state.prefs.settings.files_folders = folders;
+        state.prefs.settings_dirty = true;
     }
     state.tools.files.folders.status.clear();
     open_folder(&mut state.tools.files.folders, dir);
@@ -174,10 +174,10 @@ pub(crate) fn add_folder(state: &mut GuiState, dir: &Path) {
 /// Forget `dir` here (nothing on the disk is touched): out of the list and the settings; its files
 /// unticked, and closed if it was open.
 pub(crate) fn remove_folder(state: &mut GuiState, dir: &Path) {
-    let mut folders = state.settings.files_folders.clone();
+    let mut folders = state.prefs.settings.files_folders.clone();
     folders.retain(|f| !same_folder(f, dir));
-    state.settings.files_folders = folders;
-    state.settings_dirty = true;
+    state.prefs.settings.files_folders = folders;
+    state.prefs.settings_dirty = true;
     let b = &mut state.tools.files.folders;
     if b.root.as_deref().is_some_and(|r| same_folder(r, dir)) {
         b.root = None;
@@ -278,7 +278,7 @@ pub(crate) fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
 /// The folders added, each with its name, path and Remove; "Add a folder" above them.
 fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let folders = state.settings.files_folders.clone();
+    let folders = state.prefs.settings.files_folders.clone();
     let open_root = state.tools.files.folders.root.clone();
     let (mut add, mut open, mut remove) = (false, None, None);
     tint_section::show(ui, theme, Tint::Red, humanity_core::i18n::t("files.places.your_folders"), |ui| {
@@ -324,12 +324,12 @@ fn draw_folder_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// buttons, then its contents.
 fn draw_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(root) = state.tools.files.folders.root.clone() else {
-        if !state.settings.files_folders.is_empty() {
+        if !state.prefs.settings.files_folders.is_empty() {
             ui.label(RichText::new(PICK_ONE).size(theme.font_size_small).color(theme.text_muted()));
         }
         return;
     };
-    let folders = state.settings.files_folders.clone();
+    let folders = state.prefs.settings.files_folders.clone();
     let title = memory::favorite_labels(&folders).into_iter().find(|(_, p)| same_folder(p, &root)).map(|(l, _)| l).unwrap_or_else(|| root.display().to_string());
     if !root.is_dir() {
         tint_section::show(ui, theme, Tint::Blue, &title, |ui| {

@@ -142,7 +142,7 @@ pub(crate) fn falls_json(state: &crate::engine::state::EngineState) -> serde_jso
     let planet = planet_walk(state);
     falls_core(
         state.controller.landings_taken(),
-        state.gui_state.settings.level("illness"),
+        state.gui_state.prefs.settings.level("illness"),
         planet.as_ref().map_or_else(|| state.controller.interior_gravity(), |p| p.2),
         flying,
         state.aboard_station,

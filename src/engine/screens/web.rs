@@ -79,7 +79,7 @@ impl WebProvider {
     /// the first on-frame, and draw either the view or the off notice
     /// through the core. Returns the run's output for the GPU half.
     pub fn tick(&mut self, core: &mut ScreenCore, theme: &Theme, gui_state: &mut GuiState) -> egui::FullOutput {
-        let on = gui_state.settings.readable_web;
+        let on = gui_state.prefs.settings.readable_web;
         self.last_on = Some(on);
         if !on {
             // The view is not touched at all while the switch is off: no
@@ -301,7 +301,7 @@ mod tests {
     fn off_switch_draws_a_notice_and_never_fetches() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        assert!(!state.settings.readable_web, "a fresh GuiState has in-app web reading off");
+        assert!(!state.prefs.settings.readable_web, "a fresh GuiState has in-app web reading off");
         let mut core = core(&theme);
         let mut p = WebProvider::new(URL);
         assert!(p.view().fetch_enabled, "the view would fetch if asked; the test is that it is not asked");
@@ -336,7 +336,7 @@ mod tests {
     fn on_switch_navigates_once_not_every_frame() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        state.settings.readable_web = true;
+        state.prefs.settings.readable_web = true;
         let mut core = core(&theme);
         let mut p = WebProvider::new(URL);
         p.view_mut().fetch_enabled = false;
@@ -350,7 +350,7 @@ mod tests {
         assert_eq!(p.load_state(), LoadState::Loading);
         // Turning the switch off again stops the view being drawn at all:
         // a frame in the off state reports "off" and Static.
-        state.settings.readable_web = false;
+        state.prefs.settings.readable_web = false;
         p.tick(&mut core, &theme, &mut state);
         assert_eq!(p.status()["status"], "off");
         assert_eq!(p.load_state(), LoadState::Static);
@@ -367,7 +367,7 @@ mod tests {
         use crate::web_reader::sites::*;
         let theme = load_theme();
         let mut state = GuiState::default();
-        state.settings.readable_web = true;
+        state.prefs.settings.readable_web = true;
         state.tools.web_sites.sites.push(WebSite {
             id: "nope".into(),
             name: "Nope".into(),
@@ -413,7 +413,7 @@ mod tests {
     fn a_click_at_a_link_rect_through_the_core_navigates_the_wall_view() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        state.settings.readable_web = true;
+        state.prefs.settings.readable_web = true;
         let mut core = core(&theme);
         let mut p = WebProvider::new(URL);
         p.view_mut().fetch_enabled = false;
@@ -473,7 +473,7 @@ mod tests {
     fn a_failed_fetch_reports_its_reason() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        state.settings.readable_web = true;
+        state.prefs.settings.readable_web = true;
         let mut core = core(&theme);
         let mut p = WebProvider::new(URL);
         p.view_mut().fetch_enabled = false;

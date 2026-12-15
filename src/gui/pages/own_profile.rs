@@ -610,7 +610,7 @@ pub(crate) fn whole_update(server: &ServerProfile, mine: &Mine, listed: bool, ac
 /// the copy holds it, `checked_mine`), the directory and Friends only choices, and a waiting
 /// "Accept files from".
 pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::Value {
-    let prefs = &state.settings.files_in_messages;
+    let prefs = &state.prefs.settings.files_in_messages;
     let accept = prefs.accept_unsent.then(|| prefs.accept_from.word());
     let (mine, _) = checked_mine(state, copy);
     whole_update(copy, &mine, state.profile.profile_directory_listed, accept)

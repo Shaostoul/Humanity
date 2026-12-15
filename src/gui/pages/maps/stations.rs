@@ -95,8 +95,8 @@ pub(super) fn draw_station_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         ui.horizontal(|ui| {
             let name = if yours { format!("{} · your home", row.name) } else { row.name.clone() };
             ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()));
-            if row.id == "home" && crate::gui::widgets::toggle(ui, theme, "Track", &mut state.settings.track_station) {
-                state.settings_dirty = true;
+            if row.id == "home" && crate::gui::widgets::toggle(ui, theme, "Track", &mut state.prefs.settings.track_station) {
+                state.prefs.settings_dirty = true;
             }
         });
         let detail = ui.label(RichText::new(row_detail(row)).size(theme.font_size_small).color(theme.text_secondary()));

@@ -116,8 +116,8 @@ fn from_aria(gs: &GuiState, kind: &str) -> Candidate {
         conversation: format!("dm:{ARIA}"),
         sender: "Aria".into(),
         text: if kind == "dm" { "hi".into() } else { String::new() },
-        from_allowed: gs.settings.notifications.always_allows(ME, ARIA),
-        from_level: gs.settings.person_controls.level_of(ME, ARIA).map(|l| Level::from_id(l.id())),
+        from_allowed: gs.prefs.settings.notifications.always_allows(ME, ARIA),
+        from_level: gs.prefs.settings.person_controls.level_of(ME, ARIA).map(|l| Level::from_id(l.id())),
         ..Default::default()
     }
 }
@@ -214,7 +214,7 @@ fn a_call_during_quiet_hours_rings_only_once_the_cards_switch_is_on() {
     let drawn = click(&ctx, &mut gs, &drawn, "Calls and messages come through quiet hours");
     assert!(crate::engine::quiet_allow::allows(&gs, ARIA), "the click put her on the list");
     assert_eq!(call(&gs), n::Why::Notify, "on: her call rings at night");
-    assert_eq!(gs.settings.notifications.quiet_allow_unsent.len(), 1, "the note to my other devices waits for a server");
+    assert_eq!(gs.prefs.settings.notifications.quiet_allow_unsent.len(), 1, "the note to my other devices waits for a server");
     click(&ctx, &mut gs, &drawn, "Calls and messages come through quiet hours");
     assert_eq!(call(&gs), n::Why::QuietHours, "off again: it waits");
     tidy(&gs);
@@ -233,15 +233,15 @@ fn a_person_set_to_nothing_makes_no_notice() {
         let c = from_aria(gs, "dm");
         let synced = n::Synced { dm: true, mentions: true, tasks: true, quiet_start: None, quiet_end: None, quiet_friends: false, quiet_mentions: false, loaded: true };
         let at = n::Moment { now: 1_000_000, minute: 600, focused: false, on_screen: false, last_notice: None };
-        n::decide(n::data::get(), &c, &synced, &gs.settings.notifications, &at).why
+        n::decide(n::data::get(), &c, &synced, &gs.prefs.settings.notifications, &at).why
     };
     assert_eq!(by_day(&gs), n::Why::Notify, "nothing chosen: her message notifies");
     let ctx = card_ctx();
     let drawn = settled(&ctx, &mut gs);
     let drawn = click(&ctx, &mut gs, &drawn, "Everything"); // opens the choices
     click(&ctx, &mut gs, &drawn, "Nothing");
-    assert_eq!(gs.settings.person_controls.get(ME, ARIA).notices, Notices::Nothing, "kept for her under my identity");
-    assert!(gs.settings_dirty, "and saved");
+    assert_eq!(gs.prefs.settings.person_controls.get(ME, ARIA).notices, Notices::Nothing, "kept for her under my identity");
+    assert!(gs.prefs.settings_dirty, "and saved");
     assert_eq!(by_day(&gs), n::Why::PersonLevel, "nothing: her message makes no notice");
     assert_eq!(at_night(&from_aria(&gs, "call")).why, n::Why::PersonLevel, "nor her call");
 
@@ -249,6 +249,6 @@ fn a_person_set_to_nothing_makes_no_notice() {
     let drawn = click(&ctx, &mut gs, &drawn, "Nothing");
     click(&ctx, &mut gs, &drawn, "Everything");
     assert_eq!(by_day(&gs), n::Why::Notify, "everything again: she notifies");
-    assert!(gs.settings.person_controls.0.is_empty(), "and nothing is kept: {:?}", gs.settings.person_controls.0);
+    assert!(gs.prefs.settings.person_controls.0.is_empty(), "and nothing is kept: {:?}", gs.prefs.settings.person_controls.0);
     tidy(&gs);
 }

@@ -169,7 +169,7 @@ fn fire_warmth(world: &hecs::World, data: &DataStore, place: &BodyPlace<'_>) -> 
 /// `publish`, on the sim's parts, so the soak's systems play the person's levels too (published
 /// once at its entry, engine/sim_home.rs; the headless sim runner's increment 2).
 pub(crate) fn publish_levels(gui: &crate::gui::GuiState, data: &mut humanity_core::hot_reload::data_store::DataStore) {
-    let levels = &gui.settings;
+    let levels = &gui.prefs.settings;
     let mode = body_heat::Mode::from_level(levels.level("body_heat")).unwrap_or_default();
     let illness = humanity_systems::illness::Mode::from_level(levels.level("illness")).unwrap_or_default();
     // Farm animals (2026-10-12, first-hour audit S6): what neglect does to them.

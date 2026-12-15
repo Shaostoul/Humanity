@@ -347,7 +347,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
             // A finger's flick keeps the page scrolling on a phone (widgets/fling.rs).
-            let reduce_motion = state.settings.reduce_motion;
+            let reduce_motion = state.prefs.settings.reduce_motion;
             widgets::fling::vertical(ui, "calendar_page", reduce_motion, ScrollArea::vertical().id_salt("calendar_page"), |ui| {
                 draw_body(ui, theme, state);
             });

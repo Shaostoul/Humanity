@@ -216,7 +216,7 @@ fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // a local + defer the new selection, so no `state` borrow straddles
         // the nested collapsing-header closures.
         let current = state.acting.craft_selected_category.clone();
-        let groups = state.crafting_category_groups.clone();
+        let groups = state.prefs.crafting_category_groups.clone();
         let mut newly_selected: Option<Option<String>> = None;
 
         if ui
@@ -389,7 +389,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if filter_cat.as_deref() == Some(STRUCTURES_CATEGORY) {
         // How placing works (2026-09-27, engine/build_place.rs), with
         // the player's own keys.
-        let key = |a| humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(a).0);
+        let key = |a| humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(a).0);
         ui.label(
             RichText::new(tf(
                 "crafting.build_help",

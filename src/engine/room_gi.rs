@@ -108,7 +108,7 @@ pub fn occluder_slabs(ship: Option<&ShipStructure>) -> Vec<OccluderSlab> {
 /// `{"bounced_light_detail":"low"}`) to the renderer: a no-op while it is
 /// unchanged, a relayout of the probes and their atlas the frame it changes.
 fn apply_detail(state: &mut EngineState) {
-    let budget = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.settings.bounced_light_detail).budget();
+    let budget = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.prefs.settings.bounced_light_detail).budget();
     gpu!(state).renderer.set_room_gi_budget(budget);
 }
 

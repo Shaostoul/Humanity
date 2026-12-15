@@ -515,7 +515,8 @@ pub struct GuiState {
     pub world: crate::gui::areas::world::WorldArea,
     /// Identity, unlocking and keys (src/gui/areas/identity.rs; docs/design/base-service.md, prep B).
     pub identity: crate::gui::areas::identity::IdentityArea,
-    pub settings: SettingsState,
+    /// Settings, controls, sound and the data both programs read (src/gui/areas/prefs.rs; docs/design/base-service.md, prep B).
+    pub prefs: crate::gui::areas::prefs::PrefsArea,
     /// Calls and voice (src/gui/areas/calls.rs; docs/design/base-service.md, prep B).
     pub calls: crate::gui::areas::calls::CallsArea,
     /// Updates and notices (src/gui/areas/updates.rs; docs/design/base-service.md, prep B).
@@ -580,55 +581,7 @@ pub struct GuiState {
 
     // ── Bridged game state (written by lib.rs each frame) ──
 
-    /// The item registry (data/items.csv) the Inventory card reads names, categories and
-    /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
-    /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
-    pub item_registry: humanity_systems::inventory::ItemRegistry,
-    pub keymaps: Vec<crate::gui::pages::keymap::KeymapContext>,
-    /// Third-party attributions from data/credits.ron, loaded once at startup.
-    /// Several are licence obligations - see crates/humanity-core/src/credits.rs.
-    pub credits: humanity_core::credits::Credits,
-    pub audio_input_device: String,
-    pub audio_output_device: String,
-    pub audio_input_devices: Vec<String>,
-    pub audio_output_devices: Vec<String>,
-    pub audio_devices_loaded: bool,
     // ── v0.488 voice input prefs (persisted via AppConfig) ──────────────
-    /// The keymap (Settings > Controls): data/keybinds.toml's defaults with the person's own
-    /// keybinds.toml over them (2026-12-08, src/config/keybinds_file.rs); the key handler resolves
-    /// every key event through it.
-    pub keybinds: humanity_core::input::bindings::Keybinds,
-    /// reuse: a request: a change to `keybinds` the person's own key file has not had yet. The frame's tail
-    /// writes the file (`config::keybinds_file::save_if_changed`); config.json is never touched for a key.
-    pub keybinds_dirty: bool,
-    /// Runtime: what is wrong with a key file the game refused (its name and each problem's words),
-    /// shown on Settings > Controls until the file reads. Empty when both files read.
-    pub keybind_file_problems: Vec<(String, Vec<String>)>,
-    /// Runtime: where the person's key file was kept whole (`keybinds.kept-<n>.toml`) when the
-    /// Controls page wrote over it while it did not read (BUG-479, `keybinds_file::save_if_changed`).
-    /// Settings > Controls says so, with the path, for the rest of the session.
-    pub keybind_file_kept: Option<std::path::PathBuf>,
-    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
-    /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
-    /// the slot. Not persisted.
-    pub keybind_capture: Option<(humanity_core::input::bindings::GameAction, bool)>,
-    /// Runtime: while a capture is armed, the modifier key pressed on its own (Left Ctrl, ...): a
-    /// key pressed while it is held makes a chord, letting it go binds the modifier itself.
-    pub keybind_capture_modifier: Option<String>,
-    /// Runtime: a bind attempt hit a key another action already holds. The
-    /// Controls page shows a confirm (move the key or keep it). Fields:
-    /// (action being bound, secondary slot, key name, current holder).
-    /// Not persisted.
-    pub keybind_conflict:
-        Option<(humanity_core::input::bindings::GameAction, bool, String, humanity_core::input::bindings::GameAction)>,
-    /// Runtime: one-line status under the bind grid (a key the operating system keeps, and why).
-    /// Empty = nothing to say. Not persisted.
-    pub keybind_status: String,
-    /// reuse: a request: settings were changed this frame (signals lib.rs to apply them).
-    pub settings_dirty: bool,
-    /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
-    /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
-    pub pending_theme_save: bool,
 
     // ── Passphrase / key encryption state ──
 
@@ -694,16 +647,6 @@ pub struct GuiState {
     //    software plus real-world help services, rendered by the Apps page ──
 
     // ── Page taxonomies (Infinite-of-X migrations, v0.123.0) ──
-    /// Equipment slots for the inventory page (`data/inventory/equipment_slots.json`).
-    pub equipment_slots: Vec<(String, String)>,
-    /// Bug-report severity labels (`data/bugs/taxonomy.json`).
-    pub bug_severities: Vec<String>,
-    /// Bug-report category labels (`data/bugs/taxonomy.json`).
-    pub bug_categories: Vec<String>,
-    /// Crafting category filters (`data/crafting/categories.json`).
-    pub crafting_category_groups: Vec<CraftCategoryGroup>,
-    /// Marketplace category vocabulary (`data/market/categories.json`).
-    pub market_categories: Vec<MarketCategory>,
     // v0.197.0: ai_usage_filters removed (AI Usage page deleted).
     // v0.415.0: onboarding_concepts + onboarding_core_pages removed with the
     // standalone onboarding page. NOTE (audit 2026-07-30): the claim that "the
@@ -920,7 +863,7 @@ impl GuiState {
     /// so the surfaces can't drift apart. Both flags stay independently togglable (forever-dev
     /// norm: the mode is the master, cheats_enabled the extra kill-switch for demos).
     pub fn cheats_active(&self, theme: &theme::Theme) -> bool {
-        self.settings.play_mode.allows(crate::config::Capability::Cheats)
+        self.prefs.settings.play_mode.allows(crate::config::Capability::Cheats)
             && theme.cheats_enabled
     }
 
@@ -972,7 +915,7 @@ impl Default for GuiState {
             tools: Default::default(),
             world: Default::default(),
             identity: Default::default(),
-            settings: SettingsState::default(),
+            prefs: Default::default(),
             calls: Default::default(),
             updates: Default::default(),
 
@@ -1008,7 +951,6 @@ impl Default for GuiState {
 
             // Crafting defaults
 
-            item_registry: Default::default(),
             // Matches EngineState::cursor_free's boot value; reconcile_cursor
             // overwrites it on the first frame it runs.
             // ── MULTIPLE SCATTERING, ON BY DEFAULT (v0.1331.8) ──
@@ -1065,24 +1007,7 @@ impl Default for GuiState {
             // clock free, so sweeps differ slightly). 1.8 sits in the target;
             // at 2.2 the surface texture starts to wash out, and at 55 km
             // (deck-55-oblique-ms18) 1.8 keeps the cauliflower texture intact.
-            credits: humanity_core::credits::Credits::default(),
-            audio_input_device: String::new(),
-            audio_output_device: String::new(),
-            audio_input_devices: Vec::new(),
-            audio_output_devices: Vec::new(),
-            audio_devices_loaded: false,
-            keybinds: humanity_core::input::bindings::Keybinds::default(),
-            keybinds_dirty: false,
-            keybind_file_problems: Vec::new(),
-            keybind_file_kept: None,
-            keybind_capture: None,
-            keybind_capture_modifier: None,
-            keybind_conflict: None,
-            keybind_status: String::new(),
-            keymaps: Vec::new(),
             // Defaults mirror the 4K quick button so the custom row starts sane.
-            settings_dirty: false,
-            pending_theme_save: false,
             // Fresh GuiState has no vault yet; the new-encrypt path stamps
             // `PBKDF2_ITERATIONS_NEW` when the user first picks a passphrase.
             // A loaded legacy config overwrites this with its stored value
@@ -1091,11 +1016,6 @@ impl Default for GuiState {
             // A loaded config overwrites this with the user's stored choice.
             // Game admin (game-world bans, separate from chat bans)
             // The Play picker (WHO/WHERE pairing)
-            equipment_slots: Vec::new(),
-            bug_severities: Vec::new(),
-            bug_categories: Vec::new(),
-            crafting_category_groups: Vec::new(),
-            market_categories: Vec::new(),
             // v0.174.0: default to two-tier nav for fresh installs. Existing
             // users with `nav_two_tier=false` saved in config keep their
             // legacy layout until they flip via [▤]; new sessions land on

@@ -87,7 +87,7 @@ pub(crate) fn frame_json(state: &EngineState) -> serde_json::Value {
         "at_ladder": c.in_climb_zone(),
         "on_lift": c.on_lift(),
         "aboard": state.aboard_station,
-        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_structure.as_ref(), &gs.keybinds, eye).as_deref()),
+        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_structure.as_ref(), &gs.prefs.keybinds, eye).as_deref()),
         // The HUD (and its room card) is drawn this frame: lib.rs's own conditions for hud::draw.
         "hud_shown": gs.shell.active_page == crate::gui::GuiPage::None && gs.world.show_hud && !gs.build.showroom_active && !gs.build.construction_active,
         "cars": cars_now(gs.build.ship_structure.as_ref(), &state.elevator_state),

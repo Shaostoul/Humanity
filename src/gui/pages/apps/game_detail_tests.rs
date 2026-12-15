@@ -68,8 +68,8 @@ fn the_sort_and_the_search() {
     assert_eq!(names(SortBy::Name, "", Some(Store::Epic)), vec!["Lantern Valley", "Night Courier"], "the store pill narrows");
 
     click(&ctx, &theme, &mut state, "Most played");
-    assert_eq!(state.settings.apps_view.sort, SortBy::MostPlayed);
-    assert!(state.settings_dirty, "the sort is kept in the settings");
+    assert_eq!(state.prefs.settings.apps_view.sort, SortBy::MostPlayed);
+    assert!(state.prefs.settings_dirty, "the sort is kept in the settings");
     let out = settled(&ctx, &theme, &mut state);
     let pos = |n: &str| at(&out, n).unwrap().center();
     assert!(pos("Orbital Farmstead").x < pos("Old Lighthouse").x && pos("Old Lighthouse").x < pos("Deep Rover").x, "the tiles follow the sort");
@@ -97,12 +97,12 @@ fn the_view_and_the_sort_survive_a_restart() {
     let fx = fixtures::all("gd_view");
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
-    assert_eq!(state.settings.apps_view.layout, Layout::Grid, "the Grid first");
+    assert_eq!(state.prefs.settings.apps_view.layout, Layout::Grid, "the Grid first");
     click(&ctx, &theme, &mut state, LIST);
-    assert_eq!(state.settings.apps_view.layout, Layout::List);
-    assert!(state.settings_dirty);
+    assert_eq!(state.prefs.settings.apps_view.layout, Layout::List);
+    assert!(state.prefs.settings_dirty);
     click(&ctx, &theme, &mut state, "Size");
-    assert_eq!(state.settings.apps_view.sort, SortBy::Size);
+    assert_eq!(state.prefs.settings.apps_view.sort, SortBy::Size);
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Last played") && exact(&out, "Achievements") && exact(&out, "31.2 GB"), "the List's headings and columns");
 
@@ -110,8 +110,8 @@ fn the_view_and_the_sort_survive_a_restart() {
     let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.settings.apps_view.layout, Layout::List, "the view survives a restart");
-    assert_eq!(fresh.settings.apps_view.sort, SortBy::Size, "the sort survives a restart");
+    assert_eq!(fresh.prefs.settings.apps_view.layout, Layout::List, "the view survives a restart");
+    assert_eq!(fresh.prefs.settings.apps_view.sort, SortBy::Size, "the sort survives a restart");
 
     let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
     old.as_object_mut().unwrap().retain(|k, _| k != "apps_view");
@@ -323,7 +323,7 @@ fn the_second_why_opens_the_pictures_finding() {
     let mut state = page_with(&fx, Vec::new());
     state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     // The Whys are in "How this page works" (2026-10-20).
-    state.settings.apps_how_open = true;
+    state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
     let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
@@ -373,7 +373,7 @@ fn drawing_the_page_reads_no_store_file() {
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    state.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.layout = Layout::List;
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }

@@ -181,7 +181,7 @@ pub(crate) fn draw_near_trees(
 // The card system stays as the far LOD.
 let tree_dist = state
     .gui_state
-    .settings
+    .prefs.settings
     .tree_model_distance
     .clamp(0.0, crate::config::TREE_MODEL_MAX_M) as f64;
 // Hoisted (v0.1110.2) so the HARVEST is sized
@@ -189,7 +189,7 @@ let tree_dist = state
 // the draw loop can observe, so it has to be
 // the binding one - see near_tree_harvest_cap.
 let near_tree_draw_budget: u32 =
-    state.gui_state.settings.near_tree_budget
+    state.gui_state.prefs.settings.near_tree_budget
         .clamp(1.0, crate::config::NEAR_TREE_BUDGET_MAX)
         as u32;
 let alt_over = cam_local.length() - d.radius;

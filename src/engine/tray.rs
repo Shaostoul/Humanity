@@ -238,7 +238,7 @@ pub(crate) fn pump(state: &mut EngineState) {
         state.tray.started = true;
         start();
     }
-    let want = state.gui_state.settings.notifications.tray;
+    let want = state.gui_state.prefs.settings.notifications.tray;
     if want && state.tray.icon.is_none() && !state.tray.failed {
         make(state);
     } else if !want && state.tray.icon.is_some() {
@@ -314,7 +314,7 @@ fn poll_dev_request(state: &mut EngineState) {
         "click" => open_click(state, &s("launch")),
         "setting" => {
             // A rig's own sandbox settings: the tray, closing into it, desktop notices, what one shows.
-            let l = &mut state.gui_state.settings.notifications;
+            let l = &mut state.gui_state.prefs.settings.notifications;
             let b = |k: &str| v.get(k).and_then(|x| x.as_bool());
             if let Some(x) = b("tray") {
                 l.tray = x;
@@ -346,7 +346,7 @@ fn poll_dev_request(state: &mut EngineState) {
             };
             let now = n::now_secs();
             let out = if v.get("force").and_then(|f| f.as_bool()).unwrap_or(false) {
-                let l = &state.gui_state.settings.notifications;
+                let l = &state.gui_state.prefs.settings.notifications;
                 n::Outcome { why: n::Why::Notify, toast: l.desktop && !state.window_focused, sound: l.sound, list: true }
             } else {
                 crate::engine::notify::outcome(state, &c, now)
@@ -358,7 +358,7 @@ fn poll_dev_request(state: &mut EngineState) {
         }
         other => extra = serde_json::json!({ "error": format!("unknown action {other:?}: state, close, voice_close, menu, icon, click, notice, setting") }),
     }
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.prefs.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let mut done = serde_json::json!({
         "ok": true,
         "allowed": allowed(),
@@ -369,7 +369,7 @@ fn poll_dev_request(state: &mut EngineState) {
         "world_loaded": state.world_loaded,
         "page": format!("{:?}", state.gui_state.shell.active_page),
         "quit_requested": state.gui_state.shell.quit_requested,
-        "close_to_tray": state.gui_state.settings.notifications.close_to_tray,
+        "close_to_tray": state.gui_state.prefs.settings.notifications.close_to_tray,
         "muted_until": look.muted,
         "unread": look.unread,
         "tooltip": look.tooltip(),
@@ -402,12 +402,12 @@ fn act(state: &mut EngineState, a: Action) {
     match a {
         Action::Open => crate::engine::tray_window::show(state, true),
         Action::MuteFor(seconds) => {
-            state.gui_state.settings.notifications.mutes.mute_everything(now, seconds);
+            state.gui_state.prefs.settings.notifications.mutes.mute_everything(now, seconds);
             log::info!("tray: everything muted ({seconds} s, 0 = until unmuted)");
             save_settings(state);
         }
         Action::Unmute => {
-            state.gui_state.settings.notifications.mutes.unmute_everything();
+            state.gui_state.prefs.settings.notifications.mutes.unmute_everything();
             log::info!("tray: everything unmuted");
             save_settings(state);
         }
@@ -440,7 +440,7 @@ fn open_click(state: &mut EngineState, launch: &str) {
 #[cfg(not(target_os = "android"))]
 fn make(state: &mut EngineState) {
     let base = base_picture();
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.prefs.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let picture = n::tray::picture(&base, n::tray::ICON_PX, &look, &colours(state));
     let icon = tray_icon::Icon::from_rgba(picture, n::tray::ICON_PX, n::tray::ICON_PX).ok();
     let built = tray_icon::TrayIconBuilder::new()
@@ -468,7 +468,7 @@ fn make(state: &mut EngineState) {
 #[cfg(not(target_os = "android"))]
 fn refresh(state: &mut EngineState) {
     let Some(shown) = state.tray.icon.as_ref() else { return };
-    let look = Look::of(&state.gui_state.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
+    let look = Look::of(&state.gui_state.prefs.settings.notifications.mutes, state.gui_state.updates.notify.list.unseen(), n::now_secs());
     let lang = humanity_core::i18n::language();
     if look == shown.look && std::ptr::eq(lang, shown.lang) {
         return;

@@ -372,7 +372,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         Ok(g) if g.site.is_some() => carried_short(state, &p.blueprint_id),
         _ => None,
     };
-    let keys = &state.gui_state.keybinds;
+    let keys = &state.gui_state.prefs.keybinds;
     let hint = match (&placed, &short) {
         _ if refusal.is_some() => refusal.clone().unwrap_or_default(),
         (Ok(_), Some((item, more))) => short_hint(&name, item, *more),
@@ -984,7 +984,7 @@ mod tests {
         };
         let (commons, theirs, yard) = (at(80.0, 40.0), at(30.0, 140.0), at(30.0, 20.0));
         let mut gui = GuiState::default();
-        gui.settings.play_mode = crate::config::PlayMode::Dev;
+        gui.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
         assert!(!refused_off_plot_here(&gui, &commons), "offline, the Dev mode builds in the Commons");
         assert!(!refused_off_plot_here(&gui, &theirs), "offline, the Dev mode builds on any plot");
@@ -992,7 +992,7 @@ mod tests {
         assert!(refused_off_plot_here(&gui, &commons), "in a shared world the Dev mode was let build in the Commons");
         assert!(refused_off_plot_here(&gui, &theirs), "in a shared world the Dev mode was let build on p2, someone else's plot");
         assert!(!refused_off_plot_here(&gui, &yard), "in a shared world the Dev mode still builds in its own yard");
-        gui.settings.play_mode = crate::config::PlayMode::Normal;
+        gui.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         assert!(refused_off_plot_here(&gui, &commons), "a Normal player is refused in the Commons, as before");
         assert!(!refused_off_plot_here(&gui, &yard), "and builds in their own yard");
     }
@@ -1021,7 +1021,7 @@ mod tests {
     #[test]
     fn placing_keys_follow_the_binds_and_only_while_placing() {
         let press = |g: &GuiState, key: &str| {
-            key_action(g, &g.keybinds.actions_for(key, humanity_core::input::bindings::Mods::NONE, true))
+            key_action(g, &g.prefs.keybinds.actions_for(key, humanity_core::input::bindings::Mods::NONE, true))
         };
         let mut g = holding();
         assert_eq!(press(&g, "KeyE"), Some(PlaceKey::Build));
@@ -1029,7 +1029,7 @@ mod tests {
         assert_eq!(press(&g, "Escape"), Some(PlaceKey::Stop));
         assert_eq!(press(&g, "KeyF"), Some(PlaceKey::TakeDown), "the Swing tool key takes down");
         assert_eq!(press(&g, "KeyW"), None, "walking still walks");
-        g.keybinds.force_bind(GameAction::ToggleRoof, false, "KeyT");
+        g.prefs.keybinds.force_bind(GameAction::ToggleRoof, false, "KeyT");
         assert_eq!(press(&g, "KeyT"), Some(PlaceKey::Turn));
         assert_eq!(press(&g, "KeyR"), None);
         g.shell.active_page = GuiPage::Inventory;

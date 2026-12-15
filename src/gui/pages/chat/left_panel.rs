@@ -219,7 +219,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     // test 4: the left bar sat permanently wide because the full-width
     // interactive rows underneath kept its hover-expansion latched).
     ui.spacing_mut().scroll = egui::style::ScrollStyle::thin();
-    let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
+    let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
     crate::gui::widgets::fling::vertical(ui, "chat_left_scroll", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
             // ── Scratchpad (local-only, above everything) ──
             draw_scratchpad_row(ui, theme, state);
@@ -426,9 +426,9 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             // choice as Settings > Privacy; the popup stays open to show it.
                             ui.separator();
                             ui.label(RichText::new(humanity_core::i18n::t("chat.dm_preview_title")).size(theme.font_size_small).color(theme.text_secondary()).strong());
-                            if let Some(lines) = super::dm_rows::picker(ui, theme, state.settings.dm_preview_lines) {
-                                state.settings.dm_preview_lines = lines;
-                                state.settings_dirty = true;
+                            if let Some(lines) = super::dm_rows::picker(ui, theme, state.prefs.settings.dm_preview_lines) {
+                                state.prefs.settings.dm_preview_lines = lines;
+                                state.prefs.settings_dirty = true;
                             }
                         });
                 });

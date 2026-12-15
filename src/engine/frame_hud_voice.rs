@@ -45,8 +45,8 @@ pub(crate) fn run(state: &mut EngineState) {
         // flicker the status between "Starting..." and "Failed".
         if want && !state.gui_state.calls.mic_test_prev {
             crate::net::voice::start_mic_test(
-                state.gui_state.audio_input_device.clone(),
-                state.gui_state.audio_output_device.clone(),
+                state.gui_state.prefs.audio_input_device.clone(),
+                state.gui_state.prefs.audio_output_device.clone(),
             );
         } else if !want && state.gui_state.calls.mic_test_prev {
             crate::net::voice::stop_mic_test();
@@ -94,8 +94,8 @@ pub(crate) fn run(state: &mut EngineState) {
         let want_session = crate::gui::pages::chat::voice_wanted(&state.gui_state);
         if want_session && !state.gui_state.calls.voice_session_prev {
             crate::net::voice::start_voice_session(
-                state.gui_state.audio_input_device.clone(),
-                state.gui_state.audio_output_device.clone(),
+                state.gui_state.prefs.audio_input_device.clone(),
+                state.gui_state.prefs.audio_output_device.clone(),
             );
         } else if !want_session && state.gui_state.calls.voice_session_prev {
             crate::net::voice::stop_voice_session();
@@ -147,7 +147,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // A signed release record seen for the first time is kept on the device (config.json
     // `update_signed_seen`): saved with the settings.
     if state.gui_state.updates.updater.take_unsaved() {
-        state.gui_state.settings_dirty = true;
+        state.gui_state.prefs.settings_dirty = true;
     }
 
 }

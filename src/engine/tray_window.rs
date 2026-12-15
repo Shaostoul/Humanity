@@ -186,7 +186,7 @@ pub(crate) fn close_to_tray(state: &mut EngineState) -> bool {
     if state.tray.hidden {
         return true;
     }
-    let s = &state.gui_state.settings.notifications;
+    let s = &state.gui_state.prefs.settings.notifications;
     // The cheap checks first: a person with the setting off never pays for the Linux host's ask.
     if !(s.tray && s.close_to_tray && state.tray.shown()) {
         return false;
@@ -294,7 +294,7 @@ fn leave_world(state: &mut EngineState) {
 /// and this is the answer to the person's own click, once a run, or the news that their own call
 /// just ended (decided 2026-10-31, the critic's review of part 2; docs/design/notifications.md).
 fn tell_still_running(state: &mut EngineState, voice_left: bool) {
-    if !state.gui_state.settings.notifications.desktop {
+    if !state.gui_state.prefs.settings.notifications.desktop {
         log::info!("window: desktop notices are off, so no notice says HumanityOS is still running");
         return;
     }

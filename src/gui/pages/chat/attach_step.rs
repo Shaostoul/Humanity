@@ -131,15 +131,15 @@ pub(crate) fn verdict(look: Option<&Result<Look, String>>, remove: bool, private
 
 /// The switch as it starts: always on under the protected setup, else as last chosen here.
 pub(crate) fn remove_at_start(state: &GuiState) -> bool {
-    crate::engine::protected::is_on(state) || state.settings.files_in_messages.remove_details
+    crate::engine::protected::is_on(state) || state.prefs.settings.files_in_messages.remove_details
 }
 
 /// Remember the switch as the person last set it (never under the protected setup, which decides
 /// for them).
 pub(crate) fn remember_switch(state: &mut GuiState, remove: bool) {
-    if !crate::engine::protected::is_on(state) && state.settings.files_in_messages.remove_details != remove {
-        state.settings.files_in_messages.remove_details = remove;
-        state.settings_dirty = true;
+    if !crate::engine::protected::is_on(state) && state.prefs.settings.files_in_messages.remove_details != remove {
+        state.prefs.settings.files_in_messages.remove_details = remove;
+        state.prefs.settings_dirty = true;
     }
 }
 
@@ -324,7 +324,7 @@ pub(crate) fn attach_off_here(state: &GuiState) -> bool {
         return true;
     }
     let private = matches!(Destination::of(&state.chat.chat_active_channel), Destination::DirectMessage | Destination::Group);
-    private && !state.settings.files_in_messages.attach_button
+    private && !state.prefs.settings.files_in_messages.attach_button
 }
 
 /// Open the attach step for `job`, the file at `path`: its look starts on a worker.

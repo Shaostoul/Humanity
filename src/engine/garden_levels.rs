@@ -104,7 +104,7 @@ mod tests {
     fn every_garden_level_reaches_its_system() {
         let fresh = crate::gui::GuiState::default();
         let data = store();
-        let first = GardenLevels::of(&fresh.settings.gameplay);
+        let first = GardenLevels::of(&fresh.prefs.settings.gameplay);
         first.publish(&data, &mut GardenPests::default());
         assert_eq!((pests(&data), pollination::severity(&data), soil_ph::severity(&data)), (0.5, 0.5, 0.5), "a new player's garden is Gentle");
         assert_eq!((picking::mode(&data), life_support::is_realistic(&data)), (picking::Mode::Forgiving, false), "Forgiving picking, Station-supplied air");
@@ -112,9 +112,9 @@ mod tests {
             let s = gameplay_levels::setting(id).unwrap_or_else(|| panic!("{id} is a row of data/gameplay/levels.json"));
             for l in &s.levels {
                 let mut state = crate::gui::GuiState::default();
-                state.settings.set_level(id, &l.id);
+                state.prefs.settings.set_level(id, &l.id);
                 let data = store();
-                GardenLevels::of(&state.settings.gameplay).publish(&data, &mut state.homes.garden_pests);
+                GardenLevels::of(&state.prefs.settings.gameplay).publish(&data, &mut state.homes.garden_pests);
                 let want = l.value.unwrap_or(-1.0);
                 match id {
                     "garden_pests" => assert_eq!(pests(&data), want, "garden pests {}", l.id),

@@ -574,7 +574,7 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
                         });
                         // Persist: saved servers used to vanish on relaunch
                         // because nothing wrote them to AppConfig (2026-08-14).
-                        state.settings_dirty = true;
+                        state.prefs.settings_dirty = true;
                     }
                     state.chat.show_add_server_modal = false;
                 }

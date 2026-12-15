@@ -263,17 +263,17 @@ fn scenes() -> Vec<Scene> {
         first_run("first_run_identity", |s| s.shell.onboarding_step = 2),
         first_run("first_run_phrase", |s| {
             s.shell.onboarding_step = 2;
-            s.settings.seed_phrase_visible = true;
+            s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile.profile_public_key = "ab".repeat(32);
         }),
         first_run("first_run_restore", |s| {
             s.shell.onboarding_step = 2;
-            s.settings.seed_phrase_show_recover = true;
+            s.prefs.settings.seed_phrase_show_recover = true;
         }),
         first_run("first_run_passphrase", |s| {
             s.shell.onboarding_step = 2;
-            s.settings.seed_phrase_visible = true;
+            s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.identity.passphrase_needed = true;
             s.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
@@ -335,8 +335,8 @@ fn scenes() -> Vec<Scene> {
             held: cat == crate::gui::SettingsCategory::Account,
             // Settings is one long scroll of every section: each scene scrolls to its own.
             setup: Box::new(move |s| {
-                s.settings.category = cat;
-                s.settings.scroll_to_section = Some(cat);
+                s.prefs.settings.category = cat;
+                s.prefs.settings.scroll_to_section = Some(cat);
             }),
             draw: page_draw(GuiPage::Settings),
         });
@@ -351,8 +351,8 @@ fn scenes() -> Vec<Scene> {
         held: false,
         setup: Box::new(move |s| {
             crate::release_update::set_release_key_path_here(Some(key.to_path_buf()));
-            s.settings.category = crate::gui::SettingsCategory::Updates;
-            s.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
+            s.prefs.settings.category = crate::gui::SettingsCategory::Updates;
+            s.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
         }),
         draw: page_draw(GuiPage::Settings),
     });
@@ -945,8 +945,8 @@ fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
         humanity_core::platform::device::set_phone_preview_here(Some(phone));
         crate::release_update::set_release_key_path_here(Some(key.to_path_buf()));
         let mut state = GuiState::default();
-        state.settings.category = crate::gui::SettingsCategory::Updates;
-        state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
+        state.prefs.settings.category = crate::gui::SettingsCategory::Updates;
+        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
         for _ in 0..SETTLE {
             frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
         }
@@ -981,8 +981,8 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
     };
     let (ctx, mut theme) = headless();
     let mut state = GuiState::default();
-    state.settings.category = crate::gui::SettingsCategory::Data;
-    state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Data);
+    state.prefs.settings.category = crate::gui::SettingsCategory::Data;
+    state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Data);
     let view = View { name: "phone, the whole Data section", screen: egui::vec2(VIEWS[0].screen.x, 6_000.0), bars: Covered::default(), keyboard: Covered::default() };
     let mut out = None;
     for _ in 0..SETTLE {

@@ -45,11 +45,11 @@ fn draw_at(state: &mut GuiState, percent: f32, draw: fn(&mut egui::Ui, &Theme, &
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
-    state.settings.font_size = percent;
+    state.prefs.settings.font_size = percent;
     let mut out = None;
     for _ in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(420.0, 900.0))), ..Default::default() };
-        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size, &Default::default());
+        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.prefs.settings.font_size, &Default::default());
         out = Some(ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state)));
         }));

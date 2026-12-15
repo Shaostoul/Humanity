@@ -200,7 +200,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     state.tools.files.requested = true;
     state.chat.upload_token = Some((r.base.clone(), "tok_ann".into()));
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-    state.settings.files_in_messages.remove_details = false;
+    state.prefs.settings.files_in_messages.remove_details = false;
     state.tools.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();
     let page_item = |s: &GuiState| s.tools.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");

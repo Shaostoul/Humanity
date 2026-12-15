@@ -146,7 +146,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                 channels: Vec::new(),
                 voice_channels: Vec::new(),
             });
-            state.gui_state.settings_dirty = true;
+            state.gui_state.prefs.settings_dirty = true;
         }
     }
 

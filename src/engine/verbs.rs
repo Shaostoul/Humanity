@@ -260,9 +260,9 @@ impl Verb {
 /// mark), for the verbs `illness` and `gameplay` and the file drop's `walk_pace` and
 /// `animation_mode`.
 pub(crate) fn set_gameplay_level(state: &mut EngineState, id: &str, level: &str) {
-    if state.gui_state.settings.level(id) != level {
-        state.gui_state.settings.set_level(id, level);
-        state.gui_state.settings_dirty = true;
+    if state.gui_state.prefs.settings.level(id) != level {
+        state.gui_state.prefs.settings.set_level(id, level);
+        state.gui_state.prefs.settings_dirty = true;
     }
 }
 

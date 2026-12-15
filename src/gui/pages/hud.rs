@@ -90,7 +90,7 @@ pub(crate) fn death_screen_lines(
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{fill, t, t_marked};
     let Some(cause) = state.world.player_death_cause.clone() else { return };
-    let key = humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
+    let key = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
@@ -230,7 +230,7 @@ pub fn draw(
             // decided by `vital_rows` (pure, tested); drawing stacks them
             // under the credits, then the quest, then the co-presence block.
             let mut y = 56.0;
-            for row in vital_rows(&state.world.vitals, state.settings.hud_vitals) {
+            for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
             // Overloaded (BUG-136): what is wrong and what it does, so a slow
@@ -308,8 +308,8 @@ pub fn draw(
             // ship homes increment 5) and its travel steps out of the world; the
             // free materials and local dev tools it keeps there are what this
             // tag owns up to.
-            if state.settings.play_mode != crate::config::PlayMode::Normal {
-                let tag = match state.settings.play_mode {
+            if state.prefs.settings.play_mode != crate::config::PlayMode::Normal {
+                let tag = match state.prefs.settings.play_mode {
                     crate::config::PlayMode::Dev => "DEV",
                     _ => "CREATIVE",
                 };
@@ -1033,7 +1033,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
                 if let Some(room) = current_room_info.as_deref() {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);

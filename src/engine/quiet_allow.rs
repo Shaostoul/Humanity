@@ -24,7 +24,7 @@ fn now_ms() -> u64 {
 
 /// Is `key` on my list now?
 pub(crate) fn allows(gs: &GuiState, key: &str) -> bool {
-    gs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
+    gs.prefs.settings.notifications.always_allows(&gs.profile.profile_public_key, key)
 }
 
 /// Put `key` on my always-allow list (`on`) or take them off: here at once, and on my other devices
@@ -35,12 +35,12 @@ pub(crate) fn set(gs: &mut GuiState, key: &str, on: bool) {
         return;
     }
     let at = now_ms();
-    gs.settings.notifications.quiet_allow.entry(me).or_default().apply(key, on, at);
+    gs.prefs.settings.notifications.quiet_allow.entry(me).or_default().apply(key, on, at);
     let text = allow::note_text(key, on);
     if !send(gs, &text, at) {
-        gs.settings.notifications.quiet_allow_unsent.push((text, at));
+        gs.prefs.settings.notifications.quiet_allow_unsent.push((text, at));
     }
-    gs.settings_dirty = true;
+    gs.prefs.settings_dirty = true;
 }
 
 /// The note to myself on every server I am connected to; false when none is (or the identity is
@@ -53,13 +53,13 @@ fn send(gs: &GuiState, text: &str, at: u64) -> bool {
 /// Send the notes made while no server was connected (on every member list, beside the block
 /// list's). Any that still cannot go out wait for the next connection.
 pub(crate) fn flush(gs: &mut GuiState) {
-    if gs.settings.notifications.quiet_allow_unsent.is_empty() {
+    if gs.prefs.settings.notifications.quiet_allow_unsent.is_empty() {
         return;
     }
-    let waiting = std::mem::take(&mut gs.settings.notifications.quiet_allow_unsent);
+    let waiting = std::mem::take(&mut gs.prefs.settings.notifications.quiet_allow_unsent);
     let left: Vec<(String, u64)> = waiting.into_iter().filter(|(text, at)| !send(gs, text, *at)).collect();
-    gs.settings.notifications.quiet_allow_unsent = left;
-    gs.settings_dirty = true;
+    gs.prefs.settings.notifications.quiet_allow_unsent = left;
+    gs.prefs.settings_dirty = true;
 }
 
 /// An opened, signature-checked DM: true when it is a note about the list, which is never stored,
@@ -74,8 +74,8 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return true;
     }
     if let Some((key, on)) = allow::parse(&inner.text) {
-        if gs.settings.notifications.quiet_allow.entry(me).or_default().apply(&key, on, inner.ts) {
-            gs.settings_dirty = true;
+        if gs.prefs.settings.notifications.quiet_allow.entry(me).or_default().apply(&key, on, inner.ts) {
+            gs.prefs.settings_dirty = true;
         }
     }
     true
@@ -110,6 +110,6 @@ mod tests {
         assert!(!allows(&gs, "ab12"));
         set(&mut gs, "me", true);
         assert!(!allows(&gs, "me"), "never myself");
-        assert_eq!(gs.settings.notifications.quiet_allow_unsent.len(), 1, "kept for the next connection");
+        assert_eq!(gs.prefs.settings.notifications.quiet_allow_unsent.len(), 1, "kept for the next connection");
     }
 }

@@ -33,7 +33,7 @@ fn quick_with_scores(tag: &str) -> humanity_core::test_temp::TempPath {
 fn page_over(r: &MusicReadout, settings: &MusicSettings) -> GuiState {
     let mut gui = GuiState::default();
     gui.tools.music_page.fav_loaded = true;
-    gui.settings.music = settings.clone();
+    gui.prefs.settings.music = settings.clone();
     gui.tools.music_dev.readout = r.clone();
     gui.tools.music_page.tab = Tab::NowPlaying;
     gui
@@ -54,12 +54,12 @@ fn click_button(gui: &mut GuiState, r: &MusicReadout, id: &str) {
 /// frame between steps as the engine does.
 fn hear(rt: &mut MusicRuntime, mix: &mut Offline, inp: &mut Inputs, gui: &mut GuiState, max: usize, what: &str, done: impl Fn(&MusicReadout) -> bool) -> MusicReadout {
     for _ in 0..max {
-        inp.settings = gui.settings.music.clone();
-        inp.music_volume = gui.settings.music_volume;
+        inp.settings = gui.prefs.settings.music.clone();
+        inp.music_volume = gui.prefs.settings.music_volume;
         inp.seek = gui.tools.music_page.seek;
         let r = rt.step(Some(mix as &mut dyn Mixer), inp);
         gui.tools.music_dev.readout = r.clone();
-        gui.tools.music_page.tick_queue(&mut gui.settings.music, &r);
+        gui.tools.music_page.tick_queue(&mut gui.prefs.settings.music, &r);
         if done(&r) {
             return r;
         }
@@ -85,12 +85,12 @@ fn composed_with_next(tag: &str, seed: u64, next: u64) -> (humanity_core::test_t
     let mut rt = MusicRuntime { seed: 20261121, ..Default::default() };
     let mut mix = Offline::default();
     let mut gui = page_over(&MusicReadout::default(), &inp.settings);
-    gui.settings.music_volume = inp.music_volume;
+    gui.prefs.settings.music_volume = inp.music_volume;
     let e = 8.0;
-    let s = &gui.settings.music;
+    let s = &gui.prefs.settings.music;
     let now = Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed, tune: Default::default(), minutes: 4.0 };
-    gui.tools.music_page.queue.play_now(now, &mut gui.settings.music, e);
-    let s = &gui.settings.music;
+    gui.tools.music_page.queue.play_now(now, &mut gui.prefs.settings.music, e);
+    let s = &gui.prefs.settings.music;
     gui.tools.music_page.queue.add(Item::Composed { genre: s.genre.clone(), mood: s.mood.clone(), seed: next, tune: Default::default(), minutes: 4.0 });
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "the first piece", |r| seed_of(r) == seed && r.score.is_some_and(|s| s.seconds > 0.2));
     (t, inp, rt, mix, gui, r)
@@ -112,7 +112,7 @@ fn each_transport_button_does_its_action_through_the_engine() {
     click_button(&mut gui, &r, PREV);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "Previous plays the item before again", |r| seed_of(r) == 5);
     click_button(&mut gui, &r, PLAY);
-    assert!(!gui.settings.music.music_on, "the bar's Pause turns the music off");
+    assert!(!gui.prefs.settings.music.music_on, "the bar's Pause turns the music off");
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "Pause silences the score", |r| r.score.is_some_and(|s| s.gain < 0.01));
     click_button(&mut gui, &r, PLAY);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "Play brings the score back", |r| r.score.is_some_and(|s| s.gain > 0.2));
@@ -145,9 +145,9 @@ fn next_and_previous_step_the_same_for_written_composed_and_into_the_station() {
     let mut rt = MusicRuntime { seed: 20261121, ..Default::default() };
     let mut mix = Offline::default();
     let mut gui = page_over(&MusicReadout::default(), &inp.settings);
-    let genre = gui.settings.music.genre.clone();
+    let genre = gui.prefs.settings.music.genre.clone();
     let q = &mut gui.tools.music_page.queue;
-    q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
+    q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.prefs.settings.music, 8.0);
     q.add(Item::Composed { genre: genre.clone(), mood: "mothership_calm".into(), seed: 77, tune: Default::default(), minutes: 4.0 });
     q.station = Some(Item::Station { genre: genre.clone(), mood: "mothership_calm".into(), seed: 500, tune: Default::default() });
     hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "Ode to Joy", |r| r.written.as_deref() == Some("ode_to_joy"));
@@ -181,7 +181,7 @@ fn repeat_one_starts_a_piece_again_and_repeat_off_moves_on() {
             *minutes = 0.1;
         }
     }
-    gui.settings.music.minutes = 0.1;
+    gui.prefs.settings.music.minutes = 0.1;
     gui.tools.music_page.queue.repeat = Repeat::One;
     hear(&mut rt, &mut mix, &mut inp, &mut gui, 3000, "piece 5 at six seconds long", |r| r.playing.as_ref().and_then(|p| p.choice.as_ref()).is_some_and(|c| c.length_s == Some(6.0) && c.seed == 5) && r.score.is_some_and(|s| s.seconds > 0.5 && s.seconds < 3.0));
     let seek0 = gui.tools.music_page.seek.0;
@@ -216,7 +216,7 @@ fn the_seek_bar_seeks_a_composed_and_a_written_piece() {
     assert!((110.0..=125.0).contains(&at), "the bar holding two minutes: {at:.1} s");
     // A written piece.
     let q = &mut gui.tools.music_page.queue;
-    q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
+    q.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.prefs.settings.music, 8.0);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "Ode to Joy", |r| r.written.as_deref() == Some("ode_to_joy") && r.score.is_some_and(|s| s.seconds > 0.2 && s.seconds < 2.0));
     let len = r.written_piece.as_ref().map(|p| p.timeline.length_s).expect("the written piece");
     click_half(&mut gui, &r);
@@ -241,7 +241,7 @@ fn danger_breaks_in_over_a_written_piece_and_it_comes_back_at_its_bar() {
     let mut rt = MusicRuntime { seed: 20261121, ..Default::default() };
     let mut mix = Offline::default();
     let mut gui = page_over(&MusicReadout::default(), &inp.settings);
-    gui.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.settings.music, 8.0);
+    gui.tools.music_page.queue.play_now(Item::Written { id: "ode_to_joy".into() }, &mut gui.prefs.settings.music, 8.0);
     let r = hear(&mut rt, &mut mix, &mut inp, &mut gui, 4000, "Ode to Joy past bar 2", |r| r.written.as_deref() == Some("ode_to_joy") && r.score.is_some_and(|s| s.bar >= 2));
     let left = r.score.unwrap().bar;
     inp.intensity = 0.8;
