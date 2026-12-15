@@ -159,6 +159,9 @@ pub mod input;
 /// the engine's state, so they are here (the crate split's rung 0, part B, 2026-10-31).
 pub mod hot_reload_gates;
 pub mod ipc;
+/// Which games answer dev request FILES (2026-12-12, BUG-524): only a developer's sandbox, never a
+/// person's own game on their real identity. The request funnel asks it once per read.
+pub mod ipc_gate;
 pub mod ipc_parse;
 /// A screenshot request's `find`: where the captured frame itself drew a named text (2026-11-21,
 /// the copresence meeting's picture race), answered from that frame's shapes.

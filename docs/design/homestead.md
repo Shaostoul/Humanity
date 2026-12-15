@@ -305,8 +305,9 @@ Total ~20 placed lights: well inside budget even with the bay's existing lights.
 ## 8. Build order
 
 Six increments, each shippable and verifiable alone. Verification for anything
-visual: boot the release exe, drop `debug/screenshot_request.json`, read the PNG
-(the v0.782 lesson: tests do not catch render reality).
+visual: boot the release exe through a rig or `just launch-bg`, drop
+`debug/screenshot_request.json`, read the PNG (the v0.782 lesson: tests do not catch render
+reality; a game started any other way ignores dropped request files, BUG-524).
 
 1. **The shell (data only, one session).** Move the 8 showcase walls to the
    commons zone; author the Section 3+4 walls/doors/windows in ship_structure.ron

@@ -186,7 +186,9 @@ rips, no unlicensed "free" models.
 4. Reference it from data (a `model:` field in `data/machines/home.ron`, or a
    scatter row in `data/entities/decorations.ron`).
 5. Verify by booting the release exe and looking at it (screenshot protocol:
-   drop `debug/screenshot_request.json`, read the PNG). Check
+   boot it through a rig or `just launch-bg`, drop `debug/screenshot_request.json`,
+   read the PNG; a game started any other way ignores dropped request files,
+   BUG-524). Check
    `%APPDATA%/HumanityOS/logs/run.log` for loader warnings; a bad model falls
    back to the primitive shape rather than blanking the object.
 

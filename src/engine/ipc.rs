@@ -717,6 +717,11 @@ fn request_may_exist(path: &std::path::Path, now: std::time::Instant) -> bool {
 /// None when there is no file, when it is still empty inside its grace, or when it cannot be
 /// deleted: a request that cannot be consumed would otherwise run again every frame (a screenshot
 /// every frame fills the disk), so it is not taken at all and the log names it once.
+///
+/// None, too, for every dropped FILE in a game that is not a developer's sandbox (engine/ipc_gate.rs,
+/// BUG-524): a person's own game never runs a request some other program put in its folder. The
+/// file is left where it is and run.log says why once (`ignore_file_request`). A request the dev
+/// MCP endpoint hands in is not a file and is taken before the gate: the endpoint has its own.
 pub(crate) fn take_request_text(path: &std::path::Path) -> Option<String> {
     take_request_text_at(path, std::time::Instant::now())
 }
@@ -728,6 +733,11 @@ pub(crate) fn take_request_text_at(path: &std::path::Path, now: std::time::Insta
     // (engine/mcp). One atomic load when the endpoint is not running.
     if let Some(text) = crate::engine::mcp::take_injected(path) {
         return Some(text);
+    }
+    // THE FILE GATE (2026-12-12, BUG-524): only a developer's sandbox runs dropped files.
+    if let Some(why) = crate::engine::ipc_gate::now().refusal() {
+        ignore_file_request(path, now, why);
+        return None;
     }
     REQUEST_WAITS.with(|waits| {
         let mut waits = waits.borrow_mut();
@@ -783,6 +793,32 @@ pub(crate) fn take_request_text_at(path: &std::path::Path, now: std::time::Insta
         }
         Some(String::from_utf8_lossy(&bytes).into_owned())
     })
+}
+
+thread_local! {
+    /// The request files a refusing game has named in run.log (`ignore_file_request`), so each
+    /// is named once. Bounded by the readers the game polls (a name nobody polls is never asked).
+    static IGNORED_SAID: std::cell::RefCell<std::collections::HashSet<std::path::PathBuf>> =
+        std::cell::RefCell::new(std::collections::HashSet::new());
+}
+
+/// A game that does not run dropped files (engine/ipc_gate.rs) found one: say once in run.log
+/// which file and why, and leave it where it is (it may be meant for another game started from
+/// the same folder). True when this call said it. Looks for the file the same cheap way a taking
+/// game does (the folder's watcher), and not at all once that file has been named.
+pub(crate) fn ignore_file_request(path: &std::path::Path, now: std::time::Instant, why: &str) -> bool {
+    if IGNORED_SAID.with(|s| s.borrow().contains(path)) {
+        return false;
+    }
+    if !request_may_exist(path, now) || !path.exists() {
+        return false;
+    }
+    IGNORED_SAID.with(|s| s.borrow_mut().insert(path.to_path_buf()));
+    log::warn!(
+        "Dev request {}: IGNORED and left where it is: {why}. Later requests of this kind are ignored without another word (engine/ipc_gate.rs, docs/ai/mcp.md \"Safety\")",
+        path.display()
+    );
+    true
 }
 
 /// Showcase-tower dev trigger (v0.862, same file-drop pattern as screenshots):
@@ -5928,6 +5964,79 @@ mod request_take_tests {
         assert_eq!(take_screenshot_request(&p, t1 + ms(48)), Some((ScreenshotSize::Window, Some("TestBotPlots".to_string()))));
         std::fs::write(&p, r#"{"width":640,"height":360,"find":" "}"#).unwrap();
         assert_eq!(take_screenshot_request(&p, t1 + ms(64)), Some((ScreenshotSize::Custom(640, 360), None)), "a blank find is none");
+    }
+
+    /// A PERSON'S GAME LEAVES A DROPPED REQUEST ALONE (2026-12-12, BUG-524). A game that is not a
+    /// developer's sandbox (engine/ipc_gate.rs) takes no dropped file: not the ones that act (a
+    /// click on its pages, a console line, the tray's settings, a recording), not the ones that
+    /// only read (a screenshot shows the person's pages), not a whole request at once and not an
+    /// empty one past its grace. Each is left where it is. A developer's sandbox takes the same file.
+    ///
+    /// Seen red 2026-12-12 with the gate's line taken out of `take_request_text_at` (every game
+    /// answering, as before the fix): "a person's game took a dropped request: ui_request.json",
+    /// left `Some("{\"click\":\"Send\"}")`, right `None`.
+    #[test]
+    fn a_persons_game_leaves_a_dropped_request_alone() {
+        use crate::engine::ipc_gate::{set_for_this_thread, FileRequests};
+        let root = scratch("gate");
+        set_for_this_thread(FileRequests::NoSwitch);
+        let t0 = Instant::now();
+        let acting = [
+            ("ui_request.json", r#"{"click":"Send"}"#),
+            ("showcase_request.json", r#"{"console":"give all"}"#),
+            ("tray_request.json", r#"{"action":"setting","desktop":false}"#),
+            ("talk_request.json", r#"{"open":"Ada","ask":"hello"}"#),
+            ("autopilot_request.json", r#"{"server_url":"https://example.org"}"#),
+        ];
+        for (name, body) in acting {
+            let p = root.join("debug").join(name);
+            std::fs::write(&p, body).unwrap();
+            assert_eq!(take_request_text_at(&p, t0), None, "a person's game took a dropped request: {name}");
+            assert_eq!(take_request_text_at(&p, t0 + REQUEST_EMPTY_GRACE * 4), None, "{name}: taken later");
+            assert!(p.exists(), "{name}: not left where it was");
+        }
+        // The ones that only read, an empty drop past its grace included.
+        let shot = root.join("debug").join("screenshot_request.json");
+        std::fs::write(&shot, "").unwrap();
+        assert_eq!(take_screenshot_request(&shot, t0), None);
+        assert_eq!(take_screenshot_request(&shot, t0 + REQUEST_EMPTY_GRACE * 2), None, "a person's game photographed its pages for a dropped file");
+        assert!(shot.exists());
+        std::fs::write(root.join(crate::engine::movie::REQUEST_PATH), "{}").unwrap();
+        assert_eq!(crate::engine::movie::take_requests(&root, false, true, t0), crate::engine::movie::Incoming::Nothing, "a person's game recorded its window for a dropped file");
+        assert!(root.join(crate::engine::movie::REQUEST_PATH).exists());
+
+        // A developer's sandbox takes the very same files.
+        set_for_this_thread(FileRequests::Answered);
+        let ui = root.join("debug").join("ui_request.json");
+        assert_eq!(take_request_text_at(&ui, t0).as_deref(), Some(r#"{"click":"Send"}"#), "a developer's sandbox takes it");
+        assert!(!ui.exists(), "and consumes it");
+        // The empty screenshot drop: first seen now (the refusing game never started its grace),
+        // so taken once its own grace has passed.
+        let t1 = t0 + REQUEST_EMPTY_GRACE * 3;
+        assert_eq!(take_screenshot_request(&shot, t1), None);
+        assert_eq!(take_screenshot_request(&shot, t1 + REQUEST_EMPTY_GRACE), Some((ScreenshotSize::Window, None)));
+    }
+
+    /// A REFUSING GAME NAMES EACH IGNORED FILE ONCE (2026-12-12, BUG-524): run.log says which file
+    /// was ignored and why the first time it is seen, and then never again for that file, so a
+    /// script polling a person's game does not fill the log. Nothing is said for a file that is not
+    /// there. Seen red with the "said" set removed: "and never again for the same file".
+    #[test]
+    fn a_refusing_game_names_each_ignored_file_once() {
+        let root = scratch("said");
+        let camera = root.join("debug").join("camera_request.json");
+        let ui = root.join("debug").join("ui_request.json");
+        let t0 = Instant::now();
+        assert!(!ignore_file_request(&camera, t0, "a test"), "no file there, nothing said");
+        std::fs::write(&camera, "{}").unwrap();
+        assert!(ignore_file_request(&camera, t0, "a test"), "said the first time it is seen");
+        assert!(!ignore_file_request(&camera, t0 + ms(16), "a test"), "and never again for the same file");
+        std::fs::remove_file(&camera).unwrap();
+        std::fs::write(&camera, "{}").unwrap();
+        assert!(!ignore_file_request(&camera, t0 + ms(32), "a test"), "nor for a second drop of it");
+        std::fs::write(&ui, "{}").unwrap();
+        assert!(ignore_file_request(&ui, t0, "a test"), "another file is named on its own");
+        assert!(camera.exists() && ui.exists(), "both left where they are");
     }
 
     /// EVERY REQUEST READER TAKES ITS FILE THROUGH `take_request_text`, and none deletes a

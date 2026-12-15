@@ -159,6 +159,19 @@ so the handler has finished and its done file is written. Tool calls run one at 
   `HUMANITY_DEV_MCP=1` and `HUMANITY_FRAME_COSTS=1` (a test holds it to that). A rig is
   refused while `game_boot`'s game is up, and the game is closed when the bridge exits or
   sits idle.
+- **The file channel underneath is gated too (2026-12-12, BUG-524).** Until then the dev IPC's
+  dropped files ran in every game, the person's own included, on their real identity, which sits
+  unlocked in memory: any program on the computer could click through its pages or photograph
+  them. Now a game takes a file from its `debug/` only when its launcher set
+  `HUMANITY_DEV_IPC=1` (`spawnGame` does for every rig, and so for `game_boot`; `just launch-bg`
+  does) AND its files are a sandbox (portable, or a data folder named by `HUMANITY_DATA_DIR`).
+  Any other game leaves the file where it is and says once in run.log why
+  (`src/engine/ipc_gate.rs`; the reasons, and why the requests that only read are gated too, are
+  in [dev-ipc.md](../design/dev-ipc.md), "Who may drop files"). The endpoint's own requests are
+  not files (`mcp::take_injected`, taken before the gate), so a rig's endpoint and the watch mode
+  keep working. **So a request file dropped at the operator's own game (`just play`, `just
+  launch`, the taskbar exe, which run from the repo root) is ignored**: boot a rig or `just
+  launch-bg` to drive a game by files.
 
 ## The protocol, and why not an SDK
 

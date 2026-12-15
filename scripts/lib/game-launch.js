@@ -191,7 +191,10 @@ function spawnGame(exe, args, opts = {}) {
   requireBootCopy(exe, opts.fresh, rigName);
   // HUMANITY_NO_FOCUS always (point 8): a rig's boot is a developer's quiet boot, hidden from the
   // operator's screen by the game itself, whatever env the rig passed.
-  const env = { ...(opts.env || process.env), HUMANITY_NO_HANDOFF: "1", HUMANITY_NO_FOCUS: "1" };
+  // HUMANITY_DEV_IPC always (2026-12-12, BUG-524): the game runs the request files a rig drops in
+  // its debug/ only when its launcher asked for that AND its files are a sandbox (the data folder
+  // below, or portable.txt); a person's own game ignores them (src/engine/ipc_gate.rs).
+  const env = { ...(opts.env || process.env), HUMANITY_NO_HANDOFF: "1", HUMANITY_NO_FOCUS: "1", HUMANITY_DEV_IPC: "1" };
   // A SANDBOX DATA FOLDER ALWAYS (2026-12-01, after BUG-443): the rig copy's own folder unless the
   // rig named one, so config.json, identity.json, saves, messages and every store beside them land
   // in the sandbox, never in the person's own folder (portable mode alone left the messages and the

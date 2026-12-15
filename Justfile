@@ -1413,12 +1413,14 @@ launch:
 #
 # Its data folder is a sandbox, target/dev-data (2026-12-01, after BUG-443): an agent's boot never
 # reads or writes the operator's own settings or identity (scripts/tests/launcher-sandbox.test.js).
+# HUMANITY_DEV_IPC=1 (2026-12-12, BUG-524): with that sandbox, it lets the game run the request files
+# dropped in this folder's debug/ (a person's own game ignores them: src/engine/ipc_gate.rs).
 #
 # Launch the freshly built exe behind your work, no focus steal, menu only.
 launch-bg:
     @node scripts/check-fresh-exe.js --quiet
     @node scripts/dxc-beside-exe.js
-    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 ./target/release/{{game_exe}}
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" HUMANITY_DEV_IPC=1 HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 ./target/release/{{game_exe}}
 
 # Game days of the homestead's systems stepped in seconds, with no window, no GPU and no
 # listener (the headless sim runner, docs/design/headless-sim-runner.md): `just sim-soak` (7

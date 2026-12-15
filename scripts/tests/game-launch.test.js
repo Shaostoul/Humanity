@@ -85,6 +85,24 @@ test("spawnGame always runs the game with HUMANITY_NO_HANDOFF=1", async () => {
   assert.strictEqual(w.code, 0);
 });
 
+// BUG-524 (2026-12-12): a game runs dropped dev request files only when its launcher set
+// HUMANITY_DEV_IPC (src/engine/ipc_gate.rs), so every rig's boot must carry it, whatever env the rig
+// passed. Seen red with the variable taken out of spawnGame's env: "null" !== "1".
+test("spawnGame always runs the game with HUMANITY_DEV_IPC=1, so it answers the rig's request files", async () => {
+  const out = path.join(tmpRoot, "dev-ipc.json");
+  const env = { ...process.env };
+  delete env.HUMANITY_DEV_IPC;
+  const w = GL.spawnGame(NODE, ["-e", `require('fs').writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.env.HUMANITY_DEV_IPC || null))`], {
+    fresh: judged(NODE),
+    rigName: "test",
+    env,
+    log: () => {},
+  });
+  await until(() => w.exited());
+  assert.strictEqual(JSON.parse(fs.readFileSync(out, "utf8")), "1");
+  assert.strictEqual(w.code, 0);
+});
+
 // Windows only: the hand-off is found by the parent id the handed-off process keeps after the game
 // exits, which only Windows keeps (off Windows an orphan goes to init at once), and the hand-off
 // itself (src/main.rs find_newer_exe, a v*_HumanityOS.exe in the main checkout) is the Windows

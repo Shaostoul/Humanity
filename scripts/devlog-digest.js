@@ -84,8 +84,9 @@ ${items.map(i => `- ${i.tag} (${i.date}): ${i.title}`).join('\n')}
 
 ## Capture checklist
 
-- In-game beauty shot: drop debug/screenshot_request.json while the game runs,
-  grab debug/screenshot_N.png
+- In-game beauty shot: drop debug/screenshot_request.json in a game a rig or
+  just launch-bg started, grab debug/screenshot_N.png (your own game ignores
+  dropped request files since BUG-524)
 - UI pages: just snapshot <name> renders any page headlessly
 - Probe-rig captures from verify runs live under .probe-rig*/
 `;
