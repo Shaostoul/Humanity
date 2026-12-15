@@ -52,7 +52,7 @@ fn app(tag: &str) -> GuiState {
     gs.profile_public_key = "me".into();
     gs.server_url = SERVER.into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let mut store = DmStore::load(&[9u8; 32], "me", &format!("wss://{tag}-{nanos}.example"));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", &format!("wss://{tag}-{nanos}.example"));
     store.set_following("ann", true);
     store.set_follower("ann", true);
     store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });

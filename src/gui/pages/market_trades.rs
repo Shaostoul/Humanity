@@ -1360,7 +1360,7 @@ pub(crate) mod trade_moves_tests {
         let (mut world, p) = world_with_player();
         let mut gs = GuiState::default();
         gs.profile_public_key = "bob".into();
-        let mut list = crate::net::block_list::BlockList::in_temp(&[72u8; 32], "bob", "trade");
+        let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[72u8; 32]).unwrap(), "bob", "trade");
         list.block("alice", 1);
         gs.block_list = Some(list);
         carry(&mut world, p, "wheat_0", 5);

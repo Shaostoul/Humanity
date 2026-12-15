@@ -191,7 +191,7 @@ fn a_file_name_holding_the_recovery_phrase_is_not_sent() {
     let words: Vec<&str> = phrase.split(' ').collect();
     for channel in ["dm:abc", "p2pgroup:g1", "global"] {
         let mut gs = viewing(channel);
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         let name = format!("backup {} {} {} {} {}.txt", words[2], words[3], words[4], words[5], words[6]);
         assert!(attach_job(&mut gs, &name, b"x".to_vec()).is_none(), "{channel}: a name holding the phrase is not sent");
         assert!(gs.pending_notices.iter().any(|n| n == crate::net::warnings::GUARD_LINE), "{channel}: the guard's line");

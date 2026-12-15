@@ -971,7 +971,7 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     // Identity present but NO encrypted vault, so the QR action uses the plain
     // show/hide button (the passphrase-gated branch is the same proven
     // lockable_gate the seed reveal uses). user_name feeds the QR payload.
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.user_name = "Tester".to_string();
     state.encrypted_private_key = String::new();
     state.key_salt = String::new();
@@ -1366,7 +1366,7 @@ fn snapshot_settings_privacy() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
             state.profile_public_key = "me".to_string();
-            let mut store = crate::net::dm_store::DmStore::load(&[7u8; 32], "me", "wss://snapshot.safety.invalid");
+            let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.safety.invalid");
             store.set_reach_settings(ReachSettings { message: Audience::Chosen, ..ReachSettings::default() });
             let t = |message, call, trade| FriendTicks { message, call, trade };
             // (key, name, the ticks chosen, the ticks the pass they hold was given under)
@@ -1403,7 +1403,7 @@ fn snapshot_settings_privacy() {
     render_page_png("safety_blocked", 960, 520, |ctx, theme, state| {
         if state.block_list.is_none() {
             state.profile_public_key = "me".to_string();
-            let mut list = crate::net::block_list::BlockList::in_temp(&[7u8; 32], "me", "snapshot");
+            let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
             list.block("dana", 1_791_504_000_000); // 2026-10-09
             list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
             state.block_list = Some(list);
@@ -1429,7 +1429,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
         state.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, "me", vec!["ann".into(), "ben".into()]);
     }
     state.protected.preset = Some(preset);
-    let mut store = crate::net::dm_store::DmStore::load(&[7u8; 32], "me", "wss://snapshot.protected.invalid");
+    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.protected.invalid");
     store.set_reach_settings(ReachSettings::default());
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
@@ -2239,7 +2239,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 members: vec![me.clone(), ann.clone(), cy.clone()],
                 is_creator: true,
             }];
-            let mut list = crate::net::block_list::BlockList::in_temp(&[7u8; 32], &me, "snapshot-group-reports");
+            let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "snapshot-group-reports");
             list.block(&dee, 1_791_417_600_000);
             state.block_list = Some(list);
             let item = |n: u8, ts: u64, text: &str, found: bool| CheckedItem {
@@ -2250,7 +2250,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 found,
                 signer: if found { cy.clone() } else { String::new() },
             };
-            let mut store = crate::net::dm_store::DmStore::load(&[7u8; 32], &me, "wss://snapshot.group-reports.invalid");
+            let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "wss://snapshot.group-reports.invalid");
             for kept in [
                 KeptReport {
                     id: "r1".into(),
@@ -3619,7 +3619,7 @@ fn snapshot_server_strip_media() {
     render_page_png("server_strip_media", 1280, 900, |ctx, theme, state| {
         if state.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.private_key_bytes = Some(vec![7u8; 32]);
+            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             state.active_page = crate::gui::GuiPage::Files;
             let saved = |name: &str, url: &str| crate::gui::ChatServer {
                 name: name.to_string(),
@@ -4205,7 +4205,7 @@ fn snapshot_onboarding_identity() {
         state.onboarding_complete = false;
         state.onboarding_step = 2;
         state.user_name = "Explorer".to_string();
-        state.private_key_bytes = Some(vec![7u8; 32]);
+        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.settings.seed_phrase_visible = true;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4442,7 +4442,7 @@ fn snapshot_title_restore_phone_bars() {
 fn restore_on_phone(state: &mut GuiState) {
     state.onboarding_complete = false;
     state.onboarding_step = 2;
-    state.private_key_bytes = None;
+    state.identity_keys = None;
     state.settings.seed_phrase_visible = false;
     state.settings.seed_phrase_show_recover = true;
     state.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
@@ -4514,7 +4514,7 @@ fn snapshot_title_phrase_phone() {
         state.onboarding_complete = false;
         state.onboarding_step = 2;
         state.settings.seed_phrase_visible = true;
-        state.private_key_bytes = Some(vec![7u8; 32]);
+        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -5326,7 +5326,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
     state.chat_following_keys.insert(target.clone());
     state.chat_followers.insert(target.clone());
     if state.dm_store.is_none() {
-        let mut store = crate::net::dm_store::DmStore::load(&[5u8; 32], &me, "wss://snapshot-profile.invalid");
+        let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
         store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "invite,message,trade,voice_message".into() });
@@ -6367,8 +6367,8 @@ fn snapshot_market_publish() {
     render_page_png("market_publish", 1280, 1100, |ctx, theme, state| {
         // An identity is required for the form to render (real key material
         // is irrelevant to layout; publishing is never triggered here).
-        if state.private_key_bytes.is_none() {
-            state.private_key_bytes = Some(vec![7u8; 32]);
+        if state.identity_keys.is_none() {
+            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             state.server_url = "https://united-humanity.us".into();
             crate::gui::pages::market_publish::open(None);
         }
@@ -6381,8 +6381,8 @@ fn snapshot_market_publish() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_profile() {
     render_page_png("profile", 1280, 900, |ctx, theme, state| {
-        if state.private_key_bytes.is_none() {
-            state.private_key_bytes = Some(vec![7u8; 32]);
+        if state.identity_keys.is_none() {
+            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         }
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
@@ -7035,7 +7035,7 @@ fn calendar_sample(state: &mut GuiState) {
     let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile_public_key).unwrap());
     me.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
     state.orgs_page = std::mem::take(&mut me.orgs_page);
-    state.private_key_bytes = me.private_key_bytes.clone();
+    state.identity_keys = me.identity_keys.clone();
     state.profile_public_key = me.profile_public_key.clone();
     state.cal_year = 2026;
     state.cal_month = 6;
@@ -7101,7 +7101,7 @@ page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
 /// with no place yet, one lent out, one that runs out, and the drill open for changing.
 fn stuff_sample(state: &mut GuiState) {
     use crate::gui::stuff_store::{Item, Keep};
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.profile_public_key = "ab12cd34".into();
     let mut drill = Item::new("Cordless drill", 1);
     drill.id = "a".repeat(32);
@@ -8001,32 +8001,32 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
     let seed = |n: u8| [n; 32];
     let key = |n: u8| humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&seed(n))).public_key();
     let me = hex::encode(key(1));
-    let mut page = OrgsPage::with_store(crate::gui::orgs_store::OrgStore::load_at(&seed(1), None), &me);
-    let org = page.found(&seed(1), "Cart crew", "Saturday can collection and the Tuesday delivery route.", Directory::Members).expect("founds");
+    let mut page = OrgsPage::with_store(crate::gui::orgs_store::OrgStore::load_at(&crate::net::keys::IdentityKeys::from_seed(&seed(1)).unwrap(), None), &me);
+    let org = page.found(&crate::net::keys::IdentityKeys::from_seed(&seed(1)).unwrap(), "Cart crew", "Saturday can collection and the Tuesday delivery route.", Directory::Members).expect("founds");
     let join = |page: &mut OrgsPage, by: u8, who: u8, role: &str, name: &str, level: Listing| {
-        let (inv, _) = page.sign(&seed(by), &org, Act::Invite { who: key(who), role: role.into(), until: u64::MAX / 2 }).unwrap();
-        page.sign(&seed(who), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
-        page.sign(&seed(who), &org, Act::Listing { name: name.into(), level }).unwrap();
+        let (inv, _) = page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(by)).unwrap(), &org, Act::Invite { who: key(who), role: role.into(), until: u64::MAX / 2 }).unwrap();
+        page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(who)).unwrap(), &org, Act::Accept { invite: inv.object_id().unwrap().to_hex() }).unwrap();
+        page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(who)).unwrap(), &org, Act::Listing { name: name.into(), level }).unwrap();
     };
-    page.sign(&seed(1), &org, Act::Listing { name: "Alex".into(), level: Listing::Members }).unwrap();
+    page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(1)).unwrap(), &org, Act::Listing { name: "Alex".into(), level: Listing::Members }).unwrap();
     join(&mut page, 1, 2, "admin", "Ana", Listing::Members);
-    page.sign(&seed(1), &org, Act::RoleSet { role: Role { id: "driver".into(), name: "Driver".into(), rank: 20, perms: vec!["calendar.edit".into()] } }).unwrap();
+    page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(1)).unwrap(), &org, Act::RoleSet { role: Role { id: "driver".into(), name: "Driver".into(), rank: 20, perms: vec!["calendar.edit".into()] } }).unwrap();
     join(&mut page, 2, 3, "driver", "Mo", Listing::Members);
     join(&mut page, 2, 4, "member", "Sam", Listing::Organisers);
-    page.sign(&seed(3), &org, Act::Remove { who: key(4) }).unwrap();
-    page.sign(&seed(2), &org, Act::Invite { who: key(5), role: "member".into(), until: u64::MAX / 2 }).unwrap();
+    page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(3)).unwrap(), &org, Act::Remove { who: key(4) }).unwrap();
+    page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(2)).unwrap(), &org, Act::Invite { who: key(5), role: "member".into(), until: u64::MAX / 2 }).unwrap();
     // Coming up (rung 3d): three events from today on the computer's clock, one called off.
     let today = humanity_protocol::calendar::local_day(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0), &crate::gui::pages::calendar::zone_offset);
     let date = |n: i64| humanity_protocol::calendar::date_string(today + n);
     for (id, title, n, cancelled) in [('a', "Tuesday delivery route", 2, false), ('b', "Can drive at the market", 5, true), ('c', "Volunteers' meeting", 9, false)] {
         let event = crate::gui::calendar_orgs::tests::all_day(id, title, &date(n));
-        page.sign(&seed(1), &org, Act::Event { event: humanity_protocol::org::OrgEvent { cancelled, ..event } }).unwrap();
+        page.sign(&crate::net::keys::IdentityKeys::from_seed(&seed(1)).unwrap(), &org, Act::Event { event: humanity_protocol::org::OrgEvent { cancelled, ..event } }).unwrap();
     }
     page.view = View::Org;
     page.selected = Some(org);
     page.tab = tab;
     state.profile_public_key = me;
-    state.private_key_bytes = Some(seed(1).to_vec());
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed(1));
     state.orgs_page = page;
 }
 

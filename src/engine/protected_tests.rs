@@ -14,7 +14,12 @@ use std::io::{Read, Write};
 // too, any text standing for the server's did:hum there).
 const SERVER: &str = "relay.example";
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -25,13 +30,13 @@ fn identity(n: u8) -> (Vec<u8>, String) {
 fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.private_key_bytes = Some(seed.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
-    let mut store = DmStore::load(seed, me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
     store.set_pass_server(SERVER);
     gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(seed, me, tag));
+    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     // This connection's mailbox has been read (10n N7), so the pass sweep and passes run.
@@ -123,7 +128,7 @@ fn local_server(n: usize) -> (String, std::sync::mpsc::Receiver<String>) {
 fn turning_it_on_stores_a_verifier_and_never_the_pin() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(161);
-    let (mut gs, _sent) = app(&me, &seed, "protected-store");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-store");
     begin(&mut gs);
     assert_eq!(gs.protected.step, Some(SetupStep::Read), "step 1, Read");
     read_done(&mut gs);
@@ -185,7 +190,7 @@ fn turning_it_on_stores_a_verifier_and_never_the_pin() {
 fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(162);
-    let (mut gs, sent) = app(&me, &seed, "protected-frames");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-frames");
     gs.settings.warnings_on_messages = false;
     begin(&mut gs);
     read_done(&mut gs);
@@ -219,7 +224,7 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
 fn turning_it_on_needs_a_connection() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(173);
-    let (mut gs, _sent) = app(&me, &seed, "protected-offline");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-offline");
     begin(&mut gs);
     read_done(&mut gs);
     gs.protected.pin_first = "8080".into();
@@ -250,9 +255,9 @@ fn every_locked_action_needs_the_pin() {
     let (seed, me) = identity(163);
     let (ben_seed, ben) = identity(164);
     let (eve_seed, eve) = identity(174);
-    let (mut gs, sent) = app(&me, &seed, "protected-locked");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-locked");
     for (k, s) in [(&ben, &ben_seed), (&eve, &eve_seed)] {
-        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(s).unwrap().public_base64());
+        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
     }
     {
         let store = gs.dm_store.as_mut().unwrap();
@@ -364,9 +369,9 @@ fn a_pass_goes_only_to_friends_the_pin_holder_approved() {
     let (seed, me) = identity(175);
     let (ben_seed, ben) = identity(176);
     let (cy_seed, cy) = identity(177);
-    let (mut gs, sent) = app(&me, &seed, "protected-approved");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-approved");
     for (k, s) in [(&ben, &ben_seed), (&cy, &cy_seed)] {
-        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(s).unwrap().public_base64());
+        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
     }
     gs.dm_store.as_mut().unwrap().set_following(&ben, true); // a follow made before the setup
     protect(&mut gs, "7391", &[&cy]); // Cy was kept in the review
@@ -407,7 +412,7 @@ fn a_pass_goes_only_to_friends_the_pin_holder_approved() {
 fn never_locked_actions_go_without_the_pin() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(165);
-    let (mut gs, sent) = app(&me, &seed, "protected-free");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-free");
     {
         let store = gs.dm_store.as_mut().unwrap();
         for peer in ["ben", "cy"] {
@@ -462,7 +467,7 @@ fn never_locked_actions_go_without_the_pin() {
 fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(166);
-    let (mut gs, sent) = app(&me, &seed, "protected-review");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-review");
     {
         let store = gs.dm_store.as_mut().unwrap();
         store.set_following("ben", true);
@@ -525,7 +530,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
 fn only_read_only_rooms_are_listed() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(167);
-    let (mut gs, _sent) = app(&me, &seed, "protected-rooms");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-rooms");
     let ch = |id: &str, read_only: bool, federated: bool| crate::gui::ChatChannel { id: id.into(), name: id.into(), post_level: if read_only { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members }, federated, ..Default::default() };
     gs.chat_channels = vec![ch("announcements", true, false), ch("global", false, false), ch("news", true, true), ch("lobby", false, true)];
     let listed = |gs: &GuiState| gs.chat_channels.iter().filter(|c| lists_channel(gs, c)).map(|c| c.id.clone()).collect::<Vec<_>>();
@@ -562,7 +567,7 @@ fn only_read_only_rooms_are_listed() {
 fn pictures_from_people_who_are_not_friends_are_left_out() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(168);
-    let (mut gs, _sent) = app(&me, &seed, "protected-pictures");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-pictures");
     {
         let store = gs.dm_store.as_mut().unwrap();
         for k in ["ann", "bo"] {
@@ -592,7 +597,7 @@ fn pictures_from_people_who_are_not_friends_are_left_out() {
 fn warnings_show_under_friends_messages_too() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(169);
-    let (mut gs, _sent) = app(&me, &seed, "protected-warnings");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-warnings");
     gs.warnings.list = Some(crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
     gs.settings.warnings_on_messages = true;
     {
@@ -621,10 +626,10 @@ fn warnings_show_under_friends_messages_too() {
 fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(170);
-    let (mut gs, _sent) = app(&me, &seed, "protected-forgot");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-forgot");
     protect(&mut gs, "1111", &[]);
     let labels = preset(&gs).labels;
-    let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
+    let phrase = crate::net::identity::mnemonic_from_seed(seed.secret()).unwrap();
 
     perform(&mut gs, ProtectedAction::ShowPublicRooms);
     open_forgot(&mut gs);
@@ -676,9 +681,9 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     // the first one. A locked identity cannot be checked at all.
     let (other_seed, other) = identity(171);
     gs.profile_public_key = other;
-    gs.private_key_bytes = Some(other_seed.clone());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(other_seed.secret());
     open_forgot(&mut gs);
-    gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(&other_seed).unwrap();
+    gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
     assert!(!submit_phrase(&mut gs), "another identity's phrase does not");
     assert_eq!(gs.protected.prompt_line, labels.phrase_wrong);
     // A missing or malformed recorded identity (only damage leaves one) falls back to the identity
@@ -688,13 +693,13 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     for damaged in ["", "not a key!"] {
         gs.protected.setup.identity = damaged.to_string();
         open_forgot(&mut gs);
-        gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(&other_seed).unwrap();
+        gs.protected.forgot_phrase = crate::net::identity::mnemonic_from_seed(other_seed.secret()).unwrap();
         assert!(submit_phrase(&mut gs), "a malformed recorded identity falls back to the one in use ({damaged:?})");
         cancel_prompt(&mut gs);
     }
     gs.protected.setup.identity = me.clone();
     gs.profile_public_key = me;
-    gs.private_key_bytes = None;
+    gs.identity_keys = None;
     gs.protected.forgot_phrase = phrase.clone();
     assert!(!submit_phrase(&mut gs), "a locked identity cannot be checked");
     cancel_prompt(&mut gs);
@@ -710,14 +715,14 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
 fn the_setup_stays_out_of_the_self_sync_notes_and_the_export() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(172);
-    let (mut gs, sent) = app(&me, &seed, "protected-sync");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-sync");
     protect(&mut gs, "7391", &["ben"]);
     let verifier = gs.protected.setup.pin.clone().unwrap();
 
     crate::engine::block::block(&mut gs, "ben");
     let out = frames(&sent);
     let note = out.iter().find(|f| f["type"] == "dm_put" && f["to"] == me.as_str()).expect("the note to our other devices");
-    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&seed).unwrap();
+    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
     let inner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&mine, note["content"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(inner.text, "[[hum:block:v1]]ben", "the note is the block and the key, nothing else");
     for f in &out {
@@ -746,7 +751,7 @@ fn the_setup_stays_out_of_the_self_sync_notes_and_the_export() {
 fn starting_or_inviting_to_a_group_and_making_a_friend_code_need_the_pin() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(178);
-    let (mut gs, sent) = app(&me, &seed, "protected-groups");
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-groups");
     gs.new_group_name = "Book club".into();
     protect(&mut gs, "7391", &[]);
     let preset = preset(&gs);
@@ -814,8 +819,8 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     let (seed, me) = identity(179);
     let (ann_seed, ann) = identity(180);
     let (cy_seed, cy) = identity(181);
-    let (mut gs, sent) = app(&me, &seed, "protected-asked");
-    gs.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&ann_seed).unwrap().public_base64());
+    let (mut gs, sent) = app(&me, seed.secret(), "protected-asked");
+    gs.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
     {
         let store = gs.dm_store.as_mut().unwrap();
         store.set_following(&ann, true); // followed before the setup
@@ -825,7 +830,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     let _ = frames(&sent);
 
     // Ann and Cy each send us a contact request, as their own apps make them.
-    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&seed).unwrap();
+    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
     let request_from = |asker_seed: &[u8], key: &str, tag: &str| {
         let (mut asker, _s) = app(key, asker_seed, tag);
         asker.user_name = "Asker".into();
@@ -834,7 +839,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
         tidy(&asker);
         crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&mine, theirs["content"].as_str().unwrap()).unwrap()).unwrap()
     };
-    let from_ann = request_from(&ann_seed, &ann, "protected-asked-ann");
+    let from_ann = request_from(ann_seed.secret(), &ann, "protected-asked-ann");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &from_ann), "a request is never a message");
     let store = gs.dm_store.as_ref().unwrap();
     assert!(store.requests().iter().any(|r| r.key == ann), "listed, not completed");
@@ -849,7 +854,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
     assert!(store.is_friend(&ann) && store.requests().is_empty(), "with it, she is a friend");
     assert!(gs.protected.setup.is_approved(&ann) && gs.pending_puts.has_peer(&ann), "approved, and our pass goes to her (given once the server takes it, 10l)");
 
-    let from_cy = request_from(&cy_seed, &cy, "protected-asked-cy");
+    let from_cy = request_from(cy_seed.secret(), &cy, "protected-asked-cy");
     crate::engine::dm::ingest_dm(&mut gs, &from_cy);
     let store = gs.dm_store.as_ref().unwrap();
     assert!(store.is_follower(&cy) && store.requests().iter().all(|r| r.key != cy), "someone approved still completes at once");
@@ -867,7 +872,7 @@ fn a_request_from_someone_followed_is_listed_for_the_pin() {
 fn the_desktop_phrase_lock_draws_no_web_directions() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(184);
-    let (mut gs, _sent) = app(&me, &seed, "protected-phrase-desk");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-phrase-desk");
     protect(&mut gs, "7391", &[]);
     let labels = preset(&gs).labels;
     assert!(labels.phrase_needs_pin.contains("In the chat"), "the preset still carries the web's directions (else this test proves nothing)");
@@ -906,7 +911,7 @@ fn the_desktop_phrase_lock_draws_no_web_directions() {
 fn the_phrase_lock_and_the_section_say_only_the_presets_words() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(182);
-    let (mut gs, _sent) = app(&me, &seed, "protected-phrase");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-phrase");
     assert_eq!(crate::gui::pages::safety_protected::phrase_lock(&mut gs), None, "off: nothing locked");
     protect(&mut gs, "7391", &[]);
     let labels = preset(&gs).labels;
@@ -955,7 +960,7 @@ fn the_phrase_lock_and_the_section_say_only_the_presets_words() {
 fn the_status_and_routes_lines_are_the_files() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(183);
-    let (mut gs, _sent) = app(&me, &seed, "protected-lines");
+    let (mut gs, _sent) = app(&me, seed.secret(), "protected-lines");
     protect(&mut gs, "7391", &[]);
     let file = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/gui/safety_presets.json")).unwrap();
     let on_disk = crate::net::protected::parse_presets(&file).unwrap();

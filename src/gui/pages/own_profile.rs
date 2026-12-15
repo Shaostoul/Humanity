@@ -264,9 +264,9 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
         return None; // the server did not ask
     }
     // Unlocked: the 32-byte seed the Dilithium3 key comes from, and that key.
-    let seed = state.private_key_bytes.as_deref().filter(|s| s.len() == 32).map(<[u8]>::to_vec);
+    let keys = state.identity_keys.clone();
     let key = state.profile_public_key.clone();
-    let Some(seed) = seed.filter(|_| !key.is_empty()) else {
+    let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: the server asked for the copy of your profile that other servers keep; not signed, the identity is locked");
         return None;
     };
@@ -279,7 +279,7 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
     let name = val.get("name").and_then(Value::as_str).unwrap_or("");
     let signed_at = val.get("signed_at").and_then(Value::as_u64).unwrap_or(0);
     let last_here = state.own_profile.signed_here.get(&server).copied().unwrap_or(0);
-    let Some(frame) = sign_frame(&seed, &key, name, &copy, signed_at, last_here, now_ms) else {
+    let Some(frame) = sign_frame(&keys, &key, name, &copy, signed_at, last_here, now_ms) else {
         log::warn!("Profile: the copy of your profile for other servers is over the limits a save holds; not signed");
         return None;
     };
@@ -292,14 +292,14 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
 /// under the copy's own privacy map), dated `next_copy_time(now_ms, signed_at, last_here)` and
 /// signed with the Dilithium3 key of `seed` (`key` its public key in lowercase hex). None when the
 /// copy is over the limits a save holds: the server never asks for one, and would refuse it.
-pub(crate) fn sign_frame(seed: &[u8], key: &str, name: &str, copy: &ServerProfile, signed_at: u64, last_here: u64, now_ms: u64) -> Option<Value> {
+pub(crate) fn sign_frame(keys: &crate::net::keys::IdentityKeys, key: &str, name: &str, copy: &ServerProfile, signed_at: u64, last_here: u64, now_ms: u64) -> Option<Value> {
     let c = copy;
     let public = profile_copy::public_copy(name, &c.bio, &c.avatar_url, &c.banner_url, &c.socials, &c.pronouns, &c.location, &c.website, &c.privacy);
     if !profile_copy::within_limits(key, &public) {
         return None;
     }
     let at = profile_copy::next_copy_time(now_ms, signed_at, last_here);
-    let signature = profile_copy::sign_copy(seed, key, &public, at);
+    let signature = keys.lend_secret(crate::net::keys::Signing::Profile, |s| profile_copy::sign_copy(s, key, &public, at));
     Some(serde_json::json!({ "type": "profile_sign", "at": at, "signature": signature }))
 }
 
@@ -316,16 +316,16 @@ pub(crate) fn erase_frame(state: &mut GuiState, confirm_name: &str) -> Value {
 /// `erase_frame` with the clock given (Unix milliseconds), for the tests.
 pub(crate) fn erase_frame_at(state: &mut GuiState, confirm_name: &str, now_ms: u64) -> Value {
     let mut frame = serde_json::json!({ "type": "account_delete", "confirm_name": confirm_name });
-    let seed = state.private_key_bytes.as_deref().filter(|s| s.len() == 32).map(<[u8]>::to_vec);
+    let keys = state.identity_keys.clone();
     let key = state.profile_public_key.clone();
-    let Some(seed) = seed.filter(|_| !key.is_empty()) else {
+    let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: your erase goes without taking your profile off linked servers; the identity is locked");
         return frame;
     };
     let server = current_server(state);
     let signed_at = state.own_profile.held_at.get(&server).copied().unwrap_or(0);
     let last_here = state.own_profile.signed_here.get(&server).copied().unwrap_or(0);
-    let withdrawal = withdrawal_frame(&seed, &key, signed_at, last_here, now_ms);
+    let withdrawal = withdrawal_frame(&keys, &key, signed_at, last_here, now_ms);
     if let Some(at) = withdrawal["at"].as_u64() {
         state.own_profile.signed_here.insert(server, at);
     }
@@ -336,9 +336,9 @@ pub(crate) fn erase_frame_at(state: &mut GuiState, confirm_name: &str, now_ms: u
 /// The signed withdrawal an erase carries, `{"at","signature"}`: the withdrawal
 /// (`profile_copy::withdrawal`, every field blank) dated `next_copy_time(now_ms, signed_at,
 /// last_here)`, signed with the Dilithium3 key of `seed` (`key` its public key in hex).
-pub(crate) fn withdrawal_frame(seed: &[u8], key: &str, signed_at: u64, last_here: u64, now_ms: u64) -> Value {
+pub(crate) fn withdrawal_frame(keys: &crate::net::keys::IdentityKeys, key: &str, signed_at: u64, last_here: u64, now_ms: u64) -> Value {
     let at = profile_copy::next_copy_time(now_ms, signed_at, last_here);
-    let signature = profile_copy::sign_copy(seed, key, &profile_copy::withdrawal(), at);
+    let signature = keys.lend_secret(crate::net::keys::Signing::Profile, |s| profile_copy::sign_copy(s, key, &profile_copy::withdrawal(), at));
     serde_json::json!({ "at": at, "signature": signature })
 }
 

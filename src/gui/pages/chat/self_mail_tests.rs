@@ -5,7 +5,12 @@ use super::*;
 use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 use std::time::{Duration, Instant};
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -30,8 +35,8 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     gs.server_url = format!("https://self-mail-{nanos}.example");
     gs.profile_public_key = me.clone();
     gs.user_name = "Me".into();
-    gs.private_key_bytes = Some(seed.clone());
-    gs.peer_kyber_keys.insert(bob.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&bob_seed).unwrap().public_base64());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
+    gs.peer_kyber_keys.insert(bob.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(bob_seed.secret()).unwrap().public_base64());
     gs.chat_active_channel = format!("dm:{bob}");
     let (client, sent) = crate::net::ws_client::WsClient::recording_holding(&me);
     gs.ws_client = Some(client);
@@ -57,7 +62,7 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     assert_eq!((later[0]["type"].as_str(), later[0]["to"].as_str()), (Some("dm_put"), Some(me.as_str())));
 
     // The same signed message, sealed to me: what my other devices open as my sent history.
-    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&seed).unwrap();
+    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
     let inner_json = crate::net::dm_pq::open_v2(&mine, later[0]["content"].as_str().unwrap()).expect("it opens with my own key");
     let inner = crate::net::dm_pq::parse_verify_inner(&inner_json).expect("its signature checks");
     assert_eq!((inner.from.as_str(), inner.to.as_str(), inner.text.as_str()), (me.as_str(), bob.as_str(), "hello Bob"));

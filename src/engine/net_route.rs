@@ -983,7 +983,7 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
             return; // history_fetched stays true; nothing to ask the server for here
         };
         // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
-        let seed = state.gui_state.private_key_bytes.clone();
+        let keys = state.gui_state.identity_keys.clone();
         let key = state.gui_state.profile_public_key.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         state.gui_state.history_rx = Some(rx);
@@ -994,7 +994,7 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
                 .build()
                 .new_agent();
             // Its newest lines, reactions and pins (gui/pages/chat/room_history.rs, BUG-466 (1)).
-            let result = crate::gui::pages::chat::room_history::read_room(&agent, &base_url, seed.as_deref(), &key, &channel);
+            let result = crate::gui::pages::chat::room_history::read_room(&agent, &base_url, keys.as_ref(), &key, &channel);
             let _ = tx.send((channel, result));
         });
     }

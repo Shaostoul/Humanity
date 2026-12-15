@@ -190,11 +190,11 @@ pub(crate) fn on_frame(
             crate::engine::dm::note_server_did(gs, val.get("server_did").and_then(|v| v.as_str())); // what friendship passes here name
             if nonce.is_empty() {
                 log::warn!("identify_challenge missing nonce");
-            } else if let Some(ref seed) = gs.private_key_bytes {
+            } else if let Some(ref keys) = gs.identity_keys {
                 // Signed for the address THIS socket opened, never one the server names
                 // (net::identity::identify_response, 2026-11-21).
                 if let Some(ref ws_client) = gs.ws_client {
-                    match crate::net::identity::identify_response(seed, ws_client.server_url(), nonce, &gs.profile_public_key) {
+                    match keys.identify_response(ws_client.server_url(), nonce, &gs.profile_public_key) {
                         // With the puzzle's answer first when a busy server asks (net/puzzle_solve.rs).
                         Ok(response) => ws_client.answer_challenge(&response, val),
                         Err(why) => {

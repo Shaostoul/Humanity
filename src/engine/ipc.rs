@@ -2558,7 +2558,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
     // --- 1. Start / stop, requested by the Studio page.
     match state.gui_state.studio.broadcast_request.take() {
         Some(true) => {
-            let Some(seed) = state.gui_state.private_key_bytes.clone() else {
+            let Some(keys) = state.gui_state.identity_keys.clone() else {
                 state.gui_state.studio.broadcast_error =
                     "No identity loaded. Sign in first, then go live.".to_string();
                 state.gui_state.studio.is_live = false;
@@ -2612,7 +2612,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
                 quality,
                 fps: state.gui_state.studio.stream_fps.clamp(5, 30),
             };
-            state.live_publisher = Some(LivePublisher::start(cfg, &seed));
+            state.live_publisher = Some(LivePublisher::start(cfg, &keys));
         }
         Some(false) => {
             // Dropping the publisher signals its worker to close the socket.
@@ -4932,7 +4932,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     if humanity_core::storage::mode() == humanity_core::storage::StorageMode::Undecided {
         humanity_core::storage::choose_installed();
     }
-    if state.gui_state.private_key_bytes.is_none() {
+    if state.gui_state.identity_keys.is_none() {
         // Reuse this test folder's identity across reruns: the relay caps
         // DISTINCT NEW identities per IP per hour (anti-onboarding-flood),
         // and a fresh seed every launch would eat that budget two at a
@@ -4949,7 +4949,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
                 let _ = std::fs::write(SEED_PATH, &s);
                 s
             });
-        state.gui_state.private_key_bytes = Some(seed);
+        state.gui_state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         // Derives Dilithium+Kyber and clears the reconnect guards so the
         // auto-connect block re-fires. Deliberately NOT setting
         // passphrase_needed: this identity is throwaway and must not gate
@@ -6616,7 +6616,7 @@ mod household_ipc_tests {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.clone();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-        let mut store = crate::net::dm_store::DmStore::load(&[78; 32], &me, &format!("https://household-probe-{nanos}.example"));
+        let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[78u8; 32]).expect("32 bytes"), &me, &format!("https://household-probe-{nanos}.example"));
         store.set_pass_server("did:hum:ProbeServer");
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let serial = "0a".repeat(16);

@@ -350,11 +350,11 @@ mod tests {
     #[test]
     fn unlocking_an_identity_shows_its_derived_wallet_address() {
         let mut gs = GuiState::default();
-        gs.private_key_bytes = Some(vec![7u8; 32]);
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         gs.apply_pq_identity();
         assert_eq!(gs.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
         assert_ne!(gs.wallet_address, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "the old wallet, the key of the 32 bytes themselves");
-        gs.private_key_bytes = Some(vec![8u8; 32]);
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]);
         gs.apply_pq_identity();
         assert_eq!(Some(gs.wallet_address.clone()), crate::net::identity::wallet_address(&[8u8; 32]), "another identity, its own wallet");
         assert_ne!(gs.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");

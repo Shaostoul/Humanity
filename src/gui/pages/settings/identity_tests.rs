@@ -135,14 +135,14 @@ fn one_passphrase_unlocks_it_and_shows_the_cover() {
     // A wrong passphrase: still locked.
     let mut state = locked();
     let after_wrong = type_and_unlock(&ctx, &mut state, "wrong horse");
-    assert!(state.private_key_bytes.is_none(), "a wrong passphrase unlocks nothing");
+    assert!(state.identity_keys.is_none(), "a wrong passphrase unlocks nothing");
     assert!(after_wrong.contains(t("settings.identity_locked")), "still locked after a wrong passphrase:\n{after_wrong}");
 
     // The right one: unlocked once, and the cover drawn.
     let (ctx, _) = ctx_and_theme();
     let mut state = locked();
     let after = type_and_unlock(&ctx, &mut state, "correct horse");
-    assert_eq!(state.private_key_bytes.as_deref(), Some(&seed[..]), "the right passphrase unlocks this identity");
+    assert_eq!(state.identity_keys.as_ref(), Some(&crate::net::keys::IdentityKeys::from_seed(&seed[..]).unwrap()), "the right passphrase unlocks this identity");
     assert_eq!(state.encrypted_private_key, enc, "the vault is left as it was");
     assert!(after.contains(crate::gui::widgets::phrase_cover::SHOW), "after the passphrase the words' cover is drawn:\n{after}");
     assert!(!after.contains(t("settings.identity_locked")), "it no longer says locked:\n{after}");
@@ -159,7 +159,7 @@ fn the_words_copy_is_there_only_while_they_are_shown() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = GuiState::default();
     // A just-made identity: in memory, no passphrase yet, so the box is drawn with no gate.
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let copies = |t: &[(String, egui::Rect)]| t.iter().filter(|(s, _)| s == "Copy").count();
     let covered = account(&ctx, &theme, &mut state, Vec::new());
     assert!(all_text(&covered).contains(crate::gui::widgets::phrase_cover::SHOW), "the words are covered");

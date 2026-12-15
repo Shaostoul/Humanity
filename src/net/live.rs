@@ -112,19 +112,19 @@ pub struct LivePublisher {
 
 impl LivePublisher {
     /// Start publishing. Returns immediately; the connection happens on the worker.
-    /// `seed32` is the BIP39 seed — the same identity the chat signs with.
-    pub fn start(cfg: LiveConfig, seed32: &[u8]) -> Self {
+    /// `keys` is the unlocked identity, the same one the chat signs with.
+    pub fn start(cfg: LiveConfig, keys: &crate::net::keys::IdentityKeys) -> Self {
         // Capacity 1: hold at most one in-flight frame, drop the rest. See module docs.
         let (tx, rx) = mpsc::sync_channel::<RawFrame>(1);
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(LiveStats::default());
 
-        let seed = seed32.to_vec();
+        let keys = keys.clone();
         let wcfg = cfg.clone();
         let wstop = stop.clone();
         let wstats = stats.clone();
         thread::spawn(move || {
-            if let Err(e) = worker(wcfg, seed, rx, wstop.clone(), wstats.clone()) {
+            if let Err(e) = worker(wcfg, keys, rx, wstop.clone(), wstats.clone()) {
                 *wstats.error.lock().unwrap() = e;
             }
             wstats.connected.store(false, Ordering::Relaxed);
@@ -244,7 +244,7 @@ fn envelope(tag: u8, pts_micros: u64, payload: &[u8]) -> Vec<u8> {
 
 fn worker(
     cfg: LiveConfig,
-    seed: Vec<u8>,
+    keys: crate::net::keys::IdentityKeys,
     rx: mpsc::Receiver<RawFrame>,
     stop: Arc<AtomicBool>,
     stats: Arc<LiveStats>,
@@ -263,10 +263,10 @@ fn worker(
     // --- Authenticate in-band (see the relay module docs: a Dilithium key + sig in a
     // query string is a ~10 KB URL and nginx 414s it).
     let ts = crate::net::identity::next_request_timestamp();
-    let pq = crate::net::identity::derive_pq_identity(&seed)
+    let pq = keys.pq_identity()
         .map_err(|e| format!("could not derive identity: {e}"))?;
     // Signed for the address the socket opened (2026-11-21), which the relay checks.
-    let sig = crate::net::identity::pq_sign_request(&seed, &ws_url, "live_publish", ts);
+    let sig = keys.sign_request(&ws_url, "live_publish", ts);
     let auth = serde_json::json!({
         "key": pq.dilithium_hex,
         "timestamp": ts,

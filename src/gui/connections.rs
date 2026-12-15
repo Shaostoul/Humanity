@@ -286,7 +286,7 @@ impl GuiState {
     /// already is), and the strip asks first when uploads are on their way, since a switch stops
     /// them where they are.
     pub fn switch_to_server(&mut self, url: &str, name: &str) -> Switched {
-        if self.private_key_bytes.is_none() {
+        if self.identity_keys.is_none() {
             self.ws_status = UNLOCK_TO_SWITCH.to_string();
             return Switched::Locked;
         }
@@ -444,8 +444,8 @@ impl GuiState {
                 store.save();
             }
             None => {
-                if let Some(seed) = self.private_key_bytes.clone().filter(|_| !me.is_empty()) {
-                    let mut store = crate::net::dm_store::DmStore::load(&seed, &me, &server);
+                if let Some(keys) = self.identity_keys.clone().filter(|_| !me.is_empty()) {
+                    let mut store = crate::net::dm_store::DmStore::load(&keys, &me, &server);
                     store.reset_read_position();
                     store.save();
                 }
@@ -559,7 +559,7 @@ impl GuiState {
             && !self.account_erased_here(address)
             && self.ws_reconnect_timer <= 0.0
             && self.ws_reconnect_attempts == 0
-            && self.private_key_bytes.is_some()
+            && self.identity_keys.is_some()
     }
 
     /// Whether the backoff reconnect's countdown runs this frame (lib.rs, which redials
@@ -1132,23 +1132,23 @@ mod erased_account_tests {
         let (a, b, c) = (format!("https://erase-a-{nanos}.example"), format!("https://erase-b-{nanos}.example"), format!("https://erase-c-{nanos}.example"));
         let norm = |u: &str| crate::gui::pages::chat::norm_server_url(u);
         let placed = |u: &str, at: i64| {
-            let mut s = DmStore::load(&seed, KEY, &norm(u));
+            let mut s = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(u));
             s.set_high_water(at);
             s.save();
             s
         };
         let mut state = on(&a);
-        state.private_key_bytes = Some(seed.clone());
+        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         state.dm_store = Some(placed(&a, 21_772_632_070));
         placed(&b, 21_772_632_071);
         placed(&c, 21_772_632_072);
 
         state.account_erased_on_server(&a, EraseOutcome::Erased, &saves);
         assert_eq!(state.dm_store.as_ref().map(|s| s.high_water()), Some(0), "the device reads that mailbox from its beginning (the store in memory)");
-        assert_eq!(DmStore::load(&seed, KEY, &norm(&a)).high_water(), 0, "and its file");
+        assert_eq!(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(&a)).high_water(), 0, "and its file");
         state.account_erased_on_server(&b, EraseOutcome::Erased, &saves);
-        assert_eq!(DmStore::load(&seed, KEY, &norm(&b)).high_water(), 0, "a parked server's store, from its file");
-        assert_eq!(DmStore::load(&seed, KEY, &norm(&c)).high_water(), 21_772_632_072, "another server's place is kept");
+        assert_eq!(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(&b)).high_water(), 0, "a parked server's store, from its file");
+        assert_eq!(DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), KEY, &norm(&c)).high_water(), 21_772_632_072, "another server's place is kept");
     }
 
     /// AN ERASED ACCOUNT SETS ITS SERVER SAVE ASIDE (ship homes increment 6, plan 3.6). The relay
@@ -1349,7 +1349,7 @@ mod erased_account_tests {
         let mut state = on("https://a.example");
         state.user_name = "Ada".to_string();
         state.onboarding_complete = true;
-        state.private_key_bytes = Some(vec![7u8; 32]);
+        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.ws_manually_disconnected = false;
         state.ws_reconnect_timer = 0.0;
         state.ws_reconnect_attempts = 0;
@@ -1359,7 +1359,7 @@ mod erased_account_tests {
         state.server_url = "https://b.example".to_string();
         assert!(state.may_auto_connect(), "another server is still dialed");
         // A locked identity never dials, erased or not.
-        state.private_key_bytes = None;
+        state.identity_keys = None;
         assert!(!state.may_auto_connect());
     }
 }

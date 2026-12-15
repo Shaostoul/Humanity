@@ -2379,7 +2379,7 @@ impl AppConfig {
             // time could fall inside a character, or past the end, and panic at start-up (BUG-340).
             if let Ok(bytes) = hex::decode(&self.private_key_hex) {
                 if bytes.len() == 32 {
-                    state.private_key_bytes = Some(bytes);
+                    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&bytes);
                     log::info!("Legacy plaintext key loaded into memory (encrypt via Settings)");
                     // Full-PQ: derive Dilithium identity + Kyber DM key from
                     // the seed so a legacy-key launch is DM-capable from the
@@ -2418,7 +2418,7 @@ impl AppConfig {
                         log::info!("Encrypted key found; running in limited mode (unlock via Settings)");
                     }
                     (AutoUnlockMode::Keychain, StartUp::Loaded(mut seed)) => {
-                        state.private_key_bytes = Some(seed.to_vec());
+                        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                         humanity_core::platform::key_wrap::wipe(&mut seed);
                         state.apply_pq_identity();
                         log::info!("Auto-unlock (Keychain): seed loaded from OS keychain — silent unlock OK");
@@ -3448,7 +3448,7 @@ mod server_address_tests {
         let saved = serde_json::to_string(&AppConfig::from_gui_state(before)).expect("the config serializes");
         let mut after = GuiState::default();
         serde_json::from_str::<AppConfig>(&saved).expect("the config loads").apply_to_gui_state(&mut after);
-        after.private_key_bytes = Some(vec![7u8; 32]);
+        after.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         after.apply_pq_identity();
         after
     }

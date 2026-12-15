@@ -10,7 +10,7 @@ const SIGNER_SERVER: &str = "http://127.0.0.1:3210";
 fn signer() -> Signer {
     let seed = [7u8; 32];
     let key = crate::net::identity::derive_pq_identity(&seed).expect("derive").dilithium_hex;
-    Signer::new(SIGNER_SERVER, &key, &seed)
+    Signer::new(SIGNER_SERVER, &key, &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap())
 }
 
 fn body(req: &Request) -> serde_json::Value {

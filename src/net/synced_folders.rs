@@ -774,14 +774,14 @@ impl Synced {
     /// state file in `home` (the engine passes `<data folder>/synced`, beside config.json, so a
     /// portable install or `HUMANITY_DATA_DIR` keeps its own). The file's name is a hash of the
     /// identity, so a copied file names nobody.
-    pub fn load(seed: &[u8], identity_hex: &str, home: &Path) -> Self {
-        Self::load_at(seed, identity_hex, Some(path_in(home, identity_hex)))
+    pub fn load(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, home: &Path) -> Self {
+        Self::load_at(keys, identity_hex, Some(path_in(home, identity_hex)))
     }
 
-    pub(crate) fn load_at(seed: &[u8], identity_hex: &str, path: Option<PathBuf>) -> Self {
+    pub(crate) fn load_at(keys: &crate::net::keys::IdentityKeys, identity_hex: &str, path: Option<PathBuf>) -> Self {
         let mut s = Self {
             path,
-            key: sealed_file::key(FILE_KEY_DOMAIN, seed),
+            key: keys.file_key(FILE_KEY_DOMAIN),
             me: identity_hex.to_string(),
             dev: random_id(),
             folders: Vec::new(),
@@ -807,7 +807,7 @@ impl Synced {
 
     /// State kept in memory only, never written (tests, page snapshots).
     pub fn in_memory(identity_hex: &str) -> Self {
-        Self::load_at(&[0u8; 32], identity_hex, None)
+        Self::load_at(&crate::net::keys::IdentityKeys::from_seed(&[0u8; 32]).expect("32 bytes"), identity_hex, None)
     }
 
     /// Whose folders these are.

@@ -600,7 +600,7 @@ pub fn remove_words(item: &Item) -> &'static str {
 #[derive(Clone)]
 pub struct Signer {
     pub key: String,
-    seed: Vec<u8>,
+    keys: crate::net::keys::IdentityKeys,
     /// The server the requests go to, which each signature names (2026-11-21).
     server: String,
 }
@@ -612,14 +612,14 @@ impl std::fmt::Debug for Signer {
 }
 
 impl Signer {
-    pub fn new(server: &str, key: &str, seed: &[u8]) -> Self {
-        Signer { key: key.to_string(), seed: seed.to_vec(), server: server.to_string() }
+    pub fn new(server: &str, key: &str, keys: &crate::net::keys::IdentityKeys) -> Self {
+        Signer { key: key.to_string(), keys: keys.clone(), server: server.to_string() }
     }
 
     /// `body` with `key`, `timestamp` and `sig` over `purpose` added.
     pub fn signed(&self, purpose: &str, mut body: Value) -> Value {
         let ts = crate::net::identity::next_request_timestamp();
-        let sig = crate::net::identity::pq_sign_request(&self.seed, &self.server, purpose, ts);
+        let sig = self.keys.sign_request(&self.server, purpose, ts);
         if !body.is_object() {
             body = json!({});
         }
@@ -632,11 +632,11 @@ impl Signer {
 
 /// The signer for this app's identity, when it is unlocked.
 pub fn signer_of(state: &crate::gui::GuiState) -> Option<Signer> {
-    let seed = state.private_key_bytes.as_ref()?;
+    let keys = state.identity_keys.as_ref()?;
     if state.profile_public_key.is_empty() {
         return None;
     }
-    Some(Signer::new(&crate::gui::pages::files::base_of(state), &state.profile_public_key, seed))
+    Some(Signer::new(&crate::gui::pages::files::base_of(state), &state.profile_public_key, keys))
 }
 
 /// The purpose of a signed list read (and of a signed picks read).
@@ -929,7 +929,7 @@ pub fn categories_request(signer: &Signer, list: &[CategoryEdit]) -> Request {
     let cats_text = Value::Array(cats).to_string();
     let purpose = categories_purpose(&cats_text);
     let ts = crate::net::identity::next_request_timestamp();
-    let sig = crate::net::identity::pq_sign_request(&signer.seed, &signer.server, &purpose, ts);
+    let sig = signer.keys.sign_request(&signer.server, &purpose, ts);
     let body = format!(
         "{{\"key\":{},\"timestamp\":{ts},\"sig\":{},\"categories\":{cats_text}}}",
         Value::from(signer.key.as_str()),

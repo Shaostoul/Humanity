@@ -264,7 +264,7 @@ fn scenes() -> Vec<Scene> {
         first_run("first_run_phrase", |s| {
             s.onboarding_step = 2;
             s.settings.seed_phrase_visible = true;
-            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile_public_key = "ab".repeat(32);
         }),
         first_run("first_run_restore", |s| {
@@ -274,7 +274,7 @@ fn scenes() -> Vec<Scene> {
         first_run("first_run_passphrase", |s| {
             s.onboarding_step = 2;
             s.settings.seed_phrase_visible = true;
-            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.passphrase_needed = true;
             s.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }),
@@ -540,7 +540,7 @@ fn scenes() -> Vec<Scene> {
             let mut volunteer = event('b', "Volunteer at the food bank");
             volunteer.day = Some(format!("{y:04}-{m:02}-{:02}", d - 6));
             volunteer.repeat = Some(Repeat::Weekly);
-            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile_public_key = "ab".repeat(32);
             s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&"ab".repeat(32), vec![harvest, volunteer]);
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
@@ -572,7 +572,7 @@ fn scenes() -> Vec<Scene> {
             me.orgs_page.answer(&seed(&me), &garden, &"a".repeat(32), 0, Say::Yes).unwrap();
             me.orgs_page.answer(&seed(&me), &bank, &"b".repeat(32), 0, Say::Maybe).unwrap();
             s.orgs_page = std::mem::take(&mut me.orgs_page);
-            s.private_key_bytes = me.private_key_bytes.clone();
+            s.identity_keys = me.identity_keys.clone();
             s.profile_public_key = me.profile_public_key.clone();
             s.calendar = crate::gui::calendar_mine::Keep::in_memory_for(&me.profile_public_key, Vec::new());
             s.go(GuiPage::Calendar, crate::gui::How::Replace);

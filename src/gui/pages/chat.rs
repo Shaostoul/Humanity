@@ -1051,7 +1051,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.private_key_bytes.is_none()
+                            let identity_locked = state.identity_keys.is_none()
                                 && !state.encrypted_private_key.is_empty();
                             if identity_locked {
                                 ui.add_space(theme.spacing_xs);
@@ -1072,7 +1072,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     state.passphrase_needed = true;
                                     state.passphrase_mode = target_mode;
                                 }
-                            } else if state.private_key_bytes.is_none() {
+                            } else if state.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_no_identity"))
@@ -1496,9 +1496,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                         "timestamp": r.timestamp_ms,
                     });
                 }
-                if let Some(seed) = state.private_key_bytes.as_ref() {
+                if let Some(keys) = state.identity_keys.as_ref() {
                     chat_obj["pq_signature"] = serde_json::Value::String(
-                        crate::net::identity::pq_sign_chat(seed, content, ts)
+                        keys.sign_chat(content, ts)
                     );
                 }
                 Some(chat_obj.to_string())
@@ -1551,9 +1551,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 "timestamp": r.timestamp_ms,
             });
         }
-        if let Some(seed) = state.private_key_bytes.as_ref() {
+        if let Some(keys) = state.identity_keys.as_ref() {
             chat_obj["pq_signature"] = serde_json::Value::String(
-                crate::net::identity::pq_sign_chat(seed, content, ts),
+                keys.sign_chat(content, ts),
             );
         }
         let json_str = chat_obj.to_string();
@@ -2537,9 +2537,9 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
                 "channel": state.chat_active_channel,
             });
             // Inc2.MED-1: Dilithium chat signature.
-            if let Some(seed) = state.private_key_bytes.as_ref() {
+            if let Some(keys) = state.identity_keys.as_ref() {
                 msg["pq_signature"] = serde_json::Value::String(
-                    crate::net::identity::pq_sign_chat(seed, command, ts)
+                    keys.sign_chat(command, ts)
                 );
             }
             client.send(&msg.to_string());
@@ -2571,13 +2571,13 @@ fn build_dm_puts(
     content: &str,
     ts: u64,
 ) -> Result<(String, String, crate::net::dm_pq::DmInner), &'static str> {
-    let seed = state.private_key_bytes.as_ref().ok_or("no_own_key")?;
-    let my_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed)
+    let keys = state.identity_keys.as_ref().ok_or("no_own_key")?;
+    let my_kp = keys.dm_keypair()
         .map_err(|_| "bad_own_key")?;
     let peer_kyber = state.peer_kyber_keys.get(partner_key)
         .ok_or("missing_peer_key")?;
     let inner_json = crate::net::dm_pq::build_signed_inner(
-        seed, &state.profile_public_key, partner_key, ts, content,
+        keys, &state.profile_public_key, partner_key, ts, content,
     )
     .map_err(|_| "encryption_failed")?;
     let inner = crate::net::dm_pq::parse_verify_inner(&inner_json)
@@ -2782,11 +2782,11 @@ mod scratchpad_tests {
         let mut state = GuiState::default();
         state.onboarding_complete = true;
         state.user_name = "Ada".to_string();
-        state.private_key_bytes = Some(vec![171u8; 32]);
+        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
         state.apply_pq_identity();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         state.server_url = format!("https://scratch-{nanos}.example");
-        state.block_list = Some(crate::net::block_list::BlockList::in_temp(&[171u8; 32], &state.profile_public_key, "scratch"));
+        state.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]).unwrap(), &state.profile_public_key, "scratch"));
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.ws_client = Some(client);
         let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());

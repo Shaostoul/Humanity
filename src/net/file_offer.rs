@@ -267,15 +267,14 @@ fn pass_window(expiry: u64, now: u64, slack: u64) -> Result<(), PassError> {
 /// `audience` (engine/dm.rs `pass_audience`), running out at `expiry` (Unix seconds), with the
 /// Dilithium key derived from my BIP39 `seed`. Refused when a check would refuse it (the minting
 /// allows no clock slack).
-pub fn mint_file_pass(seed: &[u8], audience: &str, issuer: &str, grantee: &str, id: &str, expiry: u64, now: u64) -> Result<FilePass, PassError> {
+pub fn mint_file_pass(keys: &crate::net::keys::IdentityKeys, audience: &str, issuer: &str, grantee: &str, id: &str, expiry: u64, now: u64) -> Result<FilePass, PassError> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    use humanity_protocol::pq_crypto::{derive_dilithium_seed, pass_audience_ok, DilithiumKeypair};
+    use humanity_protocol::pq_crypto::pass_audience_ok;
     if !pass_audience_ok(audience) || ![issuer, grantee].into_iter().all(pass_field_ok) || !is_id(id) {
         return Err(PassError::Malformed);
     }
     pass_window(expiry, now, 0)?;
-    let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(seed));
-    let sig = B64.encode(kp.sign(file_pass_preimage(audience, issuer, grantee, id, expiry).as_bytes()));
+    let sig = B64.encode(keys.sign_bytes(crate::net::keys::Signing::Pass, file_pass_preimage(audience, issuer, grantee, id, expiry).as_bytes()));
     Ok(FilePass { v: FILE_PASS_VERSION, aud: audience.to_string(), id: id.to_string(), expiry, sig })
 }
 

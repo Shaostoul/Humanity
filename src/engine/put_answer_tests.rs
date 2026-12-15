@@ -17,7 +17,12 @@ use std::time::{Duration, Instant};
 // too, any text standing for the server's did:hum there).
 const SERVER: &str = "relay.example";
 
-pub(crate) fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+pub(crate) fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+pub(crate) fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -28,22 +33,22 @@ pub(crate) fn kyber(seed: &[u8]) -> String {
 
 /// A signed-in app on a server of its own, with a socket that records what is sent, and every
 /// one of `friends` a mutual follow whose DM key is known.
-pub(crate) fn app(seed: &[u8], me: &str, tag: &str, friends: &[(Vec<u8>, String)]) -> (GuiState, Receiver<String>) {
+pub(crate) fn app(seed: &[u8], me: &str, tag: &str, friends: &[(crate::net::keys::IdentityKeys, String)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.private_key_bytes = Some(seed.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
-    let mut store = DmStore::load(seed, me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
+    let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
     store.set_pass_server(SERVER);
     for (s, k) in friends {
-        gs.peer_kyber_keys.insert(k.clone(), kyber(s));
+        gs.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
         store.set_following(k, true);
         store.set_follower(k, true);
     }
     gs.dm_store = Some(store);
-    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(seed, me, tag));
+    gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, tag));
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     // This connection's mailbox has been read (10n N7), so the pass sweep and passes run.
@@ -129,7 +134,7 @@ fn a_pass_counts_as_given_only_once_the_server_took_it() {
     let (seed, me) = identity(230);
     let ben = identity(231);
     let cy = identity(232);
-    let (mut gs, sent) = app(&seed, &me, "answer-ok", &[ben.clone(), cy.clone()]);
+    let (mut gs, sent) = app(seed.secret(), &me, "answer-ok", &[ben.clone(), cy.clone()]);
     let old = SentPass { serial: "11".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()) };
     gs.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, old.clone());
 
@@ -137,10 +142,10 @@ fn a_pass_counts_as_given_only_once_the_server_took_it() {
     let out = frames(&sent);
     let to_ben = puts_to(&out, &ben.1);
     assert_eq!(to_ben.len(), 1, "the new pass goes to Ben");
-    let new = pass_in(&to_ben[0], &ben.0);
+    let new = pass_in(&to_ben[0], ben.0.secret());
     let want = gs.dm_store.as_ref().unwrap().intended_may_wire(&ben.1);
     assert_eq!(new.may, want, "allowing what is ticked now");
-    assert!(self_copies(&out, &me, &seed).is_empty() && revoked(&out).is_empty(), "no self-copy and no withdrawal yet");
+    assert!(self_copies(&out, &me, seed.secret()).is_empty() && revoked(&out).is_empty(), "no self-copy and no withdrawal yet");
     let store = gs.dm_store.as_ref().unwrap();
     assert_eq!(store.passes_sent_to(&ben.1), [old.clone()], "nothing recorded until the server took it: the old pass stands");
     assert!(store.pending_withdrawals().is_empty());
@@ -153,10 +158,10 @@ fn a_pass_counts_as_given_only_once_the_server_took_it() {
     assert_eq!(revoked(&out), [old.serial.clone()], "the withdrawal goes to the relay");
     let mine = puts_to(&out, &me);
     assert_eq!(mine.len(), 1, "our self-copy goes out now");
-    assert_eq!(pass_in(&mine[0], &seed), new, "carrying the same pass");
+    assert_eq!(pass_in(&mine[0], seed.secret()), new, "carrying the same pass");
     // The self-copy comes back to this device: already on the record, it changes nothing.
     let ticks = gs.dm_store.as_ref().unwrap().ticks(&ben.1);
-    crate::engine::dm::ingest_dm(&mut gs, &open(&mine[0], &seed));
+    crate::engine::dm::ingest_dm(&mut gs, &open(&mine[0], seed.secret()));
     let store = gs.dm_store.as_ref().unwrap();
     assert_eq!((store.ticks(&ben.1), store.passes_sent_to(&ben.1)), (ticks, [new].as_slice()), "its echo changes nothing");
 
@@ -168,7 +173,7 @@ fn a_pass_counts_as_given_only_once_the_server_took_it() {
     sweep(&mut gs);
     assert!(puts_to(&frames(&sent), &cy.1).is_empty(), "and the next sweep leaves her alone while it is");
     answer(&mut gs, &to_cy[0], true, "");
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&cy.1), [pass_in(&to_cy[0], &cy.0)], "taken: recorded");
+    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&cy.1), [pass_in(&to_cy[0], cy.0.secret())], "taken: recorded");
     assert!(gs.pending_puts.is_empty());
     tidy(&gs);
 }
@@ -188,7 +193,7 @@ fn a_refused_or_unanswered_pass_records_nothing_and_goes_again_with_the_same_may
     let (seed, me) = identity(233);
     let ben = identity(234);
     let dee = identity(235);
-    let (mut gs, sent) = app(&seed, &me, "answer-no", &[ben.clone(), dee.clone()]);
+    let (mut gs, sent) = app(seed.secret(), &me, "answer-no", &[ben.clone(), dee.clone()]);
     let old = SentPass { serial: "22".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()) };
     gs.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, old.clone());
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Call, true);
@@ -219,10 +224,10 @@ fn a_refused_or_unanswered_pass_records_nothing_and_goes_again_with_the_same_may
     let out = frames(&sent);
     let (second, dee_second) = (puts_to(&out, &ben.1), puts_to(&out, &dee.1));
     assert_eq!((second.len(), dee_second.len()), (1, 1), "the next sweep sends again");
-    let (p1, p2) = (pass_in(&first[0], &ben.0), pass_in(&second[0], &ben.0));
+    let (p1, p2) = (pass_in(&first[0], ben.0.secret()), pass_in(&second[0], ben.0.secret()));
     assert_eq!((p2.may.as_str(), p1.may.as_str()), (want.as_str(), want.as_str()), "with the same intended may");
     assert_ne!(p1.serial, p2.serial, "under a new serial");
-    assert_eq!(pass_in(&dee_second[0], &dee.0).may, pass_in(&dee_first[0], &dee.0).may);
+    assert_eq!(pass_in(&dee_second[0], dee.0.secret()).may, pass_in(&dee_first[0], dee.0.secret()).may);
 
     // Silence: 30 seconds and no answer.
     crate::engine::dm::pace_owed_passes(&mut gs, Instant::now() + Duration::from_secs(31));
@@ -234,12 +239,12 @@ fn a_refused_or_unanswered_pass_records_nothing_and_goes_again_with_the_same_may
     sweep(&mut gs);
     let third = puts_to(&frames(&sent), &ben.1);
     assert_eq!(third.len(), 1, "the next sweep sends again");
-    assert_eq!(pass_in(&third[0], &ben.0).may, want, "still with the same intended may");
+    assert_eq!(pass_in(&third[0], ben.0.secret()).may, want, "still with the same intended may");
 
     // The unanswered pass may have reached Ben: Unfollow takes it back with the rest.
     crate::engine::dm::set_follow(&mut gs, &ben.1, false);
     let withdrawn = gs.dm_store.as_ref().unwrap().pending_withdrawals().to_vec();
-    for s in [&old.serial, &p2.serial, &pass_in(&third[0], &ben.0).serial] {
+    for s in [&old.serial, &p2.serial, &pass_in(&third[0], ben.0.secret()).serial] {
         assert!(withdrawn.contains(s), "Unfollow withdraws {s}, given, unanswered or on its way: {withdrawn:?}");
     }
     assert!(!withdrawn.contains(&p1.serial), "but not the refused one, which was never stored");
@@ -261,10 +266,10 @@ fn a_contact_requests_pass_counts_only_once_the_server_took_it() {
     use crate::net::reach::Refusal;
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(236);
-    let (mut gs, sent) = app(&seed, &me, "answer-req", &[]);
-    let people: Vec<(Vec<u8>, String)> = (237..240u8).map(identity).collect();
+    let (mut gs, sent) = app(seed.secret(), &me, "answer-req", &[]);
+    let people: Vec<(crate::net::keys::IdentityKeys, String)> = (237..240u8).map(identity).collect();
     for (s, k) in &people {
-        gs.peer_kyber_keys.insert(k.clone(), kyber(s));
+        gs.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
         gs.reach.refused.insert(k.clone(), Refusal::Refused);
     }
     let [ben, cy, dee] = [&people[0], &people[1], &people[2]];
@@ -280,7 +285,7 @@ fn a_contact_requests_pass_counts_only_once_the_server_took_it() {
     assert!(!store.is_following(&ben.1), "not following until the server took it");
     answer(&mut gs, &request[0], true, "");
     let out = frames(&sent);
-    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [pass_in(&request[0], &ben.0)], "taken: its pass is recorded");
+    assert_eq!(gs.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [pass_in(&request[0], ben.0.secret())], "taken: its pass is recorded");
     assert!(gs.dm_store.as_ref().unwrap().is_following(&ben.1), "taken: asking is following now");
     assert!(gs.chat_following_keys.contains(&ben.1), "and the follow shows");
     assert_eq!(puts_to(&out, &me).len(), 1, "and our self-copy goes out");
@@ -317,7 +322,7 @@ fn our_self_copy_goes_only_after_the_server_took_theirs() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(241);
     let (ben, cy, dee) = (identity(242), identity(243), identity(244));
-    let (mut gs, sent) = app(&seed, &me, "answer-self", &[ben.clone(), cy.clone(), dee.clone()]);
+    let (mut gs, sent) = app(seed.secret(), &me, "answer-self", &[ben.clone(), cy.clone(), dee.clone()]);
     sweep(&mut gs);
     let out = frames(&sent);
     assert!(puts_to(&out, &me).is_empty(), "no self-copy before the server took theirs");
@@ -327,8 +332,8 @@ fn our_self_copy_goes_only_after_the_server_took_theirs() {
     answer(&mut gs, &to_ben[0], true, "");
     let mine = puts_to(&frames(&sent), &me);
     assert_eq!(mine.len(), 1, "taken: one self-copy");
-    let echo = open(&mine[0], &seed);
-    assert_eq!((echo.to.as_str(), pass_in(&mine[0], &seed)), (ben.1.as_str(), pass_in(&to_ben[0], &ben.0)), "carrying Ben's pass");
+    let echo = open(&mine[0], seed.secret());
+    assert_eq!((echo.to.as_str(), pass_in(&mine[0], seed.secret())), (ben.1.as_str(), pass_in(&to_ben[0], ben.0.secret())), "carrying Ben's pass");
 
     answer(&mut gs, &to_cy[0], false, "rate");
     crate::engine::dm::pace_owed_passes(&mut gs, Instant::now() + Duration::from_secs(31));
@@ -348,12 +353,12 @@ fn a_pass_never_answered_is_taken_back_by_the_next_one_taken_and_by_block() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(245);
     let (ben, cy) = (identity(246), identity(247));
-    let (mut gs, sent) = app(&seed, &me, "answer-perhaps", &[ben.clone(), cy.clone()]);
+    let (mut gs, sent) = app(seed.secret(), &me, "answer-perhaps", &[ben.clone(), cy.clone()]);
     let silence = |gs: &mut GuiState| crate::engine::dm::pace_owed_passes(gs, Instant::now() + Duration::from_secs(31));
 
     sweep(&mut gs);
     let out = frames(&sent);
-    let (p1, q1) = (pass_in(&puts_to(&out, &ben.1)[0], &ben.0), pass_in(&puts_to(&out, &cy.1)[0], &cy.0));
+    let (p1, q1) = (pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret()), pass_in(&puts_to(&out, &cy.1)[0], cy.0.secret()));
     silence(&mut gs);
     let store = gs.dm_store.as_ref().unwrap();
     assert_eq!((store.passes_unanswered_to(&ben.1), store.passes_unanswered_to(&cy.1)), ([p1.clone()].as_slice(), [q1.clone()].as_slice()), "kept aside, perhaps given");
@@ -368,13 +373,13 @@ fn a_pass_never_answered_is_taken_back_by_the_next_one_taken_and_by_block() {
 
     answer(&mut gs, &to_ben[0], true, "");
     let store = gs.dm_store.as_ref().unwrap();
-    assert_eq!(store.passes_sent_to(&ben.1), [pass_in(&to_ben[0], &ben.0)], "the new one is given");
+    assert_eq!(store.passes_sent_to(&ben.1), [pass_in(&to_ben[0], ben.0.secret())], "the new one is given");
     assert_eq!(store.pending_withdrawals(), [p1.serial.clone()], "the next pass taken takes back the one never answered");
     assert!(store.passes_unanswered_to(&ben.1).is_empty());
     assert!(revoked(&frames(&sent)).contains(&p1.serial), "and the withdrawal goes to the relay");
 
     silence(&mut gs);
-    let q2 = pass_in(&to_cy[0], &cy.0);
+    let q2 = pass_in(&to_cy[0], cy.0.secret());
     crate::engine::block::block(&mut gs, &cy.1);
     let withdrawn = gs.dm_store.as_ref().unwrap().pending_withdrawals().to_vec();
     assert!(withdrawn.contains(&q1.serial) && withdrawn.contains(&q2.serial), "Block takes back both passes Cy never had answered: {withdrawn:?}");

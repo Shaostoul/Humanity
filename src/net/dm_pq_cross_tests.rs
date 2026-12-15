@@ -69,7 +69,7 @@ fn write_the_rust_envelope() {
         .unwrap_or_else(|| serde_json::json!({}));
     let recipient_kyber = dm_keypair(RECIPIENT_MASTER_BYTE).public_base64();
     let inner = build_signed_inner(
-        &[SENDER_MASTER_BYTE; 32],
+        &crate::net::keys::IdentityKeys::from_seed(&[SENDER_MASTER_BYTE; 32]).unwrap(),
         &identity_hex(SENDER_MASTER_BYTE),
         &identity_hex(RECIPIENT_MASTER_BYTE),
         TS,

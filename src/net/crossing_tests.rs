@@ -18,7 +18,7 @@ fn the_relay_rebuilds_the_desktop_apps_dm_words_byte_for_byte() {
     let seed = [0x61u8; 32];
     let from = key_hex_of(0x61);
     let to = key_hex_of(0x62);
-    let inner = crate::net::dm_pq::build_signed_inner(&seed, &from, &to, 1_760_000_000_123, "line one\nline two").unwrap();
+    let inner = crate::net::dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &from, &to, 1_760_000_000_123, "line one\nline two").unwrap();
     let v: serde_json::Value = serde_json::from_str(&inner).unwrap();
     let (ts, text, sig) = (v["ts"].as_u64().unwrap(), v["text"].as_str().unwrap(), v["sig"].as_str().unwrap());
     assert!(verify_dm_inner(&from, &to, ts, text, sig), "the desktop app's DM checks at the relay");

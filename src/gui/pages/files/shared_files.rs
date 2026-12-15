@@ -141,11 +141,11 @@ fn delete_shared_blocking(
     server_url: &str,
     filename: &str,
     public_key: &str,
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
 ) -> ActionResult {
     let base = server_url.trim_end_matches('/');
     let ts = crate::net::identity::next_request_timestamp();
-    let sig = crate::net::identity::pq_sign_request(seed, base, &crate::relay::api::delete_upload_purpose(filename), ts);
+    let sig = keys.sign_request(base, &crate::relay::api::delete_upload_purpose(filename), ts);
     let body = serde_json::json!({
         "filename": filename,
         "key": public_key,
@@ -488,11 +488,11 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
     if remove {
         let filename = filename_from_url(&row.url).to_string();
         let fs = &mut state.files.shared;
-        if let Some(seed) = state.private_key_bytes.clone() {
+        if let Some(keys) = state.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let server = state.server_url.clone();
             std::thread::spawn(move || {
-                let _ = tx.send(delete_shared_blocking(&server, &filename, &my_key, &seed));
+                let _ = tx.send(delete_shared_blocking(&server, &filename, &my_key, &keys));
             });
             fs.shared_action_rx = Some(rx);
             fs.shared_status = "Removing...".to_string();

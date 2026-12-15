@@ -204,7 +204,7 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.clone(), crate::gui::pages::files::resumable::tests::TOKEN.to_string()));
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let root = humanity_core::test_temp::dir("yf_marks");
     let file = root.join("dusk.webm");
     std::fs::write(&file, crate::gui::pages::files::uploads_tests::plain_webm(20_000)).unwrap();

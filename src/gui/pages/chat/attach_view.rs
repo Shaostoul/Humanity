@@ -204,7 +204,7 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
     } else {
         Show::Load
     };
-    let kept = state.private_key_bytes.as_ref().map(|seed| KeptFiles::for_seed(seed, prefs.kept_cap_mb.saturating_mul(1024 * 1024)));
+    let kept = state.identity_keys.as_ref().map(|keys| KeptFiles::for_identity(keys, prefs.kept_cap_mb.saturating_mul(1024 * 1024)));
     let given = crate::net::dm_pq::file_marker_given(&msg.content).map(|given| GivenFrom {
         given,
         sender_key: msg.sender_key.clone(),

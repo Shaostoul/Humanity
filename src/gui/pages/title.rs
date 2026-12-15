@@ -604,7 +604,7 @@ mod server_step_tests {
         let skip_and_finish = |state: &mut GuiState| {
             skip_server_step(state);
             state.user_name = "Ada".to_string();
-            state.private_key_bytes = Some(vec![7u8; 32]);
+            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             finish_onboarding(state);
         };
         let mut untouched = GuiState::default();
@@ -697,12 +697,12 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // automatically" — but nothing actually created it (Finish Setup
     // only advanced the step), so new users ended up identity-less.
     // This button is that missing primitive.
-    if state.private_key_bytes.is_none() {
+    if state.identity_keys.is_none() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
                 let seed = crate::net::identity::generate_new_seed();
-                state.private_key_bytes = Some(seed);
+                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 state.apply_pq_identity(); // derive Dilithium+Kyber + connect
                 state.identity_recovered = true;
                 // Show the 24 recovery words RIGHT HERE (below) instead of
@@ -731,9 +731,9 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // created, not behind a Settings page they have never opened) ──
     if state.settings.seed_phrase_visible {
         if let Some(words) = state
-            .private_key_bytes
+            .identity_keys
             .as_ref()
-            .and_then(|s| crate::net::identity::mnemonic_from_seed(s))
+            .map(|keys| keys.recovery_phrase())
         {
             ui.add_space(10.0);
             indented_note(
@@ -858,7 +858,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(16.0);
     ui.vertical_centered(|ui| {
-        let has_identity = state.private_key_bytes.is_some();
+        let has_identity = state.identity_keys.is_some();
         if has_identity {
             if widgets::primary_button(ui, theme, "  Finish Setup  ") {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app
@@ -895,7 +895,12 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
     // Full-PQ: the chat identity is Dilithium3, derived
     // from the 32 bytes byte-identically to web (the
     // wallet's key is derived under its own label).
-    match crate::net::identity::derive_pq_identity(&privkey_bytes) {
+    // The key holder first (src/net/keys.rs): the identity is asked of it, never derived here.
+    let Some(keys) = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes) else {
+        state.settings.seed_phrase_recovery_status = "Error deriving PQ identity: not a 32-byte key".to_string();
+        return;
+    };
+    match keys.pq_identity() {
         Ok(pq) => {
             if on_paper {
                 state.first_minutes.phrase_written = true;
@@ -905,7 +910,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
                 humanity_core::text::prefix(&pq.dilithium_hex, 8),
                 humanity_core::text::suffix(&pq.dilithium_hex, 8)
             );
-            state.private_key_bytes = Some(privkey_bytes);
+            state.identity_keys = Some(keys);
             // Canonical: derive Dilithium+Kyber and
             // force the reconnect that sends our key
             // card (same path as unlock).

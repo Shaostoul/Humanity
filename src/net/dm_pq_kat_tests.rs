@@ -105,7 +105,7 @@ struct Case {
 /// The inner payload as this module builds it for a case.
 fn inner_of(case: &Case) -> String {
     build_signed_inner_ext(
-        &[SENDER_MASTER_BYTE; 32],
+        &crate::net::keys::IdentityKeys::from_seed(&[SENDER_MASTER_BYTE; 32]).unwrap(),
         &identity_hex(SENDER_MASTER_BYTE),
         &identity_hex(RECIPIENT_MASTER_BYTE),
         case.ts,

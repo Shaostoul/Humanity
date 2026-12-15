@@ -197,13 +197,13 @@ pub fn parse_log(frame: &Value) -> Vec<OwnerLogLine> {
 
 /// Sign `change` naming the member `target` (their key) as the owner whose seed this is, for the
 /// server `server_did`, at `now_ms`, with the reason the owner typed.
-pub fn sign(seed: &[u8], server_did: &str, change: Change, target: &str, reason: &str, now_ms: u64) -> Result<Signed, String> {
+pub fn sign(keys: &crate::net::keys::IdentityKeys, server_did: &str, change: Change, target: &str, reason: &str, now_ms: u64) -> Result<Signed, String> {
     use humanity_protocol::moderation::{build_mod_action_v1, ModAction};
     if server_did.is_empty() {
         return Err("no server identity".into());
     }
     let a = ModAction { action: change.action(), target, target_kind: "identity", reason: reason.trim(), rule: "", expires_at: 0, role: "" };
-    let o = build_mod_action_v1(seed, server_did, &a, now_ms, &[]).map_err(|e| e.to_string())?;
+    let o = keys.lend_secret(crate::net::keys::Signing::ServerAdmin, |s| build_mod_action_v1(s, server_did, &a, now_ms, &[])).map_err(|e| e.to_string())?;
     super::held::signed_of(&o)
 }
 
@@ -395,14 +395,14 @@ pub fn check_all(kyber: &KyberKeypair, me: &str, check: &Check, mut fetch: impl 
 
 /// Sign the acceptance of the change `grant` with `digest` (what this device checked), for the
 /// server `server_did`, at `now_ms`.
-pub fn sign_accept(seed: &[u8], server_did: &str, grant: &str, digest: &str, now_ms: u64) -> Result<Signed, String> {
+pub fn sign_accept(keys: &crate::net::keys::IdentityKeys, server_did: &str, grant: &str, digest: &str, now_ms: u64) -> Result<Signed, String> {
     use humanity_protocol::moderation::{build_mod_action_v1, ModAction, OWNER_ACCEPT};
     if server_did.is_empty() {
         return Err("no server identity".into());
     }
     let reason = format!("checked {digest}");
     let a = ModAction { action: OWNER_ACCEPT, target: grant, target_kind: "object", reason: &reason, rule: "", expires_at: 0, role: "" };
-    let o = build_mod_action_v1(seed, server_did, &a, now_ms, &[]).map_err(|e| e.to_string())?;
+    let o = keys.lend_secret(crate::net::keys::Signing::ServerAdmin, |s| build_mod_action_v1(s, server_did, &a, now_ms, &[])).map_err(|e| e.to_string())?;
     super::held::signed_of(&o)
 }
 

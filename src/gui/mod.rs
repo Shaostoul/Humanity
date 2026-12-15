@@ -2154,8 +2154,9 @@ pub struct GuiState {
     pub quit_requested: bool,
     /// Set to true when identity has been restored from the recovery phrase and WS needs reconnect.
     pub identity_recovered: bool,
-    /// The Ed25519 private key bytes (32 bytes) for signing, if available.
-    pub private_key_bytes: Option<Vec<u8>>,
+    /// The unlocked identity: the key holder (src/net/keys.rs), `None` while locked. It signs, opens
+    /// direct messages and derives the sealed files' keys, and never hands out the secret.
+    pub identity_keys: Option<crate::net::keys::IdentityKeys>,
     /// Whether initial channel history has been fetched after connecting.
     pub history_fetched: bool,
 
@@ -3064,7 +3065,7 @@ impl GuiState {
     }
 
     /// Full-PQ: derive the Dilithium3 identity + Kyber768 DM key from
-    /// the in-memory BIP39 seed (`private_key_bytes`), sign our key card,
+    /// the unlocked identity (`identity_keys`), sign our key card,
     /// load this identity's pinned key cards, and force a clean reconnect
     /// so `identify` sends the card. Idempotent; a no-op if the seed isn't
     /// unlocked. MUST be called from every path that puts the seed into
@@ -3072,13 +3073,13 @@ impl GuiState {
     /// otherwise the client has its persisted Dilithium identity but NO
     /// key card, so nobody can send it encrypted DMs.
     pub fn apply_pq_identity(&mut self) {
-        let seed = match self.private_key_bytes.as_ref() {
+        let keys = match self.identity_keys.as_ref() {
             Some(s) => s.clone(),
             None => return,
         };
         // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.wallet_address = crate::net::identity::wallet_address(&seed).unwrap_or_default();
-        match crate::net::identity::derive_pq_identity(&seed) {
+        self.wallet_address = keys.wallet_address();
+        match keys.pq_identity() {
             Ok(pq) => {
                 self.profile_public_key = pq.dilithium_hex;
                 // Our key card, and the pins of THIS identity (another identity's pinned keys
@@ -3931,7 +3932,7 @@ impl Default for GuiState {
             pending_theme_save: false,
             quit_requested: false,
             identity_recovered: false,
-            private_key_bytes: None,
+            identity_keys: None,
             history_fetched: false,
             passphrase_needed: false,
             passphrase_mode: PassphraseMode::Unlock,

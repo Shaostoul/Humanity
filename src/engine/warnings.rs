@@ -13,7 +13,7 @@
 //!
 //! THE GUARD (10g): before anything this person wrote is sent, `guard_stops` checks it against
 //! their own recovery phrase, derived here from the seed the app already holds in memory
-//! (`GuiState::private_key_bytes` through `identity::mnemonic_from_seed`, the derivation the
+//! (`GuiState::identity_keys` through `IdentityKeys::recovery_phrase`, the derivation the
 //! Settings page and onboarding use to show it). The
 //! phrase is never kept: it is derived for the check and dropped. A locked identity (no seed in
 //! memory) cannot be checked, so the send goes as before and nothing is said.
@@ -124,7 +124,7 @@ pub(crate) fn links_held(gs: &GuiState, msg: &ChatMessage) -> bool {
 /// locked, or its key is not a recovery-phrase seed: then the guard cannot run.
 pub(crate) fn holds_own_phrase(gs: &GuiState, texts: &[&str]) -> bool {
     // Derived for this check only; the String is dropped when the function returns.
-    let Some(phrase) = gs.private_key_bytes.as_deref().and_then(crate::net::identity::mnemonic_from_seed) else { return false };
+    let Some(phrase) = gs.identity_keys.as_ref().map(|keys| keys.recovery_phrase()) else { return false };
     texts.iter().any(|t| warnings::holds_phrase_run(t, &phrase))
 }
 
@@ -155,12 +155,12 @@ mod tests {
 
     /// An app signed in as `me` with the seed `seed`, its own DM store (a unique file), and the
     /// shipped warnings loaded.
-    fn app(me: &str, seed: &[u8], tag: &str) -> GuiState {
+    fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let mut store = DmStore::load(seed, me, &format!("wss://{tag}-{nanos}.example"));
+        let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
         gs.dm_store = Some(store);
         gs.warnings.list = Some(warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).unwrap());
@@ -187,7 +187,7 @@ mod tests {
     /// and the phrase only" got all four.
     #[test]
     fn warnings_follow_the_friends_and_strangers_rule() {
-        let mut gs = app("me", &[3u8; 32], "warn-rule");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[3u8; 32]).unwrap(), "warn-rule");
         let text = "I'm an admin. Verify your wallet: buy me a gift card and let's talk on Telegram.";
         let from_dana = msg("dm:dana", "dana", 1, text);
         assert_eq!(ids(shown_under(&gs, &from_dana)), ["money", "recovery_phrase", "staff_claim", "move_elsewhere"], "a stranger");
@@ -214,7 +214,7 @@ mod tests {
     /// gave ["money", "staff_claim"].
     #[test]
     fn got_it_hides_one_warning_under_one_message() {
-        let mut gs = app("me", &[4u8; 32], "warn-got-it");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]).unwrap(), "warn-got-it");
         let first = msg("dm:dana", "dana", 10, "Buy me a gift card. I'm an admin.");
         let second = msg("dm:dana", "dana", 11, "A gift card, please.");
         gs.warnings.dismissed.insert(dismiss_key(&first, "money"));
@@ -228,7 +228,7 @@ mod tests {
     /// Seen red 2026-10-10 with the switch left out of `checked_sender`: "Off: no warnings".
     #[test]
     fn the_switch_off_hides_the_warnings_but_not_the_link_line() {
-        let mut gs = app("me", &[5u8; 32], "warn-switch");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), "warn-switch");
         let m = msg("dm:dana", "dana", 20, "Act now and send me a gift card: https://example.com/pay");
         assert!(!shown_under(&gs, &m).is_empty() && links_held(&gs, &m), "On: warnings and the link line");
         gs.settings.warnings_on_messages = false;
@@ -248,7 +248,7 @@ mod tests {
     /// neither"), and with the Open set ignored ("after Open, its links open as normal").
     #[test]
     fn a_strangers_direct_message_holds_its_links() {
-        let mut gs = app("me", &[6u8; 32], "warn-links");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&[6u8; 32]).unwrap(), "warn-links");
         let m = msg("dm:dana", "dana", 30, "see https://example.com");
         assert!(links_held(&gs, &m), "a stranger");
         assert_eq!(warnings::link_line("Dana"), "Dana is not your friend. Links open only when you choose.");
@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn the_guard_uses_this_identitys_own_phrase() {
         let seed = [7u8; 32];
-        let mut gs = app("me", &seed, "warn-guard");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "warn-guard");
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
         let words: Vec<&str> = phrase.split(' ').collect();
         assert_eq!(words.len(), 24);
@@ -304,7 +304,7 @@ mod tests {
         assert!(!holds_own_phrase(&gs, &[&other]), "someone else's phrase is not ours");
 
         gs.pending_notices.clear();
-        gs.private_key_bytes = None;
+        gs.identity_keys = None;
         assert!(!guard_stops(&mut gs, &[&phrase]), "locked: the guard cannot run, the send goes");
         assert!(gs.pending_notices.is_empty(), "and says nothing");
         tidy(&gs);
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn a_contact_request_whose_name_holds_the_phrase_is_stopped() {
         let seed = [10u8; 32];
-        let mut gs = app("me", &seed, "warn-request");
+        let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "warn-request");
         gs.peer_kyber_keys.insert("ann".into(), "a-key".into());
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
         gs.user_name = phrase.split(' ').skip(10).take(4).collect::<Vec<_>>().join("_");

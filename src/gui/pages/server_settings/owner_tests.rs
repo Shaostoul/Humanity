@@ -404,7 +404,7 @@ fn check_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn bea_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (mut gs, sent) = owner_app(tag);
     gs.profile_public_key = key_of(7);
-    gs.private_key_bytes = Some(vec![7; 32]);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
     (gs, sent)
 }
 
@@ -413,7 +413,7 @@ fn bea_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
 /// `owner_name`.
 fn check_frame(change: Change, signer: Option<u8>, owner: u8, owner_name: &str) -> serde_json::Value {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-    let signed = signer.map(|seed| crate::net::owner::sign(&[seed; 32], "did:hum:owner-test", change, &key_of(7), "a change", now).unwrap());
+    let signed = signer.map(|seed| crate::net::owner::sign(&crate::net::keys::IdentityKeys::from_seed(&[seed; 32]).unwrap(), "did:hum:owner-test", change, &key_of(7), "a change", now).unwrap());
     serde_json::json!({
         "type": "owner_change_check", "round": "r1", "action": change.action(),
         "grant": signed.as_ref().map(|s| s.object_id.clone()).unwrap_or_else(|| "ab".repeat(32)),

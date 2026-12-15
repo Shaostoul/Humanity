@@ -92,14 +92,14 @@ fn the_page_says_when_my_saved_tasks_did_not_open() {
     std::fs::write(&damaged, b"not a sealed file").unwrap();
     let mut state = GuiState::default();
     state.profile_public_key = "me".into();
-    state.mine_tasks = Some(MineTasks::at_path_for_test(&[9u8; 32], "me", damaged.clone()));
+    state.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", damaged.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "the page says the file was kept aside");
     if let Some(humanity_core::sealed_file::Problem::KeptAside(aside)) = state.mine_tasks.as_ref().and_then(|m| m.problem()).cloned() {
         let _ = std::fs::remove_file(aside);
     }
     let folder = std::env::temp_dir().join(format!("hum-tasks-test-notice-dir-{nanos}.mine"));
     std::fs::create_dir_all(&folder).unwrap();
-    state.mine_tasks = Some(MineTasks::at_path_for_test(&[9u8; 32], "me", folder.clone()));
+    state.mine_tasks = Some(MineTasks::at_path_for_test(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", folder.clone()));
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_unreadable")), "and that it could not be read");
     assert!(!drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "each with its own words");
     let _ = std::fs::remove_dir_all(&folder);

@@ -396,7 +396,7 @@ impl Screen {
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.passphrase_needed = false;
     state
 }
@@ -447,7 +447,7 @@ fn a_code_that_is_not_ours_or_is_someones_whole_account_opens_nothing() {
     assert!(!take_code(&mut state, device_link()), "a device link keeps the scanner open");
     assert_eq!(state.scan.wrong(), Some("scan.wrong_device_link"));
     assert_eq!(state.links.add, None, "nothing waits to open");
-    assert_eq!(state.private_key_bytes, Some(vec![7u8; 32]), "and this device is still its own account");
+    assert_eq!(state.identity_keys, crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]), "and this device is still its own account");
 }
 
 /// The device-link code from Link a Device makes this device that account through the path the
@@ -465,12 +465,12 @@ fn the_device_link_restores_this_device_as_the_typed_words_do() {
     state.scan.pasted = add_link();
     screen.tap(&mut state, humanity_core::i18n::t("scan.open"));
     assert_eq!(state.scan.wrong(), Some("scan.wrong_my_code"));
-    assert_eq!(state.private_key_bytes, None, "a My code restores nothing");
+    assert_eq!(state.identity_keys, None, "a My code restores nothing");
     assert!(screen.shows(&mut state, humanity_core::i18n::t("scan.wrong_my_code")), "and the window says what it is");
 
     state.scan.pasted = device_link();
     screen.tap(&mut state, humanity_core::i18n::t("scan.open"));
-    assert_eq!(state.private_key_bytes.as_deref(), Some(&SEED[..]), "the scanned device link became this account");
+    assert_eq!(state.identity_keys.as_ref(), Some(&crate::net::keys::IdentityKeys::from_seed(&SEED[..]).unwrap()), "the scanned device link became this account");
     assert!(state.identity_recovered && state.passphrase_needed, "restored, and a passphrase asked for next");
     assert!(state.scan.purpose().is_none(), "the scanner closed");
     assert!(state.scan.pasted.is_empty(), "and kept nothing of the code");

@@ -89,13 +89,13 @@ pub(crate) fn on_resync(gs: &mut GuiState) {
 /// (net/chat_read.rs, signed as this member when a seed is given), then its reactions and pins,
 /// in one answer for [`take_room`]: the lines' body with `reactions` and `pins` beside them, each
 /// left out when its read failed (what is shown of it is then kept). Blocking: the pump's thread.
-pub(crate) fn read_room(agent: &ureq::Agent, base: &str, seed: Option<&[u8]>, key: &str, channel: &str) -> Result<String, String> {
-    let body = crate::net::chat_read::fetch_history(agent, base, seed, key, channel, PAGE)?;
+pub(crate) fn read_room(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, channel: &str) -> Result<String, String> {
+    let body = crate::net::chat_read::fetch_history(agent, base, keys, key, channel, PAGE)?;
     let Ok(mut answer) = serde_json::from_str::<Value>(&body) else { return Ok(body) };
-    if let Some(list) = read_more(agent, base, seed, key, "reactions", channel, Some(REACTIONS)).and_then(|v| v.get("reactions").cloned()) {
+    if let Some(list) = read_more(agent, base, keys, key, "reactions", channel, Some(REACTIONS)).and_then(|v| v.get("reactions").cloned()) {
         answer["reactions"] = list;
     }
-    if let Some(list) = read_more(agent, base, seed, key, "pins", channel, None).and_then(|v| v.get("pins").cloned()) {
+    if let Some(list) = read_more(agent, base, keys, key, "pins", channel, None).and_then(|v| v.get("pins").cloned()) {
         answer["pins"] = list;
     }
     Ok(answer.to_string())
@@ -104,13 +104,13 @@ pub(crate) fn read_room(agent: &ureq::Agent, base: &str, seed: Option<&[u8]>, ke
 /// A room's reactions or pins (`what`), read as chat_read.rs reads its lines: a member's signed
 /// `POST` (the purpose names `what` and the room), or a visitor's `GET` without a seed. None when
 /// the read failed in any way.
-fn read_more(agent: &ureq::Agent, base: &str, seed: Option<&[u8]>, key: &str, what: &str, channel: &str, limit: Option<usize>) -> Option<Value> {
+fn read_more(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, what: &str, channel: &str, limit: Option<usize>) -> Option<Value> {
     let url = format!("{base}/api/{what}");
-    let answer = match seed {
-        Some(seed) if !key.is_empty() => {
+    let answer = match keys {
+        Some(keys) if !key.is_empty() => {
             let ts = crate::net::identity::next_request_timestamp();
             let purpose = humanity_protocol::chat_access::read_purpose(what, channel);
-            let sig = crate::net::identity::pq_sign_request(seed, base, &purpose, ts);
+            let sig = keys.sign_request(base, &purpose, ts);
             let mut body = serde_json::json!({ "key": key, "timestamp": ts, "sig": sig, "channel": channel });
             if let Some(n) = limit {
                 body["limit"] = n.into();

@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 42,041 lines in 80 files, 7,114 of them in 25 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 56.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 84, protocol 72.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 597, engine 111.
+- **Size:** 42,337 lines in 81 files, 7,124 of them in 25 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 57.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 87, protocol 77.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 635, engine 110.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 394 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 397 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -31,12 +31,14 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 
 | Item | References | From |
 |---|---:|---|
+| `net::keys::IdentityKeys` | 47 | gui 46, engine 1 |
 | `net::http::get` | 27 | gui 24, engine 3 |
 | `net::http::RequestExt` | 26 | gui 25, engine 1 |
 | `net::http::text` | 20 | gui 20 |
 | `net::file_risk::file_type` | 18 | gui 18 |
 | `net::dm_pq::DmInner` | 16 | gui 12, engine 4 |
 | `net::http::header` | 16 | gui 14, engine 2 |
+| `net::keys::Signing` | 16 | gui 16 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
 | `net::warnings::GUARD_LINE` | 14 | gui 13, engine 1 |
@@ -44,10 +46,8 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 | `net::reach::Refusal` | 12 | gui 12 |
-| `net::ws_client::WsClient` | 11 | gui 6, engine 5 |
-| `net::identity::next_request_timestamp` | 10 | gui 10 |
 
-And 243 more items, 473 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 238 more items, 468 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -59,6 +59,11 @@ And 243 more items, 473 references (`node scripts/crate-cards.js --interface hum
 - **Seal only to a key card,** the person's Kyber768 / ML-KEM-768 key signed by their own Dilithium3
   / ML-DSA-65 identity, checked and pinned here (`key_pins.rs`), never a key from a server's list.
   Source: [key-cards.md](../design/key-cards.md), "Every place that seals to a person".
+- **The identity's secret stays in the key holder** (`keys.rs`, `IdentityKeys`): every signature,
+  opened message and file key is asked of it by name, saying what it is for (`Signing`); only the
+  code that stores the key reads the bytes. It lives here, not in the base service, because both
+  programs of the split share it. Source: [base-service.md](../design/base-service.md), prep A,
+  seam 1; `tests/key_holder_lint.rs`.
 - **Nothing secret reaches a log,** not a key and not a message's words: the desktop once wrote each
   DM file's decryption key into its log. Source: [BUGS.md](../BUGS.md), BUG-179.
 - **This person's network address goes only where they chose.** Calls default to Private (through

@@ -62,8 +62,8 @@ pub(crate) fn ensure_block_list(gs: &mut GuiState) -> bool {
     if gs.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(seed) = gs.private_key_bytes.as_ref() else { return false };
-    gs.block_list = Some(BlockList::load(seed, &gs.profile_public_key));
+    let Some(keys) = gs.identity_keys.as_ref() else { return false };
+    gs.block_list = Some(BlockList::load(keys, &gs.profile_public_key));
     true
 }
 
@@ -349,10 +349,10 @@ pub(crate) fn note_put(gs: &GuiState, note: &BlockNote, at: u64) -> Option<(serd
 /// [`note_put`] for any note to ourselves by its text: the choice notes of 10n (engine/choice.rs)
 /// travel exactly the way block notes do.
 pub(crate) fn note_put_text(gs: &GuiState, text: &str, at: u64) -> Option<(serde_json::Value, String)> {
-    let seed = gs.private_key_bytes.as_ref()?;
+    let keys = gs.identity_keys.as_ref()?;
     let me = &gs.profile_public_key;
-    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).ok()?;
-    let inner = crate::net::dm_pq::build_signed_inner(seed, me, me, at, text).ok()?;
+    let mine = keys.dm_keypair().ok()?;
+    let inner = crate::net::dm_pq::build_signed_inner(keys, me, me, at, text).ok()?;
     let id = crate::net::dm_pq::parse_verify_inner(&inner).ok()?.dedupe_key();
     let sealed = crate::net::dm_pq::seal_v2(&mine.public_base64(), &inner).ok()?;
     Some((serde_json::json!({ "type": "dm_put", "to": me, "content": sealed }), id))
@@ -454,7 +454,12 @@ pub(crate) mod tests {
     // too, any text standing for the server's did:hum there).
     const SERVER: &str = "relay.example";
 
-    pub(crate) fn identity(n: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    pub(crate) fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(n);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    pub(crate) fn identity_bytes(n: u8) -> (Vec<u8>, String) {
         let seed = vec![n; 32];
         (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
     }
@@ -465,15 +470,15 @@ pub(crate) mod tests {
 
     /// A signed-in app for `seed` / `me` on SERVER, with its own DM store and its own block list
     /// (unique files, the list in the temp directory).
-    pub(crate) fn app(me: &str, seed: &[u8], tag: &str) -> GuiState {
+    pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let mut store = DmStore::load(seed, me, &format!("wss://{tag}-{nanos}.example"));
+        let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
         gs.dm_store = Some(store);
-        gs.block_list = Some(BlockList::in_temp(seed, me, tag));
+        gs.block_list = Some(BlockList::in_temp(keys, me, tag));
         // This connection's mailbox has been read (10n N7), so the pass sweep runs.
         gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
         gs
@@ -564,7 +569,7 @@ pub(crate) mod tests {
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&ben, &me, 3, crate::net::dm_pq::CTL_FOLLOW)));
         assert!(!gs.dm_store.as_ref().unwrap().is_follower(&ben), "a follow notice from them is dropped");
-        let pass = humanity_protocol::pq_crypto::build_friend_cert(&ben_seed, SERVER, &ben, &me, &"c1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let pass = humanity_protocol::pq_crypto::build_friend_cert(ben_seed.secret(), SERVER, &ben, &me, &"c1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let mut gift = inner(&ben, &me, 4, crate::net::dm_pq::CTL_FRIEND_CERT);
         gift.cert = Some(pass);
         crate::engine::dm::ingest_dm(&mut gs, &gift);
@@ -584,7 +589,7 @@ pub(crate) mod tests {
         let mut gs = app(&me, &seed, "block-request");
         block(&mut gs, &ann);
         gs.pending_notices.clear();
-        let pass = humanity_protocol::pq_crypto::build_friend_cert(&ann_seed, SERVER, &ann, &me, &"d1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let pass = humanity_protocol::pq_crypto::build_friend_cert(ann_seed.secret(), SERVER, &ann, &me, &"d1".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let request = inner(&ann, &me, 7, &crate::net::reach::contact_request_text("Ann", &pass));
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &request));
         assert!(gs.dm_store.as_ref().unwrap().requests().is_empty(), "a blocked key's contact request is never listed");
@@ -655,7 +660,7 @@ pub(crate) mod tests {
 
         let (put, id) = note_put(&phone, &BlockNote::Block("cy".into()), 1_000).expect("a note can be sealed");
         assert_eq!((put["type"].as_str(), put["to"].as_str()), (Some("dm_put"), Some(me.as_str())), "to ourselves only");
-        let me_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&seed).unwrap();
+        let me_kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
         let opened = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&me_kp, put["content"].as_str().unwrap()).unwrap()).unwrap();
         assert_eq!((opened.from.as_str(), opened.to.as_str(), opened.text.as_str(), opened.ts), (me.as_str(), me.as_str(), "[[hum:block:v1]]cy", 1_000));
         assert_eq!(id, opened.dedupe_key(), "the id the sender remembers is the note's own");
@@ -713,7 +718,7 @@ pub(crate) mod tests {
         let (_g, gus) = identity(152);
         let mut gs = app(&me, &seed, "block-echo");
         block(&mut gs, &gus);
-        let pass = humanity_protocol::pq_crypto::build_friend_cert(&seed, SERVER, &me, &gus, &"a7".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let pass = humanity_protocol::pq_crypto::build_friend_cert(seed.secret(), SERVER, &me, &gus, &"a7".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let mut echo = inner(&me, &gus, 20, CTL_FRIEND_CERT);
         echo.cert = Some(pass);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &echo));

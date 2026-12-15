@@ -152,7 +152,7 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
 /// the owner's signed action, then fetch every new header and open this device's own slot of it
 /// (never a body); `poll` signs and sends the acceptance, or the decline with why.
 pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
-    let Some(seed) = gs.private_key_bytes.clone() else {
+    let Some(keys) = gs.identity_keys.clone() else {
         gs.reports.owner.check_words = t("held.need_key").to_string();
         return;
     };
@@ -163,9 +163,8 @@ pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
     gs.reports.owner.check = Some(check.clone());
     gs.reports.owner.check_words = tf("owner.checking", &[("done", &0), ("items", &check.items.len())]);
     std::thread::spawn(move || {
-        use humanity_protocol::pq_crypto::{derive_kyber_seed, KyberKeypair};
-        let result = KyberKeypair::from_seed(&derive_kyber_seed(&seed)).map_err(|e| e.to_string()).and_then(|kyber| {
-            let caller = crate::net::held::Caller::new(&me, &seed);
+        let result = keys.kyber_keypair().and_then(|kyber| {
+            let caller = crate::net::held::Caller::new(&me, &keys);
             owner::check_all(&kyber, &me, &check, |id, part| owner::fetch_rewrapped(&base, id, part, &check.grant, &caller), |n| {
                 let _ = tx.send(owner::CheckMsg::Progress(n));
             })
@@ -203,9 +202,9 @@ fn poll_check(gs: &mut GuiState) {
     gs.reports.owner.check_job = None;
     let Some(check) = gs.reports.owner.check.take() else { return };
     let accepted = result.and_then(|digest| {
-        let seed = gs.private_key_bytes.as_ref().ok_or_else(|| t("held.need_key").to_string())?;
+        let keys = gs.identity_keys.as_ref().ok_or_else(|| t("held.need_key").to_string())?;
         let did = gs.dm_store.as_ref().and_then(|s| s.pass_server()).ok_or_else(|| t("held.no_server_did").to_string())?;
-        owner::sign_accept(seed, did, &check.grant, &digest, now_ms() as u64).map(|signed| owner::accept_frame(&signed))
+        owner::sign_accept(keys, did, &check.grant, &digest, now_ms() as u64).map(|signed| owner::accept_frame(&signed))
     });
     if !connected(gs) {
         // Not answered: the check stays, and the relay asks again when this device reconnects (the
@@ -292,7 +291,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
     if let Err(why) = owner::check_ready(&ready, p.change, &me, &p.target, &p.grant) {
         return stop(gs, &why);
     }
-    let Some(seed) = gs.private_key_bytes.clone() else { return stop(gs, t("held.need_key")) };
+    let Some(keys) = gs.identity_keys.clone() else { return stop(gs, t("held.need_key")) };
     if let Some(p) = gs.reports.owner.pending.as_mut() {
         p.started = true;
     }
@@ -309,7 +308,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
     gs.reports.owner.job = Some(rx);
     gs.reports.owner.status = t("owner.waiting").to_string();
     std::thread::spawn(move || {
-        let result = run(&seed, &base, &me, &ready, &names, &pins, &tx);
+        let result = run(&keys, &base, &me, &ready, &names, &pins, &tx);
         let _ = tx.send(JobMsg::Done(result));
     });
 }
@@ -317,7 +316,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
 /// The re-wrap itself (on its own thread): every recipient's card checked here, then every part's
 /// header fetched, re-wrapped and sent back. The words why it stopped, if it did.
 fn run(
-    seed: &[u8],
+    keys: &crate::net::keys::IdentityKeys,
     base: &str,
     me: &str,
     ready: &owner::Ready,
@@ -325,12 +324,11 @@ fn run(
     pins: &HashMap<String, String>,
     tx: &std::sync::mpsc::Sender<JobMsg>,
 ) -> Result<(), String> {
-    use humanity_protocol::pq_crypto::{derive_kyber_seed, KyberKeypair};
-    let kyber = KyberKeypair::from_seed(&derive_kyber_seed(seed)).map_err(|e| e.to_string())?;
+    let kyber = keys.kyber_keypair()?;
+    // Every request signed by this app's own key (the owner review's finding 1).
+    let caller = crate::net::held::Caller::new(me, keys);
     let name = |k: &str| names.get(k).cloned().unwrap_or_else(|| k.chars().take(12).collect());
     let keys = owner::recipient_keys(me, &kyber.public_key(), &ready.recipients, |k| owner::fetch_card(base, k), |k| pins.get(k).cloned(), name)?;
-    // Every request signed by this app's own key (the owner review's finding 1).
-    let caller = crate::net::held::Caller::new(me, seed);
     // The page stopped listening (Cancel, or the relay's answer): stop at the next part.
     let stopped = std::cell::Cell::new(false);
     owner::rewrap_all(
@@ -561,7 +559,7 @@ pub(crate) fn begin(gs: &mut GuiState, change: Change) {
     } else {
         gs.reports.owner.picked.clone().unwrap_or_default()
     };
-    let Some(seed) = gs.private_key_bytes.as_ref() else {
+    let Some(keys) = gs.identity_keys.as_ref() else {
         gs.reports.owner.status = t("held.need_key").to_string();
         return;
     };
@@ -569,7 +567,7 @@ pub(crate) fn begin(gs: &mut GuiState, change: Change) {
         gs.reports.owner.status = t("held.no_server_did").to_string();
         return;
     };
-    let signed = match owner::sign(seed, did, change, &target, &gs.reports.owner.reason, now_ms() as u64) {
+    let signed = match owner::sign(keys, did, change, &target, &gs.reports.owner.reason, now_ms() as u64) {
         Ok(s) => s,
         Err(e) => {
             gs.reports.owner.status = tf("held.sign_failed", &[("why", &e)]);

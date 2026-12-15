@@ -13,22 +13,22 @@
 
 /// The body of a signed history read of `channel` on the server at `base`, at most `limit`
 /// messages, at `ts` (ms).
-pub fn signed_body(base: &str, seed: &[u8], key: &str, channel: &str, limit: usize, ts: u64) -> String {
+pub fn signed_body(base: &str, keys: &crate::net::keys::IdentityKeys, key: &str, channel: &str, limit: usize, ts: u64) -> String {
     let purpose = humanity_protocol::chat_access::read_purpose("messages", channel);
-    let sig = crate::net::identity::pq_sign_request(seed, base, &purpose, ts);
+    let sig = keys.sign_request(base, &purpose, ts);
     serde_json::json!({ "key": key, "timestamp": ts, "sig": sig, "channel": channel, "limit": limit }).to_string()
 }
 
 /// Read `channel`'s latest `limit` messages from the server at `base` (no trailing `/`): signed
 /// when a seed is given, as a visitor otherwise. The answer's body, or why there is none.
 /// Blocking: call it on a background thread.
-pub fn fetch_history(agent: &ureq::Agent, base: &str, seed: Option<&[u8]>, key: &str, channel: &str, limit: usize) -> Result<String, String> {
+pub fn fetch_history(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, channel: &str, limit: usize) -> Result<String, String> {
     use crate::net::http::RequestExt;
     let url = format!("{base}/api/messages");
-    let answer = match seed {
-        Some(seed) if !key.is_empty() => {
+    let answer = match keys {
+        Some(keys) if !key.is_empty() => {
             let ts = crate::net::identity::next_request_timestamp();
-            agent.post(&url).keep_refusals().header("Content-Type", "application/json").send(&signed_body(base, seed, key, channel, limit, ts))
+            agent.post(&url).keep_refusals().header("Content-Type", "application/json").send(&signed_body(base, keys, key, channel, limit, ts))
         }
         _ => agent.get(&url).keep_refusals().query("limit", limit.to_string()).query("channel", channel).call(),
     };
@@ -55,7 +55,7 @@ mod tests {
     fn the_signed_body_is_what_the_relay_checks() {
         let seed = [7u8; 32];
         let pq = crate::net::identity::derive_pq_identity(&seed).unwrap();
-        let body: serde_json::Value = serde_json::from_str(&signed_body("https://united-humanity.us", &seed, &pq.dilithium_hex, "lounge", 50, 1_000)).unwrap();
+        let body: serde_json::Value = serde_json::from_str(&signed_body("https://united-humanity.us", &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &pq.dilithium_hex, "lounge", 50, 1_000)).unwrap();
         assert_eq!(body["channel"], "lounge");
         assert_eq!(body["limit"], 50);
         let sig = hex::decode(body["sig"].as_str().unwrap()).unwrap();

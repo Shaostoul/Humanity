@@ -307,7 +307,7 @@ fn a_file_over_the_share_is_stopped_before_it_starts() {
     let look = crate::net::file_clean::look_file(&file, "big.dat").map_err(|e| e.to_string());
     state.files.look = Some((form.id, crate::gui::pages::chat::attach_step::Looking::known(look)));
     state.files.form = Some(form);
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "You have 124 KB of your 1 MB left"), "the share is shown above the form");
     assert!(shows(&out, "more than the 124 KB left of your share"), "the form says why it cannot go");
@@ -395,7 +395,7 @@ fn a_report_names_the_item() {
 
     let seed = [9u8; 32];
     state.profile_public_key = crate::net::identity::derive_pq_identity(&seed).expect("derive").dilithium_hex;
-    state.private_key_bytes = Some(seed.to_vec());
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.reports.dialog.as_mut().unwrap().reason = "spam".into();
     let (frame, _) = crate::engine::report::prepare_send(&state, 1_791_700_000_000).expect("the report is built");
     let v: serde_json::Value = serde_json::from_str(&frame).unwrap();
@@ -498,7 +498,7 @@ fn a_refused_members_only_picture_is_tried_again_with_a_new_token() {
 fn the_waiting_uploads_are_listed_with_their_actions() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.files.mine = Some(Mine {
         share_bytes: 512 << 20,
         budget_left_bytes: 1 << 40,
@@ -575,7 +575,7 @@ fn kept_items_say_so_and_moderators_may_keep() {
 fn cancel_stops_the_upload() {
     let (ctx, _theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let file = humanity_core::test_temp::file("media_cancel", "webm");
     std::fs::write(&file, super::uploads_tests::plain_webm(40_000)).unwrap();
     let form = add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: "clip.webm".into(), len: 40_000 });

@@ -72,11 +72,14 @@ pub(crate) fn start_finding(gs: &mut GuiState) {
     let server = gs.server_url.clone();
     // The group's object answers only its members' signed reads (BUG-284); without a seed here the
     // lookup finds nothing, as when the record does not load.
-    let seed = gs.private_key_bytes.clone().unwrap_or_default();
+    let Some(keys) = gs.identity_keys.clone() else {
+        creator_found(gs, &gid, None);
+        return;
+    };
     let (tx, rx) = channel();
     let id = gid.clone();
     std::thread::spawn(move || {
-        let creator = crate::net::api_v2::fetch_signed_object(&server, &seed, &id)
+        let creator = crate::net::api_v2::fetch_signed_object(&server, &keys, &id)
             .ok()
             .flatten()
             .and_then(|obj| gr::creator_from_group_object(&obj, &id));
@@ -116,7 +119,7 @@ pub(crate) fn creator_put(gs: &GuiState, d: &ReportDialog) -> Result<(String, Va
         items: g.item.clone().into_iter().collect(),
     };
     let text = gr::build_text(&fields)?;
-    if gs.private_key_bytes.is_none() {
+    if gs.identity_keys.is_none() {
         return Err(DraftProblem::Locked.sentence().to_string());
     }
     if !gs.peer_kyber_keys.contains_key(&creator) {
@@ -258,7 +261,7 @@ fn start_checks(gs: &mut GuiState) {
     if store.pending_group_reports().is_empty() {
         return;
     }
-    let (Some(seed), Some(server)) = (gs.private_key_bytes.clone(), current_server(gs)) else { return };
+    let (Some(keys), Some(server)) = (gs.identity_keys.clone(), current_server(gs)) else { return };
     let waiting: Vec<PendingReport> = store.pending_group_reports().to_vec();
     let me = gs.profile_public_key.clone();
     // The list as this app last had it, for when the server's cannot be read now (the web's
@@ -271,9 +274,9 @@ fn start_checks(gs: &mut GuiState) {
             continue;
         }
         let (tx, rx) = channel();
-        let (http, seed, me, known, id) = (gs.server_url.clone(), seed.clone(), me.clone(), known.clone(), p.id.clone());
+        let (http, keys, me, known, id) = (gs.server_url.clone(), keys.clone(), me.clone(), known.clone(), p.id.clone());
         std::thread::spawn(move || {
-            let _ = tx.send(check(&http, &seed, &me, &p, known));
+            let _ = tx.send(check(&http, &keys, &me, &p, known));
         });
         gs.reports.group.checking.push((server.clone(), id, rx));
     }
@@ -281,15 +284,15 @@ fn start_checks(gs: &mut GuiState) {
 
 /// One report's check, on a worker thread: this server's group list (or the one known), then my
 /// own copy of the group the report names.
-fn check(http: &str, seed: &[u8], me: &str, p: &PendingReport, known: Option<Vec<crate::net::api_v2::P2pGroupInfo>>) -> CheckOutcome {
-    let Some(groups) = crate::net::api_v2::fetch_p2p_groups(http, seed).ok().or(known) else { return CheckOutcome::Retry };
+fn check(http: &str, keys: &crate::net::keys::IdentityKeys, me: &str, p: &PendingReport, known: Option<Vec<crate::net::api_v2::P2pGroupInfo>>) -> CheckOutcome {
+    let Some(groups) = crate::net::api_v2::fetch_p2p_groups(http, keys).ok().or(known) else { return CheckOutcome::Retry };
     if let Err(why) = gr::accepts(me, &p.from, &p.to, &p.report, &groups) {
         return CheckOutcome::Dropped(why);
     }
     // A copy that cannot be read leaves every item "Not found in your copy": shown, never dropped.
     let gid = &p.report.group_id;
-    let objects = crate::net::api_v2::fetch_group_message_objects(http, seed, gid).unwrap_or_default();
-    let keys = crate::net::api_v2::fetch_all_epoch_keys(http, seed, gid).unwrap_or_default();
+    let objects = crate::net::api_v2::fetch_group_message_objects(http, keys, gid).unwrap_or_default();
+    let keys = crate::net::api_v2::fetch_all_epoch_keys(http, keys, gid).unwrap_or_default();
     match gr::resolve(me, p, &groups, &objects, &keys) {
         Ok(kept) => CheckOutcome::Kept(kept),
         Err(why) => CheckOutcome::Dropped(why),
@@ -349,14 +352,14 @@ pub(crate) fn remove(gs: &mut GuiState, id: &str) {
     if gs.reports.group.removing.iter().any(|(r, _)| r == id) {
         return;
     }
-    let Some(seed) = gs.private_key_bytes.clone() else {
+    let Some(keys) = gs.identity_keys.clone() else {
         gs.pending_notices.push(DraftProblem::Locked.sentence().to_string());
         return;
     };
     let server = gs.server_url.clone();
     let (tx, rx) = channel();
     std::thread::spawn(move || {
-        let _ = tx.send(crate::net::group_remove::remove_member(&mut crate::net::group_remove::Http(&server, &seed), &seed, &rec.group_id, &rec.target));
+        let _ = tx.send(crate::net::group_remove::remove_member(&mut crate::net::group_remove::Http(&server, &keys), &keys, &rec.group_id, &rec.target));
     });
     gs.reports.group.removing.push((id.to_string(), rx));
 }

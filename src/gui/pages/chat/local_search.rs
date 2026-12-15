@@ -230,7 +230,7 @@ pub(crate) fn blocked(state: &GuiState) -> Option<Blocked> {
     if state.dm_store.is_some() {
         return None;
     }
-    Some(if state.private_key_bytes.is_none() { Blocked::Locked } else { Blocked::NotOpen })
+    Some(if state.identity_keys.is_none() { Blocked::Locked } else { Blocked::NotOpen })
 }
 
 /// Does `scope`, from the conversation open now, read the message store?

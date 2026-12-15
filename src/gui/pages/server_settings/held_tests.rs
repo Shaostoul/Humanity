@@ -81,9 +81,9 @@ fn app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
     let mut gs = GuiState::default();
     gs.profile_public_key = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&SEED)).public_key());
-    gs.private_key_bytes = Some(SEED.to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&SEED);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let mut store = crate::net::dm_store::DmStore::load(&SEED, &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
+    let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&SEED).unwrap(), &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server(DID);
     gs.dm_store = Some(store);
     let (client, sent) = crate::net::ws_client::WsClient::recording();

@@ -45,7 +45,7 @@ pub fn on_start(state: &mut GuiState) {
 
 /// [`on_start`] for the folder `dir`.
 pub fn on_start_in(state: &mut GuiState, dir: &std::path::Path) {
-    let holds = !state.encrypted_private_key.is_empty() || !state.pin_encrypted_seed.is_empty() || state.private_key_bytes.is_some();
+    let holds = !state.encrypted_private_key.is_empty() || !state.pin_encrypted_seed.is_empty() || state.identity_keys.is_some();
     state.identity_restore = if holds {
         None
     } else {

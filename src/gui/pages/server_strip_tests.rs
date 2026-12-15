@@ -70,7 +70,7 @@ fn two_servers() -> GuiState {
     let mut s = GuiState::default();
     s.user_name = "Ada".into();
     s.profile_public_key = "me".into();
-    s.private_key_bytes = Some(vec![7u8; 32]);
+    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     // OTHER first, as it was before the person came to HOME: then parked.
     s.server_url = OTHER.into();

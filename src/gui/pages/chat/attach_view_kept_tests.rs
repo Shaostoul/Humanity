@@ -55,7 +55,7 @@ fn a_file_its_sender_could_not_check_says_so() {
 #[test]
 fn an_opened_file_still_opens_after_the_server_removed_it() {
     let dir = humanity_core::test_temp::dir("view_kept");
-    let kept = KeptFiles::in_dir(dir.to_path_buf(), &[5u8; 32], 1 << 30);
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), 1 << 30);
     let picture = b"\x89PNG not really, but private".to_vec();
     let (att, ct) = sealed(&picture, "/uploads/p.enc", "p.png", "image/png");
     let gone = |_: &str, _: usize| -> Result<Vec<u8>, String> { Err("404: removed after 30 days".into()) };

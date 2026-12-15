@@ -103,10 +103,10 @@ fn strict_dm_what_the_desktop_writes_reads_back() {
     let from = hex::encode(pq_crypto::DilithiumKeypair::from_seed(&pq_crypto::derive_dilithium_seed(&seed)).public_key());
     let to = "ab".repeat(1952);
     let text = "Gr\u{fc}\u{df}e \u{1f30d}";
-    let plain = build_signed_inner(&seed, &from, &to, 1_763_500_000_000, text).unwrap();
+    let plain = build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &from, &to, 1_763_500_000_000, text).unwrap();
     let inner = read_inner(&plain).expect("a padded DM reads");
     assert_eq!((inner.ts, inner.text.as_str(), inner.cert.as_deref()), (1_763_500_000_000, text, None));
-    let with_cert = build_signed_inner_ext(&seed, &from, &to, 5, CTL_FRIEND_CERT, Some("{\"pass\":1}")).unwrap();
+    let with_cert = build_signed_inner_ext(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &from, &to, 5, CTL_FRIEND_CERT, Some("{\"pass\":1}")).unwrap();
     assert_eq!(read_inner(&with_cert).expect("a pass note reads").cert.as_deref(), Some("{\"pass\":1}"));
     let envelope = seal_v2(&me.public_base64(), &plain).unwrap();
     assert_eq!(open_v2_word(&me, &envelope).as_deref(), Ok(plain.as_str()));

@@ -43,12 +43,12 @@ use super::*;
 /// to a background tokio task if it ever feels janky.
 pub(crate) fn refresh_p2p_groups(state: &mut GuiState) {
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.as_ref() {
-        Some(s) if !s.is_empty() => s.clone(),
+    let keys = match state.identity_keys.as_ref() {
+        Some(s) => s.clone(),
         _ => return,
     };
     // A signed read of my own groups (BUG-284).
-    match crate::net::api_v2::fetch_p2p_groups(&server_url, &seed) {
+    match crate::net::api_v2::fetch_p2p_groups(&server_url, &keys) {
         Ok(list) => {
             log::info!("refresh_p2p_groups: {} groups", list.len());
             state.p2p_groups = list;
@@ -211,8 +211,8 @@ fn replace_p2p_messages(
 /// view until new data arrives, so polling doesn't flicker).
 pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool) {
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
@@ -236,7 +236,7 @@ pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool
     let (tx, rx) = std::sync::mpsc::channel();
     let gid = group_id.to_string();
     std::thread::spawn(move || {
-        let load = crate::net::api_v2::load_group_blocking(&server_url, &seed, &gid);
+        let load = crate::net::api_v2::load_group_blocking(&server_url, &keys, &gid);
         let _ = tx.send(load); // receiver may be gone if the user switched away
     });
     state.p2p_group_loader = Some((group_id.to_string(), rx));
@@ -286,13 +286,13 @@ pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
         return; // one in flight already
     }
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => return,
     };
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        if let Ok(list) = crate::net::api_v2::fetch_p2p_groups(&server_url, &seed) {
+        if let Ok(list) = crate::net::api_v2::fetch_p2p_groups(&server_url, &keys) {
             let _ = tx.send(list);
         }
     });
@@ -372,8 +372,8 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
         return None;
     }
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return None;
@@ -388,7 +388,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
     let expires_at = now + 7 * 24 * 3600 * 1000;
-    match crate::net::api_v2::submit_group_invite_v1(&server_url, &seed, group_id, expires_at, &secret_hash) {
+    match crate::net::api_v2::submit_group_invite_v1(&server_url, &keys, group_id, expires_at, &secret_hash) {
         Ok(invite_id) => {
             let ticket = crate::net::api_v2::encode_invite_ticket(group_id, group_name, &invite_id, &secret);
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.invite_copied").to_string();
@@ -412,11 +412,11 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
         return;
     }
     let server_url = state.server_url.clone();
-    let Some(seed) = state.private_key_bytes.clone() else {
+    let Some(keys) = state.identity_keys.clone() else {
         state.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
         return;
     };
-    match crate::net::api_v2::join_group_by_ticket(&server_url, &seed, ticket) {
+    match crate::net::api_v2::join_group_by_ticket(&server_url, &keys, ticket) {
         Ok((group_id, name)) => {
             log::info!("Joined P2P group: {} ({})", name, group_id);
             humanity_core::debug::push_debug(format!("Joined P2P group '{}'", name));
@@ -440,14 +440,14 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
 // protected setup's review step (engine/protected.rs).
 pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
-    match crate::net::api_v2::submit_group_leave(&server_url, &seed, group_id) {
+    match crate::net::api_v2::submit_group_leave(&server_url, &keys, group_id) {
         Ok(()) => {
             // Drop any cached messages for this group + leave the view.
             let channel = format!("p2pgroup:{}", group_id);
@@ -472,14 +472,14 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
 // in `chat.rs`.
 pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return;
         }
     };
-    match crate::net::api_v2::submit_group_disband(&server_url, &seed, group_id) {
+    match crate::net::api_v2::submit_group_disband(&server_url, &keys, group_id) {
         Ok(()) => {
             let channel = format!("p2pgroup:{}", group_id);
             state.chat_messages.retain(|m| m.channel != channel);
@@ -516,8 +516,8 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         None => return false,
     };
     let server_url = state.server_url.clone();
-    let seed = match state.private_key_bytes.clone() {
-        Some(s) if !s.is_empty() => s,
+    let keys = match state.identity_keys.clone() {
+        Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
             return false;
@@ -541,7 +541,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
     // background thread.) Mirrors web `sendGroupMessage`: build → broadcast →
     // POST. If the build fails we abort the send (no echo) like the web client.
     let (object_id, submission_json) = match crate::net::api_v2::build_group_msg_submission(
-        &seed, &gid, epoch, &key, &content,
+        &keys, &gid, epoch, &key, &content,
     ) {
         Ok(pair) => pair,
         Err(e) => {

@@ -11,7 +11,12 @@ use std::time::{Duration, Instant};
 // too, any text standing for the server's did:hum there).
 const SERVER: &str = "relay.example";
 
-fn identity(n: u8) -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = identity_bytes(n);
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn identity_bytes(n: u8) -> (Vec<u8>, String) {
     let seed = vec![n; 32];
     (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
 }
@@ -42,7 +47,7 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
     let (seed, me) = identity(200);
     let mut gs = GuiState::default();
     gs.profile_public_key = me.clone();
-    gs.private_key_bytes = Some(seed.clone());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://pace-{nanos}.example");
     let mut store = DmStore::load(&seed, &me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
@@ -50,7 +55,7 @@ fn a_sweep_owing_many_passes_keeps_to_the_servers_pace() {
     let mut friends = Vec::new();
     for n in 201..211u8 {
         let (s, k) = identity(n);
-        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&s).unwrap().public_base64());
+        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(s.secret()).unwrap().public_base64());
         store.set_following(&k, true);
         store.set_follower(&k, true);
         friends.push(k);

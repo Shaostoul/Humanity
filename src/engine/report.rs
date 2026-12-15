@@ -182,8 +182,12 @@ pub(crate) fn draft_of(d: &ReportDialog, ts: u64) -> ReportDraft {
 /// "Also block them" is ticked).
 pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<String>), DraftProblem> {
     let d = gs.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget)?;
-    let seed = gs.private_key_bytes.as_deref().unwrap_or_default();
-    let frame = report::build_report_frame(seed, &gs.profile_public_key, &draft_of(d, ts))?;
+    // Locked: the draft is still checked first, so its own problem is the one said (as before).
+    let Some(keys) = gs.identity_keys.as_ref() else {
+        report::check_draft(&draft_of(d, ts), &gs.profile_public_key)?;
+        return Err(DraftProblem::Locked);
+    };
+    let frame = report::build_report_frame(keys, &gs.profile_public_key, &draft_of(d, ts))?;
     Ok((frame, d.also_block.then(|| d.target.clone())))
 }
 
@@ -296,26 +300,31 @@ mod tests {
     use humanity_protocol::pq_crypto::{derive_dilithium_seed, verify_dilithium, DilithiumKeypair};
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
-    fn identity(n: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(n);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    fn identity_bytes(n: u8) -> (Vec<u8>, String) {
         let seed = vec![n; 32];
         (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
     }
 
     /// An app signed in as `me`, with a DM store held in memory (never saved by these tests).
-    fn app(me: &str, seed: &[u8], tag: &str) -> GuiState {
+    fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        gs.dm_store = Some(DmStore::load(seed, me, &format!("wss://{tag}-{nanos}.example")));
-        gs.block_list = Some(crate::net::block_list::BlockList::in_temp(seed, me, tag));
+        gs.dm_store = Some(DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example")));
+        gs.block_list = Some(crate::net::block_list::BlockList::in_temp(keys, me, tag));
         gs.reports.reasons = report::parse_reasons(br#"[{"id":"harassment","label":"Harassment","help":"h"}]"#).unwrap();
         gs
     }
 
     /// A message `from` sends `to`, signed and verified the way it arrives, kept in the store.
     fn receive(gs: &mut GuiState, from_seed: &[u8], from: &str, to: &str, ts: u64, text: &str) {
-        let inner = dm_pq::build_signed_inner(from_seed, from, to, ts, text).unwrap();
+        let inner = dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(from_seed).unwrap(), from, to, ts, text).unwrap();
         let verified = dm_pq::parse_verify_inner(&inner).unwrap();
         assert!(gs.dm_store.as_mut().unwrap().insert(&verified));
     }
@@ -331,9 +340,9 @@ mod tests {
         let (seed, me) = identity(51);
         let (dana_seed, dana) = identity(52);
         let mut gs = app(&me, &seed, "report-dm");
-        receive(&mut gs, &dana_seed, &dana, &me, 1_000, "you will regret this");
-        receive(&mut gs, &seed, &me, &dana, 1_500, "please stop");
-        receive(&mut gs, &dana_seed, &dana, &me, 2_000, "I know where you live");
+        receive(&mut gs, dana_seed.secret(), &dana, &me, 1_000, "you will regret this");
+        receive(&mut gs, seed.secret(), &me, &dana, 1_500, "please stop");
+        receive(&mut gs, dana_seed.secret(), &dana, &me, 2_000, "I know where you live");
 
         open_for_dm(&mut gs, &dana, None);
         let d = gs.reports.dialog.as_ref().expect("the dialog is open");
@@ -367,8 +376,8 @@ mod tests {
         let (seed, me) = identity(53);
         let (dana_seed, dana) = identity(54);
         let mut gs = app(&me, &seed, "report-menu");
-        receive(&mut gs, &dana_seed, &dana, &me, 10, "older");
-        receive(&mut gs, &dana_seed, &dana, &me, 20, "newer");
+        receive(&mut gs, dana_seed.secret(), &dana, &me, 10, "older");
+        receive(&mut gs, dana_seed.secret(), &dana, &me, 20, "newer");
         let msg = |channel: &str, ts: u64, text: &str| crate::gui::ChatMessage {
             sender_key: dana.clone(),
             sender_name: "Dana".into(),

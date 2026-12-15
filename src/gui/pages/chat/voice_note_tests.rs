@@ -434,7 +434,7 @@ fn a_voice_message_is_flagged_to_the_relay_and_nothing_else_is() {
     let ((sa, ka), (sb, kb)) = (identity(121), identity(122));
     let mut gs = app(&ka, &sa, "voice-flag");
     gs.server_url = "https://recording.invalid".to_string();
-    gs.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&sb).unwrap().public_base64());
+    gs.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap().public_base64());
     gs.chat_active_channel = format!("dm:{kb}");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
@@ -445,7 +445,7 @@ fn a_voice_message_is_flagged_to_the_relay_and_nothing_else_is() {
     assert!(super::super::send_composed_content(&mut gs, &voice));
     assert!(super::super::send_composed_content(&mut gs, "typed words"));
     let puts: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str::<serde_json::Value>(&f).unwrap()).filter(|v| v["type"] == "dm_put").collect();
-    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(&sb).unwrap();
+    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap();
     let to_ben: Vec<&serde_json::Value> = puts.iter().filter(|v| v["to"] == kb.as_str()).collect();
     assert_eq!(to_ben.len(), 2, "one put each to Ben");
     let words = |v: &serde_json::Value| crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, v["content"].as_str().unwrap()).unwrap()).unwrap().text;

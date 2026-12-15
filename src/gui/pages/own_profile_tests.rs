@@ -255,7 +255,7 @@ fn a_new_socket_or_identity_drops_the_old_copy() {
     assert_eq!(updates(&sent).len(), 1, "it goes on the new socket's copy");
 
     let mut gs = GuiState::default();
-    gs.private_key_bytes = Some(vec![7u8; 32]);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
     gs.apply_pq_identity();
     assert!(gs.own_profile.copies.is_empty(), "a new identity starts with no copy");
@@ -408,7 +408,12 @@ fn a_field_the_server_would_refuse_never_takes_the_save_down() {
 }
 
 /// The 32-byte seed `[7; 32]` every Rust fixture signs with, and its Dilithium3 key in hex.
-fn seed_and_key() -> (Vec<u8>, String) {
+/// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+fn seed_and_key() -> (crate::net::keys::IdentityKeys, String) {
+    let (seed, key) = seed_and_key_bytes();
+    (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+}
+fn seed_and_key_bytes() -> (Vec<u8>, String) {
     let seed = vec![7u8; 32];
     let key = hex::encode(crate::net::identity::pq_object_keypair(&seed).public_key());
     (seed, key)
@@ -418,7 +423,7 @@ fn seed_and_key() -> (Vec<u8>, String) {
 fn ann_unlocked_on(server: &str) -> (GuiState, std::sync::mpsc::Receiver<String>, String) {
     let (mut gs, sent) = ann_on(server);
     let (seed, key) = seed_and_key();
-    gs.private_key_bytes = Some(seed);
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     gs.profile_public_key = key.clone();
     (gs, sent, key)
 }
@@ -533,7 +538,7 @@ fn the_desktop_signs_the_fixtures_copies_byte_for_byte() {
         let now_ms = case["now_ms"].as_u64().expect("the clock");
         let mut gs = GuiState::default();
         gs.server_url = ONE.to_string();
-        gs.private_key_bytes = Some(seed.clone());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         gs.profile_public_key = key.clone();
         let signed = take_own_copy_at(&mut gs, ONE, frame, "ann", now_ms).unwrap_or_else(|| panic!("case {i}: asked, so signed"));
         let f: serde_json::Value = serde_json::from_str(&signed).unwrap();
@@ -544,7 +549,7 @@ fn the_desktop_signs_the_fixtures_copies_byte_for_byte() {
         let copy = current_copy(&gs).unwrap_or_else(|| panic!("case {i}: filed")).clone();
         let name = frame["name"].as_str().unwrap();
         let signed_at = frame["signed_at"].as_u64().unwrap();
-        let pure = sign_frame(&seed, &key, name, &copy, signed_at, 0, now_ms).unwrap_or_else(|| panic!("case {i}: within the limits"));
+        let pure = sign_frame(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &key, name, &copy, signed_at, 0, now_ms).unwrap_or_else(|| panic!("case {i}: within the limits"));
         assert_eq!(pure, f, "case {i}: the pure signer makes the same frame");
 
         let fixed: PublicCopy = serde_json::from_value(case["copy"].clone()).expect("a copy");
@@ -594,9 +599,10 @@ fn a_locked_identity_signs_nothing() {
     let asking = anns_copy_asking(&key, 0);
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "locked: nothing signed");
     assert!(current_copy(&gs).is_some(), "the copy is filed all the same");
-    gs.private_key_bytes = Some(seed[..16].to_vec());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed.secret()[..16]);
+    assert!(gs.identity_keys.is_none(), "16 bytes make no key holder, so the app stays locked");
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "a seed that is not 32 bytes signs nothing");
-    gs.private_key_bytes = Some(seed.clone());
+    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     gs.profile_public_key = String::new();
     assert!(take_own_copy(&mut gs, ONE, &asking, "Ann").is_none(), "no key, nothing signed");
     pump(&mut gs);
@@ -652,7 +658,7 @@ fn an_erase_carries_her_withdrawal_dated_after_the_copy_held() {
     let again = erase_frame_at(&mut gs, "Ann", NOW_MS);
     assert_eq!(again["withdrawal"]["at"].as_u64(), Some(at + 1), "a second press is dated after the first");
 
-    gs.private_key_bytes = None;
+    gs.identity_keys = None;
     let locked = erase_frame_at(&mut gs, "Ann", NOW_MS);
     assert_eq!(locked, serde_json::json!({ "type": "account_delete", "confirm_name": "Ann" }), "locked: the erase goes without one");
 }

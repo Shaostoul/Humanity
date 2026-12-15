@@ -460,7 +460,12 @@ pub(crate) mod tests {
     // too, any text standing for the server's did:hum there).
     const SERVER: &str = "relay.example";
 
-    pub(crate) fn identity(n: u8) -> (Vec<u8>, String) {
+    /// The test identity as the app holds it: the key holder (src/net/keys.rs) and its public key.
+    pub(crate) fn identity(n: u8) -> (crate::net::keys::IdentityKeys, String) {
+        let (seed, key) = identity_bytes(n);
+        (crate::net::keys::IdentityKeys::from_seed(&seed).expect("32 bytes"), key)
+    }
+    pub(crate) fn identity_bytes(n: u8) -> (Vec<u8>, String) {
         let seed = vec![n; 32];
         (seed.clone(), hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key()))
     }
@@ -470,24 +475,24 @@ pub(crate) mod tests {
     }
 
     /// A signed-in app for `seed` / `me` on SERVER, with its own DM store (a unique file name).
-    pub(crate) fn app(me: &str, seed: &[u8], tag: &str) -> GuiState {
+    pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.private_key_bytes = Some(seed.to_vec());
+        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let mut store = DmStore::load(seed, me, &format!("wss://{tag}-{nanos}.example"));
+        let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
         gs.dm_store = Some(store);
         gs
     }
 
-    fn kyber_of(seed: &[u8]) -> String {
-        crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap().public_base64()
+    fn kyber_of(keys: &crate::net::keys::IdentityKeys) -> String {
+        keys.dm_keypair().unwrap().public_base64()
     }
 
     /// Open a `dm_put` frame's envelope with the recipient's seed and verify its signature.
-    fn open(put: &serde_json::Value, seed: &[u8]) -> DmInner {
-        let me = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap();
+    fn open(put: &serde_json::Value, keys: &crate::net::keys::IdentityKeys) -> DmInner {
+        let me = keys.dm_keypair().unwrap();
         crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&me, put["content"].as_str().unwrap()).unwrap()).unwrap()
     }
 
@@ -542,11 +547,11 @@ pub(crate) mod tests {
         assert!(store.is_following(&ben), "asking is following");
 
         // A pass that is not the signed sender's, or not for Ben, is dropped with the request.
-        let cy_pass = humanity_protocol::pq_crypto::build_friend_cert(&cy_seed, SERVER, &cy, &ben, &"cc".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let cy_pass = humanity_protocol::pq_crypto::build_friend_cert(cy_seed.secret(), SERVER, &cy, &ben, &"cc".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let forged = inner(&ann, &ben, &crate::net::reach::contact_request_text("Ann", &cy_pass));
         let mut ben_fresh = app(&ben, &ben_seed, "reach-ben2");
         assert_eq!(contact_request_in(ben_fresh.dm_store.as_mut().unwrap(), &ben, &forged, true), Arrival::Dropped, "someone else's pass");
-        let for_cy = humanity_protocol::pq_crypto::build_friend_cert(&ann_seed, SERVER, &ann, &cy, &"dd".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        let for_cy = humanity_protocol::pq_crypto::build_friend_cert(ann_seed.secret(), SERVER, &ann, &cy, &"dd".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
         let misaddressed = inner(&ann, &ben, &crate::net::reach::contact_request_text("Ann", &for_cy));
         assert_eq!(contact_request_in(ben_fresh.dm_store.as_mut().unwrap(), &ben, &misaddressed, true), Arrival::Dropped, "a pass for someone else");
         assert!(ben_fresh.dm_store.as_ref().unwrap().requests().is_empty());
@@ -690,7 +695,7 @@ pub(crate) mod tests {
         assert!(gs.dm_store.as_ref().unwrap().owed_passes().is_empty(), "a default pass with no choice carries it");
         let echo_of = |serial: &str, ticks: FriendTicks| {
             let mut echo = inner(&me, &ben, crate::net::dm_pq::CTL_FRIEND_CERT);
-            echo.cert = Some(build_friend_cert(&my_seed, SERVER, &me, &ben, serial, &crate::net::reach::intended_may(ticks)).unwrap());
+            echo.cert = Some(build_friend_cert(my_seed.secret(), SERVER, &me, &ben, serial, &crate::net::reach::intended_may(ticks)).unwrap());
             echo.sig_b64 = serial.to_string();
             echo
         };

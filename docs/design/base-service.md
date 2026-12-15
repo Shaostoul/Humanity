@@ -355,6 +355,28 @@ them. Each is a plain refactor that ships on its own and is tested before anythi
    and market listings among them). They all go through one signer that takes what kind of thing is
    being signed. In the base service the signer holds the key and applies the signing policy; in the
    game the same signer sends the request over the pipe.
+
+   **Built 2026-12-14 (checked against the code that day).** The signer is the key holder,
+   `IdentityKeys` in `src/net/keys.rs`. It lives in the network layer (humanity-net), beside
+   `src/net/identity.rs`, not in `src/base/`: both programs share the signer, and the network code
+   and the pages take it, while humanity-base sits above them and may not be named by them (a first
+   draft put it in `src/base/`, and the crate check refused the module). `src/base/` starts at
+   rung 0 with what is the base service's alone. `GuiState::private_key_bytes`
+   (raw bytes that about 60 files read and copied) became `GuiState::identity_keys`, and every
+   caller, about 125 files with their tests, now asks the holder by name: `sign_chat`,
+   `sign_request`, `identify_response`, `sign_object(kind, ..)`, `sign_bytes(kind, ..)`,
+   `with_signing_key(kind, ..)`, `dm_keypair`, `file_key(domain)`, `public_key`. Each signature
+   names what it is for (the `Signing` kinds: chat, request, sign-in, message, profile, vote,
+   organisation, listing, server admin, pass, report), which is what the signing policy will read.
+   The holder keeps the 32 bytes behind one shared pointer, wiped when the last copy drops, and
+   prints as `IdentityKeys(..)`. Two escape hatches remain, both counted: `secret()` for the code
+   that stores the key (the passphrase and PIN sealing, the key store, the recovery shares), and
+   `lend_secret(kind, ..)` for 13 protocol-crate builders that still take the bytes (the friend
+   pass, the plot permit, the key card, the organisation pass, the moderation action, the profile
+   copy); each is retired when its builder takes a signer. `tests/key_holder_lint.rs` holds the line:
+   no `private_key_bytes`, no raw-secret primitive or `secret()` outside their homes, and the
+   `lend_secret` count only goes down. Not moved yet: the code that loads the key from disk
+   (`src/config/identity_file.rs`, `auto_unlock.rs`), which joins `src/base/` at rung 1.
 2. **One way to change a setting.** Every write to `config.json` goes through one settings store
    (today `AppConfig::save` and `save_soon`). In the base service it writes the file; in the game it
    asks the base service.

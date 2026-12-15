@@ -30,7 +30,7 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 /// An unlocked person whose server's switches arrived (no quiet hours), my events not read yet.
 fn unlocked(seed: u8) -> GuiState {
     let mut s = GuiState::default();
-    s.private_key_bytes = Some(vec![seed; 32]);
+    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
     s.profile_public_key = format!("{seed:02x}").repeat(32);
     s.notif_prefs_loaded = true;
     s

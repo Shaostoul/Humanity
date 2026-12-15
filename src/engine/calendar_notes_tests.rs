@@ -40,7 +40,7 @@ fn garden(id: char, title: &str) -> Event {
 #[test]
 fn my_events_words_never_reach_a_server() {
     let (seed, me) = identity(41);
-    let (mut gs, sent) = app_with_calendar(&seed, &me, "cal-words");
+    let (mut gs, sent) = app_with_calendar(seed.secret(), &me, "cal-words");
     gs.calendar.save_event(garden('a', "Plant the leeks"), 1_000).expect("kept");
     pump(&mut gs);
     pump(&mut gs);
@@ -56,7 +56,7 @@ fn my_events_words_never_reach_a_server() {
     assert_eq!(f["to"].as_str(), Some(me.as_str()), "to my own mailbox only");
     let env: serde_json::Value = serde_json::from_str(f["content"].as_str().unwrap()).unwrap();
     assert_eq!(env["v"], 2, "a sealed v2 envelope");
-    let inner = open(f, &seed);
+    let inner = open(f, seed.secret());
     assert_eq!((inner.from.as_str(), inner.to.as_str()), (me.as_str(), me.as_str()), "from me, to me");
     let records = calendar_mine::parse_note(&inner.text);
     assert_eq!(records.len(), 1);
@@ -66,7 +66,7 @@ fn my_events_words_never_reach_a_server() {
     // A deletion travels as its marker.
     assert!(gs.calendar.delete(&"a".repeat(32), 2_000));
     pump(&mut gs);
-    let gone = calendar_mine::parse_note(&open(&frames(&sent)[0], &seed).text);
+    let gone = calendar_mine::parse_note(&open(&frames(&sent)[0], seed.secret()).text);
     assert_eq!((gone[0].deleted, gone[0].title.as_str()), (true, ""), "a deletion carries no words");
 
     // No server connected: kept, and sent on the next connection.
@@ -82,7 +82,7 @@ fn my_events_words_never_reach_a_server() {
     let out2 = frames(&sent2);
     assert_eq!(out2.len(), 1, "it went on the next connection");
     assert!(!out2[0].to_string().contains("Cart"));
-    assert_eq!(calendar_mine::parse_note(&open(&out2[0], &seed).text)[0].id, "b".repeat(32));
+    assert_eq!(calendar_mine::parse_note(&open(&out2[0], seed.secret()).text)[0].id, "b".repeat(32));
     assert!(gs.calendar.unsent().is_empty());
     tidy(&gs);
 }
@@ -95,15 +95,15 @@ fn my_events_words_never_reach_a_server() {
 #[test]
 fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_elses() {
     let (seed, me) = identity(42);
-    let (mut laptop, sent) = app_with_calendar(&seed, &me, "cal-laptop");
-    let (mut phone, phone_sent) = app_with_calendar(&seed, &me, "cal-phone");
+    let (mut laptop, sent) = app_with_calendar(seed.secret(), &me, "cal-laptop");
+    let (mut phone, phone_sent) = app_with_calendar(seed.secret(), &me, "cal-phone");
     let (eve_seed, eve) = identity(43);
     let id = "a".repeat(32);
 
     laptop.calendar.save_event(garden('a', "Renew the passport"), 1_000).expect("kept");
     pump(&mut laptop);
     let put = frames(&sent).remove(0);
-    let inner = open(&put, &seed);
+    let inner = open(&put, seed.secret());
     assert!(!crate::engine::dm::ingest_dm(&mut phone, &inner), "a calendar note is never a message");
     assert_eq!(phone.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport"), "my phone has it");
     assert!(phone.dm_store.as_ref().unwrap().conversation(&me).is_empty(), "and did not store it as a message");
@@ -113,7 +113,7 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
 
     laptop.calendar.save_event(garden('a', "Renew the passport at the post office"), 2_000).expect("changed");
     pump(&mut laptop);
-    crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), &seed));
+    crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), seed.secret()));
     assert_eq!(phone.calendar.get(&id).map(|e| e.title.as_str()), Some("Renew the passport at the post office"), "the change too");
     // The older note delivered again changes nothing (the merge).
     crate::engine::dm::ingest_dm(&mut phone, &inner);
@@ -121,13 +121,13 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
 
     assert!(laptop.calendar.delete(&id, 3_000));
     pump(&mut laptop);
-    crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), &seed));
+    crate::engine::dm::ingest_dm(&mut phone, &open(&frames(&sent).remove(0), seed.secret()));
     assert!(phone.calendar.get(&id).is_none(), "the deletion reached my phone too");
     crate::engine::dm::ingest_dm(&mut phone, &inner);
     assert!(phone.calendar.get(&id).is_none(), "and the first note again cannot bring it back");
 
     // Eve cannot open my note: it is sealed to my key.
-    let eve_kp = DmPqKeypair::from_bip39_seed(&eve_seed).unwrap();
+    let eve_kp = DmPqKeypair::from_bip39_seed(eve_seed.secret()).unwrap();
     assert!(open_v2(&eve_kp, put["content"].as_str().unwrap()).is_err(), "someone else cannot open it");
     // A calendar note Eve writes to me is dropped unread.
     let mut planted = garden('e', "Planted by Eve");
@@ -152,14 +152,14 @@ fn an_event_made_on_one_device_arrives_on_my_other_device_and_never_on_anyone_el
 #[test]
 fn the_ticks_reminder_choices_and_what_rang_stay_on_this_device() {
     let (seed, me) = identity(44);
-    let (mut laptop, sent) = app_with_calendar(&seed, &me, "cal-lists-laptop");
-    let (mut phone, _phone_sent) = app_with_calendar(&seed, &me, "cal-lists-phone");
+    let (mut laptop, sent) = app_with_calendar(seed.secret(), &me, "cal-lists-laptop");
+    let (mut phone, _phone_sent) = app_with_calendar(seed.secret(), &me, "cal-lists-phone");
     let org = "1".repeat(64);
     let event = "c".repeat(32);
     laptop.calendar.set_shown(&org, false);
     laptop.calendar.save_event(garden('a', "Cart day"), 1_000).expect("kept");
     pump(&mut laptop);
-    let text = open(&frames(&sent).remove(0), &seed).text;
+    let text = open(&frames(&sent).remove(0), seed.secret()).text;
     // With an event held: a tick, a reminder choice or a ring sends nothing (no note, not the event
     // again).
     laptop.calendar.set_shown(&org, true);

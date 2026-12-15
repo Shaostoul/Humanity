@@ -183,10 +183,6 @@ pub fn when(ms: u64) -> String {
 }
 
 /// The Dilithium3 keypair of the identity whose seed is `seed`.
-fn keypair(seed: &[u8]) -> humanity_protocol::pq_crypto::DilithiumKeypair {
-    let dil_seed = humanity_protocol::pq_crypto::derive_dilithium_seed(seed);
-    humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&dil_seed)
-}
 
 /// The words for role `id` in `st`: the app's own for owner, admin and member, the organisation's
 /// for a custom role.
@@ -250,13 +246,13 @@ impl OrgsPage {
     /// Load this identity's store when the identity changes.
     fn ensure_store(&mut self, state: &GuiState) {
         let me = state.profile_public_key.clone();
-        self.ensure_store_with(&me, state.private_key_bytes.as_deref());
+        self.ensure_store_with(&me, state.identity_keys.as_ref());
     }
 
     /// [`Self::ensure_store`] from the key and seed (the engine's delivery, engine/org_mail.rs, calls
     /// it with the page not drawn). True when a store for `me` is open. Test builds never read or
     /// write the person's real file.
-    pub(crate) fn ensure_store_with(&mut self, me: &str, seed: Option<&[u8]>) -> bool {
+    pub(crate) fn ensure_store_with(&mut self, me: &str, keys: Option<&crate::net::keys::IdentityKeys>) -> bool {
         if self.store.is_some() && self.store_for == me {
             return true;
         }
@@ -264,10 +260,10 @@ impl OrgsPage {
         self.selected = None;
         self.mail = Default::default();
         #[cfg(not(test))]
-        let open = |seed: &[u8]| OrgStore::load(seed, me);
+        let open = |keys: &crate::net::keys::IdentityKeys| OrgStore::load(keys, me);
         #[cfg(test)]
-        let open = |seed: &[u8]| OrgStore::load_at(seed, None);
-        self.store = seed.filter(|_| !me.is_empty()).map(open);
+        let open = |keys: &crate::net::keys::IdentityKeys| OrgStore::load_at(keys, None);
+        self.store = keys.filter(|_| !me.is_empty()).map(open);
         self.store_for = me.to_string();
         self.set_me(me);
         self.store.is_some()
@@ -291,8 +287,8 @@ impl OrgsPage {
     /// A test's store kept in files at `path` (a scratch folder, never the person's own), so a test
     /// can count what the store writes (the B4 acceptance test, engine/org_mail_tests.rs).
     #[cfg(test)]
-    pub(crate) fn store_on_disk(&mut self, me: &str, seed: &[u8], path: std::path::PathBuf) {
-        self.store = Some(OrgStore::load_at(seed, Some(path)));
+    pub(crate) fn store_on_disk(&mut self, me: &str, keys: &crate::net::keys::IdentityKeys, path: std::path::PathBuf) {
+        self.store = Some(OrgStore::load_at(keys, Some(path)));
         self.store_for = me.to_string();
         self.set_me(me);
     }
@@ -443,14 +439,14 @@ impl OrgsPage {
     }
 
     /// Start an organisation: sign its founding with `seed`'s key. Its id.
-    pub fn found(&mut self, seed: &[u8], name: &str, about: &str, directory: Directory) -> Result<String, String> {
+    pub fn found(&mut self, keys: &crate::net::keys::IdentityKeys, name: &str, about: &str, directory: Directory) -> Result<String, String> {
         let roles = self.book().map(|b| b.roles.clone()).ok_or("data/orgs/roles.json")?;
         let f = org::Founding { name: name.trim().to_string(), about: about.trim().to_string(), directory, roles };
-        let o = org::build_founding(&keypair(seed), &f, now_ms())?;
+        let o = keys.with_signing_key(crate::net::keys::Signing::Organisation, |kp| org::build_founding(kp, &f, now_ms()))?;
         let id = o.object_id().map_err(|e| e.to_string())?.to_hex();
         self.store.as_mut().ok_or("no store")?.add(&id, vec![o]);
         // My other devices hold it too (rung 2).
-        let me = hex::encode(keypair(seed).public_key());
+        let me = keys.public_key_hex();
         self.queue(vec![org_mail::delivery(&id, &me, std::slice::from_ref(&id))]);
         self.flush_store(); // the person's own act is written at once
         Ok(id)
@@ -472,10 +468,9 @@ impl OrgsPage {
     /// Rung 2: an applied change is queued at once for delivery (saved with the log, sent by
     /// engine/org_mail.rs): to my own other devices, to every member it concerns, and an invitation
     /// to the person invited (gui/org_mail.rs `deliveries`).
-    pub fn sign(&mut self, seed: &[u8], org_id: &str, act: Act) -> Result<(Object, Option<org::Refusal>), String> {
+    pub fn sign(&mut self, keys: &crate::net::keys::IdentityKeys, org_id: &str, act: Act) -> Result<(Object, Option<org::Refusal>), String> {
         let prev = self.prev_for(org_id, &act);
-        let kp = keypair(seed);
-        let o = org::build_entry(&kp, org_id, &act, &prev, now_ms())?;
+        let o = keys.with_signing_key(crate::net::keys::Signing::Organisation, |kp| org::build_entry(kp, org_id, &act, &prev, now_ms()))?;
         let id = o.object_id().map_err(|e| e.to_string())?.to_hex();
         self.store.as_mut().ok_or("no store")?.add(org_id, vec![o.clone()]);
         // An acceptance is judged as the invitee sees the invitation; anything else as a member does.
@@ -490,7 +485,7 @@ impl OrgsPage {
                 Act::Invite { .. } => st.invites.get(&id).map(|i| std::iter::once(org_id.to_string()).chain(i.support.iter().cloned()).chain(std::iter::once(id.clone())).collect::<Vec<_>>()),
                 _ => None,
             };
-            let items = org_mail::deliveries(st, &kp.public_key(), &id, &act, invitation.as_deref());
+            let items = org_mail::deliveries(st, &keys.public_key(), &id, &act, invitation.as_deref());
             self.queue(items);
             // This device signed it (X3): a join through an invitation is streamed by the device
             // that signed it, remembered until it can no longer be accepted; any other entry for a
@@ -512,9 +507,9 @@ impl OrgsPage {
     /// to it (so it always wins on my other devices), and queued to every other member of my copy and
     /// my own mailbox, written at once (the person's own act). Only a member answers, and only an event
     /// of my copy that is not called off.
-    pub fn answer(&mut self, seed: &[u8], org_id: &str, event: &str, n: u64, say: humanity_protocol::org_answers::Say) -> Result<humanity_protocol::org_answers::Rsvp, String> {
+    pub fn answer(&mut self, keys: &crate::net::keys::IdentityKeys, org_id: &str, event: &str, n: u64, say: humanity_protocol::org_answers::Say) -> Result<humanity_protocol::org_answers::Rsvp, String> {
         use humanity_protocol::org_answers::Rsvp;
-        let me = keypair(seed).public_key();
+        let me = keys.public_key();
         let st = self.state_of(org_id).cloned().ok_or(t("calendar.answer_not_member"))?;
         if st.member(&me).is_none() {
             return Err(t("calendar.answer_not_member").into());
@@ -545,9 +540,9 @@ impl OrgsPage {
     /// other member of my copy and my own mailbox (my other devices), written at once (the person's own
     /// act). Only a member writes. A line goes only to the members of my copy now, so someone who joins
     /// later never gets it: the newcomer rule needs nothing else.
-    pub fn say(&mut self, seed: &[u8], org_id: &str, text: &str, re: Option<&str>) -> Result<humanity_protocol::org_chat::Line, String> {
+    pub fn say(&mut self, keys: &crate::net::keys::IdentityKeys, org_id: &str, text: &str, re: Option<&str>) -> Result<humanity_protocol::org_chat::Line, String> {
         use humanity_protocol::org_chat::Line;
-        let me = keypair(seed).public_key();
+        let me = keys.public_key();
         let members: Vec<String> = match self.state_of(org_id) {
             Some(st) if st.member(&me).is_some() => st.members.values().map(|m| hex::encode(&m.key)).collect(),
             _ => return Err(t("chat.org_not_member").into()),
@@ -777,9 +772,9 @@ fn draw_found(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut Org
     let can = !page.found_name.trim().is_empty();
     ui.add_enabled_ui(can, |ui| {
         if widgets::Button::primary(t("orgs.found_submit")).hint("orgs.found_submit_hint").show(ui, theme) {
-            if let Some(seed) = state.private_key_bytes.clone() {
+            if let Some(keys) = state.identity_keys.clone() {
                 let (n, a, d) = (page.found_name.clone(), page.found_about.clone(), page.found_directory);
-                match page.found(&seed, &n, &a, d) {
+                match page.found(&keys, &n, &a, d) {
                     Ok(id) => {
                         page.selected = Some(id);
                         page.view = View::Org;
@@ -841,8 +836,8 @@ fn draw_invitation(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mu
             door_ui::accept_box(ui, theme, page, &org_id, &inviter_hex, &inviter);
             ui.horizontal(|ui| {
                 if widgets::Button::primary(t("orgs.accept")).hint("orgs.accept_hint").show(ui, theme) {
-                    if let Some(seed) = state.private_key_bytes.clone() {
-                        match page.sign(&seed, &org_id, Act::Accept { invite: inv_id.clone() }) {
+                    if let Some(keys) = state.identity_keys.clone() {
+                        match page.sign(&keys, &org_id, Act::Accept { invite: inv_id.clone() }) {
                             Ok((o, None)) => {
                                 // Joining a group is civics practice (data/skills/practice.json).
                                 humanity_systems::skills::queue_practice("join_org");
@@ -924,7 +919,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
         }
     });
     ui.add_space(theme.spacing_sm);
-    let seed = state.private_key_bytes.clone();
+    let keys = state.identity_keys.clone();
     let mut todo: Option<Act> = None;
     match page.tab {
         Tab::Members => draw_members(ui, theme, &st, &me, page, &mut todo),
@@ -934,9 +929,9 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
         Tab::Settings => draw_settings(ui, theme, &st, &me, page, &mut todo),
         Tab::Me => draw_me(ui, theme, &st, &me, page, &mut todo),
     }
-    if let (Some(act), Some(seed)) = (todo, seed) {
+    if let (Some(act), Some(keys)) = (todo, keys) {
         let is_invite = matches!(act, Act::Invite { .. });
-        match page.sign(&seed, &org_id, act) {
+        match page.sign(&keys, &org_id, act) {
             Ok((o, None)) => {
                 page.status = t("orgs.signed").to_string();
                 if is_invite {

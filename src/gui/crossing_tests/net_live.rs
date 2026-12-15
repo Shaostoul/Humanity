@@ -51,7 +51,7 @@ async fn a_real_frame_survives_the_whole_pipeline_to_a_viewer() {
         quality: 90,
         fps: 30,
     };
-    let mut publisher = LivePublisher::start(cfg, &seed);
+    let mut publisher = LivePublisher::start(cfg, &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap());
 
     // Let the worker connect and authenticate before a viewer subscribes.
     // Waits for the connection, up to 30 s, rather than a fixed 400 ms:

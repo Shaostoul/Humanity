@@ -103,20 +103,20 @@ thread_local! {
 fn send(p: &mut Panel, state: &GuiState, action: &str, params: String, busy: &str) {
     let base = state.server_url.trim_end_matches('/').to_string();
     let key = state.profile_public_key.clone();
-    let seed = state.private_key_bytes.clone();
+    let keys = state.identity_keys.clone();
     let action = action.to_string();
     let (tx, rx) = mpsc::channel();
     p.rx = Some(rx);
     p.busy = busy.to_string();
     std::thread::spawn(move || {
         let run = || -> Reply {
-            let seed = seed.ok_or("No identity loaded: sign in first.")?;
+            let keys = keys.ok_or("No identity loaded: sign in first.")?;
             if key.is_empty() {
                 return Err("No identity loaded: sign in first.".into());
             }
             let ts = crate::net::identity::next_request_timestamp();
             // The relay's own function for the words, so the two can never differ.
-            let sig = crate::net::identity::pq_sign_request(&seed, &base, &crate::relay::backup_stream::api::purpose(&action, &params), ts);
+            let sig = keys.sign_request(&base, &crate::relay::backup_stream::api::purpose(&action, &params), ts);
             let body = serde_json::json!({ "key": key, "timestamp": ts, "sig": sig, "action": action, "params": params }).to_string();
             let text = match crate::net::http::refusal(crate::net::http::post(&format!("{base}/api/admin/backups")).keep_refusals().header("Content-Type", "application/json").send(&body)) {
                 Ok(r) => crate::net::http::text(r).map_err(|e| format!("read: {e}"))?,

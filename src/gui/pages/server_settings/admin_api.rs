@@ -60,20 +60,20 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
     };
     track_server(state, &base);
     let key = state.profile_public_key.clone();
-    let seed = state.private_key_bytes.clone();
+    let keys = state.identity_keys.clone();
     let tx = state.admin_console.tx.clone();
     state.admin_console.in_flight += 1;
     let action = action.to_string();
     std::thread::spawn(move || {
         let result = (|| -> Result<Value, String> {
-            let seed = seed.ok_or_else(|| "No identity loaded: sign in first.".to_string())?;
+            let keys = keys.ok_or_else(|| "No identity loaded: sign in first.".to_string())?;
             if key.is_empty() {
                 return Err("No identity loaded: sign in first.".into());
             }
             let inputs_text = inputs.to_string();
             let ts = crate::net::identity::next_request_timestamp();
             // The Dilithium3 signature is CPU work: it is made here, on the worker, not the UI.
-            let sig = crate::net::identity::pq_sign_request(&seed, &base, &crate::relay::admin::run_purpose(&action, &inputs_text), ts);
+            let sig = keys.sign_request(&base, &crate::relay::admin::run_purpose(&action, &inputs_text), ts);
             let body = json!({ "key": key, "timestamp": ts, "sig": sig, "action": action, "inputs": inputs_text, "confirm": confirm }).to_string();
             match crate::net::http::refusal(crate::net::http::post(&format!("{base}/api/admin/actions/run")).keep_refusals().header("Content-Type", "application/json").send(&body)) {
                 Ok(r) => serde_json::from_str(&crate::net::http::text(r).map_err(|e| format!("The answer could not be read: {e}"))?)
