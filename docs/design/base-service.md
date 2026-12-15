@@ -76,6 +76,32 @@ Steam down with it.
   page, the log attached, nothing sent until the person presses Send). Not called "safe mode": that word
   already names Settings' blocking-and-safe-mode feature (one concept, one word).
 
+**Which program runs what.** One file, `HumanityOS.exe`, holds all the code; what differs is which
+program runs each part. The operator asked, 2026-12-14: "What all systems go to the game.exe and the
+others to the core?" Checked against the code that day:
+
+| Part | Runs in | Today's code |
+|---|---|---|
+| The identity and the key, unlocking, signing | Base service only | `src/config/identity_file.rs`, `crates/humanity-core` (`auto_unlock.rs`) |
+| Every connection to servers: chat, direct messages, groups, organisations, files offered, held messages | Base service | `src/net/`, `crates/humanity-dm`, `src/engine/bg_connections.rs`, `frame_net.rs`, `frame_ws_poll.rs`, `dm.rs` |
+| Calls and voice rooms, push-to-talk | Base service | `src/net/webrtc.rs`, `voice.rs`, `call_*.rs`, `src/engine/call_relay.rs` |
+| Notices, the tray, links from outside | Base service | `src/notifications/`, `src/engine/notify.rs`, `tray.rs`, `tray_window.rs`, `src/links/` |
+| Reminders, synced folders, the server backup copy, remaps | Base service (duties) | `src/engine/reminders.rs`, `synced_folders.rs`; planned `src/hardware/` |
+| Updates and every download (packs, maps, AI files) | Base service | `src/updater/`, `src/release_update.rs`, `src/instrument_packs/`, `src/model_packs/`, `src/map_packs/` |
+| Settings and the person's files (writing them) | Base service | `src/config.rs`, `src/config/` |
+| Tool pages (Chat, Calendar, Tasks, Files, Maps, Stuff, Settings, Hardware, How-to, Apps, Games ...) | Base service, in tool windows; the game draws the same pages in its own interface | `src/gui/pages/`, `src/how_to/`, `src/games/`, `src/software/` |
+| The 3D world: renderer, terrain, physics, the simulation, ships, animation | Game only | `src/renderer/`, `crates/humanity-terrain`, `humanity-systems`, `humanity-ship`, `humanity-animation`, the ECS and physics in `crates/humanity-core` |
+| World saves | Game only | `src/save_load.rs` |
+| Wall screens in the world (pages, video, the web) | Game, with the pages' data from the base service | `src/gui/screen_surface.rs`, `src/media/`, `src/web_reader/` |
+| Music | Game in the world; the base service when "music on the app's pages too" is on and no game runs | `crates/humanity-music`, `src/engine/music.rs` |
+| AI, when the person installed it | Whichever program asks, through the separate AI runtime; no model inside either | `src/ai/`, `crates/humanity-ai-engine` |
+| Both read: the data loaders, the theme, the words, hot reload of `data/` | Both | `crates/humanity-core`, `data/` |
+| The server (`--headless`) | Neither: its own third way to start, unchanged | `src/relay/` |
+| The phone | One program, as today | `src/android.rs` |
+
+`src/engine/` holds parts of both today (the tray, calls, reminders and the network pump beside the frame
+loop); rung 1 sorts them, and the base service's parts move out of the engine folder into `src/base/`.
+
 **The game connects to the base service, not to the servers.** The base service is the only holder of
 the person's key and of their server connections. The game talks to it over the local pipe the way it
 talks to a server today: the base passes on the same messages a server sends (already checked and
@@ -266,9 +292,13 @@ Each of these is decided here, so rung 1 starts on solid ground:
    in a data file:** mods are edits in `data/`, and a mod must never be able to loosen it. The person can
    change it only in the base service's own Settings window. (A deliberate exception to "moddable with a
    text editor", because protecting the person comes first.)
-3. **What the split protects against, said honestly.** The pipe opens only to the person's own account.
-   A program already running as that person can read the memory of their other programs, so the split
-   protects the key from a bad mod or a hole inside the game, not from malware already on the computer.
+3. **What the split protects against, said honestly.** Two programs are safer than one in every case;
+   nothing becomes less safe. The limit here is true of one program just the same: a program already
+   running as the person can read the memory of their other programs, so neither design protects the
+   key from malware already on the computer. What the split adds is protection from a bad mod or a hole
+   inside the game. The one new door is the pipe: it opens only to the person's own account, the base
+   service checks that the program connecting is this same `HumanityOS.exe`, and weighty signatures
+   still need the person's click in the base service's window (item 2).
 4. **The guards count games, not program names.** `scripts/lib/machine-guard.js` treats every
    `HumanityOS.exe` as a game on the one graphics card, and CLAUDE.md's "at most ONE booted HumanityOS
    instance" is checked with `tasklist` (about 60 such checks across `scripts/` and the justfile). After
@@ -299,7 +329,10 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
 
 0. **The skeleton, measured.** The real `src/base/` module (not a throwaway): `--background` with no
    window, one Chat tool window on the shared device, and one signed round trip over the pipe, each
-   measured, so rule 5's budget becomes a measured number before anything is built on it.
+   measured, so rule 5's budget becomes a measured number before anything is built on it. Also measured:
+   how much of the exe only the game uses. One file keeps both programs always the same version; if the
+   game-only share is a large part of the first download, a separate game file becomes worth weighing
+   for tools first.
 
 1. **The base service with one duty.** `--background` with no window, the tray icon, the pipe (one
    base service per person, "open the game"), the unlock rules, the Settings section replacing today's
