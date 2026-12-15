@@ -62,7 +62,46 @@ fn tls() -> ureq::tls::TlsConfig {
 /// environment, 30 s to open a connection, five redirects at most); add timeouts, a redirect limit
 /// or a user agent, then `.build().new_agent()`.
 pub fn config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-    ureq::Agent::config_builder().tls_config(tls()).proxy(None).timeout_connect(Some(Duration::from_secs(30))).max_redirects(5)
+    let builder = ureq::Agent::config_builder().tls_config(tls()).proxy(None).timeout_connect(Some(Duration::from_secs(30))).max_redirects(5);
+    // In a lib test every agent reaches this machine only (`loopback_only`, below).
+    #[cfg(test)]
+    let builder = builder.middleware(loopback_only);
+    builder
+}
+
+/// Lib tests reach this machine only (BUG-526, 2026-12-15): a request for any other host fails at
+/// once, before a name is looked up or a connection opened, with an error naming the address and
+/// this rule. Every agent starts from [`config`], the shared one included, so this one middleware
+/// covers every request the app's code can begin; a per-request setting
+/// ([`RequestExt::within`]) keeps the agent's middleware. WHY: the phone sweep draws every page as
+/// a tester connected to united-humanity.us sees it, and a page that asked that server for
+/// something on open was measured by whether the live answer came back inside the frames (the
+/// Files page counted 2 or 0 faults by the runner's speed, BUG-520), while every test run, on CI
+/// and on every developer's PC, loaded the production server. A test that needs an answer runs a
+/// server on 127.0.0.1 or seeds the state the answer would have filled. A redirect is followed
+/// inside ureq, past the middleware: a loopback test server that redirects elsewhere is not
+/// caught here (none does).
+#[cfg(test)]
+fn loopback_only(request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext) -> Result<Response, ureq::Error> {
+    let host = request.uri().host().unwrap_or_default();
+    if is_loopback_host(host) {
+        return next.handle(request);
+    }
+    let refused = format!(
+        "{} {} refused: a lib test reaches 127.0.0.1, ::1 and localhost only (src/net/http.rs, loopback_only; BUG-526). Run a server on loopback, or seed the state the answer would fill.",
+        request.method(),
+        request.uri()
+    );
+    eprintln!("{refused}");
+    Err(ureq::Error::Other(refused.into()))
+}
+
+/// Whether `host` (as `http::Uri` reads it, an IPv6 address in brackets) names this machine:
+/// `localhost`, or a loopback address (127.0.0.0/8, ::1) spelled in full.
+#[cfg(test)]
+fn is_loopback_host(host: &str) -> bool {
+    let bare = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
+    bare.eq_ignore_ascii_case("localhost") || bare.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// An agent with this app's choices and the given idle limits: a connection that does not open in
@@ -171,6 +210,34 @@ pub fn text(r: Response) -> Result<String, ureq::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A lib test reaches this machine only (BUG-526): a request for another host, on the shared
+    /// agent or on one built from [`config`], with a per-request limit or without, is refused with
+    /// the rule's words before any name is looked up (`.invalid` never resolves, so a guard that let
+    /// it through would fail here with the lookup's error, not this one) or any connection opened
+    /// (192.0.2.1 is TEST-NET-1, where nothing answers: a connection would end in a timeout error).
+    /// The error itself is the proof, not a clock, which a loaded machine would make flaky.
+    #[test]
+    fn a_lib_test_reaches_this_machine_only() {
+        let refused = |result: Result<Response, ureq::Error>, what: &str| match result {
+            Err(ureq::Error::Other(e)) => assert!(e.to_string().contains("a lib test reaches 127.0.0.1, ::1 and localhost only"), "{what}: {e}"),
+            other => panic!("{what}: expected the loopback rule's refusal, got {other:?}"),
+        };
+        refused(get("https://united-humanity.invalid/api/files").call(), "a GET on the shared agent");
+        refused(post("https://united-humanity.invalid/api/x").within(Duration::from_secs(2)).send("x"), "a POST with a limit of its own");
+        refused(agent_within(Duration::from_secs(2)).get("http://192.0.2.1/").call(), "an agent with a whole-request limit");
+        refused(idle_agent(Duration::from_secs(2), Duration::from_secs(2)).head("http://192.0.2.1:8080/").call(), "an agent with idle limits");
+        refused(config().build().new_agent().put("https://[2001:db8::1]/x").send_empty(), "an agent built from config()");
+
+        for host in ["127.0.0.1", "127.8.9.10", "[::1]", "localhost", "LocalHost"] {
+            assert!(is_loopback_host(host), "{host} is this machine");
+        }
+        // `http://127.1/` and the other shorthands the resolver would read as loopback are refused
+        // too: a test spells its address in full.
+        for host in ["united-humanity.us", "localhost.united-humanity.us", "127.1", "0x7f.0.0.1", "10.0.0.1", "[2001:db8::1]", "0.0.0.0", "[::]", ""] {
+            assert!(!is_loopback_host(host), "{host} is not this machine");
+        }
+    }
 
     /// Every agent here speaks the project's TLS and nothing from the environment: ring with the
     /// Mozilla roots, no proxy, ureq 2's 30 s to open a connection and five redirects.

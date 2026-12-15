@@ -276,6 +276,26 @@ directly: on 2026-12-01 lib tests that switched chat servers saved their setting
 operator's real config.json and emptied his desktop identity. `config/stand_in_tests.rs` pins
 each resolver.
 
+### Lib tests reach this machine only (BUG-526, 2026-12-15)
+
+A lib test opens no connection to any host but 127.0.0.1, ::1 and localhost. In a `cfg(test)` build
+every ureq agent the app makes starts from `net::http::config()`, which adds a middleware
+(`loopback_only`) that refuses any other host at once, before a name is looked up, with an error
+that names the address and this rule (`a_lib_test_reaches_this_machine_only` holds it). The relay
+side holds the same rule at its name lookups: its outbound resolver never asks the system in a test
+(`outbound::system_addresses`; a test gives fixed answers with `OutboundGuard::with_names`), and
+its plain client (`outbound::plain_client`, the relay's `http_client`) resolves only localhost
+(`a_lib_test_looks_up_no_name`). Why: a
+fresh `GuiState` points at the official server (`OFFICIAL_SERVER`, united-humanity.us), and the
+phone sweep draws every page as a tester connected there, so a page that asked the server for
+something on open loaded production from every test run, on CI and on every developer's PC, and
+was measured by whether the live answer came back inside the frames (BUG-520's Files page). So a
+test that needs an answer runs a server on 127.0.0.1 (as the relay tests, the updater's
+`test_server` and the http tests do), or seeds the state the answer would fill, as the sweep's
+`server_answers` and `seed_files` do; a page in the sweep that asks anything measures the same on
+every computer only if its answer is seeded. A refused request fails fast, so it costs nothing to find: look for
+"refused: a lib test reaches" in a test's output.
+
 ## Lints
 
 `just lints` (scripts/run-lints.js) compiles each lint once per content (its source, `rustc -V`,

@@ -131,6 +131,37 @@ async fn the_guarded_clients_resolver_hands_over_only_public_addresses() {
     assert_eq!(good, vec![SocketAddr::new(ip("142.250.72.106"), 0), SocketAddr::new(ip("2a00:1450:4001:82a::200a"), 0)]);
 }
 
+/// A lib test looks up no name (BUG-526): the guard's system resolver answers every name "not
+/// found" with the rule's words, and the relay's plain client (`RelayState::http_client`) resolves
+/// `localhost` and nothing else. Without the guard, on a computer online, `check` keeps the push
+/// service's address (it is public) and the plain client's request reaches united-humanity.us.
+#[tokio::test]
+async fn a_lib_test_looks_up_no_name() {
+    let guard = OutboundGuard::default();
+    assert_eq!(guard.check("https://fcm.googleapis.com/fcm/send/abc", Schemes::HttpsOnly).await, Err(Refusal::UnknownName), "the system resolver was asked");
+    let err = plain_client().get("https://united-humanity.us/api/server-info").send().await.expect_err("the plain client reached a name");
+    let mut words = Vec::new();
+    let mut cause: Option<&(dyn std::error::Error + 'static)> = Some(&err);
+    while let Some(c) = cause {
+        words.push(c.to_string());
+        cause = c.source();
+    }
+    assert!(words.iter().any(|w| w.contains("a lib test reaches 127.0.0.1, ::1 and localhost only")), "the refusal names the rule: {words:?}");
+    // localhost is this machine: a listener there is reached.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let answered = tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut s, _) = listener.accept().await.unwrap();
+        let mut buf = [0u8; 1024];
+        let _ = s.read(&mut buf).await;
+        let _ = s.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n").await;
+    });
+    let res = plain_client().get(format!("http://localhost:{port}/")).send().await.expect("localhost is reached");
+    assert_eq!(res.status().as_u16(), 204);
+    answered.await.unwrap();
+}
+
 /// A listener on 127.0.0.1 that counts every connection made to it and closes each at once.
 pub(crate) async fn tripwire() -> (u16, Arc<AtomicUsize>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

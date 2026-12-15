@@ -102,6 +102,36 @@ pub(crate) fn set_draft_for_test(title: &str, description: &str) {
     });
 }
 
+/// A test's way to give this thread's page its list as if the server had answered (`None`: back to
+/// a page that has asked nothing), so a test that draws it asks no server (BUG-526: lib tests
+/// reach this machine only) and measures the same rows on every computer.
+#[cfg(test)]
+pub(crate) fn answered_for_test(reports: Option<Vec<BugReport>>) {
+    with_state(|s| {
+        s.loaded = reports.is_some();
+        s.reports = reports.unwrap_or_default();
+        s.list_rx = None;
+        s.status_message.clear();
+    });
+}
+
+/// A report as the list everyone gets carries it (no sender), for the tests that draw the page.
+#[cfg(test)]
+pub(crate) fn sample_report(id: i64, title: &str, description: &str, severity: &str, status: &str, votes: i64) -> BugReport {
+    BugReport {
+        id,
+        title: title.into(),
+        description: description.into(),
+        severity: severity.into(),
+        category: "ui".into(),
+        version: "0.1601.0".into(),
+        status: status.into(),
+        votes,
+        reporter_name: String::new(),
+        browser_info: String::new(),
+    }
+}
+
 fn with_state<R>(f: impl FnOnce(&mut BugReporterState) -> R) -> R {
     use std::cell::RefCell;
     thread_local! {

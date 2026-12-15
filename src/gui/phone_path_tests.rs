@@ -28,7 +28,11 @@
 //! joining a server, sending a report) are held at NO fault, and so is the release-hold form drawn
 //! on its own in a phone's width (never on a phone, but it fits a narrow window). Whether the
 //! release key is on the machine running the sweep changes nothing: each scene looks for it at a
-//! path of the test's own (`release_update::set_release_key_path_here`). Every other page the menu offers is
+//! path of the test's own (`release_update::set_release_key_path_here`). Nor does the network: the
+//! pages are drawn as a tester connected to united-humanity.us sees them, but a lib test reaches
+//! this machine only (`net::http::config`, BUG-526), so each page that asks the server on open is
+//! given its answer before it is drawn (`server_answers`, `seed_files`) and asks nothing; a
+//! refusal printed in the sweep's output names one that still asks. Every other page the menu offers is
 //! held to its count in `tests/fixtures/phone-path-budget.txt`, which only goes down (a rise fails
 //! with the new faults listed; a fall fails asking for the lower number). The same two write modes
 //! as the words ratchet (tests/i18n_lint.rs): `PHONE_PATH_RATCHET_WRITE=1` locks a win in (lowers
@@ -201,6 +205,75 @@ fn seed_files(s: &mut GuiState) {
     s.tools.files.requested = true;
     s.tools.files.answered = true;
     s.tools.files.list_place = files::list_owner(s);
+}
+
+/// A scene's state: a fresh one, the server's answers ([`server_answers`]), then the scene's own setup.
+fn scene_state(scene: &Scene) -> GuiState {
+    let mut state = GuiState::default();
+    server_answers(&mut state);
+    (scene.setup)(&mut state);
+    state
+}
+
+/// What the pages that ask the server on first view would have been answered, given before any
+/// scene is drawn, so no page asks (BUG-526: a lib test reaches this machine only, so unseeded each
+/// would show the refusal, or still be asking, by how fast its worker ran, and until 2026-12-15 each
+/// asked united-humanity.us itself). Found by the refusals the sweep printed: the Humanity page's
+/// live numbers (drawn by page_humanity, and under join_link_ask's and first_minutes' windows), the
+/// Governance page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
+/// the Market's signed directory (rows, as united-humanity.us has; its snapshot rows, kept on this
+/// thread). The Files page is seeded in its own scene (`seed_files`): its list belongs to the
+/// server the scene connects to.
+fn server_answers(s: &mut GuiState) {
+    seed_civilization(s);
+    s.governance.governance_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
+    seed_bugs();
+    crate::gui::pages::market_directory::seed_for_snapshot();
+}
+
+/// The Humanity page's live numbers (its Mission Dashboard, civilization.rs `poll_stats`) as a
+/// server answers them, so the page asks nothing (BUG-526).
+fn seed_civilization(s: &mut GuiState) {
+    s.governance.civ_stats = Some(crate::gui::GuiCivStats {
+        total_members: 1284,
+        online_now: 37,
+        new_this_week: 52,
+        channels: 14,
+        voice_channels: 3,
+        projects: 9,
+        total_messages: 48_213,
+        messages_today: 316,
+        active_listings: 27,
+        total_trades: 112,
+        total_reviews: 64,
+        total_tasks: 230,
+        tasks_completed: 141,
+        tasks_in_progress: 38,
+        tasks_open: 51,
+        total_follows: 0,
+        total_dms: 905,
+        most_active_channel: "general".into(),
+        peak_online: 88,
+    });
+    s.governance.civ_stats_loaded = true;
+}
+
+/// The Bugs page's list as a server answers it: three reports, one of them with a long title and a
+/// description, so the page asks nothing (BUG-526) and its rows are measured.
+fn seed_bugs() {
+    use crate::gui::pages::bugs::{answered_for_test, sample_report};
+    answered_for_test(Some(vec![
+        sample_report(41, "Map labels overlap", "", "low", "open", 0),
+        sample_report(
+            40,
+            "The keyboard covers the message box when I reply in a room on my phone",
+            "Happens every time in a busy room; turning the phone sideways and back fixes it.",
+            "high",
+            "in_progress",
+            3,
+        ),
+        sample_report(37, "Crash when closing the Files page", "", "critical", "fixed", 12),
+    ]));
 }
 
 /// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
@@ -507,6 +580,8 @@ fn scenes() -> Vec<Scene> {
                     // never reaches the live server and measures the same rows on every computer.
                     // (Until 2026-12-13 it asked united-humanity.us itself, and the count was 2 or 0
                     // by whether the live answer came back inside the frames.)
+                    // The other pages that ask on open are answered before every scene
+                    // (`server_answers`).
                     if page == GuiPage::Files {
                         seed_files(s);
                     }
@@ -757,8 +832,7 @@ fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rec
 /// once settled.
 fn keyboard_faults(scene: &Scene, view: View) -> Vec<String> {
     let (ctx, mut theme) = headless();
-    let mut state = GuiState::default();
-    (scene.setup)(&mut state);
+    let mut state = scene_state(scene);
     for _ in 0..SETTLE {
         frame(&ctx, &mut theme, &mut state, scene, view, view.bars);
     }
@@ -768,8 +842,7 @@ fn keyboard_faults(scene: &Scene, view: View) -> Vec<String> {
     let mut faults = Vec::new();
     for (id, _) in boxes {
         let (ctx, mut theme) = headless();
-        let mut state = GuiState::default();
-        (scene.setup)(&mut state);
+        let mut state = scene_state(scene);
         for _ in 0..SETTLE {
             frame(&ctx, &mut theme, &mut state, scene, view, view.bars);
         }
@@ -813,8 +886,7 @@ fn scene_faults(scene: &Scene) -> Vec<String> {
     let mut faults = Vec::new();
     for view in VIEWS {
         let (ctx, mut theme) = headless();
-        let mut state = GuiState::default();
-        (scene.setup)(&mut state);
+        let mut state = scene_state(scene);
         let mut out = None;
         for _ in 0..SETTLE {
             out = Some(frame(&ctx, &mut theme, &mut state, scene, view, view.bars));

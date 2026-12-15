@@ -626,44 +626,53 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (sub, n_off, n_prov, loading) = with_dir(|ps| {
         (ps.sub, ps.offerings.len(), ps.providers.len(), ps.rx.is_some())
     });
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(t("market.directory.title"))
-                .size(theme.font_size_title)
-                .color(theme.text_primary()),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // Publishing needs a connected server + a signed-in identity.
-            if !base.is_empty()
-                && state.identity.identity_keys.is_some()
-                && widgets::Button::primary(t("market.directory.publish_button"))
-                    .hint("market.directory.publish_hint")
-                    .show(ui, theme)
-            {
-                let mine = with_dir(|ps| {
-                    ps.providers
-                        .iter()
-                        .find(|p| p.author_key_hex == state.profile.profile_public_key)
-                        .cloned()
-                });
-                super::market_publish::open(mine.as_ref());
-            }
-            if !base.is_empty()
-                && widgets::Button::secondary(t("common.refresh"))
-                    .hint("market.directory.refresh_hint")
-                    .show(ui, theme)
-            {
-                with_dir(|ps| {
-                    if ps.rx.is_none() {
-                        spawn_fetch(ps);
-                    }
-                });
-            }
-            if loading {
-                ui.label(RichText::new(t("common.loading")).color(theme.text_muted()));
-            }
+    let title = RichText::new(t("market.directory.title")).size(theme.font_size_title).color(theme.text_primary());
+    // The header's buttons, drawn in whichever order the row's layout runs.
+    let header_buttons = |ui: &mut egui::Ui| {
+        // Publishing needs a connected server + a signed-in identity.
+        if !base.is_empty()
+            && state.identity.identity_keys.is_some()
+            && widgets::Button::primary(t("market.directory.publish_button"))
+                .hint("market.directory.publish_hint")
+                .show(ui, theme)
+        {
+            let mine = with_dir(|ps| {
+                ps.providers
+                    .iter()
+                    .find(|p| p.author_key_hex == state.profile.profile_public_key)
+                    .cloned()
+            });
+            super::market_publish::open(mine.as_ref());
+        }
+        if !base.is_empty()
+            && widgets::Button::secondary(t("common.refresh"))
+                .hint("market.directory.refresh_hint")
+                .show(ui, theme)
+        {
+            with_dir(|ps| {
+                if ps.rx.is_none() {
+                    spawn_fetch(ps);
+                }
+            });
+        }
+        if loading {
+            ui.label(RichText::new(t("common.loading")).color(theme.text_muted()));
+        }
+    };
+    // A phone's width beside the page's categories holds neither the title nor the title and its
+    // buttons on one line, and a row drawn past the screen widens everything under it too (egui
+    // grows the panel's width to the widest row), so the offering cards ran off the screen with it
+    // (the phone sweep, BUG-526). There the title wraps on its own line and the buttons follow on
+    // theirs; a desktop keeps the one row, the buttons at its right.
+    if humanity_core::platform::device::phone() {
+        ui.label(title);
+        ui.horizontal_wrapped(header_buttons);
+    } else {
+        ui.horizontal(|ui| {
+            ui.label(title);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), header_buttons);
         });
-    });
+    }
 
     // Sub-view toggle + storefront filter breadcrumb.
     ui.horizontal(|ui| {
@@ -784,23 +793,30 @@ fn draw_offerings(
                     .map(|p| p.display_name.clone())
                     .unwrap_or_else(|| t("market.directory.unknown_provider").to_string())
             });
+            // A phone's width holds neither row on one line beside the page's categories, so there
+            // each row wraps and its figure (the price, the age) follows the words instead of
+            // standing at the right edge. Seen in the phone sweep (BUG-526) once the directory was
+            // given rows: "Cordless drill (borrow)", "by Riverside Tool Library", "Free" and
+            // "today" ran 20 to 27 points past the screen.
+            let phone = humanity_core::platform::device::phone();
             let resp = widgets::card_clickable(ui, theme, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(&o.title)
-                            .size(theme.font_size_body)
-                            .color(theme.text_primary())
-                            .strong(),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(price_line(o))
-                                .size(theme.font_size_body)
-                                .color(theme.accent()),
-                        );
+                let title = RichText::new(&o.title).size(theme.font_size_body).color(theme.text_primary()).strong();
+                let price = RichText::new(price_line(o)).size(theme.font_size_body).color(theme.accent());
+                if phone {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(title);
+                        ui.label(price);
                     });
-                });
-                ui.horizontal(|ui| {
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label(title);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(price);
+                        });
+                    });
+                }
+                let age = RichText::new(age_line(o.updated_at, now)).size(theme.font_size_small).color(theme.text_muted());
+                let meta = |ui: &mut egui::Ui| {
                     widgets::badge_sm(
                         ui,
                         theme,
@@ -822,14 +838,20 @@ fn draw_offerings(
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(age_line(o.updated_at, now))
-                                .size(theme.font_size_small)
-                                .color(theme.text_muted()),
-                        );
+                };
+                if phone {
+                    ui.horizontal_wrapped(|ui| {
+                        meta(ui);
+                        ui.label(age);
                     });
-                });
+                } else {
+                    ui.horizontal(|ui| {
+                        meta(ui);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(age);
+                        });
+                    });
+                }
                 if !o.description.is_empty() {
                     ui.label(
                         RichText::new(&o.description)

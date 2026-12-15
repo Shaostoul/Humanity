@@ -2153,15 +2153,23 @@ pub fn detail_row_bold(ui: &mut Ui, theme: &Theme, label: &str, value: &str) {
 }
 
 /// Search bar with label. Returns true if the text changed.
+///
+/// The box is 200 points wide, or the width left beside its label where that is less (a phone held
+/// upright, a page beside its categories): a wider box ran off the screen and widened every row
+/// drawn under it with it (the Market directory's cards in the phone sweep, BUG-526). On a phone it
+/// is a finger tall (`TouchField::touch`) and stays above the keyboard, as `search_bar::search_bar`.
 pub fn search_bar(ui: &mut Ui, theme: &Theme, value: &mut String, hint: &str) -> bool {
     let before = value.clone();
     ui.horizontal(|ui| {
         ui.label(RichText::new(humanity_core::i18n::t("common.search_label")).color(theme.text_secondary()).size(theme.body_size));
+        let width = ui.available_width().min(200.0).max(ui.spacing().interact_size.x);
         let resp = ui.add(
             egui::TextEdit::singleline(value)
-                .desired_width(200.0)
+                .touch(ui)
+                .desired_width(width)
                 .hint_text(hint),
         );
+        crate::gui::visible_area::keep_in_view(ui, &resp);
         self::hint::apply_pending(ui, resp);
     });
     *value != before
