@@ -323,7 +323,7 @@ pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
 /// `expiry` when it runs out.
 fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
-    if gs.identity_keys.is_none() || gs.profile_public_key.is_empty() {
+    if gs.identity.identity_keys.is_none() || gs.profile_public_key.is_empty() {
         return Err(LOCKED.into());
     }
     if !gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
@@ -342,7 +342,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     if !gs.dm_store.as_ref().is_some_and(|s| s.is_friend(peer)) {
         return Err(format!("{name} is not a friend here: a permit goes only to people you follow who follow you back."));
     }
-    if !gs.peer_kyber_keys.contains_key(peer) {
+    if !gs.identity.peer_kyber_keys.contains_key(peer) {
         return Err(format!(
             "{name} has not been online on this server since you started the app, so a permit cannot be sealed for them yet."
         ));
@@ -355,7 +355,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     }
     let at = now_ms();
     let now = at / 1000;
-    let Some(keys) = gs.identity_keys.clone() else { return Err(NOT_MADE.into()) };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return Err(NOT_MADE.into()) };
     let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(NOT_MADE.into()) };
     let grantee = plot_owner_id(peer);
     let sig = keys.lend_secret(crate::net::keys::Signing::Pass, |s| humanity_protocol::pq_crypto::build_plot_permit(s, &aud, &plot, &grantee, &serial, expiry, now)).map_err(|e| {
@@ -531,7 +531,7 @@ fn tell_my_devices(gs: &GuiState, rows: &[GivenPermit]) {
 /// card's sentence.
 pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
-    if gs.identity_keys.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
+    if gs.identity.identity_keys.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
         return Err(LOCKED.into());
     }
     gs.household.on_their_way.retain(|p| p.peer != peer);
@@ -659,7 +659,7 @@ pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
                 name: crate::engine::dm::dm_display_name(gs, &key),
                 friend: store.is_friend(&key),
                 blocked: crate::engine::block::is_blocked(gs, &key),
-                sealable: gs.peer_kyber_keys.contains_key(&key),
+                sealable: gs.identity.peer_kyber_keys.contains_key(&key),
                 permit: standing(&gs.household, &for_mine, store.pending_withdrawals(), now),
                 other_plots,
                 key,

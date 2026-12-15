@@ -49,7 +49,7 @@ fn signed_in_on(base: &str, role: &str) -> GuiState {
     apply_list(&mut state.files, answer_of(vec![rich_item(("k2", "Ann"))]), false);
     state.upload_token = Some((base.to_string(), "tok".to_string()));
     state.files.token_mark = humanity_core::text::prefix(&blake3::hash(b"tok").to_hex(), 16).to_string();
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     state.chat_users.push(ChatUser { name: "Me".into(), public_key: key, role: role.into(), status: String::new() });
     // The admins' categories, suggestions and meter count as asked: these tests are about the
     // copyright reports, and nothing else goes to the stand-in server.
@@ -86,7 +86,7 @@ fn the_form_sends_the_exact_body_and_send_waits_for_the_box() {
     let (ctx, theme) = ctx_and_theme();
     let (base, seen) = serve_routes(vec![("/api/files/takedown", r#"{"ok":true,"id":3,"words":"Received from the stand-in."}"#)]);
     let mut state = signed_out_on(&base);
-    assert!(!crate::gui::pages::files::signed_in_here(&state) && state.identity_keys.is_none(), "signed out, no identity");
+    assert!(!crate::gui::pages::files::signed_in_here(&state) && state.identity.identity_keys.is_none(), "signed out, no identity");
     let item = state.files.list.items[0].clone();
     item_view::open(&mut state, &item);
 

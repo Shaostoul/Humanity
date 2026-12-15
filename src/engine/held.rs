@@ -31,7 +31,7 @@ fn send(gs: &GuiState, frame: &str) {
 
 /// Sign `action` on `target` as me, for this server; the words to show when it cannot be signed.
 fn sign(gs: &GuiState, action: &str, target: i64, reason: &str, until: u64) -> Result<held::Signed, String> {
-    let Some(keys) = gs.identity_keys.as_ref() else { return Err(t("held.need_key").to_string()) };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return Err(t("held.need_key").to_string()) };
     let Some(did) = gs.dm_store.as_ref().and_then(|s| s.pass_server()) else { return Err(t("held.no_server_did").to_string()) };
     held::sign(keys, did, action, target, reason, until, now_ms() as u64).map_err(|e| tf("held.sign_failed", &[("why", &e)]))
 }
@@ -166,7 +166,7 @@ pub(crate) fn restore(gs: &mut GuiState, item: &HeldItem) {
 /// learns only its words.
 fn start_pending(gs: &mut GuiState) {
     let Some(p) = gs.reports.held.pending.as_mut().filter(|p| !p.started) else { return };
-    let Some(keys) = gs.identity_keys.clone() else { return };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return };
     p.started = true;
     let p = p.clone();
     let me = gs.profile_public_key.clone();

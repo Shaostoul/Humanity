@@ -359,11 +359,11 @@ fn cases() -> Vec<Case> {
         Case {
             name: "the passphrase change",
             open: |s| {
-                s.passphrase_needed = true;
-                s.passphrase_mode = crate::gui::PassphraseMode::Change;
+                s.identity.passphrase_needed = true;
+                s.identity.passphrase_mode = crate::gui::PassphraseMode::Change;
             },
             draw: |c, t, s| crate::gui::widgets::passphrase_modal::draw(c, t, s),
-            is_open: |s| s.passphrase_needed,
+            is_open: |s| s.identity.passphrase_needed,
             decide: false,
         },
         Case {
@@ -376,11 +376,11 @@ fn cases() -> Vec<Case> {
         Case {
             name: "the passphrase unlock",
             open: |s| {
-                s.passphrase_needed = true;
-                s.passphrase_mode = crate::gui::PassphraseMode::Unlock;
+                s.identity.passphrase_needed = true;
+                s.identity.passphrase_mode = crate::gui::PassphraseMode::Unlock;
             },
             draw: |c, t, s| crate::gui::widgets::passphrase_modal::draw(c, t, s),
-            is_open: |s| s.passphrase_needed,
+            is_open: |s| s.identity.passphrase_needed,
             decide: true,
         },
         Case {

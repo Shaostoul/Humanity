@@ -412,7 +412,7 @@ fn the_feature_choice_sends_the_place_picked() {
     assert!(!shows(&settle(choice_frame, &ctx, &theme, &mut member), "Not featured"), "a member is offered no choice");
 
     let mut state = state_on(&rec.url, one, true);
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     click(choice_frame, &ctx, &theme, &mut state, "Not featured");
     click(choice_frame, &ctx, &theme, &mut state, "Featured in its category");
     let to = state.files.jobs.iter().find_map(|(j, _)| match j {

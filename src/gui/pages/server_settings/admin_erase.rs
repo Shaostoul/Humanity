@@ -31,7 +31,7 @@ pub(crate) fn draw_row_action(
     let btn = widgets::Button::danger(admin_erase::ACTION_LABEL)
         .tooltip("Delete everything this server stores about this member. Asks you to type their name first.");
     super::row_button(ui, theme, 200.0, btn, || {
-        state.admin_erase.confirm = Some(EraseConfirm { target: key.to_string(), name: name.to_string(), typed: String::new() });
+        state.identity.admin_erase.confirm = Some(EraseConfirm { target: key.to_string(), name: name.to_string(), typed: String::new() });
     });
 }
 
@@ -39,7 +39,7 @@ pub(crate) fn draw_row_action(
 /// type their name, and Erase, enabled only when the typed name is exactly theirs. Drawn once per
 /// frame by the page (it is a window over the page, not part of a row).
 pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(mut c) = state.admin_erase.confirm.take() else { return };
+    let Some(mut c) = state.identity.admin_erase.confirm.take() else { return };
     let mut open = true;
     let mut erase = false;
     let mut cancel = false;
@@ -66,10 +66,10 @@ pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
     });
     // The name is checked again here, so nothing but an exact match is ever sent.
     if erase && admin_erase::name_matches(&c.typed, &c.name) {
-        state.admin_erase.status = if send(state, &c) {
-            state.admin_erase.receipt = None;
+        state.identity.admin_erase.status = if send(state, &c) {
+            state.identity.admin_erase.receipt = None;
             // The receipt is taken only for this ask, this member's (the ninth review, M3).
-            admin_erase::ask(&mut state.admin_erase, &c.target, &c.name);
+            admin_erase::ask(&mut state.identity.admin_erase, &c.target, &c.name);
             format!("Asked the server to erase {}'s data. Its receipt appears here; if it refuses, it says why in Chat.", c.name)
         } else {
             "Not connected to this server, so nothing was sent.".to_string()
@@ -77,7 +77,7 @@ pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
         return;
     }
     if open && !cancel {
-        state.admin_erase.confirm = Some(c);
+        state.identity.admin_erase.confirm = Some(c);
     }
 }
 
@@ -98,20 +98,20 @@ fn send(state: &GuiState, c: &EraseConfirm) -> bool {
 /// app's voice (the owner branch's ninth review, M3), and only for an erase this device asked for
 /// (net/admin_erase.rs `on_frame`).
 pub(crate) fn draw_receipt(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.admin_erase.status.is_empty() {
+    if !state.identity.admin_erase.status.is_empty() {
         ui.label(
-            RichText::new(&state.admin_erase.status)
+            RichText::new(&state.identity.admin_erase.status)
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
         ui.add_space(theme.spacing_sm);
     }
-    let Some(words) = state.admin_erase.receipt.as_ref().map(admin_erase::receipt_shown) else {
+    let Some(words) = state.identity.admin_erase.receipt.as_ref().map(admin_erase::receipt_shown) else {
         return;
     };
     ui.label(RichText::new(&words).color(theme.text_secondary()));
     if widgets::Button::secondary("Dismiss").show(ui, theme) {
-        state.admin_erase.receipt = None;
+        state.identity.admin_erase.receipt = None;
     }
     ui.add_space(theme.spacing_sm);
 }
@@ -220,7 +220,7 @@ mod tests {
         state.ws_client = Some(client);
 
         click(&ctx, &theme, &mut state, admin_erase::ACTION_LABEL);
-        let open = state.admin_erase.confirm.clone().expect("the action opens the confirm");
+        let open = state.identity.admin_erase.confirm.clone().expect("the action opens the confirm");
         assert_eq!((open.target.as_str(), open.name.as_str()), ("ann", "Ann"), "the confirm is for the row clicked");
         assert!(sent.try_iter().next().is_none(), "opening the confirm sent something");
         let out = settled(&ctx, &theme, &mut state);
@@ -230,10 +230,10 @@ mod tests {
         let field = find_text_in_shapes(&out.shapes, "their name").expect("the name field").rect.center();
         click_at(&ctx, &theme, &mut state, field);
         frame(&ctx, &theme, &mut state, vec![egui::Event::Text("ann".into())]);
-        assert_eq!(state.admin_erase.confirm.as_ref().map(|c| c.typed.as_str()), Some("ann"), "typing did not reach the field");
+        assert_eq!(state.identity.admin_erase.confirm.as_ref().map(|c| c.typed.as_str()), Some("ann"), "typing did not reach the field");
         click(&ctx, &theme, &mut state, "Erase");
         assert!(sent.try_iter().next().is_none(), "a wrong name sent a frame");
-        assert!(state.admin_erase.confirm.is_some(), "a wrong name closed the confirm");
+        assert!(state.identity.admin_erase.confirm.is_some(), "a wrong name closed the confirm");
 
         click_at(&ctx, &theme, &mut state, field);
         let select_all = egui::Event::Key { key: egui::Key::A, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
@@ -242,9 +242,9 @@ mod tests {
         click(&ctx, &theme, &mut state, "Erase");
         let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).expect("a JSON frame")).collect();
         assert_eq!(frames, vec![serde_json::json!({ "type": "admin_erase", "target": "ann", "confirm_name": "Ann" })]);
-        assert!(state.admin_erase.confirm.is_none(), "the confirm stayed open after Erase");
-        assert!(state.admin_erase.status.contains("Asked the server"), "{}", state.admin_erase.status);
-        let asks: Vec<(&str, &str)> = state.admin_erase.asked.iter().map(|a| (a.target.as_str(), a.name.as_str())).collect();
+        assert!(state.identity.admin_erase.confirm.is_none(), "the confirm stayed open after Erase");
+        assert!(state.identity.admin_erase.status.contains("Asked the server"), "{}", state.identity.admin_erase.status);
+        let asks: Vec<(&str, &str)> = state.identity.admin_erase.asked.iter().map(|a| (a.target.as_str(), a.name.as_str())).collect();
         assert_eq!(asks, [("ann", "Ann")], "the ask is noted, for Ann, so her receipt alone is taken");
     }
 
@@ -267,18 +267,18 @@ mod tests {
             "receipt": [["messages", 4], ["profile", 1], ["server_members", 1]], "partial": false
         });
         // Unasked, nothing is drawn (the ninth review, M3).
-        assert!(admin_erase::on_frame(&mut state.admin_erase, &done));
+        assert!(admin_erase::on_frame(&mut state.identity.admin_erase, &done));
         let out = settled(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Erased Ann's data").is_none(), "an unasked receipt is drawn");
-        admin_erase::ask(&mut state.admin_erase, "ann", "Ann");
-        assert!(admin_erase::on_frame(&mut state.admin_erase, &done));
+        admin_erase::ask(&mut state.identity.admin_erase, "ann", "Ann");
+        assert!(admin_erase::on_frame(&mut state.identity.admin_erase, &done));
         let out = settled(&ctx, &theme, &mut state);
         let words = "Erased Ann's data from this server (messages: 4, profile: 1, server_members: 1). Anything on their own devices is untouched.";
         let shown = humanity_core::i18n::tf("chat.from_server", &[("text", &words)]);
         let drawn = find_text_in_shapes(&out.shapes, words).expect("the receipt is not shown");
         assert_eq!(drawn.text, shown, "the receipt is drawn as the server's words");
         click(&ctx, &theme, &mut state, "Dismiss");
-        assert!(state.admin_erase.receipt.is_none(), "Dismiss kept the receipt");
+        assert!(state.identity.admin_erase.receipt.is_none(), "Dismiss kept the receipt");
 
         let pump = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/engine/frame_ws_poll.rs"))
             .expect("read the message pump");

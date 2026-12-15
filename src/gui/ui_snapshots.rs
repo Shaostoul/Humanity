@@ -971,12 +971,12 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     // Identity present but NO encrypted vault, so the QR action uses the plain
     // show/hide button (the passphrase-gated branch is the same proven
     // lockable_gate the seed reveal uses). user_name feeds the QR payload.
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.user_name = "Tester".to_string();
-    state.encrypted_private_key = String::new();
-    state.key_salt = String::new();
-    state.link_device_qr_show = false;
-    state.link_device_qr = None;
+    state.identity.encrypted_private_key = String::new();
+    state.identity.key_salt = String::new();
+    state.identity.link_device_qr_show = false;
+    state.identity.link_device_qr = None;
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(960.0, 1800.0));
     let run = |ctx: &egui::Context, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -989,13 +989,13 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     // Frame 1: the Account panel (incl. the new "Link a Device" section) lays out
     // with an identity present and does NOT panic. QR not requested yet.
     run(&ctx, &mut state, &theme);
-    assert!(state.link_device_qr.is_none(), "QR must not build until it is shown");
+    assert!(state.identity.link_device_qr.is_none(), "QR must not build until it is shown");
 
     // Simulate the user toggling "Show device-link QR" on (the button sets this).
-    state.link_device_qr_show = true;
+    state.identity.link_device_qr_show = true;
     // Frame 2: the render path must build + cache the QR texture from the seed.
     run(&ctx, &mut state, &theme);
-    let cached = state.link_device_qr.as_ref()
+    let cached = state.identity.link_device_qr.as_ref()
         .expect("toggling Show device-link QR must build the QR texture from the seed");
     // It must be keyed by the device-link URL (fragment form) -- NOT raw JSON --
     // so a system-camera scan navigates to the chat page instead of searching the
@@ -2377,7 +2377,7 @@ fn snapshot_reports_hold_waiting() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_admin_erase_confirm() {
     render_page_png("admin_erase_confirm", 960, 640, |ctx, theme, state| {
-        if state.admin_erase.confirm.is_none() {
+        if state.identity.admin_erase.confirm.is_none() {
             state.profile_public_key = "me".to_string();
             state.server_settings_tab = 1;
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
@@ -2388,7 +2388,7 @@ fn snapshot_reports_hold_waiting() {
                 user("Cy", "cy000000000000000000", "mod"),
                 user("Zed", "zed00000000000000000", "owner"),
             ];
-            state.admin_erase.confirm = Some(crate::net::admin_erase::EraseConfirm {
+            state.identity.admin_erase.confirm = Some(crate::net::admin_erase::EraseConfirm {
                 target: "dana0000000000000000".into(),
                 name: "Dana".into(),
                 typed: "dana".into(),
@@ -3619,7 +3619,7 @@ fn snapshot_server_strip_media() {
     render_page_png("server_strip_media", 1280, 900, |ctx, theme, state| {
         if state.files.server.is_empty() {
             *state = fixture::page_state(fixture::demo_answer(), true);
-            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             state.active_page = crate::gui::GuiPage::Files;
             let saved = |name: &str, url: &str| crate::gui::ChatServer {
                 name: name.to_string(),
@@ -4205,7 +4205,7 @@ fn snapshot_onboarding_identity() {
         state.onboarding_complete = false;
         state.onboarding_step = 2;
         state.user_name = "Explorer".to_string();
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.settings.seed_phrase_visible = true;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4442,7 +4442,7 @@ fn snapshot_title_restore_phone_bars() {
 fn restore_on_phone(state: &mut GuiState) {
     state.onboarding_complete = false;
     state.onboarding_step = 2;
-    state.identity_keys = None;
+    state.identity.identity_keys = None;
     state.settings.seed_phrase_visible = false;
     state.settings.seed_phrase_show_recover = true;
     state.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
@@ -4514,7 +4514,7 @@ fn snapshot_title_phrase_phone() {
         state.onboarding_complete = false;
         state.onboarding_step = 2;
         state.settings.seed_phrase_visible = true;
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -6367,8 +6367,8 @@ fn snapshot_market_publish() {
     render_page_png("market_publish", 1280, 1100, |ctx, theme, state| {
         // An identity is required for the form to render (real key material
         // is irrelevant to layout; publishing is never triggered here).
-        if state.identity_keys.is_none() {
-            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        if state.identity.identity_keys.is_none() {
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             state.server_url = "https://united-humanity.us".into();
             crate::gui::pages::market_publish::open(None);
         }
@@ -6381,8 +6381,8 @@ fn snapshot_market_publish() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_profile() {
     render_page_png("profile", 1280, 900, |ctx, theme, state| {
-        if state.identity_keys.is_none() {
-            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        if state.identity.identity_keys.is_none() {
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         }
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
@@ -7035,7 +7035,7 @@ fn calendar_sample(state: &mut GuiState) {
     let them_did = humanity_protocol::did::did_for_pubkey(&hex::decode(&them.profile_public_key).unwrap());
     me.orgs_page.answers_edit(&crew, |b| b.keep(&them_did, &Rsvp { event: "e".repeat(32), n: 0, say: Say::Yes, at: 1 }));
     state.orgs_page = std::mem::take(&mut me.orgs_page);
-    state.identity_keys = me.identity_keys.clone();
+    state.identity.identity_keys = me.identity.identity_keys.clone();
     state.profile_public_key = me.profile_public_key.clone();
     state.cal_year = 2026;
     state.cal_month = 6;
@@ -7101,7 +7101,7 @@ page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
 /// with no place yet, one lent out, one that runs out, and the drill open for changing.
 fn stuff_sample(state: &mut GuiState) {
     use crate::gui::stuff_store::{Item, Keep};
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.profile_public_key = "ab12cd34".into();
     let mut drill = Item::new("Cordless drill", 1);
     drill.id = "a".repeat(32);
@@ -8026,7 +8026,7 @@ fn orgs_snapshot_page(state: &mut GuiState, tab: crate::gui::pages::orgs::Tab) {
     page.selected = Some(org);
     page.tab = tab;
     state.profile_public_key = me;
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed(1));
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed(1));
     state.orgs_page = page;
 }
 

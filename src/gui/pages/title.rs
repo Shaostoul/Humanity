@@ -604,7 +604,7 @@ mod server_step_tests {
         let skip_and_finish = |state: &mut GuiState| {
             skip_server_step(state);
             state.user_name = "Ada".to_string();
-            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             finish_onboarding(state);
         };
         let mut untouched = GuiState::default();
@@ -697,22 +697,22 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // automatically" — but nothing actually created it (Finish Setup
     // only advanced the step), so new users ended up identity-less.
     // This button is that missing primitive.
-    if state.identity_keys.is_none() {
+    if state.identity.identity_keys.is_none() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
                 let seed = crate::net::identity::generate_new_seed();
-                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 state.apply_pq_identity(); // derive Dilithium+Kyber + connect
-                state.identity_recovered = true;
+                state.identity.identity_recovered = true;
                 // Show the 24 recovery words RIGHT HERE (below) instead of
                 // sending a brand-new user hunting through Settings for the
                 // only backup of their account (first-run friction pass).
                 state.settings.seed_phrase_visible = true;
                 state.settings.seed_phrase_recovery_status =
                     "Identity created. Your 24 recovery words are below, covered until you show them: write them down before you continue.".to_string();
-                state.passphrase_needed = true;
-                state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
             }
         });
         ui.add_space(4.0);
@@ -731,7 +731,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // created, not behind a Settings page they have never opened) ──
     if state.settings.seed_phrase_visible {
         if let Some(words) = state
-            .identity_keys
+            .identity.identity_keys
             .as_ref()
             .map(|keys| keys.recovery_phrase())
         {
@@ -858,7 +858,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(16.0);
     ui.vertical_centered(|ui| {
-        let has_identity = state.identity_keys.is_some();
+        let has_identity = state.identity.identity_keys.is_some();
         if has_identity {
             if widgets::primary_button(ui, theme, "  Finish Setup  ") {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app
@@ -910,17 +910,17 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
                 humanity_core::text::prefix(&pq.dilithium_hex, 8),
                 humanity_core::text::suffix(&pq.dilithium_hex, 8)
             );
-            state.identity_keys = Some(keys);
+            state.identity.identity_keys = Some(keys);
             // Canonical: derive Dilithium+Kyber and
             // force the reconnect that sends our key
             // card (same path as unlock).
             state.apply_pq_identity();
-            state.identity_recovered = true;
+            state.identity.identity_recovered = true;
             state.settings.seed_phrase_input.clear();
             state.settings.seed_phrase_show_recover = false;
             // Prompt for a passphrase to encrypt the seed.
-            state.passphrase_needed = true;
-            state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+            state.identity.passphrase_needed = true;
+            state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }
         Err(e) => {
             state.settings.seed_phrase_recovery_status =

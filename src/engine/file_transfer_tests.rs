@@ -39,7 +39,7 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     let (seed, key) = identity(n);
     let mut gs = GuiState::default();
     gs.profile_public_key = key.clone();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
     // The process id too: two test programs running at once (two checkouts verifying) share the
     // temporary folder, so a name from the clock alone can be another program's. With three copies
     // of this test at once, one failed on 2026-10-22 reading its saved file ("The system cannot
@@ -56,7 +56,7 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     store.record_pass_sent(&peer.1, SentPass { serial: "11".repeat(16), may: "invite,message".into() });
     gs.dm_store = Some(store);
     gs.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &key, tag));
-    gs.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(peer.0.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(peer.0.secret()).unwrap().public_base64());
     if peer_online {
         gs.chat_users.push(crate::gui::ChatUser { name: peer_name.into(), public_key: peer.1.clone(), role: String::new(), status: "online".into() });
     } else {

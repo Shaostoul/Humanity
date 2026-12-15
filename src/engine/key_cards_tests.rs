@@ -26,7 +26,7 @@ fn kyber_of(b: u8) -> Vec<u8> {
 /// The app of the identity of seed `[me; 32]`, unlocked, its pins in a temp file.
 fn app(me: u8) -> GuiState {
     let mut gs = GuiState::default();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![me; 32]);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![me; 32]);
     gs.profile_public_key = key_of(me);
     on_identity(&mut gs);
     gs
@@ -57,19 +57,19 @@ fn a_card_nobody_asked_for_is_dropped() {
     let mut gs = app(40);
     let r = sign_card(&[41; 32], AT).unwrap();
     on_key_cards_frame(&mut gs, &answer(&[card_json(&r)]));
-    assert!(!gs.peer_kyber_keys.contains_key(&r.key), "a pushed card was pinned");
-    assert!(gs.key_cards.pins.as_ref().is_some_and(|p| p.pinned(&r.key).is_none()), "nor kept in the pins");
+    assert!(!gs.identity.peer_kyber_keys.contains_key(&r.key), "a pushed card was pinned");
+    assert!(gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.pinned(&r.key).is_none()), "nor kept in the pins");
 
     note_requested(&mut gs, std::slice::from_ref(&r.key));
     let bo = sign_card(&[42; 32], AT).unwrap();
     on_key_cards_frame(&mut gs, &answer(&[card_json(&r), card_json(&bo)]));
-    assert_eq!(gs.peer_kyber_keys.get(&r.key), Some(&r.kyber), "the card it asked for is taken, as a DM needs");
-    assert!(!gs.peer_kyber_keys.contains_key(&bo.key), "the unasked card beside it is dropped");
+    assert_eq!(gs.identity.peer_kyber_keys.get(&r.key), Some(&r.kyber), "the card it asked for is taken, as a DM needs");
+    assert!(!gs.identity.peer_kyber_keys.contains_key(&bo.key), "the unasked card beside it is dropped");
 
     let newer = sign_card_with(&dil(41), &kyber_of(90), AT + 10);
     on_key_cards_frame(&mut gs, &answer(&[card_json(&newer)]));
     assert_eq!(refusal(&gs, &r.key), None, "an answer is taken once: a later unasked card changes nothing");
-    assert_eq!(gs.peer_kyber_keys.get(&r.key), Some(&r.kyber));
+    assert_eq!(gs.identity.peer_kyber_keys.get(&r.key), Some(&r.kyber));
 }
 
 /// A CARD WHOSE KEY HOLDS A MULTI-BYTE CHARACTER DOES NOT CRASH THE APP (the owner branch's fourth
@@ -86,7 +86,7 @@ fn a_card_key_with_a_multibyte_character_does_not_crash() {
     let mut gs = app(43);
     for key in ["aaaaaaaaaaa\u{e9}bbbb", "\u{1F600}\u{1F600}\u{1F600}\u{1F600}", "\u{e9}"] {
         on_key_cards_frame(&mut gs, &answer(&[json!({ "v": 1, "key": key, "kyber": "S3k=", "at": AT, "sig": "" })]));
-        assert!(!gs.peer_kyber_keys.contains_key(key), "dropped, not taken");
+        assert!(!gs.identity.peer_kyber_keys.contains_key(key), "dropped, not taken");
     }
 }
 
@@ -106,14 +106,14 @@ fn a_server_swapped_key_is_refused() {
     let swapped = KeyCard { kyber: B64.encode(kyber_of(99)), ..real.clone() };
     let by_bo = KeyCard { sig: B64.encode(dil(32).sign(card_text(&real.key, &real.kyber, real.at).as_bytes())), ..real.clone() };
     answered(&mut gs, &[card_json(&swapped), card_json(&by_bo)]);
-    assert!(!gs.peer_kyber_keys.contains_key(&ann), "a swapped key gave Ann a key");
+    assert!(!gs.identity.peer_kyber_keys.contains_key(&ann), "a swapped key gave Ann a key");
     assert!(crate::engine::dm::control_puts(&gs, &ann, "[[hum:follow]]", None).is_none(), "something was sealed to the swapped key");
     assert_eq!(refusal(&gs, &ann), Some(Refusal::NoCard));
     let said = refusal_text(&mut gs, &ann).expect("a sentence");
     assert!(said.starts_with("Nothing was sent:") && said.contains("no signed key card"), "{said}");
 
     answered(&mut gs, &[card_json(&real)]);
-    assert_eq!(gs.peer_kyber_keys.get(&ann), Some(&real.kyber), "her real card is taken");
+    assert_eq!(gs.identity.peer_kyber_keys.get(&ann), Some(&real.kyber), "her real card is taken");
     assert!(crate::engine::dm::control_puts(&gs, &ann, "[[hum:follow]]", None).is_some(), "and something can be sealed to her");
 }
 
@@ -141,7 +141,7 @@ fn a_refused_card_with_a_multibyte_key_does_not_crash() {
     let key = format!("{}\u{e9}{}", "a".repeat(11), "b".repeat(40));
     let bad = KeyCard { key: key.clone(), ..real };
     let ((), lines) = humanity_core::test_log::capture(|| answered(&mut gs, &[card_json(&bad)]));
-    assert!(!gs.peer_kyber_keys.contains_key(&key), "a card that does not check out gave a key");
+    assert!(!gs.identity.peer_kyber_keys.contains_key(&key), "a card that does not check out gave a key");
     let want = format!("{}\u{e9}\u{2026}", "a".repeat(11));
     assert!(lines.iter().any(|l| l.contains("refused a card") && l.contains(&want)), "the warning names the key's first twelve characters: {lines:?}");
 }
@@ -160,13 +160,13 @@ fn a_valid_card_is_accepted_from_any_server() {
     .unwrap();
     answered(&mut gs, &[fixture["card"].clone()]);
     let signer = fixture["card"]["key"].as_str().unwrap().to_string();
-    assert!(gs.peer_kyber_keys.contains_key(&signer), "the fixture's card, from server A");
+    assert!(gs.identity.peer_kyber_keys.contains_key(&signer), "the fixture's card, from server A");
     gs.server_url = "https://another.example".into();
     gs.dm_store = None;
     let bo = sign_card(&[34; 32], AT).unwrap();
     answered(&mut gs, &[card_json(&bo)]);
-    assert!(gs.peer_kyber_keys.contains_key(&bo.key), "Bo's card, from server B");
-    assert!(gs.peer_kyber_keys.contains_key(&signer), "and the pin from server A still seals on B");
+    assert!(gs.identity.peer_kyber_keys.contains_key(&bo.key), "Bo's card, from server B");
+    assert!(gs.identity.peer_kyber_keys.contains_key(&signer), "and the pin from server A still seals on B");
     assert!(crate::engine::dm::control_puts(&gs, &signer, "[[hum:follow]]", None).is_some());
 }
 
@@ -187,11 +187,11 @@ fn a_changed_key_raises_the_change_notice() {
 
     let older = sign_card_with(&dil(36), &kyber_of(80), AT - 10);
     assert_eq!(ingest(&mut gs, &card_json(&older)), Some(Seen::Stale));
-    assert_eq!(gs.peer_kyber_keys.get(&ann), Some(&first.kyber), "an older card changed nothing");
+    assert_eq!(gs.identity.peer_kyber_keys.get(&ann), Some(&first.kyber), "an older card changed nothing");
 
     let newer = sign_card_with(&dil(36), &kyber_of(81), AT + 10);
     assert_eq!(ingest(&mut gs, &card_json(&newer)), Some(Seen::Changed));
-    assert!(!gs.peer_kyber_keys.contains_key(&ann), "a changed key still sealed");
+    assert!(!gs.identity.peer_kyber_keys.contains_key(&ann), "a changed key still sealed");
     assert!(crate::engine::dm::control_puts(&gs, &ann, "[[hum:follow]]", None).is_none());
     assert_eq!(refusal(&gs, &ann), Some(Refusal::Changed));
     let notice = change_notice(&gs, &ann).expect("the notice");
@@ -199,7 +199,7 @@ fn a_changed_key_raises_the_change_notice() {
     assert!(refusal_text(&mut gs, &ann).unwrap().contains("Accept the new key"));
 
     assert!(accept(&mut gs, &ann));
-    assert_eq!(gs.peer_kyber_keys.get(&ann), Some(&newer.kyber), "the accepted key is sealed to");
+    assert_eq!(gs.identity.peer_kyber_keys.get(&ann), Some(&newer.kyber), "the accepted key is sealed to");
     assert!(change_notice(&gs, &ann).is_none());
     assert!(crate::engine::dm::control_puts(&gs, &ann, "[[hum:follow]]", None).is_some());
 }
@@ -209,7 +209,7 @@ fn a_changed_key_raises_the_change_notice() {
 #[test]
 fn our_own_card_rides_every_sign_in() {
     let gs = app(37);
-    let frame = crate::net::ws_client::identify_frame(&gs.profile_public_key, "Me", &gs.own_key_card, false);
+    let frame = crate::net::ws_client::identify_frame(&gs.profile_public_key, "Me", &gs.identity.own_key_card, false);
     let card = humanity_protocol::key_card::parse_card(&frame["key_card"]).expect("the identify carries our card");
     assert!(humanity_protocol::key_card::card_for(&card, &gs.profile_public_key));
     assert_eq!(humanity_protocol::key_card::kyber_bytes(&card), Some(kyber_of(37)));
@@ -224,7 +224,7 @@ fn the_open_conversation_asks_for_its_card() {
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
     gs.ws_identified = true;
-    gs.key_cards.last_sweep = Some(Instant::now());
+    gs.identity.key_cards.last_sweep = Some(Instant::now());
     gs.chat_active_channel = format!("dm:{ann}");
     pump(&mut gs);
     let frames: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str(&f).ok()).collect();

@@ -983,7 +983,7 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
             return; // history_fetched stays true; nothing to ask the server for here
         };
         // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
-        let keys = state.gui_state.identity_keys.clone();
+        let keys = state.gui_state.identity.identity_keys.clone();
         let key = state.gui_state.profile_public_key.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         state.gui_state.history_rx = Some(rx);

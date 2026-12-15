@@ -91,7 +91,7 @@ pub(crate) fn serve(fake: Arc<Mutex<Fake>>) -> String {
 pub(crate) fn owner_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = key_of(9);
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), &gs.profile_public_key, &format!("wss://{tag}-{nanos}.example"));
     store.set_pass_server("did:hum:owner-test");
@@ -402,8 +402,8 @@ fn every_change_asks_four_groups_whoever_the_person() {
     gs.server_url = serve(fake);
     crate::engine::key_cards::ensure_pins(&mut gs);
     let card = humanity_protocol::key_card::sign_card(&[7; 32], 200).unwrap();
-    gs.key_cards.pins.as_mut().expect("pins").take(&card);
-    assert!(gs.key_cards.pins.as_ref().unwrap().pinned(&key_of(7)).is_some(), "Bea is pinned here");
+    gs.identity.key_cards.pins.as_mut().expect("pins").take(&card);
+    assert!(gs.identity.key_cards.pins.as_ref().unwrap().pinned(&key_of(7)).is_some(), "Bea is pinned here");
     let store = gs.dm_store.as_mut().expect("store");
     store.set_following(&key_of(7), true);
     store.set_follower(&key_of(7), true);
@@ -521,7 +521,7 @@ fn groups_read_from_beas_own_screen_refuse_the_relays_key() {
 fn an_answer_never_acknowledged_is_given_again() {
     let (mut gs, sent) = owner_app("owner_unacked");
     gs.profile_public_key = key_of(7);
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
     let s = crate::net::owner::sign(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "did:hum:owner-test", Change::Successor, &key_of(7), "a successor", now_ms() as u64).unwrap();
     let frame = serde_json::json!({ "type": "owner_change_check", "grant": s.object_id, "round": "r1", "action": "owner_successor", "object": s.submission,
         "owner": key_of(9), "owner_name": "Ada", "target": key_of(7), "target_name": "Bea", "items": [], "until": now_ms() + 3_600_000 });

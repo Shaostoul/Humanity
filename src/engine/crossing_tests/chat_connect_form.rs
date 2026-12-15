@@ -43,7 +43,7 @@ fn typing_into_the_empty_server_field_waits_for_connect() {
         serde_json::from_str(r#"{"server_url":"","user_name":"Ada","completed_onboarding":true}"#).expect("the config loads");
     let mut state = GuiState::default();
     cfg.apply_to_gui_state(&mut state);
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();
     assert!(!state.may_auto_connect(), "a restart with no server dialled one by itself");
 
@@ -112,7 +112,7 @@ fn opening(address: &str) -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
     state.user_name = "Ada".to_string();
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.apply_pq_identity();
     state.server_url = address.to_string();
     state.connected_server_url = address.to_string();
@@ -120,7 +120,7 @@ fn opening(address: &str) -> GuiState {
         &derive_ws_url(address),
         &state.user_name,
         &state.profile_public_key,
-        &state.own_key_card,
+        &state.identity.own_key_card,
     );
     state.ws_client = Some(socket);
     state

@@ -199,7 +199,7 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.settings.files_in_messages.remove_details = false;
     state.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();
@@ -331,7 +331,7 @@ fn the_main_file_comes_off_from_the_edit_form_on_the_real_relay() {
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.files.list.items = vec![item.clone()];
     let (ctx, theme) = ctx_and_theme();
     let page_item = |s: &GuiState| s.files.item.as_ref().and_then(|p| p.item.clone()).expect("the page's item");

@@ -36,14 +36,14 @@ pub(crate) fn kyber(seed: &[u8]) -> String {
 pub(crate) fn app(seed: &[u8], me: &str, tag: &str, friends: &[(crate::net::keys::IdentityKeys, String)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
     store.set_pass_server(SERVER);
     for (s, k) in friends {
-        gs.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
+        gs.identity.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
         store.set_following(k, true);
         store.set_follower(k, true);
     }
@@ -269,7 +269,7 @@ fn a_contact_requests_pass_counts_only_once_the_server_took_it() {
     let (mut gs, sent) = app(seed.secret(), &me, "answer-req", &[]);
     let people: Vec<(crate::net::keys::IdentityKeys, String)> = (237..240u8).map(identity).collect();
     for (s, k) in &people {
-        gs.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
+        gs.identity.peer_kyber_keys.insert(k.clone(), kyber((s).secret()));
         gs.reach.refused.insert(k.clone(), Refusal::Refused);
     }
     let [ben, cy, dee] = [&people[0], &people[1], &people[2]];

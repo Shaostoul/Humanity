@@ -261,7 +261,7 @@ fn the_sweep_waits_until_the_mailbox_was_read() {
     let (seed, me) = identity(166);
     let (ben, cy, dee) = (identity(167), identity(168), identity(169));
     let (mut b, sent) = app(seed.secret(), &me, "n7", &[ben.clone(), dee.clone()]);
-    b.peer_kyber_keys.insert(cy.1.clone(), kyber(cy.0.secret()));
+    b.identity.peer_kyber_keys.insert(cy.1.clone(), kyber(cy.0.secret()));
     b.dm_store.as_mut().unwrap().set_following(&cy.1, true);
     let link = b.ws_client.take();
     crate::engine::reach::set_tick(&mut b, &dee.1, ReachKind::Call, true); // made offline
@@ -301,7 +301,7 @@ fn my_own_contact_requests_echo_follows_the_echo_rule() {
     let (seed, me) = identity(182);
     let ann = identity(183);
     let (mut phone, _p) = app(seed.secret(), &me, "req-phone", &[]);
-    phone.peer_kyber_keys.insert(ann.1.clone(), kyber(ann.0.secret()));
+    phone.identity.peer_kyber_keys.insert(ann.1.clone(), kyber(ann.0.secret()));
     let (_theirs, ours, sent) = crate::engine::reach::contact_request_puts(&phone, &ann.1).unwrap();
     let echo = open(&ours, seed.secret());
     let device = |tag: &str| app(seed.secret(), &me, tag, &[]).0;
@@ -560,7 +560,7 @@ fn sequence_a_tick_on_a_marked_friend() {
     let (seed, me) = identity(178);
     let (ben, cy, fay) = (identity(179), identity(180), identity(181));
     let (mut laptop, sent) = app(seed.secret(), &me, "s5", &[ben.clone(), cy.clone()]);
-    laptop.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
+    laptop.identity.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
     laptop.dm_store.as_mut().unwrap().set_following(&fay.1, true);
     for (who, s) in [(&ben, "b5"), (&cy, "c5"), (&fay, "f5")] {
         laptop.dm_store.as_mut().unwrap().record_pass_sent(&who.1, default_pass(s));

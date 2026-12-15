@@ -81,7 +81,7 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
     super::super::apply_list(&mut state.files, answer, false);
     state.upload_token = Some((base.to_string(), token.to_string()));
     state.files.token_mark = humanity_core::text::prefix(&blake3::hash(token.as_bytes()).to_hex(), 16).to_string();
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     // Files go up exactly as they are here: what the cleaning does is not what these test.
     state.settings.files_in_messages.remove_details = false;
     state

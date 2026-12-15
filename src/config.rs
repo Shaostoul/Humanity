@@ -1794,7 +1794,7 @@ impl AppConfig {
             host_node_lan_too: state.host_node.lan_too,
             host_node_tailnet: state.host_node.tailnet,
             server_folds: state.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
-            account_erased_on: state.account_erased_on.clone(),
+            account_erased_on: state.identity.account_erased_on.clone(),
             render_distance: state.settings.render_distance,
             water_detail_depth: state.settings.water_detail_depth,
             lights_tiled: state.settings.lights_tiled,
@@ -1902,15 +1902,15 @@ impl AppConfig {
             timestamp_zone: crate::gui::pages::chat::timestamp_zone().as_str().to_string(),
             // Never write plaintext key back; use encrypted fields from state
             private_key_hex: String::new(),
-            encrypted_private_key: state.encrypted_private_key.clone(),
-            key_salt: state.key_salt.clone(),
-            key_iterations: state.key_iterations,
+            encrypted_private_key: state.identity.encrypted_private_key.clone(),
+            key_salt: state.identity.key_salt.clone(),
+            key_iterations: state.identity.key_iterations,
             // v0.278.0 auto-unlock
             #[cfg(feature = "native")]
-            auto_unlock_mode: state.auto_unlock_mode,
-            pin_encrypted_seed: state.pin_encrypted_seed.clone(),
-            pin_salt: state.pin_salt.clone(),
-            identity_restore_dismissed_ms: state.identity_restore_dismissed_ms,
+            auto_unlock_mode: state.identity.auto_unlock_mode,
+            pin_encrypted_seed: state.identity.pin_encrypted_seed.clone(),
+            pin_salt: state.identity.pin_salt.clone(),
+            identity_restore_dismissed_ms: state.identity.identity_restore_dismissed_ms,
             chat_connection_collapsed: state.chat_connection_collapsed,
             chat_dm_collapsed: state.chat_dm_collapsed,
             chat_groups_collapsed: state.chat_groups_collapsed,
@@ -2048,7 +2048,7 @@ impl AppConfig {
         state.host_node.lan_too = self.host_node_lan_too;
         state.host_node.tailnet = self.host_node_tailnet;
         state.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
-        state.account_erased_on = self.account_erased_on.clone();
+        state.identity.account_erased_on = self.account_erased_on.clone();
         state.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
         state.settings.lights_tiled = self.lights_tiled;
@@ -2358,16 +2358,16 @@ impl AppConfig {
         }).collect();
 
         // Store encrypted key fields so they persist through save cycles
-        state.encrypted_private_key = self.encrypted_private_key.clone();
-        state.key_salt = self.key_salt.clone();
-        state.key_iterations = self.key_iterations;
+        state.identity.encrypted_private_key = self.encrypted_private_key.clone();
+        state.identity.key_salt = self.key_salt.clone();
+        state.identity.key_iterations = self.key_iterations;
         // v0.278.0 auto-unlock — pull mode + PIN-encrypted seed in.
         // Startup logic (see lib.rs) inspects state.auto_unlock_mode to
         // decide between silent keychain load / PIN modal / passphrase modal.
-        state.auto_unlock_mode = self.auto_unlock_mode;
-        state.pin_encrypted_seed = self.pin_encrypted_seed.clone();
-        state.pin_salt = self.pin_salt.clone();
-        state.identity_restore_dismissed_ms = self.identity_restore_dismissed_ms;
+        state.identity.auto_unlock_mode = self.auto_unlock_mode;
+        state.identity.pin_encrypted_seed = self.pin_encrypted_seed.clone();
+        state.identity.pin_salt = self.pin_salt.clone();
+        state.identity.identity_restore_dismissed_ms = self.identity_restore_dismissed_ms;
         // Full-PQ: Kyber/Dilithium re-derive from the seed — nothing to load.
 
         // Key handling: default to limited mode (no passphrase prompt on startup).
@@ -2379,7 +2379,7 @@ impl AppConfig {
             // time could fall inside a character, or past the end, and panic at start-up (BUG-340).
             if let Ok(bytes) = hex::decode(&self.private_key_hex) {
                 if bytes.len() == 32 {
-                    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&bytes);
+                    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&bytes);
                     log::info!("Legacy plaintext key loaded into memory (encrypt via Settings)");
                     // Full-PQ: derive Dilithium identity + Kyber DM key from
                     // the seed so a legacy-key launch is DM-capable from the
@@ -2411,14 +2411,14 @@ impl AppConfig {
                 // still cannot forget is said in Settings, with Try again (the second review).
                 if let Err(e) = &report.leftovers {
                     log::warn!("unlock on launch: another mode's secret could not be forgotten at start-up: {}", e.details());
-                    state.unlock_alert = Some(e.words_key());
+                    state.identity.unlock_alert = Some(e.words_key());
                 }
                 match (self.auto_unlock_mode, report.found) {
                     (_, StartUp::Nothing) => {
                         log::info!("Encrypted key found; running in limited mode (unlock via Settings)");
                     }
                     (AutoUnlockMode::Keychain, StartUp::Loaded(mut seed)) => {
-                        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                         humanity_core::platform::key_wrap::wipe(&mut seed);
                         state.apply_pq_identity();
                         log::info!("Auto-unlock (Keychain): seed loaded from OS keychain — silent unlock OK");
@@ -2432,9 +2432,9 @@ impl AppConfig {
                     }
                     (mode, StartUp::Forgotten) => {
                         log::warn!("Auto-unlock ({mode:?}): the key store holds nothing for it; treating it as Always ask");
-                        state.auto_unlock_mode = AutoUnlockMode::AlwaysPrompt;
-                        state.pin_encrypted_seed.clear();
-                        state.pin_salt.clear();
+                        state.identity.auto_unlock_mode = AutoUnlockMode::AlwaysPrompt;
+                        state.identity.pin_encrypted_seed.clear();
+                        state.identity.pin_salt.clear();
                     }
                     (mode, StartUp::Failed(e)) => {
                         // Platform-level failure (no keychain backend, permissions denied, a
@@ -3467,7 +3467,7 @@ mod server_address_tests {
         let saved = serde_json::to_string(&AppConfig::from_gui_state(before)).expect("the config serializes");
         let mut after = GuiState::default();
         serde_json::from_str::<AppConfig>(&saved).expect("the config loads").apply_to_gui_state(&mut after);
-        after.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        after.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         after.apply_pq_identity();
         after
     }

@@ -269,7 +269,7 @@ fn first_step(cam: &dyn CameraAccess, refused_for_good: bool) -> Step {
 /// is allowed, the camera starts now; otherwise the window says why first.
 pub(crate) fn open(state: &mut GuiState, purpose: ScanFor, now: f64) {
     close(state);
-    let scan = &mut state.scan;
+    let scan = &mut state.identity.scan;
     scan.purpose = Some(purpose);
     camera::with_access(|cam| {
         scan.step = first_step(cam, scan.refused_for_good);
@@ -284,7 +284,7 @@ pub(crate) fn open(state: &mut GuiState, purpose: ScanFor, now: f64) {
 /// Close the scanner and stop the camera (Close, the phone's Back, a finished scan). True when it
 /// was open.
 pub(crate) fn close(state: &mut GuiState) -> bool {
-    let scan = &mut state.scan;
+    let scan = &mut state.identity.scan;
     if scan.purpose.is_none() {
         return false;
     }
@@ -312,7 +312,7 @@ pub(crate) fn close(state: &mut GuiState) -> bool {
 /// left running while nobody sees what it sees; the scanner stays open, and its next frame back with
 /// the window's focus starts the camera again ([`Scanner::tick`]).
 pub(crate) fn left_app(state: &mut GuiState) {
-    let scan = &mut state.scan;
+    let scan = &mut state.identity.scan;
     if scan.step != Step::Camera {
         return;
     }
@@ -332,11 +332,11 @@ pub(crate) fn left_app(state: &mut GuiState) {
 /// the scan is done and the scanner closes; false when it keeps reading, with `wrong` saying why.
 /// `text` is wiped here.
 pub(crate) fn take_code(state: &mut GuiState, mut text: String) -> bool {
-    let done = match state.scan.purpose {
+    let done = match state.identity.scan.purpose {
         Some(ScanFor::AddPerson) => {
             if crate::net::identity::device_link_seed(&text).is_some() {
                 // Someone's whole account, shown by mistake: never opened, never kept.
-                state.scan.wrong = Some("scan.wrong_device_link");
+                state.identity.scan.wrong = Some("scan.wrong_device_link");
                 false
             } else {
                 match crate::links::route(crate::links::kinds(), &text) {
@@ -346,7 +346,7 @@ pub(crate) fn take_code(state: &mut GuiState, mut text: String) -> bool {
                         true
                     }
                     Err(why) => {
-                        state.scan.wrong = Some(why.words_key());
+                        state.identity.scan.wrong = Some(why.words_key());
                         false
                     }
                 }
@@ -363,7 +363,7 @@ pub(crate) fn take_code(state: &mut GuiState, mut text: String) -> bool {
             }
             None => {
                 let my_code = crate::gui::pages::chat::people::add_link::parse(&text).is_some();
-                state.scan.wrong = Some(if my_code { "scan.wrong_my_code" } else { "scan.not_device_link" });
+                state.identity.scan.wrong = Some(if my_code { "scan.wrong_my_code" } else { "scan.not_device_link" });
                 false
             }
         },
@@ -400,13 +400,13 @@ pub(crate) fn button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// first run's restore and the Chat page's People both open it).
 pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use crate::gui::widgets::window_fit::Fitted;
-    let Some(purpose) = state.scan.purpose else { return };
+    let Some(purpose) = state.identity.scan.purpose else { return };
     let (focused, now) = ctx.input(|i| (i.focused, i.time));
-    camera::with_access(|cam| state.scan.tick(cam, focused, now));
+    camera::with_access(|cam| state.identity.scan.tick(cam, focused, now));
     let mut found = None;
-    match state.scan.step {
+    match state.identity.scan.step {
         Step::Camera => {
-            found = camera::with_access(|cam| state.scan.pump(ctx, cam));
+            found = camera::with_access(|cam| state.identity.scan.pump(ctx, cam));
             ctx.request_repaint_after(FRAME_EVERY);
         }
         // Android's answer is looked for, not told: a frame now and then until it comes.
@@ -420,13 +420,13 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     }
 
-    let step = state.scan.step;
+    let step = state.identity.scan.step;
     let (mut allow, mut settings, mut retry, mut toggle_light, mut open_pasted, mut shut) = (false, false, false, false, false, false);
     let title = match purpose {
         ScanFor::AddPerson => t("scan.title_add"),
         ScanFor::ThisAccount => t("scan.title_account"),
     };
-    let scan = &mut state.scan;
+    let scan = &mut state.identity.scan;
     crate::gui::layers::window(ctx, Id::unique(WINDOW_ID), title, crate::gui::layers::Layer::PageFloat)
         .collapsible(false)
         .resizable(false)
@@ -507,7 +507,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     if allow {
         camera::with_access(|cam| cam.ask());
-        state.scan.step = Step::Asking { since: now, lost_focus: false };
+        state.identity.scan.step = Step::Asking { since: now, lost_focus: false };
     }
     if settings {
         camera::with_access(|cam| cam.open_settings());
@@ -516,18 +516,18 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         camera::with_access(|cam| {
             cam.stop();
             cam.start();
-            state.scan.last_start = now;
-            state.scan.cam = cam.state();
+            state.identity.scan.last_start = now;
+            state.identity.scan.cam = cam.state();
         });
     }
     if toggle_light {
-        let on = !state.scan.light;
+        let on = !state.identity.scan.light;
         if camera::with_access(|cam| cam.set_light(on)) {
-            state.scan.light = on;
+            state.identity.scan.light = on;
         }
     }
     if open_pasted {
-        let text = std::mem::take(&mut state.scan.pasted);
+        let text = std::mem::take(&mut state.identity.scan.pasted);
         if take_code(state, text) {
             close(state);
             return;

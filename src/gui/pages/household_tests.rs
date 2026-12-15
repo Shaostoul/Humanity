@@ -32,7 +32,7 @@ const SECURITY_STEMS: [&str; 4] = ["certificat", "signatur", "revok", "verif"];
 fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://household-page-{tag}-{nanos}.example");
@@ -75,7 +75,7 @@ fn friend(gs: &mut GuiState, key: &str, name: &str, sealable: bool) {
     store(gs).set_follower(key, true);
     named(gs, key, name);
     if sealable {
-        gs.peer_kyber_keys.insert(key.to_string(), "a-dm-key".into());
+        gs.identity.peer_kyber_keys.insert(key.to_string(), "a-dm-key".into());
     }
 }
 
@@ -294,7 +294,7 @@ fn identity_bytes(n: u8) -> (Vec<u8>, String) {
 /// they gave me held (so a permit can be sealed and sent to them).
 fn real_friend(gs: &mut GuiState, seed: &[u8], key: &str, name: &str, me: &str) {
     friend(gs, key, name, false);
-    gs.peer_kyber_keys.insert(key.to_string(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(key.to_string(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap().public_base64());
     let pass = build_friend_cert(seed, SERVER, key, me, SERIAL, &FRIEND_PASS_DEFAULT_MAY).unwrap();
     store(gs).store_cert_from(key, &pass);
 }

@@ -488,7 +488,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
     if remove {
         let filename = filename_from_url(&row.url).to_string();
         let fs = &mut state.files.shared;
-        if let Some(keys) = state.identity_keys.clone() {
+        if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let server = state.server_url.clone();
             std::thread::spawn(move || {

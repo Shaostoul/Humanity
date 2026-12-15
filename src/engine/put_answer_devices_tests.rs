@@ -117,7 +117,7 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     let (seed, me) = identity(183);
     let (ben, cy, eve, fay) = (identity(184), identity(185), identity(186), identity(187));
     let (mut gs, sent) = app(seed.secret(), &me, "r3", &[ben.clone(), cy.clone(), eve.clone()]);
-    gs.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
+    gs.identity.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
     let dflt = FriendTicks::default();
     let passes: Vec<SentPass> = [&ben, &cy, &eve, &fay].iter().enumerate().map(|(i, p)| {
         let pass = SentPass { serial: format!("{:02x}", 0x40 + i).repeat(16), may: intended_may_wire(dflt) };
@@ -292,7 +292,7 @@ fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
     let (seed, me) = identity(193);
     let (ann, bo, cy) = (identity(194), identity(195), identity(196));
     let (mut gs, sent) = app(seed.secret(), &me, "r6", &[bo.clone(), cy.clone()]);
-    gs.peer_kyber_keys.insert(ann.1.clone(), kyber(ann.0.secret()));
+    gs.identity.peer_kyber_keys.insert(ann.1.clone(), kyber(ann.0.secret()));
     let requests = |frames: &[Value], to: &str| puts_to(frames, to).into_iter().filter(|p| p["contact_request"] == true).collect::<Vec<_>>();
 
     send_contact_request(&mut gs, &ann.1).unwrap();

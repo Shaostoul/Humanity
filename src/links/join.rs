@@ -116,7 +116,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         let now = ctx.input(|i| i.time);
         state.toast(humanity_core::i18n::t_dyn(key), crate::gui::ToastKind::Error, now);
     }
-    if state.passphrase_needed {
+    if state.identity.passphrase_needed {
         return;
     }
     let Some(ask) = state.links.join_ask.clone() else { return };

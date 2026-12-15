@@ -326,7 +326,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // window its Restore opens.
         crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);
         // Passphrase modal overlay (blocks interaction until resolved)
-        if state.gui_state.passphrase_needed {
+        if state.gui_state.identity.passphrase_needed {
             crate::gui::pages::passphrase_modal::draw(ctx, &state.theme, &mut state.gui_state);
         }
         // The protected setup's PIN prompt, while a locked action waits for it (step G).

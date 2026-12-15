@@ -98,7 +98,7 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     // Still signed in and connected after whatever the frames said (one may drop the socket).
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]); // this device's account, unlocked (32 bytes, the real format)
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]); // this device's account, unlocked (32 bytes, the real format)
     gs.profile_public_key = "me".into();
     assert!(!crate::gui::pages::chat::send_composed_content(&mut gs, "hello"), "nothing can be sealed to them: not sent");
     let app_lines: Vec<&ChatMessage> = gs.chat_messages.iter().filter(|m| m.origin.is_app()).collect();

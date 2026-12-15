@@ -15,7 +15,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 fn unlocked(seed: u8, key: &str) -> GuiState {
     let mut s = GuiState::default();
-    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![seed; 32]);
     s.profile_public_key = key.to_string();
     s
 }
@@ -114,7 +114,7 @@ fn another_identity_reads_its_own_file() {
     sync_at(&mut s, &dir);
     s.calendar.save_event(event('e', "Ann's dentist", "2026-08-01"), 9).expect("kept");
     save_if_changed_at(&mut s, &dir);
-    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[4u8; 32]);
     s.profile_public_key = "bbb".into();
     assert!(!ready(&s), "not ready for the new identity until its file is read");
     sync_at(&mut s, &dir);

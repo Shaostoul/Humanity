@@ -74,9 +74,9 @@ fn now_ms() -> u64 {
 /// Sign our own key card from the seed in memory (`own_key_card`, the JSON sent with every
 /// sign-in). Nothing when the seed is locked.
 pub fn sign_own_card(gs: &mut GuiState) {
-    let Some(keys) = gs.identity_keys.as_ref() else { return };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return };
     match keys.lend_secret(crate::net::keys::Signing::Profile, |s| key_card::sign_card(s, now_ms())) {
-        Ok(card) => gs.own_key_card = key_card::card_json(&card).to_string(),
+        Ok(card) => gs.identity.own_key_card = key_card::card_json(&card).to_string(),
         Err(e) => log::error!("key cards: could not sign our own card: {e}"),
     }
 }
@@ -85,8 +85,8 @@ pub fn sign_own_card(gs: &mut GuiState) {
 /// pinned under another identity seals anything for this one.
 pub fn on_identity(gs: &mut GuiState) {
     sign_own_card(gs);
-    gs.peer_kyber_keys.clear();
-    gs.key_cards = KeyCardsState::default();
+    gs.identity.peer_kyber_keys.clear();
+    gs.identity.key_cards = KeyCardsState::default();
     ensure_pins(gs);
 }
 
@@ -96,10 +96,10 @@ pub fn ensure_pins(gs: &mut GuiState) -> bool {
     if gs.profile_public_key.is_empty() {
         return false;
     }
-    if gs.key_cards.pins.as_ref().is_some_and(|p| p.identity() == gs.profile_public_key) {
+    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(keys) = gs.identity_keys.as_ref() else { return false };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     #[cfg(not(test))]
     let pins = KeyPins::load(keys, &gs.profile_public_key);
     // Tests never read or write the real pins folder: a test identity's pins from an earlier run
@@ -107,9 +107,9 @@ pub fn ensure_pins(gs: &mut GuiState) -> bool {
     #[cfg(test)]
     let pins = KeyPins::in_temp(keys, &gs.profile_public_key, "engine");
     for (person, kyber) in pins.sealable() {
-        gs.peer_kyber_keys.insert(person, kyber);
+        gs.identity.peer_kyber_keys.insert(person, kyber);
     }
-    gs.key_cards.pins = Some(pins);
+    gs.identity.key_cards.pins = Some(pins);
     true
 }
 
@@ -121,13 +121,13 @@ pub fn want(gs: &mut GuiState, person: &str, update: bool) {
     if person.is_empty() || person == gs.profile_public_key || !key_card::is_key_text(person) {
         return;
     }
-    if !update && gs.peer_kyber_keys.contains_key(person) {
+    if !update && gs.identity.peer_kyber_keys.contains_key(person) {
         return;
     }
-    if gs.key_cards.asking(person) {
+    if gs.identity.key_cards.asking(person) {
         return;
     }
-    gs.key_cards.queue.push(person.to_string());
+    gs.identity.key_cards.queue.push(person.to_string());
 }
 
 /// The people this app may seal things to: those it has a conversation with, follows, is
@@ -165,11 +165,11 @@ fn may_seal_to(gs: &GuiState, person: &str) -> bool {
 /// said it holds no card for: a list showing a card time for them asks again (`note_listed`).
 pub fn want_people(gs: &mut GuiState) {
     for person in people_to_seal_to(gs) {
-        if !gs.key_cards.no_card.contains(&person) {
+        if !gs.identity.key_cards.no_card.contains(&person) {
             want(gs, &person, false);
         }
     }
-    gs.key_cards.last_sweep = Some(Instant::now());
+    gs.identity.key_cards.last_sweep = Some(Instant::now());
 }
 
 /// A member list named `person` with the time of the card their server holds (None: it holds
@@ -181,21 +181,21 @@ pub fn note_listed(gs: &mut GuiState, person: &str, at: Option<u64>) {
     }
     let Some(at) = at else {
         // This server holds no card for them (others may): keep what is pinned, ask nothing here.
-        if !gs.peer_kyber_keys.contains_key(person) {
-            gs.key_cards.no_card.insert(person.to_string());
+        if !gs.identity.peer_kyber_keys.contains_key(person) {
+            gs.identity.key_cards.no_card.insert(person.to_string());
         }
         return;
     };
     ensure_pins(gs);
-    let known = gs.key_cards.pins.as_ref().map(|p| {
+    let known = gs.identity.key_cards.pins.as_ref().map(|p| {
         let newest = p.changed(person).or(p.pinned(person)).map(|pin| pin.at);
         newest.is_some_and(|seen| at <= seen)
     });
     match known {
         Some(true) => {}
-        _ if gs.key_cards.pins.as_ref().is_some_and(|p| p.pinned(person).is_some()) => want(gs, person, true),
+        _ if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.pinned(person).is_some()) => want(gs, person, true),
         _ if may_seal_to(gs, person) => {
-            gs.key_cards.no_card.remove(person);
+            gs.identity.key_cards.no_card.remove(person);
             want(gs, person, false)
         }
         _ => {}
@@ -206,7 +206,7 @@ pub fn note_listed(gs: &mut GuiState, person: &str, at: Option<u64>) {
 /// forgotten (their answers are lost) and the people this app may seal to are looked over.
 pub fn on_signed_in(gs: &mut GuiState, first_on_socket: bool) {
     if first_on_socket {
-        gs.key_cards.asked.clear();
+        gs.identity.key_cards.asked.clear();
         ensure_pins(gs);
         // The people come from this server's DM store: load it now rather than wait for the
         // next sweep (it is loaded lazily, engine/dm.rs).
@@ -219,18 +219,18 @@ pub fn on_signed_in(gs: &mut GuiState, first_on_socket: bool) {
 /// of the server the app is on (or, when it has none, the first signed-in link: a card is good
 /// from any server), and look the people over every [`SWEEP_EVERY`].
 pub fn pump(gs: &mut GuiState) {
-    if gs.key_cards.last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY) && gs.ws_identified {
+    if gs.identity.key_cards.last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY) && gs.ws_identified {
         ensure_pins(gs);
         want_people(gs);
     }
     // The conversation open in Chat: its card is wanted at once, so it is here by the time the
     // person has typed a message (asked at most once a minute).
     if let Some(partner) = open_partner(gs).map(str::to_string) {
-        if !gs.peer_kyber_keys.contains_key(&partner) && !gs.key_cards.no_card.contains(&partner) {
+        if !gs.identity.peer_kyber_keys.contains_key(&partner) && !gs.identity.key_cards.no_card.contains(&partner) {
             want(gs, &partner, false);
         }
     }
-    if gs.key_cards.queue.is_empty() {
+    if gs.identity.key_cards.queue.is_empty() {
         return;
     }
     let primary = gs.ws_identified && gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
@@ -239,11 +239,11 @@ pub fn pump(gs: &mut GuiState) {
         return;
     }
     for _ in 0..FRAMES_PER_PUMP {
-        if gs.key_cards.queue.is_empty() {
+        if gs.identity.key_cards.queue.is_empty() {
             break;
         }
-        let n = gs.key_cards.queue.len().min(REQUEST_MAX);
-        let batch: Vec<String> = gs.key_cards.queue.drain(..n).collect();
+        let n = gs.identity.key_cards.queue.len().min(REQUEST_MAX);
+        let batch: Vec<String> = gs.identity.key_cards.queue.drain(..n).collect();
         let frame = serde_json::json!({ "type": "key_card_request", "keys": batch }).to_string();
         if primary {
             if let Some(c) = gs.ws_client.as_ref() {
@@ -254,7 +254,7 @@ pub fn pump(gs: &mut GuiState) {
         }
         let now = Instant::now();
         for k in &batch {
-            gs.key_cards.asked.insert(k.clone(), now);
+            gs.identity.key_cards.asked.insert(k.clone(), now);
         }
         note_requested(gs, &batch);
     }
@@ -265,11 +265,11 @@ pub fn pump(gs: &mut GuiState) {
 /// A `key_cards` answer from any server: each card for a key this app asked for checked and taken
 /// by the pin rule, any other dropped and logged (W1); the keys it holds no card for noted.
 pub fn on_key_cards_frame(gs: &mut GuiState, val: &serde_json::Value) {
-    gs.key_cards.requested.retain(|_, at| at.elapsed() <= ANSWER_WINDOW);
+    gs.identity.key_cards.requested.retain(|_, at| at.elapsed() <= ANSWER_WINDOW);
     let mut answered = Vec::new();
     for card in val.get("cards").and_then(|v| v.as_array()).into_iter().flatten() {
         let key = card.get("key").and_then(|k| k.as_str()).unwrap_or("");
-        if !gs.key_cards.requested.contains_key(key) {
+        if !gs.identity.key_cards.requested.contains_key(key) {
             // The key is whatever the relay sent, so it is cut by CHARACTERS, never by bytes: a byte
             // cut panics on a multi-byte character at byte 12 (the fourth review's finding 3, a
             // remote crash), through core's one text-cut helper (BUG-340).
@@ -280,12 +280,12 @@ pub fn on_key_cards_frame(gs: &mut GuiState, val: &serde_json::Value) {
         ingest(gs, card);
     }
     for k in answered {
-        gs.key_cards.requested.remove(&k);
+        gs.identity.key_cards.requested.remove(&k);
     }
     for k in val.get("missing").and_then(|v| v.as_array()).into_iter().flatten().filter_map(|v| v.as_str()) {
-        gs.key_cards.requested.remove(k);
-        if !gs.peer_kyber_keys.contains_key(k) {
-            gs.key_cards.no_card.insert(k.to_string());
+        gs.identity.key_cards.requested.remove(k);
+        if !gs.identity.peer_kyber_keys.contains_key(k) {
+            gs.identity.key_cards.no_card.insert(k.to_string());
         }
     }
 }
@@ -295,7 +295,7 @@ pub fn on_key_cards_frame(gs: &mut GuiState, val: &serde_json::Value) {
 pub(crate) fn note_requested(gs: &mut GuiState, keys: &[String]) {
     let now = Instant::now();
     for k in keys {
-        gs.key_cards.requested.insert(k.clone(), now);
+        gs.identity.key_cards.requested.insert(k.clone(), now);
     }
 }
 
@@ -304,28 +304,28 @@ pub(crate) fn note_requested(gs: &mut GuiState, keys: &[String]) {
 /// Only for a card this app asked for ([`on_key_cards_frame`] holds that rule).
 fn ingest(gs: &mut GuiState, value: &serde_json::Value) -> Option<Seen> {
     let card = key_card::parse_card(value)?;
-    gs.key_cards.asked.remove(&card.key);
+    gs.identity.key_cards.asked.remove(&card.key);
     if !key_card::card_for(&card, &card.key) {
         log::warn!("key cards: refused a card for {}… that does not check out as theirs", humanity_core::text::prefix(&card.key, 12));
-        if !gs.peer_kyber_keys.contains_key(&card.key) {
-            gs.key_cards.no_card.insert(card.key.clone());
+        if !gs.identity.peer_kyber_keys.contains_key(&card.key) {
+            gs.identity.key_cards.no_card.insert(card.key.clone());
         }
         return None;
     }
     if card.key == gs.profile_public_key || !ensure_pins(gs) {
         return None;
     }
-    let pins = gs.key_cards.pins.as_mut()?;
+    let pins = gs.identity.key_cards.pins.as_mut()?;
     let seen = pins.take(&card);
     match pins.sealing_key(&card.key) {
         Some(kyber) => {
-            gs.peer_kyber_keys.insert(card.key.clone(), kyber.to_string());
+            gs.identity.peer_kyber_keys.insert(card.key.clone(), kyber.to_string());
         }
         None => {
-            gs.peer_kyber_keys.remove(&card.key);
+            gs.identity.peer_kyber_keys.remove(&card.key);
         }
     }
-    gs.key_cards.no_card.remove(&card.key);
+    gs.identity.key_cards.no_card.remove(&card.key);
     if seen == Seen::Changed {
         log::warn!("key cards: the key of {}… changed; nothing is sealed to them until it is accepted", humanity_core::text::prefix(&card.key, 12));
     }
@@ -334,8 +334,8 @@ fn ingest(gs: &mut GuiState, value: &serde_json::Value) -> Option<Seen> {
 
 /// The person accepted `person`'s changed key: it is sealed to from now on.
 pub fn accept(gs: &mut GuiState, person: &str) -> bool {
-    let Some(kyber) = gs.key_cards.pins.as_mut().and_then(|p| p.accept(person)) else { return false };
-    gs.peer_kyber_keys.insert(person.to_string(), kyber);
+    let Some(kyber) = gs.identity.key_cards.pins.as_mut().and_then(|p| p.accept(person)) else { return false };
+    gs.identity.peer_kyber_keys.insert(person.to_string(), kyber);
     true
 }
 
@@ -343,16 +343,16 @@ pub fn accept(gs: &mut GuiState, person: &str) -> bool {
 
 /// Why nothing can be sealed to `person` now, or None when something can.
 pub fn refusal(gs: &GuiState, person: &str) -> Option<Refusal> {
-    if gs.peer_kyber_keys.contains_key(person) {
+    if gs.identity.peer_kyber_keys.contains_key(person) {
         return None;
     }
-    if gs.key_cards.pins.as_ref().is_some_and(|p| p.changed(person).is_some()) {
+    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.changed(person).is_some()) {
         return Some(Refusal::Changed);
     }
-    if gs.key_cards.asking(person) {
+    if gs.identity.key_cards.asking(person) {
         return Some(Refusal::Fetching);
     }
-    if gs.key_cards.no_card.contains(person) {
+    if gs.identity.key_cards.no_card.contains(person) {
         return Some(Refusal::NoCard);
     }
     Some(Refusal::Fetching)
@@ -384,7 +384,7 @@ fn listed_name(gs: &GuiState, person: &str) -> crate::gui::Relayed {
 /// The change notice for `person`, when their key changed and is waiting to be accepted. The name
 /// goes in only through `honest_name` (the eighth review, H2).
 pub fn change_notice(gs: &GuiState, person: &str) -> Option<String> {
-    gs.key_cards.pins.as_ref()?.changed(person)?;
+    gs.identity.key_cards.pins.as_ref()?.changed(person)?;
     Some(key_card::change_notice(&listed_name(gs, person).as_name()))
 }
 
@@ -393,10 +393,10 @@ pub fn change_notice(gs: &GuiState, person: &str) -> Option<String> {
 /// (accept it first); None when nothing is pinned yet, so the thread fetches their card and checks
 /// it itself (`settings/recovery_net.rs`).
 pub fn pinned_for_recovery(gs: &GuiState, person: &str) -> Result<Option<String>, String> {
-    if gs.key_cards.pins.as_ref().is_some_and(|p| p.changed(person).is_some()) {
+    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.changed(person).is_some()) {
         return Err(Refusal::Changed.text(&listed_name(gs, person).as_name()));
     }
-    Ok(gs.peer_kyber_keys.get(person).cloned())
+    Ok(gs.identity.peer_kyber_keys.get(person).cloned())
 }
 
 #[cfg(test)]

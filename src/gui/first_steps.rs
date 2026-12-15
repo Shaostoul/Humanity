@@ -61,7 +61,7 @@ impl GuiState {
             && self.active_page == GuiPage::None
             && !self.showroom_active
             && !self.construction_active
-            && !self.passphrase_needed;
+            && !self.identity.passphrase_needed;
         if self.controls_hint_shown || !standing_in_the_world {
             return false;
         }
@@ -118,7 +118,7 @@ mod tests {
             ("a page is open", |s| s.active_page = GuiPage::Chat),
             ("the character picker is open", |s| s.showroom_active = true),
             ("the build editor is open", |s| s.construction_active = true),
-            ("the passphrase prompt is up", |s| s.passphrase_needed = true),
+            ("the passphrase prompt is up", |s| s.identity.passphrase_needed = true),
             ("onboarding is not finished", |s| {
                 s.onboarding_complete = false;
                 s.active_page = GuiPage::Title;

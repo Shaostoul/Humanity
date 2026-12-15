@@ -295,7 +295,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let server = state.server_url.clone();
     let my_key = state.profile_public_key.clone();
     // The seed signs the admins' and moderators' read of who sent each report (BUG-280).
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     let my_name = if !state.profile_name.trim().is_empty() {
         state.profile_name.clone()
     } else {

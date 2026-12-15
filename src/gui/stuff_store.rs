@@ -175,7 +175,7 @@ impl Keep {
 /// The unlocked identity: its key holder and its public key (hex). None while locked or before
 /// an identity exists.
 fn identity(state: &GuiState) -> Option<(crate::net::keys::IdentityKeys, String)> {
-    let keys = state.identity_keys.clone()?;
+    let keys = state.identity.identity_keys.clone()?;
     let key = state.profile_public_key.trim();
     (!key.is_empty()).then(|| (keys, key.to_lowercase()))
 }

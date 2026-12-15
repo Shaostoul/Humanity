@@ -21,7 +21,7 @@ fn two_servers(active: &str) -> GuiState {
     let mut s = GuiState::default();
     s.user_name = "Ada".into();
     s.profile_public_key = "me".into();
-    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let saved = |name: &str, url: &str| ChatServer { name: name.into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{url}"), url: url.into(), connected: true };
     s.chat_servers = vec![saved("Home server", HOME), saved("Second server", OTHER)];
     let room = |id: &str, voice: bool| ChatChannel { id: id.into(), name: id.into(), voice_enabled: voice, ..Default::default() };

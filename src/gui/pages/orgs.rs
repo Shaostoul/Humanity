@@ -246,7 +246,7 @@ impl OrgsPage {
     /// Load this identity's store when the identity changes.
     fn ensure_store(&mut self, state: &GuiState) {
         let me = state.profile_public_key.clone();
-        self.ensure_store_with(&me, state.identity_keys.as_ref());
+        self.ensure_store_with(&me, state.identity.identity_keys.as_ref());
     }
 
     /// [`Self::ensure_store`] from the key and seed (the engine's delivery, engine/org_mail.rs, calls
@@ -772,7 +772,7 @@ fn draw_found(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut Org
     let can = !page.found_name.trim().is_empty();
     ui.add_enabled_ui(can, |ui| {
         if widgets::Button::primary(t("orgs.found_submit")).hint("orgs.found_submit_hint").show(ui, theme) {
-            if let Some(keys) = state.identity_keys.clone() {
+            if let Some(keys) = state.identity.identity_keys.clone() {
                 let (n, a, d) = (page.found_name.clone(), page.found_about.clone(), page.found_directory);
                 match page.found(&keys, &n, &a, d) {
                     Ok(id) => {
@@ -836,7 +836,7 @@ fn draw_invitation(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mu
             door_ui::accept_box(ui, theme, page, &org_id, &inviter_hex, &inviter);
             ui.horizontal(|ui| {
                 if widgets::Button::primary(t("orgs.accept")).hint("orgs.accept_hint").show(ui, theme) {
-                    if let Some(keys) = state.identity_keys.clone() {
+                    if let Some(keys) = state.identity.identity_keys.clone() {
                         match page.sign(&keys, &org_id, Act::Accept { invite: inv_id.clone() }) {
                             Ok((o, None)) => {
                                 // Joining a group is civics practice (data/skills/practice.json).
@@ -919,7 +919,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
         }
     });
     ui.add_space(theme.spacing_sm);
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     let mut todo: Option<Act> = None;
     match page.tab {
         Tab::Members => draw_members(ui, theme, &st, &me, page, &mut todo),

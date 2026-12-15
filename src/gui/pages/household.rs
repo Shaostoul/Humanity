@@ -204,7 +204,7 @@ fn say(ui: &mut egui::Ui, theme: &Theme, text: &str, color: Color32) {
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
     widgets::body_hint(ui, theme, INTRO);
     ui.add_space(theme.spacing_xs);
-    if state.identity_keys.is_none() || state.profile_public_key.is_empty() {
+    if state.identity.identity_keys.is_none() || state.profile_public_key.is_empty() {
         say(ui, theme, LOCKED, theme.text_secondary());
         return;
     }

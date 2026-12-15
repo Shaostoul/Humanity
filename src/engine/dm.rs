@@ -17,7 +17,7 @@ use crate::net::put_answers::{Held, PendingPut};
 /// the envelope (a spoof must never render with a claimed sender name).
 pub(crate) fn open_verify_dm(raw_content: &str, gui_state: &GuiState) -> Result<DmInner, String> {
     let keys = gui_state
-        .identity_keys
+        .identity.identity_keys
         .as_ref()
         .ok_or("identity locked — unlock to read DMs")?;
     let me = keys.dm_keypair()?;
@@ -34,7 +34,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
     if gui_state.dm_store.is_some() {
         return true;
     }
-    let Some(keys) = gui_state.identity_keys.clone() else { return false };
+    let Some(keys) = gui_state.identity.identity_keys.clone() else { return false };
     // The store of the server the app is on (`dial_address`), never of an address still being
     // typed into the Server field: the connection it was typed over reconnects with the draft
     // there (BUG-160's follow-up), and a store loaded under the draft would take its DMs.
@@ -503,11 +503,11 @@ pub(crate) fn control_puts(gui_state: &GuiState, peer: &str, text: &str, cert: O
 
 /// [`control_puts`] signed at `ts`.
 pub(crate) fn control_puts_at(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>, ts: u64) -> Option<(serde_json::Value, serde_json::Value)> {
-    let keys = gui_state.identity_keys.as_ref()?;
+    let keys = gui_state.identity.identity_keys.as_ref()?;
     let me = &gui_state.profile_public_key;
     // Only a key from their key card, checked and pinned here (engine/key_cards.rs): the sweep
     // that calls this again once the card has arrived is what sends it.
-    let Some(peer_kyber) = gui_state.peer_kyber_keys.get(peer) else {
+    let Some(peer_kyber) = gui_state.identity.peer_kyber_keys.get(peer) else {
         let what: String = text.chars().take(26).collect(); // the marker, not a whole pass
         log::warn!("control '{what}' to {}… not sent: no checked key card for them yet", humanity_core::text::prefix(&peer, 12));
         return None;
@@ -576,7 +576,7 @@ fn mint_and_send_pass(gui_state: &mut GuiState, peer: &str, held: Held) -> bool 
         return false;
     }
     let Some(may) = gui_state.dm_store.as_ref().map(|s| s.intended_may_wire(peer)) else { return false };
-    if !gui_state.peer_kyber_keys.contains_key(peer) {
+    if !gui_state.identity.peer_kyber_keys.contains_key(peer) {
         return false; // cannot seal to them yet; no point signing a pass that cannot be sent
     }
     let words: Vec<&str> = may.split(',').collect();
@@ -642,7 +642,7 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     }
     gui_state.dm_store.as_ref()?.pass_server()?;
     let audience = pass_audience(gui_state)?;
-    let keys = gui_state.identity_keys.as_ref()?;
+    let keys = gui_state.identity.identity_keys.as_ref()?;
     let serial = new_friend_cert_serial()?;
     // The minting step lives with its check in relay::core::pq_crypto, so both feature sets can
     // reach it (the relay's own tests mint passes too).

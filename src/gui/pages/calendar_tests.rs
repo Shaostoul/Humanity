@@ -21,7 +21,7 @@ fn ctx_and_theme() -> (egui::Context, Theme) {
 /// An unlocked identity holding `events`, the calendar on 21 June 2026.
 fn unlocked(events: Vec<Event>) -> GuiState {
     let mut s = GuiState::default();
-    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.profile_public_key = "ab12cd34".into();
     s.calendar = Keep::in_memory_for("ab12cd34", events);
     s.cal_year = 2026;

@@ -77,8 +77,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 // CIRCUIT the rest of the connect panel. Without this the
                 // user sees a Connect button that silently no-ops because
                 // the limited-mode connect guard refuses without a seed.
-                let identity_locked = state.identity_keys.is_none()
-                    && !state.encrypted_private_key.is_empty();
+                let identity_locked = state.identity.identity_keys.is_none()
+                    && !state.identity.encrypted_private_key.is_empty();
                 if identity_locked {
                     ui.label(
                         RichText::new(t("chat.left_panel.identity_locked"))
@@ -94,15 +94,15 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     // startup; if it failed (keychain gone), this button
                     // falls back to the passphrase modal which is the
                     // recovery path.
-                    let (btn_label, target_mode) = match state.auto_unlock_mode {
-                        humanity_core::auto_unlock::AutoUnlockMode::KeychainPin if !state.pin_encrypted_seed.is_empty() => {
+                    let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
+                        humanity_core::auto_unlock::AutoUnlockMode::KeychainPin if !state.identity.pin_encrypted_seed.is_empty() => {
                             (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
                         }
                         _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
                     };
                     if widgets::Button::primary(btn_label).full_width().hint("chat.left_panel.unlock_hint").show(ui, theme) {
-                        state.passphrase_needed = true;
-                        state.passphrase_mode = target_mode;
+                        state.identity.passphrase_needed = true;
+                        state.identity.passphrase_mode = target_mode;
                     }
                     ui.add_space(4.0);
                     widgets::glossary_words(ui, theme, t_marked("chat.left_panel.no_passphrase"), theme.font_size_small, theme.text_muted());
@@ -159,7 +159,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 if widgets::Button::primary(t("chat.left_panel.connect")).full_width().hint("chat.left_panel.connect_hint").show(ui, theme) {
                     // Full-PQ guard: refuse to connect with a locked seed —
                     // it would register a keyless name-squatter on the relay.
-                    if state.identity_keys.is_none() {
+                    if state.identity.identity_keys.is_none() {
                         state.ws_status = t("chat.left_panel.unlock_first").to_string();
                     } else if crate::engine::warnings::holds_own_phrase(state, &[&state.user_name]) {
                         state.ws_status = crate::net::warnings::GUARD_LINE.to_string(); // step F: the name is sent at connect
@@ -197,7 +197,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                             crate::net::ws_client::WsClient::connect_with_key_card
                         };
                         // Full-PQ: manual Connect must advertise the Kyber key too.
-                        state.ws_client = Some(connect(&ws_url, &name, &pubkey, &state.own_key_card));
+                        state.ws_client = Some(connect(&ws_url, &name, &pubkey, &state.identity.own_key_card));
                         state.connected_server_url = state.server_url.clone();
                         // Fresh socket: identify handshake not yet complete (v0.794).
                         state.ws_identified = false;
@@ -1094,7 +1094,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                         state.chat_servers.retain(|s| s.id != rid);
                         state.save_settings();
                     }
-                    if out.cog.clicked() && state.identity_keys.is_some() {
+                    if out.cog.clicked() && state.identity.identity_keys.is_some() {
                         // Settings for THIS server: switch (instant when its
                         // background link is live), then open the page. The
                         // switch is the one in gui/connections.rs, shared with
@@ -1151,7 +1151,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             if out.opened {
                                 super::phone::room_tapped(ui.ctx());
                             }
-                            if (out.opened || out.voice_clicked) && state.identity_keys.is_some() {
+                            if (out.opened || out.voice_clicked) && state.identity.identity_keys.is_some() {
                                 // The one switch (gui/connections.rs), shared with the cog
                                 // and the server strip, then land directly in the room.
                                 state.switch_to_server(&server.url, &server.name);
@@ -1878,7 +1878,7 @@ mod tests {
         state.server_url.clear();
         state.profile_public_key = "ab12cd34".to_string();
         let erased = crate::gui::erased_entry("ab12cd34", OFFICIAL_SERVER);
-        state.account_erased_on.insert(erased, crate::gui::EraseOutcome::Erased);
+        state.identity.account_erased_on.insert(erased, crate::gui::EraseOutcome::Erased);
         let out = draw_once(&mut state);
         let note = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, crate::gui::ERASED_CONNECT_NOTE);
         assert!(note.is_some(), "the erase note of the server Connect dials is not shown");

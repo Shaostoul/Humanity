@@ -103,7 +103,7 @@ thread_local! {
 fn send(p: &mut Panel, state: &GuiState, action: &str, params: String, busy: &str) {
     let base = state.server_url.trim_end_matches('/').to_string();
     let key = state.profile_public_key.clone();
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     let action = action.to_string();
     let (tx, rx) = mpsc::channel();
     p.rx = Some(rx);

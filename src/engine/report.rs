@@ -183,7 +183,7 @@ pub(crate) fn draft_of(d: &ReportDialog, ts: u64) -> ReportDraft {
 pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<String>), DraftProblem> {
     let d = gs.reports.dialog.as_ref().ok_or(DraftProblem::NoTarget)?;
     // Locked: the draft is still checked first, so its own problem is the one said (as before).
-    let Some(keys) = gs.identity_keys.as_ref() else {
+    let Some(keys) = gs.identity.identity_keys.as_ref() else {
         report::check_draft(&draft_of(d, ts), &gs.profile_public_key)?;
         return Err(DraftProblem::Locked);
     };
@@ -314,7 +314,7 @@ mod tests {
     fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         gs.dm_store = Some(DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example")));
         gs.block_list = Some(crate::net::block_list::BlockList::in_temp(keys, me, tag));

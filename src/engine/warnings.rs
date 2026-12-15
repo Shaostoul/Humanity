@@ -124,7 +124,7 @@ pub(crate) fn links_held(gs: &GuiState, msg: &ChatMessage) -> bool {
 /// locked, or its key is not a recovery-phrase seed: then the guard cannot run.
 pub(crate) fn holds_own_phrase(gs: &GuiState, texts: &[&str]) -> bool {
     // Derived for this check only; the String is dropped when the function returns.
-    let Some(phrase) = gs.identity_keys.as_ref().map(|keys| keys.recovery_phrase()) else { return false };
+    let Some(phrase) = gs.identity.identity_keys.as_ref().map(|keys| keys.recovery_phrase()) else { return false };
     texts.iter().any(|t| warnings::holds_phrase_run(t, &phrase))
 }
 
@@ -158,7 +158,7 @@ mod tests {
     fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
@@ -304,7 +304,7 @@ mod tests {
         assert!(!holds_own_phrase(&gs, &[&other]), "someone else's phrase is not ours");
 
         gs.pending_notices.clear();
-        gs.identity_keys = None;
+        gs.identity.identity_keys = None;
         assert!(!guard_stops(&mut gs, &[&phrase]), "locked: the guard cannot run, the send goes");
         assert!(gs.pending_notices.is_empty(), "and says nothing");
         tidy(&gs);
@@ -318,7 +318,7 @@ mod tests {
     fn a_contact_request_whose_name_holds_the_phrase_is_stopped() {
         let seed = [10u8; 32];
         let mut gs = app("me", &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), "warn-request");
-        gs.peer_kyber_keys.insert("ann".into(), "a-key".into());
+        gs.identity.peer_kyber_keys.insert("ann".into(), "a-key".into());
         let phrase = crate::net::identity::mnemonic_from_seed(&seed).unwrap();
         gs.user_name = phrase.split(' ').skip(10).take(4).collect::<Vec<_>>().join("_");
         let refused = crate::engine::reach::contact_request_puts(&gs, "ann").err();

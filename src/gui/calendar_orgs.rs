@@ -64,7 +64,7 @@ fn my_key(state: &GuiState) -> Vec<u8> {
 pub fn calendars(state: &mut GuiState) -> Vec<Cal> {
     let mut out = vec![Cal { id: MINE.into(), name: t("calendar.mine").to_string(), edit: true, shown: state.calendar.shows(MINE) }];
     let me_hex = state.profile_public_key.trim().to_string();
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     if !state.orgs_page.ensure_store_with(&me_hex, keys.as_ref()) {
         return out;
     }
@@ -118,7 +118,7 @@ pub fn sign_event(state: &mut GuiState, org_id: &str, event: OrgEvent) -> Result
     if let Some(field) = org::event_problem(&event) {
         return Err(field_words(field));
     }
-    let Some(keys) = state.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
+    let Some(keys) = state.identity.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
     match state.orgs_page.sign(&keys, org_id, Act::Event { event }) {
         Ok((_, None)) => Ok(()),
         Ok((_, Some(r))) => Err(tf("orgs.not_applied", &[("why", &t_dyn(&format!("orgs.refused.{}", r.word())))])),
@@ -166,7 +166,7 @@ pub fn who_lines(tally: &Tally) -> Vec<String> {
 /// Answer occurrence `n` of the organisation's event: kept, and sent to every other member and my
 /// own other devices. Err holds the words saying why not.
 pub fn answer(state: &mut GuiState, org_id: &str, event: &str, n: u64, say: Say) -> Result<(), String> {
-    let Some(keys) = state.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
+    let Some(keys) = state.identity.identity_keys.clone() else { return Err(t("calendar.locked").to_string()) };
     state.orgs_page.answer(&keys, org_id, event, n, say).map(|_| ()).map_err(|e| tf("calendar.answer_failed", &[("why", &e)]))
 }
 

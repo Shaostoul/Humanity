@@ -17,14 +17,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // A full-screen popup (gui/layers.rs). Unlocking, setting a first passphrase or PIN asks for a
     // decision: nothing but its own buttons ends it, so Back and Escape leave the page under it
     // where it is. Changing one may be put off: Back and Escape are its Cancel.
-    let close = match state.passphrase_mode {
+    let close = match state.identity.passphrase_mode {
         PassphraseMode::Change | PassphraseMode::PinChange => layers::Close::Keys,
         _ => layers::Close::Decide,
     };
     // bg_modal IS the modal-scrim token (a black at ~70% alpha by default).
     let shade = layers::shade(ctx, egui::Id::unique(PASSPHRASE), close, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
-        state.passphrase_needed = false;
+        state.identity.passphrase_needed = false;
         return;
     }
 
@@ -50,7 +50,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             .stroke(Stroke::new(1.0_f32, theme.accent()))
             .inner_margin(20.0))
         .show_fitted(ctx, |ui| {
-            let mut forms = |ui: &mut egui::Ui| match state.passphrase_mode {
+            let mut forms = |ui: &mut egui::Ui| match state.identity.passphrase_mode {
                 PassphraseMode::SetNew => draw_set_new(ui, theme, state),
                 PassphraseMode::Unlock => draw_unlock(ui, theme, state),
                 PassphraseMode::Change => draw_change(ui, theme, state),
@@ -84,16 +84,16 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.passphrase_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.passphrase_input).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.identity.passphrase_input).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.confirm_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_confirm", &mut state.passphrase_confirm).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_confirm", &mut state.identity.passphrase_confirm).show(ui, theme);
 
     ui.add_space(theme.spacing_md);
 
-    if !state.passphrase_status.is_empty() {
-        ui.label(RichText::new(&state.passphrase_status)
+    if !state.identity.passphrase_status.is_empty() {
+        ui.label(RichText::new(&state.identity.passphrase_status)
             .color(theme.danger())
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -103,20 +103,20 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // (2026-11-27, docs/design/phone-tester-path.md). Every button row in this window does the same.
     ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.encrypt_key")) {
-            if state.passphrase_input.is_empty() {
-                state.passphrase_status = t("passphrase.empty").to_string();
-            } else if state.passphrase_input != state.passphrase_confirm {
-                state.passphrase_status = t("passphrase.no_match").to_string();
-            } else if let Some(ref key_bytes) = state.identity_keys.clone() {
-                match crate::config::encrypt_private_key(key_bytes.secret(), &state.passphrase_input) {
+            if state.identity.passphrase_input.is_empty() {
+                state.identity.passphrase_status = t("passphrase.empty").to_string();
+            } else if state.identity.passphrase_input != state.identity.passphrase_confirm {
+                state.identity.passphrase_status = t("passphrase.no_match").to_string();
+            } else if let Some(ref key_bytes) = state.identity.identity_keys.clone() {
+                match crate::config::encrypt_private_key(key_bytes.secret(), &state.identity.passphrase_input) {
                     Ok((encrypted, salt, iterations)) => {
-                        state.encrypted_private_key = encrypted;
-                        state.key_salt = salt;
-                        state.key_iterations = iterations;
-                        state.passphrase_needed = false;
-                        state.passphrase_input.clear();
-                        state.passphrase_confirm.clear();
-                        state.passphrase_status.clear();
+                        state.identity.encrypted_private_key = encrypted;
+                        state.identity.key_salt = salt;
+                        state.identity.key_iterations = iterations;
+                        state.identity.passphrase_needed = false;
+                        state.identity.passphrase_input.clear();
+                        state.identity.passphrase_confirm.clear();
+                        state.identity.passphrase_status.clear();
                         // The identity, to identity.json: an identity action (config/identity_file.rs)
                         crate::config::identity_file::save_from_state(state, "a passphrase set on a made or restored identity");
                         log::info!(
@@ -125,11 +125,11 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         );
                     }
                     Err(e) => {
-                        state.passphrase_status = tf("passphrase.encrypt_failed", &[("error", &e)]);
+                        state.identity.passphrase_status = tf("passphrase.encrypt_failed", &[("error", &e)]);
                     }
                 }
             } else {
-                state.passphrase_status = t("passphrase.no_key").to_string();
+                state.identity.passphrase_status = t("passphrase.no_key").to_string();
             }
         }
 
@@ -138,10 +138,10 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // skipped here is gone when the app closes unless its words were written down.
         if widgets::secondary_button(ui, theme, humanity_core::i18n::t("passphrase.skip_not_kept")) {
             // User skips: key stays in memory but is not persisted encrypted
-            state.passphrase_needed = false;
-            state.passphrase_input.clear();
-            state.passphrase_confirm.clear();
-            state.passphrase_status.clear();
+            state.identity.passphrase_needed = false;
+            state.identity.passphrase_input.clear();
+            state.identity.passphrase_confirm.clear();
+            state.identity.passphrase_status.clear();
         }
     });
 }
@@ -158,7 +158,7 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.passphrase_label")).color(theme.text_secondary()));
-    let response = widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.passphrase_input).show(ui, theme);
+    let response = widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.identity.passphrase_input).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
 
@@ -166,7 +166,7 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // tick this to stash the seed in the OS keychain. Honors the rule
     // that auto-unlock is always opt-in, never magic.
     ui.checkbox(
-        &mut state.remember_on_device,
+        &mut state.identity.remember_on_device,
         RichText::new(t("passphrase.remember_label"))
             .color(theme.text_secondary())
             .size(theme.font_size_small),
@@ -178,8 +178,8 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(theme.spacing_md);
 
-    if !state.passphrase_status.is_empty() {
-        ui.label(RichText::new(&state.passphrase_status)
+    if !state.identity.passphrase_status.is_empty() {
+        ui.label(RichText::new(&state.identity.passphrase_status)
             .color(theme.danger())
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -190,19 +190,19 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Drain a finished background unlock. The slow part (600k-iter PBKDF2 decrypt
     // + an optional legacy re-encrypt) runs on a worker thread so the UI never
     // freezes on the click; the cheap post-steps run here on the main thread.
-    if state.passphrase_unlocking {
-        let drained = state.passphrase_unlock_rx.as_ref().map(|rx| rx.try_recv());
+    if state.identity.passphrase_unlocking {
+        let drained = state.identity.passphrase_unlock_rx.as_ref().map(|rx| rx.try_recv());
         match drained {
             Some(Ok(outcome)) => {
-                state.passphrase_unlock_rx = None;
-                state.passphrase_unlocking = false;
-                let (remember, now) = (state.remember_on_device, ui.ctx().input(|i| i.time));
+                state.identity.passphrase_unlock_rx = None;
+                state.identity.passphrase_unlocking = false;
+                let (remember, now) = (state.identity.remember_on_device, ui.ctx().input(|i| i.time));
                 apply_unlock_outcome(state, outcome, remember, now);
             }
             Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
-                state.passphrase_unlock_rx = None;
-                state.passphrase_unlocking = false;
-                state.passphrase_status =
+                state.identity.passphrase_unlock_rx = None;
+                state.identity.passphrase_unlocking = false;
+                state.identity.passphrase_status =
                     t("passphrase.unlock_worker_stopped").to_string();
             }
             _ => {
@@ -213,7 +213,7 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     ui.horizontal_wrapped(|ui| {
-        if state.passphrase_unlocking {
+        if state.identity.passphrase_unlocking {
             // Mid-unlock: spinner instead of the button, so the click can't
             // re-fire and the user sees the work is happening.
             ui.add(egui::Spinner::new());
@@ -225,10 +225,10 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Kick the slow PBKDF2 (decrypt + the legacy 100k→600k
                 // re-encrypt, which is ALSO a 600k PBKDF2) onto a worker thread.
                 // The result is drained next frame by the block above.
-                let encrypted = state.encrypted_private_key.clone();
-                let salt = state.key_salt.clone();
-                let pass = state.passphrase_input.clone();
-                let iters = state.key_iterations;
+                let encrypted = state.identity.encrypted_private_key.clone();
+                let salt = state.identity.key_salt.clone();
+                let pass = state.identity.passphrase_input.clone();
+                let iters = state.identity.key_iterations;
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let result = crate::config::decrypt_private_key(&encrypted, &salt, &pass, iters)
@@ -245,9 +245,9 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         });
                     let _ = tx.send(result);
                 });
-                state.passphrase_unlock_rx = Some(rx);
-                state.passphrase_unlocking = true;
-                state.passphrase_status.clear();
+                state.identity.passphrase_unlock_rx = Some(rx);
+                state.identity.passphrase_unlocking = true;
+                state.identity.passphrase_status.clear();
             }
 
             if widgets::secondary_button(ui, theme, t("passphrase.skip_limited")) {
@@ -280,10 +280,10 @@ pub(crate) fn apply_unlock_outcome(
             // Silent PBKDF2 upgrade (computed in the worker): persist the new
             // blob/salt/iters so the next unlock pays the higher count once.
             if let Some((new_encrypted, new_salt, new_iters)) = reenc {
-                let old_iters = state.key_iterations;
-                state.encrypted_private_key = new_encrypted;
-                state.key_salt = new_salt;
-                state.key_iterations = new_iters;
+                let old_iters = state.identity.key_iterations;
+                state.identity.encrypted_private_key = new_encrypted;
+                state.identity.key_salt = new_salt;
+                state.identity.key_iterations = new_iters;
                 log::info!("Vault PBKDF2 silently upgraded: {} -> {} iters", old_iters, new_iters);
             }
 
@@ -293,12 +293,12 @@ pub(crate) fn apply_unlock_outcome(
             if remember {
                 remember_after_unlock(&mut humanity_core::auto_unlock::ThisDevice, state, &key_bytes, now);
             }
-            state.remember_on_device = false; // one-shot per modal
+            state.identity.remember_on_device = false; // one-shot per modal
 
-            state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
-            state.passphrase_needed = false;
-            state.passphrase_input.clear();
-            state.passphrase_status.clear();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
+            state.identity.passphrase_needed = false;
+            state.identity.passphrase_input.clear();
+            state.identity.passphrase_status.clear();
             log::info!("Private key unlocked successfully");
             // Full-PQ: derive Dilithium+Kyber from the now-unlocked seed +
             // reconnect so we send our key card (else DMs are impossible).
@@ -307,7 +307,7 @@ pub(crate) fn apply_unlock_outcome(
             crate::config::identity_file::save_from_state(state, "unlocked");
         }
         Err(e) => {
-            state.passphrase_status = tf("passphrase.wrong", &[("error", &e)]);
+            state.identity.passphrase_status = tf("passphrase.wrong", &[("error", &e)]);
         }
     }
 }
@@ -319,25 +319,25 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.current_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_old_input", &mut state.passphrase_old_input).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_old_input", &mut state.identity.passphrase_old_input).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.new_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.passphrase_input).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_input", &mut state.identity.passphrase_input).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.confirm_new_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_confirm", &mut state.passphrase_confirm).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.passphrase_confirm", &mut state.identity.passphrase_confirm).show(ui, theme);
 
     ui.add_space(theme.spacing_md);
 
-    if !state.passphrase_status.is_empty() {
-        let color = if state.passphrase_status == t("passphrase.changed") {
+    if !state.identity.passphrase_status.is_empty() {
+        let color = if state.identity.passphrase_status == t("passphrase.changed") {
             theme.success()
         } else {
             theme.danger()
         };
-        ui.label(RichText::new(&state.passphrase_status)
+        ui.label(RichText::new(&state.identity.passphrase_status)
             .color(color)
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -345,34 +345,34 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.change_title")) {
-            if state.passphrase_input.is_empty() {
-                state.passphrase_status = t("passphrase.new_empty").to_string();
-            } else if state.passphrase_input != state.passphrase_confirm {
-                state.passphrase_status = t("passphrase.new_no_match").to_string();
+            if state.identity.passphrase_input.is_empty() {
+                state.identity.passphrase_status = t("passphrase.new_empty").to_string();
+            } else if state.identity.passphrase_input != state.identity.passphrase_confirm {
+                state.identity.passphrase_status = t("passphrase.new_no_match").to_string();
             } else {
                 // First decrypt with old passphrase + the vault's stored
                 // iter count (legacy 100k or new 600k — both work)
                 match crate::config::decrypt_private_key(
-                    &state.encrypted_private_key,
-                    &state.key_salt,
-                    &state.passphrase_old_input,
-                    state.key_iterations,
+                    &state.identity.encrypted_private_key,
+                    &state.identity.key_salt,
+                    &state.identity.passphrase_old_input,
+                    state.identity.key_iterations,
                 ) {
                     Ok(key_bytes) => {
                         // Re-encrypt with new passphrase. Always lands at
                         // the new (600k) iter count: change-passphrase IS
                         // a re-encrypt, so it's a natural migration point.
-                        match crate::config::encrypt_private_key(&key_bytes, &state.passphrase_input) {
+                        match crate::config::encrypt_private_key(&key_bytes, &state.identity.passphrase_input) {
                             Ok((encrypted, salt, iterations)) => {
-                                state.encrypted_private_key = encrypted;
-                                state.key_salt = salt;
-                                state.key_iterations = iterations;
-                                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
-                                state.passphrase_needed = false;
-                                state.passphrase_old_input.clear();
-                                state.passphrase_input.clear();
-                                state.passphrase_confirm.clear();
-                                state.passphrase_status = t("passphrase.changed").to_string();
+                                state.identity.encrypted_private_key = encrypted;
+                                state.identity.key_salt = salt;
+                                state.identity.key_iterations = iterations;
+                                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&key_bytes);
+                                state.identity.passphrase_needed = false;
+                                state.identity.passphrase_old_input.clear();
+                                state.identity.passphrase_input.clear();
+                                state.identity.passphrase_confirm.clear();
+                                state.identity.passphrase_status = t("passphrase.changed").to_string();
                                 crate::config::identity_file::save_from_state(state, "passphrase changed");
                                 log::info!(
                                     "Passphrase changed successfully ({} PBKDF2 iters)",
@@ -381,23 +381,23 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 state.apply_pq_identity();
                             }
                             Err(e) => {
-                                state.passphrase_status = tf("passphrase.reencrypt_failed", &[("error", &e)]);
+                                state.identity.passphrase_status = tf("passphrase.reencrypt_failed", &[("error", &e)]);
                             }
                         }
                     }
                     Err(_) => {
-                        state.passphrase_status = t("passphrase.current_wrong").to_string();
+                        state.identity.passphrase_status = t("passphrase.current_wrong").to_string();
                     }
                 }
             }
         }
 
         if widgets::secondary_button(ui, theme, t("passphrase.cancel")) {
-            state.passphrase_needed = false;
-            state.passphrase_old_input.clear();
-            state.passphrase_input.clear();
-            state.passphrase_confirm.clear();
-            state.passphrase_status.clear();
+            state.identity.passphrase_needed = false;
+            state.identity.passphrase_old_input.clear();
+            state.identity.passphrase_input.clear();
+            state.identity.passphrase_confirm.clear();
+            state.identity.passphrase_status.clear();
         }
     });
 }
@@ -446,18 +446,18 @@ pub(crate) fn set_unlock_mode_in(
     if let Err(e) = &result {
         log::warn!("unlock on launch: switching to {mode:?}: {}", e.details());
         if matches!(e, RememberError::NotKept(_)) {
-            state.unlock_alert = Some(e.words_key());
+            state.identity.unlock_alert = Some(e.words_key());
             return Err(e.words_key());
         }
     }
     let (enc, salt) = if mode == AutoUnlockMode::KeychainPin { pin_blob.unwrap_or_default() } else { Default::default() };
-    state.pin_encrypted_seed = enc;
-    state.pin_salt = salt;
-    state.auto_unlock_mode = mode;
+    state.identity.pin_encrypted_seed = enc;
+    state.identity.pin_salt = salt;
+    state.identity.auto_unlock_mode = mode;
     crate::config::identity_file::save_from_state(state, "how it unlocks changed");
     log::info!("unlock on launch: mode -> {mode:?}");
     let result = result.map_err(|e| e.words_key());
-    state.unlock_alert = result.err();
+    state.identity.unlock_alert = result.err();
     result
 }
 
@@ -471,11 +471,11 @@ pub(crate) fn forget_other_modes(state: &mut GuiState) -> Result<(), &'static st
 /// [`forget_other_modes`] with the key store named.
 pub(crate) fn forget_other_modes_in(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState) -> Result<(), &'static str> {
     let identity = state.profile_public_key.clone();
-    let result = humanity_core::auto_unlock::forget_others(store, state.auto_unlock_mode, &identity).map_err(|e| {
+    let result = humanity_core::auto_unlock::forget_others(store, state.identity.auto_unlock_mode, &identity).map_err(|e| {
         log::warn!("unlock on launch: forgetting again: {}", e.details());
         e.words_key()
     });
-    state.unlock_alert = result.err();
+    state.identity.unlock_alert = result.err();
     result
 }
 
@@ -483,10 +483,10 @@ pub(crate) fn forget_other_modes_in(store: &mut impl humanity_core::auto_unlock:
 /// Remember tick goes with it, so no later unlock remembers the seed unasked (the second review:
 /// the tick survived, and Account's Reveal recovery phrase then stored the seed).
 pub(crate) fn skip_unlock(state: &mut GuiState) {
-    state.passphrase_needed = false;
-    humanity_core::platform::key_wrap::wipe_string(&mut state.passphrase_input);
-    state.passphrase_status.clear();
-    state.remember_on_device = false;
+    state.identity.passphrase_needed = false;
+    humanity_core::platform::key_wrap::wipe_string(&mut state.identity.passphrase_input);
+    state.identity.passphrase_status.clear();
+    state.identity.remember_on_device = false;
     log::info!("User skipped passphrase; private key unavailable");
 }
 
@@ -498,7 +498,7 @@ pub(crate) fn skip_unlock(state: &mut GuiState) {
 pub(crate) fn remember_after_unlock(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState, key_bytes: &[u8], now: f64) {
     let result = if key_bytes.len() != 32 {
         log::warn!("Auto-unlock stash skipped: seed is {} bytes, expected 32", key_bytes.len());
-        state.unlock_alert = Some("unlock.stash_failed");
+        state.identity.unlock_alert = Some("unlock.stash_failed");
         Err("unlock.stash_failed")
     } else {
         let mut seed = [0u8; 32];
@@ -546,16 +546,16 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.pin_label_digits")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.identity.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.pin_confirm_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.pin_confirm", &mut state.pin_confirm).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.pin_confirm", &mut state.identity.pin_confirm).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_md);
 
-    if !state.pin_status.is_empty() {
-        ui.label(RichText::new(&state.pin_status)
+    if !state.identity.pin_status.is_empty() {
+        ui.label(RichText::new(&state.identity.pin_status)
             .color(theme.danger())
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -564,26 +564,26 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.pin_set")) {
             // Validation
-            if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.pin_input) {
-                state.pin_status = msg;
+            if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.identity.pin_input) {
+                state.identity.pin_status = msg;
                 return;
             }
-            if state.pin_input != state.pin_confirm {
-                state.pin_status = t("passphrase.pin_no_match").to_string();
+            if state.identity.pin_input != state.identity.pin_confirm {
+                state.identity.pin_status = t("passphrase.pin_no_match").to_string();
                 return;
             }
             // Checked before the seed is copied, so no early return leaves a copy unwiped (the
             // second review's C).
             if state.profile_public_key.is_empty() {
-                state.pin_status = t("passphrase.pin_no_identity").to_string();
+                state.identity.pin_status = t("passphrase.pin_no_identity").to_string();
                 return;
             }
             // Must already have the seed in memory (set up post-unlock
             // or right after fresh identity generation).
-            let mut seed_bytes = match &state.identity_keys {
+            let mut seed_bytes = match &state.identity.identity_keys {
                 Some(b) => *b.secret(),
                 _ => {
-                    state.pin_status = t("passphrase.pin_unlock_first").to_string();
+                    state.identity.pin_status = t("passphrase.pin_unlock_first").to_string();
                     return;
                 }
             };
@@ -593,39 +593,39 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 Ok(k) => k,
                 Err(e) => {
                     humanity_core::platform::key_wrap::wipe(&mut seed_bytes);
-                    state.pin_status = tf("passphrase.pin_rng_failed", &[("error", &e)]);
+                    state.identity.pin_status = tf("passphrase.pin_rng_failed", &[("error", &e)]);
                     return;
                 }
             };
-            let encrypted = humanity_core::auto_unlock::encrypt_seed_with_pin(&seed_bytes, &state.pin_input, &device_key);
+            let encrypted = humanity_core::auto_unlock::encrypt_seed_with_pin(&seed_bytes, &state.identity.pin_input, &device_key);
             humanity_core::platform::key_wrap::wipe(&mut seed_bytes);
             match encrypted {
                 // Then the one switch every mode change takes: the device key kept, the seed
                 // Remember on this device kept forgotten (BUG-335), the blob and the mode saved.
                 Ok(blob) => match set_unlock_mode(state, humanity_core::auto_unlock::AutoUnlockMode::KeychainPin, Some(&device_key), Some(blob)) {
                     Ok(()) => {
-                        state.passphrase_needed = false;
+                        state.identity.passphrase_needed = false;
                         wipe_pin_boxes(state);
-                        state.pin_status.clear();
+                        state.identity.pin_status.clear();
                     }
                     Err(key) if key == "unlock.forget_failed" => {
                         // The PIN works; something kept before could not be forgotten: said here.
                         wipe_pin_boxes(state);
-                        state.pin_status = humanity_core::i18n::t(key).to_string();
+                        state.identity.pin_status = humanity_core::i18n::t(key).to_string();
                     }
-                    Err(key) => state.pin_status = humanity_core::i18n::t(key).to_string(),
+                    Err(key) => state.identity.pin_status = humanity_core::i18n::t(key).to_string(),
                 },
                 Err(e) => {
-                    state.pin_status = tf("passphrase.pin_encrypt_failed", &[("error", &e)]);
+                    state.identity.pin_status = tf("passphrase.pin_encrypt_failed", &[("error", &e)]);
                 }
             }
             humanity_core::platform::key_wrap::wipe(&mut device_key);
         }
 
         if widgets::secondary_button(ui, theme, t("passphrase.cancel")) {
-            state.passphrase_needed = false;
+            state.identity.passphrase_needed = false;
             wipe_pin_boxes(state);
-            state.pin_status.clear();
+            state.identity.pin_status.clear();
         }
     });
 }
@@ -642,12 +642,12 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.pin_label")).color(theme.text_secondary()));
-    let response = widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    let response = widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.identity.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_md);
 
-    if !state.pin_status.is_empty() {
-        ui.label(RichText::new(&state.pin_status)
+    if !state.identity.pin_status.is_empty() {
+        ui.label(RichText::new(&state.identity.pin_status)
             .color(theme.danger())
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -657,30 +657,30 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Drain a finished background PIN unlock (the PBKDF2 in decrypt_seed_with_pin
     // ran off the UI thread, same as the passphrase path).
-    if state.pin_unlocking {
-        let drained = state.pin_unlock_rx.as_ref().map(|rx| rx.try_recv());
+    if state.identity.pin_unlocking {
+        let drained = state.identity.pin_unlock_rx.as_ref().map(|rx| rx.try_recv());
         match drained {
             Some(Ok(Ok(seed))) => {
-                state.pin_unlock_rx = None;
-                state.pin_unlocking = false;
-                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                state.passphrase_needed = false;
+                state.identity.pin_unlock_rx = None;
+                state.identity.pin_unlocking = false;
+                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                state.identity.passphrase_needed = false;
                 wipe_pin_boxes(state);
-                state.pin_status.clear();
+                state.identity.pin_status.clear();
                 state.apply_pq_identity();
                 log::info!("Unlocked via PIN");
             }
             Some(Ok(Err(_))) => {
-                state.pin_unlock_rx = None;
-                state.pin_unlocking = false;
+                state.identity.pin_unlock_rx = None;
+                state.identity.pin_unlocking = false;
                 // Deliberately generic — see decrypt_seed_with_pin docstring on
                 // why we don't distinguish bad-PIN from corrupted-blob.
-                state.pin_status = t("passphrase.pin_wrong").to_string();
+                state.identity.pin_status = t("passphrase.pin_wrong").to_string();
             }
             Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
-                state.pin_unlock_rx = None;
-                state.pin_unlocking = false;
-                state.pin_status = t("passphrase.pin_worker_stopped").to_string();
+                state.identity.pin_unlock_rx = None;
+                state.identity.pin_unlocking = false;
+                state.identity.pin_status = t("passphrase.pin_worker_stopped").to_string();
             }
             _ => {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(80));
@@ -689,7 +689,7 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     ui.horizontal_wrapped(|ui| {
-        if state.pin_unlocking {
+        if state.identity.pin_unlocking {
             ui.add(egui::Spinner::new());
             ui.label(RichText::new(t("passphrase.unlocking"))
                 .color(theme.text_secondary())
@@ -699,7 +699,7 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let mut device_key = match load_device_key(state) {
                     Some(k) => k,
                     None => {
-                        state.pin_status = t("passphrase.pin_gone_unlock").to_string();
+                        state.identity.pin_status = t("passphrase.pin_gone_unlock").to_string();
                         return;
                     }
                 };
@@ -707,9 +707,9 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // is wiped once used (the second review's C): the worker's device key and PIN
                 // after the decrypt, the 32-byte seed once it is in the Vec the app keeps, and
                 // this thread's device key (an array is Copy, so the worker got its own) at once.
-                let enc = state.pin_encrypted_seed.clone();
-                let salt = state.pin_salt.clone();
-                let pin = state.pin_input.clone();
+                let enc = state.identity.pin_encrypted_seed.clone();
+                let salt = state.identity.pin_salt.clone();
+                let pin = state.identity.pin_input.clone();
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let (mut device_key, mut pin) = (device_key, pin);
@@ -725,15 +725,15 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     let _ = tx.send(result);
                 });
                 humanity_core::platform::key_wrap::wipe(&mut device_key);
-                state.pin_unlock_rx = Some(rx);
-                state.pin_unlocking = true;
-                state.pin_status.clear();
+                state.identity.pin_unlock_rx = Some(rx);
+                state.identity.pin_unlocking = true;
+                state.identity.pin_status.clear();
             }
 
             if widgets::secondary_button(ui, theme, t("passphrase.use_passphrase")) {
-                state.passphrase_mode = PassphraseMode::Unlock;
+                state.identity.passphrase_mode = PassphraseMode::Unlock;
                 wipe_pin_boxes(state);
-                state.pin_status.clear();
+                state.identity.pin_status.clear();
             }
         }
     });
@@ -746,22 +746,22 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     ui.label(RichText::new(t("passphrase.pin_current_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.pin_old_input", &mut state.pin_old_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.pin_old_input", &mut state.identity.pin_old_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.pin_new_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.pin_input", &mut state.identity.pin_input).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("passphrase.pin_confirm_new_label")).color(theme.text_secondary()));
-    widgets::secret_field::SecretField::new("passphrase_modal.pin_confirm", &mut state.pin_confirm).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
+    widgets::secret_field::SecretField::new("passphrase_modal.pin_confirm", &mut state.identity.pin_confirm).char_limit(humanity_core::auto_unlock::PIN_MAX_LEN).show(ui, theme);
 
     ui.add_space(theme.spacing_md);
 
-    if !state.pin_status.is_empty() {
-        let ok = state.pin_status == t("passphrase.pin_changed");
+    if !state.identity.pin_status.is_empty() {
+        let ok = state.identity.pin_status == t("passphrase.pin_changed");
         let color = if ok { theme.success() } else { theme.danger() };
-        ui.label(RichText::new(&state.pin_status)
+        ui.label(RichText::new(&state.identity.pin_status)
             .color(color)
             .size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
@@ -769,27 +769,27 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.pin_change_title")) {
-            if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.pin_input) {
-                state.pin_status = msg;
+            if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.identity.pin_input) {
+                state.identity.pin_status = msg;
                 return;
             }
-            if state.pin_input != state.pin_confirm {
-                state.pin_status = t("passphrase.pin_new_no_match").to_string();
+            if state.identity.pin_input != state.identity.pin_confirm {
+                state.identity.pin_status = t("passphrase.pin_new_no_match").to_string();
                 return;
             }
             let Some(mut device_key) = load_device_key(state) else {
-                state.pin_status = t("passphrase.pin_gone_settings").to_string();
+                state.identity.pin_status = t("passphrase.pin_gone_settings").to_string();
                 return;
             };
             // Verify the old PIN by opening the existing blob, then re-seal with the new one
             // (same device key, no churn in the key store). The device key and the seed are wiped
             // on every way out, a wrong PIN included (the second review's C).
             let resealed = match humanity_core::auto_unlock::decrypt_seed_with_pin(
-                &state.pin_encrypted_seed, &state.pin_salt,
-                &state.pin_old_input, &device_key,
+                &state.identity.pin_encrypted_seed, &state.identity.pin_salt,
+                &state.identity.pin_old_input, &device_key,
             ) {
                 Ok(mut seed) => {
-                    let sealed = humanity_core::auto_unlock::encrypt_seed_with_pin(&seed, &state.pin_input, &device_key);
+                    let sealed = humanity_core::auto_unlock::encrypt_seed_with_pin(&seed, &state.identity.pin_input, &device_key);
                     humanity_core::platform::key_wrap::wipe(&mut seed);
                     Some(sealed)
                 }
@@ -797,25 +797,25 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             };
             humanity_core::platform::key_wrap::wipe(&mut device_key);
             match resealed {
-                None => state.pin_status = t("passphrase.pin_current_wrong").to_string(),
+                None => state.identity.pin_status = t("passphrase.pin_current_wrong").to_string(),
                 Some(Ok((enc, salt))) => {
-                    state.pin_encrypted_seed = enc;
-                    state.pin_salt = salt;
+                    state.identity.pin_encrypted_seed = enc;
+                    state.identity.pin_salt = salt;
                     wipe_pin_boxes(state);
-                    state.pin_status = t("passphrase.pin_changed").to_string();
+                    state.identity.pin_status = t("passphrase.pin_changed").to_string();
                     crate::config::identity_file::save_from_state(state, "PIN changed");
                     log::info!("PIN changed");
                 }
                 Some(Err(e)) => {
-                    state.pin_status = tf("passphrase.pin_reencrypt_failed", &[("error", &e)]);
+                    state.identity.pin_status = tf("passphrase.pin_reencrypt_failed", &[("error", &e)]);
                 }
             }
         }
 
         if widgets::secondary_button(ui, theme, t("passphrase.cancel")) {
-            state.passphrase_needed = false;
+            state.identity.passphrase_needed = false;
             wipe_pin_boxes(state);
-            state.pin_status.clear();
+            state.identity.pin_status.clear();
         }
     });
 }
@@ -823,9 +823,9 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The PIN boxes emptied with their bytes zeroed (`key_wrap::wipe_string`), not just cleared.
 fn wipe_pin_boxes(state: &mut GuiState) {
     use humanity_core::platform::key_wrap::wipe_string;
-    wipe_string(&mut state.pin_old_input);
-    wipe_string(&mut state.pin_input);
-    wipe_string(&mut state.pin_confirm);
+    wipe_string(&mut state.identity.pin_old_input);
+    wipe_string(&mut state.identity.pin_input);
+    wipe_string(&mut state.identity.pin_confirm);
 }
 
 #[cfg(test)]

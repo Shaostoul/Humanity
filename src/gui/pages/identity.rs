@@ -78,17 +78,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.label(RichText::new("DID:").color(theme.text_secondary()));
                     ui.add_sized(
                         [ui.available_width() - 120.0, theme.input_height],
-                        egui::TextEdit::singleline(&mut state.identity_lookup_did)
+                        egui::TextEdit::singleline(&mut state.identity.identity_lookup_did)
                             .hint_text("did:hum:..."),
                     );
                     if Button::primary("Look up").show(ui, theme) {
-                        state.identity_lookup_pending = true;
+                        state.identity.identity_lookup_pending = true;
                     }
                 });
 
                 ui.add_space(theme.spacing_md);
 
-                if state.identity_lookup_did.is_empty() {
+                if state.identity.identity_lookup_did.is_empty() {
                     ui.label(
                         RichText::new(
                             "Enter a DID above to see its identity card. \
@@ -104,7 +104,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         RichText::new("DID Resolution").color(theme.accent()).strong().size(theme.font_size_heading),
                     );
                     ui.add_space(theme.spacing_xs);
-                    widgets::detail_row(ui, theme, "DID", &state.identity_lookup_did);
+                    widgets::detail_row(ui, theme, "DID", &state.identity.identity_lookup_did);
                     widgets::detail_row(ui, theme, "Crypto suite", "ml-dsa-65");
                     widgets::detail_row(
                         ui,

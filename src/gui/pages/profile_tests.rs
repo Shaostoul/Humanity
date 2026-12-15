@@ -49,7 +49,7 @@ fn every_box_keeps_what_is_typed() {
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
     // Unlocked, so the private sections can keep what is typed.
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.profile_public_key = "ab".repeat(32);
     let mut typed: Vec<(String, String)> = Vec::new();
     for (section, name) in [
@@ -92,7 +92,7 @@ fn a_failed_write_is_said_on_the_page() {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.profile_public_key = "ab".repeat(32);
     state.profile_section = ProfileSection::PrivateNotes;
     let words = |ctx: &egui::Context, theme: &Theme, state: &mut GuiState| {

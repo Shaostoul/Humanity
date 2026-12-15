@@ -190,7 +190,7 @@ pub(crate) fn on_frame(
             crate::engine::dm::note_server_did(gs, val.get("server_did").and_then(|v| v.as_str())); // what friendship passes here name
             if nonce.is_empty() {
                 log::warn!("identify_challenge missing nonce");
-            } else if let Some(ref keys) = gs.identity_keys {
+            } else if let Some(ref keys) = gs.identity.identity_keys {
                 // Signed for the address THIS socket opened, never one the server names
                 // (net::identity::identify_response, 2026-11-21).
                 if let Some(ref ws_client) = gs.ws_client {
@@ -885,12 +885,12 @@ pub(crate) fn on_frame(
                 let path = dir.join(format!("account-export-{ts}.json"));
                 match std::fs::write(&path, serde_json::to_string_pretty(data).unwrap_or_default()) {
                     Ok(()) => {
-                        gs.account_export_status =
+                        gs.identity.account_export_status =
                             format!("Export saved: {}", path.display());
                         log::info!("Account export written to {}", path.display());
                     }
                     Err(e) => {
-                        gs.account_export_status =
+                        gs.identity.account_export_status =
                             format!("Export failed to write: {e}");
                     }
                 }
@@ -1466,7 +1466,7 @@ pub(crate) fn on_frame(
             // name-collision reconnect — the 3-arg connect()
             // sent empty kyber, which silently broke DMs for
             // any DesktopUser-fallback session.
-            let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile_public_key, &gs.own_key_card);
+            let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile_public_key, &gs.identity.own_key_card);
             gs.ws_client = Some(new_client);
             gs.connected_server_url = url.clone();
             // Fresh socket: identify handshake not yet complete (v0.794).
@@ -1600,7 +1600,7 @@ pub(crate) fn on_frame(
         _ => {
             // Log unhandled message types to debug console
             let msg_type = val.get("type").and_then(|t| t.as_str()).unwrap_or("unknown");
-            if !crate::engine::report::on_frame(gs, &val) && !crate::engine::call_relay::on_frame(gs, &val) && !crate::net::admin_erase::on_frame(&mut gs.admin_erase, &val) && !crate::engine::friend_code::on_frame(gs, &val) && !crate::engine::put_answer::on_frame(gs, &val) { humanity_core::debug::push_debug(format!("Unhandled WS type: {}", msg_type)); } // report_received, reports: step D (engine/report.rs); call_credentials: step E (engine/call_relay.rs); admin_erase_done: 10i (net/admin_erase.rs); friend_code_*: engine/friend_code.rs; dm_put_ok, dm_put_refused: 10l (engine/put_answer.rs)
+            if !crate::engine::report::on_frame(gs, &val) && !crate::engine::call_relay::on_frame(gs, &val) && !crate::net::admin_erase::on_frame(&mut gs.identity.admin_erase, &val) && !crate::engine::friend_code::on_frame(gs, &val) && !crate::engine::put_answer::on_frame(gs, &val) { humanity_core::debug::push_debug(format!("Unhandled WS type: {}", msg_type)); } // report_received, reports: step D (engine/report.rs); call_credentials: step E (engine/call_relay.rs); admin_erase_done: 10i (net/admin_erase.rs); friend_code_*: engine/friend_code.rs; dm_put_ok, dm_put_refused: 10l (engine/put_answer.rs)
         }
     }
 }

@@ -87,8 +87,8 @@ fn the_attach_window_fits_a_phone() {
 fn the_passphrase_window_fits_a_phone() {
     let (ctx, theme) = headless();
     let mut state = GuiState::default();
-    state.passphrase_needed = true;
-    state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    state.identity.passphrase_needed = true;
+    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
     let visible = run(&ctx, PHONE, BARS, 4, |ctx| crate::gui::widgets::passphrase_modal::draw(ctx, &theme, &mut state));
     assert_inside("passphrase", window_rect(&ctx, "Passphrase Required"), visible, true);
     let keyboard = Covered { bottom: 391.0, ..BARS };

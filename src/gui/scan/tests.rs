@@ -396,8 +396,8 @@ impl Screen {
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.passphrase_needed = false;
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.passphrase_needed = false;
     state
 }
 
@@ -416,15 +416,15 @@ fn a_scanned_my_code_takes_the_path_an_opened_link_takes() {
     let mut scanned = ready_state();
     let mut screen = Screen::new();
     open(&mut scanned, ScanFor::AddPerson, screen.time);
-    assert_eq!((scanned.scan.step(), cam.0.borrow().started), (Step::Camera, 1), "an allowed camera starts as the scanner opens");
+    assert_eq!((scanned.identity.scan.step(), cam.0.borrow().started), (Step::Camera, 1), "an allowed camera starts as the scanner opens");
     for _ in 0..500 {
         screen.frame(&mut scanned, vec![]);
-        if scanned.scan.purpose().is_none() {
+        if scanned.identity.scan.purpose().is_none() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    assert!(scanned.scan.purpose().is_none(), "the scanner closed once the code was read");
+    assert!(scanned.identity.scan.purpose().is_none(), "the scanner closed once the code was read");
     assert_eq!(cam.0.borrow().stopped, 1, "and stopped the camera");
 
     let mut opened = ready_state();
@@ -441,13 +441,13 @@ fn a_scanned_my_code_takes_the_path_an_opened_link_takes() {
 #[test]
 fn a_code_that_is_not_ours_or_is_someones_whole_account_opens_nothing() {
     let mut state = ready_state();
-    state.scan.purpose = Some(ScanFor::AddPerson);
+    state.identity.scan.purpose = Some(ScanFor::AddPerson);
     assert!(!take_code(&mut state, "https://shop.example/menu".into()), "a stranger's code keeps the scanner open");
-    assert_eq!(state.scan.wrong(), Some("links.refused"));
+    assert_eq!(state.identity.scan.wrong(), Some("links.refused"));
     assert!(!take_code(&mut state, device_link()), "a device link keeps the scanner open");
-    assert_eq!(state.scan.wrong(), Some("scan.wrong_device_link"));
+    assert_eq!(state.identity.scan.wrong(), Some("scan.wrong_device_link"));
     assert_eq!(state.links.add, None, "nothing waits to open");
-    assert_eq!(state.identity_keys, crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]), "and this device is still its own account");
+    assert_eq!(state.identity.identity_keys, crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]), "and this device is still its own account");
 }
 
 /// The device-link code from Link a Device makes this device that account through the path the
@@ -459,21 +459,21 @@ fn the_device_link_restores_this_device_as_the_typed_words_do() {
     let mut screen = Screen::new();
     let mut state = GuiState::default();
     open(&mut state, ScanFor::ThisAccount, screen.time);
-    assert_eq!(state.scan.step(), Step::NoCamera, "a desktop has no camera reader");
+    assert_eq!(state.identity.scan.step(), Step::NoCamera, "a desktop has no camera reader");
     assert!(screen.shows(&mut state, humanity_core::i18n::t("device.scan_codes_desktop")), "a desktop says scanning is on the phone");
 
-    state.scan.pasted = add_link();
+    state.identity.scan.pasted = add_link();
     screen.tap(&mut state, humanity_core::i18n::t("scan.open"));
-    assert_eq!(state.scan.wrong(), Some("scan.wrong_my_code"));
-    assert_eq!(state.identity_keys, None, "a My code restores nothing");
+    assert_eq!(state.identity.scan.wrong(), Some("scan.wrong_my_code"));
+    assert_eq!(state.identity.identity_keys, None, "a My code restores nothing");
     assert!(screen.shows(&mut state, humanity_core::i18n::t("scan.wrong_my_code")), "and the window says what it is");
 
-    state.scan.pasted = device_link();
+    state.identity.scan.pasted = device_link();
     screen.tap(&mut state, humanity_core::i18n::t("scan.open"));
-    assert_eq!(state.identity_keys.as_ref(), Some(&crate::net::keys::IdentityKeys::from_seed(&SEED[..]).unwrap()), "the scanned device link became this account");
-    assert!(state.identity_recovered && state.passphrase_needed, "restored, and a passphrase asked for next");
-    assert!(state.scan.purpose().is_none(), "the scanner closed");
-    assert!(state.scan.pasted.is_empty(), "and kept nothing of the code");
+    assert_eq!(state.identity.identity_keys.as_ref(), Some(&crate::net::keys::IdentityKeys::from_seed(&SEED[..]).unwrap()), "the scanned device link became this account");
+    assert!(state.identity.identity_recovered && state.identity.passphrase_needed, "restored, and a passphrase asked for next");
+    assert!(state.identity.scan.purpose().is_none(), "the scanner closed");
+    assert!(state.identity.scan.pasted.is_empty(), "and kept nothing of the code");
 
     // The same account as the 24 words give.
     let phrase = crate::net::identity::mnemonic_from_seed(&SEED).unwrap();
@@ -496,7 +496,7 @@ fn the_camera_is_asked_for_only_after_the_window_says_why_and_a_refusal_says_so(
     let mut screen = Screen::new();
     let mut state = ready_state();
     open(&mut state, ScanFor::AddPerson, screen.time);
-    assert_eq!(state.scan.step(), Step::Why);
+    assert_eq!(state.identity.scan.step(), Step::Why);
     assert!(screen.shows(&mut state, humanity_core::i18n::t("scan.why")), "the window says why first");
     assert_eq!((cam.0.borrow().asked, cam.0.borrow().started), (0, 0), "Android was asked before the window said why");
 
@@ -526,7 +526,7 @@ fn the_camera_is_asked_for_only_after_the_window_says_why_and_a_refusal_says_so(
     // Allowed in Android's settings: the camera starts, and the device can scan again.
     cam.0.borrow_mut().allowed = true;
     screen.settled(&mut state);
-    assert_eq!(state.scan.step(), Step::Camera);
+    assert_eq!(state.identity.scan.step(), Step::Camera);
     assert_eq!((cam.0.borrow().started, cam.0.borrow().refused_for_good), (1, Some(false)));
     assert!(screen.shows(&mut state, humanity_core::i18n::t("scan.how_add")), "the window says how to scan");
     done();
@@ -545,13 +545,13 @@ fn closing_stops_the_camera_and_back_closes_the_scanner_first() {
     assert!(cam.0.borrow().light, "the light comes on");
     screen.tap(&mut state, humanity_core::i18n::t("common.close"));
     assert_eq!((cam.0.borrow().stopped, cam.0.borrow().light), (1, false), "closing stops the camera");
-    assert_eq!(state.scan.step(), Step::Closed);
+    assert_eq!(state.identity.scan.step(), Step::Closed);
 
     // The app leaves the screen: the camera stops at once; back with the focus, it starts again.
     open(&mut state, ScanFor::AddPerson, screen.time);
     left_app(&mut state);
     assert_eq!((cam.0.borrow().stopped, cam.0.borrow().on), (2, false), "leaving the app stops the camera");
-    assert_eq!(state.scan.step(), Step::Camera, "and keeps the scanner open");
+    assert_eq!(state.identity.scan.step(), Step::Camera, "and keeps the scanner open");
     screen.time += 5.0;
     screen.settled(&mut state);
     assert_eq!(cam.0.borrow().started, 3, "coming back starts the camera again");
@@ -561,7 +561,7 @@ fn closing_stops_the_camera_and_back_closes_the_scanner_first() {
     open(&mut state, ScanFor::AddPerson, screen.time);
     state.active_page = crate::gui::GuiPage::Chat;
     assert!(crate::gui::pages::menu::phone_back(&screen.ctx, &mut state), "Back closes the scanner");
-    assert_eq!((cam.0.borrow().stopped, state.scan.step()), (4, Step::Closed));
+    assert_eq!((cam.0.borrow().stopped, state.identity.scan.step()), (4, Step::Closed));
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat, "and only the scanner");
     done();
 }

@@ -72,7 +72,7 @@ pub(crate) fn start_finding(gs: &mut GuiState) {
     let server = gs.server_url.clone();
     // The group's object answers only its members' signed reads (BUG-284); without a seed here the
     // lookup finds nothing, as when the record does not load.
-    let Some(keys) = gs.identity_keys.clone() else {
+    let Some(keys) = gs.identity.identity_keys.clone() else {
         creator_found(gs, &gid, None);
         return;
     };
@@ -119,10 +119,10 @@ pub(crate) fn creator_put(gs: &GuiState, d: &ReportDialog) -> Result<(String, Va
         items: g.item.clone().into_iter().collect(),
     };
     let text = gr::build_text(&fields)?;
-    if gs.identity_keys.is_none() {
+    if gs.identity.identity_keys.is_none() {
         return Err(DraftProblem::Locked.sentence().to_string());
     }
-    if !gs.peer_kyber_keys.contains_key(&creator) {
+    if !gs.identity.peer_kyber_keys.contains_key(&creator) {
         return Err(gr::CANNOT_SEAL.to_string());
     }
     // The same signed, sealed v2 DM a control message is (engine/dm.rs `control_puts`), so it
@@ -261,7 +261,7 @@ fn start_checks(gs: &mut GuiState) {
     if store.pending_group_reports().is_empty() {
         return;
     }
-    let (Some(keys), Some(server)) = (gs.identity_keys.clone(), current_server(gs)) else { return };
+    let (Some(keys), Some(server)) = (gs.identity.identity_keys.clone(), current_server(gs)) else { return };
     let waiting: Vec<PendingReport> = store.pending_group_reports().to_vec();
     let me = gs.profile_public_key.clone();
     // The list as this app last had it, for when the server's cannot be read now (the web's
@@ -352,7 +352,7 @@ pub(crate) fn remove(gs: &mut GuiState, id: &str) {
     if gs.reports.group.removing.iter().any(|(r, _)| r == id) {
         return;
     }
-    let Some(keys) = gs.identity_keys.clone() else {
+    let Some(keys) = gs.identity.identity_keys.clone() else {
         gs.pending_notices.push(DraftProblem::Locked.sentence().to_string());
         return;
     };

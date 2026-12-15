@@ -110,7 +110,7 @@ pub(crate) fn tick(gs: &mut GuiState, now: std::time::Instant) {
 pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     let Some(today) = frame.get("today").and_then(Value::as_i64) else { return };
     gs.orgs_page.door_live.today = Some(today);
-    let (Some(keys), me) = (gs.identity_keys.clone(), gs.profile_public_key.clone()) else { return };
+    let (Some(keys), me) = (gs.identity.identity_keys.clone(), gs.profile_public_key.clone()) else { return };
     if !crate::engine::org_mail::ensure(gs) {
         return;
     }
@@ -212,7 +212,7 @@ fn queue_owed(gs: &mut GuiState, orgs: &[(String, OrgState)], today: i64) {
 /// serial (D4: never under a serial holding a row this device has not deleted).
 fn mint(gs: &mut GuiState, org: &str, who: &str, today: i64) -> Option<String> {
     let days = *gs.orgs_page.door()?.owed.get(&(org.to_string(), who.to_string()))?;
-    let keys = gs.identity_keys.clone()?;
+    let keys = gs.identity.identity_keys.clone()?;
     let me = gs.profile_public_key.clone();
     let aud = crate::engine::dm::pass_audience(gs)?;
     let serial = door::serial(&keys, org, who);
@@ -403,7 +403,7 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
         return true;
     }
     let Some((org_id, objects)) = mail::parse_note(&inner.text) else { return true };
-    let Some(keys) = gs.identity_keys.clone() else { return true };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return true };
     if !crate::engine::org_mail::ensure(gs) {
         return true;
     }
@@ -486,7 +486,7 @@ pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
 /// once, so their notes are dropped from now; the relay is told now when connected, and at the
 /// next read otherwise.
 pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
-    let Some(keys) = gs.identity_keys.clone() else { return };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return };
     let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
     let me = gs.profile_public_key.clone();
     let members: Vec<String> = st.as_ref().map(|s| s.members.values().map(|m| hex::encode(&m.key)).filter(|k| k != &me).collect()).unwrap_or_default();

@@ -131,7 +131,7 @@ pub struct RecoveryState {
 
 /// This device's account: the 32 bytes the recovery phrase writes down, and its account id.
 fn my_account(state: &GuiState) -> Option<(Vec<u8>, String)> {
-    let secret = state.identity_keys.as_ref()?.secret().to_vec();
+    let secret = state.identity.identity_keys.as_ref()?.secret().to_vec();
     // The account id from the key already derived (drawn every frame: no key derivation here).
     let key = hex::decode(state.profile_public_key.trim()).ok().filter(|k| !k.is_empty())?;
     Some((secret, humanity_protocol::did::did_for_pubkey(&key)))
@@ -208,7 +208,7 @@ fn day(ms: i64) -> String {
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
     let ctx = ui.ctx().clone();
     {
-        let r = &mut state.recovery;
+        let r = &mut state.identity.recovery;
         // Sending, taking back or stopping a request changes what the server holds: read the
         // setup again the frame each one finishes.
         let changing = r.send.waiting() || r.withdraw.waiting() || r.not_me.waiting();
@@ -256,7 +256,7 @@ fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
             small(ui, theme, t("settings.recovery.not_signed_in"), theme.text_muted());
             return;
         };
-        let r = &mut state.recovery;
+        let r = &mut state.identity.recovery;
         if r.mine_for != *did && !r.mine.waiting() {
             r.mine_for = did.clone();
             let (b, s) = (base.to_string(), secret.clone());
@@ -418,7 +418,7 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
             small(ui, theme, t("settings.recovery.help_not_signed_in"), theme.text_muted());
             return;
         };
-        let r = &mut state.recovery;
+        let r = &mut state.identity.recovery;
         if r.asking_for != *did && !r.asking.waiting() {
             r.asking_for = did.clone();
             let (b, s, n) = (base.to_string(), secret.clone(), names.clone());
@@ -505,7 +505,7 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
     let mut restore: Option<[u8; proto::SECRET_LEN]> = None;
     widgets::card(ui, theme, |ui| {
         heading(ui, theme, t("settings.recovery.ask_heading"));
-        let r = &mut state.recovery;
+        let r = &mut state.identity.recovery;
         if let Some(live) = r.live.clone() {
             // Look at the request every few seconds while it waits.
             let due = r.last_poll.is_none_or(|t| t.elapsed() >= POLL_EVERY);
@@ -636,16 +636,16 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
             None => Err(t("settings.recovery.not_a_phrase").to_string()),
         };
         if note.is_ok() {
-            if let Some(live) = state.recovery.live.take() {
+            if let Some(live) = state.identity.recovery.live.take() {
                 let b = base.to_string();
                 std::thread::spawn(move || net::close_ask(&b, &live));
             }
-            state.recovery.progress = None;
-            state.recovery.find = Job::default();
-            state.recovery.mine_for.clear();
-            state.recovery.asking_for.clear();
+            state.identity.recovery.progress = None;
+            state.identity.recovery.find = Job::default();
+            state.identity.recovery.mine_for.clear();
+            state.identity.recovery.asking_for.clear();
         }
-        state.recovery.restore_note = Some(note);
+        state.identity.recovery.restore_note = Some(note);
     }
 }
 

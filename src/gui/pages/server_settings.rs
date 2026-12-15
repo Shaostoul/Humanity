@@ -2871,7 +2871,7 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Find a member:").size(theme.font_size_small).color(theme.text_secondary()));
                 ui.add(
-                    egui::TextEdit::singleline(&mut state.admin_erase.member_search)
+                    egui::TextEdit::singleline(&mut state.identity.admin_erase.member_search)
                         .desired_width(260.0)
                         .hint_text("a name or part of a key"),
                 );
@@ -2910,7 +2910,7 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                 );
             } else {
                 let named: Vec<(String, String)> = peers.iter().map(|(n, k, _)| (n.clone(), k.clone())).collect();
-                let found = admin_erase_rules::members_matching(&named, &state.admin_erase.member_search);
+                let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
                 let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
                 if found.is_empty() {
                     ui.label(RichText::new("No member's name or key holds that.").size(theme.font_size_small).color(theme.text_muted()).italics());
@@ -3220,16 +3220,16 @@ mod tests {
         assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_none(), "but not past the 50th");
         assert!(find_text_in_shapes(&out.shapes, "Showing 50 of 121 members").is_some(), "and it says so");
 
-        state.admin_erase.member_search = " walker 099 ".into();
+        state.identity.admin_erase.member_search = " walker 099 ".into();
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_some(), "the search finds the 100th member");
         assert!(find_text_in_shapes(&out.shapes, crate::net::admin_erase::ACTION_LABEL).is_some(), "with Erase their data on the row");
         assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_none(), "and only them");
 
-        state.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key
+        state.identity.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "No member's name or key holds that.").is_some(), "nothing found says so");
-        state.admin_erase.member_search = humanity_core::text::suffix(&format!("{:064x}", 105u32), 14).to_string(); // part of a key
+        state.identity.admin_erase.member_search = humanity_core::text::suffix(&format!("{:064x}", 105u32), 14).to_string(); // part of a key
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 105").is_some(), "a part of a key finds them too");
     }

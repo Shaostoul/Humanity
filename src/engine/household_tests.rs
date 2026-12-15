@@ -39,7 +39,7 @@ fn kyber(seed: &[u8]) -> String {
 fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     gs.user_name = "Me".into();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://household-{tag}-{nanos}.example");
@@ -59,7 +59,7 @@ fn app(seed: &[u8], me: &str, tag: &str, friends: &[(&[u8], &str, &str)]) -> (Gu
 /// `key` (seed `seed`, called `name`) becomes a friend of `me` in `store`: a mutual follow, their DM
 /// key known, their pass to me held, their name on the member list.
 fn befriend(gs: &mut GuiState, store: &mut DmStore, seed: &[u8], key: &str, name: &str, me: &str) {
-    gs.peer_kyber_keys.insert(key.to_string(), kyber(seed));
+    gs.identity.peer_kyber_keys.insert(key.to_string(), kyber(seed));
     store.set_following(key, true);
     store.set_follower(key, true);
     store.store_cert_from(key, &their_pass(seed, key, me));
@@ -334,9 +334,9 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
         assert_eq!(gs.dm_store.as_ref().unwrap().permits_given().len(), before, "{what}: nothing listed");
     };
 
-    let keys = gs.identity_keys.take();
+    let keys = gs.identity.identity_keys.take();
     check(&mut gs, "locked", &bo, 30, LOCKED);
-    gs.identity_keys = keys;
+    gs.identity.identity_keys = keys;
     let client = gs.ws_client.take();
     check(&mut gs, "not connected", &bo, 30, NOT_CONNECTED);
     gs.ws_client = client;
@@ -344,7 +344,7 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     assert_eq!(give(&mut gs, &bo, 30), Err(NO_PLOT.to_string()), "no plot this session: refused before anything is minted");
     check(&mut gs, "no plot", &bo, 30, NO_PLOT);
     gs.household.my_plot = Some("p2".into());
-    gs.peer_kyber_keys.remove(&dee);
+    gs.identity.peer_kyber_keys.remove(&dee);
     check(&mut gs, "no DM key", &dee, 30, "has not been online on this server since you started the app");
     check(&mut gs, "not a friend", &eve, 30, "is not a friend here");
     for days in [0, 91] {

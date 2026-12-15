@@ -23,10 +23,10 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
     // Refuse to connect until the identity is unlocked (identity_keys)
     // (Settings → Security → Unlock, or Recover from seed,
     // or Generate New Identity).
-    let seed_unlocked = state.gui_state.identity_keys.is_some();
+    let seed_unlocked = state.gui_state.identity.identity_keys.is_some();
     if !seed_unlocked
         && state.gui_state.ws_client.is_none()
-        && !state.gui_state.encrypted_private_key.is_empty()
+        && !state.gui_state.identity.encrypted_private_key.is_empty()
         && state.gui_state.ws_status != "Identity locked — Settings → Security → Unlock (or Recover from seed) to connect"
     {
         // Surface the actionable reason once.
@@ -52,10 +52,10 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         // recovery/unlock; if the seed is in memory but no card
         // was signed yet, sign it now, else connect without one
         // (degraded: can receive once unlocked).
-        if state.gui_state.own_key_card.is_empty() {
+        if state.gui_state.identity.own_key_card.is_empty() {
             crate::engine::key_cards::sign_own_card(&mut state.gui_state);
         }
-        let key_card = state.gui_state.own_key_card.clone();
+        let key_card = state.gui_state.identity.own_key_card.clone();
 
         state.gui_state.ws_client = Some(
             crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &key_card),
@@ -97,7 +97,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
             // Full-PQ: backoff reconnect must also carry the
             // key card, else DMs break after any drop.
             state.gui_state.ws_client = Some(
-                crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &state.gui_state.own_key_card),
+                crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &name, &pubkey, &state.gui_state.identity.own_key_card),
             );
             state.gui_state.connected_server_url = address;
             // Fresh socket: identify handshake not yet complete (v0.794).

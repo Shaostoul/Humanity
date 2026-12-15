@@ -404,7 +404,7 @@ fn check_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn bea_app(tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let (mut gs, sent) = owner_app(tag);
     gs.profile_public_key = key_of(7);
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![7; 32]);
     (gs, sent)
 }
 

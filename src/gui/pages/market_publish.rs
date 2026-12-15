@@ -521,7 +521,7 @@ pub fn draw(
     let provider_root: Option<String> = my_provider
         .map(|p| p.root_id.clone())
         .or_else(|| with_pub(|ps| ps.created_provider_root.clone()));
-    let have_identity = state.identity_keys.is_some();
+    let have_identity = state.identity.identity_keys.is_some();
     let busy = with_pub(|ps| ps.rx.is_some());
     let reality = if state.nav_top_category == "sim" { "sim" } else { "real" };
 
@@ -651,7 +651,7 @@ pub fn draw(
                 let (payload, keys) = with_pub(|ps| {
                     (
                         provider_payload(ps, root.as_deref(), now_ms()),
-                        state.identity_keys.clone(),
+                        state.identity.identity_keys.clone(),
                     )
                 });
                 if phrase_stops(state, &payload) {
@@ -931,7 +931,7 @@ pub fn draw(
                 let (payload, keys) = with_pub(|ps| {
                     (
                         offering_payload(ps, &root, reality, now_ms()),
-                        state.identity_keys.clone(),
+                        state.identity.identity_keys.clone(),
                     )
                 });
                 if phrase_stops(state, &payload) {

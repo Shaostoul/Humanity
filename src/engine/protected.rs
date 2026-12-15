@@ -218,7 +218,7 @@ pub(crate) fn submit_phrase(gs: &mut GuiState) -> bool {
     let recorded = gs.protected.setup.identity.trim().to_ascii_lowercase();
     let well_formed = !recorded.is_empty() && recorded.chars().all(|c| c.is_ascii_hexdigit());
     let same_identity = !gs.profile_public_key.is_empty() && (!well_formed || recorded == gs.profile_public_key.to_ascii_lowercase());
-    let derived = gs.identity_keys.as_ref().map(|keys| keys.recovery_phrase());
+    let derived = gs.identity.identity_keys.as_ref().map(|keys| keys.recovery_phrase());
     let matched = same_identity && derived.as_deref().is_some_and(|d| crate::net::protected::phrase_matches(&typed, d));
     if !matched {
         gs.protected.prompt_line = label(gs, |l| l.phrase_wrong.clone());

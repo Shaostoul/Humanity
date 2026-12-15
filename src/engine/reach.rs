@@ -344,7 +344,7 @@ pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_j
     if crate::engine::block::is_blocked(gs, peer) {
         return Err("You blocked them. Unblock them first, in Settings > Safety > Blocked people.".into());
     }
-    if !gs.peer_kyber_keys.contains_key(peer) {
+    if !gs.identity.peer_kyber_keys.contains_key(peer) {
         return Err("There is no key card for them here that this app could check yet. If they have one, it is on its way: try again in a moment.".into());
     }
     // Step F's recovery-phrase guard: a request carries our name, so a name holding the phrase stops it.
@@ -478,7 +478,7 @@ pub(crate) mod tests {
     pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);
@@ -511,9 +511,9 @@ pub(crate) mod tests {
         let (cy_seed, cy) = identity(103);
         let mut ann_app = app(&ann, &ann_seed, "reach-ann");
         ann_app.user_name = "Ann".into();
-        ann_app.peer_kyber_keys.insert(ben.clone(), kyber_of(&ben_seed));
+        ann_app.identity.peer_kyber_keys.insert(ben.clone(), kyber_of(&ben_seed));
         let mut ben_app = app(&ben, &ben_seed, "reach-ben");
-        ben_app.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
+        ben_app.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
         ben_app.chat_users.push(crate::gui::ChatUser { name: "Ann_K".into(), public_key: ann.clone(), role: String::new(), status: "online".into() });
 
         let (theirs, ours, sent) = contact_request_puts(&ann_app, &ben).unwrap();

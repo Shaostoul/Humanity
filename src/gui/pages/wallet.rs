@@ -58,9 +58,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // vault with the typed passphrase (decrypt_private_key → AES-GCM
             // auth); nothing is persisted, so a restart re-locks. No vault on
             // file (fresh / imported key) → nothing to gate against → shows open.
-            let enc = state.encrypted_private_key.clone();
-            let salt = state.key_salt.clone();
-            let iters = state.key_iterations;
+            let enc = state.identity.encrypted_private_key.clone();
+            let salt = state.identity.key_salt.clone();
+            let iters = state.identity.key_iterations;
             let has_vault = !enc.is_empty() && !salt.is_empty();
             let unlocked = if has_vault {
                 let lock = state.section_locks.entry("wallet".to_string()).or_default();
@@ -350,11 +350,11 @@ mod tests {
     #[test]
     fn unlocking_an_identity_shows_its_derived_wallet_address() {
         let mut gs = GuiState::default();
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         gs.apply_pq_identity();
         assert_eq!(gs.market.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
         assert_ne!(gs.market.wallet_address, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "the old wallet, the key of the 32 bytes themselves");
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]);
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]);
         gs.apply_pq_identity();
         assert_eq!(Some(gs.market.wallet_address.clone()), crate::net::identity::wallet_address(&[8u8; 32]), "another identity, its own wallet");
         assert_ne!(gs.market.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");

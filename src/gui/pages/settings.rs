@@ -501,17 +501,17 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
     let privkey_bytes = crate::net::identity::seed_from_phrase(phrase)?.to_vec();
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
     // identity, the Kyber768 key and the wallet's address from them and forces the reconnect.
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes);
     if let Some(ref mut ws) = state.ws_client {
         ws.disconnect();
     }
     state.apply_pq_identity();
     state.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
-    state.identity_recovered = true;
+    state.identity.identity_recovered = true;
     state.history_fetched = false;
     // Prompt for passphrase to encrypt the recovered key
-    state.passphrase_needed = true;
-    state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    state.identity.passphrase_needed = true;
+    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
     Ok(())
 }
 
@@ -535,9 +535,9 @@ pub(crate) enum IdentityOnDevice {
 }
 
 pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
-    if state.identity_keys.is_some() {
+    if state.identity.identity_keys.is_some() {
         IdentityOnDevice::Unlocked
-    } else if !state.encrypted_private_key.is_empty() {
+    } else if !state.identity.encrypted_private_key.is_empty() {
         IdentityOnDevice::Locked
     } else {
         IdentityOnDevice::None
@@ -558,7 +558,7 @@ fn draw_locked_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, &lock);
         return;
     }
-    let (enc, salt, iters) = (state.encrypted_private_key.clone(), state.key_salt.clone(), state.key_iterations);
+    let (enc, salt, iters) = (state.identity.encrypted_private_key.clone(), state.identity.key_salt.clone(), state.identity.key_iterations);
     // The gate's check is a plain Fn: the seed it decrypts comes out through a cell.
     let opened = std::cell::RefCell::new(None);
     let lock = state.section_locks.entry("seed_phrase".to_string()).or_default();
@@ -648,12 +648,12 @@ mod erase_memory_note_tests {
         let mut state = GuiState::default();
         state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": old }));
         assert!(state.server_settings.is_some(), "the older relay's settings still parse");
-        let note = erase_memory_note(state.erase_memory_days);
+        let note = erase_memory_note(state.identity.erase_memory_days);
         assert!(note.is_none(), "an older relay was promised to remember: {note:?}");
 
         full["erased_accounts_ttl_days"] = serde_json::json!(12);
         state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": full }));
-        let note = erase_memory_note(state.erase_memory_days).expect("a relay that sent its days gets the sentence");
+        let note = erase_memory_note(state.identity.erase_memory_days).expect("a relay that sent its days gets the sentence");
         assert!(note.contains("for up to 12 days"), "{note}");
         assert!(erase_memory_note(Some(0)).is_none());
     }
@@ -692,7 +692,7 @@ fn mode_words(
     if let Some(key) = humanity_core::auto_unlock::mode_words(mode, kind) {
         ui.label(RichText::new(t(key)).color(theme.text_muted()).size(theme.font_size_small));
     }
-    if state.auto_unlock_mode != mode || state.profile_public_key.is_empty() {
+    if state.identity.auto_unlock_mode != mode || state.profile_public_key.is_empty() {
         return;
     }
     if let Some(info) = humanity_core::auto_unlock::key_info(slot, &state.profile_public_key) {
@@ -732,18 +732,18 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // one broadcast message that every connected client's task
                 // cloned before it was filtered down to us, against a 128 KB
                 // socket ceiling. An export is a file download, so it is one.
-                match (state.identity_keys.clone(), state.server_url.clone()) {
+                match (state.identity.identity_keys.clone(), state.server_url.clone()) {
                     (Some(seed), server) if !server.is_empty() => {
                         let key = state.profile_public_key.clone();
                         let (tx, rx) = std::sync::mpsc::channel();
                         std::thread::spawn(move || {
                             let _ = tx.send(fetch_account_export_blocking(&server, &key, &seed));
                         });
-                        state.account_export_rx = Some(rx);
-                        state.account_export_status = t("settings.account.export_requesting").to_string();
+                        state.identity.account_export_rx = Some(rx);
+                        state.identity.account_export_status = t("settings.account.export_requesting").to_string();
                     }
                     _ => {
-                        state.account_export_status = t("settings.account.export_unlock_first").to_string();
+                        state.identity.account_export_status = t("settings.account.export_unlock_first").to_string();
                     }
                 }
             }
@@ -757,25 +757,25 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         });
         // Collect the worker's result. try_recv so the UI never blocks; the
         // channel is dropped either way once an answer arrives.
-        if let Some(rx) = &state.account_export_rx {
+        if let Some(rx) = &state.identity.account_export_rx {
             match rx.try_recv() {
                 Ok(result) => {
-                    state.account_export_status = match result {
+                    state.identity.account_export_status = match result {
                         Ok(path) => tf("settings.account.export_saved", &[("path", &path)]),
                         Err(e) => tf("settings.account.export_failed", &[("reason", &e)]),
                     };
-                    state.account_export_rx = None;
+                    state.identity.account_export_rx = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    state.account_export_status = t("settings.account.export_thread_stopped").to_string();
-                    state.account_export_rx = None;
+                    state.identity.account_export_status = t("settings.account.export_thread_stopped").to_string();
+                    state.identity.account_export_rx = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
             }
         }
-        if !state.account_export_status.is_empty() {
+        if !state.identity.account_export_status.is_empty() {
             ui.label(
-                egui::RichText::new(&state.account_export_status)
+                egui::RichText::new(&state.identity.account_export_status)
                     .color(theme.text_secondary())
                     .size(theme.font_size_small),
             );
@@ -791,30 +791,30 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         widgets::body_hint(ui, theme, &humanity_core::i18n::t("privacy.erase_what_stays"));
         // What the server keeps AFTER the erase, with its real number of days (BUG-135, the
         // operator's option 2), said only when this server sent the number (`erase_memory_note`).
-        if let Some(note) = erase_memory_note(state.erase_memory_days) {
+        if let Some(note) = erase_memory_note(state.identity.erase_memory_days) {
             widgets::body_hint(ui, theme, &note);
         }
         ui.horizontal_wrapped(|ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut state.account_delete_confirm_input).touch(ui)
+                egui::TextEdit::singleline(&mut state.identity.account_delete_confirm_input).touch(ui)
                     .hint_text(t("settings.account.erase_confirm_placeholder"))
                     .desired_width(180.0),
             )
             .hint("settings.account.erase_confirm_hint");
             let armed = connected
-                && !state.account_delete_confirm_input.trim().is_empty()
-                && state.account_delete_confirm_input.trim() == state.user_name;
+                && !state.identity.account_delete_confirm_input.trim().is_empty()
+                && state.identity.account_delete_confirm_input.trim() == state.user_name;
             if armed
                 && widgets::Button::danger(t("settings.account.erase")).hint("settings.account.erase_hint").show(ui, theme)
             {
                 // With the withdrawal of the copy of their profile that other servers keep,
                 // signed here, so the server takes it off its linked servers first (BUG-191).
-                let typed = state.account_delete_confirm_input.trim().to_string();
+                let typed = state.identity.account_delete_confirm_input.trim().to_string();
                 let frame = crate::gui::pages::own_profile::erase_frame(state, &typed);
                 if let Some(ref client) = state.ws_client {
                     client.send(&frame.to_string());
                 }
-                state.account_delete_confirm_input.clear();
+                state.identity.account_delete_confirm_input.clear();
             }
         });
     });
@@ -926,14 +926,14 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.add_space(theme.spacing_xs);
             if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
                 let seed = crate::net::identity::generate_new_seed();
-                state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 // Derive Dilithium+Kyber + reconnect to advertise it.
                 state.apply_pq_identity();
                 state.settings.seed_phrase_visible = true;
                 state.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
                 // Prompt to encrypt the new seed with a passphrase.
-                state.passphrase_needed = true;
-                state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
             }
             if !state.settings.seed_phrase_recovery_status.is_empty() {
                 ui.add_space(theme.spacing_xs);
@@ -949,9 +949,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // with one click. Re-locks on Lock / restart. If no passphrase vault
             // exists yet (a just-generated seed not encrypted yet), fall back to
             // the plain show/hide so the user can still write down their words.
-            let enc = state.encrypted_private_key.clone();
-            let salt = state.key_salt.clone();
-            let iters = state.key_iterations;
+            let enc = state.identity.encrypted_private_key.clone();
+            let salt = state.identity.key_salt.clone();
+            let iters = state.identity.key_iterations;
             // Step G: while the protected setup is on, showing the phrase needs its PIN first,
             // because whoever has the phrase can change the PIN (10h, "Forgot the PIN?"). The
             // locked button and its line are the preset's words (`show_phrase`, `phrase_needs_pin`).
@@ -973,7 +973,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.add_space(theme.spacing_xs);
                 // Render the REAL phrase from the in-memory seed (this was
                 // previously a stub that always said "not generated yet").
-                let phrase = state.identity_keys.as_ref()
+                let phrase = state.identity.identity_keys.as_ref()
                     .map(|keys| keys.recovery_phrase())
                     .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
                 // Recovery-phrase box: a warm wash of the warning token (it holds the
@@ -1036,30 +1036,30 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
                 })
             } else {
-                let words = if state.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
+                let words = if state.identity.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
                 if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
-                    state.link_device_qr_show = !state.link_device_qr_show;
-                    if !state.link_device_qr_show { state.link_device_qr = None; }
+                    state.identity.link_device_qr_show = !state.identity.link_device_qr_show;
+                    if !state.identity.link_device_qr_show { state.identity.link_device_qr = None; }
                 }
-                state.link_device_qr_show
+                state.identity.link_device_qr_show
             };
             if qr_reveal {
                 // Encode a fragment URL (not raw JSON): a system camera then
                 // NAVIGATES to the chat page instead of searching the seed. See
                 // net::identity::device_link_url.
-                let payload = state.identity_keys.as_ref()
+                let payload = state.identity.identity_keys.as_ref()
                     .map(|keys| keys.device_link_url(&state.user_name));
                 match payload {
                     Some(payload) => {
-                        let stale = match &state.link_device_qr {
+                        let stale = match &state.identity.link_device_qr {
                             Some((p, _)) => *p != payload,
                             None => true,
                         };
                         if stale {
-                            state.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
+                            state.identity.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
                                 .map(|tex| (payload.clone(), tex));
                         }
-                        if let Some((_, tex)) = &state.link_device_qr {
+                        if let Some((_, tex)) = &state.identity.link_device_qr {
                             ui.add_space(theme.spacing_xs);
                             // The code carries the account: covered until shown, like the words.
                             let side = tex.resolution_vec2().x;
@@ -1100,15 +1100,15 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.add_space(theme.spacing_xs);
                 if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
                     let seed = crate::net::identity::generate_new_seed();
-                    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+                    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                     state.apply_pq_identity();
                     state.settings.seed_phrase_visible = true;
                     state.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
-                    state.passphrase_needed = true;
-                    state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                    state.identity.passphrase_needed = true;
+                    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
                     // Drop the cached device-link QR so it rebuilds for the NEW identity.
-                    state.link_device_qr = None;
-                    state.link_device_qr_show = false;
+                    state.identity.link_device_qr = None;
+                    state.identity.link_device_qr_show = false;
                     ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
                 }
                 if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
@@ -1200,34 +1200,34 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.label(RichText::new(t("settings.account.key_heading")).color(theme.text_secondary()).strong());
         ui.add_space(theme.spacing_xs);
 
-        if !state.encrypted_private_key.is_empty() && state.identity_keys.is_some() {
+        if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_some() {
             // Key is encrypted AND unlocked
             widgets::glossary_words(ui, theme, t_marked("settings.account.key_unlocked"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(t("settings.account.change_passphrase")).hint("settings.account.change_passphrase_hint").show(ui, theme) {
-                state.passphrase_needed = true;
-                state.passphrase_mode = crate::gui::PassphraseMode::Change;
-                state.passphrase_status.clear();
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::Change;
+                state.identity.passphrase_status.clear();
             }
-        } else if !state.encrypted_private_key.is_empty() && state.identity_keys.is_none() {
+        } else if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_none() {
             // Key is encrypted but NOT unlocked (limited mode)
             widgets::glossary_words(ui, theme, t_marked("settings.account.key_locked"), theme.font_size_small, theme.warning());
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary(t("settings.account.unlock_key")).hint("settings.account.unlock_key_hint").show(ui, theme) {
-                state.passphrase_needed = true;
-                state.passphrase_mode = crate::gui::PassphraseMode::Unlock;
-                state.passphrase_status.clear();
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::Unlock;
+                state.identity.passphrase_status.clear();
             }
-        } else if state.identity_keys.is_some() {
+        } else if state.identity.identity_keys.is_some() {
             // In memory and never encrypted, so never saved (from_gui_state writes no plain key,
             // and the keychain is read at launch only beside an encrypted one): say so plainly.
             ui.label(RichText::new(humanity_core::i18n::t("settings.key_not_kept"))
                 .color(theme.warning()).size(theme.font_size_small));
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
-                state.passphrase_needed = true;
-                state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-                state.passphrase_status.clear();
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+                state.identity.passphrase_status.clear();
             }
         } else {
             ui.label(RichText::new(t("settings.account.no_key_loaded"))
@@ -1244,7 +1244,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         widgets::glossary_words(ui, theme, t_marked("settings.account.unlock_note"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_sm);
 
-        let current = state.auto_unlock_mode;
+        let current = state.identity.auto_unlock_mode;
         use humanity_core::auto_unlock::AutoUnlockMode;
         use crate::gui::widgets::passphrase_modal as unlock;
         // A switch or forget that did not fully happen says so below, by key (the details are in
@@ -1272,7 +1272,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Mode 2: Remember on this device (Keychain)
         let sel_keychain = current == AutoUnlockMode::Keychain;
-        let key_locked = state.identity_keys.is_none();
+        let key_locked = state.identity.identity_keys.is_none();
         let resp = ui.add_enabled(
             !key_locked, // can only enable Keychain when seed is in memory
             egui::RadioButton::new(sel_keychain, t("settings.account.remember")),
@@ -1281,7 +1281,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if resp.clicked() && !sel_keychain {
             // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
             // before is forgotten with it).
-            if let Some(ref kb) = state.identity_keys {
+            if let Some(ref kb) = state.identity.identity_keys {
                 if !state.profile_public_key.is_empty() {
                     let mut seed = *kb.secret();
                     // A failure is said on the screen, not only in the log (state.unlock_alert,
@@ -1293,7 +1293,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 }
             }
         }
-        if let Some(key) = state.unlock_alert {
+        if let Some(key) = state.identity.unlock_alert {
             widgets::alert(ui, theme, widgets::AlertKind::Warning, humanity_core::i18n::t(key));
             if key == "unlock.forget_failed" {
                 // The retry: forget again what the modes not chosen still keep (no secret needed).
@@ -1324,11 +1324,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // Switching INTO KeychainPin: open the PinSetup modal so
             // the user can pick a PIN. Mode flips only after a
             // successful setup (the modal's "Set PIN" handler).
-            state.passphrase_needed = true;
-            state.passphrase_mode = crate::gui::PassphraseMode::PinSetup;
-            state.pin_status.clear();
-            state.pin_input.clear();
-            state.pin_confirm.clear();
+            state.identity.passphrase_needed = true;
+            state.identity.passphrase_mode = crate::gui::PassphraseMode::PinSetup;
+            state.identity.pin_status.clear();
+            state.identity.pin_input.clear();
+            state.identity.pin_confirm.clear();
         }
         let _ = sel_pin;
         if key_locked && current != AutoUnlockMode::KeychainPin {
@@ -1344,12 +1344,12 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if current == AutoUnlockMode::KeychainPin {
             ui.horizontal(|ui| {
                 if widgets::Button::secondary(t("settings.account.change_pin")).hint("settings.account.change_pin_hint").show(ui, theme) {
-                    state.passphrase_needed = true;
-                    state.passphrase_mode = crate::gui::PassphraseMode::PinChange;
-                    state.pin_status.clear();
-                    state.pin_old_input.clear();
-                    state.pin_input.clear();
-                    state.pin_confirm.clear();
+                    state.identity.passphrase_needed = true;
+                    state.identity.passphrase_mode = crate::gui::PassphraseMode::PinChange;
+                    state.identity.pin_status.clear();
+                    state.identity.pin_old_input.clear();
+                    state.identity.pin_input.clear();
+                    state.identity.pin_confirm.clear();
                 }
             });
         }

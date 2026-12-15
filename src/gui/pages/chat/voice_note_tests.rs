@@ -434,7 +434,7 @@ fn a_voice_message_is_flagged_to_the_relay_and_nothing_else_is() {
     let ((sa, ka), (sb, kb)) = (identity(121), identity(122));
     let mut gs = app(&ka, &sa, "voice-flag");
     gs.server_url = "https://recording.invalid".to_string();
-    gs.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(kb.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(sb.secret()).unwrap().public_base64());
     gs.chat_active_channel = format!("dm:{kb}");
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);

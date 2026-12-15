@@ -378,7 +378,7 @@ fn with_record(gs: &mut GuiState, id: &str, f: impl FnOnce(&mut OfferRecord)) ->
 
 /// Why a file cannot be offered to `peer` now, in words, or None when it can.
 pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
-    if gs.identity_keys.is_none() {
+    if gs.identity.identity_keys.is_none() {
         return Some("unlock your identity first.");
     }
     if !connected(gs) {
@@ -387,7 +387,7 @@ pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
     if gs.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
         return Some("this server has not finished signing you in yet.");
     }
-    if !gs.peer_kyber_keys.contains_key(peer) {
+    if !gs.identity.peer_kyber_keys.contains_key(peer) {
         return Some("there is no key card for them here that this app could check yet, so nothing can be sealed to them.");
     }
     None
@@ -471,7 +471,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
     }
     let me = gs.profile_public_key.clone();
     // The pass names the address this app opened (C8), never the server's own word for itself.
-    let (Some(keys), Some(audience)) = (gs.identity_keys.clone(), crate::engine::dm::pass_audience(gs)) else {
+    let (Some(keys), Some(audience)) = (gs.identity.identity_keys.clone(), crate::engine::dm::pass_audience(gs)) else {
         return fail(gs, "this server has not finished signing you in yet.");
     };
     let now = fo::now_secs();

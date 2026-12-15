@@ -308,7 +308,7 @@ pub(crate) fn waiting_words(state: &GuiState, org: &str) -> Option<(String, bool
 /// signed `announce` entry, to every member), else a line of its chat. True when it went (the draft
 /// is cleared); false keeps the draft, with why in the status line.
 pub(crate) fn send(state: &mut GuiState, org: &str, content: &str) -> bool {
-    let Some(keys) = state.identity_keys.clone() else {
+    let Some(keys) = state.identity.identity_keys.clone() else {
         state.ws_status = t("chat.org_not_member").to_string();
         return false;
     };

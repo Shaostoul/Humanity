@@ -324,7 +324,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &str, anchor: egui::Rect, just_opened: bool) -> bool {
     let mut keep_open = true;
     let mut picked: Option<(String, String)> = None;
-    let locked = state.identity_keys.is_none();
+    let locked = state.identity.identity_keys.is_none();
     let servers: Vec<(String, String)> = state.chat_servers.iter().map(|s| (norm_server_url(&s.url), s.name.clone())).collect();
     // The page's own drop-down (layer 40, gui/layers.rs).
     let area = crate::gui::layers::area(ctx, Id::unique("server_strip_list"), crate::gui::layers::Layer::PageFloat)

@@ -152,7 +152,7 @@ fn on_check(gs: &mut GuiState, check: owner::Check) {
 /// the owner's signed action, then fetch every new header and open this device's own slot of it
 /// (never a body); `poll` signs and sends the acceptance, or the decline with why.
 pub(crate) fn start_check(gs: &mut GuiState, check: owner::Check) {
-    let Some(keys) = gs.identity_keys.clone() else {
+    let Some(keys) = gs.identity.identity_keys.clone() else {
         gs.reports.owner.check_words = t("held.need_key").to_string();
         return;
     };
@@ -202,7 +202,7 @@ fn poll_check(gs: &mut GuiState) {
     gs.reports.owner.check_job = None;
     let Some(check) = gs.reports.owner.check.take() else { return };
     let accepted = result.and_then(|digest| {
-        let keys = gs.identity_keys.as_ref().ok_or_else(|| t("held.need_key").to_string())?;
+        let keys = gs.identity.identity_keys.as_ref().ok_or_else(|| t("held.need_key").to_string())?;
         let did = gs.dm_store.as_ref().and_then(|s| s.pass_server()).ok_or_else(|| t("held.no_server_did").to_string())?;
         owner::sign_accept(keys, did, &check.grant, &digest, now_ms() as u64).map(|signed| owner::accept_frame(&signed))
     });
@@ -291,7 +291,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
     if let Err(why) = owner::check_ready(&ready, p.change, &me, &p.target, &p.grant) {
         return stop(gs, &why);
     }
-    let Some(keys) = gs.identity_keys.clone() else { return stop(gs, t("held.need_key")) };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return stop(gs, t("held.need_key")) };
     if let Some(p) = gs.reports.owner.pending.as_mut() {
         p.started = true;
     }
@@ -301,7 +301,7 @@ fn on_ready(gs: &mut GuiState, ready: owner::Ready) {
     let pins: HashMap<String, String> = ready
         .recipients
         .iter()
-        .filter_map(|r| gs.key_cards.pins.as_ref().and_then(|p| p.pinned(&r.key)).map(|pin| (r.key.clone(), pin.kyber.clone())))
+        .filter_map(|r| gs.identity.key_cards.pins.as_ref().and_then(|p| p.pinned(&r.key)).map(|pin| (r.key.clone(), pin.kyber.clone())))
         .collect();
     let base = crate::gui::widgets::image_cache::http_base(&gs.server_url);
     let (tx, rx) = std::sync::mpsc::channel();
@@ -413,8 +413,8 @@ pub(crate) fn pick(gs: &mut GuiState, key: &str, name: &str) {
     } else {
         ask_groups(gs, key);
     }
-    let pinned = gs.key_cards.pins.as_ref().and_then(|p| p.changed(key).or(p.pinned(key))).map(|pin| pin.kyber.clone());
-    if gs.key_cards.pins.as_ref().is_some_and(|p| p.changed(key).is_some()) {
+    let pinned = gs.identity.key_cards.pins.as_ref().and_then(|p| p.changed(key).or(p.pinned(key))).map(|pin| pin.kyber.clone());
+    if gs.identity.key_cards.pins.as_ref().is_some_and(|p| p.changed(key).is_some()) {
         gs.reports.owner.card = Some(CardCheck::Changed);
         gs.reports.owner.card_job = None;
         return;
@@ -559,7 +559,7 @@ pub(crate) fn begin(gs: &mut GuiState, change: Change) {
     } else {
         gs.reports.owner.picked.clone().unwrap_or_default()
     };
-    let Some(keys) = gs.identity_keys.as_ref() else {
+    let Some(keys) = gs.identity.identity_keys.as_ref() else {
         gs.reports.owner.status = t("held.need_key").to_string();
         return;
     };

@@ -19,7 +19,7 @@ fn ann(n: u8, tag: &str) -> (GuiState, String, Vec<u8>) {
     let mut gs = app(&ka, &sa, tag);
     // The server the recording socket dials (WsClient::recording), so a line kept offline is for it.
     gs.server_url = "https://recording.invalid".to_string();
-    gs.peer_kyber_keys.insert(kb.clone(), kyber(sb.secret()));
+    gs.identity.peer_kyber_keys.insert(kb.clone(), kyber(sb.secret()));
     gs.chat_active_channel = format!("dm:{kb}");
     gs.ws_client = None;
     (gs, kb, sb.secret().to_vec())

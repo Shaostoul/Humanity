@@ -49,7 +49,7 @@ fn people(n: u8) -> People {
 fn app(who: &(crate::net::keys::IdentityKeys, String), p: &People, tag: &str, creator: bool) -> GuiState {
     let mut gs = GuiState::default();
     gs.profile_public_key = who.1.clone();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(who.0.secret());
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(who.0.secret());
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("wss://{tag}-{nanos}.example");
     let server = crate::gui::pages::chat::norm_server_url(&gs.server_url);
@@ -158,7 +158,7 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
     let p = people(111);
     let mut gs = app(&p.ann, &p, "gr-send", false);
     gs.reports.group.creators.insert(G.into(), p.ben.1.clone());
-    gs.peer_kyber_keys.insert(p.ben.1.clone(), kyber_of(p.ben.0.secret()));
+    gs.identity.peer_kyber_keys.insert(p.ben.1.clone(), kyber_of(p.ben.0.secret()));
     crate::engine::report::open_for_message(&mut gs, &group_msg(&p.cy.1, "Cy", 1_000, "you are all idiots"));
     let d = gs.reports.dialog.as_mut().unwrap();
     d.reason = "harassment".into();
@@ -195,7 +195,7 @@ fn send_builds_one_sealed_flagged_dm_to_the_creator_with_exactly_the_marker() {
 
     // No DM key for Ben yet: nothing is built, not even the admins' half of Both.
     gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().send_to = Some(Dest::Both);
-    gs.peer_kyber_keys.clear();
+    gs.identity.peer_kyber_keys.clear();
     assert_eq!(prepare(&gs, 5_000).err().as_deref(), Some(gr::CANNOT_SEAL), "never half a report");
     // While the creator is being found, nothing goes.
     gs.reports.dialog.as_mut().unwrap().group.as_mut().unwrap().finding = true;

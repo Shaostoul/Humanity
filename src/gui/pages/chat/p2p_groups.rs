@@ -43,7 +43,7 @@ use super::*;
 /// to a background tokio task if it ever feels janky.
 pub(crate) fn refresh_p2p_groups(state: &mut GuiState) {
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.as_ref() {
+    let keys = match state.identity.identity_keys.as_ref() {
         Some(s) => s.clone(),
         _ => return,
     };
@@ -211,7 +211,7 @@ fn replace_p2p_messages(
 /// view until new data arrives, so polling doesn't flicker).
 pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool) {
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
@@ -286,7 +286,7 @@ pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
         return; // one in flight already
     }
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => return,
     };
@@ -372,7 +372,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
         return None;
     }
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
@@ -412,7 +412,7 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
         return;
     }
     let server_url = state.server_url.clone();
-    let Some(keys) = state.identity_keys.clone() else {
+    let Some(keys) = state.identity.identity_keys.clone() else {
         state.join_group_status = humanity_core::i18n::t("chat.modals.no_identity").to_string();
         return;
     };
@@ -440,7 +440,7 @@ pub(crate) fn join_group_with_ticket(state: &mut GuiState, ticket: &str) {
 // protected setup's review step (engine/protected.rs).
 pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
@@ -472,7 +472,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
 // in `chat.rs`.
 pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
@@ -516,7 +516,7 @@ pub(super) fn send_p2p_group_message(state: &mut GuiState, channel: &str, conten
         None => return false,
     };
     let server_url = state.server_url.clone();
-    let keys = match state.identity_keys.clone() {
+    let keys = match state.identity.identity_keys.clone() {
         Some(s) => s,
         _ => {
             state.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();

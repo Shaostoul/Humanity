@@ -110,12 +110,12 @@ impl Identity {
     pub fn of_state(s: &crate::gui::GuiState) -> Self {
         Self {
             public_key_hex: s.profile_public_key.clone(),
-            encrypted_private_key: s.encrypted_private_key.clone(),
-            key_salt: s.key_salt.clone(),
-            key_iterations: s.key_iterations,
-            auto_unlock_mode: s.auto_unlock_mode,
-            pin_encrypted_seed: s.pin_encrypted_seed.clone(),
-            pin_salt: s.pin_salt.clone(),
+            encrypted_private_key: s.identity.encrypted_private_key.clone(),
+            key_salt: s.identity.key_salt.clone(),
+            key_iterations: s.identity.key_iterations,
+            auto_unlock_mode: s.identity.auto_unlock_mode,
+            pin_encrypted_seed: s.identity.pin_encrypted_seed.clone(),
+            pin_salt: s.identity.pin_salt.clone(),
         }
     }
 
@@ -124,12 +124,12 @@ impl Identity {
         if !self.public_key_hex.is_empty() {
             s.profile_public_key = self.public_key_hex.clone();
         }
-        s.encrypted_private_key = self.encrypted_private_key.clone();
-        s.key_salt = self.key_salt.clone();
-        s.key_iterations = self.key_iterations;
-        s.auto_unlock_mode = self.auto_unlock_mode;
-        s.pin_encrypted_seed = self.pin_encrypted_seed.clone();
-        s.pin_salt = self.pin_salt.clone();
+        s.identity.encrypted_private_key = self.encrypted_private_key.clone();
+        s.identity.key_salt = self.key_salt.clone();
+        s.identity.key_iterations = self.key_iterations;
+        s.identity.auto_unlock_mode = self.auto_unlock_mode;
+        s.identity.pin_encrypted_seed = self.pin_encrypted_seed.clone();
+        s.identity.pin_salt = self.pin_salt.clone();
     }
 }
 

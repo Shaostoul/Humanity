@@ -379,7 +379,7 @@ fn choosing_a_result_opens_its_conversation_at_that_message() {
 fn a_locked_key_or_unopened_store_is_said() {
     let mut gs = GuiState::default();
     assert_eq!(blocked(&gs), Some(Blocked::Locked));
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![1; 32]);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&vec![1; 32]);
     assert_eq!(blocked(&gs), Some(Blocked::NotOpen));
     assert!(!reads_store(Scope::Here, "general"), "a room's own list needs no store");
     assert!(reads_store(Scope::Here, "dm:abc") && reads_store(Scope::Private, "general"));

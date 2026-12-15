@@ -35,8 +35,8 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     gs.server_url = format!("https://self-mail-{nanos}.example");
     gs.profile_public_key = me.clone();
     gs.user_name = "Me".into();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
-    gs.peer_kyber_keys.insert(bob.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(bob_seed.secret()).unwrap().public_base64());
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(seed.secret());
+    gs.identity.peer_kyber_keys.insert(bob.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(bob_seed.secret()).unwrap().public_base64());
     gs.chat_active_channel = format!("dm:{bob}");
     let (client, sent) = crate::net::ws_client::WsClient::recording_holding(&me);
     gs.ws_client = Some(client);

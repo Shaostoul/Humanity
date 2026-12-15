@@ -264,7 +264,7 @@ pub(crate) fn take_own_copy_at(state: &mut GuiState, server: &str, val: &Value, 
         return None; // the server did not ask
     }
     // Unlocked: the 32-byte seed the Dilithium3 key comes from, and that key.
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     let key = state.profile_public_key.clone();
     let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: the server asked for the copy of your profile that other servers keep; not signed, the identity is locked");
@@ -316,7 +316,7 @@ pub(crate) fn erase_frame(state: &mut GuiState, confirm_name: &str) -> Value {
 /// `erase_frame` with the clock given (Unix milliseconds), for the tests.
 pub(crate) fn erase_frame_at(state: &mut GuiState, confirm_name: &str, now_ms: u64) -> Value {
     let mut frame = serde_json::json!({ "type": "account_delete", "confirm_name": confirm_name });
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     let key = state.profile_public_key.clone();
     let Some(keys) = keys.filter(|_| !key.is_empty()) else {
         log::warn!("Profile: your erase goes without taking your profile off linked servers; the identity is locked");

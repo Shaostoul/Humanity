@@ -167,7 +167,7 @@ fn cancelling_an_upload_that_is_up_needs_no_signature() {
     let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
-    assert!(state.identity_keys.is_none(), "no identity unlocked: no signature");
+    assert!(state.identity.identity_keys.is_none(), "no identity unlocked: no signature");
     let fake = Fake::new(8192);
     let (_f, form) = picked("r4_up", 10_000, "Up");
     uploading::start_with(&mut state, &form, fake.clone()).expect("it starts");
@@ -245,7 +245,7 @@ fn publishing_upload(ctx: &egui::Context, base: &str, tag: &str) -> (GuiState, u
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (f, form) = picked(tag, 10_000, "Taken back");
     uploading::start_with(&mut state, &form, Fake::new(8192)).expect("it starts");
     poll_until(ctx, &mut state, "it goes to be published", super::uploads_tests::publishing);
@@ -302,7 +302,7 @@ fn a_publish_with_no_signature_to_take_it_off_says_so() {
         std::thread::sleep(Duration::from_millis(5));
     }
     std::thread::sleep(Duration::from_millis(300)); // its answer is in, not yet read by the page
-    state.identity_keys = None; // locked since
+    state.identity.identity_keys = None; // locked since
     uploading::cancel(&mut state, local);
     assert_eq!(state.files.status, publishing::NO_SIGNATURE_TO_TAKE_OFF, "said plainly");
     until_no_uploads(&ctx, &mut state);
@@ -404,7 +404,7 @@ fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
     sync_server(&mut state);
     state.files.requested = true;
     state.upload_token = Some((base.to_string(), TOKEN.to_string()));
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (_f, mut form) = picked("r5_more", 10_000, "With pictures");
     let extra = humanity_core::test_temp::dir("r5_more_extra");
     std::fs::write(extra.join("front.png"), [1u8; 300]).unwrap();

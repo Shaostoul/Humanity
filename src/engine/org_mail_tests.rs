@@ -33,9 +33,9 @@ fn kyber(seed: &[u8]) -> String {
 fn app(seed: &[u8], me: &str, others: &[(&[u8], &str)]) -> (GuiState, Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     for (s, k) in others {
-        gs.peer_kyber_keys.insert(k.to_string(), kyber(s));
+        gs.identity.peer_kyber_keys.insert(k.to_string(), kyber(s));
     }
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
@@ -305,13 +305,13 @@ fn a_delivery_that_cannot_be_built_waits_with_its_passes() {
     let (mut a, sent_a) = app(sa.secret(), &ka, &[(sb.secret(), &kb)]);
     let (org, ids) = founded_with_changes(&mut a, &sa, &ka, &sb, &kb, 2);
     let passes = forwarded_passes(&org, &kb);
-    let good = a.peer_kyber_keys.insert(kb.clone(), "not a key".into()).unwrap();
+    let good = a.identity.peer_kyber_keys.insert(kb.clone(), "not a key".into()).unwrap();
     a.orgs_page.queue(vec![OutItem { org: org.clone(), to: kb.clone(), ids, passes, ..OutItem::default() }]);
     pump(&mut a, std::time::Instant::now());
     assert_eq!(opened(&sent_a, &kb, sb.secret()).len(), 0, "nothing could go");
     let waiting: usize = (0..a.orgs_page.outbox_len()).filter_map(|i| a.orgs_page.outbox_item(i)).filter(|it| it.to == kb).map(|it| it.passes.len()).sum();
     assert_eq!(waiting, 12, "the delivery waits, passes and all");
-    a.peer_kyber_keys.insert(kb.clone(), good);
+    a.identity.peer_kyber_keys.insert(kb.clone(), good);
     let mut arrived = 0;
     for _ in 0..10 {
         a.pass_pacer = Default::default();

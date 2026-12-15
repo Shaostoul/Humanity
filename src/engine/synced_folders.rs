@@ -128,7 +128,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     if gs.synced_folders.state.as_ref().is_some_and(|s| s.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(keys) = gs.identity_keys.as_ref() else { return false };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     // Test builds never read or write the person's real state (a test sets its own).
     #[cfg(not(test))]
     let state = Synced::load(keys, &gs.profile_public_key, &home());

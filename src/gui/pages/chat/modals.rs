@@ -749,7 +749,7 @@ pub(crate) fn create_p2p_group(state: &mut GuiState) {
     // produced a working invite URL).
     let server_url = state.server_url.clone();
     let name = group_name;
-    let keys = state.identity_keys.clone();
+    let keys = state.identity.identity_keys.clone();
     match keys {
         Some(seed) => {
             match crate::net::api_v2::create_group_and_first_invite(&server_url, &seed, &name, state.new_group_share_history) {

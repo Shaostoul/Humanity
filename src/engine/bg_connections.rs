@@ -27,7 +27,7 @@ pub(crate) fn pump_background_connections(state: &mut EngineState, dt: f32) {
     // Same gates as the active auto-connect: no identity, no sockets. A
     // random throwaway key would squat names on every saved server at once.
     if !state.gui_state.onboarding_complete
-        || state.gui_state.identity_keys.is_none()
+        || state.gui_state.identity.identity_keys.is_none()
         || state.gui_state.profile_public_key.is_empty()
     {
         return;
@@ -90,7 +90,7 @@ pub(crate) fn redial_due(conn: &crate::gui::ServerConnection) -> bool {
 /// shape as net_route::chat_history_pump (never blocks the render thread).
 fn pump_carrier_history(state: &mut EngineState) {
     let my_key = state.gui_state.profile_public_key.clone();
-    let keys = state.gui_state.identity_keys.clone();
+    let keys = state.gui_state.identity.identity_keys.clone();
     for conn in state.gui_state.connections.iter_mut() {
         // Drain a finished fetch.
         let mut done = false;
@@ -246,7 +246,7 @@ fn dial_missing_saved_servers(state: &mut EngineState) {
     }
     let name = state.gui_state.user_name.clone();
     let pubkey = state.gui_state.profile_public_key.clone();
-    let card = state.gui_state.own_key_card.clone();
+    let card = state.gui_state.identity.own_key_card.clone();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     for url in targets {
         let n = norm_server_url(&url);
@@ -293,7 +293,7 @@ pub(crate) fn erased_link(gui: &crate::gui::GuiState, url: &str) -> Option<crate
 fn redial_dropped(state: &mut EngineState) {
     let name = state.gui_state.user_name.clone();
     let pubkey = state.gui_state.profile_public_key.clone();
-    let card = state.gui_state.own_key_card.clone();
+    let card = state.gui_state.identity.own_key_card.clone();
     for conn in state.gui_state.connections.iter_mut() {
         if redial_due(conn) {
             let ws_url = crate::gui::pages::chat::derive_ws_url(&conn.display_url);
@@ -321,7 +321,7 @@ fn redial_dropped(state: &mut EngineState) {
 /// rare, the file is small, and only the ACTIVE server keeps a cached
 /// store on GuiState.
 fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore> {
-    let keys = gs.identity_keys.as_ref()?;
+    let keys = gs.identity.identity_keys.as_ref()?;
     if gs.profile_public_key.is_empty() {
         return None;
     }
@@ -620,7 +620,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             // address THIS connection opened (net::identity::identify_response, 2026-11-21): a server
             // that passes another server's challenge through gets a proof naming itself.
             let nonce = val.get("nonce").and_then(|v| v.as_str()).unwrap_or("");
-            let Some(keys) = state.gui_state.identity_keys.as_ref() else {
+            let Some(keys) = state.gui_state.identity.identity_keys.as_ref() else {
                 return;
             };
             if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
@@ -968,7 +968,7 @@ mod tests {
     fn a_saved_server_with_an_erased_account_is_listed_closed_not_dialed() {
         let mut gui = crate::gui::GuiState::default();
         gui.profile_public_key = "ab12cd34".to_string();
-        gui.account_erased_on.insert(
+        gui.identity.account_erased_on.insert(
             crate::gui::erased_entry("ab12cd34", "https://a.example"),
             crate::gui::EraseOutcome::Erased,
         );

@@ -286,7 +286,7 @@ impl GuiState {
     /// already is), and the strip asks first when uploads are on their way, since a switch stops
     /// them where they are.
     pub fn switch_to_server(&mut self, url: &str, name: &str) -> Switched {
-        if self.identity_keys.is_none() {
+        if self.identity.identity_keys.is_none() {
             self.ws_status = UNLOCK_TO_SWITCH.to_string();
             return Switched::Locked;
         }
@@ -307,7 +307,7 @@ impl GuiState {
                 self.profile_public_key.clone()
             };
             self.ws_client =
-                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.user_name, &pubkey, &self.own_key_card));
+                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.user_name, &pubkey, &self.identity.own_key_card));
             self.connected_server_url = url.to_string();
             // A fresh socket: its sign-in, and the mailbox fetch that follows it, are still to come.
             self.ws_identified = false;
@@ -335,13 +335,13 @@ impl GuiState {
         self.game_bans_requested = false;
         self.backup_list_requested = false;
         self.reports.forget_server(); // the Reports list is this server's (step D)
-        self.admin_erase = Default::default(); // an open erase confirm names this server's member (10i)
+        self.identity.admin_erase = Default::default(); // an open erase confirm names this server's member (10i)
         self.chat_roles.clear();
         self.chat_banned_users.clear();
         self.chat_muted_users.clear();
         self.server_settings = None;
         self.server_settings_requested = false;
-        self.erase_memory_days = None;
+        self.identity.erase_memory_days = None;
         self.server_settings_draft = None;
         self.server_settings_changed_underneath = false;
         self.chat_typing_users.clear();
@@ -444,7 +444,7 @@ impl GuiState {
                 store.save();
             }
             None => {
-                if let Some(keys) = self.identity_keys.clone().filter(|_| !me.is_empty()) {
+                if let Some(keys) = self.identity.identity_keys.clone().filter(|_| !me.is_empty()) {
                     let mut store = crate::net::dm_store::DmStore::load(&keys, &me, &server);
                     store.reset_read_position();
                     store.save();
@@ -452,7 +452,7 @@ impl GuiState {
             }
         }
         let entry = erased_entry(&self.profile_public_key, url);
-        self.account_erased_on.insert(entry, outcome);
+        self.identity.account_erased_on.insert(entry, outcome);
     }
 
     /// The same for a PARKED server: the person switched servers between sending the erase and
@@ -484,14 +484,14 @@ impl GuiState {
     /// True when this identity erased its account on the server at `url`, finished or not:
     /// the app does not dial it by itself, and the Chat page says what to do there.
     pub fn account_erased_here(&self, url: &str) -> bool {
-        self.account_erased_on.contains_key(&erased_entry(&self.profile_public_key, url))
+        self.identity.account_erased_on.contains_key(&erased_entry(&self.profile_public_key, url))
     }
 
     /// The sentence the Chat page's connect box shows above Connect for the server at `url`:
     /// that Connect signs up again, or, when the erase did not finish there, to erase again.
     /// None for a server this identity never erased on.
     pub fn erase_note(&self, url: &str) -> Option<&'static str> {
-        match self.account_erased_on.get(&erased_entry(&self.profile_public_key, url))? {
+        match self.identity.account_erased_on.get(&erased_entry(&self.profile_public_key, url))? {
             EraseOutcome::Erased => Some(ERASED_CONNECT_NOTE),
             EraseOutcome::Unfinished => Some(ERASE_UNFINISHED_NOTE),
             EraseOutcome::ErasedByAdmin => Some(ERASED_BY_ADMIN_CONNECT_NOTE),
@@ -559,7 +559,7 @@ impl GuiState {
             && !self.account_erased_here(address)
             && self.ws_reconnect_timer <= 0.0
             && self.ws_reconnect_attempts == 0
-            && self.identity_keys.is_some()
+            && self.identity.identity_keys.is_some()
     }
 
     /// Whether the backoff reconnect's countdown runs this frame (lib.rs, which redials
@@ -674,7 +674,7 @@ impl GuiState {
     /// The person pressed Connect for `url`: they chose to sign up there again.
     pub fn forget_account_erased(&mut self, url: &str) {
         let entry = erased_entry(&self.profile_public_key, url);
-        self.account_erased_on.remove(&entry);
+        self.identity.account_erased_on.remove(&entry);
     }
 
     /// The Chat page's Connect, pressed for `url`: whether this connection's identify says
@@ -697,7 +697,7 @@ impl GuiState {
     /// otherwise be shown promising "30 days" it does not keep (review finding 6).
     pub fn on_server_settings_state(&mut self, frame: &serde_json::Value) {
         let Some(s) = frame.get("settings") else { return };
-        self.erase_memory_days = s.get("erased_accounts_ttl_days").and_then(|v| v.as_i64()).filter(|d| *d > 0);
+        self.identity.erase_memory_days = s.get("erased_accounts_ttl_days").and_then(|v| v.as_i64()).filter(|d| *d > 0);
         match serde_json::from_value::<crate::relay::storage::ServerSettings>(s.clone()) {
             Ok(mut settings) => {
                 // The line under the Media switch is the relay's own words, which the parse
@@ -1138,7 +1138,7 @@ mod erased_account_tests {
             s
         };
         let mut state = on(&a);
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         state.dm_store = Some(placed(&a, 21_772_632_070));
         placed(&b, 21_772_632_071);
         placed(&c, 21_772_632_072);
@@ -1349,17 +1349,17 @@ mod erased_account_tests {
         let mut state = on("https://a.example");
         state.user_name = "Ada".to_string();
         state.onboarding_complete = true;
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.ws_manually_disconnected = false;
         state.ws_reconnect_timer = 0.0;
         state.ws_reconnect_attempts = 0;
         assert!(state.may_auto_connect(), "the setup itself must allow a connect");
-        state.account_erased_on.insert(erased_entry(KEY, "https://a.example/"), EraseOutcome::Unfinished);
+        state.identity.account_erased_on.insert(erased_entry(KEY, "https://a.example/"), EraseOutcome::Unfinished);
         assert!(!state.may_auto_connect(), "the auto-connect would sign up again on the erased server");
         state.server_url = "https://b.example".to_string();
         assert!(state.may_auto_connect(), "another server is still dialed");
         // A locked identity never dials, erased or not.
-        state.identity_keys = None;
+        state.identity.identity_keys = None;
         assert!(!state.may_auto_connect());
     }
 }

@@ -439,7 +439,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
 
-    let can_sign = state.identity_keys.is_some();
+    let can_sign = state.identity.identity_keys.is_some();
     let now = now_ms();
     let mut vote_click: Option<(String, String)> = None;
 
@@ -572,7 +572,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let words = [state.governance_new_title.clone(), state.governance_new_body.clone()];
                                 if crate::engine::warnings::guard_stops(state, &[&words[0], &words[1]]) {
                                     // Step F's guard: nothing is signed or sent, and the text stays.
-                                } else if let Some(keys) = state.identity_keys.clone() {
+                                } else if let Some(keys) = state.identity.identity_keys.clone() {
                                     let (tx, rx) = std::sync::mpsc::channel();
                                     let url = base.clone();
                                     let ptype = PROPOSAL_TYPES[state.governance_new_type_idx.min(2)].to_string();
@@ -795,7 +795,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if let Some((pid, choice)) = vote_click {
         if !state.server_connected {
             state.governance_vote_status = t("governance.not_connected_vote").to_string();
-        } else if let Some(keys) = state.identity_keys.clone() {
+        } else if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let url = base.clone();
             let pid_for_result = pid.clone();

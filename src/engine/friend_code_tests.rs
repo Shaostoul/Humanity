@@ -26,7 +26,7 @@ fn identity_bytes(n: u8) -> (Vec<u8>, String) {
 fn app(me: &str, seed: &[u8], tag: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     let mut gs = GuiState::default();
     gs.profile_public_key = me.to_string();
-    gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     gs.server_url = format!("https://{tag}-{nanos}.example");
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(seed).unwrap(), me, &crate::gui::pages::chat::norm_server_url(&gs.server_url));
@@ -71,7 +71,7 @@ fn a_redeemed_code_follows_its_owner_through_follows_gate() {
     let (seed, me) = identity(190);
     let (ann_seed, ann) = identity(191);
     let (mut gs, sent) = app(&me, seed.secret(), "code-off");
-    gs.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
     note_sent(&mut gs, "/redeem AB12CD34"); // asked for: the one answer is taken
     assert!(on_frame(&mut gs, &result(&ann)), "the frame is handled");
     assert!(gs.dm_store.as_ref().unwrap().is_following(&ann), "a redeemed code follows its owner");
@@ -81,7 +81,7 @@ fn a_redeemed_code_follows_its_owner_through_follows_gate() {
 
     // On, and no PIN given for a redeem: the follow asks for it.
     let (mut gs, _sent) = app(&me, seed.secret(), "code-on");
-    gs.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
     protect(&mut gs, "7391");
     note_sent(&mut gs, "/redeem AB12CD34");
     on_frame(&mut gs, &result(&ann));
@@ -157,7 +157,7 @@ fn a_friend_code_answer_nobody_asked_for_is_dropped() {
     let (seed, me) = identity(192);
     let (ann_seed, ann) = identity(193);
     let (mut gs, _sent) = app(&me, seed.secret(), "code-unasked");
-    gs.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(ann.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(ann_seed.secret()).unwrap().public_base64());
     assert!(on_frame(&mut gs, &result(&ann)), "taken off the wire");
     assert!(!gs.dm_store.as_ref().unwrap().is_following(&ann), "an unasked result follows nobody");
     assert!(on_frame(&mut gs, &serde_json::json!({ "type": "friend_code_response", "code": "Q7RT2ZKP" })));
@@ -187,7 +187,7 @@ fn two_redeems_take_two_answers_and_no_more() {
     let (bea_seed, bea) = identity(196);
     let (mut gs, _sent) = app(&me, seed.secret(), "code-two");
     for (s, k) in [(&ann_seed, &ann), (&bea_seed, &bea)] {
-        gs.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
+        gs.identity.peer_kyber_keys.insert(k.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed((s).secret()).unwrap().public_base64());
     }
     note_sent(&mut gs, "/redeem AB12CD34");
     note_sent(&mut gs, "/redeem EF56GH78");
@@ -196,7 +196,7 @@ fn two_redeems_take_two_answers_and_no_more() {
     assert!(gs.dm_store.as_ref().unwrap().is_following(&ann), "the first redeem's answer is taken");
     assert!(gs.dm_store.as_ref().unwrap().is_following(&bea), "the second redeem's answer is taken");
     let (cy_seed, cy) = identity(197);
-    gs.peer_kyber_keys.insert(cy.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(cy_seed.secret()).unwrap().public_base64());
+    gs.identity.peer_kyber_keys.insert(cy.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(cy_seed.secret()).unwrap().public_base64());
     on_frame(&mut gs, &result(&cy));
     assert!(!gs.dm_store.as_ref().unwrap().is_following(&cy), "a third answer, unasked, is dropped");
     tidy(&gs);

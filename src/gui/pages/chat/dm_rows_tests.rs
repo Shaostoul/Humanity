@@ -12,7 +12,7 @@ const LONG: &str = "The seedlings came up this morning, all twelve of them, and 
 fn one_conversation(lines: u8) -> GuiState {
     crate::config::keep_saves_off_disk();
     let mut s = GuiState::default();
-    s.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     s.chat_dms = vec![ChatDm { user_name: "Bela".into(), user_key: "dlth3:bela".into(), last_message: LONG.into(), timestamp: String::new(), unread: false }];
     s.settings.dm_preview_lines = lines;
     s

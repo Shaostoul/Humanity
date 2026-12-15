@@ -45,17 +45,17 @@ pub fn on_start(state: &mut GuiState) {
 
 /// [`on_start`] for the folder `dir`.
 pub fn on_start_in(state: &mut GuiState, dir: &std::path::Path) {
-    let holds = !state.encrypted_private_key.is_empty() || !state.pin_encrypted_seed.is_empty() || state.identity_keys.is_some();
-    state.identity_restore = if holds {
+    let holds = !state.identity.encrypted_private_key.is_empty() || !state.identity.pin_encrypted_seed.is_empty() || state.identity.identity_keys.is_some();
+    state.identity.identity_restore = if holds {
         None
     } else {
-        identity_file::offer(dir, state.identity_restore_dismissed_ms).map(|(path, kept_ms)| Offer { path, kept_ms })
+        identity_file::offer(dir, state.identity.identity_restore_dismissed_ms).map(|(path, kept_ms)| Offer { path, kept_ms })
     };
 }
 
 /// Draw the offer while there is one.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let Some(offer) = state.identity_restore.clone() else { return };
+    let Some(offer) = state.identity.identity_restore.clone() else { return };
     let id = egui::Id::unique(ID);
     let shade = layers::shade(ctx, id, layers::Close::Decide, Theme::c32(&theme.bg_modal));
     // As wide as the passphrase window, or the visible width less the margins on a phone.
@@ -97,13 +97,13 @@ pub(crate) fn restore(state: &mut GuiState, offer: &Offer, now: f64) {
         Read::Held(id) if id.holds() => {
             id.lay_into_state(state);
             identity_file::save_from_state(state, "restored from a kept copy");
-            state.identity_restore = None;
-            state.passphrase_mode = PassphraseMode::Unlock;
-            state.passphrase_status.clear();
-            state.passphrase_needed = true;
+            state.identity.identity_restore = None;
+            state.identity.passphrase_mode = PassphraseMode::Unlock;
+            state.identity.passphrase_status.clear();
+            state.identity.passphrase_needed = true;
         }
         _ => {
-            state.identity_restore = None;
+            state.identity.identity_restore = None;
             state.notice(t("identity_restore.failed"), now);
         }
     }
@@ -111,8 +111,8 @@ pub(crate) fn restore(state: &mut GuiState, offer: &Offer, now: f64) {
 
 /// Start fresh: hide the offer for this copy and older ones (a setting, saved), keeping the copy.
 pub(crate) fn start_fresh(state: &mut GuiState, offer: &Offer) {
-    state.identity_restore_dismissed_ms = offer.kept_ms;
-    state.identity_restore = None;
+    state.identity.identity_restore_dismissed_ms = offer.kept_ms;
+    state.identity.identity_restore = None;
     state.save_settings();
 }
 
@@ -143,7 +143,7 @@ mod tests {
 
         let mut state = GuiState::default();
         on_start_in(&mut state, &dir);
-        let offer = state.identity_restore.clone().expect("no offer with only a kept copy on the device");
+        let offer = state.identity.identity_restore.clone().expect("no offer with only a kept copy on the device");
 
         // Its window draws the Restore button.
         fn words(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
@@ -169,19 +169,19 @@ mod tests {
         }
 
         restore(&mut state, &offer, 0.0);
-        assert_eq!(state.encrypted_private_key, kept.encrypted_private_key, "Restore did not put the identity back");
-        assert!(state.passphrase_needed && state.passphrase_mode == PassphraseMode::Unlock, "Restore did not ask for the passphrase");
+        assert_eq!(state.identity.encrypted_private_key, kept.encrypted_private_key, "Restore did not put the identity back");
+        assert!(state.identity.passphrase_needed && state.identity.passphrase_mode == PassphraseMode::Unlock, "Restore did not ask for the passphrase");
 
         // With an identity in the app: no offer.
         on_start_in(&mut state, &dir);
-        assert!(state.identity_restore.is_none(), "an offer while the app holds an identity");
+        assert!(state.identity.identity_restore.is_none(), "an offer while the app holds an identity");
 
         // Start fresh hides that copy.
         let mut fresh = GuiState::default();
         on_start_in(&mut fresh, &dir);
-        let offer = fresh.identity_restore.clone().expect("the offer");
+        let offer = fresh.identity.identity_restore.clone().expect("the offer");
         start_fresh(&mut fresh, &offer);
         on_start_in(&mut fresh, &dir);
-        assert!(fresh.identity_restore.is_none(), "Start fresh did not hide the copy it was shown");
+        assert!(fresh.identity.identity_restore.is_none(), "Start fresh did not hide the copy it was shown");
     }
 }

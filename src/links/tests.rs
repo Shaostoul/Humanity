@@ -83,8 +83,8 @@ fn every_kind_has_a_handler_and_its_words() {
 fn ready_state() -> GuiState {
     let mut state = GuiState::default();
     state.onboarding_complete = true;
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
-    state.passphrase_needed = false;
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.passphrase_needed = false;
     state
 }
 
@@ -174,11 +174,11 @@ fn a_notices_extras_reach_the_conversation_they_name() {
     state.chat_servers.push(crate::gui::ChatServer { id: format!("srv_{VILLAGE}"), name: "Village".into(), url: VILLAGE.into(), connected: true, channels: Vec::new(), voice_channels: Vec::new() });
     state.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), ..Default::default() });
     state.chat_active_channel = "general".into();
-    state.passphrase_needed = true; // the tap started the app; the passphrase comes first
+    state.identity.passphrase_needed = true; // the tap started the app; the passphrase comes first
     let tap = Arrival::from_java(&parts(&["notice", VILLAGE, "garden", "garden"])).unwrap();
     arrive(&mut state, tap.clone());
     assert_eq!(state.chat_active_channel, "general", "nothing opens before the app is ready");
-    state.passphrase_needed = false;
+    state.identity.passphrase_needed = false;
     pump(&crate::gui::headless::context(), &mut state, true);
     assert_eq!(state.chat_active_channel, "garden", "the held tap opens its room once the app is ready");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
@@ -226,11 +226,11 @@ fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
     let ctx = crate::gui::headless::context();
     let mut state = ready_state();
     state.server_url = "https://home.example".into();
-    state.passphrase_needed = true;
+    state.identity.passphrase_needed = true;
     arrive(&mut state, Arrival::Link(format!("{VILLAGE}/add#00000000000000000000")));
     pump(&ctx, &mut state, true);
     assert!(state.links.add.is_some() && state.links.join_ask.is_none(), "nothing happens before the app is ready");
-    state.passphrase_needed = false;
+    state.identity.passphrase_needed = false;
     pump(&ctx, &mut state, true);
     let ask = state.links.join_ask.clone().expect("a server not saved here: the join question first");
     assert_eq!(ask.server, VILLAGE);

@@ -90,7 +90,7 @@ impl ScreenTextures {
     fn swap_with(&mut self, state: &mut GuiState) {
         std::mem::swap(&mut self.image_cache, &mut state.image_cache);
         std::mem::swap(&mut self.watch_texture, &mut state.watch_texture);
-        std::mem::swap(&mut self.link_device_qr, &mut state.link_device_qr);
+        std::mem::swap(&mut self.link_device_qr, &mut state.identity.link_device_qr);
         std::mem::swap(&mut self.chat_video, &mut state.chat_video);
         std::mem::swap(&mut self.image_viewer_url, &mut state.image_viewer_url);
         std::mem::swap(&mut self.chat_model_view, &mut state.chat_model_view);
@@ -2012,7 +2012,7 @@ mod tests {
         let main_handle = main_ctx.load_texture("watch_frame", img, egui::TextureOptions::LINEAR);
         let main_id = main_handle.id();
         state.watch_texture = Some(main_handle);
-        state.link_device_qr = None;
+        state.identity.link_device_qr = None;
 
         let mut core = ScreenCore::new_headless("s", "watch", 640, 360, &theme);
         assert_eq!(core.source, ScreenSource::Page(GuiPage::Watch));
@@ -2035,18 +2035,18 @@ mod tests {
         let img = egui::ColorImage::filled([2, 2], egui::Color32::RED);
         let main_handle = main_ctx.load_texture("qr", img, egui::TextureOptions::LINEAR);
         let main_id = main_handle.id();
-        state.link_device_qr = Some(("payload".into(), main_handle));
+        state.identity.link_device_qr = Some(("payload".into(), main_handle));
 
         let mut core = ScreenCore::new_headless("s", "inventory", 64, 64, &theme);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             core.run_with(&mut state, |_ctx, st| {
                 // Inside the swap: the main handle is NOT here.
-                assert!(st.link_device_qr.is_none(), "the screen's own (empty) slot is swapped in");
+                assert!(st.identity.link_device_qr.is_none(), "the screen's own (empty) slot is swapped in");
                 panic!("page blew up");
             });
         }));
         assert!(result.is_err(), "the panic propagates");
-        let back = state.link_device_qr.as_ref().map(|(_, t)| t.id());
+        let back = state.identity.link_device_qr.as_ref().map(|(_, t)| t.id());
         assert_eq!(back, Some(main_id), "after the panic the main handle must be back in GuiState");
     }
 

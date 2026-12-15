@@ -2558,7 +2558,7 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
     // --- 1. Start / stop, requested by the Studio page.
     match state.gui_state.studio.broadcast_request.take() {
         Some(true) => {
-            let Some(keys) = state.gui_state.identity_keys.clone() else {
+            let Some(keys) = state.gui_state.identity.identity_keys.clone() else {
                 state.gui_state.studio.broadcast_error =
                     "No identity loaded. Sign in first, then go live.".to_string();
                 state.gui_state.studio.is_live = false;
@@ -4912,7 +4912,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     // operator's chat posted as DevBot. Dev/agent verify runs MUST use a
     // fresh/portable scratch folder (drop `portable.txt` beside the exe),
     // which has no real vault, so this guard never fires there.
-    if !state.gui_state.encrypted_private_key.is_empty() {
+    if !state.gui_state.identity.encrypted_private_key.is_empty() {
         log::warn!(
             "Autopilot: REFUSING to run -- a real encrypted identity is present. \
              The autopilot must run in a portable/fresh scratch folder (drop \
@@ -4932,7 +4932,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     if humanity_core::storage::mode() == humanity_core::storage::StorageMode::Undecided {
         humanity_core::storage::choose_installed();
     }
-    if state.gui_state.identity_keys.is_none() {
+    if state.gui_state.identity.identity_keys.is_none() {
         // Reuse this test folder's identity across reruns: the relay caps
         // DISTINCT NEW identities per IP per hour (anti-onboarding-flood),
         // and a fresh seed every launch would eat that budget two at a
@@ -4949,7 +4949,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
                 let _ = std::fs::write(SEED_PATH, &s);
                 s
             });
-        state.gui_state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+        state.gui_state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
         // Derives Dilithium+Kyber and clears the reconnect guards so the
         // auto-connect block re-fires. Deliberately NOT setting
         // passphrase_needed: this identity is throwaway and must not gate

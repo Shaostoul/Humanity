@@ -635,7 +635,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // Publishing needs a connected server + a signed-in identity.
             if !base.is_empty()
-                && state.identity_keys.is_some()
+                && state.identity.identity_keys.is_some()
                 && widgets::Button::primary(t("market.directory.publish_button"))
                     .hint("market.directory.publish_hint")
                     .show(ui, theme)

@@ -62,7 +62,7 @@ pub(crate) fn ensure_block_list(gs: &mut GuiState) -> bool {
     if gs.block_list.as_ref().is_some_and(|l| l.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(keys) = gs.identity_keys.as_ref() else { return false };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     gs.block_list = Some(BlockList::load(keys, &gs.profile_public_key));
     true
 }
@@ -349,7 +349,7 @@ pub(crate) fn note_put(gs: &GuiState, note: &BlockNote, at: u64) -> Option<(serd
 /// [`note_put`] for any note to ourselves by its text: the choice notes of 10n (engine/choice.rs)
 /// travel exactly the way block notes do.
 pub(crate) fn note_put_text(gs: &GuiState, text: &str, at: u64) -> Option<(serde_json::Value, String)> {
-    let keys = gs.identity_keys.as_ref()?;
+    let keys = gs.identity.identity_keys.as_ref()?;
     let me = &gs.profile_public_key;
     let mine = keys.dm_keypair().ok()?;
     let inner = crate::net::dm_pq::build_signed_inner(keys, me, me, at, text).ok()?;
@@ -473,7 +473,7 @@ pub(crate) mod tests {
     pub(crate) fn app(me: &str, keys: &crate::net::keys::IdentityKeys, tag: &str) -> GuiState {
         let mut gs = GuiState::default();
         gs.profile_public_key = me.to_string();
-        gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
+        gs.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(keys.secret());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let mut store = DmStore::load(keys, me, &format!("wss://{tag}-{nanos}.example"));
         store.set_pass_server(SERVER);

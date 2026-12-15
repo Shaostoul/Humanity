@@ -35,7 +35,7 @@ pub(crate) fn ensure(gs: &mut GuiState) -> bool {
     if gs.mine_tasks.as_ref().is_some_and(|m| m.identity() == gs.profile_public_key) {
         return true;
     }
-    let Some(keys) = gs.identity_keys.as_ref() else { return false };
+    let Some(keys) = gs.identity.identity_keys.as_ref() else { return false };
     // Test builds never read or write the person's real file (a test sets its own list).
     #[cfg(not(test))]
     let list = MineTasks::load(keys, &gs.profile_public_key);

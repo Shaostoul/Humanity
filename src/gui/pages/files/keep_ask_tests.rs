@@ -73,7 +73,7 @@ fn add_to_files_asks_about_a_file_it_could_not_check() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
     state.files.mine_failed = true; // the share is the server's to check
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (path, bytes) = fixture_copy("jpeg-lost-sync.jpg", "keep_ask_add", "jpg");
     add::picked(&mut state, &path);
     let out = until_drawn(&ctx, &theme, &mut state, t("upload_keep.dont_send"));
@@ -122,7 +122,7 @@ fn shared_files_asks_about_a_file_it_could_not_check() {
     let (ctx, theme) = ctx_and_theme();
     let (base, seen) = super::uploads_tests::http_server(vec![(std::time::Duration::ZERO, 200, r#"{"url":"/uploads/1_garden.jpg"}"#)]);
     let mut state = page_state(demo_answer(), true);
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let (path, bytes) = fixture_copy("jpeg-lost-sync.jpg", "keep_ask_shared", "jpg");
     let mut step = step_mod::start(&state, path.to_path_buf(), "garden.jpg".into());
     let run = |state: &mut GuiState, step: &mut step_mod::UploadStep, events: Vec<egui::Event>| {
@@ -183,7 +183,7 @@ fn an_upload_that_could_not_be_checked_is_asked_about() {
     use super::api_items::{AttachTo, FileRole};
     let (ctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
     let (path, bytes) = fixture_copy("jpeg-lost-sync.jpg", "keep_ask_attach", "jpg");
     let to = AttachTo { id: 7, filename: "7_dusk.glb".into(), role: FileRole::File };
@@ -251,7 +251,7 @@ fn the_servers_422_at_the_finish_is_asked_about() {
     let ended = |s: &GuiState| s.files.keep_ask.is_some() || s.files.uploads.is_empty();
     for route in ["Add to Files", "an item's Edit"] {
         let mut state = page_state(demo_answer(), true);
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
         let fake = refusing();
         start(&mut state, route, fake.clone());
@@ -300,7 +300,7 @@ fn the_servers_422_at_the_finish_is_asked_about() {
 
     // The protected setup sends no file with its details: the server's words, nothing asked.
     let mut state = page_state(demo_answer(), true);
-    state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.upload_token = Some((tests::SERVER.to_string(), TOKEN.to_string()));
     state.protected.setup.on = true;
     let fake = refusing();
@@ -356,7 +356,7 @@ fn shared_files_asks_at_the_servers_422() {
         let zero = Duration::ZERO;
         let (base, seen) = super::uploads_tests::http_server(vec![(zero, 422, words), (zero, 200, r#"{"url":"/uploads/1_garden.jpg"}"#), (zero, 200, r#"{"files":[]}"#)]);
         let mut state = page_state(demo_answer(), true);
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.server_url = base.clone();
         let here = crate::gui::pages::chat::norm_server_url(&base);
         state.upload_token = Some((here.clone(), TOKEN.to_string()));

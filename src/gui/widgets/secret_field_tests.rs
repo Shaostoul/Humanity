@@ -147,8 +147,8 @@ fn every_box_in_the_passphrase_window_has_the_eye() {
     for (mode, fields) in cases {
         let ctx = crate::gui::headless::context();
         let mut state = crate::gui::GuiState::default();
-        state.passphrase_needed = true;
-        state.passphrase_mode = mode;
+        state.identity.passphrase_needed = true;
+        state.identity.passphrase_mode = mode;
         for _ in 0..3 {
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(412.0, 915.0))),

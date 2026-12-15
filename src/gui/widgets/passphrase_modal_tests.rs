@@ -64,14 +64,14 @@ fn state(pk: &str) -> GuiState {
 #[test]
 fn always_ask_with_no_identity_switches() {
     let mut state = state("");
-    state.auto_unlock_mode = AutoUnlockMode::KeychainPin;
-    state.pin_encrypted_seed = "blob".into();
-    state.pin_salt = "salt".into();
+    state.identity.auto_unlock_mode = AutoUnlockMode::KeychainPin;
+    state.identity.pin_encrypted_seed = "blob".into();
+    state.identity.pin_salt = "salt".into();
     let got = set_unlock_mode_in(&mut Store::default(), &mut state, AutoUnlockMode::AlwaysPrompt, None, None);
     assert_eq!(got, Ok(()), "Always ask with no identity is refused: {got:?}");
-    assert_eq!(state.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt);
-    assert!(state.pin_encrypted_seed.is_empty() && state.pin_salt.is_empty(), "the PIN blob went with the mode");
-    assert_eq!(state.unlock_alert, None);
+    assert_eq!(state.identity.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt);
+    assert!(state.identity.pin_encrypted_seed.is_empty() && state.identity.pin_salt.is_empty(), "the PIN blob went with the mode");
+    assert_eq!(state.identity.unlock_alert, None);
 }
 
 /// A forget that fails is said (Settings' alert), the switch still happens, and Try again
@@ -83,13 +83,13 @@ fn a_failed_forget_is_said_and_try_again_finishes_it() {
     set_unlock_mode_in(&mut store, &mut state, AutoUnlockMode::Keychain, Some(&[1u8; 32]), None).unwrap();
     store.refuse_clear = true;
     assert_eq!(set_unlock_mode_in(&mut store, &mut state, AutoUnlockMode::AlwaysPrompt, None, None), Err("unlock.forget_failed"));
-    assert_eq!(state.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "the switch still happens");
-    assert_eq!(state.unlock_alert, Some("unlock.forget_failed"), "Settings says so");
+    assert_eq!(state.identity.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "the switch still happens");
+    assert_eq!(state.identity.unlock_alert, Some("unlock.forget_failed"), "Settings says so");
     assert_eq!(forget_other_modes_in(&mut store, &mut state), Err("unlock.forget_failed"), "a retry that fails again says so");
     store.refuse_clear = false;
     assert_eq!(forget_other_modes_in(&mut store, &mut state), Ok(()));
     assert_eq!(store.load(KeychainSlot::Seed, PK).unwrap(), None, "Try again left the seed Remember kept");
-    assert_eq!(state.unlock_alert, None, "the alert goes once it is forgotten");
+    assert_eq!(state.identity.unlock_alert, None, "the alert goes once it is forgotten");
 }
 
 /// Skipping the unlock dialog drops its Remember tick, so the next unlock that is not the
@@ -97,12 +97,12 @@ fn a_failed_forget_is_said_and_try_again_finishes_it() {
 #[test]
 fn skip_drops_the_remember_tick() {
     let mut state = state(PK);
-    state.passphrase_needed = true;
-    state.remember_on_device = true;
-    state.passphrase_input = "correct horse".into();
+    state.identity.passphrase_needed = true;
+    state.identity.remember_on_device = true;
+    state.identity.passphrase_input = "correct horse".into();
     skip_unlock(&mut state);
-    assert!(!state.remember_on_device, "Skip left the Remember tick on, so a later Reveal recovery phrase would remember the seed unasked");
-    assert!(!state.passphrase_needed && state.passphrase_input.is_empty());
+    assert!(!state.identity.remember_on_device, "Skip left the Remember tick on, so a later Reveal recovery phrase would remember the seed unasked");
+    assert!(!state.identity.passphrase_needed && state.identity.passphrase_input.is_empty());
 }
 
 /// The unlock dialog's Remember tick that fails says so in words (a notice now, and Settings'
@@ -116,7 +116,7 @@ fn a_failed_remember_after_unlock_is_said_in_words() {
     let shown: Vec<&str> = state.toasts.iter().map(|t| t.text.as_str()).collect();
     assert!(shown.contains(&words), "the unlock dialog's failed Remember is only a log line: {shown:?}");
     assert!(!shown.iter().any(|t| t.contains("Exception")), "the store's own error reached the screen: {shown:?}");
-    assert_eq!(state.unlock_alert, Some("unlock.stash_failed"));
-    assert_eq!(state.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "nothing changed");
+    assert_eq!(state.identity.unlock_alert, Some("unlock.stash_failed"));
+    assert_eq!(state.identity.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "nothing changed");
     assert!(store.kept.is_empty());
 }

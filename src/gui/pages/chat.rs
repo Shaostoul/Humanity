@@ -1051,8 +1051,8 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.identity_keys.is_none()
-                                && !state.encrypted_private_key.is_empty();
+                            let identity_locked = state.identity.identity_keys.is_none()
+                                && !state.identity.encrypted_private_key.is_empty();
                             if identity_locked {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
@@ -1060,19 +1060,19 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
-                                let (btn_label, target_mode) = match state.auto_unlock_mode {
+                                let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
                                     humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
-                                        if !state.pin_encrypted_seed.is_empty() =>
+                                        if !state.identity.pin_encrypted_seed.is_empty() =>
                                     {
                                         (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
                                     }
                                     _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
                                 };
                                 if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
-                                    state.passphrase_needed = true;
-                                    state.passphrase_mode = target_mode;
+                                    state.identity.passphrase_needed = true;
+                                    state.identity.passphrase_mode = target_mode;
                                 }
-                            } else if state.identity_keys.is_none() {
+                            } else if state.identity.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_no_identity"))
@@ -1297,7 +1297,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         && ctx
             .input(|i| i.pointer.interact_pos())
             .map_or(false, |p| !area.response.rect.contains(p))
-        && !state.passphrase_needed;
+        && !state.identity.passphrase_needed;
 
     if let Some(id) = switch_to {
         state.chat_active_channel = id.clone();
@@ -1496,7 +1496,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                         "timestamp": r.timestamp_ms,
                     });
                 }
-                if let Some(keys) = state.identity_keys.as_ref() {
+                if let Some(keys) = state.identity.identity_keys.as_ref() {
                     chat_obj["pq_signature"] = serde_json::Value::String(
                         keys.sign_chat(content, ts)
                     );
@@ -1551,7 +1551,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 "timestamp": r.timestamp_ms,
             });
         }
-        if let Some(keys) = state.identity_keys.as_ref() {
+        if let Some(keys) = state.identity.identity_keys.as_ref() {
             chat_obj["pq_signature"] = serde_json::Value::String(
                 keys.sign_chat(content, ts),
             );
@@ -2537,7 +2537,7 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
                 "channel": state.chat_active_channel,
             });
             // Inc2.MED-1: Dilithium chat signature.
-            if let Some(keys) = state.identity_keys.as_ref() {
+            if let Some(keys) = state.identity.identity_keys.as_ref() {
                 msg["pq_signature"] = serde_json::Value::String(
                     keys.sign_chat(command, ts)
                 );
@@ -2571,10 +2571,10 @@ fn build_dm_puts(
     content: &str,
     ts: u64,
 ) -> Result<(String, String, crate::net::dm_pq::DmInner), &'static str> {
-    let keys = state.identity_keys.as_ref().ok_or("no_own_key")?;
+    let keys = state.identity.identity_keys.as_ref().ok_or("no_own_key")?;
     let my_kp = keys.dm_keypair()
         .map_err(|_| "bad_own_key")?;
-    let peer_kyber = state.peer_kyber_keys.get(partner_key)
+    let peer_kyber = state.identity.peer_kyber_keys.get(partner_key)
         .ok_or("missing_peer_key")?;
     let inner_json = crate::net::dm_pq::build_signed_inner(
         keys, &state.profile_public_key, partner_key, ts, content,
@@ -2782,7 +2782,7 @@ mod scratchpad_tests {
         let mut state = GuiState::default();
         state.onboarding_complete = true;
         state.user_name = "Ada".to_string();
-        state.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[171u8; 32]);
         state.apply_pq_identity();
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         state.server_url = format!("https://scratch-{nanos}.example");

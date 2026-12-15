@@ -112,7 +112,7 @@ impl std::fmt::Debug for KeepSigner {
 impl KeepSigner {
     /// The signer for the identity signed in now; None while it is locked.
     pub(crate) fn of(state: &GuiState) -> Option<Self> {
-        let keys = state.identity_keys.clone()?;
+        let keys = state.identity.identity_keys.clone()?;
         (!state.profile_public_key.is_empty()).then(|| KeepSigner { keys, me: state.profile_public_key.clone() })
     }
 
