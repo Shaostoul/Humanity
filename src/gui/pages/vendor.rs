@@ -44,7 +44,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
             // Wallet + status header.
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("{} CR", state.wallet_credits))
+                    RichText::new(format!("{} CR", state.market.wallet_credits))
                         .size(theme.font_size_heading)
                         .strong()
                         .color(theme.accent()),

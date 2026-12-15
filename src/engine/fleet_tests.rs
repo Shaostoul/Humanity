@@ -95,7 +95,7 @@ fn a_give_of_loaves_promised_to_a_trade_is_refused() {
     let mut gs = here();
     gs.profile_public_key = "me".into();
     let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
-    gs.trades = vec![crate::gui::GuiTrade { id: "t-1".into(), initiator_key: "me".into(), recipient_key: "them".into(), status: "active".into(), initiator_items: vec![offer], initiator_confirmed: true, ..Default::default() }];
+    gs.market.trades = vec![crate::gui::GuiTrade { id: "t-1".into(), initiator_key: "me".into(), recipient_key: "them".into(), status: "active".into(), initiator_items: vec![offer], initiator_confirmed: true, ..Default::default() }];
     ask(&mut gs, "give-t", 5);
     process_outbox(&mut gs, &mut world);
     assert_eq!(bread(&world, p), 5, "the promised loaves stay in the backpack / left: {} / right: 5", bread(&world, p));

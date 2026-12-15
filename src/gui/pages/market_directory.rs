@@ -533,13 +533,13 @@ fn enum_label(s: &str) -> String {
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let base = state.server_url.trim_end_matches('/').to_string();
     let reality = if state.nav_top_category == "sim" { "sim" } else { "real" };
-    let filter_cat_id: Option<String> = if state.listing_filter_category.is_empty() {
+    let filter_cat_id: Option<String> = if state.market.listing_filter_category.is_empty() {
         None
     } else {
         state
             .market_categories
             .iter()
-            .find(|c| c.label == state.listing_filter_category)
+            .find(|c| c.label == state.market.listing_filter_category)
             .map(|c| c.id.clone())
     };
 

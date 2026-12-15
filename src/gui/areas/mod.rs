@@ -4,3 +4,4 @@
 
 pub mod calls;
 pub mod updates;
+pub mod market;

@@ -67,7 +67,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft {
         name: "new Market listing or review",
         files: &["src/gui/pages/market.rs"],
-        unsent: |gs| words(&gs.listing_new_title) || words(&gs.listing_new_description) || words(&gs.review_comment_draft),
+        unsent: |gs| words(&gs.market.listing_new_title) || words(&gs.market.listing_new_description) || words(&gs.market.review_comment_draft),
     },
     Draft { name: "Market shop or offer", files: &["src/gui/pages/market_publish.rs"], unsent: |_| crate::gui::pages::market_publish::unsent() },
     Draft {
@@ -212,9 +212,9 @@ mod tests {
         assert!(unsent_words(&state), "a new task not yet added is not words left behind");
         state.task_new_description.clear();
         // A single-line box holds words too: a Market listing's title alone (the third look).
-        state.listing_new_title = "Ladder to lend".into();
+        state.market.listing_new_title = "Ladder to lend".into();
         assert!(unsent_words(&state), "a Market listing's title alone is not words left behind");
-        state.listing_new_title.clear();
+        state.market.listing_new_title.clear();
         state.profile_links.add_text = "https://example.org/me".into();
         assert!(unsent_words(&state), "a link typed on the profile and not added is not words left behind");
         state.profile_links.add_text.clear();

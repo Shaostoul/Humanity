@@ -30,7 +30,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Network selector
                     let networks = [WalletNetwork::Mainnet, WalletNetwork::Devnet, WalletNetwork::Testnet];
                     for net in networks.iter().rev() {
-                        let is_active = state.wallet_network == *net;
+                        let is_active = state.market.wallet_network == *net;
                         let text = if is_active {
                             RichText::new(net.label()).color(theme.text_on_accent()).size(theme.font_size_small)
                         } else {
@@ -43,7 +43,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .corner_radius(CornerRadius::same(4)),
                         ).hint("wallet.network_hint");
                         if resp.clicked() {
-                            state.wallet_network = *net;
+                            state.market.wallet_network = *net;
                         }
                     }
                 });
@@ -102,13 +102,13 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new(format!("{:.4} SOL", state.wallet_balance)) // i18n-exempt: a number and the SOL unit symbol
+                RichText::new(format!("{:.4} SOL", state.market.wallet_balance)) // i18n-exempt: a number and the SOL unit symbol
                     .size(theme.title_size)
                     .color(theme.accent()),
             );
         });
         ui.horizontal(|ui| {
-            let usd = state.wallet_balance * state.wallet_sol_price;
+            let usd = state.market.wallet_balance * state.market.wallet_sol_price;
             ui.label(
                 RichText::new(tf("wallet.usd_about", &[("amount", &format!("{:.2}", usd))]))
                     .size(theme.font_size_body)
@@ -134,7 +134,7 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .color(theme.text_muted()),
         );
         ui.horizontal(|ui| {
-            let addr = &state.wallet_address;
+            let addr = &state.market.wallet_address;
             let display = if addr.len() > 16 {
                 format!("{}...{}", humanity_core::text::prefix(&addr, 8), humanity_core::text::suffix(&addr, 8))
             } else if addr.is_empty() {
@@ -149,7 +149,7 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .monospace(),
             );
             if with_hint(ui, "wallet.copy_hint", |ui| widgets::secondary_button(ui, theme, t("wallet.copy"))) {
-                ui.ctx().copy_text(state.wallet_address.clone());
+                ui.ctx().copy_text(state.market.wallet_address.clone());
             }
         });
         ui.add_space(theme.spacing_xs);
@@ -173,7 +173,7 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("wallet.to_label")).color(theme.text_secondary()).size(theme.font_size_body));
             ui.add(
-                egui::TextEdit::singleline(&mut state.wallet_send_to)
+                egui::TextEdit::singleline(&mut state.market.wallet_send_to)
                     .desired_width(320.0)
                     .hint_text(t("wallet.recipient_placeholder")),
             ).hint("wallet.send_to_hint");
@@ -182,38 +182,38 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("wallet.amount_label")).color(theme.text_secondary()).size(theme.font_size_body));
             ui.add(
-                egui::TextEdit::singleline(&mut state.wallet_send_amount)
+                egui::TextEdit::singleline(&mut state.market.wallet_send_amount)
                     .desired_width(140.0)
                     .hint_text("0.0"),
             ).hint("wallet.send_amount_hint");
             ui.label(RichText::new("SOL").color(theme.text_muted())); // i18n-exempt: the SOL unit symbol
             // MAX button
             if with_hint(ui, "wallet.max_hint", |ui| widgets::secondary_button(ui, theme, t("wallet.max"))) {
-                state.wallet_send_amount = format!("{:.4}", state.wallet_balance);
+                state.market.wallet_send_amount = format!("{:.4}", state.market.wallet_balance);
             }
         });
         ui.add_space(theme.spacing_sm);
-        let amount = state.wallet_send_amount.parse::<f64>().unwrap_or(0.0);
-        let can_send = !state.wallet_send_to.is_empty()
+        let amount = state.market.wallet_send_amount.parse::<f64>().unwrap_or(0.0);
+        let can_send = !state.market.wallet_send_to.is_empty()
             && amount > 0.0
-            && amount <= state.wallet_balance;
+            && amount <= state.market.wallet_balance;
         ui.add_enabled_ui(can_send, |ui| {
             if widgets::Button::primary(t("wallet.send")).hint("wallet.send_hint").show(ui, theme) {
-                let amount_val = state.wallet_send_amount.parse().unwrap_or(0.0);
-                let to = state.wallet_send_to.clone();
-                state.wallet_transactions.insert(0, WalletTransaction {
-                    signature: format!("tx_{}", state.wallet_transactions.len() + 1),
+                let amount_val = state.market.wallet_send_amount.parse().unwrap_or(0.0);
+                let to = state.market.wallet_send_to.clone();
+                state.market.wallet_transactions.insert(0, WalletTransaction {
+                    signature: format!("tx_{}", state.market.wallet_transactions.len() + 1),
                     direction: "Sent".to_string(),
                     amount: amount_val,
                     counterparty: to,
                     timestamp: t("wallet.just_now").to_string(),
                 });
-                state.wallet_balance -= amount_val;
-                state.wallet_send_to.clear();
-                state.wallet_send_amount.clear();
+                state.market.wallet_balance -= amount_val;
+                state.market.wallet_send_to.clear();
+                state.market.wallet_send_amount.clear();
             }
         });
-        if !can_send && amount > state.wallet_balance && amount > 0.0 {
+        if !can_send && amount > state.market.wallet_balance && amount > 0.0 {
             ui.label(
                 RichText::new(t("wallet.insufficient"))
                     .size(theme.font_size_small)
@@ -227,7 +227,7 @@ fn pane_balance_send(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn pane_history_tokens(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     // Transaction history
     widgets::card_with_header(ui, theme, t("wallet.history"), |ui| {
-        if state.wallet_transactions.is_empty() {
+        if state.market.wallet_transactions.is_empty() {
             ui.label(
                 RichText::new(t("wallet.no_tx"))
                     .color(theme.text_muted()),
@@ -253,7 +253,7 @@ fn pane_history_tokens(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 .id_salt("wallet_tx_list")
                 .max_height(200.0)
                 .show(ui, |ui| {
-                    for tx in &state.wallet_transactions {
+                    for tx in &state.market.wallet_transactions {
                         ui.horizontal(|ui| {
                             ui.label(
                                 RichText::new(&tx.timestamp)
@@ -317,7 +317,7 @@ fn pane_history_tokens(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(format!("{:.4}", state.wallet_balance))
+                    RichText::new(format!("{:.4}", state.market.wallet_balance))
                         .size(theme.font_size_body)
                         .color(theme.accent()),
                 );
@@ -352,11 +352,11 @@ mod tests {
         let mut gs = GuiState::default();
         gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         gs.apply_pq_identity();
-        assert_eq!(gs.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
-        assert_ne!(gs.wallet_address, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "the old wallet, the key of the 32 bytes themselves");
+        assert_eq!(gs.market.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
+        assert_ne!(gs.market.wallet_address, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "the old wallet, the key of the 32 bytes themselves");
         gs.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[8u8; 32]);
         gs.apply_pq_identity();
-        assert_eq!(Some(gs.wallet_address.clone()), crate::net::identity::wallet_address(&[8u8; 32]), "another identity, its own wallet");
-        assert_ne!(gs.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
+        assert_eq!(Some(gs.market.wallet_address.clone()), crate::net::identity::wallet_address(&[8u8; 32]), "another identity, its own wallet");
+        assert_ne!(gs.market.wallet_address, "CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd");
     }
 }

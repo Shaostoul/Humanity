@@ -183,7 +183,7 @@ fn my_side<'a>(t: &'a GuiTrade, me: &str) -> Option<(&'a [GuiTradeItem], bool)> 
 /// they are not free to give to the fleet as well. Once both players confirm, the
 /// other player's game hands them over whether or not they are still here.
 pub(crate) fn promised_to_trades(gs: &GuiState, item_id: &str) -> u32 {
-    gs.trades
+    gs.market.trades
         .iter()
         .filter(|t| t.status == "active")
         .filter_map(|t| my_side(t, &gs.profile_public_key))
@@ -206,7 +206,7 @@ pub(crate) fn promised_to_trades(gs: &GuiState, item_id: &str) -> u32 {
 /// still land before this game notices, and true escrow needs the server to
 /// hold the inventories (it holds none yet).
 fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
-    gs.trades
+    gs.market.trades
         .iter()
         .filter(|t| t.status == "active")
         .filter_map(|t| {
@@ -229,7 +229,7 @@ fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
 fn guard_confirmed_offers(gs: &mut GuiState) {
     let wanted = withdrawals(gs);
     let still_confirmed: Vec<String> = gs
-        .trades
+        .market.trades
         .iter()
         .filter(|t| t.status == "active" && my_side(t, &gs.profile_public_key).is_some_and(|(_, c)| c))
         .map(|t| t.id.clone())
@@ -243,7 +243,7 @@ fn guard_confirmed_offers(gs: &mut GuiState) {
             // As a notice too (2026-10-02): `trade_status` shows only on the
             // Market (the Trade page then), which is usually closed when the backpack changes.
             gs.pending_notices.push(line.clone());
-            gs.trade_status = line;
+            gs.market.trade_status = line;
         }
     }
 }
@@ -291,7 +291,7 @@ fn refuses_auto_list(msg: &str) -> bool {
 /// arrives. A save load is what makes one: it puts back the backpack and
 /// the settled set of a save written before the trade settled.
 fn unsettled(gs: &GuiState, world: &hecs::World) -> Vec<String> {
-    let mut done = gs.trades.iter().filter(|t| t.status == "completed").peekable();
+    let mut done = gs.market.trades.iter().filter(|t| t.status == "completed").peekable();
     if done.peek().is_none() {
         return Vec::new();
     }
@@ -310,7 +310,7 @@ pub(crate) fn tick(gs: &mut GuiState, world: &mut hecs::World, known: impl Fn(&s
     // ws_identified, not just connected: the relay answers a trade list only
     // on a socket bound to my key (after the identify challenge).
     let identified = gs.ws_identified && gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
-    if auto_list_due(&mut gs.trades_synced, identified) {
+    if auto_list_due(&mut gs.market.trades_synced, identified) {
         if let Some(ws) = &gs.ws_client {
             ws.send(&serde_json::json!({"type": "trade_list_request"}).to_string());
         }
@@ -446,7 +446,7 @@ pub(crate) fn settle_completed(
     trade_id: &str,
     known: impl Fn(&str) -> bool,
 ) -> Option<Moved> {
-    let t = gs.trades.iter().find(|t| t.id == trade_id && t.status == "completed")?;
+    let t = gs.market.trades.iter().find(|t| t.id == trade_id && t.status == "completed")?;
     my_side(t, &gs.profile_public_key)?;
     let player = player_entity(world)?;
     if world.get::<&TradeSettlements>(player).is_err() {
@@ -526,7 +526,7 @@ fn settle_and_report(
     }
     let head = if trades == 1 { "Trade completed".to_string() } else { format!("{trades} trades completed") };
     let msg = sum.line(&head);
-    gs.trade_status = msg.clone();
+    gs.market.trade_status = msg.clone();
     gs.pending_notices.push(msg);
 }
 
@@ -570,9 +570,9 @@ pub(crate) fn route_trade_frame(
                 return true;
             }
             let id = gt.id.clone();
-            match gs.trades.iter_mut().find(|x| x.id == gt.id) {
+            match gs.market.trades.iter_mut().find(|x| x.id == gt.id) {
                 Some(slot) => *slot = gt,
-                None => gs.trades.insert(0, gt),
+                None => gs.market.trades.insert(0, gt),
             }
             settle_and_report(gs, world, &[id], &known, false);
         }
@@ -582,8 +582,8 @@ pub(crate) fn route_trade_frame(
         with_state(|ts| ts.auto_list_pending = false);
         if let Some(arr) = parse(payload).as_ref().and_then(|v| v.get("trades")).and_then(|x| x.as_array()) {
             let listed: Vec<GuiTrade> = arr.iter().map(GuiTrade::from_relay_json).filter(|t| !crate::engine::block::hides_trade(gs, t)).collect();
-            gs.trades = listed;
-            let done: Vec<String> = gs.trades.iter().filter(|t| t.status == "completed").map(|t| t.id.clone()).collect();
+            gs.market.trades = listed;
+            let done: Vec<String> = gs.market.trades.iter().filter(|t| t.status == "completed").map(|t| t.id.clone()).collect();
             settle_and_report(gs, world, &done, &known, true);
         }
         return true;
@@ -591,7 +591,7 @@ pub(crate) fn route_trade_frame(
     if let Some(payload) = msg.strip_prefix("__trade_complete__:") {
         let v = parse(payload);
         if let Some(tid) = v.as_ref().and_then(|v| v.get("trade_id")).and_then(|x| x.as_str()) {
-            match gs.trades.iter_mut().find(|x| x.id == tid) {
+            match gs.market.trades.iter_mut().find(|x| x.id == tid) {
                 Some(t) => {
                     t.status = "completed".to_string();
                     settle_and_report(gs, world, &[tid.to_string()], &known, false);
@@ -724,7 +724,7 @@ fn counts(tr: &GuiTrade, me: &str) -> (usize, usize) {
 /// offering a second one.
 pub(crate) fn in_progress_with(gs: &GuiState, key: &str) -> Option<String> {
     let me = gs.profile_public_key.as_str();
-    gs.trades.iter().find(|tr| in_progress(tr) && partner(tr, me) == key).map(|tr| tr.id.clone())
+    gs.market.trades.iter().find(|tr| in_progress(tr) && partner(tr, me) == key).map(|tr| tr.id.clone())
 }
 
 /// Open a trade: the Market draws it in place of the listings until Back.
@@ -750,7 +750,7 @@ pub(crate) fn offer_note(title: &str) -> String {
 pub(crate) fn offer_on_listing(gs: &mut GuiState, seller_key: &str, title: &str) -> bool {
     let sent = send_request(gs, seller_key, &offer_note(title));
     if sent {
-        gs.trade_status = t("market.trades.offer_sent").to_string();
+        gs.market.trade_status = t("market.trades.offer_sent").to_string();
     }
     sent
 }
@@ -764,12 +764,12 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
         return false;
     }
     if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
-        gs.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        gs.market.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
         return false;
     }
     let connected = gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
     if !connected {
-        gs.trade_status = t("market.trades.needs_server").to_string();
+        gs.market.trade_status = t("market.trades.needs_server").to_string();
         return false;
     }
     let mut req = serde_json::json!({
@@ -793,7 +793,7 @@ fn open_when_it_arrives(gs: &GuiState) {
     let me = gs.profile_public_key.as_str();
     with_state(|ts| {
         let Some(who) = ts.open_next_with.as_deref() else { return };
-        if let Some(tr) = gs.trades.iter().find(|tr| tr.status == "pending" && tr.initiator_key == me && tr.recipient_key == who) {
+        if let Some(tr) = gs.market.trades.iter().find(|tr| tr.status == "pending" && tr.initiator_key == me && tr.recipient_key == who) {
             ts.selected = Some(tr.id.clone());
             ts.open_next_with = None;
         }
@@ -813,7 +813,7 @@ pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     open_when_it_arrives(state);
     let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let me = state.profile_public_key.clone();
-    let (live, done): (Vec<GuiTrade>, Vec<GuiTrade>) = state.trades.iter().cloned().partition(in_progress);
+    let (live, done): (Vec<GuiTrade>, Vec<GuiTrade>) = state.market.trades.iter().cloned().partition(in_progress);
 
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("market.trades.title")).size(theme.font_size_heading).color(theme.text_primary()));
@@ -832,8 +832,8 @@ pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     if !connected {
         ui.label(RichText::new(t("market.trades.offline")).color(theme.warning()).size(theme.font_size_small));
     }
-    if !state.trade_status.is_empty() {
-        ui.label(RichText::new(&state.trade_status).color(theme.text_secondary()).size(theme.font_size_small));
+    if !state.market.trade_status.is_empty() {
+        ui.label(RichText::new(&state.market.trade_status).color(theme.text_secondary()).size(theme.font_size_small));
     }
     draw_start_form(ui, theme, state);
 
@@ -941,7 +941,7 @@ fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ts.new_message = note.clone();
     });
     if send && !recipient.trim().is_empty() && send_request(state, &recipient, &note) {
-        state.trade_status = t("market.trades.sent").to_string();
+        state.market.trade_status = t("market.trades.sent").to_string();
         with_state(|ts| {
             ts.new_recipient.clear();
             ts.new_message.clear();
@@ -958,7 +958,7 @@ fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// (the Market then draws its listings).
 pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let Some(sel_id) = with_state(|ts| ts.selected.clone()) else { return false };
-    let Some(tr) = state.trades.iter().find(|x| x.id == sel_id).cloned() else {
+    let Some(tr) = state.market.trades.iter().find(|x| x.id == sel_id).cloned() else {
         // It went from the list (a reconnect, a block): nothing to show.
         with_state(|ts| ts.selected = None);
         return false;
@@ -1124,7 +1124,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
                         ts.new_item_qty = "1".to_string();
                     }
                     None => {
-                        state.trade_status = tf("market.trades.not_carrying", &[("name", &ts.new_item_name.trim())]);
+                        state.market.trade_status = tf("market.trades.not_carrying", &[("name", &ts.new_item_name.trim())]);
                     }
                 }
             }
@@ -1134,7 +1134,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
             if let Some(ws) = &state.ws_client {
                 ws.send(&serde_json::json!({"type": "trade_update_items", "trade_id": trade_id, "items": items}).to_string());
             }
-            state.trade_status = t("market.trades.offer_updated").to_string();
+            state.market.trade_status = t("market.trades.offer_updated").to_string();
         }
     });
 }
@@ -1242,7 +1242,7 @@ pub(crate) mod trade_moves_tests {
         let mut gs = GuiState::default();
         gs.profile_public_key = "bob".into();
         carry(&mut world, p, "wheat_0", 5);
-        gs.trades.push(GuiTrade {
+        gs.market.trades.push(GuiTrade {
             id: "t-1".into(),
             initiator_key: "alice".into(),
             recipient_key: "bob".into(),
@@ -1267,7 +1267,7 @@ pub(crate) mod trade_moves_tests {
         assert!(settle_completed(&gs, &mut world, "t-1", known).is_none());
         assert_eq!(queued(&world, p).len(), 1);
         // Someone outside the trade moves nothing.
-        assert_eq!(trade_transfers(&gs.trades[0], "carol", known).0.len(), 0);
+        assert_eq!(trade_transfers(&gs.market.trades[0], "carol", known).0.len(), 0);
     }
 
     /// FINDING 1 (2026-10-02): the relay converts every targeted Private into
@@ -1290,17 +1290,17 @@ pub(crate) mod trade_moves_tests {
         let frame = delivered(trade_data(payload("t-7", "active", hammer(), wheat())));
         assert_eq!(frame["type"], "system", "what the client actually receives");
         assert!(route_trade_frame(&mut gs, &mut world, known, &frame), "a trade wrapper is taken, never shown in chat");
-        assert_eq!((gs.trades.len(), gs.trades[0].status.as_str()), (1, "active"));
+        assert_eq!((gs.market.trades.len(), gs.market.trades[0].status.as_str()), (1, "active"));
         assert!(queued(&world, p).is_empty(), "an active trade moves nothing yet");
 
         // The relay's completion notice settles it.
         assert!(route_trade_frame(&mut gs, &mut world, known, &delivered(trade_complete("t-7"))));
-        assert_eq!(gs.trades[0].status, "completed");
+        assert_eq!(gs.market.trades[0].status, "completed");
         let q = queued(&world, p);
         assert_eq!(q.len(), 1, "{q:?}");
         assert_eq!(q[0].0, "t-7");
         assert_eq!(q[0].1, vec![op("wheat_0", 5, false), op("hammer_0", 1, true)]);
-        assert!(gs.trade_status.starts_with("Trade completed: 5 items left"), "{}", gs.trade_status);
+        assert!(gs.market.trade_status.starts_with("Trade completed: 5 items left"), "{}", gs.market.trade_status);
         assert_eq!(gs.pending_notices.len(), 1, "shown with the Trade page closed");
 
         // The completed record the relay also sends moves nothing twice.
@@ -1331,7 +1331,7 @@ pub(crate) mod trade_moves_tests {
             ]))
         };
         assert!(route_trade_frame(&mut gs, &mut world, known, &list()));
-        assert_eq!(gs.trades.len(), 2);
+        assert_eq!(gs.market.trades.len(), 2);
         let q = queued(&world, p);
         assert_eq!(q.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), vec!["t-8"], "only the completed one settles");
         // The list again (a reconnect) before the moves applied: still once.
@@ -1367,13 +1367,13 @@ pub(crate) mod trade_moves_tests {
         let known = |_: &str| true;
         let request = delivered(trade_data(payload("t-20", "pending", vec![], vec![])));
         assert!(route_trade_frame(&mut gs, &mut world, known, &request), "taken, so never shown in chat");
-        assert!(gs.trades.is_empty(), "a blocked person's request is not listed");
+        assert!(gs.market.trades.is_empty(), "a blocked person's request is not listed");
         let listing = delivered(trade_list(vec![
             payload("t-20", "pending", vec![], vec![]),
             payload("t-21", "completed", vec![relay_item(Some("hammer_0"), "Hammer", 1)], vec![relay_item(Some("wheat_0"), "Wheat", 2)]),
         ]));
         assert!(route_trade_frame(&mut gs, &mut world, known, &listing));
-        assert_eq!(gs.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t-21"], "nor in the list, where a finished trade stays");
+        assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t-21"], "nor in the list, where a finished trade stays");
         assert_eq!(queued(&world, p).len(), 1, "and still settles");
     }
 
@@ -1386,7 +1386,7 @@ pub(crate) mod trade_moves_tests {
         let mut gs = GuiState::default();
         gs.profile_public_key = "alice".into();
         let rope = GuiTradeItem { wear: 3, quality: 1, ..offered(Some("rope_0"), "Rope", 2) };
-        gs.trades.push(GuiTrade {
+        gs.market.trades.push(GuiTrade {
             id: "t-1".into(),
             initiator_key: "alice".into(),
             recipient_key: "bob".into(),
@@ -1418,25 +1418,25 @@ pub(crate) mod trade_moves_tests {
         // usually closed. Seen red, 2026-10-02 round 2: with the
         // pending_notices push removed, the notice assert failed.
         guard_confirmed_offers(&mut gs);
-        assert!(gs.trade_status.contains("withdrawn"));
+        assert!(gs.market.trade_status.contains("withdrawn"));
         assert_eq!(gs.pending_notices.len(), 1);
         assert!(gs.pending_notices[0].contains("withdrawn"), "{:?}", gs.pending_notices);
-        gs.trade_status.clear();
+        gs.market.trade_status.clear();
         guard_confirmed_offers(&mut gs);
-        assert!(gs.trade_status.is_empty(), "still waiting on the relay's answer");
+        assert!(gs.market.trade_status.is_empty(), "still waiting on the relay's answer");
         // Answered (unconfirmed), then confirmed again while still short.
-        gs.trades[0].initiator_confirmed = false;
+        gs.market.trades[0].initiator_confirmed = false;
         guard_confirmed_offers(&mut gs);
-        gs.trades[0].initiator_confirmed = true;
+        gs.market.trades[0].initiator_confirmed = true;
         guard_confirmed_offers(&mut gs);
-        assert!(gs.trade_status.contains("withdrawn"));
+        assert!(gs.market.trade_status.contains("withdrawn"));
 
         // Not confirmed, or a text-only offer (confirmed on the web page):
         // nothing in this backpack backs it, so nothing to withdraw.
-        gs.trades[0].initiator_confirmed = false;
+        gs.market.trades[0].initiator_confirmed = false;
         assert!(withdrawals(&gs).is_empty());
-        gs.trades[0].initiator_confirmed = true;
-        gs.trades[0].initiator_items = vec![offered(None, "A hug", 1)];
+        gs.market.trades[0].initiator_confirmed = true;
+        gs.market.trades[0].initiator_items = vec![offered(None, "A hug", 1)];
         assert!(withdrawals(&gs).is_empty());
     }
 
@@ -1452,7 +1452,7 @@ pub(crate) mod trade_moves_tests {
         carry(&mut world, p, "rope_0", 2);
         // One of the two is on its way to storage this frame.
         gs.pending_inventory_transfers.push(op("rope_0", 1, false));
-        gs.trades.push(GuiTrade {
+        gs.market.trades.push(GuiTrade {
             id: "t-2".into(),
             initiator_key: "alice".into(),
             recipient_key: "bob".into(),
@@ -1483,10 +1483,10 @@ pub(crate) mod trade_moves_tests {
 
         let mut gs = GuiState::default();
         gs.server_url = "https://a.example".into();
-        gs.trades.push(GuiTrade { id: "t-1".into(), ..Default::default() });
-        gs.trades_synced = true;
+        gs.market.trades.push(GuiTrade { id: "t-1".into(), ..Default::default() });
+        gs.market.trades_synced = true;
         gs.park_active_connection();
-        assert!(gs.trades.is_empty() && !gs.trades_synced, "another server's trades are its own");
+        assert!(gs.market.trades.is_empty() && !gs.market.trades_synced, "another server's trades are its own");
     }
 
     /// The player as the game spawns it: everything a save is read from and
@@ -1547,7 +1547,7 @@ pub(crate) mod trade_moves_tests {
         ]));
         assert!(route_trade_frame(&mut gs, &mut world, |_: &str| true, &list));
         assert_eq!(gs.pending_notices, vec!["2 trades completed: 3 items left your backpack and 4 items arrived.".to_string()]);
-        assert_eq!(gs.trade_status, gs.pending_notices[0]);
+        assert_eq!(gs.market.trade_status, gs.pending_notices[0]);
         let ids: Vec<String> = queued(&world, p).into_iter().map(|(id, _)| id).collect();
         assert_eq!(ids, vec!["t-1", "t-2", "t-3"], "the quiet one is settled all the same");
     }

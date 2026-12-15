@@ -95,7 +95,7 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
                 crate::engine::dm::dm_display_name(gs, to)
             );
             gs.pending_notices.push(line.clone());
-            gs.trade_status = line;
+            gs.market.trade_status = line;
         }
         _ => {}
     }

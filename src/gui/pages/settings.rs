@@ -2904,17 +2904,17 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         // Solana address
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("settings.wallet.address")).color(theme.text_secondary()));
-            let addr = if state.wallet_address.is_empty() {
+            let addr = if state.market.wallet_address.is_empty() {
                 t("settings.wallet.not_generated").to_string()
-            } else if state.wallet_address.len() > 12 {
-                format!("{}...{}", humanity_core::text::prefix(&state.wallet_address, 6), humanity_core::text::suffix(&state.wallet_address, 6))
+            } else if state.market.wallet_address.len() > 12 {
+                format!("{}...{}", humanity_core::text::prefix(&state.market.wallet_address, 6), humanity_core::text::suffix(&state.market.wallet_address, 6))
             } else {
-                state.wallet_address.clone()
+                state.market.wallet_address.clone()
             };
             ui.label(RichText::new(&addr).color(theme.text_muted()).size(theme.font_size_small));
-            if !state.wallet_address.is_empty() {
+            if !state.market.wallet_address.is_empty() {
                 if widgets::Button::secondary(t("common.copy")).hint("settings.wallet.copy_hint").show(ui, theme) {
-                    ui.ctx().copy_text(state.wallet_address.clone());
+                    ui.ctx().copy_text(state.market.wallet_address.clone());
                 }
             }
         });
@@ -2933,7 +2933,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         // calls.)
         ui.horizontal(|ui| {
             for n in [WalletNetwork::Mainnet, WalletNetwork::Devnet, WalletNetwork::Testnet] {
-                let is_sel = state.wallet_network == n;
+                let is_sel = state.market.wallet_network == n;
                 let text_color = if is_sel { theme.text_on_accent() } else { theme.text_secondary() };
                 let fill = if is_sel { theme.accent() } else { Color32::TRANSPARENT };
                 let tip = match n {
@@ -2947,7 +2947,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                     .hint(tip)
                     .clicked();
                 if clicked && !is_sel {
-                    state.wallet_network = n;
+                    state.market.wallet_network = n;
                 }
             }
         });

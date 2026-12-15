@@ -323,7 +323,7 @@ fn demo_state() -> GuiState {
     s.board_tasks = vec![GuiTask { id: "1".into(), title: "Translate the Library".into(), description: String::new(), priority: TaskPriority::Medium, status: TaskStatus::Todo, assignee: "Ada".into(), labels: vec![], chain: None, created_at: 0, updated_at: 0 }];
 
     // ── Market listings ──
-    s.listings = vec![
+    s.market.listings = vec![
         GuiListing {
             id: "demo-1".into(),
             title: "Helix Wide 60 tower".into(),
@@ -363,10 +363,10 @@ fn demo_state() -> GuiState {
     // My own events need an unlocked identity: calendar_sample (beside snapshot_calendar) gives them.
 
     // ── Wallet ──
-    s.wallet_balance = 12.4;
-    s.wallet_address = "7xKQ9fAb...3mNp".into();
-    s.wallet_sol_price = 150.0;
-    s.wallet_transactions = vec![WalletTransaction { signature: "5gH...zP".into(), direction: "in".into(), amount: 2.0, counterparty: "Ada".into(), timestamp: "2026-06-20".into() }];
+    s.market.wallet_balance = 12.4;
+    s.market.wallet_address = "7xKQ9fAb...3mNp".into();
+    s.market.wallet_sol_price = 150.0;
+    s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH...zP".into(), direction: "in".into(), amount: 2.0, counterparty: "Ada".into(), timestamp: "2026-06-20".into() }];
 
     // ── Profile ──
     s.profile_name = "Shaostoul".into();
@@ -1042,7 +1042,7 @@ fn settings_panel(
     render_page_png("hud_vitals", 900, 360, |ctx, theme, state| {
         state.player_health = 72.0;
         state.player_health_max = 100.0;
-        state.wallet_credits = 140;
+        state.market.wallet_credits = 140;
         state.vitals = crate::gui::GuiVitals {
             satiation: 68.0,
             hydration: 22.0,
@@ -5999,7 +5999,7 @@ fn snapshot_tasks_board() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_market() {
     render_page_png("market", 1280, 900, |ctx, theme, state| {
-        if state.trades.is_empty() {
+        if state.market.trades.is_empty() {
             let me = state.profile_public_key.clone();
             let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
                 id: id.into(),
@@ -6014,7 +6014,7 @@ fn snapshot_market() {
             let item = |name: &str, n: u32| crate::gui::GuiTradeItem { name: name.into(), quantity: n, ..Default::default() };
             making.initiator_items = vec![item("Wheat", 20)];
             making.recipient_items = vec![item("Hand axe", 1)];
-            state.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
+            state.market.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
         }
         crate::gui::pages::market::draw(ctx, theme, state);
     });

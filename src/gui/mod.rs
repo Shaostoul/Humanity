@@ -950,8 +950,8 @@ pub struct GuiState {
     pub vendor_goods: Vec<GuiTradeGood>,
     /// Last vendor transaction receipt or refusal.
     pub vendor_status: String,
-    /// The player's live credit balance, bridged from the Wallet each frame.
-    pub wallet_credits: i64,
+    /// Market, listings, trades and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    pub market: crate::gui::areas::market::MarketArea,
     /// Buy/Sell clicked this frame: (item id, quantity). lib.rs settles them
     /// against the ECS inventory + Wallet via economy::vendor_buy/vendor_sell.
     pub pending_vendor_buy: Option<(String, u32)>,
@@ -1135,40 +1135,6 @@ pub struct GuiState {
     /// game_time when the next swing is allowed (0.8s between swings). (v0.765)
     pub swing_ready_at: f64,
 
-    pub listings: Vec<GuiListing>,
-    /// Set once listing_browse has been sent this connection; cleared on
-    /// disconnect so a reconnect re-syncs. (v0.752)
-    pub listings_synced: bool,
-    /// One-line market feedback ("Listing published", errors).
-    pub listing_status: String,
-    pub listing_search: String,
-    pub listing_filter_category: String,
-    /// Detail-view selection by LISTING ID (not index: live broadcasts
-    /// reorder the vector under the open detail view).
-    pub listing_selected: Option<String>,
-    /// Reviews for the OPEN detail listing (v0.755), fetched over REST.
-    pub listing_reviews: Vec<GuiReview>,
-    /// Which listing the loaded reviews belong to ("" = none loaded).
-    pub listing_reviews_for: String,
-    /// In-flight REST fetch of the reviews list.
-    pub listing_reviews_rx:
-        Option<std::sync::mpsc::Receiver<Result<(Vec<GuiReview>, f32, i64), String>>>,
-    pub listing_reviews_avg: f32,
-    pub listing_reviews_count: i64,
-    /// Review form drafts (detail view).
-    pub review_rating_draft: i32,
-    pub review_comment_draft: String,
-    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::market_trades::route_trade_frame).
-    pub trades: Vec<GuiTrade>,
-    /// Set once trade_list_request has been sent this connection (by pages::market_trades::tick since 2026-10-02).
-    pub trades_synced: bool,
-    /// One-line trade feedback ("Trade completed", errors).
-    pub trade_status: String,
-    pub listing_show_new_form: bool,
-    pub listing_new_title: String,
-    pub listing_new_description: String,
-    pub listing_new_price: String,
-    pub listing_new_category: String,
 
     // ── Calculator state ──
     pub calc_display: String,
@@ -1309,13 +1275,6 @@ pub struct GuiState {
     pub home_storage_here: bool,
 
     // ── Wallet state ──
-    pub wallet_balance: f64,
-    pub wallet_address: String,
-    pub wallet_network: WalletNetwork,
-    pub wallet_send_to: String,
-    pub wallet_send_amount: String,
-    pub wallet_transactions: Vec<WalletTransaction>,
-    pub wallet_sol_price: f64,
 
     // ── Crafting state ──
     pub craft_recipes: Vec<GuiRecipe>,
@@ -3000,7 +2959,7 @@ impl GuiState {
             None => return,
         };
         // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.wallet_address = keys.wallet_address();
+        self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
                 self.profile_public_key = pq.dilithium_hex;
@@ -3338,7 +3297,7 @@ impl Default for GuiState {
             vendor_open: false,
             vendor_goods: Vec::new(),
             vendor_status: String::new(),
-            wallet_credits: 0,
+            market: Default::default(),
             pending_vendor_buy: None,
             pending_vendor_sell: None,
             pending_equip: None,
@@ -3401,27 +3360,6 @@ impl Default for GuiState {
             ability_status_at: 0.0,
             pending_swing: false,
             swing_ready_at: 0.0,
-            listings: Vec::new(),
-            listings_synced: false,
-            listing_status: String::new(),
-            listing_search: String::new(),
-            listing_filter_category: String::new(),
-            listing_selected: None,
-            listing_reviews: Vec::new(),
-            listing_reviews_for: String::new(),
-            listing_reviews_rx: None,
-            listing_reviews_avg: 0.0,
-            listing_reviews_count: 0,
-            review_rating_draft: 5,
-            review_comment_draft: String::new(),
-            trades: Vec::new(),
-            trades_synced: false,
-            trade_status: String::new(),
-            listing_show_new_form: false,
-            listing_new_title: String::new(),
-            listing_new_description: String::new(),
-            listing_new_price: String::new(),
-            listing_new_category: String::new(),
 
             // Calculator defaults
             calc_display: "0".to_string(),
@@ -3484,13 +3422,6 @@ impl Default for GuiState {
             civ_status: String::new(),
 
             // Wallet defaults
-            wallet_balance: 0.0,
-            wallet_address: String::new(),
-            wallet_network: WalletNetwork::Devnet,
-            wallet_send_to: String::new(),
-            wallet_send_amount: String::new(),
-            wallet_transactions: Vec::new(),
-            wallet_sol_price: 0.0,
 
             // Crafting defaults
             craft_recipes: Vec::new(),

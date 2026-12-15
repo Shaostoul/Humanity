@@ -91,8 +91,8 @@ fn the_market_draws_your_trades_in_progress_and_its_listings() {
     let mut making = trade("t-making", ME, ANN, "active");
     making.initiator_items = vec![GuiTradeItem { name: "Wheat".into(), quantity: 20, ..Default::default() }];
     let done = trade("t-done", ME, CY, "completed");
-    gs.trades = vec![asked, making, done];
-    gs.listings = vec![listing("l-axe", "Felling axe", ANN)];
+    gs.market.trades = vec![asked, making, done];
+    gs.market.listings = vec![listing("l-axe", "Felling axe", ANN)];
 
     let out = settled(&ctx, &theme, &mut gs);
     assert!(drawn(&out, "Your trades"), "the band's heading is drawn");
@@ -118,9 +118,9 @@ fn a_trade_starts_from_a_listing_and_opens_when_it_arrives() {
     let mut gs = market_state();
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
-    gs.listings_synced = true;
-    gs.trades_synced = true;
-    gs.listings = vec![listing("l-axe", "Felling axe", ANN)];
+    gs.market.listings_synced = true;
+    gs.market.trades_synced = true;
+    gs.market.listings = vec![listing("l-axe", "Felling axe", ANN)];
 
     click(&ctx, &theme, &mut gs, "Classifieds");
     click(&ctx, &theme, &mut gs, "View");
@@ -133,7 +133,7 @@ fn a_trade_starts_from_a_listing_and_opens_when_it_arrives() {
     assert_eq!(frames.iter().filter(|f| f["type"] == "trade_request").count(), 1, "one request");
 
     // The relay sends the trade back: it opens in place of the listings.
-    gs.trades.insert(0, trade("t-offer", ME, ANN, "pending"));
+    gs.market.trades.insert(0, trade("t-offer", ME, ANN, "pending"));
     let out = settled(&ctx, &theme, &mut gs);
     assert!(drawn(&out, "Waiting for them to accept."), "the new trade opens in place of the listings");
     assert!(drawn(&out, "Back to the market"), "with the way back");

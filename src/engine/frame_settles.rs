@@ -273,7 +273,7 @@ pub(crate) fn run(state: &mut EngineState) {
         .query::<(&humanity_core::ecs::components::Wallet, &Controllable)>()
         .iter()
     {
-        state.gui_state.wallet_credits = wallet.credits;
+        state.gui_state.market.wallet_credits = wallet.credits;
         break;
     }
     // Vendor catalog, built while empty: goods that exist in BOTH

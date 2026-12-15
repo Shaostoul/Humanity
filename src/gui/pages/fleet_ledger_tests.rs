@@ -115,7 +115,7 @@ fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
     gs.profile_public_key = "me".into();
     gs.inventory_items = vec![bread_slot(7)];
     let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
-    gs.trades = vec![crate::gui::GuiTrade {
+    gs.market.trades = vec![crate::gui::GuiTrade {
         id: "t-1".into(),
         initiator_key: "me".into(),
         recipient_key: "them".into(),
@@ -126,7 +126,7 @@ fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
     }];
     let free = free_to_give(&gs, "bread_0");
     assert_eq!(free, 2, "2 of 7 loaves are free / left: {free} / right: 2");
-    gs.trades[0].initiator_confirmed = false;
+    gs.market.trades[0].initiator_confirmed = false;
     assert_eq!(free_to_give(&gs, "bread_0"), 7, "an unconfirmed offer promises nothing yet");
 }
 

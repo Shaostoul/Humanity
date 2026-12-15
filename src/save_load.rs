@@ -3481,7 +3481,7 @@ mod tests {
         // The relay's list brings t-1 back as completed: nothing moves again.
         let mut gs = crate::gui::GuiState::default();
         gs.profile_public_key = "bob".into();
-        gs.trades.push(crate::gui::GuiTrade {
+        gs.market.trades.push(crate::gui::GuiTrade {
             id: "t-1".into(),
             initiator_key: "alice".into(),
             recipient_key: "bob".into(),

@@ -219,7 +219,7 @@ pub fn draw(
                 painter,
                 Pos2::new(16.0, 38.0),
                 Align2::LEFT_TOP,
-                &format!("{} CR", state.wallet_credits),
+                &format!("{} CR", state.market.wallet_credits),
                 12.0,
                 theme.accent(),
             );

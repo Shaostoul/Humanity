@@ -1489,38 +1489,38 @@ pub(crate) fn on_frame(
         // listing_updated / listing_deleted broadcasts.
         Some("listing_list") => {
             if let Some(arr) = val.get("listings").and_then(|v| v.as_array()) {
-                gs.listings = arr
+                gs.market.listings = arr
                     .iter()
                     .map(crate::gui::GuiListing::from_relay_json)
                     .collect();
-                gs.listing_status.clear();
+                gs.market.listing_status.clear();
             }
         }
         Some("listing_new") | Some("listing_updated") => {
             if let Some(l) = val.get("listing") {
                 let gl = crate::gui::GuiListing::from_relay_json(l);
                 if gl.seller_key == gs.profile_public_key {
-                    gs.listing_status = "Listing published.".to_string();
+                    gs.market.listing_status = "Listing published.".to_string();
                 }
                 if let Some(slot) = gs
-                    .listings
+                    .market.listings
                     .iter_mut()
                     .find(|x| x.id == gl.id)
                 {
                     *slot = gl;
                 } else {
-                    gs.listings.insert(0, gl);
+                    gs.market.listings.insert(0, gl);
                 }
             }
         }
         Some("listing_deleted") => {
             if let Some(id) = val.get("id").and_then(|v| v.as_str()) {
-                gs.listings.retain(|l| l.id != id);
-                if gs.listing_selected.as_deref() == Some(id) {
-                    gs.listing_selected = None;
+                gs.market.listings.retain(|l| l.id != id);
+                if gs.market.listing_selected.as_deref() == Some(id) {
+                    gs.market.listing_selected = None;
                 }
-                if gs.listing_status == "Deleting listing..." {
-                    gs.listing_status = "Listing removed.".to_string();
+                if gs.market.listing_status == "Deleting listing..." {
+                    gs.market.listing_status = "Listing removed.".to_string();
                 }
             }
         }
@@ -1535,18 +1535,18 @@ pub(crate) fn on_frame(
                     .get("listing_id")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                if lid == gs.listing_reviews_for {
-                    gs.listing_reviews.push(gr);
+                if lid == gs.market.listing_reviews_for {
+                    gs.market.listing_reviews.push(gr);
                     // Keep the header honest without a refetch.
-                    let n = gs.listing_reviews.len() as f32;
+                    let n = gs.market.listing_reviews.len() as f32;
                     let sum: f32 = gs
-                        .listing_reviews
+                        .market.listing_reviews
                         .iter()
                         .map(|x| x.rating as f32)
                         .sum();
-                    gs.listing_reviews_count =
-                        gs.listing_reviews.len() as i64;
-                    gs.listing_reviews_avg =
+                    gs.market.listing_reviews_count =
+                        gs.market.listing_reviews.len() as i64;
+                    gs.market.listing_reviews_avg =
                         if n > 0.0 { sum / n } else { 0.0 };
                 }
             }
@@ -1554,17 +1554,17 @@ pub(crate) fn on_frame(
         Some("review_deleted") => {
             let lid = val.get("listing_id").and_then(|v| v.as_str()).unwrap_or("");
             let rid = val.get("review_id").and_then(|v| v.as_i64()).unwrap_or(-1);
-            if lid == gs.listing_reviews_for {
-                gs.listing_reviews.retain(|r| r.id != rid);
-                let n = gs.listing_reviews.len() as f32;
+            if lid == gs.market.listing_reviews_for {
+                gs.market.listing_reviews.retain(|r| r.id != rid);
+                let n = gs.market.listing_reviews.len() as f32;
                 let sum: f32 = gs
-                    .listing_reviews
+                    .market.listing_reviews
                     .iter()
                     .map(|x| x.rating as f32)
                     .sum();
-                gs.listing_reviews_count =
-                    gs.listing_reviews.len() as i64;
-                gs.listing_reviews_avg =
+                gs.market.listing_reviews_count =
+                    gs.market.listing_reviews.len() as i64;
+                gs.market.listing_reviews_avg =
                     if n > 0.0 { sum / n } else { 0.0 };
             }
         }

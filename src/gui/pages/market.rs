@@ -111,11 +111,11 @@ fn spawn_reviews_fetch(state: &mut GuiState, listing_id: &str) {
     let base = state.server_url.trim_end_matches('/').to_string();
     let id = listing_id.to_string();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.listing_reviews_rx = Some(rx);
-    state.listing_reviews_for = listing_id.to_string();
-    state.listing_reviews.clear();
-    state.listing_reviews_avg = 0.0;
-    state.listing_reviews_count = 0;
+    state.market.listing_reviews_rx = Some(rx);
+    state.market.listing_reviews_for = listing_id.to_string();
+    state.market.listing_reviews.clear();
+    state.market.listing_reviews_avg = 0.0;
+    state.market.listing_reviews_count = 0;
     std::thread::spawn(move || {
         let fetch = || -> Result<(Vec<crate::gui::GuiReview>, f32, i64), String> {
             let body = crate::net::http::get(&format!("{base}/api/listings/{id}/reviews"))
@@ -169,50 +169,50 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // dispatch keeps it current from listing_new/updated/deleted broadcasts.
     // Dropping the connection clears the flag so a reconnect re-syncs.
     let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    if connected && !state.listings_synced {
+    if connected && !state.market.listings_synced {
         if let Some(ws) = &state.ws_client {
             ws.send(&serde_json::json!({"type": "listing_browse"}).to_string());
         }
-        state.listings_synced = true;
+        state.market.listings_synced = true;
     }
     if !connected {
-        state.listings_synced = false;
+        state.market.listings_synced = false;
     }
 
     // Detail view (replaces center panel when viewing a listing)
-    let showing_detail = with_state(|ps| ps.detail_view) && state.listing_selected.is_some();
+    let showing_detail = with_state(|ps| ps.detail_view) && state.market.listing_selected.is_some();
     let mut close_detail = false;
     // Deferred action out of the listing borrow below.
     let mut delete_listing_id: Option<String> = None;
 
     // Reviews fetch lifecycle (v0.755): opening a detail view pulls that
     // listing's reviews over REST; drain the worker when it lands.
-    if let Some(rx) = &state.listing_reviews_rx {
+    if let Some(rx) = &state.market.listing_reviews_rx {
         match rx.try_recv() {
             Ok(Ok((rows, avg, count))) => {
-                state.listing_reviews = rows;
-                state.listing_reviews_avg = avg;
-                state.listing_reviews_count = count;
-                state.listing_reviews_rx = None;
+                state.market.listing_reviews = rows;
+                state.market.listing_reviews_avg = avg;
+                state.market.listing_reviews_count = count;
+                state.market.listing_reviews_rx = None;
             }
             Ok(Err(_)) => {
                 // Offline / server missing the route: reviews just stay empty.
-                state.listing_reviews_rx = None;
+                state.market.listing_reviews_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 ctx.request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.listing_reviews_rx = None;
+                state.market.listing_reviews_rx = None;
             }
         }
     }
     if showing_detail {
-        let sel_id = state.listing_selected.clone().unwrap_or_default();
-        if state.listing_reviews_for != sel_id && state.listing_reviews_rx.is_none() {
+        let sel_id = state.market.listing_selected.clone().unwrap_or_default();
+        if state.market.listing_reviews_for != sel_id && state.market.listing_reviews_rx.is_none() {
             spawn_reviews_fetch(state, &sel_id);
-            state.review_rating_draft = 5;
-            state.review_comment_draft.clear();
+            state.market.review_rating_draft = 5;
+            state.market.review_comment_draft.clear();
         }
     }
 
@@ -231,13 +231,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let mut cat_strs: Vec<&str> = vec![all];
             cat_strs.extend(state.market_categories.iter().map(|c| c.label.as_str()));
             let active_idx = cat_strs.iter().position(|c| {
-                (*c == all && state.listing_filter_category.is_empty())
-                    || state.listing_filter_category == *c
+                (*c == all && state.market.listing_filter_category.is_empty())
+                    || state.market.listing_filter_category == *c
             }).unwrap_or(0);
             if let Some(new_idx) = with_hint(ui, "market.category_hint", |ui| {
                 widgets::sidebar_nav(ui, theme, &cat_strs, active_idx)
             }) {
-                state.listing_filter_category = if new_idx == 0 {
+                state.market.listing_filter_category = if new_idx == 0 {
                     String::new()
                 } else {
                     cat_strs.get(new_idx).map(|s| s.to_string()).unwrap_or_default()
@@ -281,11 +281,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 super::market_directory::draw(ui, theme, state);
             } else if showing_detail {
                 // ── Detail view ──
-                let sel_id = state.listing_selected.clone().unwrap_or_default();
+                let sel_id = state.market.listing_selected.clone().unwrap_or_default();
                 let my_key = state.profile_public_key.clone();
                 // Cloned (small struct) so the reviews/thread UI below can
                 // mutate GuiState form fields without fighting the borrow.
-                if let Some(listing) = state.listings.iter().find(|l| l.id == sel_id).cloned() {
+                if let Some(listing) = state.market.listings.iter().find(|l| l.id == sel_id).cloned() {
                     ScrollArea::vertical().show(ui, |ui| {
                         // Back button
                         ui.horizontal(|ui| {
@@ -365,25 +365,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_sm);
                         let mut delete_review_id: Option<i64> = None;
                         widgets::card(ui, theme, |ui| {
-                            let header = if state.listing_reviews_count > 0 {
-                                let avg = format!("{:.1}", state.listing_reviews_avg);
+                            let header = if state.market.listing_reviews_count > 0 {
+                                let avg = format!("{:.1}", state.market.listing_reviews_avg);
                                 tf(
                                     "market.reviews_summary",
-                                    &[("n", &state.listing_reviews_count), ("avg", &avg)],
+                                    &[("n", &state.market.listing_reviews_count), ("avg", &avg)],
                                 )
                             } else {
                                 t("market.reviews").to_string()
                             };
                             ui.label(RichText::new(header).size(theme.font_size_body).color(theme.text_secondary()));
                             ui.add_space(theme.spacing_xs);
-                            if state.listing_reviews.is_empty() {
+                            if state.market.listing_reviews.is_empty() {
                                 ui.label(
                                     RichText::new(t("market.no_reviews"))
                                         .color(theme.text_muted())
                                         .size(theme.font_size_small),
                                 );
                             }
-                            for r in &state.listing_reviews {
+                            for r in &state.market.listing_reviews {
                                 ui.horizontal(|ui| {
                                     let stars = "⭐".repeat(r.rating.clamp(0, 5) as usize);
                                     ui.label(RichText::new(stars).size(theme.font_size_small));
@@ -427,15 +427,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             .size(theme.font_size_small),
                                     );
                                     for i in 1..=5 {
-                                        let mark = if state.review_rating_draft >= i { "⭐" } else { "·" };
+                                        let mark = if state.market.review_rating_draft >= i { "⭐" } else { "·" };
                                         if ui.selectable_label(false, mark).hint("market.rate_star_hint").clicked() {
-                                            state.review_rating_draft = i;
+                                            state.market.review_rating_draft = i;
                                         }
                                     }
                                 });
                                 ui.horizontal(|ui| {
                                     widgets::emoji::text_box::show(
-                                        egui::TextEdit::singleline(&mut state.review_comment_draft)
+                                        egui::TextEdit::singleline(&mut state.market.review_comment_draft)
                                             .hint_text(t("market.review_comment"))
                                             .desired_width(220.0)
                                             .layouter(&mut widgets::emoji::text_box::one_line),
@@ -447,24 +447,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         .hint("market.submit_review_hint")
                                         .show(ui, theme)
                                     {
-                                        if crate::engine::warnings::holds_own_phrase(state, &[&state.review_comment_draft]) {
-                                            state.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+                                        if crate::engine::warnings::holds_own_phrase(state, &[&state.market.review_comment_draft]) {
+                                            state.market.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
                                         } else if connected {
                                             if let Some(ws) = &state.ws_client {
                                                 ws.send(
                                                     &serde_json::json!({
                                                         "type": "review_create",
                                                         "listing_id": listing.id,
-                                                        "rating": state.review_rating_draft,
-                                                        "comment": state.review_comment_draft.trim(),
+                                                        "rating": state.market.review_rating_draft,
+                                                        "comment": state.market.review_comment_draft.trim(),
                                                     })
                                                     .to_string(),
                                                 );
                                             }
-                                            state.review_comment_draft.clear();
-                                            state.listing_status = t("market.review_submitted").to_string();
+                                            state.market.review_comment_draft.clear();
+                                            state.market.listing_status = t("market.review_submitted").to_string();
                                         } else {
-                                            state.listing_status =
+                                            state.market.listing_status =
                                                 t("market.review_needs_server").to_string();
                                         }
                                     }
@@ -587,7 +587,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .hint("market.create_listing_hint")
                             .show(ui, theme)
                         {
-                            state.listing_show_new_form = !state.listing_show_new_form;
+                            state.market.listing_show_new_form = !state.market.listing_show_new_form;
                         }
                         if connected
                             && widgets::Button::secondary(t("common.refresh"))
@@ -607,9 +607,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .size(theme.font_size_small),
                     );
                 }
-                if !state.listing_status.is_empty() {
+                if !state.market.listing_status.is_empty() {
                     ui.label(
-                        RichText::new(&state.listing_status)
+                        RichText::new(&state.market.listing_status)
                             .color(theme.text_secondary())
                             .size(theme.font_size_small),
                     );
@@ -618,7 +618,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
 
                 // Search bar and sort
-                with_hint(ui, "market.search_listings_hint", |ui| widgets::search_bar(ui, theme, &mut state.listing_search, t("market.search_listings")));
+                with_hint(ui, "market.search_listings_hint", |ui| widgets::search_bar(ui, theme, &mut state.market.listing_search, t("market.search_listings")));
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t("market.sort_label")).color(theme.text_secondary()));
                     with_state(|ps| {
@@ -644,21 +644,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
 
                 // New listing form
-                if state.listing_show_new_form {
+                if state.market.listing_show_new_form {
                     widgets::card_with_header(ui, theme, t("market.create_listing"), |ui| {
                         widgets::form_row(ui, theme, t("market.form_title"), |ui| {
-                            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.listing_new_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.market.listing_new_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                                 .hint("market.form_title_hint");
                         });
                         widgets::form_row(ui, theme, t("market.description"), |ui| {
-                            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.listing_new_description)
+                            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.market.listing_new_description)
                                 .desired_width(280.0)
                                 .desired_rows(2)
                                 .layouter(&mut widgets::emoji::text_box::lines), ui).response.response
                                 .hint("market.form_description_hint");
                         });
                         widgets::form_row(ui, theme, t("market.form_price"), |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut state.listing_new_price)
+                            ui.add(egui::TextEdit::singleline(&mut state.market.listing_new_price)
                                 .hint_text(t("market.price_placeholder"))
                                 .desired_width(160.0))
                                 .hint("market.form_price_hint");
@@ -667,15 +667,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             let create_cats: Vec<String> =
                                 state.market_categories.iter().map(|c| c.label.clone()).collect();
                             egui::ComboBox::from_id_salt("new_listing_category")
-                                .selected_text(if state.listing_new_category.is_empty() { t("market.select") } else { &state.listing_new_category })
+                                .selected_text(if state.market.listing_new_category.is_empty() { t("market.select") } else { &state.market.listing_new_category })
                                 .show_ui(ui, |ui| {
                                     for cat in &create_cats {
                                         if ui
-                                            .selectable_label(state.listing_new_category == *cat, cat.as_str())
+                                            .selectable_label(state.market.listing_new_category == *cat, cat.as_str())
                                             .hint("market.category_option_hint")
                                             .clicked()
                                         {
-                                            state.listing_new_category = cat.clone();
+                                            state.market.listing_new_category = cat.clone();
                                         }
                                     }
                                 })
@@ -687,11 +687,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             if widgets::Button::primary(t("market.publish_button"))
                                 .hint("market.publish_listing_hint")
                                 .show(ui, theme)
-                                && !state.listing_new_title.trim().is_empty()
+                                && !state.market.listing_new_title.trim().is_empty()
                             {
-                                let fields = [&state.listing_new_title, &state.listing_new_description, &state.listing_new_price];
+                                let fields = [&state.market.listing_new_title, &state.market.listing_new_description, &state.market.listing_new_price];
                                 if crate::engine::warnings::holds_own_phrase(state, &fields.map(|s| s.as_str())) {
-                                    state.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+                                    state.market.listing_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
                                 } else if connected {
                                     // Same contract as web: client mints the id,
                                     // the relay stores + broadcasts listing_new
@@ -700,22 +700,22 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     let msg = serde_json::json!({
                                         "type": "listing_create",
                                         "id": new_listing_id(),
-                                        "title": state.listing_new_title.trim(),
-                                        "description": state.listing_new_description.trim(),
-                                        "category": if state.listing_new_category.is_empty() { "Other" } else { state.listing_new_category.as_str() },
-                                        "price": state.listing_new_price.trim(),
+                                        "title": state.market.listing_new_title.trim(),
+                                        "description": state.market.listing_new_description.trim(),
+                                        "category": if state.market.listing_new_category.is_empty() { "Other" } else { state.market.listing_new_category.as_str() },
+                                        "price": state.market.listing_new_price.trim(),
                                     });
                                     if let Some(ws) = &state.ws_client {
                                         ws.send(&msg.to_string());
                                     }
-                                    state.listing_status = t("market.publishing").to_string();
-                                    state.listing_new_title.clear();
-                                    state.listing_new_description.clear();
-                                    state.listing_new_price.clear();
-                                    state.listing_new_category.clear();
-                                    state.listing_show_new_form = false;
+                                    state.market.listing_status = t("market.publishing").to_string();
+                                    state.market.listing_new_title.clear();
+                                    state.market.listing_new_description.clear();
+                                    state.market.listing_new_price.clear();
+                                    state.market.listing_new_category.clear();
+                                    state.market.listing_show_new_form = false;
                                 } else {
-                                    state.listing_status =
+                                    state.market.listing_status =
                                         t("market.publish_needs_server").to_string();
                                 }
                             }
@@ -724,7 +724,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint("market.cancel_listing_hint")
                                 .show(ui, theme)
                             {
-                                state.listing_show_new_form = false;
+                                state.market.listing_show_new_form = false;
                             }
                         });
                     });
@@ -732,9 +732,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
 
                 // Filter and sort listings
-                let search_lower = state.listing_search.to_lowercase();
+                let search_lower = state.market.listing_search.to_lowercase();
                 let sort_order = with_state(|ps| ps.sort_order);
-                let mut filtered: Vec<usize> = state.listings.iter().enumerate()
+                let mut filtered: Vec<usize> = state.market.listings.iter().enumerate()
                     .filter(|(_, l)| {
                         if !search_lower.is_empty()
                             && !l.title.to_lowercase().contains(&search_lower)
@@ -742,7 +742,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         {
                             return false;
                         }
-                        if !state.listing_filter_category.is_empty() && l.category != state.listing_filter_category {
+                        if !state.market.listing_filter_category.is_empty() && l.category != state.market.listing_filter_category {
                             return false;
                         }
                         true
@@ -754,15 +754,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 match sort_order {
                     SortOrder::PriceLowHigh => {
                         filtered.sort_by(|&a, &b| {
-                            price_num(&state.listings[a].price)
-                                .partial_cmp(&price_num(&state.listings[b].price))
+                            price_num(&state.market.listings[a].price)
+                                .partial_cmp(&price_num(&state.market.listings[b].price))
                                 .unwrap_or(std::cmp::Ordering::Equal)
                         });
                     }
                     SortOrder::PriceHighLow => {
                         filtered.sort_by(|&a, &b| {
-                            price_num(&state.listings[b].price)
-                                .partial_cmp(&price_num(&state.listings[a].price))
+                            price_num(&state.market.listings[b].price)
+                                .partial_cmp(&price_num(&state.market.listings[a].price))
                                 .unwrap_or(std::cmp::Ordering::Equal)
                         });
                     }
@@ -797,7 +797,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         for chunk in chunks {
                             ui.horizontal(|ui| {
                                 for &idx in chunk {
-                                    let listing = &state.listings[idx];
+                                    let listing = &state.market.listings[idx];
                                     let card_width = 260.0;
                                     ui.allocate_ui(Vec2::new(card_width, 120.0), |ui| {
                                         widgets::card(ui, theme, |ui| {
@@ -819,7 +819,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                 .hint("market.view_hint")
                                                 .show(ui, theme)
                                             {
-                                                state.listing_selected = Some(id);
+                                                state.market.listing_selected = Some(id);
                                                 with_state(|ps| ps.detail_view = true);
                                             }
                                         });
@@ -840,12 +840,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         if let Some(ws) = &state.ws_client {
             ws.send(&serde_json::json!({"type": "listing_delete", "id": id}).to_string());
         }
-        state.listing_status = t("market.deleting_listing").to_string();
+        state.market.listing_status = t("market.deleting_listing").to_string();
         close_detail = true;
     }
 
     if close_detail {
         with_state(|ps| ps.detail_view = false);
-        state.listing_selected = None;
+        state.market.listing_selected = None;
     }
 }

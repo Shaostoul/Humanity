@@ -334,7 +334,7 @@ fn forget_live(gs: &mut GuiState, key: &str) {
         }
     }
     let me = gs.profile_public_key.clone();
-    gs.trades.retain(|t| !(t.status == "pending" && t.recipient_key == me && t.initiator_key == key));
+    gs.market.trades.retain(|t| !(t.status == "pending" && t.recipient_key == me && t.initiator_key == key));
 }
 
 // ── The notes to ourselves ──────────────────────────────────────────────────────────────────
@@ -516,8 +516,8 @@ pub(crate) mod tests {
         }
         gs.chat_typing_users.insert(ben.clone(), ("Ben".into(), std::time::Instant::now()));
         gs.calls.call_incoming = Some((ben.clone(), "Ben".into()));
-        gs.trades.push(crate::gui::GuiTrade { id: "t1".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "pending".into(), ..Default::default() });
-        gs.trades.push(crate::gui::GuiTrade { id: "t2".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "active".into(), ..Default::default() });
+        gs.market.trades.push(crate::gui::GuiTrade { id: "t1".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "pending".into(), ..Default::default() });
+        gs.market.trades.push(crate::gui::GuiTrade { id: "t2".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "active".into(), ..Default::default() });
 
         block(&mut gs, &ben);
         assert!(is_blocked(&gs, &ben));
@@ -529,7 +529,7 @@ pub(crate) mod tests {
         assert_eq!(store.ticks(&ben), crate::net::reach::FriendTicks::default(), "Block clears the choice");
         assert!(store.requests().is_empty(), "their request is gone");
         assert!(gs.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
-        assert_eq!(gs.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
+        assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
         assert_eq!(gs.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
         assert_eq!(gs.block_list.as_ref().unwrap().entries().len(), 1);
 
