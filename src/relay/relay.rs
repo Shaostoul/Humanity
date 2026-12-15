@@ -464,7 +464,7 @@ impl RelayState {
             db,
             start_time: std::time::Instant::now(),
             webhook,
-            http_client: humanity_protocol::http_client::client(),
+            http_client: crate::relay::outbound::plain_client(), // in a lib test it reaches loopback only (BUG-526)
             outbound: Default::default(),
             rate_limits: RwLock::new(HashMap::new()),
             dm_rate: Default::default(),

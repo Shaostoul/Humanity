@@ -235,13 +235,69 @@ enum Lookup {
 impl Lookup {
     async fn addresses(&self, host: &str) -> std::io::Result<Vec<IpAddr>> {
         match self {
-            Lookup::System => Ok(tokio::net::lookup_host((host, 0)).await?.map(|a| a.ip()).collect()),
+            Lookup::System => system_addresses(host).await,
             #[cfg(test)]
             Lookup::Fixed(names) => names
                 .get(host)
                 .cloned()
                 .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no such name")),
         }
+    }
+}
+
+/// The system resolver's answer for `host`.
+#[cfg(not(test))]
+async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
+    Ok(tokio::net::lookup_host((host, 0)).await?.map(|a| a.ip()).collect())
+}
+
+/// In a lib test the system resolver is never asked (BUG-526, 2026-12-15: lib tests reach this
+/// machine only): every name is "not found" at once, with the rule's words on the test's output.
+/// A name could only lead somewhere this guard lets through (a public address) by reaching the
+/// network, and a loopback name is refused as private anyway; a test that needs a name answered
+/// gives its relay fixed answers ([`OutboundGuard::with_names`]). Until then the push subscribe in
+/// `signed_request_tests` asked the system for fcm.googleapis.com, and passed only online.
+#[cfg(test)]
+async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
+    Err(refused_in_tests(host))
+}
+
+/// The error a lib test's lookup of `host` gets (BUG-526).
+#[cfg(test)]
+fn refused_in_tests(host: &str) -> std::io::Error {
+    let words = format!("the name {host} was not looked up: a lib test reaches 127.0.0.1, ::1 and localhost only (src/relay/outbound.rs; BUG-526)");
+    eprintln!("{words}");
+    std::io::Error::new(std::io::ErrorKind::NotFound, words)
+}
+
+/// The relay's plain client (`RelayState::http_client`, for the requests to addresses it chose
+/// itself: a federated peer it was told to add, the owner's alert channel). In a lib test its
+/// resolver answers `localhost` only (BUG-526), so a request for any other name fails at once
+/// instead of reaching the network. A host written as an IP address never reaches a resolver, so
+/// a test spells only 127.0.0.1 or ::1 that way.
+pub(crate) fn plain_client() -> reqwest::Client {
+    #[cfg(test)]
+    let builder = humanity_protocol::http_client::client_builder().dns_resolver(Arc::new(LocalhostOnly));
+    #[cfg(not(test))]
+    let builder = humanity_protocol::http_client::client_builder();
+    builder.build().expect("the HTTP client could not be built")
+}
+
+/// The test resolver of [`plain_client`]: `localhost` is this machine, every other name refused.
+#[cfg(test)]
+struct LocalhostOnly;
+
+#[cfg(test)]
+impl reqwest::dns::Resolve for LocalhostOnly {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_string();
+        Box::pin(async move {
+            if host.eq_ignore_ascii_case("localhost") {
+                let here: reqwest::dns::Addrs = Box::new([IpAddr::V4(Ipv4Addr::LOCALHOST), IpAddr::V6(Ipv6Addr::LOCALHOST)].into_iter().map(|ip| SocketAddr::new(ip, 0)));
+                return Ok(here);
+            }
+            Err(Box::new(refused_in_tests(&host)) as Box<dyn std::error::Error + Send + Sync>)
+        })
     }
 }
 

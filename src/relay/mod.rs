@@ -767,7 +767,17 @@ pub async fn serve_relay(
     db: storage::Storage,
     listener: tokio::net::TcpListener,
 ) -> std::sync::Arc<relay::RelayState> {
-    let state = std::sync::Arc::new(relay::RelayState::new(db));
+    serve_relay_state(relay::RelayState::new(db), listener).await
+}
+
+/// [`serve_relay`] with a state the caller set up first: a test's fixed answers for the names its
+/// relay looks up (`OutboundGuard::with_names`), since a lib test looks up no name (BUG-526).
+#[cfg(feature = "relay")]
+pub async fn serve_relay_state(
+    state: relay::RelayState,
+    listener: tokio::net::TcpListener,
+) -> std::sync::Arc<relay::RelayState> {
+    let state = std::sync::Arc::new(state);
     // The names it answers to: its loopback names when it listens on loopback (a test's), no settings read.
     if let Ok(bound) = listener.local_addr() {
         let _ = state.own_names.set(audience::OwnNames::loopback(bound));

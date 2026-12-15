@@ -80,9 +80,17 @@ struct Relay {
 }
 
 async fn relay(tag: &str) -> Relay {
+    relay_with(tag, |_| {}).await
+}
+
+/// [`relay`] with its state set up first by `setup` (fixed answers for the names it looks up: a lib
+/// test looks up no name, BUG-526).
+async fn relay_with(tag: &str, setup: impl FnOnce(&mut RelayState)) -> Relay {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    let state = crate::relay::serve_relay(Storage::open_temp(tag), listener).await;
+    let mut state = RelayState::new(Storage::open_temp(tag));
+    setup(&mut state);
+    let state = crate::relay::serve_relay_state(state, listener).await;
     crate::relay::default_channels::make_missing(&state.db, true);
     Relay { state, base: format!("http://127.0.0.1:{port}"), aud: format!("127.0.0.1:{port}"), http: humanity_protocol::http_client::client() }
 }
@@ -278,12 +286,17 @@ fn signed_channel_and_group_reads() {
 #[test]
 fn the_push_subscription() {
     on_a_big_stack(|| async {
-        let r = relay("sigreq_push").await;
-        let p = person(16);
-        r.member(&p, "Pia", None);
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/push-signing-v1.json");
         let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let (endpoint, p256dh, auth) = (f["endpoint"].as_str().unwrap().to_string(), f["p256dh"].as_str().unwrap().to_string(), f["auth"].as_str().unwrap().to_string());
+        // The push service's name is answered here with a public address (BUG-526: until 2026-12-15
+        // the relay asked the system for it, so this test passed only online). The subscribe only
+        // checks the name's addresses; nothing is sent there.
+        let host = url::Url::parse(&endpoint).unwrap().host_str().unwrap().to_string();
+        let public: std::net::IpAddr = "142.250.72.106".parse().unwrap();
+        let r = relay_with("sigreq_push", |state| state.outbound = crate::relay::outbound::OutboundGuard::with_names(&[(host.as_str(), public)])).await;
+        let p = person(16);
+        r.member(&p, "Pia", None);
         let route = Route {
             family: "push subscribe",
             method: "POST",
