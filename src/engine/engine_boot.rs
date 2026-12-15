@@ -320,6 +320,7 @@ impl EngineState {
             asset_manager,
             hot_reload,
             registry_reload,
+            home_reload: Default::default(),
             game_world,
             system_runner,
             data_store,

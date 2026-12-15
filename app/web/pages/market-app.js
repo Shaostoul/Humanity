@@ -762,6 +762,15 @@ function dirNum(m, k) {
   if (typeof v === 'bigint') return Number(v);
   return typeof v === 'number' ? v : null;
 }
+/* A decimal written as text ("24.99"), as a number, or null: the twin of market_payloads.rs
+ * `decimal_text`. Canonical CBOR has no floats, so an amount, a coordinate and a distance ride as
+ * text (BUG-517); the same grammar both apps read, at most 20 digits so every app turns it into the
+ * same double (a JavaScript engine rounds exactly up to 20 significant digits). */
+var DIR_DECIMAL = /^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,8})?$/;
+function dirDecimal(m, k) {
+  var v = m ? m[k] : undefined;
+  return typeof v === 'string' && DIR_DECIMAL.test(v) ? Number(v) : null;
+}
 function dirStrs(m, k) {
   var v = m ? m[k] : undefined;
   return Array.isArray(v) ? v.filter(function(x) { return typeof x === 'string'; }) : [];
@@ -822,8 +831,8 @@ function dirDecodeOffering(row, cbor) {
     ttl_days: dirNum(o, 'ttl_days') != null ? dirNum(o, 'ttl_days') : 30,
     fulfillment: dirStrs(o, 'fulfillment'),
     price_mode: price ? dirText(price, 'mode') : '',
-    price_amount: price ? dirNum(price, 'amount') : null,
-    price_amount_max: price ? dirNum(price, 'amount_max') : null,
+    price_amount: price ? dirDecimal(price, 'amount') : null,
+    price_amount_max: price ? dirDecimal(price, 'amount_max') : null,
     price_currency: price ? dirText(price, 'currency') : '',
     price_unit: price ? dirText(price, 'unit') : '',
     price_accepts: price ? dirStrs(price, 'accepts') : [],

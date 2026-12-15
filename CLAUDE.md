@@ -198,6 +198,7 @@ commits three times on 2026-07-30 (`docs/history/gotcha-incidents.md`).
 - **Never revert, stash, or `git checkout --` a file outside your lane.** If you must clean up, list exactly what you are restoring and confirm it is yours.
 - **Version bumps collide.** An already-bumped, uncommitted `Cargo.toml` is someone's pending stamp: do NOT bump again; commit your source and let their stamp carry the version. **NEVER type a tag number from memory**: read it back from `Cargo.toml` or let `just tag` do it.
 - **A shared file holding your hunks and another session's** is staged hunk by hunk and the staged tree compiled before pushing (`docs/ai/orchestrator.md`, section 8); never commit it wholesale.
+- **A commit left unpushed here goes out with the next session's push (2026-12-14).** Run your checks BEFORE committing, then commit and push together; before any push, `git log origin/main..HEAD` must list only your own commits (`just ship` refuses otherwise: `lanes.js --check-push`; `docs/history/gotcha-incidents.md`).
 
 ## The operator's machine: one screen, one GPU, his share (MANDATORY)
 

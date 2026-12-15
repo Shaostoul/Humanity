@@ -211,6 +211,7 @@ deploy msg="chore: update":
 _commit msg:
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
     @node scripts/lanes.js --check-staged
+    @node scripts/lanes.js --check-push
     @printf '%s' "{{msg}}" > .git/COMMIT_HUMANITY_MSG
     git diff --cached --quiet || git commit -F .git/COMMIT_HUMANITY_MSG
     @rm -f .git/COMMIT_HUMANITY_MSG
@@ -484,10 +485,13 @@ test-lib *args:
 # The top menu (data/gui/navigation.json, 2026-11-03): the desktop's reader is the lib test
 # `the_shipped_navigation_file_parses`; the website's is the menu written into shell.js, which
 # `gen-navigation.js --check` refuses when the file (or a word it names) changed without it.
+# The home files (2026-12-12): `the_repo_home_files_read_and_fit` reads every home design, the
+# ship file and every machine file as the live home rebuild does (engine/home_reload.rs) and names
+# each one the game would refuse: the offline check for building the home by editing its files.
 validate-data:
     node scripts/build-how-to.js --check
     node scripts/gen-navigation.js --check
-    node scripts/lib-tests.js registry parses data_is_wired shipped from_csv from_ron xp_curve
+    node scripts/lib-tests.js registry parses data_is_wired shipped from_csv from_ron xp_curve the_repo_home_files_read_and_fit
 
 # Take in something a person gave to HumanityOS from the app (the Donate page's "Give something you
 # made", 2026-12-11, docs/design/contributions.md). Save the file from the chat first: Save writes

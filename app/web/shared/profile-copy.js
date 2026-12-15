@@ -38,8 +38,8 @@
 // banner and website in UTF-8 bytes; only "\n" is refused in a one-line field.
 //
 // A classic script in the browser (window.HosProfileCopy) and a CommonJS
-// module under Node (the tests), the way profile-changes.js is. Load before
-// chat-profile.js.
+// module under Node (the tests), the way profile-changes.js is. Load after
+// /shared/strict-json.js and before chat-profile.js.
 // ──────────────────────────────────────────────────────────────────────────
 (function (root) {
   'use strict';
@@ -77,15 +77,18 @@
   const text = (v) => (typeof v === 'string' ? v : '');
   const own = (m, k) => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : undefined);
 
-  /** The privacy map as an object, or null when the text is not a JSON object. */
+  /**
+   * The privacy map as an object, or null when the text is not a JSON object by the strict JSON rule
+   * (/shared/strict-json.js: no key twice, whole numbers written as whole numbers, Unicode, at most
+   * 16 deep), the relay's `map_of` (BUG-517, 2026-12-13). JSON.parse read maps serde_json refuses
+   * (an escaped lone surrogate, 1e400, nesting past 128), so for one stored text this page listed a
+   * person and signed their whole copy while the desktop signed a withdrawal; a map that does not
+   * read lists nobody and keeps nothing (the relay's save refuses such a map, so none is stored).
+   */
   function mapOf(privacyText) {
     if (typeof privacyText !== 'string') return null;
-    try {
-      const v = JSON.parse(privacyText);
-      return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
-    } catch (e) {
-      return null;
-    }
+    const v = ((root && root.HosStrictJson) || require('./strict-json.js')).tryParse(privacyText);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   }
 
   /**

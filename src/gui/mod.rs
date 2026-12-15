@@ -1834,6 +1834,12 @@ pub struct GuiState {
     /// Runtime: the registries' live reload (hot reload rung 1, 2026-12-11): the Reload button's
     /// request, how many files are watched and what the last reload did, for Settings > Data.
     pub data_reload: crate::gui::pages::settings::data_reload::DataReloadState,
+    /// Runtime, never saved (off at every start): the Dev page's "Let an AI watch this game", which
+    /// starts the dev MCP endpoint in watch mode, look only (engine/mcp/mod.rs, 2026-12-12).
+    pub ai_watch: bool,
+    /// Runtime: what the watch switch last did, in words for the Dev page, written by the engine
+    /// (engine/mcp/mod.rs `watch_tick`); None before it was first turned on.
+    pub ai_watch_status: Option<String>,
     /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
@@ -3827,6 +3833,8 @@ impl Default for GuiState {
             keybind_file_problems: Vec::new(),
             keybind_file_kept: None,
             data_reload: Default::default(),
+            ai_watch: false,
+            ai_watch_status: None,
             keybind_capture: None,
             keybind_capture_modifier: None,
             keybind_conflict: None,

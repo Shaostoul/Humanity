@@ -332,6 +332,17 @@ type HoldReader = fn(Vec<(String, String, String)>) -> Vec<(String, hold::Read)>
 #[cfg(feature = "native")]
 type HoldGate = fn(&str) -> hold::Read;
 
+/// The gate a TEST build starts with: no hold, read without the network (BUG-522, 2026-12-14). The
+/// real reader asks github.com for the release's hold on the hand-over's own thread, and the inline
+/// tests never replaced it, so every hand-over in a test made a real request: a 404 answered "no
+/// hold" and the test passed, a slow or refused one read Unreachable and nothing was staged, and six
+/// tests failed together under a busy run. Tests never leave the computer; one that checks holds sets
+/// its own gate, as hold_tests.rs does.
+#[cfg(all(feature = "native", test))]
+fn no_hold_in_tests(_tag: &str) -> hold::Read {
+    hold::Read::NoHold
+}
+
 /// The gate on a download's or a hand-off's own thread: `version`'s hold read afresh (hold.rs
 /// `gate`); a statement found is sent back first, to be remembered and obeyed.
 #[cfg(feature = "native")]
@@ -632,7 +643,10 @@ impl Updater {
             holds: Vec::new(),
             holds_pending: Vec::new(),
             hold_reader: hold::fetch,
+            #[cfg(not(test))]
             hold_gate: hold::read_release,
+            #[cfg(test)]
+            hold_gate: no_hold_in_tests,
             last_hold_read: std::time::Instant::now(),
             hold_retry_at: None,
             hold_failures: 0,

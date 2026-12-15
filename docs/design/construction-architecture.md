@@ -17,6 +17,13 @@
 > a `csg.rs` that is not in the repo, and `lib.rs` functions that moved to `src/engine/`; corrected.
 > What building does in the game today (pieces, refusals, materials taken since v0.746) is in
 > [building-in-the-world.md](building-in-the-world.md).
+>
+> **2026-12-14, the ship scale:** [ship-geometry.md](ship-geometry.md) is this pipeline's Boundary
+> layer for the ship (surfaces with their material and thickness, cuts, member arrays, placed
+> designs, all in text). Its member arrays are the first real geometry planned for the node-beam
+> solver of section (c), and its damage records extend section (c)'s "delete members inside the
+> blast radius" with holes sized to the load against a plate's material and thickness, ductile
+> metal that tears and dishes, and brittle material that cracks (the operator, 2026-12-14).
 
 ## Decision in one sentence
 

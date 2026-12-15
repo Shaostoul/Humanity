@@ -5906,7 +5906,15 @@ window.HOS_I18N_EN = {
       "responsive": "Responsive mask"
     },
     "taa_view_note": "Motion: red is movement right, green down, blue where something moves left or up; dark blue is sky. History weight: white is carried from earlier frames, black is this frame only. Responsive mask: where see-through surfaces lower the history. Needs Anti-aliasing on Temporal.",
-    "title": "Dev"
+    "title": "Dev",
+    "watch": "AI watch",
+    "watch_desc": "Lets an AI session on this computer look at this game while it builds by editing the data files: it sees the world (never your pages or menus), reads where you stand, the home, the logs and the frame times, and can read the data files again. It cannot move you, click, open pages, send anything or reach a server. Offline play only. Off every time the app starts.",
+    "watch_failed": "Watching could not start: {{why}}",
+    "watch_off": "Not watching: every request is refused.",
+    "watch_rig": "This game already runs the full development connection for a test rig, so the watch switch changes nothing here.",
+    "watch_serving": "Watching: an AI session on this computer can look at this game ({{url}}).",
+    "watch_toggle": "Let an AI watch this game",
+    "watch_toggle_hint": "Starts a look-only connection on this computer alone, for an AI session building your home by editing its files. Turn it off and every request is refused at once."
   },
   "dev_journal": {
     "title": "Play journal",
@@ -7938,6 +7946,13 @@ window.HOS_I18N_EN = {
     "turn_on": "Turn on",
     "turn_on_hint": "Switch it on: it draws its power again, when the home can give it.",
     "warmer_hint": "A degree warmer."
+  },
+  "home_reload": {
+    "rebuilt_toast": "Your home was rebuilt from {{files}}.",
+    "refused_toast": "{{file}} was not used, so your home stays as it was: {{why}}",
+    "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
+    "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
+    "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."
   },
   "host_node": {
     "door_port_busy": "Port {{port}}, your own app's way into this node (the node's port and one), is not available ({{error}}). Another program is already using it. Try a different port for the node.",

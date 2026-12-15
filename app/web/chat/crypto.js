@@ -970,6 +970,13 @@ const CTL_PERMIT = '[[hum:permit:v1]]';
 // a message. Pinned to native CTL_TASK and to /shared/mine-tasks.js by
 // scripts/tests/tasks-mine-web.test.js.
 const CTL_TASK = '[[hum:task:v1]]';
+// My own events between my own devices (organisations rung 3b, 2026-12-14, docs/design/
+// organisations.md section 8c.6): a note to myself carrying my Calendar events,
+// [[hum:cal:v1]]{"events":[...]}. The Calendar page reads them from my mailbox itself
+// (/shared/calendar-mine.js notesOn); the chat swallows them (chat-social.js ingestDmControl), so
+// one is never stored, listed, notified or shown as a message. Pinned to native CTL_CAL and to
+// /shared/calendar-mine.js by scripts/tests/calendar-notes-web.test.js.
+const CTL_CAL = '[[hum:cal:v1]]';
 // Synced folders (docs/design/synced-folders.md, 2026-12-10): a note to myself carrying versions
 // of files in a folder the desktop app keeps the same on all my devices, or a manifest of one,
 // [[hum:files:v1]]{"folder":...}. The website keeps no folders (a web page cannot keep a folder
@@ -1336,28 +1343,31 @@ window.VOICE_FILE_NAME = VOICE_FILE_NAME;
 /**
  * Open a v2 wire envelope with OUR OWN Kyber secret and VERIFY the inner
  * Dilithium signature against the claimed `from` key. Returns the inner
- * ({from,to,ts,text,sig}) or null — a spoofed/tampered sender must never
+ * ({from,to,ts,text,sig,cert}) or null — a spoofed/tampered sender must never
  * render as that sender.
+ *
+ * Both parts are read by the one strict reader both apps share (BUG-517, 2026-12-13;
+ * /shared/strict-json.js dmEnvelope and dmVerify, the twins of dm_pq.rs open_v2_word and
+ * read_inner, held together by scripts/tests/fixtures/dm-inner-strict-v1.json): exactly the
+ * fields each part has, whole numbers written as whole numbers, base64 and the keys in their one
+ * spelling, nothing filled in for a field the signature covers. JSON.parse and atob read a ts
+ * written 1.0 as 1 (the desktop read 0) and took respelled base64, so a DM's signature checked here
+ * and not on the desktop.
  */
 async function pqOpenDmEnvelope(contentStr) {
   try {
     if (typeof window.pqDmOpen !== 'function' || !myKyberSecret) return null;
-    let env;
-    try { env = JSON.parse(contentStr); } catch { return null; }
-    if (!env || env.v !== 2 || !env.ek_ct_b64 || !env.nonce_b64 || !env.ct_b64) return null;
-    const innerJson = await window.pqDmOpen(myKyberSecret, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
+    const env = HosStrictJson.dmEnvelope(contentStr);
+    if (!env.ok) return null;
+    const innerJson = await window.pqDmOpen(myKyberSecret, env.ek, env.nonce, env.ct);
     if (innerJson === null || innerJson === undefined) return null;
-    let inner;
-    try { inner = JSON.parse(innerJson); } catch { return null; }
-    if (!inner || inner.v !== 2 || !inner.from || !inner.to || !inner.sig) return null;
-    const sig = Uint8Array.from(atob(inner.sig), (c) => c.charCodeAt(0));
-    const preimage = _dmSigPreimage(inner.from, inner.to, Number(inner.ts) || 0, String(inner.text ?? ''));
-    const ok = await window.pqVerifyMessage(_hexToBytes(inner.from), new TextEncoder().encode(preimage), sig);
-    if (!ok) {
-      console.warn('DM inner signature INVALID (spoofed or corrupted) — dropped');
+    const read = await HosStrictJson.dmVerify(innerJson, (pub, msg, sig) => window.pqVerifyMessage(pub, msg, sig));
+    if (!read.ok) {
+      console.warn(`DM inner part refused (${read.reason}): dropped`);
       return null;
     }
-    return { from: inner.from, to: inner.to, ts: Number(inner.ts) || 0, text: String(inner.text ?? ''), sig: inner.sig, cert: inner.cert || null };
+    const inner = read.inner;
+    return { from: inner.from, to: inner.to, ts: inner.ts, text: inner.text, sig: inner.sig, cert: inner.cert };
   } catch (e) {
     console.warn('pqOpenDmEnvelope failed:', e && e.message);
     return null;

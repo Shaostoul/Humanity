@@ -241,7 +241,9 @@ function renderGroupList() {
     window.loadP2pGroups();
   }
   const p2pGroups = window._p2pGroups || [];
-  let html = '';
+  // My organisations' chats first (rung 3g, chat/chat-orgs.js): a row each, with an unread dot.
+  const orgRows = typeof window.orgChatRowsHtml === 'function' ? window.orgChatRowsHtml() : '';
+  let html = orgRows;
   // P2P groups (the new model). Click → switch the main chat to this group
   // (same surface as switching channels). Right-click → "Copy invite ticket".
   const activeP2p = window.activeP2pGroup;
@@ -263,7 +265,7 @@ function renderGroupList() {
       <span style="font-size:0.6rem;color:var(--text-muted);margin-left:auto;">${(g.members || []).length}</span>
     </div>`;
   }
-  if (p2pGroups.length === 0) {
+  if (p2pGroups.length === 0 && !orgRows) {
     html += '<div style="padding:var(--space-md);color:var(--text-muted);font-size:0.8rem;">No groups yet. Create one, or paste an invite ticket to join.</div>';
   }
   html += '<div style="display:flex;gap:var(--space-sm);padding:var(--space-sm) 0;">'
@@ -271,6 +273,7 @@ function renderGroupList() {
        + '<button class="vr-btn" ' + hosOn.attr('click', 'promptJoinGroup()') + ' style="flex:1;font-size:0.7rem;">+ Join Group</button>'
        + '</div>';
   container.innerHTML = html;
+  if (orgRows && typeof window.wireOrgChatRows === 'function') window.wireOrgChatRows(container);
   // P2P group rows → switch the main chat to this group (channel-style).
   // Right-click → context menu with "Copy invite ticket" (no modal, no z-order
   // bugs, the menu is a tiny absolutely-positioned div that dismisses on
@@ -1073,6 +1076,9 @@ async function ingestDmControl(inner) {
   // from my mailbox itself; here one is never stored, listed or shown, whoever
   // sent it (crypto.js CTL_TASK).
   if (typeof inner.text === 'string' && typeof CTL_TASK === 'string' && inner.text.startsWith(CTL_TASK)) return true;
+  // My own events (organisations rung 3b): the Calendar page reads these notes from my mailbox
+  // itself; here one is never stored, listed, notified or shown, whoever sent it (crypto.js CTL_CAL).
+  if (typeof inner.text === 'string' && typeof CTL_CAL === 'string' && inner.text.startsWith(CTL_CAL)) return true;
   // Synced folders (docs/design/synced-folders.md): the desktop app's notes to myself carrying a
   // folder's files; the website keeps no folders, so one is never stored, listed or shown, whoever
   // sent it (crypto.js CTL_FILES).

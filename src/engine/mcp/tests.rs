@@ -88,7 +88,7 @@ impl GameLink for FakeGame {
 }
 
 fn host(game: &Arc<FakeGame>) -> GameTools {
-    GameTools::new(game.clone() as Arc<dyn GameLink>)
+    GameTools::new(game.clone() as Arc<dyn GameLink>, false)
 }
 
 /// What a ToolHost answers a tools/call with, as the protocol carries it.
@@ -181,6 +181,58 @@ fn every_listed_tool_has_a_handler_and_back() {
         assert!(t["description"].as_str().is_some_and(|d| d.len() > 40), "{} needs a real description", t["name"]);
         assert_eq!(t["inputSchema"]["type"], "object", "{} needs an object input schema", t["name"]);
     }
+}
+
+/// Watch mode (2026-12-12: the person's own game, only looked at): the list holds the watch tools
+/// alone, each one a listed tool with a handler, and none of them moves, clicks, opens a page,
+/// runs the console or sends a raw request.
+///
+/// Seen red 2026-12-12 with `tools()` unfiltered in watch mode: "a watched game lists the watch
+/// tools alone" failed with all thirteen listed.
+#[test]
+fn a_watched_game_lists_only_the_look_tools() {
+    let game = FakeGame::new(no_answer());
+    let h = GameTools::new(game.clone() as Arc<dyn GameLink>, true);
+    let r = protocol::handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }), None, &h).body.unwrap();
+    let mut listed: Vec<String> = r["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
+    listed.sort();
+    let mut watch: Vec<String> = tools::WATCH_TOOLS.iter().map(|s| s.to_string()).collect();
+    watch.sort();
+    assert_eq!(listed, watch, "a watched game lists the watch tools alone");
+    let handled = tools::handled();
+    for name in tools::WATCH_TOOLS {
+        assert!(handled.contains(name), "{name} is a watch tool with no handler");
+    }
+    for never in ["game_camera", "game_showcase", "game_open_page", "game_console", "game_request", "game_map"] {
+        assert!(!tools::WATCH_TOOLS.contains(&never), "{never} changes the game or reaches past a look: never a watch tool");
+    }
+}
+
+/// A watched game refuses, with its words: any call once the switch is off, any call in a shared
+/// world, a tool that is not a look, and a capture of the window (which shows the person's pages);
+/// it answers a world capture and a look.
+///
+/// Seen red 2026-12-12 with the window capture let through: "the window is never captured" failed.
+#[test]
+fn a_watched_game_refuses_what_is_not_a_look() {
+    let world = json!({ "width": 1280, "height": 720 });
+    assert_eq!(tools::watch_refusal("game_screenshot", &world, true, false), None, "the world alone is answered");
+    assert_eq!(tools::watch_refusal("game_home_state", &json!({}), true, false), None);
+    let window = tools::watch_refusal("game_screenshot", &json!({}), true, false);
+    assert!(window.as_deref().is_some_and(|w| w.contains("never the window")), "the window is never captured: {window:?}");
+    let off = tools::watch_refusal("game_home_state", &json!({}), false, false);
+    assert!(off.as_deref().is_some_and(|w| w.contains("turned off")), "{off:?}");
+    let shared = tools::watch_refusal("game_home_state", &json!({}), true, true);
+    assert!(shared.as_deref().is_some_and(|w| w.contains("shared world")), "{shared:?}");
+    let camera = tools::watch_refusal("game_camera", &json!({}), true, false);
+    assert!(camera.as_deref().is_some_and(|w| w.contains("not a watch tool")), "{camera:?}");
+
+    // Through the host: a refused call is a tool error and hands nothing to the game.
+    let game = FakeGame::new(no_answer());
+    let h = GameTools::new(game.clone() as Arc<dyn GameLink>, true);
+    let r = call(&h, "game_screenshot", json!({}));
+    assert_eq!(r["isError"], true, "{r}");
+    assert!(game.sent().is_empty(), "a refused call hands nothing to the game: {:?}", game.sent());
 }
 
 /// On HTTP the method, the version and a tool call's name ride in headers too, and must agree
@@ -311,19 +363,25 @@ fn console_returns_what_the_console_said() {
 }
 
 /// game_reload_data sends the showcase verb `reload_data` and returns what the reload said, from
-/// the game's own log line, a refusal included (marked, not a tool error).
+/// the game's own log line, a refusal included (marked, not a tool error): the registries' answer,
+/// then the home's (since 2026-12-12, engine/home_reload.rs), each marked when it refused.
 #[test]
 fn reload_data_returns_what_the_reload_did() {
     let game = FakeGame::new(Box::new(|g: &FakeGame, req: &str, body: &Value| {
         assert_eq!(req, "showcase_request.json");
         assert_eq!(body, &json!({ "reload_data": "1" }));
-        g.log("[t WARN  registry_reload] Showcase: reload_data -> refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg | plants.csv: row 9");
+        g.log("[t WARN  registry_reload] Showcase: reload_data -> refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg | plants.csv: row 9 || home: home not rebuilt, it stays as it was: homes/homestead.ron: failed to parse: 12:4");
     }));
     let r = call(&host(&game), "game_reload_data", json!({}));
     assert_eq!(r["isError"], false, "{r}");
     assert_eq!(r["structuredContent"]["refused"], true);
-    assert_eq!(text_of(&r), "refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg
-plants.csv: row 9");
+    assert_eq!(r["structuredContent"]["home_refused"], true);
+    assert_eq!(
+        text_of(&r),
+        "registries: refused, nothing swapped, the game keeps what it had: items.csv: row 3: weight_kg
+  plants.csv: row 9
+home: home not rebuilt, it stays as it was: homes/homestead.ron: failed to parse: 12:4"
+    );
 }
 
 /// The showcase verbs that reach a server or act for the identity are refused by name and
@@ -556,7 +614,7 @@ fn the_tools_name_the_requests_the_game_polls() {
         "game_console reads the line \"Showcase: console <line> -> <answer>\"; engine/verbs.rs no longer writes it"
     );
     assert!(
-        verbs.contains("\"reload_data -> {}\""),
+        verbs.contains("\"reload_data -> {registries} || home: {home}\""),
         "game_reload_data reads the line \"Showcase: reload_data -> <answer>\"; engine/verbs.rs no longer writes it"
     );
     assert!(ipc.contains("\"home_systems\": crate::engine::home_probe::json"), "the recorder carries home_systems");

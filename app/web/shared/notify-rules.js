@@ -23,6 +23,10 @@
  * A candidate's `from_level` (2026-11-03, docs/design/per-person-controls.md) is the sender's
  * level from the person's profile card ('all', 'mentions', 'nothing'; null when nothing was
  * chosen), checked against each kind's `person_level` right after the mutes.
+ *
+ * Scope `device` (2026-12-14, organisations rung 3f): a notice the device raises itself from what
+ * it holds (a Calendar reminder, web/chat/chat-reminders.js). Only Mute everything and quiet hours
+ * stop it: no server, room or conversation mute, and it never waits for the synced switches.
  */
 (function (root) {
   'use strict';
@@ -211,7 +215,9 @@
     if (c.from_me) return quiet('own_message');
     var k = kind(c.kind);
     if (!k) return quiet('unknown_kind');
-    if (!synced.loaded) return quiet('not_loaded');
+    // A device's own notice (scope device, organisations rung 3f: a Calendar reminder) comes from
+    // no server, so it never waits for a server's switches: quiet hours apply once they are known.
+    if (!synced.loaded && k.scope !== 'device') return quiet('not_loaded');
     if (!flagOn(synced, k.server_flag)) return quiet('kind_off');
     if (k.scope === 'game') {
       if (!gameEvent(c.event)) return quiet('unknown_kind');

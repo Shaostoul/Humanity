@@ -29,6 +29,14 @@ pub(crate) trait GameLink: Send + Sync {
     fn frames(&self) -> u64;
     /// Whether the game's server is still on this computer (no tool runs otherwise).
     fn server_local(&self) -> bool;
+    /// Watch mode only: is the Dev page's watch switch still on (no call is answered otherwise)?
+    fn watch_on(&self) -> bool {
+        true
+    }
+    /// Watch mode only: is the game in a shared world (no call is answered then)?
+    fn joined(&self) -> bool {
+        false
+    }
 }
 
 /// The running game.
@@ -112,5 +120,13 @@ impl GameLink for LiveLink {
 
     fn server_local(&self) -> bool {
         super::server_local()
+    }
+
+    fn watch_on(&self) -> bool {
+        super::watch_on()
+    }
+
+    fn joined(&self) -> bool {
+        super::joined()
     }
 }

@@ -130,6 +130,23 @@ so the handler has finished and its done file is written. Tool calls run one at 
   variable and an installed game is not portable. With the variable set anywhere else, the
   game logs why it refused and writes the refusal to `debug/mcp_endpoint.json`. If the server
   ever changes to one off this computer, every call is refused.
+- **Watch mode: the person's own game, looked at and never touched (2026-12-12).** The operator
+  asked to "hang out in offline singleplayer and watch you build the homestead around me by
+  editing the game files": the AI edits the data files, the home rebuilds live
+  (`src/engine/home_reload.rs`), and the AI needs to see the result in HIS game, which is not a
+  sandbox. So the Dev page's **Let an AI watch this game** switch (off at every start, never
+  saved) starts the endpoint in watch mode, the explicit, safe-by-default opt-in this section
+  requires of any change to it. Watch mode serves only `tools::WATCH_TOOLS` (`game_screenshot`,
+  `game_player_state`, `game_home_state`, `game_frame_costs`, `game_logs`, `game_wait` and
+  `game_reload_data`, which reads the data files again exactly as the game does by itself after
+  a save); `game_screenshot` must give a width and height, the offscreen capture of the world with
+  no interface drawn, never the window, which shows the person's pages. Every call is refused
+  while the game is in a shared world, and at once when the switch is turned off (which also
+  removes the endpoint file). The endpoint file says `"watch": true`, and the bridge never closes
+  such a game, for idleness or by `game_close`, and boots no rig beside it. The game writes the
+  file under its working folder's `debug/`; the bridge finds it at `REPO/debug`, which is where
+  `just launch` and the taskbar exe run from. `src/engine/mcp/tests.rs` and
+  `scripts/tests/mcp-server.test.js` hold it to all of this.
 - **No tool sends a message, signs, spends, changes the identity or reaches a server.** The
   showcase verbs that would are refused by name (`accept_request`, `choose_start`, `pairing`,
   `meal`, `water`, `place`, `take_down`, `drop_link`, `solo`); the rigs that need them run

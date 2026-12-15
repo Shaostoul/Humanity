@@ -5,11 +5,11 @@
   <meta name=viewport content="width=device-width, initial-scale=1.0">
   <title data-i18n="donate.page_title">Donate, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.donate" content="Two ways to support HumanityOS: give to the maintainer directly, or to the nonprofit Sponsor-a-Can, where a gift can be tax-deductible.">
+  <meta name="description" data-i18n-content="page_meta.donate" content="Ways to support HumanityOS: give money to the maintainer or to the nonprofit Sponsor-a-Can, where a gift can be tax-deductible, or give something you made.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="donate.page_title" content="Donate, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.donate" content="Two ways to support HumanityOS: give to the maintainer directly, or to the nonprofit Sponsor-a-Can, where a gift can be tax-deductible.">
+  <meta property="og:description" data-i18n-content="page_meta.donate" content="Ways to support HumanityOS: give money to the maintainer or to the nonprofit Sponsor-a-Can, where a gift can be tax-deductible, or give something you made.">
   <meta property="og:url" content="https://united-humanity.us/donate">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -56,6 +56,8 @@
     .source-card .source-icon{font-size:1.3rem}
     .source-card p{margin:0;font-size:0.8rem;color:var(--text-muted);line-height:1.4}
     .source-card .fee-tag{font-size:0.7rem;color:var(--success);font-weight:600}
+    .give-made-card{max-width:640px;margin:0 auto}
+    .give-made-card p{font-size:0.9rem;color:var(--text)}
 
     .btn-sponsor{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--space-sm);background:var(--accent);color:#fff;border:none;border-radius:6px;padding:var(--space-md) var(--space-xl);font-size:0.85rem;font-weight:600;text-decoration:none;transition:background 0.2s}
     .btn-sponsor:hover{background:var(--accent-hover);color:#fff}
@@ -129,6 +131,18 @@
     <h2 class="section-heading" data-i18n="donate.ways_to_give">Ways to give</h2>
     <div class="route-grid" id="routes-grid">
       <!-- Populated by donate-app.js from /data/donate/routes.json -->
+    </div>
+  </div>
+
+  <!-- Give something you made (2026-12-12, docs/design/contributions.md): the desktop app's
+       section (src/gui/pages/give_made.rs) sends it; the website says so and where to get the app,
+       as the dual-UI rule asks. Sending from here is rung 2. -->
+  <div class="donate-section" id="give-made-section">
+    <h2 class="section-heading" data-i18n="give_made.heading">Give something you made</h2>
+    <div class="source-card give-made-card">
+      <p data-i18n="give_made.web_intro">Made a program, a picture, a sound, a translation or a fix that could make HumanityOS better? You can give it to the people who look after HumanityOS. They will look at it, and if it becomes part of HumanityOS, your name goes in the credits.</p>
+      <p data-i18n="give_made.web_line">The HumanityOS desktop app's Donate page sends it, locked so only the people who look after HumanityOS can open it. The website cannot send it yet.</p>
+      <a class="btn-sponsor" href="/download" data-i18n="give_made.web_get_app" data-i18n-tip="give_made.web_get_app_hint" data-tip-desc="Opens the Download page, where you can get the HumanityOS desktop app, which is where you give something you made.">Get the desktop app</a>
     </div>
   </div>
 

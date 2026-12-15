@@ -16,6 +16,17 @@
 //! loopback port). That is every rig and nothing a player runs: a player never sets the variable,
 //! and an installed game is not portable. If the server ever changes to one off this computer,
 //! every call is refused. It listens on 127.0.0.1 only (http.rs), behind a token.
+//!
+//! **Watch mode (2026-12-12): the person's own game, looked at and never touched.** The operator:
+//! "Can we make it so I can hang out in offline singleplayer and watch you build the homestead
+//! around me by editing the game files." The AI edits the data files (the home rebuilds live,
+//! engine/home_reload.rs) and needs to see the result in HIS game, which is not a sandbox. So the
+//! Dev page's "Let an AI watch this game" switch (off at every start, never saved) starts the
+//! endpoint in watch mode: only the tools in `tools::WATCH_TOOLS` (look at the world, read the
+//! player, the home, the logs and the frame costs, read the data files again), the picture always
+//! the world alone, never the window (which shows the person's pages), and every call refused
+//! while the game is in a shared world. Turning the switch off refuses every call at once and
+//! removes the endpoint file. docs/ai/mcp.md, Safety.
 
 mod http;
 mod link;
@@ -102,6 +113,37 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static FRAME: AtomicU64 = AtomicU64::new(0);
 /// Whether the game's server is on this computer, as of the last frame.
 static SERVER_LOCAL: AtomicBool = AtomicBool::new(true);
+/// The endpoint runs in watch mode (started by the Dev page's switch, not the environment).
+static WATCH_MODE: AtomicBool = AtomicBool::new(false);
+/// The watch switch is on, as of the last frame. Off refuses every call of a watch-mode endpoint.
+static WATCH_ON: AtomicBool = AtomicBool::new(false);
+/// The game is in a shared world, as of the last frame (watch mode refuses every call then).
+static JOINED: AtomicBool = AtomicBool::new(false);
+/// What the watch switch did, as the Dev page says it (`words`, into `GuiState::ai_watch_status`).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum WatchStatus {
+    /// Serving, at this address.
+    Serving(String),
+    /// The endpoint already runs for a rig (`HUMANITY_DEV_MCP`), which can do more than watch.
+    RigEndpoint,
+    /// It could not start, and why.
+    Failed(String),
+    /// Turned off: every call is refused.
+    Off,
+}
+
+impl WatchStatus {
+    /// The Dev page's line for it (the words are i18n keys).
+    pub(crate) fn words(&self) -> String {
+        use humanity_core::i18n::{t, tf};
+        match self {
+            WatchStatus::Serving(url) => tf("dev.watch_serving", &[("url", url)]),
+            WatchStatus::RigEndpoint => t("dev.watch_rig").to_string(),
+            WatchStatus::Failed(why) => tf("dev.watch_failed", &[("why", why)]),
+            WatchStatus::Off => t("dev.watch_off").to_string(),
+        }
+    }
+}
 static NEXT_TICKET: AtomicU64 = AtomicU64::new(1);
 
 struct Pending {
@@ -174,6 +216,66 @@ pub(crate) fn server_local() -> bool {
     SERVER_LOCAL.load(Ordering::SeqCst)
 }
 
+/// Is the watch switch on (as of the last frame)?
+pub(crate) fn watch_on() -> bool {
+    WATCH_ON.load(Ordering::SeqCst)
+}
+
+/// Is the game in a shared world (as of the last frame)?
+pub(crate) fn joined() -> bool {
+    JOINED.load(Ordering::SeqCst)
+}
+
+/// Follow the Dev page's watch switch: on starts the endpoint in watch mode (once; a later on only
+/// writes its file again), off refuses every call and removes the file. The listener stays (on
+/// 127.0.0.1, behind its token, refusing): a thread with no way to stop it cleanly is simpler
+/// than one torn down and rebuilt at each click.
+fn watch_tick(state: &mut EngineState) {
+    JOINED.store(state.game_joined, Ordering::SeqCst);
+    let want = state.gui_state.ai_watch;
+    if want == WATCH_ON.load(Ordering::SeqCst) {
+        return;
+    }
+    WATCH_ON.store(want, Ordering::SeqCst);
+    let status = watch_switched(want);
+    state.gui_state.ai_watch_status = Some(status.words());
+}
+
+/// The watch switch turned `want`: start, write the file again, or refuse and remove it.
+fn watch_switched(want: bool) -> WatchStatus {
+    if ACTIVE.load(Ordering::SeqCst) && !WATCH_MODE.load(Ordering::SeqCst) {
+        // A rig's endpoint (the environment switch): the watch switch changes nothing there.
+        return WatchStatus::RigEndpoint;
+    }
+    if !want {
+        let _ = std::fs::remove_file(ENDPOINT_FILE);
+        log::info!("Dev MCP: watching turned off; every call is refused");
+        return WatchStatus::Off;
+    }
+    if ACTIVE.load(Ordering::SeqCst) {
+        // On again: the endpoint still listens, with its token; write its file again.
+        return match ENDPOINT.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            Some(body) => {
+                write_endpoint_file(&body);
+                WatchStatus::Serving(body["url"].as_str().unwrap_or_default().to_string())
+            }
+            None => WatchStatus::Failed("the endpoint's address was lost".to_string()),
+        };
+    }
+    WATCH_MODE.store(true, Ordering::SeqCst);
+    match launch(true, Some(crate::log_files::log_dir())) {
+        Ok(url) => {
+            log::info!("Dev MCP: watching this game at {url} (look only, docs/ai/mcp.md); endpoint file {ENDPOINT_FILE}");
+            WatchStatus::Serving(url)
+        }
+        Err(why) => {
+            WATCH_MODE.store(false, Ordering::SeqCst);
+            log::warn!("Dev MCP: watching could not start: {why}");
+            WatchStatus::Failed(why)
+        }
+    }
+}
+
 // ── Once a frame ────────────────────────────────────────────────────────────────────────────
 
 thread_local! {
@@ -184,9 +286,10 @@ thread_local! {
 /// Called once a frame from the main loop (lib.rs, beside the dev IPC's other unconditional
 /// polls). The first call decides whether to start the endpoint; every call counts the frame and
 /// notes whether the server is still on this computer.
-pub(crate) fn frame_tick(state: &EngineState) {
+pub(crate) fn frame_tick(state: &mut EngineState) {
     static DECIDED: std::sync::Once = std::sync::Once::new();
     DECIDED.call_once(|| start(state));
+    watch_tick(state);
     if !ACTIVE.load(Ordering::Relaxed) {
         return;
     }
@@ -229,7 +332,7 @@ fn start(state: &EngineState) {
             log::warn!("Dev MCP: {ENV_SWITCH} is set but the endpoint is NOT started: {why}");
             write_endpoint_file(&serde_json::json!({ "ok": false, "refused": why, "pid": std::process::id() }));
         }
-        Start::Go => match launch() {
+        Start::Go => match launch(false, humanity_core::storage::portable_logs_dir()) {
             Ok(url) => log::info!("Dev MCP: serving {url} (docs/ai/mcp.md); endpoint file {ENDPOINT_FILE}"),
             Err(why) => {
                 log::warn!("Dev MCP: could not start: {why}");
@@ -239,14 +342,18 @@ fn start(state: &EngineState) {
     }
 }
 
-fn launch() -> Result<String, String> {
+/// The endpoint file's body as it was written (watch mode writes it again when switched back on).
+static ENDPOINT: Mutex<Option<serde_json::Value>> = Mutex::new(None);
+
+/// Start the listener and write the endpoint file. `watch`: serve only the look-only tools
+/// (`tools::WATCH_TOOLS`); `logs_dir`: the folder of the run.log the tools read.
+fn launch(watch: bool, logs_dir: Option<PathBuf>) -> Result<String, String> {
     let listener = http::bind_loopback(std::net::SocketAddr::from(([127, 0, 0, 1], 0)))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let token = new_token()?;
     let game_dir = std::env::current_dir().map_err(|e| format!("no working folder: {e}"))?;
-    let logs_dir = humanity_core::storage::portable_logs_dir();
     let link: Arc<dyn link::GameLink> = Arc::new(link::LiveLink::new(game_dir.clone(), logs_dir.clone()));
-    let host: Arc<dyn protocol::ToolHost + Send + Sync> = Arc::new(tools::GameTools::new(link));
+    let host: Arc<dyn protocol::ToolHost + Send + Sync> = Arc::new(tools::GameTools::new(link, watch));
     // Before the listener serves: a call must find the funnel's door open.
     ACTIVE.store(true, Ordering::SeqCst);
     http::serve(listener, token.clone(), host).map_err(|e| format!("could not start the listener thread: {e}"))?;
@@ -255,8 +362,9 @@ fn launch() -> Result<String, String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
-    write_endpoint_file(&serde_json::json!({
+    let body = serde_json::json!({
         "ok": true,
+        "watch": watch,
         "url": url,
         "port": port,
         "token": token,
@@ -266,6 +374,8 @@ fn launch() -> Result<String, String> {
         "run_log": logs_dir.map(|d| d.join("run.log").display().to_string()),
         "protocol_versions": protocol::supported_versions(),
         "started_ms": started_ms,
-    }));
+    });
+    write_endpoint_file(&body);
+    *ENDPOINT.lock().unwrap_or_else(|p| p.into_inner()) = Some(body);
     Ok(url)
 }

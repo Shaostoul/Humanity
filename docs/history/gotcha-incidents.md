@@ -130,3 +130,16 @@ an unrelated commit three times, losing the author's commit message (the only re
 time, and one sweep came within a minute of putting a renderer mid-refactor that did not compile
 on main. `just mine` and `just ship` warn when the staged set spans three or more lanes, the
 signature of an accidental sweep.
+
+## A local commit pushed by another session (2026-12-14)
+
+The base-service session committed seam 1 (175 files) in the shared checkout, rebased it onto a
+newly pushed commit, and started the native and relay checks of the combined tree before pushing.
+Meanwhile the organisations session committed its own fix on the same shared `main` and, at 21:13, pushed:
+`git push` sends every commit under HEAD, so seam 1 went to origin (and to CI and the deploy) with
+its last checks unfinished; they passed only afterwards (native with no warnings, the relay build). Nothing stopped it.
+Rule (CLAUDE.md, shared checkout): in the shared checkout a commit is effectively pushed the moment
+it exists, so run the checks on the staged tree BEFORE committing and push in the same step; and
+before any push, `git log origin/main..HEAD` must list only your own commits (the organisations
+session's fix for its side, the same day). Integrating someone else's pushed commit first is a
+`git rebase` of an unpushed commit; do that before the checks, not after. `just ship` now refuses to commit while anything waits unpushed under HEAD (`node scripts/lanes.js --check-push`, before the commit, so a refusal strands nothing; seen red on a scratch clone with a planted commit).

@@ -241,6 +241,14 @@ test("the idle close never closes a game while it boots, and counts from the las
   assert.strictEqual(idleCloseDue({ ...base, booting: 1 }), false, "a game mid-boot is left alone");
   assert.strictEqual(idleCloseDue({ ...base, lastCall: 85 * min }), false, "used 15 min ago: kept");
   assert.strictEqual(idleCloseDue({ ...base, ours: false }), false, "another bridge's game is not ours to close");
+  // A watched game (2026-12-12) is the person's own: never ours, so never closed for idleness, even
+  // were it running from the rig's folder. Seen red with isOurs ignoring "watch": "a watched game is
+  // never ours" failed.
+  const { isOurs, isWatched, RIG } = require("../mcp-server.js");
+  const watched = { ok: true, watch: true, pid: 1, game_dir: RIG };
+  assert.strictEqual(isWatched(watched), true);
+  assert.strictEqual(isOurs(watched), false, "a watched game is never ours");
+  assert.strictEqual(isOurs({ ...watched, watch: false }), true, "a rig's game in the rig folder is ours");
   assert.strictEqual(idleCloseDue({ ...base, idleMin: 0 }), false, "0 turns the idle close off");
 });
 

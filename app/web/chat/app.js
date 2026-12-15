@@ -206,7 +206,8 @@ function scratchPadOpen() {
 function roomViewOpen() {
   if (typeof activeDmPartner !== 'undefined' && activeDmPartner) return false;
   if (typeof activeGroupId !== 'undefined' && activeGroupId) return false;
-  return !(typeof window !== 'undefined' && window.activeP2pGroup);
+  // An organisation's chat (rung 3g, chat/chat-orgs.js) is no room either.
+  return !(typeof window !== 'undefined' && (window.activeP2pGroup || window.activeOrgChat));
 }
 
 // A scratch pad row is a private row (addChatMessage opts): no reaction, edit,
@@ -386,6 +387,7 @@ function resolveSenderName(rawName, fromKey) {
 function replyScopeNow() {
   const ag = window.activeP2pGroup;
   if (ag && ag.id) return 'group:' + ag.id;
+  if (window.activeOrgChat && window.activeOrgChat.id) return 'org:' + window.activeOrgChat.id;
   if (typeof activeDmPartner !== 'undefined' && activeDmPartner) return 'dm:' + activeDmPartner;
   if (typeof activeGroupId !== 'undefined' && activeGroupId) return 'legacy-group:' + activeGroupId;
   return 'channel:' + activeChannel;
@@ -963,7 +965,7 @@ let pendingChannelLink = '';
  *  direct message, a group, the scratch pad, or before the channel list has come. */
 function chatAddressHash() {
   if (typeof HosChatLinks === 'undefined') return '';
-  if (activeDmPartner || (typeof activeGroupId !== 'undefined' && activeGroupId) || window.activeP2pGroup) return '';
+  if (activeDmPartner || (typeof activeGroupId !== 'undefined' && activeGroupId) || window.activeP2pGroup || window.activeOrgChat) return '';
   if (isScratchPad() || !channelList.some((c) => c.id === activeChannel)) return '';
   return HosChatLinks.hashOf(activeChannel);
 }
@@ -1093,7 +1095,7 @@ function chatRankOf(key) {
 /** Whether `key`'s links and picture and file addresses show as such here: verified and up, or not a channel. */
 function posterShowsLinks(key) {
   const A = window.HosChatAccess;
-  if (!A || activeDmPartner || isScratchPad() || String(activeChannel || '').startsWith('p2pgroup:')) return true;
+  if (!A || activeDmPartner || isScratchPad() || String(activeChannel || '').startsWith('p2pgroup:') || window.activeOrgChat) return true;
   return A.showsLinks(chatRankOf(key));
 }
 
@@ -2012,7 +2014,7 @@ async function handleMessage(msg) {
       // hit on native. These notices are server-context, not for a private
       // conversation; the deploy bot also posts to #announcements as a normal
       // chat message, which is preserved + shown there.
-      const inPrivateView = !!window.activeP2pGroup
+      const inPrivateView = !!window.activeP2pGroup || !!window.activeOrgChat
         || (typeof activeDmPartner !== 'undefined' && !!activeDmPartner);
       // The server's own words, drawn marked as the server's, never in the app's own voice (the
       // owner branch's sixth review, H1 (d): a relay wrote "Your fingerprint is <another key's>"
@@ -3878,7 +3880,7 @@ const roomFileTickets = new Map(); // room -> { ticket, until (ms), asking }
 /** The ticket for the open room's files, or null: none needed (the room reads at Anyone, a DM, a
  *  group, the scratch pad), or not here yet (then it is asked for, and the lists redrawn with it). */
 function roomFileTicket() {
-  if (activeDmPartner || isScratchPad() || (typeof activeP2pGroup !== 'undefined' && activeP2pGroup)) return null;
+  if (activeDmPartner || isScratchPad() || (typeof activeP2pGroup !== 'undefined' && activeP2pGroup) || window.activeOrgChat) return null;
   const room = activeChannel;
   const ch = channelList.find((c) => c.id === room);
   const read = window.HosChatAccess ? HosChatAccess.readLevel(ch && ch.read_level) : 'members';

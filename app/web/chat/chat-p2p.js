@@ -403,11 +403,15 @@ async function onDCMessage(event, peerKey) {
 // Multi-Device Data Sync over DataChannel
 // ══════════════════════════════════════════════════════════════════════════════
 // Goal: when two trusted devices (same user or close contact) are connected via
-// DataChannel, let them exchange and merge localStorage data blobs so calendar,
-// homes, todos, notes, and inventory stay consistent across devices.
+// DataChannel, let them exchange and merge localStorage data blobs so homes,
+// todos, notes, and inventory stay consistent across devices. The calendar is
+// not among them (organisations rung 3b, 2026-12-14): my own events are sealed
+// in this browser and travel as notes to myself through my own mailbox
+// (/shared/calendar-mine.js notesOn, docs/design/organisations.md 8c.6), so the
+// old localStorage key hos_calendar_v1 is neither offered nor merged.
 //
 // Sync protocol (all frames go as DataChannel text messages):
-//   A → B: { type:'sync_offer',   keys:['calendar','homes','todos','notes'] }
+//   A → B: { type:'sync_offer',   keys:['hos_homes_v2','hos_home_todos','hos_home_notes', ...] }
 //   B → A: { type:'sync_accept',  keys:[<subset B is willing to share>] }
 //   A → B: { type:'sync_data',    data:{...}, ts:Date.now() }
 //   B → A: { type:'sync_data',    data:{...}, ts:Date.now() }
@@ -416,7 +420,6 @@ async function onDCMessage(event, peerKey) {
 
 /** localStorage keys that are syncable, mapped to their merge strategy. */
 const SYNC_STORES = {
-  'hos_calendar_v1': 'array_by_id',   // merge by ev.id, newest updatedAt wins
   'hos_homes_v2':    'array_by_id',   // merge by home.id → rooms merge by room.id
   'hos_home_todos':  'array_by_id',   // merge by todo.id
   'hos_home_notes':  'blob',          // last-write-wins
@@ -514,8 +517,8 @@ function applySyncBundle(remote) {
 // DATA SYNC IS BETWEEN YOUR OWN DEVICES ONLY (2026-10-09). Your devices share one
 // identity (the same recovery phrase gives the same key), so "own device" means the
 // peer's key is yours. Until this date ANY peer who opened a direct connection could
-// send a sync_offer and get back the whole bundle above (calendar, home records,
-// notes, inventory, map pins, which can locate a real home), and any sync_data it
+// send a sync_offer and get back the whole bundle above (then the calendar too, home
+// records, notes, inventory, map pins, which can locate a real home), and any sync_data it
 // sent was merged into this browser's storage unasked. Now: a sync frame from anyone
 // else is ignored and said so in chat; data from your own device is merged only if
 // this browser asked for it, and only after you confirm.
@@ -529,10 +532,13 @@ function isOwnDevice(peerKey) {
 /** Own devices this browser asked to sync with, or agreed to sync with, this session. */
 const syncAskedFrom = new Set();
 
-/** Ask before your other device's data is merged into this browser. */
+/** Ask before your other device's data is merged into this browser (the words by key, data/i18n/en.json). */
 function confirmSyncMerge(name) {
   if (typeof confirm !== 'function') return false;
-  return confirm(`Merge the calendar, homes, notes, inventory and map data from your other device (${name}) into this browser?`);
+  const words = (typeof i18n !== 'undefined' && i18n && typeof i18n.t === 'function')
+    ? i18n.t('chat.p2p_sync_confirm', { name })
+    : 'chat.p2p_sync_confirm';
+  return confirm(words);
 }
 
 /** Initiate a data-sync offer over an existing DataChannel (your own devices only). */
