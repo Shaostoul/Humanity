@@ -83,6 +83,11 @@ same day: "Let's not worry about a release until the work is done").
    announcements, group chat) built INTO the existing pages, no new ones (operator: "I want to avoid as
    many duplicate pages as possible."), then votes with the minute book only. The door (rung 0) is being
    finished. The 14-day system-log limit is set on both servers (2026-12-09).
+   STATUS 2026-12-14: organisations rung 3 is BUILT in both apps, all seven parts (3a to 3g): events in
+   the one Calendar with answers and reminders, my own events between my own devices, and the organisation's
+   chat and announcements in the one Chat. Votes are planned in organisations.md section 8d (the operator's
+   answers that day: starting alone is allowed, ballots open, `votes.cast`); rung 6a, the minute book's
+   rules, is being built.
 
 The game items below are PAUSED, not dropped.
 
