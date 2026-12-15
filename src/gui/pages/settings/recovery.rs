@@ -26,12 +26,15 @@ use egui::{Color32, RichText};
 
 use super::recovery_net::{self as net, Asking, CodeLookup, Found, Friend, LiveAsk, MySetup, Poll};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button};
+use crate::gui::widgets::{self, Button, Hint};
 use crate::gui::GuiState;
+use humanity_core::i18n::{t, t_dyn, t_marked, tf};
 use humanity_protocol::recovery as proto;
 
 /// The subsection's title, as Settings draws it.
-pub const TITLE: &str = "Recovery through trusted people";
+pub fn title() -> &'static str {
+    t("settings.recovery.title")
+}
 
 /// How often a waiting request is looked at.
 const POLL_EVERY: Duration = Duration::from_secs(5);
@@ -68,7 +71,7 @@ impl<T: Send + 'static> Job<T> {
             }
             Err(TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(200)),
             Err(TryRecvError::Disconnected) => {
-                self.answer = Some(Err("the work stopped before it had an answer".to_string()));
+                self.answer = Some(Err(t("settings.recovery.work_stopped").to_string()));
                 self.pending = None;
             }
         }
@@ -175,7 +178,7 @@ fn heading(ui: &mut egui::Ui, theme: &Theme, text: &str) {
 
 fn result_line<T>(ui: &mut egui::Ui, theme: &Theme, job: &Job<T>, ok: impl Fn(&T) -> String) {
     if job.waiting() {
-        small(ui, theme, "Working on it...", theme.text_muted());
+        small(ui, theme, t("settings.recovery.working"), theme.text_muted());
     } else if let Some(answer) = &job.answer {
         match answer {
             Ok(v) => small(ui, theme, &ok(v), theme.success()),
@@ -196,9 +199,9 @@ fn day(ms: i64) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
-    const MONTHS: [&str; 12] =
-        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    format!("{d} {} {y}", MONTHS[(m - 1) as usize])
+    // The month's name in the person's language (calendar.month_1 .. calendar.month_12).
+    let month = t_dyn(&format!("calendar.month_{m}"));
+    tf("settings.recovery.day", &[("day", &d), ("month", &month), ("year", &y)])
 }
 
 /// The subsection, drawn by Settings > Account right after Security.
@@ -227,56 +230,30 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
     let base = crate::gui::widgets::image_cache::http_base(&state.active_server());
     let account = my_account(state);
 
-    widgets::subsection_header(ui, theme, accent, TITLE, "");
+    widgets::subsection_header(ui, theme, accent, title(), "");
     draw_intro(ui, theme);
     draw_mine(ui, theme, state, &base, account.as_ref());
     draw_help(ui, theme, state, &base, account.as_ref());
     draw_ask(ui, theme, state, &base, account.as_ref());
-    small(ui, theme, "The same on the website: united-humanity.us/recovery", theme.text_muted());
+    small(ui, theme, t("settings.recovery.website"), theme.text_muted());
 }
 
 fn draw_intro(ui: &mut egui::Ui, theme: &Theme) {
     widgets::card(ui, theme, |ui| {
-        small(
-            ui,
-            theme,
-            "If you ever lose your device and your recovery phrase too, people you trust can help you back into \
-             your account. You choose a few of your friends. Each keeps one piece of your recovery phrase, locked \
-             so that only they can open it. The server keeps the locked pieces without being able to read them, \
-             and it is never told who your trusted people are. One piece alone is no use to anyone: it takes as \
-             many of them as you chose, together, to put your phrase back together, and with it you are back in \
-             the same account.",
-            theme.text_secondary(),
-        );
+        // The first words a newcomer may not know are marked for their glossary cards.
+        widgets::glossary_words(ui, theme, t_marked("settings.recovery.intro"), theme.font_size_small, theme.text_secondary());
         ui.add_space(theme.spacing_xs);
-        small(
-            ui,
-            theme,
-            "Choose people who know your voice and your face. Anyone who wants into your account would have to \
-             pretend to be you to them, so they should always check by calling you or seeing you before they help.",
-            theme.text_muted(),
-        );
-        small(
-            ui,
-            theme,
-            "Your recovery phrase is still the main way back in: keep it written down somewhere safe (Identity, \
-             above). Trusted people are for when that is lost too.",
-            theme.text_muted(),
-        );
+        small(ui, theme, t("settings.recovery.check_people"), theme.text_muted());
+        small(ui, theme, t("settings.recovery.phrase_first"), theme.text_muted());
     });
 }
 
 fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, account: Option<&(Vec<u8>, String)>) {
     let friends = friends(state);
     widgets::card(ui, theme, |ui| {
-        heading(ui, theme, "Your trusted people");
+        heading(ui, theme, t("settings.recovery.mine_heading"));
         let Some((secret, did)) = account else {
-            small(
-                ui,
-                theme,
-                "This device is not signed in to an account yet, so there is nothing to protect here. (Lost your device? See the last part of this section.)",
-                theme.text_muted(),
-            );
+            small(ui, theme, t("settings.recovery.not_signed_in"), theme.text_muted());
             return;
         };
         let r = &mut state.recovery;
@@ -287,28 +264,28 @@ fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
         }
         let mut standing = false;
         match (&r.mine.answer, r.mine.waiting()) {
-            (_, true) => small(ui, theme, "Looking up who keeps your pieces...", theme.text_muted()),
+            (_, true) => small(ui, theme, t("settings.recovery.looking_up_keepers"), theme.text_muted()),
             (Some(Ok(m)), _) => {
                 if m.keepers.is_empty() {
-                    small(ui, theme, "No one keeps a piece of your recovery phrase yet.", theme.text_secondary());
+                    small(ui, theme, t("settings.recovery.no_keepers"), theme.text_secondary());
                 } else {
                     standing = true;
                     let short: Vec<String> = m.keepers.iter().map(|k| k.split(" (did:hum:").next().unwrap_or(k).to_string()).collect();
                     small(
                         ui,
                         theme,
-                        &format!("{} each keep a piece. It takes {} of them to put your recovery phrase back together.", net::list(&short), m.needed),
+                        &tf("settings.recovery.keepers", &[("names", &net::list(&short)), ("needed", &m.needed)]),
                         theme.text_secondary(),
                     );
                     for (i, k) in m.keepers.iter().enumerate() {
-                        small(ui, theme, &format!("Piece {}: {k}", i + 1), theme.text_muted());
+                        small(ui, theme, &tf("settings.recovery.piece", &[("n", &(i + 1)), ("keeper", k)]), theme.text_muted());
                     }
                 }
                 if let Some((have, total)) = m.sending {
                     small(
                         ui,
                         theme,
-                        &format!("Sending new pieces: {have} of {total} have arrived. Until all have, the pieces before them stay."),
+                        &tf("settings.recovery.sending", &[("have", &have), ("total", &total)]),
                         theme.text_muted(),
                     );
                 }
@@ -317,13 +294,10 @@ fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
                     small(
                         ui,
                         theme,
-                        &format!(
-                            "Someone asked your trusted people for help to get into your account (on {}). If that was not you, tell your trusted people not to send anything, and press the button below.",
-                            day(since)
-                        ),
+                        &tf("settings.recovery.asked", &[("day", &day(since))]),
                         theme.warning(),
                     );
-                    if Button::danger("That was not me: stop it").disabled(r.not_me.waiting()).show(ui, theme) {
+                    if Button::danger(t("settings.recovery.not_me")).hint("settings.recovery.not_me_hint").disabled(r.not_me.waiting()).show(ui, theme) {
                         let (b, s) = (base.to_string(), secret.clone());
                         r.not_me.start(move || net::not_me(&b, &s));
                         r.mine_for.clear();
@@ -331,38 +305,36 @@ fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
                     result_line(ui, theme, &r.not_me, |m| m.clone());
                 }
             }
-            (Some(Err(why)), _) => small(ui, theme, &format!("Could not look it up: {why}"), theme.warning()),
+            (Some(Err(why)), _) => small(ui, theme, &tf("settings.recovery.look_up_failed", &[("why", why)]), theme.warning()),
             (None, _) => {}
         }
         ui.add_space(theme.spacing_sm);
         ui.horizontal_wrapped(|ui| {
-            let label = if standing { "Change who keeps the pieces" } else { "Choose trusted people" };
-            if Button::primary(label).show(ui, theme) {
+            let (label, hint) = if standing {
+                (t("settings.recovery.change_keepers"), "settings.recovery.change_keepers_hint")
+            } else {
+                (t("settings.recovery.choose"), "settings.recovery.choose_hint")
+            };
+            if Button::primary(label).hint(hint).show(ui, theme) {
                 r.editor_open = !r.editor_open;
             }
-            if standing && Button::secondary("Take all pieces back").show(ui, theme) {
+            if standing && Button::secondary(t("settings.recovery.take_back")).hint("settings.recovery.take_back_hint").show(ui, theme) {
                 r.withdraw_armed = true;
             }
-            if Button::secondary("Look again").disabled(r.mine.waiting()).show(ui, theme) {
+            if Button::secondary(t("settings.recovery.look_again")).hint("settings.recovery.look_again_hint").disabled(r.mine.waiting()).show(ui, theme) {
                 r.mine_for.clear();
             }
         });
         if r.withdraw_armed {
-            small(
-                ui,
-                theme,
-                "This takes every piece off the server, and nobody can help you back in until you choose trusted people again. \
-                 A piece someone already opened could still be with them; pieces from different setups never fit together.",
-                theme.warning(),
-            );
+            small(ui, theme, t("settings.recovery.take_back_warning"), theme.warning());
             ui.horizontal(|ui| {
-                if Button::danger("Take them all back").disabled(r.withdraw.waiting()).show(ui, theme) {
+                if Button::danger(t("settings.recovery.take_back_confirm")).hint("settings.recovery.take_back_confirm_hint").disabled(r.withdraw.waiting()).show(ui, theme) {
                     let (b, s) = (base.to_string(), secret.clone());
                     r.withdraw.start(move || net::withdraw(&b, &s));
                     r.withdraw_armed = false;
                     r.mine_for.clear();
                 }
-                if Button::secondary("Keep them").show(ui, theme) {
+                if Button::secondary(t("settings.recovery.keep_them")).hint("settings.recovery.keep_them_hint").show(ui, theme) {
                     r.withdraw_armed = false;
                 }
             });
@@ -377,21 +349,21 @@ fn draw_mine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
 }
 
 fn draw_editor(ui: &mut egui::Ui, theme: &Theme, r: &mut RecoveryState, friends: &[Friend], base: &str, secret: &[u8]) {
-    small(ui, theme, "Choose from your friends (people you follow who follow you back), between 2 and 10 of them.", theme.text_secondary());
+    small(ui, theme, &tf("settings.recovery.editor_intro", &[("min", &proto::MIN_PEOPLE), ("max", &proto::MAX_PEOPLE)]), theme.text_secondary());
     if friends.is_empty() {
-        small(ui, theme, "You have no friends on this device yet. Trusted people are friends: people you follow who follow you back.", theme.text_muted());
+        small(ui, theme, t("settings.recovery.no_friends"), theme.text_muted());
         return;
     }
     for f in friends {
         let mut on = r.picked.contains(&f.key);
         let label = if f.key_changed {
-            format!("{} (their encryption key changed: accept it in your conversation with them first)", f.name)
+            tf("settings.recovery.friend_key_changed", &[("name", &f.name)])
         } else if f.kyber_b64.is_some() {
             f.name.clone()
         } else {
-            format!("{} (their key card is fetched from the server and checked when you send)", f.name)
+            tf("settings.recovery.friend_card_fetched", &[("name", &f.name)])
         };
-        if ui.checkbox(&mut on, RichText::new(label).size(theme.font_size_small)).changed() {
+        if ui.checkbox(&mut on, RichText::new(label).size(theme.font_size_small)).hint("settings.recovery.friend_hint").changed() {
             if on {
                 r.picked.insert(f.key.clone());
             } else {
@@ -405,34 +377,33 @@ fn draw_editor(ui: &mut egui::Ui, theme: &Theme, r: &mut RecoveryState, friends:
         r.needed = suggested_needed(total);
     }
     ui.horizontal(|ui| {
-        small(ui, theme, "How many of them must help:", theme.text_secondary());
+        small(ui, theme, t("settings.recovery.how_many"), theme.text_secondary());
+        let most = total.max(proto::MIN_NEEDED);
         egui::ComboBox::from_id_salt("recovery_needed")
-            .selected_text(format!("{} of {}", r.needed, total.max(proto::MIN_NEEDED)))
+            .selected_text(tf("settings.recovery.needed_of", &[("needed", &r.needed), ("total", &most)]))
             .show_ui(ui, |ui| {
-                for k in proto::MIN_NEEDED..=total.max(proto::MIN_NEEDED) {
-                    ui.selectable_value(&mut r.needed, k, format!("{k} of {}", total.max(proto::MIN_NEEDED)));
+                for k in proto::MIN_NEEDED..=most {
+                    ui.selectable_value(&mut r.needed, k, tf("settings.recovery.needed_of", &[("needed", &k), ("total", &most)]))
+                        .hint("settings.recovery.needed_hint");
                 }
-            });
+            })
+            .response
+            .hint("settings.recovery.needed_hint");
     });
-    small(
-        ui,
-        theme,
-        "Fewer is easier if someone is hard to reach. More is safer if one of them is ever fooled. Changing it later sends new pieces, and the old ones stop counting on the server.",
-        theme.text_muted(),
-    );
+    small(ui, theme, t("settings.recovery.needed_note"), theme.text_muted());
     let ok = (proto::MIN_PEOPLE..=proto::MAX_PEOPLE).contains(&total);
     if !ok {
-        small(ui, theme, &format!("Choose between {} and {} of them.", proto::MIN_PEOPLE, proto::MAX_PEOPLE), theme.text_muted());
+        small(ui, theme, &tf("settings.recovery.choose_between", &[("min", &proto::MIN_PEOPLE), ("max", &proto::MAX_PEOPLE)]), theme.text_muted());
     }
     ui.horizontal(|ui| {
-        if Button::primary("Send the pieces").disabled(!ok || r.send.waiting()).show(ui, theme) {
+        if Button::primary(t("settings.recovery.send")).hint("settings.recovery.send_hint").disabled(!ok || r.send.waiting()).show(ui, theme) {
             let people: Vec<Friend> = friends.iter().filter(|f| r.picked.contains(&f.key)).cloned().collect();
             let (b, s, n) = (base.to_string(), secret.to_vec(), r.needed);
             r.send.start(move || net::send_setup(&b, &s, people, n));
             r.editor_open = false;
             r.mine_for.clear();
         }
-        if Button::secondary("Cancel").show(ui, theme) {
+        if Button::secondary(t("common.cancel")).hint("settings.recovery.editor_cancel_hint").show(ui, theme) {
             r.editor_open = false;
         }
     });
@@ -442,9 +413,9 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
     let friends = friends(state);
     let names: HashMap<String, String> = friends.iter().map(|f| (f.did.clone(), f.name.clone())).collect();
     widgets::card(ui, theme, |ui| {
-        heading(ui, theme, "Help someone get back in");
+        heading(ui, theme, t("settings.recovery.help_heading"));
         let Some((secret, did)) = account else {
-            small(ui, theme, "Open this on the device where you use your account to help someone.", theme.text_muted());
+            small(ui, theme, t("settings.recovery.help_not_signed_in"), theme.text_muted());
             return;
         };
         let r = &mut state.recovery;
@@ -454,39 +425,33 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
             r.asking.start(move || net::who_is_asking(&b, &s, &n));
         }
         match (&r.asking.answer, r.asking.waiting()) {
-            (_, true) => small(ui, theme, "Checking who is asking for help...", theme.text_muted()),
+            (_, true) => small(ui, theme, t("settings.recovery.checking_asking"), theme.text_muted()),
             (Some(Ok(list)), _) if list.is_empty() => {
-                small(ui, theme, "Nobody whose piece you keep is asking for help right now.", theme.text_muted())
+                small(ui, theme, t("settings.recovery.nobody_asking"), theme.text_muted())
             }
             (Some(Ok(list)), _) => {
                 for a in list {
                     small(
                         ui,
                         theme,
-                        &format!("{} is asking for your help to recover their account (since {}).", a.name, day(a.since)),
+                        &tf("settings.recovery.is_asking_since", &[("name", &a.name), ("day", &day(a.since))]),
                         theme.text_primary(),
                     );
                 }
             }
-            (Some(Err(why)), _) => small(ui, theme, &format!("Could not check: {why}"), theme.warning()),
+            (Some(Err(why)), _) => small(ui, theme, &tf("settings.recovery.check_failed", &[("why", why)]), theme.warning()),
             (None, _) => {}
         }
         ui.add_space(theme.spacing_xs);
-        small(
-            ui,
-            theme,
-            "Before you send anything, make sure it is really them. Call them on a number you already had, or see them \
-             in person. Do not trust a text, an email or a message from a new account on its own: someone who wants \
-             into their account would send exactly that. Ask them to read you the code their new device shows.",
-            theme.warning(),
-        );
+        small(ui, theme, t("settings.recovery.verify_warning"), theme.warning());
         let looked = ui
             .horizontal(|ui| {
                 ui.add_sized(
                     [(ui.available_width() - 130.0).max(160.0), theme.input_height],
-                    egui::TextEdit::singleline(&mut r.help_code).hint_text("The code they read you, like ABCD-EFGH-JKMN-PQRS"),
-                );
-                Button::secondary("Look it up").disabled(r.lookup.waiting()).show(ui, theme)
+                    egui::TextEdit::singleline(&mut r.help_code).hint_text(t("settings.recovery.code_box")),
+                )
+                .hint("settings.recovery.code_box_hint");
+                Button::secondary(t("settings.recovery.look_it_up")).hint("settings.recovery.look_it_up_hint").disabled(r.lookup.waiting()).show(ui, theme)
             })
             .inner;
         if looked {
@@ -496,24 +461,18 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
             r.lookup.start(move || net::look_up_code(&b, &s, &code, &n));
         }
         if r.lookup.waiting() {
-            small(ui, theme, "Looking up the request...", theme.text_muted());
+            small(ui, theme, t("settings.recovery.looking_up_request"), theme.text_muted());
         }
         match &r.lookup.answer {
             Some(Ok(l)) => {
-                small(ui, theme, &format!("{} is asking for your help to recover their account.", l.name), theme.text_primary());
-                ui.checkbox(
-                    &mut r.help_confirmed,
-                    RichText::new(format!(
-                        "I spoke to {} myself, by a call on a number I already had or face to face, and they read me this code.",
-                        l.name
-                    ))
-                    .size(theme.font_size_small),
-                );
-                if Button::primary("Send my piece").disabled(!r.help_confirmed || r.help_send.waiting()).show(ui, theme) {
+                small(ui, theme, &tf("settings.recovery.is_asking", &[("name", &l.name)]), theme.text_primary());
+                ui.checkbox(&mut r.help_confirmed, RichText::new(tf("settings.recovery.spoke_to", &[("name", &l.name)])).size(theme.font_size_small))
+                    .hint("settings.recovery.spoke_to_hint");
+                if Button::primary(t("settings.recovery.send_piece")).hint("settings.recovery.send_piece_hint").disabled(!r.help_confirmed || r.help_send.waiting()).show(ui, theme) {
                     let (b, l) = (base.to_string(), l.clone());
                     r.help_send.start(move || net::send_piece(&b, &l));
                 }
-                small(ui, theme, "Your piece goes only to their new device, locked so that nobody else can open it, the server included.", theme.text_muted());
+                small(ui, theme, t("settings.recovery.piece_goes_only"), theme.text_muted());
             }
             Some(Err(why)) => small(ui, theme, why, theme.warning()),
             None => {}
@@ -521,10 +480,10 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
         result_line(ui, theme, &r.help_send, |m| m.clone());
         ui.add_space(theme.spacing_xs);
         ui.horizontal_wrapped(|ui| {
-            if Button::secondary("Check who is asking").disabled(r.asking.waiting()).show(ui, theme) {
+            if Button::secondary(t("settings.recovery.check_asking")).hint("settings.recovery.check_asking_hint").disabled(r.asking.waiting()).show(ui, theme) {
                 r.asking_for.clear();
             }
-            if Button::secondary("Whose pieces do I keep?").disabled(r.kept.waiting()).show(ui, theme) {
+            if Button::secondary(t("settings.recovery.whose_pieces")).hint("settings.recovery.whose_pieces_hint").disabled(r.kept.waiting()).show(ui, theme) {
                 let list: Vec<(String, String)> = friends.iter().map(|f| (f.did.clone(), f.name.clone())).collect();
                 let (b, s) = (base.to_string(), secret.clone());
                 r.kept.start(move || net::pieces_i_keep(&b, &s, &list));
@@ -532,9 +491,9 @@ fn draw_help(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str,
         });
         result_line(ui, theme, &r.kept, |names| {
             if names.is_empty() {
-                "You keep no piece for any of your friends on this server.".to_string()
+                t("settings.recovery.keep_none").to_string()
             } else {
-                format!("You keep a piece for {}.", net::list(names))
+                tf("settings.recovery.keep_for", &[("names", &net::list(names))])
             }
         });
     });
@@ -545,7 +504,7 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
     // A rebuilt account is restored through the very path "Restore from recovery phrase" takes.
     let mut restore: Option<[u8; proto::SECRET_LEN]> = None;
     widgets::card(ui, theme, |ui| {
-        heading(ui, theme, "Lost your device? Ask your trusted people for help");
+        heading(ui, theme, t("settings.recovery.ask_heading"));
         let r = &mut state.recovery;
         if let Some(live) = r.live.clone() {
             // Look at the request every few seconds while it waits.
@@ -564,27 +523,17 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
             }
             match &r.progress {
                 Some(Poll::Rebuilt(secret)) => {
-                    small(ui, theme, "Your account is back together.", theme.success());
+                    small(ui, theme, t("settings.recovery.back_together"), theme.success());
                     if account.is_some_and(|(_, did)| *did != live.found.did) {
-                        small(
-                            ui,
-                            theme,
-                            "This device has another account open. Restoring puts yours here in its place (the other one is not erased: its own recovery phrase still opens it).",
-                            theme.warning(),
-                        );
+                        small(ui, theme, t("settings.recovery.other_account_open"), theme.warning());
                     }
-                    if Button::primary("Restore my account on this device").show(ui, theme) {
+                    if Button::primary(t("settings.recovery.restore")).hint("settings.recovery.restore_hint").show(ui, theme) {
                         restore = Some(*secret);
                     }
-                    small(ui, theme, "Then write down your recovery phrase again (Identity, above) and keep it somewhere safe.", theme.text_muted());
+                    small(ui, theme, t("settings.recovery.write_down_again"), theme.text_muted());
                 }
                 other => {
-                    small(
-                        ui,
-                        theme,
-                        "Call each of your trusted people, or see them in person, and read them this code. They check it is really you, type it in, and send their piece to this device. Nobody but this device can open what they send.",
-                        theme.text_secondary(),
-                    );
+                    small(ui, theme, t("settings.recovery.read_code"), theme.text_secondary());
                     ui.label(RichText::new(proto::show_code(&live.code)).monospace().size(theme.font_size_heading).color(theme.accent()).strong());
                     let link = format!("{base}/recovery#help={}", live.code);
                     if r.qr.as_ref().is_none_or(|(c, _)| *c != live.code) {
@@ -592,24 +541,22 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
                     }
                     if let Some((_, tex)) = &r.qr {
                         ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(180.0, 180.0)));
-                        small(ui, theme, "Someone with you can scan this instead: it opens the website's Recovery page on their phone with the code filled in.", theme.text_muted());
+                        small(ui, theme, t("settings.recovery.scan"), theme.text_muted());
                     }
                     let words = match other {
-                        Some(Poll::Waiting { arrived, needed }) => format!("Pieces arrived: {arrived} of the {needed} needed."),
-                        Some(Poll::DoNotFit { arrived }) => format!(
-                            "{arrived} pieces arrived, but they do not fit together. Ask your trusted people to check it was your account they helped."
-                        ),
-                        Some(Poll::Ended) => format!("This request has ended (it lasts {} days). Ask again for a new code.", proto::ASK_DAYS),
-                        _ => "Waiting for the first piece...".to_string(),
+                        Some(Poll::Waiting { arrived, needed }) => tf("settings.recovery.arrived", &[("arrived", arrived), ("needed", needed)]),
+                        Some(Poll::DoNotFit { arrived }) => tf("settings.recovery.do_not_fit", &[("arrived", arrived)]),
+                        Some(Poll::Ended) => tf("settings.recovery.ended", &[("days", &proto::ASK_DAYS)]),
+                        _ => t("settings.recovery.waiting_first").to_string(),
                     };
                     small(ui, theme, &words, theme.text_muted());
                     if let Some(Err(why)) = &r.poll.answer {
-                        small(ui, theme, &format!("Could not look at the request just now: {why}"), theme.warning());
+                        small(ui, theme, &tf("settings.recovery.poll_failed", &[("why", why)]), theme.warning());
                     }
-                    small(ui, theme, "Keep this open until enough have answered. Closing the app means asking again with a new code.", theme.text_muted());
+                    small(ui, theme, t("settings.recovery.keep_open"), theme.text_muted());
                 }
             }
-            if Button::secondary("Stop asking").show(ui, theme) {
+            if Button::secondary(t("settings.recovery.stop_asking")).hint("settings.recovery.stop_asking_hint").show(ui, theme) {
                 let b = base.to_string();
                 std::thread::spawn(move || net::close_ask(&b, &live));
                 r.live = None;
@@ -619,19 +566,15 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
             }
             return;
         }
-        small(
-            ui,
-            theme,
-            "Use this on your new device. Keep it open until enough of your trusted people have answered (a request lasts 7 days).",
-            theme.text_secondary(),
-        );
+        small(ui, theme, &tf("settings.recovery.ask_intro", &[("days", &proto::ASK_DAYS)]), theme.text_secondary());
         let find = ui
             .horizontal(|ui| {
                 ui.add_sized(
                     [(ui.available_width() - 150.0).max(160.0), theme.input_height],
-                    egui::TextEdit::singleline(&mut r.ask_who).hint_text("The name you used, or your account ID"),
-                );
-                Button::secondary("Find my account").disabled(r.find.waiting()).show(ui, theme)
+                    egui::TextEdit::singleline(&mut r.ask_who).hint_text(t("settings.recovery.who_box")),
+                )
+                .hint("settings.recovery.who_box_hint");
+                Button::secondary(t("settings.recovery.find")).hint("settings.recovery.find_hint").disabled(r.find.waiting()).show(ui, theme)
             })
             .inner;
         if find {
@@ -639,14 +582,19 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
             r.find.start(move || net::find_account(&b, &who));
         }
         if r.find.waiting() {
-            small(ui, theme, "Looking for your account...", theme.text_muted());
+            small(ui, theme, t("settings.recovery.looking_for"), theme.text_muted());
         }
         let mut chosen: Option<Found> = None;
         match &r.find.answer {
             Some(Ok(found)) => {
                 for f in found {
-                    small(ui, theme, &format!("{} ({}): it takes {} of your {} trusted people.", f.name, f.did, f.needed, f.total), theme.text_secondary());
-                    if Button::primary("Ask my trusted people for help").disabled(r.open.waiting()).show(ui, theme) {
+                    small(
+                        ui,
+                        theme,
+                        &tf("settings.recovery.found", &[("name", &f.name), ("did", &f.did), ("needed", &f.needed), ("total", &f.total)]),
+                        theme.text_secondary(),
+                    );
+                    if Button::primary(t("settings.recovery.ask_help")).hint("settings.recovery.ask_help_hint").disabled(r.open.waiting()).show(ui, theme) {
                         chosen = Some(f.clone());
                     }
                 }
@@ -659,7 +607,7 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
             r.open.start(move || net::open_ask(&b, f));
         }
         if r.open.waiting() {
-            small(ui, theme, "Opening the request...", theme.text_muted());
+            small(ui, theme, t("settings.recovery.opening"), theme.text_muted());
         }
         if let Some(answer) = r.open.answer.take() {
             match answer {
@@ -684,8 +632,8 @@ fn draw_ask(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, base: &str, 
     if let Some(secret) = restore {
         let note = match crate::net::identity::mnemonic_from_seed(&secret) {
             Some(phrase) => crate::gui::pages::settings::restore_from_phrase(state, &phrase)
-                .map(|()| "Restored: this device is your account again. Write down your recovery phrase again (Identity, above).".to_string()),
-            None => Err("The rebuilt account could not be written as a recovery phrase.".to_string()),
+                .map(|()| t("settings.recovery.restored").to_string()),
+            None => Err(t("settings.recovery.not_a_phrase").to_string()),
         };
         if note.is_ok() {
             if let Some(live) = state.recovery.live.take() {

@@ -52,7 +52,7 @@ pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     if with_hint(ui, "settings.start_at_sign_in_desc", |ui| widgets::toggle(ui, theme, t("settings.start_at_sign_in"), &mut on)) {
         result = Some(match (on, &this_copy) {
             (true, Some(exe)) => autostart::turn_on(exe),
-            (true, None) => Err("the running program's file could not be found".into()),
+            (true, None) => Err(t("settings.start_at_sign_in_no_exe").into()),
             (false, _) => autostart::turn_off(),
         });
     }

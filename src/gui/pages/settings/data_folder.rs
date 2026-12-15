@@ -16,8 +16,9 @@
 use egui::RichText;
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, with_hint};
 use crate::gui::HintDisplay;
+use humanity_core::i18n::{t, tf, tn};
 use humanity_core::storage::refresh::{self, View};
 
 /// What a press in the block asked for (acted on after drawing).
@@ -67,9 +68,10 @@ pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
     ui.add_space(theme.spacing_lg);
     match draw_view(ui, theme, hint, &view, &not_used) {
         Some(Asked::UseGamesCopy(rel)) => {
+            // The line, and whether it says the change failed (drawn in the danger colour).
             let line = match refresh::use_the_games_copy(&rel) {
-                Ok(done) => done,
-                Err(e) => format!("Nothing was changed: {e}"),
+                Ok(done) => (done, false),
+                Err(e) => (tf("settings.data_folder.nothing_changed", &[("error", &e)]), true),
             };
             ui.data_mut(|d| d.insert_temp(result_id, line));
         }
@@ -78,10 +80,9 @@ pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
         Some(Asked::Show(rel)) => show_file(&rel.split('/').fold(view.dir.clone(), |p, part| p.join(part))),
         None => {}
     }
-    if let Some(line) = ui.data_mut(|d| d.get_temp::<String>(result_id)) {
+    if let Some((line, failed)) = ui.data_mut(|d| d.get_temp::<(String, bool)>(result_id)) {
         if !line.is_empty() {
             ui.add_space(theme.spacing_xs);
-            let failed = line.starts_with("Nothing was changed");
             small(ui, theme, &line, if failed { theme.danger() } else { theme.success() });
         }
     }
@@ -95,60 +96,50 @@ fn small(ui: &mut egui::Ui, theme: &Theme, text: &str, color: egui::Color32) {
 /// the drawing, so a test can draw any state of the folder.
 fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, not_used: &[(String, String)]) -> Option<Asked> {
     let mut asked = None;
-    ui.label(RichText::new("Data folder").color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("settings.data_folder.title")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(
-        ui,
-        theme,
-        hint,
-        "The game's data files (items, plants, recipes, the ship, your home's design) are kept in the \
-         Game data folder above, where you or a mod can edit them. When the game updates, every file \
-         nobody edited is brought up to date, and every file that was edited is kept as it is.",
-    );
+    widgets::setting_hint(ui, theme, hint, t("settings.data_folder.intro"));
 
     if let Some(why) = &view.left_alone {
-        small(ui, theme, &format!("The game does not update this folder: {why}."), theme.text_muted());
+        small(ui, theme, &tf("settings.data_folder.left_alone", &[("why", why)]), theme.text_muted());
     } else {
         let holds = match (&view.version, view.stamped) {
-            (Some(v), _) => format!("Holds the data files of version {v}."),
-            (None, true) => "The last update could not bring every file up to date. The game tries again at the next start.".to_string(),
-            (None, false) => "Written by a version from before the game kept a record of its data files.".to_string(),
+            (Some(v), _) => tf("settings.data_folder.holds", &[("version", v)]),
+            (None, true) => t("settings.data_folder.not_all_updated").to_string(),
+            (None, false) => t("settings.data_folder.before_records").to_string(),
         };
         small(ui, theme, &holds, theme.text_primary());
         if let Some(r) = &view.last_update {
             let when = crate::gui::pages::chat::format_full_timestamp(r.at.saturating_mul(1000));
             // No `from`: the folder was written before the game kept a record of its files.
-            let from = r.from.as_deref().map(|f| format!("from {f} ")).unwrap_or_else(|| "from an earlier version ".to_string());
-            let mut line = format!(
-                "Last update, {from}to {} ({when}): {} brought up to date",
-                r.to,
-                count(r.updated.len(), "file", "files")
-            );
-            if !r.added.is_empty() {
-                line.push_str(&format!(", {} added", count(r.added.len(), "new file", "new files")));
-            }
-            line.push('.');
+            let from = r.from.as_deref().unwrap_or(t("settings.data_folder.earlier_version"));
+            let updated = tn("settings.data_folder.files", r.updated.len() as i64, &[]);
+            let line = if r.added.is_empty() {
+                tf("settings.data_folder.last_update", &[("from", &from), ("to", &r.to), ("when", &when), ("updated", &updated)])
+            } else {
+                let added = tn("settings.data_folder.new_files", r.added.len() as i64, &[]);
+                tf("settings.data_folder.last_update_added", &[("from", &from), ("to", &r.to), ("when", &when), ("updated", &updated), ("added", &added)])
+            };
             small(ui, theme, &line, theme.text_secondary());
             for f in &r.failed {
-                small(ui, theme, &format!("Not brought up to date: {}: {}. The game tries again at the next start.", f.file, f.why), theme.warning());
+                small(ui, theme, &tf("settings.data_folder.not_updated", &[("file", &f.file), ("why", &f.why)]), theme.warning());
             }
             if !r.kept.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                small(
-                    ui,
-                    theme,
-                    "Kept as you left them, because they differ from the copy the game wrote there. \
-                     \"Use the game's copy\" moves yours aside (it is renamed, never deleted) and puts this \
-                     version's copy in its place:",
-                    theme.text_secondary(),
-                );
+                small(ui, theme, t("settings.data_folder.kept_intro"), theme.text_secondary());
                 for rel in &r.kept {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(rel).size(theme.font_size_small).strong().color(theme.text_primary()));
-                        if widgets::compact_button(ui, theme, "Use the game's copy", widgets::ButtonVariant::Secondary) {
+                        let use_copy = with_hint(ui, "settings.data_folder.use_games_copy_hint", |ui| {
+                            widgets::compact_button(ui, theme, t("settings.data_folder.use_games_copy"), widgets::ButtonVariant::Secondary)
+                        });
+                        if use_copy {
                             asked = Some(Asked::UseGamesCopy(rel.clone()));
                         }
-                        if widgets::compact_button(ui, theme, "Show the file", widgets::ButtonVariant::Secondary) {
+                        let show = with_hint(ui, "settings.data_folder.show_file_hint", |ui| {
+                            widgets::compact_button(ui, theme, t("settings.data_folder.show_file"), widgets::ButtonVariant::Secondary)
+                        });
+                        if show {
                             asked = Some(Asked::Show(rel.clone()));
                         }
                     });
@@ -159,21 +150,12 @@ fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, n
 
     if !not_used.is_empty() {
         ui.add_space(theme.spacing_xs);
-        small(
-            ui,
-            theme,
-            "Not used this run, because this version cannot read them (the game used its own copy instead):",
-            theme.text_secondary(),
-        );
+        small(ui, theme, t("settings.data_folder.not_used_intro"), theme.text_secondary());
         for (rel, why) in not_used {
             small(ui, theme, &format!("{rel}: {why}"), theme.warning());
         }
     }
     asked
-}
-
-fn count(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
 }
 
 /// Show a file in the system's file manager, selected where it can be (Windows), else its folder.

@@ -15,6 +15,7 @@
 
 use super::*;
 
+use crate::gui::widgets::{with_hint, Hint};
 use humanity_core::frame_costs::{self, GpuTiming, Snapshot};
 use humanity_core::i18n::{t, t_dyn, t_marked_dyn, tf};
 
@@ -236,7 +237,7 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     crate::gui::widgets::fitted_grid("bounced_light_detail_levels", 2, ui).show(ui, |ui| {
         for level in gi::detail_levels() {
             let sel = state.settings.bounced_light_detail == level.id;
-            if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).clicked() && !sel {
+            if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).hint("settings.graphics.bounced_light_level_hint").clicked() && !sel {
                 state.settings.bounced_light_detail = level.id.clone();
                 state.settings_dirty = true;
             }
@@ -259,7 +260,6 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
 /// applies at the next start.
 fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::world_prep_choice::{self as wp, Choice};
-    use crate::gui::widgets::hint::Hint;
     group_label(ui, theme, "graphics.world_prep");
     let this_start = wp::choice();
     let (pages, ready) = wp::measured();
@@ -292,7 +292,6 @@ fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
 /// from its own numbers, the card's memory against the chosen level, and what the shadows are doing
 /// this frame.
 fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
-    use crate::gui::widgets::Hint;
     use crate::renderer::bounced_light_detail::{adapter_memory, mb_words};
     use crate::renderer::local_shadows as ls;
     group_label(ui, theme, "graphics.local_shadows");
@@ -414,7 +413,6 @@ fn draw_film_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
 /// own (the hardware-notice rule: compute shaders and float textures every card runs, so no card is
 /// refused), the sharpening under Temporal, and why the vendor upscalers are not offered.
 fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
-    use crate::gui::widgets::Hint;
     use crate::renderer::bounced_light_detail::{adapter_memory, mb_words};
     use crate::renderer::taa;
     group_label(ui, theme, "graphics.anti_aliasing");
@@ -482,7 +480,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         ui.horizontal_wrapped(|ui| {
             for mode in crate::config::WindowMode::ALL {
                 let selected = state.settings.window_mode == mode;
-                if ui.selectable_label(selected, t_dyn(&format!("graphics.window_mode_choice.{}", window_mode_key(mode)))).clicked() && !selected {
+                if ui.selectable_label(selected, t_dyn(&format!("graphics.window_mode_choice.{}", window_mode_key(mode)))).hint("settings.graphics.window_mode_choice_hint").clicked() && !selected {
                     state.settings.window_mode = mode;
                     state.settings_dirty = true;
                 }
@@ -511,23 +509,27 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // foreground FPS"). Foreground = window focused; background =
         // alt-tabbed away (e.g. chatting on the website while the game
         // runs). The pacing itself lives in the redraw loop.
-        if widgets::toggle(ui, theme, t("graphics.fps_foreground_unlimited"), &mut state.settings.fps_foreground_unlimited) {
+        if with_hint(ui, "settings.graphics.fps_foreground_unlimited_hint", |ui| {
+            widgets::toggle(ui, theme, t("graphics.fps_foreground_unlimited"), &mut state.settings.fps_foreground_unlimited)
+        }) {
             state.settings_dirty = true;
         }
         if !state.settings.fps_foreground_unlimited {
             let mut v = state.settings.fps_foreground as f32;
-            if widgets::labeled_slider(ui, theme, t("graphics.fps_foreground"), &mut v, 10.0..=240.0) {
+            if with_hint(ui, "settings.graphics.fps_foreground_cap_hint", |ui| widgets::labeled_slider(ui, theme, t("graphics.fps_foreground"), &mut v, 10.0..=240.0)) {
                 state.settings.fps_foreground = v.round() as u32;
                 state.settings_dirty = true;
             }
         }
         graphics_hint(ui, theme, hint, "fps_foreground");
-        if widgets::toggle(ui, theme, t("graphics.fps_background_sync"), &mut state.settings.fps_background_sync) {
+        if with_hint(ui, "settings.graphics.fps_background_sync_hint", |ui| {
+            widgets::toggle(ui, theme, t("graphics.fps_background_sync"), &mut state.settings.fps_background_sync)
+        }) {
             state.settings_dirty = true;
         }
         if !state.settings.fps_background_sync {
             let mut v = state.settings.fps_background as f32;
-            if widgets::labeled_slider(ui, theme, t("graphics.fps_background"), &mut v, 5.0..=240.0) {
+            if with_hint(ui, "settings.graphics.fps_background_cap_hint", |ui| widgets::labeled_slider(ui, theme, t("graphics.fps_background"), &mut v, 5.0..=240.0)) {
                 state.settings.fps_background = v.round() as u32;
                 state.settings_dirty = true;
             }
@@ -804,7 +806,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 ui.label(RichText::new(t("graphics.cloud_quality")).color(theme.text_secondary()));
                 for val in ["low", "medium", "high", "ultra"] {
                     let sel = state.settings.cloud_quality == val;
-                    if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.cloud_quality_choice.{val}"))).size(theme.font_size_small)).clicked() && !sel {
+                    if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.cloud_quality_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.cloud_quality_choice_hint").clicked() && !sel {
                         state.settings.cloud_quality = val.to_string();
                         state.settings_dirty = true;
                     }
@@ -834,7 +836,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             ui.label(RichText::new(t("graphics.sky_orbit_mode")).color(theme.text_secondary()));
             for val in ["off", "planets", "planets_moons"] {
                 let sel = state.settings.sky_orbit_mode == val;
-                if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.sky_orbit_mode_choice.{val}"))).size(theme.font_size_small)).clicked() && !sel {
+                if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.sky_orbit_mode_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.sky_orbit_choice_hint").clicked() && !sel {
                     state.settings.sky_orbit_mode = val.to_string();
                     state.settings_dirty = true;
                 }
@@ -848,11 +850,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // Milky Way glow (2026-07-10): the baked all-sky texture of real
         // integrated catalog starlight (data/galaxy_glow.png), drawn behind
         // the star points. Both controls apply live.
-        if widgets::toggle(ui, theme, t("graphics.sky_milkyway_glow"), &mut state.settings.sky_milkyway_glow) {
+        if with_hint(ui, "settings.graphics.milkyway_glow_toggle_hint", |ui| {
+            widgets::toggle(ui, theme, t("graphics.sky_milkyway_glow"), &mut state.settings.sky_milkyway_glow)
+        }) {
             state.settings_dirty = true;
         }
         if state.settings.sky_milkyway_glow {
-            if widgets::labeled_slider(ui, theme, t("graphics.sky_milkyway_intensity"), &mut state.settings.sky_milkyway_intensity, 0.0..=2.0) {
+            if with_hint(ui, "settings.graphics.milkyway_intensity_hint", |ui| {
+                widgets::labeled_slider(ui, theme, t("graphics.sky_milkyway_intensity"), &mut state.settings.sky_milkyway_intensity, 0.0..=2.0)
+            }) {
                 state.settings_dirty = true;
             }
         }
@@ -873,7 +879,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.sky_glow_tier")).color(theme.text_secondary()).size(theme.font_size_small));
                 let std_sel = state.settings.sky_glow_tier != "ultra";
-                if ui.selectable_label(std_sel, RichText::new(t("graphics.sky_glow_standard")).size(theme.font_size_small)).clicked() && !std_sel {
+                if ui.selectable_label(std_sel, RichText::new(t("graphics.sky_glow_standard")).size(theme.font_size_small)).hint("settings.graphics.glow_standard_hint").clicked() && !std_sel {
                     state.settings.sky_glow_tier = "standard".to_string();
                     state.settings_dirty = true;
                 }
@@ -881,7 +887,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                     Some(bytes) => {
                         let ultra_sel = state.settings.sky_glow_tier == "ultra";
                         let words = tf("graphics.sky_glow_ultra_installed", &[("mb", &(bytes / 1_048_576).to_string())]);
-                        if ui.selectable_label(ultra_sel, RichText::new(words).size(theme.font_size_small)).clicked() && !ultra_sel {
+                        if ui.selectable_label(ultra_sel, RichText::new(words).size(theme.font_size_small)).hint("settings.graphics.glow_ultra_hint").clicked() && !ultra_sel {
                             state.settings.sky_glow_tier = "ultra".to_string();
                             state.settings_dirty = true;
                         }
@@ -893,7 +899,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                         // handle in lib.rs).
                         let downloading = state.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
                         let words = tf("graphics.sky_glow_download", &[("size", &crate::renderer::bounced_light_detail::mb_words(crate::renderer::stars::GALAXY_GLOW_ULTRA_BYTES))]);
-                        if ui.add_enabled(!downloading, egui::Button::new(words)).clicked() {
+                        if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.glow_download_hint").clicked() {
                             state.galaxy_glow_download = true;
                         }
                     }
@@ -913,7 +919,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                     }
                 }
             }
-            if state.galaxy_glow_installed.is_some() && state.galaxy_glow_dl.is_none() && ui.button(t("graphics.sky_glow_remove")).clicked() {
+            if state.galaxy_glow_installed.is_some() && state.galaxy_glow_dl.is_none() && ui.button(t("graphics.sky_glow_remove")).hint("settings.graphics.glow_remove_hint").clicked() {
                 state.galaxy_glow_remove = true;
             }
             graphics_hint(ui, theme, hint, "sky_glow_tier");
@@ -953,7 +959,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             ui.horizontal_wrapped(|ui| {
                 for val in ["auto", "standard", "extended", "ultra"] {
                     let selected = state.settings.star_catalog_tier == val;
-                    if ui.selectable_label(selected, t_dyn(&format!("graphics.star_catalog_tier_choice.{val}"))).clicked() && !selected {
+                    if ui.selectable_label(selected, t_dyn(&format!("graphics.star_catalog_tier_choice.{val}"))).hint("settings.graphics.star_catalog_tier_choice_hint").clicked() && !selected {
                         state.settings.star_catalog_tier = val.to_string();
                         state.settings_dirty = true;
                     }
@@ -976,14 +982,14 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 match state.star_catalog_installed[tier.index()] {
                     Some(bytes) => {
                         muted(ui, theme, tf("graphics.star_catalog_installed", &[("tier", &name), ("blurb", &blurb), ("mb", &(bytes / 1_048_576).to_string())]));
-                        if ui.button(tf("graphics.star_catalog_remove", &[("tier", &name)])).clicked() {
+                        if ui.button(tf("graphics.star_catalog_remove", &[("tier", &name)])).hint("settings.graphics.star_catalog_remove_hint").clicked() {
                             state.star_catalog_remove = Some(tier);
                         }
                     }
                     None => {
                         muted(ui, theme, tf("graphics.star_catalog_offered", &[("tier", &name), ("blurb", &blurb)]));
                         let words = tf("graphics.star_catalog_download", &[("tier", &name), ("size", &crate::renderer::bounced_light_detail::mb_words(tier.download_bytes()))]);
-                        if ui.add_enabled(!downloading, egui::Button::new(words)).clicked() {
+                        if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.star_catalog_download_button_hint").clicked() {
                             state.star_catalog_download = Some(tier);
                         }
                     }
@@ -1036,9 +1042,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         group_label(ui, theme, "graphics.machine_labels");
         // These live on GuiState (session-tunable); the defaults (21 / 13 / 8) are the
         // saved-feel values. Not persisted to settings yet.
-        widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut state.machine_label_dot_dist, 2.0..=60.0);
-        widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut state.machine_label_name_dist, 1.0..=40.0);
-        widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut state.machine_label_card_dist, 1.0..=30.0);
+        with_hint(ui, "settings.graphics.machine_label_dot_hint", |ui| {
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut state.machine_label_dot_dist, 2.0..=60.0)
+        });
+        with_hint(ui, "settings.graphics.machine_label_name_hint", |ui| {
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut state.machine_label_name_dist, 1.0..=40.0)
+        });
+        with_hint(ui, "settings.graphics.machine_label_card_hint", |ui| {
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut state.machine_label_card_dist, 1.0..=30.0)
+        });
         graphics_hint(ui, theme, hint, "machine_labels");
 
         ui.add_space(theme.spacing_md);

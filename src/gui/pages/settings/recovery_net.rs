@@ -7,6 +7,7 @@
 //! recovery phrase writes down, names) and answers with words a person can read on failure.
 
 use crate::net::http::RequestExt;
+use humanity_core::i18n::{t, tf};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -99,7 +100,7 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 fn read(resp: crate::net::http::Response) -> Result<(u16, serde_json::Value), String> {
     let code = resp.status().as_u16();
-    let text = crate::net::http::text(resp).map_err(|e| format!("the server's answer could not be read ({e})"))?;
+    let text = crate::net::http::text(resp).map_err(|e| tf("settings.recovery_net.answer_unreadable", &[("error", &e)]))?;
     Ok((code, serde_json::from_str(&text).unwrap_or(serde_json::Value::Null)))
 }
 
@@ -107,7 +108,7 @@ fn read(resp: crate::net::http::Response) -> Result<(u16, serde_json::Value), St
 fn answer(r: Result<crate::net::http::Response, ureq::Error>) -> Result<(u16, serde_json::Value), String> {
     match r {
         Ok(resp) => read(resp),
-        Err(e) => Err(format!("the server could not be reached ({e})")),
+        Err(e) => Err(tf("settings.recovery_net.unreachable", &[("error", &e)])),
     }
 }
 
@@ -120,7 +121,7 @@ fn post(url: &str, body: &serde_json::Value) -> Result<(u16, serde_json::Value),
 }
 
 fn said(v: &serde_json::Value, code: u16) -> String {
-    v.get("error").and_then(|e| e.as_str()).map(String::from).unwrap_or_else(|| format!("the server answered with an error ({code})"))
+    v.get("error").and_then(|e| e.as_str()).map(String::from).unwrap_or_else(|| tf("settings.recovery_net.error_code", &[("code", &code)]))
 }
 
 fn enc(s: &str) -> String {
@@ -208,7 +209,7 @@ pub fn load_my_setup(base: &str, secret: &[u8]) -> Result<MySetup, String> {
                 .iter()
                 .map(|p| match proto::open_note(&kyber, p) {
                     Some(n) => format!("{} ({})", n.name, n.did),
-                    None => "someone (this piece's note could not be read)".to_string(),
+                    None => t("settings.recovery_net.note_unreadable").to_string(),
                 })
                 .collect();
         }
@@ -258,15 +259,13 @@ pub fn send_setup(base: &str, secret: &[u8], people: Vec<Friend>, needed: usize)
     for (i, o) in objects.iter().enumerate() {
         let (code, v) = post(&format!("{base}/api/v2/objects"), &proto::object_json(o))?;
         if code != 200 {
-            return Err(format!(
-                "piece {} of {} was not taken ({}). Your earlier setup, if you had one, still stands.",
-                i + 1,
-                objects.len(),
-                said(&v, code)
+            return Err(tf(
+                "settings.recovery_net.piece_refused",
+                &[("n", &(i + 1)), ("total", &objects.len()), ("why", &said(&v, code))],
             ));
         }
     }
-    Ok(format!("Done. {} each keep a piece now. Tell them, so they know what it is if you ever call.", list(&names)))
+    Ok(tf("settings.recovery_net.sent", &[("names", &list(&names))]))
 }
 
 /// Take every piece off the server.
@@ -275,7 +274,7 @@ pub fn withdraw(base: &str, secret: &[u8]) -> Result<String, String> {
     if code != 200 {
         return Err(said(&v, code));
     }
-    Ok("Taken back: the server no longer keeps any piece of your recovery phrase.".into())
+    Ok(t("settings.recovery_net.withdrawn").into())
 }
 
 /// Close every request for help that names my account ("that was not me").
@@ -284,7 +283,7 @@ pub fn not_me(base: &str, secret: &[u8]) -> Result<String, String> {
     if code != 200 {
         return Err(said(&v, code));
     }
-    Ok("Stopped. Every request for help with your account on this server is closed.".into())
+    Ok(t("settings.recovery_net.stopped").into())
 }
 
 // ── Help someone get back in ──
@@ -313,10 +312,10 @@ pub fn who_is_asking(base: &str, secret: &[u8], names: &HashMap<String, String>)
 /// Look up the code a person read me: the request, a check that its key is the one the code
 /// names, and my piece for its account.
 pub fn look_up_code(base: &str, secret: &[u8], typed: &str, names: &HashMap<String, String>) -> Result<CodeLookup, String> {
-    let code = proto::normalize_code(typed).ok_or("That is not a code: it is 16 letters and numbers, like ABCD-EFGH-JKMN-PQRS.")?;
+    let code = proto::normalize_code(typed).ok_or(t("settings.recovery_net.not_a_code"))?;
     let (status, v) = get(&format!("{base}/api/v2/recovery/ask/{code}"))?;
     if status == 404 {
-        return Err("There is no open request for help with that code on this server. Check the code with them.".into());
+        return Err(t("settings.recovery_net.no_request").into());
     }
     if status != 200 {
         return Err(said(&v, status));
@@ -324,11 +323,11 @@ pub fn look_up_code(base: &str, secret: &[u8], typed: &str, names: &HashMap<Stri
     let holder = v.get("holder_did").and_then(|x| x.as_str()).unwrap_or_default().to_string();
     let key = v.get("one_time_key_b64").and_then(|x| x.as_str()).and_then(|k| B64.decode(k).ok()).unwrap_or_default();
     if proto::ask_code(&holder, &key) != code {
-        return Err("This request does not match the code they read you, so nothing can be sent. Tell them, and do not send anything for this code.".into());
+        return Err(t("settings.recovery_net.mismatch").into());
     }
     let (_, kyber, _) = keys_of(secret);
     let (piece, opened, needed) =
-        my_piece(base, &kyber, &holder)?.ok_or("You do not keep a piece for the account that made this request, so there is nothing to send.")?;
+        my_piece(base, &kyber, &holder)?.ok_or(t("settings.recovery_net.no_piece"))?;
     Ok(CodeLookup {
         code,
         name: names.get(&holder).cloned().unwrap_or_else(|| holder.clone()),
@@ -355,7 +354,7 @@ pub fn send_piece(base: &str, l: &CodeLookup) -> Result<String, String> {
         return Err(said(&v, code));
     }
     let n = v.get("answered").and_then(|x| x.as_u64()).unwrap_or(0);
-    Ok(format!("Sent to {}'s new device. It needs {} pieces in all; {n} have arrived.", l.name, l.needed))
+    Ok(tf("settings.recovery_net.piece_sent", &[("name", &l.name), ("needed", &l.needed), ("arrived", &n)]))
 }
 
 /// Which of these friends (account id, name) I keep a piece for.
@@ -394,7 +393,7 @@ pub fn find_account(base: &str, typed: &str) -> Result<Vec<Found>, String> {
             }
         }
         if candidates.is_empty() {
-            return Err(format!("No one named \"{typed}\" is listed on this server. Check the spelling, or type your account ID."));
+            return Err(tf("settings.recovery_net.no_one_named", &[("name", &typed)]));
         }
     }
     let mut out = Vec::new();
@@ -404,7 +403,7 @@ pub fn find_account(base: &str, typed: &str) -> Result<Vec<Found>, String> {
         }
     }
     if out.is_empty() {
-        return Err("This account has no trusted people on this server, so there is no one to ask here.".into());
+        return Err(t("settings.recovery_net.no_trusted").into());
     }
     Ok(out)
 }
@@ -423,7 +422,7 @@ pub fn open_ask(base: &str, found: Found) -> Result<LiveAsk, String> {
     }
     let code = proto::ask_code(&found.did, &one_time.public);
     if v.get("code").and_then(|c| c.as_str()) != Some(code.as_str()) {
-        return Err("The server filed this request under another code, so it was not used.".into());
+        return Err(t("settings.recovery_net.other_code").into());
     }
     Ok(LiveAsk { found, code, one_time })
 }
@@ -473,6 +472,6 @@ pub fn list(names: &[String]) -> String {
     match names.len() {
         0 => String::new(),
         1 => names[0].clone(),
-        n => format!("{} and {}", names[..n - 1].join(", "), names[n - 1]),
+        n => tf("settings.recovery_net.list_and", &[("rest", &names[..n - 1].join(", ")), ("last", &names[n - 1])]),
     }
 }
