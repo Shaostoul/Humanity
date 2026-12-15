@@ -98,17 +98,27 @@
   }
 
   /**
+   * A number as a card's `v` or `at`: a whole number from 0 to 2^53 - 1, however the carrier wrote
+   * it (the relay's `strict_json::whole_number`), or null. A card reaches this reader already parsed
+   * (a relay frame through JSON.parse, where 1.0 IS 1), so the desktop takes 1.0 too and the two
+   * agree (BUG-517, 2026-12-13; the rule of BUG-516's carried texts). Until then the desktop refused
+   * a time written 1.0 and took one past 2^53 - 1, and this reader took any number at all.
+   */
+  const wholeNumber = (n) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER ? n : null);
+
+  /**
    * A card from JSON: an object with exactly a card's five fields, of the right
-   * types (the relay's `parse_card`); null for anything else, so nothing
-   * unsigned rides along.
+   * types (the relay's `parse_card`): `v` and `at` whole numbers, the rest
+   * text; null for anything else, so nothing unsigned rides along.
+   * scripts/tests/fixtures/key-card-strict-v1.json holds it to the relay's.
    */
   function parseCard(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const keys = Object.keys(v);
-    if (keys.length !== 5) return null;
+    if (keys.length !== 5 || !['v', 'key', 'kyber', 'at', 'sig'].every((k) => Object.prototype.hasOwnProperty.call(v, k))) return null;
     const { v: ver, key, kyber, at, sig } = v;
-    if (typeof ver !== 'number' || typeof key !== 'string' || typeof kyber !== 'string'
-        || typeof at !== 'number' || typeof sig !== 'string') return null;
+    if (wholeNumber(ver) === null || typeof key !== 'string' || typeof kyber !== 'string'
+        || wholeNumber(at) === null || typeof sig !== 'string') return null;
     return { v: ver, key, kyber, at, sig };
   }
 

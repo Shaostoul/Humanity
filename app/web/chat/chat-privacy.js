@@ -176,7 +176,8 @@ async function exportMyAccountData() {
   const say = (m) => { if (typeof addSystemMessage === 'function') addSystemMessage(m); };
   // Signed the way every other chat-side REST call is: a signed request (pq.js: hum/request/v2,
   // the purpose, the time) via pqSignMyRequest, never a chat line's shape.
-  // pq-relay-auth.js is for the standalone pages and is not loaded here.
+  // pq-relay-auth.js is loaded here only for the Calendar's reminders to open my events
+  // (chat-reminders.js, rung 3f); requests from this page are signed through pq.js.
   const timestamp = pqRequestTimestamp();
   const sig = await pqSignMyRequest('account_export', timestamp);
   if (!sig) {

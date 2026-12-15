@@ -98,7 +98,14 @@ function findEndpoint() {
 }
 
 /** Is this endpoint a game this bridge's rig booted (one it may close for idleness)? */
-const isOurs = (e) => !!e && !!e.game_dir && path.resolve(e.game_dir).toLowerCase() === RIG.toLowerCase();
+const isOurs = (e) => !!e && !e.watch && !!e.game_dir && path.resolve(e.game_dir).toLowerCase() === RIG.toLowerCase();
+
+/**
+ * Is this endpoint a WATCHED game (2026-12-12): the person's own, opened to an AI by the Dev page's
+ * "Let an AI watch this game", look only (src/engine/mcp/mod.rs)? Never closed by this bridge, for
+ * idleness or by game_close: it is theirs to close.
+ */
+const isWatched = (e) => !!e && e.watch === true;
 
 let lastGameCall = Date.now();
 /** game_boot calls under way. A boot takes minutes, and its game writes its endpoint early in it. */
@@ -254,6 +261,14 @@ function bootCommand({ vantage = DEFAULT_VANTAGE, waitMin = 10, rig = RIG, env =
 async function gameBoot(args, ctx) {
   const live = findEndpoint();
   if (live && live.ok === true) {
+    if (isWatched(live)) {
+      return P.textResult(
+        `The person's own game is up and being watched (pid ${live.pid}, v${live.version}): one game at a time, so no rig boots ` +
+          `beside it. Look at it with the watch tools (game_screenshot with width and height, game_home_state, game_player_state, ` +
+          `game_logs, game_frame_costs, game_reload_data).`,
+        live
+      );
+    }
     return P.textResult(`A game is already up: pid ${live.pid}, v${live.version}, ${live.url}. game_close first to boot another.`, live);
   }
   const vantage = String(args.vantage || DEFAULT_VANTAGE);
@@ -309,13 +324,16 @@ function gameStatus() {
   const st = {
     endpoint: e ? { ok: e.ok, pid: e.pid, version: e.version, url: e.url, game_dir: e.game_dir, refused: e.refused, file: e.file } : null,
     ours: isOurs(e),
+    watched: isWatched(e),
     idle_close_min: IDLE_MIN,
     idle_for_s: Math.round((Date.now() - lastGameCall) / 1000),
     other_instances: others.map((p) => ({ pid: p.pid, name: p.name, exe: p.exe })),
     tree_version: VERSION,
   };
   const head = e
-    ? e.ok
+    ? isWatched(e)
+      ? `Watching the person's own game (look only): pid ${e.pid}, v${e.version}, ${e.url}.`
+      : e.ok
       ? `Game up: pid ${e.pid}, v${e.version}${e.version !== VERSION ? ` (the tree is v${VERSION})` : ""}, ${e.url}.`
       : `A game (pid ${e.pid}) is running but refused its endpoint: ${e.refused}`
     : "No game with the dev MCP endpoint is running.";
@@ -343,6 +361,9 @@ async function closePid(pid, why = "closed") {
 async function gameClose() {
   const e = findEndpoint();
   if (!e) return P.textResult("No game with the dev MCP endpoint is running: nothing to close.");
+  if (isWatched(e)) {
+    return P.toolError(`Not closed: pid ${e.pid} is the person's own game, opened to watching on its Dev page. It is theirs to close.`);
+  }
   const how = await closePid(e.pid, "game_close");
   try {
     fs.unlinkSync(e.file);
@@ -695,4 +716,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { bootCommand, idleCloseDue, listRigs, makeHost, findEndpoint, endpointCandidates, RIG, DEFAULT_VANTAGE, playJournal, playMarks, playJournalDir };
+module.exports = { bootCommand, idleCloseDue, isOurs, isWatched, listRigs, makeHost, findEndpoint, endpointCandidates, RIG, DEFAULT_VANTAGE, playJournal, playMarks, playJournalDir };

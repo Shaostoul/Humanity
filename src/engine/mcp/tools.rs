@@ -88,6 +88,38 @@ pub(crate) const DUMP_REQUESTS: &[(&str, &str, &str)] = &[
     ("cloud_profile_dump", "cloud_profile_dump_request.json", "cloud_profile_done.json"),
 ];
 
+/// The tools a watch-mode endpoint serves (the person's own game, mod.rs): each looks and changes
+/// nothing, but for game_reload_data, which reads the data files again exactly as the game does by
+/// itself about 300 ms after a save (the loop the AI builds with). Never the camera, the showcase
+/// verbs, a page, the console or a raw request.
+pub(crate) const WATCH_TOOLS: &[&str] =
+    &["game_screenshot", "game_player_state", "game_home_state", "game_frame_costs", "game_logs", "game_wait", "game_reload_data"];
+
+/// Why a watch-mode endpoint refuses this call, or None to answer it: the switch turned off, a
+/// shared world, a tool that is not a look, or a capture of the window (which shows the person's
+/// pages; a watch picture is the world alone, the offscreen capture with no interface drawn).
+pub(crate) fn watch_refusal(name: &str, args: &Value, watch_on: bool, joined: bool) -> Option<String> {
+    if !watch_on {
+        return Some("refused: watching was turned off on this game's Dev page".to_string());
+    }
+    if joined {
+        return Some("refused: this game is in a shared world, and watching is for offline play only".to_string());
+    }
+    if !WATCH_TOOLS.contains(&name) {
+        return Some(format!(
+            "refused: {name} is not a watch tool; a watched game is the person's own and is only looked at ({})",
+            WATCH_TOOLS.join(", ")
+        ));
+    }
+    if name == "game_screenshot" && (args.get("width").is_none() || args.get("height").is_none()) {
+        return Some(
+            "refused: a watched game is captured as the world alone, never the window (which shows the person's pages):              give width and height"
+                .to_string(),
+        );
+    }
+    None
+}
+
 /// How long the game has to take a request (a loading frame can take seconds).
 const TAKE_TIMEOUT: Duration = Duration::from_secs(30);
 /// The longest text a tool returns; past it the answer is cut and points at the file.
@@ -96,26 +128,41 @@ const MAX_TEXT: usize = 100_000;
 /// The game's tools, served over a link.
 pub(crate) struct GameTools {
     link: Arc<dyn GameLink>,
+    /// Watch mode: the person's own game, only looked at (`WATCH_TOOLS`, `watch_refusal`).
+    watch: bool,
     /// One call at a time: two calls handing the same request in at once would overwrite each
     /// other in the funnel, and both would then read one answer.
     busy: Mutex<()>,
 }
 
 impl GameTools {
-    pub(crate) fn new(link: Arc<dyn GameLink>) -> Self {
-        GameTools { link, busy: Mutex::new(()) }
+    pub(crate) fn new(link: Arc<dyn GameLink>, watch: bool) -> Self {
+        GameTools { link, watch, busy: Mutex::new(()) }
     }
 }
 
 impl ToolHost for GameTools {
     fn tools(&self) -> Vec<Value> {
-        definitions().to_vec()
+        let all = definitions().iter();
+        if self.watch {
+            all.filter(|d| d.get("name").and_then(|n| n.as_str()).is_some_and(|n| WATCH_TOOLS.contains(&n))).cloned().collect()
+        } else {
+            all.cloned().collect()
+        }
     }
 
     fn call(&self, name: &str, args: &Value) -> Option<Value> {
         let (_, handler) = HANDLERS.iter().find(|(n, _)| *n == name)?;
         let _one = self.busy.lock().unwrap_or_else(|p| p.into_inner());
         let link = &*self.link;
+        if self.watch {
+            // The person's own game: its server is theirs, and no watch tool reaches it; what
+            // matters is that it is offline, the switch is on and the call only looks.
+            if let Some(why) = watch_refusal(name, args, link.watch_on(), link.joined()) {
+                return Some(tool_error(why));
+            }
+            return Some(handler(link, args));
+        }
         if !link.server_local() {
             return Some(tool_error(
                 "refused: this game now names a server off this computer, and the dev MCP endpoint only drives a sandbox \
@@ -427,8 +474,9 @@ fn console(link: &dyn GameLink, args: &Value) -> Value {
 
 /// game_reload_data (hot reload rung 1, 2026-12-11): the showcase verb `reload_data`, whose answer
 /// the verb table logs as "Showcase: reload_data -> <what the reload did>" (engine/verbs.rs,
-/// engine/registry_reload.rs `Outcome::sentence`). A refusal is an answer, not a tool error: the
-/// game is fine and says which file to fix.
+/// engine/registry_reload.rs `Outcome::sentence`), then " || home: " and the home's own sentence
+/// (engine/home_reload.rs, since 2026-12-12). A refusal is an answer, not a tool error: the game is
+/// fine and says which file to fix.
 fn reload_data(link: &dyn GameLink, _args: &Value) -> Value {
     let mut verbs = Map::new();
     verbs.insert("reload_data".into(), json!("1"));
@@ -437,9 +485,14 @@ fn reload_data(link: &dyn GameLink, _args: &Value) -> Value {
             let marker = "Showcase: reload_data -> ";
             match lines.iter().find_map(|l| l.find(marker).map(|i| l[i + marker.len()..].to_string())) {
                 Some(said) => {
-                    let refused = said.starts_with("refused");
-                    text_result(said.replace(" | ", "
-"), Some(json!({ "said": said, "refused": refused })))
+                    let (registries, home) = said.split_once(" || home: ").unwrap_or((said.as_str(), ""));
+                    let refused = registries.starts_with("refused");
+                    let home_refused = home.starts_with("home not rebuilt");
+                    let mut text = format!("registries: {}", registries.replace(" | ", "\n  "));
+                    if !home.is_empty() {
+                        text.push_str(&format!("\nhome: {}", home.replace(" | ", "\n  ")));
+                    }
+                    text_result(text, Some(json!({ "said": said, "refused": refused, "home": home, "home_refused": home_refused })))
                 }
                 None => tool_error(format!(
                     "the game took the request but logged no answer for it; its showcase lines were:

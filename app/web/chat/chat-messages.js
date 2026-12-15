@@ -29,7 +29,7 @@ const messageReactions = {};
  * pin, a delete).
  */
 function privateViewOpen() {
-  if (typeof window !== 'undefined' && window.activeP2pGroup) return true;
+  if (typeof window !== 'undefined' && (window.activeP2pGroup || window.activeOrgChat)) return true;
   return typeof scratchPadOpen === 'function' && scratchPadOpen();
 }
 
@@ -591,6 +591,8 @@ function attachInPrivateAllowed() {
 function updateAttachButton() {
   const btn = document.getElementById('attach-btn');
   if (!btn || !btn.style) return;
+  // No files in an organisation's chat yet (rung 3g carries words only): no attach button there.
+  if (window.activeOrgChat) { btn.style.display = 'none'; return; }
   const where = privateConversationNow();
   const inPrivate = where.startsWith('dm:') || where.startsWith('group:');
   btn.style.display = inPrivate && !attachInPrivateAllowed() ? 'none' : '';
@@ -1515,8 +1517,10 @@ document.getElementById('thread-input').addEventListener('keydown', (e) => {
 
 function sendTypingIndicator() {
   // Nothing while the scratch pad is open (10m R10): what is typed there goes
-  // to no one, so no one is told someone is typing.
+  // to no one, so no one is told someone is typing. Nor in an organisation's chat (rung 3g): the
+  // server would learn when its members write.
   if (typeof scratchPadOpen === 'function' && scratchPadOpen()) return;
+  if (window.activeOrgChat) return;
   // Throttle: send at most once every 2 seconds.
   const now = Date.now();
   if (now - lastTypingSent < 2000) return;

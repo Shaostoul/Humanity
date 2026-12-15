@@ -492,6 +492,29 @@
       #today-sidebar { display: none; }
     }
 
+    /* My own events (organisations rung 3a): a called-off one struck through, the notices above the
+       calendar, and the line under the form saying what to fix. Theme tokens only. */
+    .cancelled, .cancelled .today-ev-title { text-decoration: line-through; opacity: 0.75; }
+    .cal-notice { margin: var(--space-sm) var(--space-lg); padding: var(--space-sm) var(--space-md); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
+    .cal-notice.error { border-color: var(--danger); }
+    .ev-error { color: var(--danger); font-size: 0.8rem; margin: 0 0 var(--space-md); }
+    [hidden] { display: none !important; }
+    #add-event-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* Organisations' events (rung 3d): the ticks above the views, which wrap on a narrow screen, and
+       the line an organisation's event shows to a member who may only read it. */
+    /* A row per calendar, as the desktop draws them: a long organisation name wraps in its row. */
+    .cal-ticks { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin: var(--space-sm) var(--space-lg); color: var(--text); }
+    .cal-ticks-label { color: var(--text-muted); }
+    .cal-tick { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 2.75rem; cursor: pointer; }
+    .cal-tick input { width: 1.1rem; height: 1.1rem; }
+    .ev-readonly { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 var(--space-md); }
+    /* An organisation's event's answers (rung 3e): Going, Maybe, Can't go, the counts, who answered. */
+    .ev-answers { margin: 0 0 var(--space-md); }
+    .ev-answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+    .ev-answer-title { color: var(--text-secondary); font-size: 0.85rem; margin-right: var(--space-xs); }
+    .ev-answer-counts, .ev-answer-note { color: var(--text-muted); font-size: 0.8rem; margin: var(--space-xs) 0; }
+    .ev-answer-list { color: var(--text-secondary); font-size: 0.85rem; margin: var(--space-xs) 0; padding-left: var(--space-lg); }
+
     @media (max-width: 600px) {
       .week-header { grid-template-columns: 36px repeat(7, 1fr); }
       .week-time-col { width: 36px; }
@@ -509,11 +532,36 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/hold-confirm.js?v=1"></script>
 <script src="/shared/eli5.js"></script>
+<!-- My own events (organisations rung 3a): `pq.js` and `pq-relay-auth.js` give the identity and the -->
+<!-- seed Chat keeps in this browser; the record and its rules, then its encrypted store. -->
+<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/shared/pq-relay-auth.js?v=20261210"></script>
+<script src="/shared/calendar-event.js?v=2026121001"></script>
+<script src="/shared/calendar-remind.js?v=2026121401"></script>
+<script src="/shared/calendar-mine.js?v=2026121432"></script>
+<script src="/shared/calendar-orgs.js?v=2026121002"></script>
+<!-- My events between my own devices (rung 3b): the notes to myself are packed, sealed and opened -->
+<!-- as my tasks' are (mine-tasks.js), on the relay session below. -->
+<script src="/shared/mine-tasks.js?v=2026121431"></script>
+<!-- The organisation engine (rung 3d: organisations' events in this Calendar), as the Organisations
+     page loads it: the relay session it signs in on, the key cards it seals to, the engine. -->
+<script src="/shared/roles.js?v=1"></script>
+<script src="/shared/blake3.js?v=3"></script>
+<script src="/shared/puzzle.js?v=2"></script>
+<script src="/shared/relay-session.js?v=2026112951"></script>
+<script src="/shared/key-card.js?v=2026121301"></script>
+<!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
+<script src="/shared/strict-json.js?v=2026121301"></script>
+<script src="/shared/org-engine.js?v=2026121421"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="calendar.eli5_simple">Your calendar, see what's happening today, this week, or this month.</div>
-  <div class="eli5-expert" data-i18n="calendar.eli5_expert">Client-side calendar with day/week/month views. Events stored in localStorage (hos_calendar_v1). Supports recurring events, color-coded categories, and drag-to-reschedule. No server sync yet, planned for future release.</div>
+  <div class="eli5-expert" data-i18n="calendar.eli5_expert">Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on each device (the desktop's calendar folder, this browser's IndexedDB) and travel between your own devices as sealed notes to yourself that no server can read; an organisation's are signed changes its organisers send to every member.</div>
 </div>
 <p class="page-hint" data-i18n="calendar.page_hint">Your calendar. Add events, set reminders, and see what's coming up. Share events with friends so everyone knows when to show up.</p>
+<p class="cal-notice" id="cal-locked" role="status" hidden data-i18n="calendar.locked_web">Your own events need the identity Chat keeps in this browser: open Chat and sign in first. An identity protected with a passphrase cannot be opened from this page yet.</p>
+<p class="cal-notice error" id="cal-problem" role="alert" hidden></p>
+<p class="cal-ticks-label cal-travel" id="cal-travel" hidden data-i18n="calendar.travel">Your own events go to your other devices sealed, through your own mailbox, and no server can read them. A device that was away longer than the server keeps mail (30 days by default) gets only the last 30 days of changes.</p>
+<div class="cal-ticks" id="cal-ticks" hidden></div>
 <div id="cal-app">
   <!-- Topbar -->
   <div id="cal-topbar">
@@ -548,9 +596,30 @@
 <div id="ev-backdrop" data-on-click="closeBdrop(event)" data-i18n-tip="calendar.backdrop_hint" data-tip-desc="Pressing outside the form closes it without saving.">
   <div id="ev-modal">
     <h2 id="ev-modal-title" data-i18n="calendar.new_event">New Event</h2>
+    <p class="ev-readonly" id="ef-readonly" hidden data-i18n="calendar.org_read_only">Only the organisation's organisers change this event.</p>
+    <div class="ev-answers" id="ef-answers" hidden>
+      <div class="ev-answer-row" role="group" aria-labelledby="ef-answers-title">
+        <span class="ev-answer-title" id="ef-answers-title" data-i18n="calendar.answer_title">Your answer</span>
+        <button class="ev-btn" id="ef-ans-yes" aria-pressed="false" data-on-click="answerEvent('yes')" data-i18n="calendar.answer_yes" data-i18n-tip="calendar.answer_yes_hint" data-tip-desc="Tells this organisation's members you are going. You can change your answer any time.">Going</button>
+        <button class="ev-btn" id="ef-ans-maybe" aria-pressed="false" data-on-click="answerEvent('maybe')" data-i18n="calendar.answer_maybe" data-i18n-tip="calendar.answer_maybe_hint" data-tip-desc="Tells this organisation's members you might go. You can change your answer any time.">Maybe</button>
+        <button class="ev-btn" id="ef-ans-no" aria-pressed="false" data-on-click="answerEvent('no')" data-i18n="calendar.answer_no" data-i18n-tip="calendar.answer_no_hint" data-tip-desc="Tells this organisation's members you can't go. You can change your answer any time.">Can't go</button>
+      </div>
+      <p class="ev-answer-counts" id="ef-answer-counts" aria-live="polite"></p>
+      <button class="ev-btn" id="ef-answer-who-btn" hidden data-on-click="toggleWhoAnswered()" data-i18n="calendar.answer_who" data-i18n-tip="calendar.answer_who_hint" data-tip-desc="Shows each member's answer. A member who keeps their name to organisers shows as &quot;a member&quot;.">Who answered</button>
+      <ul class="ev-answer-list" id="ef-answer-list" hidden></ul>
+      <div class="ev-field" id="ef-org-remind-field">
+        <label for="ef-org-remind" data-i18n="calendar.remind">Remind me</label>
+        <select id="ef-org-remind" data-on-change="setOrgRemind()" data-i18n-tip="calendar.org_remind_hint" data-tip-desc="Picks when this device reminds you before this event starts, once you answer Going or Maybe. The choice stays on this device; no server is told when."></select>
+      </div>
+      <p class="ev-answer-note" data-i18n="calendar.answer_private">Your answer goes only to this organisation's members, sealed so no server can read it.</p>
+    </div>
+    <div class="ev-field" id="ef-cal-field" style="display:none">
+      <label for="ef-cal" data-i18n="calendar.field_calendar">Calendar</label>
+      <select id="ef-cal" data-on-change="toggleCalendar()" data-i18n-tip="calendar.calendar_choice_hint" data-tip-desc="Puts the event in your own calendar, which only you see, or in an organisation's, where it is signed and sent to every member."></select>
+    </div>
     <div class="ev-field">
       <label data-i18n="calendar.field_title_required">Title *</label>
-      <input type="text" id="ef-title" data-i18n-placeholder="calendar.event_title_placeholder" placeholder="Event title" data-i18n-tip="calendar.title_hint" data-tip-desc="Type a short name for the event.">
+      <input type="text" id="ef-title" maxlength="120" data-i18n-placeholder="calendar.event_title_placeholder" placeholder="Event title" data-i18n-tip="calendar.title_hint" data-tip-desc="Type a short name for the event.">
     </div>
     <div class="ev-row">
       <div class="ev-field">
@@ -576,13 +645,17 @@
       </div>
     </div>
     <div class="ev-field">
+      <label for="ef-place" data-i18n="calendar.place">Place</label>
+      <input type="text" id="ef-place" maxlength="200" data-i18n-placeholder="calendar.place_placeholder" placeholder="Where it is, like the community hall" data-i18n-tip="calendar.place_hint" data-tip-desc="Type where the event is. You can leave it empty.">
+    </div>
+    <div class="ev-field">
       <label data-i18n="calendar.color">Color</label>
       <div class="color-picker" id="color-picker"></div>
     </div>
     <div class="ev-row">
       <div class="ev-field">
         <label for="ef-recur" data-i18n="calendar.repeat">Repeat</label>
-        <select id="ef-recur" data-i18n-tip="calendar.repeat_hint" data-tip-desc="Choose whether the event comes back every day, week, month or year.">
+        <select id="ef-recur" data-on-change="toggleRepeatUntil()" data-i18n-tip="calendar.repeat_hint" data-tip-desc="Choose whether the event comes back every day, week, month or year.">
           <option value="" data-i18n="calendar.repeat_none">No repeat</option>
           <option value="daily" data-i18n="calendar.repeat_daily">Daily</option>
           <option value="weekly" data-i18n="calendar.repeat_weekly">Weekly</option>
@@ -590,19 +663,32 @@
           <option value="yearly" data-i18n="calendar.repeat_yearly">Yearly</option>
         </select>
       </div>
-      <div class="ev-field">
-        <label data-i18n="calendar.notes">Notes</label>
-        <input type="text" id="ef-notes" data-i18n-placeholder="calendar.notes_placeholder" placeholder="Optional description" data-i18n-tip="calendar.details_hint" data-tip-desc="Type any extra details about the event. You can leave it empty.">
+      <div class="ev-field" id="ef-recur-until-field" style="display:none">
+        <label for="ef-recur-until" data-i18n="calendar.repeat_until">Repeat until</label>
+        <input type="date" id="ef-recur-until" data-i18n-tip="calendar.repeat_until_hint" data-tip-desc="Type the last day it may come back on, like 2027-06-30. Leave it empty to keep repeating.">
       </div>
     </div>
+    <div class="ev-row">
+      <div class="ev-field" id="ef-remind-field">
+        <label for="ef-remind" data-i18n="calendar.remind">Remind me</label>
+        <select id="ef-remind" data-i18n-tip="calendar.remind_hint" data-tip-desc="Picks when to be reminded before the event starts. This device reminds you itself (the website, while a Chat tab is open); no server is told when."></select>
+      </div>
+      <div class="ev-field">
+        <label data-i18n="calendar.notes">Notes</label>
+        <input type="text" id="ef-notes" maxlength="2000" data-i18n-placeholder="calendar.notes_placeholder" placeholder="Optional description" data-i18n-tip="calendar.details_hint" data-tip-desc="Type any extra details about the event. You can leave it empty.">
+      </div>
+    </div>
+    <p class="ev-error" id="ef-error" role="alert" hidden></p>
     <div class="ev-actions">
-      <button class="ev-btn danger" id="ev-delete-btn" style="display:none;margin-right:auto" data-on-click="deleteEvent()" data-i18n="common.delete" data-i18n-tip="calendar.delete_hint" data-tip-desc="Removes this event for good. You will be asked to hold the button to be sure.">Delete</button>
+      <button class="ev-btn danger" id="ev-delete-btn" style="display:none;margin-right:auto" data-on-click="deleteEvent()" data-i18n="common.delete" data-i18n-tip="calendar.delete_hint" data-tip-desc="Removes this event for good. You will be asked to make sure first.">Delete</button>
+      <button class="ev-btn danger" id="ev-cancel-btn" style="display:none;margin-right:auto" data-on-click="setCancelled(true)" data-i18n="calendar.org_cancel" data-i18n-tip="calendar.org_cancel_hint" data-tip-desc="Calls this event off for every member. It stays on their calendars, struck through. You will be asked to make sure first.">Cancel event</button>
+      <button class="ev-btn" id="ev-uncancel-btn" style="display:none;margin-right:auto" data-on-click="setCancelled(false)" data-i18n="calendar.org_uncancel" data-i18n-tip="calendar.org_uncancel_hint" data-tip-desc="Signs the event as going ahead after all and sends it to every member.">Put it back on</button>
       <button class="ev-btn" data-on-click="closeModal()" data-i18n="common.cancel" data-i18n-tip="calendar.cancel_hint" data-tip-desc="Closes this form without saving.">Cancel</button>
-      <button class="ev-btn primary" data-on-click="saveEvent()" data-i18n="common.save" data-i18n-tip="calendar.save_hint" data-tip-desc="Keeps this event on your calendar. It needs a title first.">Save</button>
+      <button class="ev-btn primary" id="ev-save-btn" data-on-click="saveEvent()" data-i18n="common.save" data-i18n-tip="calendar.save_hint" data-tip-desc="Keeps this event on your calendar. It needs a title first.">Save</button>
     </div>
   </div>
 </div>
 
-<script src="/pages/calendar-app.js"></script>
+<script src="/pages/calendar-app.js?v=2026121431"></script>
 </body>
 </html>

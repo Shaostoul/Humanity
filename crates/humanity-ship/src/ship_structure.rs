@@ -366,15 +366,32 @@ impl HomeDesign {
                 None => return Err(format!("no home design {} on disk or built in", path.display())),
             },
         };
-        match ron::from_str::<HomeDesign>(&text) {
-            Ok(d) if d.kind == kind => Ok(d),
-            Ok(d) => Err(format!("{} says kind '{}', not '{kind}'", path.display(), d.kind)),
+        let design = match ron::from_str::<HomeDesign>(&text) {
+            Ok(d) => d,
             Err(e) => {
                 if on_disk {
                     quarantine(&path, &format!("failed to parse: {e}"));
                 }
-                Err(format!("{} failed to parse: {e}", path.display()))
+                return Err(format!("{} failed to parse: {e}", path.display()));
             }
+        };
+        design.of_kind(kind).map_err(|why| format!("{} {why}", path.display()))
+    }
+
+    /// A home design's text as `load` reads it, without touching the disk: Err says why it cannot
+    /// be used (it does not parse, with the line and column, or it names another kind). The live
+    /// rebuild (src/engine/home_reload.rs) reads a save through this, so a file caught half-written
+    /// is refused with its words and never moved aside.
+    pub fn parse(text: &str, kind: &str) -> Result<HomeDesign, String> {
+        ron::from_str::<HomeDesign>(text).map_err(|e| format!("failed to parse: {e}"))?.of_kind(kind)
+    }
+
+    /// This design, when it is of `kind`; else why not.
+    fn of_kind(self, kind: &str) -> Result<HomeDesign, String> {
+        if self.kind == kind {
+            Ok(self)
+        } else {
+            Err(format!("says kind '{}', not '{kind}'", self.kind))
         }
     }
 
@@ -1706,29 +1723,32 @@ impl ShipStructure {
     /// data stays recoverable instead of being clobbered by the next Save.
     pub fn load(path: &Path) -> Option<Self> {
         let text = std::fs::read_to_string(path).ok()?;
-        match ron::from_str::<ShipStructure>(&text) {
-            Ok(mut s) => match s.validate() {
-                Ok(()) => Some(s),
-                Err(e) => {
-                    let pruned = s.prune_invalid_corridors();
-                    match s.validate() {
-                        Ok(()) => {
-                            log::warn!(
-                                "ship_structure: {} had {pruned} unresolvable corridor(s) ({e}); dropped them and kept every zone",
-                                path.display()
-                            );
-                            Some(s)
-                        }
-                        Err(e2) => {
-                            quarantine(path, &format!("invalid beyond corridor pruning: {e2}"));
-                            None
-                        }
-                    }
+        match Self::parse_ship_file(&text) {
+            Ok((s, pruned)) => {
+                if let Some(note) = pruned {
+                    log::warn!("ship_structure: {} {note}", path.display());
                 }
-            },
-            Err(e) => {
-                quarantine(path, &format!("failed to parse: {e}"));
+                Some(s)
+            }
+            Err(why) => {
+                quarantine(path, &why);
                 None
+            }
+        }
+    }
+
+    /// The ship file's text as `load` reads it, without touching the disk: parsed, validated, and
+    /// with unresolvable corridors dropped (then the second value says how many and why). Err says
+    /// why the file cannot be used. The live rebuild (src/engine/home_reload.rs) reads a save through
+    /// this, so a file caught half-written is refused with its words and never moved aside.
+    pub fn parse_ship_file(text: &str) -> Result<(ShipStructure, Option<String>), String> {
+        let mut s = ron::from_str::<ShipStructure>(text).map_err(|e| format!("failed to parse: {e}"))?;
+        match s.validate() {
+            Ok(()) => Ok((s, None)),
+            Err(e) => {
+                let pruned = s.prune_invalid_corridors();
+                s.validate().map_err(|e2| format!("invalid beyond corridor pruning: {e2}"))?;
+                Ok((s, Some(format!("had {pruned} unresolvable corridor(s) ({e}); dropped them and kept every zone"))))
             }
         }
     }

@@ -4,8 +4,9 @@
 //!
 //! What it holds: the Music card (the danger knob and what the music is doing,
 //! pages/dev_music.rs), the Simulation card (a week of the homestead with no
-//! window or GPU, pages/dev_sim.rs), the Characters card (the skeleton overlay,
-//! feet on the world) and the Image card (what temporal anti-aliasing sees).
+//! window or GPU, pages/dev_sim.rs), the AI watch card (an AI session looks at this
+//! game while it builds, engine/mcp/mod.rs), the Characters card (the skeleton
+//! overlay, feet on the world) and the Image card (what temporal anti-aliasing sees).
 //!
 //! THE CHEATS MOVED OUT (2026-12-11, docs/design/cheats.md). The creature and
 //! person spawner, Travel (teleport, land on a surface, the F6 bookmarks), fly
@@ -35,6 +36,23 @@ fn draw_characters_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // Feet on the world (2026-11-09, rung 2a): off draws every body as its clips make it, the
         // A/B the rigs measure the feet against (showcase `feet`).
         with_hint(ui, "dev.feet_on_world_hint", |ui| widgets::toggle(ui, theme, t("dev.feet_on_world"), &mut state.characters.feet_on_world));
+    });
+}
+
+/// The AI watch card (2026-12-12, engine/mcp/mod.rs, docs/ai/mcp.md): let an AI session look at
+/// this game while it builds by editing the data files (the operator: "hang out in offline
+/// singleplayer and watch you build the homestead around me"). Off at every start and never saved;
+/// on serves look-only tools on this computer alone, the picture the world without the interface.
+fn draw_watch_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use crate::gui::widgets::with_hint;
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("dev.watch")).size(theme.font_size_body).strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("dev.watch_desc")).size(theme.font_size_small).color(theme.text_muted()));
+        with_hint(ui, "dev.watch_toggle_hint", |ui| widgets::toggle(ui, theme, t("dev.watch_toggle"), &mut state.ai_watch));
+        // What the switch last did, in words the engine wrote (engine/mcp/mod.rs).
+        if let Some(line) = &state.ai_watch_status {
+            ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_muted()));
+        }
     });
 }
 
@@ -86,6 +104,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
                 // ── Simulation (2026-11-15): a week of the homestead with no window or GPU ──
                 crate::gui::pages::dev_sim::draw_card(ui, theme, state);
+                ui.add_space(theme.spacing_sm);
+                // ── AI watch (2026-12-12): an AI session looks at this game while it builds ──
+                draw_watch_card(ui, theme, state);
                 ui.add_space(theme.spacing_sm);
                 // ── Characters (2026-11-09): the skeleton overlay ──
                 draw_characters_card(ui, theme, state);

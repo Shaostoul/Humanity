@@ -26,8 +26,19 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     }
     // The registries (hot reload rung 1, 2026-12-11): a save to any file they are read from, once
     // it settles, reads them all again (or is refused with its words), and so does Settings >
-    // Data's "Reload data files now" (engine/registry_reload.rs).
+    // Data's "Reload data files now" (engine/registry_reload.rs). That button reads the home's files
+    // too (below), once: when this poll takes the request (one made while the registries are still
+    // loading waits for them, and so does the home).
+    let asked = state.gui_state.data_reload.requested;
     crate::engine::registry_reload::poll(state, &changes);
+    let by_hand = asked && !state.gui_state.data_reload.requested;
+    // The home (hot reload rung 3, 2026-12-12): a save to its design, the ship file or the
+    // household's machines rebuilds it around the player once it settles, or is refused with its
+    // words (engine/home_reload.rs).
+    crate::engine::home_reload::poll(state, &changes);
+    if by_hand {
+        crate::engine::home_reload::reload_now(state);
+    }
     // Planet-def hot-reload (v0.764): saving a data/planets/<id>.ron while
     // the game runs re-reads the defs and drops the cached surface meshes,
     // so palette / noise / sea-level tuning shows in the sky within a

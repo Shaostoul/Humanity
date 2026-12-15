@@ -4,12 +4,15 @@
 game's registries are read from (items, recipes, plants, skills, status effects, creatures, quests,
 trade goods and the rest) is live since 2026-12-11: a save reads them all again within about a third of
 a second, or is refused with its reason on screen and the game keeps what it had ("The registries
-live", section 2). A short, explicit list of other files is read again when saved (the "gates"). A few
+live", section 2). Since 2026-12-12 the home is live too: saving its design, the ship file or the
+household's machine file rebuilds the home where the player stands, or refuses it with its reason
+(rung 3, section 7; [live-building.md](live-building.md)). A short, explicit list of other files is read again when saved (the "gates"). A few
 folders outside `data/` have watchers of their own, and the PBR shader is rebuilt when one of its parts
 is saved. The other data files (the words, the theme, the sound catalogue and more, section 3) are read
-at start and need a restart; making them live is rungs 2 and 3 (section 7).
+at start and need a restart; making them live is rung 2 (section 7).
 **Code:** `crates/humanity-core/src/hot_reload/` (the watcher and its coordinator),
-`src/engine/registry_reload.rs` (the registries live), `crates/humanity-core/src/embedded_data.rs`
+`src/engine/registry_reload.rs` (the registries live), `src/engine/home_reload.rs` (the home live),
+`crates/humanity-core/src/embedded_data.rs`
 (`reporting`, what a load read), `src/engine/hot_reload_gates.rs` (what a change rebuilds),
 `src/gui/pages/settings/data_reload.rs` (Settings > Data's block), `src/assets/mod.rs` (the asset manager's
 small cache), `src/renderer/mod.rs` `poll_shader_reload` and `src/renderer/shader_loader.rs` (the
@@ -203,6 +206,7 @@ change shows at the next start.
 | `data/keybinds.toml` and the person's `keybinds.toml` | yes | both read again; a refused file keeps the old keys and says which line (`hot_reload_gates.rs:84`, `src/config/keybinds_file.rs:186` `apply_changes`, then `reload` at `:154`) |
 | `data/planets/*.ron` | yes | planet defs read again, surface meshes rebuilt (`hot_reload_gates.rs:31-36`, `net_route.rs:967`) |
 | `data/plants_visual.ron` | yes | every procedural plant regenerated next frame (`hot_reload_gates.rs:41-43`) |
+| `data/homes/<kind>.ron` (the design in effect), `data/blueprints/ship_structure.ron`, the household's `data/machines/<file>.ron`, the ship machines it names and `data/machines/catalog.ron` | yes (2026-12-12; the catalog 2026-12-14) | the home rebuilt where the player stands about 300 ms after a save, offline, when the home was built from the data files (the Dev play mode, or no home of the character's own); a file that does not read, or a design that no longer fits its plot, is refused with its reason and the home stays as it was; waits while the build editor is open (`home_reload.rs`, [live-building.md](live-building.md)) |
 | `data/blueprints/hull_profile.ron` | yes | the hull regrown; an invalid edit falls back to the built-in profile (`hot_reload_gates.rs:65-73`) |
 | `data/gui/navigation.json` | yes | the top menu read again; a copy that does not read is refused and the menu keeps what it had (`hot_reload_gates.rs:77-79`, `src/gui/navigation.rs:655`) |
 | `data/social/sites.json` | yes | the sites Social links recognise (`hot_reload_gates.rs:90-92`, `src/gui/pages/profile_links.rs:194`) |
@@ -326,9 +330,6 @@ or its file is not watched. Person's state never goes in `load_data_registries`:
   the reuse switch (section 2).
 - **The words do not reload.** Editing `data/i18n/en.json` needs a restart, though `i18n.rs`'s `load`
   comment speaks of "a hot edit".
-- **Home designs, machine layouts and the ship file** are read when a home is built and written by the
-  construction editor; this document does not trace each of their read points. Treat them as "restart"
-  for a hand edit.
 - **No reload on the website.**
 
 ## 7. What is next: every data file live (the plan, 2026-12-11)
@@ -407,10 +408,13 @@ One gate each, in the same style (read whole, refuse with words, keep what it ha
 and `t()` hands out `&'static str`, so it needs its own design before it can be swapped). The game.csv
 rows with no reader get readers or leave the file (section 6).
 
-### Rung 3: home designs, machine layouts and the ship file
+### Rung 3: home designs, machine layouts and the ship file (BUILT 2026-12-12)
 
-Read when a home is built; a hand edit rebuilds the affected part of the home, the way the hull
-profile's gate regrows the hull.
+A save to the home's design, the ship file or the household's machines rebuilds the home around the
+player: read through readers that never move a file aside, put together on the plot it stands on,
+refused with its words when it does not read or fit, and rebuilt with the build editor's own
+`rebuild_homestead`. Offline and where the data files are the home; it waits while the build editor
+is open. How it works, its watch mode for an AI session and what comes next: [live-building.md](live-building.md).
 
 Suggestions (this writer's, not decided): an mtime poll as a safety net for folders the watcher cannot
 see, spread one file a frame so it costs nothing measurable.
@@ -423,6 +427,7 @@ see, spread one file a frame so it costs nothing measurable.
 - `src/engine/hot_reload_gates.rs`: every live gate, in one function.
 - `src/engine/registries.rs`: the registries' loader (`load_data_registries`) and the person's state beside them (`seed_registry_state`).
 - `src/engine/registry_reload.rs` and `registry_reload_tests.rs`: the registries live: the one load, the set, settle, build aside, refuse or swap, the GUI's copies.
+- `src/engine/home_reload.rs` and `home_reload_tests.rs`: the home live: its files, the non-destructive read, the refusal, the rebuild.
 - `crates/humanity-core/src/embedded_data.rs`: `reporting` and `LoadReport`, what a load read and could not read.
 - `src/gui/pages/settings/data_reload.rs`: Settings > Data's "Live data files" block and its Reload button.
 - `src/assets/mod.rs`: `AssetManager`, `invalidate`, `game_setting_f64`.

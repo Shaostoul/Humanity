@@ -427,6 +427,9 @@ pub mod registries;
 /// The registries live (hot reload rung 1, 2026-12-11): a save to any file they are read from reads
 /// them all again, or is refused with its words and the game keeps what it had.
 pub mod registry_reload;
+/// The home live (hot reload rung 3, 2026-12-12): a save to the home's design, the ship file or the
+/// household's machines rebuilds the home around the player, or is refused with its words.
+pub mod home_reload;
 /// In-world screens: native pages on flat displays placed in the 3D world
 /// (quads, look-ray hit tests, input routing, per-frame surface drawing).
 pub mod screens;

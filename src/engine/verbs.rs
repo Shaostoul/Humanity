@@ -41,7 +41,9 @@ pub(crate) enum Verb {
     /// (engine/registry_reload.rs). First, so the verbs after it run on the new data. Its sentence is
     /// the reload's own: what had changed and what was swapped in, or which file did not read and
     /// why. An agent edits a data file and confirms it took without a restart (the MCP tool
-    /// `game_reload_data`).
+    /// `game_reload_data`). Since 2026-12-12 the home's files too (engine/home_reload.rs): its
+    /// design, the ship file and the household's machines, read now and the home rebuilt from what
+    /// differs; the sentence then ends " || home: " and the home's own sentence.
     ReloadData,
     /// `{"walk":"1"}` (2026-09-28): fly mode off, gravity on, the way a player on foot is. Every
     /// camera park sets fly mode, and fly mode suspends the survival rules.
@@ -150,10 +152,11 @@ impl Verb {
     /// for the verbs that have never said one.
     pub(crate) fn apply(self, state: &mut EngineState) -> Option<String> {
         match self {
-            Verb::ReloadData => Some(format!(
-                "reload_data -> {}",
-                crate::engine::registry_reload::reload(state, crate::engine::registry_reload::Trigger::ByHand)
-            )),
+            Verb::ReloadData => {
+                let registries = crate::engine::registry_reload::reload(state, crate::engine::registry_reload::Trigger::ByHand);
+                let home = crate::engine::home_reload::reload_now(state);
+                Some(format!("reload_data -> {registries} || home: {home}"))
+            }
             Verb::OnFoot => {
                 state.gui_state.cheat_fly_mode = false;
                 state.gui_state.cheat_hover = false;

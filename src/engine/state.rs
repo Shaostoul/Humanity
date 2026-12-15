@@ -197,6 +197,9 @@ pub(crate) struct EngineState {
     /// The registries' files and their marks, for reading them again when one is saved
     /// (engine/registry_reload.rs, hot reload rung 1, 2026-12-11).
     pub(crate) registry_reload: crate::engine::registry_reload::RegistryReload,
+    /// The home's saved files waiting to be read, and the last rebuild from them
+    /// (engine/home_reload.rs, hot reload rung 3, 2026-12-12).
+    pub(crate) home_reload: crate::engine::home_reload::HomeReload,
     pub(crate) game_world: GameWorld,
     pub(crate) system_runner: SystemRunner,
     pub(crate) data_store: DataStore,

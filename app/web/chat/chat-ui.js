@@ -1679,7 +1679,7 @@ sendMessage = async function() {
   // the buttons (chat-social.js), so with the protected setup on, typing one
   // asks for the PIN as the button does (10h; they used to go straight to the
   // relay as a chat command, round the lock).
-  if (!window.activeP2pGroup && !(typeof isScratchPad === 'function' && isScratchPad())
+  if (!window.activeP2pGroup && !window.activeOrgChat && !(typeof isScratchPad === 'function' && isScratchPad())
       && typeof protectedTypedCommand === 'function') {
     const typed = protectedTypedCommand(val);
     if (typed) {
@@ -1709,6 +1709,12 @@ async function sendComposedContent(content) {
   if (!content) return false;
   // A /claim line never goes to a person or group, whoever asked to send it (finding 6).
   if (takeTypedClaim(content)) return true;
+  // An organisation's chat (rung 3g, chat/chat-orgs.js), FAIL CLOSED: its own sealed lines, never the
+  // public channel underneath it, and words only (no file's marker: files there are not built yet).
+  if (window.activeOrgChat) {
+    if (content.startsWith('[[hum:') || typeof window.sendToOrgChat !== 'function') return false;
+    return !!(await window.sendToOrgChat(content));
+  }
   // A P2P group's messages are posted over the web API, not this socket; a DM written while it is
   // closed waits in the outbox (chat-outbox.js, below).
   const socketOpen = !!ws && ws.readyState === WebSocket.OPEN;

@@ -262,6 +262,25 @@ The operator, to the twelve decisions at the end of [the sizes research](../refe
 11. **The colony module:** 5,000 people with a gene bank.
 12. **Trees:** a steady breeze plus gusts, proven in an orchard test.
 
+### 1.6 Decided 2026-12-14: levels, and real structure and damage
+
+From his answers on the ship-geometry proposal ([ship-geometry.md](ship-geometry.md), which holds
+the detail):
+
+- **Level 0 is the top side:** "Okay, so let's assume the home level is 0 where the giant pastures
+  and forests are. We should technically allow some multi-story buildings on the top side. Maybe
+  homes are only 1-3 stories. Special buildings can be taller, like top side spaceship hangars or
+  other logistics stuff." So homes are 1 to 3 storeys, special buildings may be taller, and the
+  industry, storage and water of 1.3 sit at negative levels between the floor and the hull. Open
+  from it: the atrium apartment block of 3.6 is 4 storeys (ship-geometry.md, section 4).
+- **Physically accurate, damage included:** "Let's do our best to make everything look physically
+  accurate. Obviously we can't put this stuff to the test but, if the simulated design can even
+  handle deformation/damage way better than voxels and other methods, great. It'd be cool if a
+  breaching explosive would create a hole sized to the explosive vs the wall material. Then if
+  steel for example the metal tears/bears properly." So plates carry their real material and
+  thickness, members their real sections, and damage is a record whose hole, tearing and bending
+  come from the load against the material (ship-geometry.md, sections 5 and 6).
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
@@ -468,7 +487,8 @@ farms take 122.2 m2 a person fed (the comfortable garden, 3.10), and 10.8 kW a p
   block), Apartment (37 to 70 m2 in a block around a common house), Townhouse, House,
   Smallholding, Homestead (55 x 89 m, the default start), Farm. Each kind is a row of
   data/homes/starts.ron with its shipped design; Cabin and Homestead are offered today.
-- **One deck for homes, one homestead per plot** (decided 2026-11-06, section 1.1): homes stand
+- **One deck for homes, one homestead per plot** (decided 2026-11-06, section 1.1; homes 1 to 3
+  storeys and the drum floor as level 0, decided 2026-12-14, section 1.6): homes stand
   on the drum floor; homesteads are never stacked one above another; a home may have storeys of
   its own (the homestead's upper floor, 2026-10-20); apartments and other tight-packed homes may
   be multi-storey buildings around an atrium (the block below). Cabin blocks may stack too (the

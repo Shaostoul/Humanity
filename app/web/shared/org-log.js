@@ -8,9 +8,25 @@
 //
 // Pure: crypto is injected (`{ blake3, pqVerify, sign }`), as in pq-object.js, so Node tests run
 // it with the vendored noble bundle and the page with the browser's.
+//
+// Rung 3c (2026-12-10, section 8c.2 of the design): the `event` and `announce` changes, enforced by
+// `calendar.edit` and `announce.post`, folded into `state.events` and `state.announcements`, a field
+// over its limit refused as `over_limit`. The same rules, in the same order, as org.rs.
+//
+// BUG-516 (2026-12-10): both apps read the same signed bytes the same way, or neither reads them. A
+// payload must be exactly the canonical encoding of what it holds (decodeCanonicalCbor, since BUG-517
+// the website's only decoder); an object's fields are read by pq-object.js submissionFields as
+// object.rs object_from_json reads them; a carried text is refused for what serde_json refuses. scripts/tests/fixtures/org-canonical-v1.json holds the cases.
+//
+// Rung 3d (2026-12-10): an event's rules, its limits and its date reader are the Calendar's one set,
+// web/shared/calendar-event.js (the twin of calendar.rs, which org.rs uses the same way), imported
+// for its effect: a classic script, it puts its interface on globalThis.HosCalendarEvent.
 
 import { cborText, cborBytes, cborMap, cborUint, cborArray, decodeCanonicalCbor, encodeObjectCanonical } from './canonical-cbor.js';
-import { buildSignedObject, verifyObjectSubmission } from './pq-object.js';
+import { buildSignedObject, submissionFields, signatureChecks, wellFormed } from './pq-object.js';
+import './calendar-event.js';
+
+const CAL = globalThis.HosCalendarEvent;
 
 export const FOUNDING_TYPE = 'org_v1';
 export const ENTRY_TYPE = 'org_entry_v1';
@@ -23,6 +39,13 @@ export const ADMIN = 'admin';
 export const MEMBER = 'member';
 export const TOP_RANK = 100;
 export const LIMITS = { name: 80, about: 500, roleName: 40, roleId: 32, listingName: 60, perms: 64, roles: 64 };
+// Rung 3c: an event's or an announcement's id is 32 lowercase hex digits; the rest are characters
+// (an event's are the Calendar's own, calendar-event.js).
+export const ITEM_LIMITS = { idHex: 32, title: CAL.TITLE_MAX, place: CAL.PLACE_MAX, details: CAL.DETAILS_MAX, announce: 4000 };
+// The latest `at` or `until` an event may name (org.rs TIME_MAX): every such number is exact here.
+export const TIME_MAX = CAL.TIME_MAX;
+// The rung whose fold this is: data/orgs/roles.json's `enforced_from` up to it is ENFORCED.
+export const FOLD_RUNG = 3;
 
 export const PERM = {
   INVITE: 'members.invite',
@@ -31,19 +54,54 @@ export const PERM = {
   DEFINE: 'roles.define',
   SETTINGS: 'org.settings',
   SEE_ALL: 'directory.see_all',
+  CALENDAR: 'calendar.edit',
+  ANNOUNCE: 'announce.post',
 };
 export const ENFORCED = Object.values(PERM);
 
 const DIRECTORY = ['members', 'organisers', 'public'];
 const LISTING = ['members', 'organisers'];
+const REPEAT = CAL.REPEATS;
+// CBOR's `true` (major type 7, simple value 21): the one boolean an entry writes.
+const CBOR_TRUE = new Uint8Array([0xf5]);
 
 // ── Text checks (the same as org.rs) ──
 
 function chars(s) { return [...s].length; }
+// Rust's str::trim: Unicode White_Space at both ends. JS's own trim also strips U+FEFF (a byte-order
+// mark, not White_Space), so a name of only that mark was blank here and a name in Rust (BUG-516).
+function trimWs(s) { return s.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, ''); }
 function plain(s, max) {
   // Rust's char::is_control: Unicode general category Cc.
   return typeof s === 'string' && chars(s) <= max && !/\p{Cc}/u.test(s);
 }
+// No control character but line breaks and tabs (an event's details, an announcement's text).
+function lines(s, max) {
+  return typeof s === 'string' && chars(s) <= max && !/[^\P{Cc}\n\t]/u.test(s);
+}
+const isItemId = (s) => typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
+
+/** Whether `s` is a real date written YYYY-MM-DD (the Gregorian calendar): the Calendar's reader. */
+export function isDate(s) { return CAL.parseDate(s) !== null; }
+
+/** What makes an event unreadable (the field's name), or null: the fold refuses it as malformed. The
+ *  Calendar's one set of rules under the organisation's three (calendar-event.js RULES.org). */
+export function eventShapeProblem(ev) { return CAL.shapeProblem(ev, CAL.RULES.org); }
+
+/** Which field is empty where words are needed or over its limit, or null: refused as over_limit. */
+export function eventLimitProblem(ev) { return CAL.limitProblem(ev); }
+
+/** Everything wrong with an event, its shape first, or null: what the page checks before signing. */
+export function eventProblem(ev) { return eventShapeProblem(ev) || eventLimitProblem(ev); }
+
+/** Everything wrong with an announcement: 'id' or 'text' (malformed), 'text_limit' (over_limit), or null. */
+export function announceProblem(id, text) {
+  if (!isItemId(id)) return 'id';
+  if (!lines(text, Infinity)) return 'text';
+  if (!text || chars(text) > ITEM_LIMITS.announce) return 'text_limit';
+  return null;
+}
+
 function roleIdOk(id) { return typeof id === 'string' && id.length >= 1 && id.length <= LIMITS.roleId && /^[a-z0-9_]+$/.test(id); }
 function permIdOk(p) { return typeof p === 'string' && p.length >= 1 && p.length <= 48 && /^[a-z0-9_.]+$/.test(p); }
 export function isBuiltIn(id) { return id === OWNER || id === ADMIN || id === MEMBER; }
@@ -58,7 +116,7 @@ export function roleProblem(r) {
 }
 
 export function foundingProblem(f) {
-  if (!plain(f.name, LIMITS.name) || !f.name.trim()) return 'name';
+  if (!plain(f.name, LIMITS.name) || !trimWs(f.name)) return 'name';
   if (!plain(f.about, LIMITS.about)) return 'about';
   if (!Array.isArray(f.roles) || !f.roles.length || f.roles.length > LIMITS.roles) return 'roles';
   const ids = new Set();
@@ -126,8 +184,19 @@ export function actPayload(a) {
       break;
     case 'transfer': e.push([cborText('who'), cborBytes(a.who)]); e.push([cborText('until'), cborUint(a.until)]); break;
     case 'accept_transfer': t('transfer', a.transfer); break;
+    case 'event': e.push([cborText('event'), eventCbor(a.event)]); break;
+    case 'announce': t('id', a.id); t('text', a.text); if (a.withdrawn) e.push([cborText('withdrawn'), CBOR_TRUE]); break;
     default: throw new Error(`org-log: unknown act ${a.act}`);
   }
+  return cborMap(e);
+}
+
+// An event's CBOR map (org.rs event_value): the fields it has, `cancelled` only when true.
+function eventCbor(ev) {
+  const e = [[cborText('id'), cborText(ev.id)], [cborText('title'), cborText(ev.title)]];
+  for (const k of ['day', 'last_day', 'repeat_until', 'place', 'details', 'color', 'repeat']) if (ev[k] != null) e.push([cborText(k), cborText(ev[k])]);
+  for (const k of ['at', 'until']) if (ev[k] != null) e.push([cborText(k), cborUint(ev[k])]);
+  if (ev.cancelled) e.push([cborText('cancelled'), CBOR_TRUE]);
   return cborMap(e);
 }
 
@@ -157,6 +226,36 @@ function roleFrom(v) {
   return roleProblem(r) ? null : r;
 }
 
+// An optional field of a decoded map: undefined when absent, the value when `ok` takes it, BAD when
+// it is there but of another type (the entry is then malformed, as org.rs `optional`).
+const BAD = Symbol('bad');
+function opt(m, k, ok) { return !Object.prototype.hasOwnProperty.call(m, k) ? undefined : (ok(m[k]) ? m[k] : BAD); }
+const isStr = (x) => typeof x === 'string';
+// A whole number the decoder gave as a Number (it gives a BigInt only past 2^53 - 1: over TIME_MAX).
+const isNum = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+
+const EVENT_TEXT = ['day', 'last_day', 'repeat_until', 'place', 'details', 'color'];
+// The event a payload's `event` map holds, with only the fields it has and `cancelled` always, or
+// null when a field is of the wrong type or the shape is not acceptable (org.rs event_from).
+function eventFrom(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || v instanceof Uint8Array) return null;
+  const id = opt(v, 'id', isStr); const title = opt(v, 'title', isStr);
+  if (id === undefined || id === BAD || title === undefined || title === BAD) return null;
+  const ev = { id, title };
+  for (const k of EVENT_TEXT) { const x = opt(v, k, isStr); if (x === BAD) return null; if (x !== undefined) ev[k] = x; }
+  for (const k of ['at', 'until']) { const x = opt(v, k, isNum); if (x === BAD) return null; if (x !== undefined) ev[k] = x; }
+  const repeat = opt(v, 'repeat', (x) => REPEAT.includes(x));
+  const cancelled = opt(v, 'cancelled', (x) => typeof x === 'boolean');
+  if (repeat === BAD || cancelled === BAD) return null;
+  if (repeat !== undefined) ev.repeat = repeat;
+  ev.cancelled = cancelled === true;
+  return eventShapeProblem(ev) ? null : ev;
+}
+
+// The payload's map, or null when its bytes are not exactly the canonical encoding of what they hold
+// (BUG-516, org.rs payload_map): the founding is then dropped, a change refused as malformed, as on
+// the desktop. The plain decoder kept the last of two repeated keys where Rust kept the first, read a
+// float64 as a whole number where Rust refused it, and stripped a leading byte-order mark.
 function payloadOf(sub) {
   try {
     const v = decodeCanonicalCbor(b64d(sub.payload_b64));
@@ -194,13 +293,22 @@ export function parseAct(sub) {
       const name = s('name'); const about = s('about');
       const directory = m.directory === undefined ? null : (DIRECTORY.includes(m.directory) ? m.directory : undefined);
       if (directory === undefined) return null;
-      if (name != null && (!name.trim() || !plain(name, LIMITS.name))) return null;
+      if (name != null && (!trimWs(name) || !plain(name, LIMITS.name))) return null;
       if (about != null && !plain(about, LIMITS.about)) return null;
       if (name == null && about == null && directory == null) return null;
       return { act: 'settings', name, about, directory };
     }
     case 'transfer': return b('who') && isUint(m.until) ? { act: 'transfer', who: b('who'), until: num(m.until) } : null;
     case 'accept_transfer': return s('transfer') != null ? { act: 'accept_transfer', transfer: s('transfer') } : null;
+    // Rung 3c. Only the shape here (unreadable: malformed); the limits are the fold's, by name.
+    case 'event': { const ev = eventFrom(m.event); return ev ? { act: 'event', event: ev } : null; }
+    case 'announce': {
+      const withdrawn = opt(m, 'withdrawn', (x) => typeof x === 'boolean');
+      if (s('id') == null || s('text') == null || withdrawn === BAD) return null;
+      const p = announceProblem(m.id, m.text);
+      if (p === 'id' || p === 'text') return null;
+      return { act: 'announce', id: m.id, text: m.text, withdrawn: withdrawn === true };
+    }
     default: return null;
   }
 }
@@ -228,15 +336,13 @@ function base58(bytes) {
 /** `did:hum:<base58(BLAKE3(key)[..16])>`, as crates/humanity-protocol/src/did.rs. */
 export function didFor(key, blake3) { return 'did:hum:' + base58(blake3(key).slice(0, 16)); }
 
-/** The object id of a submission (BLAKE3 of its canonical bytes). */
+// An object's fields are read by pq-object.js submissionFields (BUG-516; moved there for every signed
+// object in BUG-517), its signature checked by pq-object.js signatureChecks over the fields read once.
+
+/** The object id of a submission (BLAKE3 of its canonical bytes); throws when it cannot be read. */
 export function objectIdOf(sub, blake3) {
-  const f = {
-    protocol_version: sub.protocol_version, object_type: sub.object_type,
-    space_id: sub.space_id ?? null, channel_id: sub.channel_id ?? null,
-    author_public_key: b64d(sub.author_public_key_b64), created_at: sub.created_at ?? null,
-    references: sub.references || [], payload_schema_version: sub.payload_schema_version,
-    payload_encoding: sub.payload_encoding, payload: b64d(sub.payload_b64), signature: b64d(sub.signature_b64),
-  };
+  const f = submissionFields(sub);
+  if (!f) throw new Error('org-log: an object that cannot be read');
   return hex(blake3(encodeObjectCanonical(f)));
 }
 
@@ -244,15 +350,36 @@ export function objectIdOf(sub, blake3) {
 
 export function bundleText(orgId, subs) { return JSON.stringify({ hum_org: BUNDLE_VERSION, org: orgId, objects: subs }); }
 
-/** `{org, objects}` from a carried text (surrounding words ignored), or `{error}`. */
+/** The most arrays and objects a carried text may nest (org.rs BUNDLE_MAX_NESTING). */
+export const BUNDLE_MAX_NESTING = 32;
+function nestingOk(v, nesting) {
+  if (nesting > BUNDLE_MAX_NESTING) return false;
+  if (Array.isArray(v)) return v.every((x) => nestingOk(x, nesting + 1));
+  if (v && typeof v === 'object') return Object.values(v).every((x) => nestingOk(x, nesting + 1));
+  return true;
+}
+
+/**
+ * `{org, objects}` from a carried text (surrounding words ignored), or `{error}`: the same word as
+ * org.rs parse_bundle gives (BUG-516). `no_bundle` also for what serde_json refuses and JSON.parse
+ * takes (an unpaired surrogate, a number past a double's range) and for nesting past
+ * BUNDLE_MAX_NESTING; `unreadable` when any one object is not read by submissionFields, so the whole
+ * text is refused, as on the desktop.
+ */
 export function parseBundle(text) {
   const a = text.indexOf('{'); const z = text.lastIndexOf('}');
   if (a < 0 || z < a) return { error: 'no_bundle' };
   let v;
-  try { v = JSON.parse(text.slice(a, z + 1)); } catch (_e) { return { error: 'no_bundle' }; }
+  const serdeReads = (k, x) => {
+    if (!wellFormed(k) || (typeof x === 'string' && !wellFormed(x)) || (typeof x === 'number' && !Number.isFinite(x))) throw new Error('not JSON serde_json reads');
+    return x;
+  };
+  try { v = JSON.parse(text.slice(a, z + 1), serdeReads); } catch (_e) { return { error: 'no_bundle' }; }
+  if (!nestingOk(v, 0)) return { error: 'no_bundle' };
   if (!v || v.hum_org !== BUNDLE_VERSION) return { error: 'bundle_version' };
   if (typeof v.org !== 'string' || !/^[0-9a-f]{64}$/i.test(v.org) || !Array.isArray(v.objects)) return { error: 'no_bundle' };
   if (v.objects.length > MAX_ENTRIES + 1) return { error: 'too_many' };
+  if (!v.objects.every((s) => submissionFields(s))) return { error: 'unreadable' };
   return { org: v.org, objects: v.objects };
 }
 
@@ -357,25 +484,25 @@ function causalPast(entries, from) {
 }
 
 async function foldAs(orgId, subs, nowMs, deps, hold) {
-  const { blake3 } = deps;
+  const { blake3, pqVerify } = deps;
   let founding = null;
   const entries = new Map();
   let dropped = 0; let waiting = 0;
   for (const s of subs) {
-    let id;
-    try { id = objectIdOf(s, blake3); } catch (_e) { dropped++; continue; }
-    if (s.object_type === FOUNDING_TYPE && id === orgId && !founding) {
-      const v = await verifyObjectSubmission(s, deps);
-      const f = v.ok ? parseFounding(s) : null;
-      if (f && s.created_at != null) founding = { sub: s, f, key: b64d(s.author_public_key_b64) }; else dropped++;
-    } else if (s.object_type === ENTRY_TYPE && (s.references || [])[0] === orgId) {
-      if (s.created_at == null) { dropped++; continue; }
+    // Read once (BUG-516): the id, the signature check and the fold all use these fields.
+    const fl = submissionFields(s);
+    if (!fl) { dropped++; continue; }
+    const id = hex(blake3(encodeObjectCanonical(fl)));
+    if (fl.object_type === FOUNDING_TYPE && id === orgId && !founding) {
+      const f = (await signatureChecks(fl, pqVerify)) ? parseFounding(s) : null;
+      if (f && fl.created_at != null) founding = { sub: s, f, key: fl.author_public_key, at: fl.created_at }; else dropped++;
+    } else if (fl.object_type === ENTRY_TYPE && fl.references[0] === orgId) {
+      if (fl.created_at == null) { dropped++; continue; }
       if (entries.has(id)) continue;
-      const v = await verifyObjectSubmission(s, deps);
-      if (!v.ok) { dropped++; continue; }
-      if (s.created_at > nowMs + FUTURE_SLACK_MS) { waiting++; continue; }
-      entries.set(id, { at: s.created_at, id, sub: s, key: b64d(s.author_public_key_b64), prev: prevOf(s) });
-    } else if (s.object_type !== FOUNDING_TYPE) {
+      if (!(await signatureChecks(fl, pqVerify))) { dropped++; continue; }
+      if (fl.created_at > nowMs + FUTURE_SLACK_MS) { waiting++; continue; }
+      entries.set(id, { at: fl.created_at, id, sub: s, key: fl.author_public_key, prev: prevOf(s) });
+    } else if (fl.object_type !== FOUNDING_TYPE) {
       dropped++;
     }
     if (entries.size > MAX_ENTRIES) break;
@@ -410,11 +537,11 @@ async function foldAs(orgId, subs, nowMs, deps, hold) {
 
 function run(orgId, founding, entries, order, voided, counts, blake3) {
   const did = (k) => didFor(k, blake3);
-  const foundedAt = founding.sub.created_at;
+  const foundedAt = founding.at;
   const st = {
     orgId, foundedAt, founder: founding.key, name: founding.f.name, about: founding.f.about,
     directory: founding.f.directory, roles: founding.f.roles.map((r) => ({ ...r, perms: r.perms.slice() })),
-    members: new Map(), invites: new Map(), transfers: new Map(), log: [], heads: [],
+    members: new Map(), invites: new Map(), transfers: new Map(), events: new Map(), announcements: new Map(), log: [], heads: [],
     held: counts.held, waiting: counts.waiting, dropped: counts.dropped, did,
   };
   st.members.set(did(founding.key), { key: founding.key, did: did(founding.key), role: OWNER, name: null, listing: 'members', joinedAt: foundedAt, standing: new Set() });
@@ -454,6 +581,11 @@ export function openInvites(st, nowMs) { return [...st.invites.values()].filter(
 export function openTransfer(st, nowMs) { return [...st.transfers.values()].find((t) => !t.used && !t.withdrawn && t.until >= nowMs) || null; }
 /** The owner's key (exactly one member holds the owner role). */
 export function ownerOf(st) { const m = [...st.members.values()].find((x) => x.role === OWNER); return m ? m.key : null; }
+/**
+ * How many of the log's MAX_ENTRIES changes this copy holds (the Settings line, rung 3c): every entry
+ * kept, applied or not, held, waiting, or dropped for a broken signature (org.rs changes_used).
+ */
+export function changesUsed(st) { return st.log.length - 1 + st.held + st.waiting + st.dropped; }
 
 function supportOf(st, key) { const m = memberOf(st, key); return new Set(m ? m.standing : []); }
 
@@ -575,13 +707,13 @@ function apply(st, leftAt, roleSupport, checkpoints, id, at, actor, a) {
     case 'listing': {
       const m = st.members.get(actorDid);
       if (!m) return 'not_a_member';
-      m.name = a.name.trim() ? a.name.trim() : null;
+      m.name = trimWs(a.name) ? trimWs(a.name) : null;
       m.listing = a.level;
       return null;
     }
     case 'settings': {
       if ((r = need(PERM.SETTINGS))) return r;
-      if (a.name != null) st.name = a.name.trim();
+      if (a.name != null) st.name = trimWs(a.name);
       if (a.about != null) st.about = a.about;
       if (a.directory != null) st.directory = a.directory;
       return null;
@@ -617,13 +749,30 @@ function apply(st, leftAt, roleSupport, checkpoints, id, at, actor, a) {
       checkpoints.push([id, tr.by]);
       return null;
     }
+    case 'event': {
+      if ((r = need(PERM.CALENDAR))) return r;
+      if (eventLimitProblem(a.event)) return 'over_limit';
+      // The first applied entry with an id adds the event; each later one replaces every field.
+      const had = st.events.get(a.event.id);
+      st.events.set(a.event.id, { event: { ...a.event }, by: actor, at, entry: id, firstAt: had ? had.firstAt : at });
+      return null;
+    }
+    case 'announce': {
+      if ((r = need(PERM.ANNOUNCE))) return r;
+      if (announceProblem(a.id, a.text)) return 'over_limit';
+      const had = st.announcements.get(a.id);
+      st.announcements.set(a.id, { id: a.id, text: a.text, withdrawn: a.withdrawn, by: actor, at, entry: id, firstAt: had ? had.firstAt : at });
+      return null;
+    }
     default: return 'malformed';
   }
 }
 
 // ── What a reader may see ──
 
-function names(st, viewer, m) { return m.listing === 'members' || sameBytes(m.key, viewer) || can(st, viewer, PERM.SEE_ALL); }
+/** Whether `viewer` sees member `m` named (the directory, the audit log, the answers to an event:
+ *  /shared/org-answers.js tally). */
+export function names(st, viewer, m) { return m.listing === 'members' || sameBytes(m.key, viewer) || can(st, viewer, PERM.SEE_ALL); }
 
 function shown(st, viewer, key) {
   const m = memberOf(st, key);

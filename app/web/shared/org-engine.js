@@ -42,6 +42,19 @@
 //   sendPassAgain(orgId, who), setSwitch(orgId, who, off), pump()   the door's actions; send what waits
 //   door, writer              the door's state and the lock's state, read by a page (never replaced)
 //   waiting(orgId), unreachable(orgId), unreadable(), persist(), hexToBytes
+//   answer(orgId, event, n, say)  answer occurrence n of an event Going ('yes'), Maybe or Can't go
+//       ('no') (rung 3e): kept, and sent to every other member and my own mailbox
+//   answerBook(orgId)         the answers to the organisation's events this browser keeps
+//       (/shared/org-answers.js book): this tab's copy, else read from the store now
+//   peek()                    what the store holds, read only, never keeping the organisations
+//       (rung 3f: the Chat tab's Calendar reminders): {did, me, logs, ids, books}
+//   sayLine(orgId, text, re)  say a line in the organisation's chat (rung 3g): kept as mine, sent to
+//       every other member and my own mailbox -> the line, or throws with why (an i18n key)
+//   chatLines(orgId), unread(orgId), markSeen(orgId), linesWaiting(orgId)   the chat this browser
+//       keeps (/shared/org-chat.js kept lines, in order), how many lines of others are unread, read
+//       them, and how many of my lines wait to go. Events {type: 'lines', orgId, from, lines, live} and
+//       {type: 'news', orgId, from, text, live} tell a page what came in (`live`: a note that arrived
+//       now, which may ring; a mailbox page's do not)
 (function () {
   'use strict';
   const DAY = 86400000;
@@ -53,10 +66,10 @@
   let mods = null;
   async function deps() {
     if (mods) return mods;
-    const [org, om, noble, door, ostore] = await Promise.all([importer('/shared/org-log.js'), importer('/shared/org-mail.js'), importer('/shared/vendor/noble-pq.bundle.js'), importer('/shared/org-door.js'), importer('/shared/org-store.js')]);
+    const [org, om, noble, door, ostore, ans, ch] = await Promise.all([importer('/shared/org-log.js'), importer('/shared/org-mail.js'), importer('/shared/vendor/noble-pq.bundle.js'), importer('/shared/org-door.js'), importer('/shared/org-store.js'), importer('/shared/org-answers.js'), importer('/shared/org-chat.js')]);
     const blake3 = (d) => noble.blake3.create({ dkLen: 32 }).update(d).digest();
     const pqVerify = async (pub, msg, sig) => { try { return !!noble.ml_dsa65.verify(sig, msg, pub); } catch (_e) { return false; } };
-    mods = { org, om, blake3, pqVerify, noble, door, ostore };
+    mods = { org, om, blake3, pqVerify, noble, door, ostore, ans, ch };
     return mods;
   }
 
@@ -97,7 +110,10 @@
   // ── The logs kept in this browser, encrypted: AES-256-GCM under window.getPqOrgsKey (HKDF of
   // the seed, info hum/orgs-web/v1), in IndexedDB (/shared/org-store.js: database humanity_orgs,
   // store parts, each {v: 1, iv, ct} with the bytes as Uint8Array). `<did>:body` holds the small
-  // changing state (the outbox, the pinned key cards, the read positions); `<did>:o:<org tag>:<id>` ONE
+  // changing state (the outbox, the pinned key cards, the read positions); `<did>:answers` the answers
+  // to the organisations' events (rung 3e), written only when they changed; `<did>:s:<org tag>:<line tag>`
+  // ONE RECORD PER CHAT LINE (rung 3g), put once when taken, the read positions in the body;
+  // `<did>:o:<org tag>:<id>` ONE
   // RECORD PER OBJECT, sealed and put once (2026-12-09, BUG-494: X5 and section 6 of the round-8
   // design, v16, "nothing ever rewrites the whole copy"); `<did>:door` the door's record;
   // `<did>:h:<when>:<id>` a handoff from a tab that does not keep the organisations (8c.8).
@@ -112,9 +128,9 @@
   let unreadable = null;
   let saving = Promise.resolve();
   function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
-  function unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   async function storeKey() { return typeof window.getPqOrgsKey === 'function' ? window.getPqOrgsKey() : null; }
-  // What this tab keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw}.
+  // What this tab keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw, answers:
+  // {orgId: book}, chats: {orgId: chat}, seen: {orgId: ms}}.
   let kept = null;
   let keptFor = null;
   let loading = null;
@@ -122,6 +138,9 @@
   // The object ids of each organisation's log the store holds, in order (the rest are put with the batch).
   let savedLen = new Map();
   let doorDirty = false;
+  let answersDirty = false;
+  // Chat lines taken since the last write ([part, value]), each put once (rung 3g).
+  let linesOwed = [];
   let saveTimer = null;
   let firstChange = 0;
   // Handoff records this tab took (never taken twice), and those to delete with the next write.
@@ -164,8 +183,9 @@
   }
   /** Read the kept copy (the keeping tab only, through `load`). */
   async function readKept(did) {
-    kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {} };
+    kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {}, answers: {}, chats: {}, seen: {} };
     keptFor = did;
+    linesOwed = [];
     savedLen = new Map();
     await deps();
     door.rec = mods.door.newRecord();
@@ -184,11 +204,36 @@
       const { logs, ids } = await logsOf(parts.recs, key);
       for (const id of Object.keys(ids)) savedLen.set(id, ids[id]);
       const v = parts.body ? (await mods.ostore.unseal(key, parts.body)) || {} : {};
-      kept = { logs, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {} };
+      kept = { logs, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {}, answers: await answersStored(base, did, key), chats: await chatsStored(base, did, key), seen: v.seen || {} };
     } catch (e) {
       unreadable = String((e && e.message) || e);
     }
     return kept.logs;
+  }
+  /** The chat line records as chats ({orgId: chat}). A record that does not read is left out (it is
+   *  never written over: each line is its own record). */
+  async function chatsStored(base, did, key, prefix = 's:') {
+    const out = {};
+    for (const [, rec] of await mods.ostore.getRange(base, did, prefix)) {
+      try {
+        const v = (await mods.ostore.unseal(key, rec)) || {};
+        const k = typeof v.org === 'string' ? mods.ch.keptFromJson(v) : null;
+        if (k) mods.ch.keep((out[v.org] = out[v.org] || mods.ch.newChat()), k);
+      } catch (_e) { /* does not open: left out */ }
+    }
+    return out;
+  }
+  /** A chat line's record name: the organisation's tag, then a tag of its sender and id (so a key
+   *  names neither). */
+  function lineRecord(orgId, k) { return 's:' + orgTag(orgId) + ':' + mods.org.hex(mods.blake3(new TextEncoder().encode('org line\n' + k.from + '\n' + k.line.id))).slice(0, 32); }
+  /** The answers part as books ({orgId: book}); none when there is none. A part that does not open
+   *  throws, as the body's does, so it is never written over. */
+  async function answersStored(base, did, key) {
+    const box = await mods.ostore.getPart(base, did, 'answers');
+    const v = box ? (await mods.ostore.unseal(key, box)) || {} : {};
+    const out = {};
+    for (const id of Object.keys(v)) out[id] = mods.ans.bookFromJson(v[id]);
+    return out;
   }
   /** Object records ([part, sealed {org, sub}]) as logs: records come in id order; each log is put
    *  back in the order signed (then by id), the nearest to the order stored. {logs, ids}. */
@@ -214,6 +259,24 @@
     await deps();
     const prefix = orgId ? mods.ostore.recordName(orgTag(orgId), '') : 'o:';
     return (await logsOf(await mods.ostore.getRange(await storeDb(), did, prefix), await storeKey())).logs;
+  }
+  /** What the store holds, read now WITHOUT keeping the organisations (the lock is never asked
+   *  for, nothing is written): for a tab that only reads, the Chat tab's Calendar reminders (rung
+   *  3f, web/chat/chat-reminders.js). {did, me, logs, ids, books} for my identity (`me` my public
+   *  key's bytes, `ids[org]` its log's object ids in order, so a reader refolds only a log that
+   *  changed, `books` the answers), or null without an identity or a store that opens. */
+  async function peek() {
+    try {
+      const m = await me();
+      if (!m) return null;
+      await deps();
+      const base = await storeDb();
+      const key = await storeKey();
+      const { logs: held, ids } = await logsOf(await mods.ostore.getRange(base, m.did, 'o:'), key);
+      return { did: m.did, me: m.pub, logs: held, ids, books: await answersStored(base, m.did, key) };
+    } catch (_e) {
+      return null;
+    }
   }
   /** The logs: this tab's kept copy where it keeps them, else read from the store now. */
   async function logs(did) { return (await ensureWriter(did)) ? load(did) : readStored(did); }
@@ -255,7 +318,18 @@
           const plan = mods.ostore.recordsToSave(savedLen, kept.logs, orgTag, (s) => mods.org.objectIdOf(s, mods.blake3));
           for (const [part, value] of plan.puts) puts.push([part, await mods.ostore.seal(key, value)]);
           gone.push(...plan.gone);
-          puts.push(['body', await mods.ostore.seal(key, { outbox: kept.outbox, pins: kept.pins, hw: kept.hw })]);
+          puts.push(['body', await mods.ostore.seal(key, { outbox: kept.outbox, pins: kept.pins, hw: kept.hw, seen: kept.seen })]);
+          const owed = linesOwed;
+          linesOwed = [];
+          try {
+            for (const [part, value] of owed) puts.push([part, await mods.ostore.seal(key, value)]);
+          } catch (e) { linesOwed = owed.concat(linesOwed); throw e; }
+          if (answersDirty) {
+            const books = {};
+            for (const id of Object.keys(kept.answers)) books[id] = mods.ans.bookToJson(kept.answers[id]);
+            puts.push(['answers', await mods.ostore.seal(key, books)]);
+            answersDirty = false;
+          }
           saved = plan.saved;
           handedNow = handedGone;
           handedGone = [];
@@ -304,12 +378,12 @@
    *  object's record and the handoff in one transaction (an entry is saved before it is sent, X5).
    *  `signed`: the entries were signed here, so the keeping tab queues their deliveries and passes as
    *  for its own (`box`: the accept card's box); otherwise they are only kept (a pasted text). */
-  async function handOver(did, orgId, subs, items, signed, box) {
+  async function handOver(did, orgId, subs, items, signed, box, answers, said) {
     const { ostore, org, blake3 } = await deps();
     const key = await storeKey();
     const puts = [];
     for (const s of subs) puts.push([ostore.recordName(orgTag(orgId), org.objectIdOf(s, blake3)), await ostore.seal(key, { org: orgId, sub: s })]);
-    puts.push([handoffName(), await ostore.seal(key, { org: orgId, subs, items, signed: !!signed, box: box !== false })]);
+    puts.push([handoffName(), await ostore.seal(key, { org: orgId, subs, items, signed: !!signed, box: box !== false, answers: answers || [], said: said || [] })]);
     await ostore.putParts(await storeDb(), did, puts);
     tell('handoff');
   }
@@ -339,6 +413,14 @@
       org.merge(h.org, logs[h.org], h.subs, blake3);
     }
     for (const [part, h] of fresh) {
+      // My own answers given in that tab: kept here as mine (their deliveries are the handoff's items).
+      for (const r of Array.isArray(h.answers) ? h.answers : []) {
+        const a = mods.ans.fromJson(r);
+        if (a && mods.ans.keep(bookOf(h.org), m.did, a)) answersDirty = true;
+      }
+      // My own lines said in that tab: kept here as mine (their deliveries are the handoff's items).
+      const said = mods.ch.readList(Array.isArray(h.said) ? h.said : []) || [];
+      keepLines(m, h.org, mods.ch.take(chatOf(h.org), null, m.pub, m.pub, said, Date.now(), blake3));
       if (h.signed) {
         for (const s of h.subs) {
           const act = org.parseAct(s);
@@ -476,8 +558,15 @@
     const logs = await load(m.did);
     delete logs[orgId];
     kept.outbox = kept.outbox.filter((x) => x.org !== orgId);
+    if (kept.answers[orgId]) { delete kept.answers[orgId]; answersDirty = true; }
+    // Its chat too: the lines kept, the read position, and (after the write) each line's record.
+    delete kept.chats[orgId];
+    delete kept.seen[orgId];
+    linesOwed = linesOwed.filter(([, v]) => v.org !== orgId);
     save(m.did, logs);
     await saveNow();
+    const lines = await mods.ostore.getRange(await storeDb(), m.did, 's:' + orgTag(orgId) + ':');
+    if (lines.length) await mods.ostore.putParts(await storeDb(), m.did, [], lines.map(([part]) => part));
     return true;
   }
 
@@ -499,8 +588,9 @@
   function newRef() { return 'orgs-' + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 
   /** Keep deliveries to send. One that waits already for the same recipient, organisation and
-   *  entries takes the new one's passes instead of being repeated: passes routed to a forwarder ride
-   *  on its waiting delivery, never dropped (BUG-493; the desktop's OrgStore::queue). */
+   *  entries takes the new one's passes and answers instead of being repeated: passes routed to a
+   *  forwarder ride on its waiting delivery, never dropped (BUG-493; the desktop's OrgStore::queue); a
+   *  later answer takes an earlier one's place (/shared/org-answers.js merged). */
   function queue(items) {
     const same = (a, b) => a.pass === b.pass && (a.from || null) === (b.from || null) && (a.to || null) === (b.to || null);
     for (const it of items) {
@@ -512,6 +602,8 @@
         have.passes = have.passes || [];
         if (!have.passes.some((q) => same(q, p))) have.passes.push(p);
       }
+      if (it.rsvp && it.rsvp.length) have.rsvp = mods.ans.merged(have.rsvp, it.rsvp);
+      if (it.say && it.say.length) have.say = mods.ch.merged(have.say || [], it.say);
     }
   }
   /** Every note on its way goes back in the queue, passes and all (the connection ended, or the
@@ -598,7 +690,9 @@
 
   async function takeLive(msg) {
     if (!msg.content) return;
-    const took = await (msg.door === 'org' ? takeDoor(msg) : takeEnvelope(msg.content));
+    live = true; // what this note brings may ring (a mailbox page's never does)
+    let took;
+    try { took = await (msg.door === 'org' ? takeDoor(msg) : takeEnvelope(msg.content)); } finally { live = false; }
     // The read position moves on live mail only once this page's own fetch is done (the chat's
     // rule, 10o O1), and only to the very next number (BUG-466, 2026-12-08; the chat's
     // handleDmNew): one past that means mail between was skipped on the way (a socket behind the
@@ -612,21 +706,29 @@
     if (took) { render(); pump(); }
   }
 
-  /** One envelope from my mailbox opened: an organisation note to me, its inner signature checked by its sender's key. */
+  /**
+   * One envelope from my mailbox opened: an organisation note to me, its inner signature checked by
+   * its sender's key. Both parts are read by the one strict DM reader both apps share (BUG-517,
+   * /shared/strict-json.js dmEnvelope, dmInner and dmVerify; the desktop's dm_pq.rs read_inner).
+   */
   async function openNote(content) {
     const keys = await dmKeys();
     const m = await me();
     if (!keys || !m) return null;
-    let inner;
+    const S = window.HosStrictJson;
+    let json;
     try {
-      const env = JSON.parse(content);
-      if (!env || env.v !== 2 || !env.ek_ct_b64) return null;
-      const json = await window.pqDmOpen(keys.kyberSecret, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
-      inner = json ? JSON.parse(json) : null;
+      const env = S.dmEnvelope(content);
+      if (!env.ok) return null;
+      json = await window.pqDmOpen(keys.kyberSecret, env.ek, env.nonce, env.ct);
     } catch (_e) { return null; }
-    if (!inner || inner.v !== 2 || !mods.om.isNote(inner.text) || inner.to !== m.hex || typeof inner.sig !== 'string') return null;
-    const words = new TextEncoder().encode(`hum/dm/v2\n${inner.from}\n${inner.to}\n${Number(inner.ts) || 0}\n${inner.text}`);
-    if (!(await window.pqVerifyMessage(hexToBytes(inner.from), words, unb64(inner.sig)))) return null;
+    if (!json) return null;
+    // The fields first (no signature checked), so other mail costs one open and no check.
+    const fields = S.dmInner(json);
+    if (!fields.ok || !mods.om.isNote(fields.inner.text) || fields.inner.to !== m.hex) return null;
+    const read = await S.dmVerify(json, (pub, msg, sig) => window.pqVerifyMessage(pub, msg, sig));
+    if (!read.ok) return null;
+    const inner = read.inner;
     const note = mods.om.parseNote(inner.text);
     return note ? { m, inner, note } : null;
   }
@@ -656,7 +758,7 @@
       }
       if (v !== 'take') return false;
     }
-    await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text));
+    await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text), mods.ans.ofNote(o.inner.text), mods.ch.ofNote(o.inner.text));
     return true;
   }
   /** Door mail (D3): taken only when the gate lets it in; otherwise dropped, never shown. */
@@ -675,7 +777,7 @@
     const v = dr.gate(door.rec, keys, o.m.hex, o.note.org, st, o.inner.from, pass, now, noble.blake3);
     if (v === 'take') {
       if (pass && Number.isInteger(item.until)) dr.used(door.rec, o.note.org, o.inner.from, pass, item.until);
-      await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, dr.passesOf(o.inner.text));
+      await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, dr.passesOf(o.inner.text), mods.ans.ofNote(o.inner.text), mods.ch.ofNote(o.inner.text));
       await saveDoor();
       return true;
     }
@@ -688,8 +790,11 @@
     return false;
   }
 
-  /** Judge and take one note's objects; the inviter forwards an acceptance of its own invitation. */
-  async function take(m, orgId, from, objects, passes) {
+  /** Judge and take one note's objects; the inviter forwards an acceptance of its own invitation. The
+   *  answers it carries (`rsvp`, rung 3e) are taken once its entries are merged, from a member of my
+   *  copy or my own key only; a note set aside (parked) or not taken keeps none of them. Its chat
+   *  lines (`say`, rung 3g) the same way: a non-member's are dropped. */
+  async function take(m, orgId, from, objects, passes, rsvp, say) {
     const { org, om, blake3, pqVerify } = await deps();
     const d = { blake3, pqVerify };
     const now = Date.now();
@@ -707,10 +812,25 @@
     logs[orgId] = mine;
     const added = org.merge(orgId, logs[orgId], objects, blake3);
     await takePasses(m, orgId, org.hex(from), passes || []);
+    if (rsvp && rsvp.length) {
+      const st = (await org.fold(orgId, logs[orgId], now, d)).state;
+      if (mods.ans.take(bookOf(orgId), st, m.pub, from, rsvp, blake3)) { answersDirty = true; await saveBody(); render(); }
+    }
+    if (say && say.length) {
+      const st = (await org.fold(orgId, logs[orgId], now, d)).state;
+      const fresh = mods.ch.take(chatOf(orgId), st, m.pub, from, say, now, blake3);
+      if (fresh.length) {
+        keepLines(m, orgId, fresh);
+        if (org.hex(from) !== m.hex) emit({ type: 'lines', orgId, from: org.hex(from), lines: fresh, live });
+        await saveBody();
+        render();
+      }
+    }
     if (!added) return;
     const after = (await org.fold(orgId, logs[orgId], now, d)).state;
     if (before && after) {
       afterChange(m, orgId, before, after);
+      news(m, orgId, before, after);
       // A join through my invitation: the newcomer gets the whole log as ONE stream item (BUG-510),
       // streamed by the device that signed the invitation, or by another of mine only when that one
       // has signed nothing for a day (X3, BUG-504: two devices each streamed it against one key's
@@ -840,10 +960,12 @@
         // A join's stream: the log from its position on, as this browser stores it (org.merge only
         // appends); else the entries it names.
         const subs = stream ? log.slice(it.from) : log.filter((s) => it.ids.includes(org.objectIdOf(s, blake3)));
-        if (it.to !== m.hex && waitsForReserve(m, subs)) { i++; continue; }
+        if (it.to !== m.hex && waitsForReserve(m, subs, it)) { i++; continue; }
         const passes = await passesFor(m, it);
-        if (!subs.length && !passes.length) { kept.outbox.splice(i, 1); continue; } // sent, or forgotten here since it was queued (its passes still go)
-        const step = om.packStep(it.org, subs, passes, BURST);
+        const rsvp = await rsvpFor(m, it, passes);
+        const said = Array.isArray(it.say) ? it.say : [];
+        if (!subs.length && !passes.length && !rsvp.length && !said.length) { kept.outbox.splice(i, 1); continue; } // sent, or forgotten here since it was queued (its passes still go)
+        const step = om.packStep(it.org, subs, passes, rsvp, said, BURST);
         // Built whole before anything goes: a note that does not seal leaves the delivery waiting,
         // passes and all.
         const puts = [];
@@ -854,12 +976,12 @@
           if (it.to !== m.hex) put.ref = newRef();
           puts.push([put, n]);
         }
-        if (puts.length < step.notes.length) { kept.outbox[i] = { ...it, passes }; i++; continue; }
+        if (puts.length < step.notes.length) { kept.outbox[i] = { ...it, passes, rsvp }; i++; continue; }
         // What the step did not carry waits in this delivery, where it was.
         const restIds = stream ? [] : subs.slice(step.objects).map((s) => org.objectIdOf(s, blake3));
-        const rest = { ...it, ids: restIds, passes: passes.slice(step.passes) };
+        const rest = { ...it, ids: restIds, passes: passes.slice(step.passes), rsvp: rsvp.slice(step.rsvp), say: said.slice(step.say) };
         if (stream) rest.from = it.from + step.objects;
-        const more = step.objects < subs.length || step.passes < passes.length;
+        const more = step.objects < subs.length || step.passes < passes.length || step.rsvp < rsvp.length || step.say < said.length;
         // A join's stream that goes on takes its next turn after the deliveries waiting behind it,
         // so a long join never holds my own changes back (X3: the queues take turns).
         if (more && stream) { kept.outbox.splice(i, 1); kept.outbox.push(rest); } else if (more) kept.outbox[i] = rest; else kept.outbox.splice(i, 1);
@@ -867,7 +989,7 @@
           const text = JSON.stringify(put);
           // The note as sent: exactly its own entries and passes, so a refusal or a resend touches
           // only them.
-          const sentIt = { org: it.org, to: it.to, ids: n.objects[1] > n.objects[0] ? subs.slice(n.objects[0], n.objects[1]).map((s) => org.objectIdOf(s, blake3)) : [], passes: n.passes };
+          const sentIt = { org: it.org, to: it.to, ids: n.objects[1] > n.objects[0] ? subs.slice(n.objects[0], n.objects[1]).map((s) => org.objectIdOf(s, blake3)) : [], passes: n.passes, rsvp: n.rsvp, say: n.say };
           // The packer keeps every note far below this; a frame above it would make the relay end
           // the connection, so it is never sent.
           if (text.length > om.FRAME_MAX) { console.error('[orgs] a note of ' + text.length + ' bytes was not sent: over the ' + om.FRAME_MAX + '-byte frame limit'); continue; }
@@ -1019,6 +1141,18 @@
     return out;
   }
 
+  /** The answers one delivery carries: those queued with it, and when it carries my own pass to
+   *  another person (a newcomer's first, a renewal, an answer to their pass), my answers to the
+   *  organisation's events not over yet, so a newcomer learns them with no extra note (rung 3e,
+   *  /shared/org-answers.js coming). */
+  async function rsvpFor(m, it, passes) {
+    const queued = Array.isArray(it.rsvp) ? it.rsvp : [];
+    if (it.to === m.hex || !passes.some((p) => !p.from && !p.to)) return queued;
+    const book = kept.answers[it.org];
+    const st = book ? await stateOf(kept.logs, it.org) : null;
+    return st ? mods.ans.merged(mods.ans.coming(st, book, m.did, Date.now()), queued) : queued;
+  }
+
   /** A put's door fields: the recipient's pass for me, whether the note carries passes, and the
    *  self-copy's mark. */
   function doorFields(m, it, put, carries) {
@@ -1027,10 +1161,13 @@
     if (h) { put.org_pass = h.pass; if (carries) put.carries_pass = true; }
   }
 
-  /** With under 64 MiB of the day's door budget left, only my own changes go (D4, *A reserve*). */
-  function waitsForReserve(m, subs) {
+  /** With under 64 MiB of the day's door budget left, only my own changes go (D4, *A reserve*); a
+   *  delivery of light items alone (answers, chat lines) waits too (rungs 3e and 3g; organisations.md
+   *  section 8c.3). */
+  function waitsForReserve(m, subs, it) {
     if (door.today == null || !mods.door.inReserve(door, door.today)) return false;
     if (door.budgetOut === door.today) return true;
+    if (!Number.isInteger(it.from) && !it.ids.length && ((it.rsvp || []).length || (it.say || []).length)) return true;
     return !subs.every((s) => s.author_public_key_b64 === b64(m.pub));
   }
 
@@ -1109,6 +1246,122 @@
     await saveNow(); // the person's own act is written at once
   }
 
+  // ── Answers (rung 3e, docs/design/organisations.md section 8c.2; the rules are
+  // /shared/org-answers.js, the twin of crates/humanity-protocol/src/org_answers.rs) ──
+  /** This tab's book of `orgId`'s answers, made when there is none. */
+  function bookOf(orgId) { return (kept.answers[orgId] = kept.answers[orgId] || mods.ans.newBook()); }
+
+  /** Answer occurrence `n` of `event` of `orgId` (`say` 'yes', 'maybe' or 'no'): kept as mine, dated
+   *  now (or one past my last answer to it, so it always wins), and sent to every other member of my
+   *  copy and my own mailbox, written at once. In a tab that does not keep the organisations, handed
+   *  to the one that does. Returns the answer, or null. */
+  async function answer(orgId, event, n, say) {
+    const m = await me();
+    if (!m) throw new Error('no identity in this browser');
+    const { ans, org } = await deps();
+    const keeping = await ensureWriter(m.did);
+    const logs = keeping ? await load(m.did) : await readStored(m.did, orgId);
+    const st = await stateOf(logs, orgId);
+    if (!st || !org.memberOf(st, m.pub)) return null;
+    const ev = st.events.get(event);
+    if (!ev || ev.event.cancelled) return null; // an event called off takes no answers (as the desktop)
+    const book = keeping ? bookOf(orgId) : await answerBook(orgId);
+    const prev = ans.of(book, m.did, event, n);
+    const r = ans.fromJson({ at: Math.max(Date.now(), prev ? prev.at + 1 : 0), event, n, say });
+    if (!r) return null;
+    const items = [...st.members.values()].map((x) => org.hex(x.key)).filter((k) => k !== m.hex).concat([m.hex]).map((to) => ({ org: orgId, to, ids: [], rsvp: [r] }));
+    if (!keeping) { await handOver(m.did, orgId, [], items, false, true, [r]); return r; }
+    ans.keep(book, m.did, r);
+    answersDirty = true;
+    queue(items);
+    await saveNow(); // the person's own act is written at once
+    pump();
+    render();
+    return r;
+  }
+
+  /** The answers to `orgId`'s events this browser keeps: this tab's book, else read from the store
+   *  now (the keeping tab's last write). */
+  async function answerBook(orgId) {
+    const m = await me();
+    if (!m) return null;
+    const { ans } = await deps();
+    if (await ensureWriter(m.did)) { await load(m.did); return kept.answers[orgId] || ans.newBook(); }
+    const books = await answersStored(await storeDb(), m.did, await storeKey());
+    return books[orgId] || ans.newBook();
+  }
+
+  // ── The chat (rung 3g, docs/design/organisations.md section 8c.1; the rules are /shared/org-chat.js,
+  // the twin of crates/humanity-protocol/src/org_chat.rs) ──
+  // True while a live note is taken (`takeLive`): only then may what it brings ring.
+  let live = false;
+  /** This tab's chat of `orgId`, made when there is none. */
+  function chatOf(orgId) { return (kept.chats[orgId] = kept.chats[orgId] || mods.ch.newChat()); }
+  /** Lines newly kept: each owed its record. */
+  function keepLines(m, orgId, fresh) {
+    for (const k of fresh) linesOwed.push([lineRecord(orgId, k), mods.ch.keptJson(orgId, k)]);
+  }
+  /** News for the page (`org_news`): an announcement posted or an event changed by someone else's
+   *  newly applied entry; the last such entry's words, or the event's title. */
+  function news(m, orgId, before, after) {
+    const had = new Set(before.log.map((l) => l.entryId));
+    let last = null;
+    for (const l of after.log) {
+      if (l.refused || had.has(l.entryId) || mods.org.hex(l.actor) === m.hex || !l.act) continue;
+      const text = l.act.act === 'announce' && !l.act.withdrawn ? l.act.text : l.act.act === 'event' && l.act.event ? l.act.event.title : null;
+      if (text) last = { from: mods.org.hex(l.actor), text };
+    }
+    if (last) emit({ type: 'news', orgId, from: last.from, text: last.text, live });
+  }
+  /** Say `text` in `orgId`'s chat (`re`: the id of the line it answers): kept as mine and sent to every
+   *  other member of my copy and my own mailbox, written at once. In a tab that does not keep the
+   *  organisations, handed to the one that does. Returns the line; throws an Error whose message is
+   *  the i18n key of why not. */
+  async function sayLine(orgId, text, re) {
+    const m = await me();
+    if (!m) throw new Error('chat.org_not_member');
+    const { ch, org, blake3 } = await deps();
+    const keeping = await ensureWriter(m.did);
+    const logs = keeping ? await load(m.did) : await readStored(m.did, orgId);
+    const st = await stateOf(logs, orgId);
+    if (!st || !org.memberOf(st, m.pub)) throw new Error('chat.org_not_member');
+    const why = ch.textProblem(text);
+    if (why) throw new Error('chat.org_line_' + why);
+    if (re != null && !/^[0-9a-f]{32}$/.test(re)) throw new Error('chat.org_line_re');
+    const line = ch.newLine(text, Date.now(), re || null);
+    const items = [...st.members.values()].map((x) => org.hex(x.key)).filter((k) => k !== m.hex).concat([m.hex]).map((to) => ({ org: orgId, to, ids: [], say: [line] }));
+    if (!keeping) { await handOver(m.did, orgId, [], items, false, true, [], [ch.lineJson(line)]); return line; }
+    keepLines(m, orgId, ch.take(chatOf(orgId), st, m.pub, m.pub, [line], Date.now(), blake3));
+    queue(items);
+    await saveNow(); // the person's own act is written at once
+    pump();
+    render();
+    return line;
+  }
+  /** The lines of `orgId`'s chat this browser keeps, in order: this tab's, else read from the store. */
+  async function chatLines(orgId) {
+    const m = await me();
+    if (!m) return [];
+    await deps();
+    if (await ensureWriter(m.did)) { await load(m.did); return (kept.chats[orgId] || mods.ch.newChat()).lines; }
+    const chats = await chatsStored(await storeDb(), m.did, await storeKey(), 's:' + orgTag(orgId) + ':');
+    return (chats[orgId] || mods.ch.newChat()).lines;
+  }
+  /** How many lines of others in `orgId`'s chat came after it was last read (this tab's copy). */
+  function unread(orgId) {
+    if (!kept || !kept.chats[orgId] || !mods) return 0;
+    const me_ = keptFor;
+    const seen = kept.seen[orgId] || 0;
+    return kept.chats[orgId].lines.filter((k) => k.from !== me_ && k.got > seen).length;
+  }
+  /** `orgId`'s chat read now. */
+  function markSeen(orgId) {
+    if (!kept || !unread(orgId)) return;
+    kept.seen[orgId] = Date.now();
+    saveBody();
+    render();
+  }
+
   // ── Start ──
   let started = null;
   function start(opts) {
@@ -1137,7 +1390,10 @@
 
   window.HosOrgEngine = {
     start, subscribe, me, deps, keepsHere: ensureWriter, moveHere, logs, stateOf, viewFor, sign, found, open, forget,
-    sendPassAgain, setSwitch, pump, door, writer, hexToBytes,
+    sendPassAgain, setSwitch, pump, door, writer, hexToBytes, answer, answerBook, sayLine, chatLines, unread, markSeen,
+    peek,
+    /** How many of my lines of `orgId` wait to go (this tab's outbox; 0 in another tab). */
+    linesWaiting: (orgId) => (kept ? Math.max(0, ...kept.outbox.filter((x) => x.org === orgId).map((x) => (x.say || []).length)) : 0),
     /** How many deliveries of `orgId` wait to go (this tab's outbox; 0 in another tab). */
     waiting: (orgId) => (kept ? kept.outbox.filter((x) => x.org === orgId).length : 0),
     /** The members of `orgId` whose notes were refused (their key hex). */

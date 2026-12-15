@@ -140,32 +140,28 @@ export function encodeObjectCanonical(f) {
   return cborMap(pairs);
 }
 
-/* ── Decoder ───────────────────────────────────────────────────────────────
- * Parse canonical-CBOR bytes (as produced by the encoder above, or by Rust's
- * ciborium) back into a JS value:
- *   - unsigned integers       → number (or BigInt for values > 2^53-1)
- *   - negative integers       → number (or BigInt below -2^53+1)
- *   - byte strings (major 2)  → Uint8Array
- *   - text strings (major 3)  → string
- *   - arrays (major 4)        → Array
- *   - maps (major 5)          → plain object (text-string keys only, which is
- *                                what every Object payload + the group schemas
- *                                use; reject other key types loudly)
- *   - simple values (major 7) → false (20), true (21), null (22)
- *   - float64 (major 7 / 0xfb)→ number
- * The ENCODER above emits none of the negative-int, simple-value or float
- * forms: it is signature critical and stays "no floats, no tags,
- * definite-length". The DECODER is deliberately wider, because it also has to
- * read payloads it did not write:
- * offering_v1 prices are IEEE754 doubles (scripts/import-offerings.mjs writes
- * `amount` as 0xfb) and schema booleans ride as major 7 / 20-21. Reading them
- * changes no bytes and so cannot affect any signature.
- * Indefinite-length, tags, and half/single floats remain unsupported.
- * Used to read group_epoch_key_v1 / group_msg_v1 / provider_v1 / offering_v1
- * payloads off the relay's SignedObjectResponse JSON.
+/* ── The decoder: the one read of signed and stored bytes (BUG-516, BUG-517) ──────────────────
+ * The twin of crates/humanity-protocol/src/encoding.rs `from_canonical_bytes`: bytes that are not
+ * EXACTLY the canonical encoding of the value they hold are refused (a thrown Error), so the desktop,
+ * the relay and the website reading the same signed bytes read the same thing. It is the only decoder:
+ * the plain one that read anything (a repeated key, unsorted keys, a float, bytes left over) is gone
+ * (BUG-517, 2026-12-13), and so are the floats it read for the Market (an amount is decimal text).
+ *   - a repeated map key, at any depth, refused on its own (the plain decoder kept the last; Rust's
+ *     plain decode kept the first);
+ *   - a map key that is not text;
+ *   - a value inside more than STRICT_MAX_NESTING arrays and maps (the same limit as Rust's);
+ *   - a float (any width), a tag, an indefinite length, a simple value other than false, true, null;
+ *   - text that is not UTF-8 (the decoder is fatal) and a byte-order mark kept as written, not
+ *     stripped (a plain TextDecoder strips a leading U+FEFF, which Rust keeps);
+ *   - bytes left over or missing;
+ *   - and anything whose canonical re-encoding is not, byte for byte, the bytes given: unsorted keys,
+ *     a longer integer or length than needed.
+ * Values: unsigned and negative integers are numbers (BigInt past 2^53 - 1), byte strings Uint8Array,
+ * text strings, arrays, maps objects with no prototype (so a key named `__proto__` is an ordinary key,
+ * as in Rust), false, true and null.
  */
 
-const _dec = new TextDecoder();
+const _dec = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 function _readHead(bytes, off) {
   const initial = bytes[off];
@@ -176,87 +172,97 @@ function _readHead(bytes, off) {
   else if (minor === 24) { arg = bytes[off + 1]; hLen = 2; }
   else if (minor === 25) { arg = (bytes[off + 1] << 8) | bytes[off + 2]; hLen = 3; }
   else if (minor === 26) {
-    // u32 — use multiplication for the top byte so >2^31 doesn't go negative.
+    // u32: multiplication for the top byte so >2^31 doesn't go negative.
     arg = bytes[off + 1] * 0x1000000
         + ((bytes[off + 2] << 16) | (bytes[off + 3] << 8) | bytes[off + 4]);
     hLen = 5;
   } else if (minor === 27) {
-    if (major === 7) {
-      // IEEE754 double (0xfb). DataView reads through the UNDERLYING buffer,
-      // so add byteOffset: `bytes` is often a subarray of a larger payload.
-      arg = new DataView(bytes.buffer, bytes.byteOffset + off + 1, 8).getFloat64(0);
-    } else {
-      // u64: use BigInt; collapse to Number if it fits losslessly.
-      let big = 0n;
-      for (let i = 0; i < 8; i++) big = (big << 8n) | BigInt(bytes[off + 1 + i]);
-      arg = big <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(big) : big;
-    }
+    // u64: BigInt, collapsed to a Number when it fits losslessly. (For major 7 this is a float64,
+    // which the reader below refuses by its head length.)
+    let big = 0n;
+    for (let i = 0; i < 8; i++) big = (big << 8n) | BigInt(bytes[off + 1 + i]);
+    arg = big <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(big) : big;
     hLen = 9;
   } else {
-    throw new Error('canonical-cbor: indefinite-length not supported');
+    throw new Error('canonical-cbor: an indefinite length is not read');
   }
   return [major, arg, hLen];
 }
 
-function _decodeAt(bytes, off) {
+/** The most arrays and maps a read value may sit inside (Rust: STRICT_MAX_NESTING). */
+export const STRICT_MAX_NESTING = 16;
+
+function _readAt(bytes, off, nesting) {
+  if (nesting > STRICT_MAX_NESTING) throw new Error(`canonical-cbor: nested more than ${STRICT_MAX_NESTING} deep`);
+  if (off >= bytes.length) throw new Error('canonical-cbor: the bytes end early');
   const [major, arg, hLen] = _readHead(bytes, off);
   let pos = off + hLen;
+  if (pos > bytes.length) throw new Error('canonical-cbor: the bytes end early');
   switch (major) {
-    case 0: return [arg, pos];                              // unsigned int
-    case 1:                                                 // negative int
-      // CBOR stores -1-n, so n = 0 means -1. Stay in BigInt when the head was
-      // big enough to need it, otherwise plain Number.
-      return [typeof arg === 'bigint' ? -1n - arg : -1 - arg, pos];
-    case 2: {                                               // byte string
+    case 0: return [arg, pos];
+    case 1: return [typeof arg === 'bigint' ? -1n - arg : -1 - arg, pos];
+    case 2: case 3: {
       const len = Number(arg);
-      const val = bytes.subarray(pos, pos + len);
-      return [new Uint8Array(val), pos + len];
+      if (pos + len > bytes.length) throw new Error('canonical-cbor: the bytes end early');
+      const raw = bytes.subarray(pos, pos + len);
+      return [major === 2 ? new Uint8Array(raw) : _dec.decode(raw), pos + len];
     }
-    case 3: {                                               // text string
-      const len = Number(arg);
-      const val = _dec.decode(bytes.subarray(pos, pos + len));
-      return [val, pos + len];
-    }
-    case 4: {                                               // array
+    case 4: {
       const out = [];
-      const len = Number(arg);
-      for (let i = 0; i < len; i++) {
-        const [item, np] = _decodeAt(bytes, pos);
+      for (let i = 0; i < Number(arg); i++) {
+        const [item, np] = _readAt(bytes, pos, nesting + 1);
         out.push(item); pos = np;
       }
       return [out, pos];
     }
-    case 5: {                                               // map (text keys)
-      const obj = {};
-      const len = Number(arg);
-      for (let i = 0; i < len; i++) {
-        const [k, p1] = _decodeAt(bytes, pos);
-        const [v, p2] = _decodeAt(bytes, p1);
-        if (typeof k !== 'string') {
-          throw new Error('canonical-cbor: non-text map key not supported');
-        }
+    case 5: {
+      const obj = Object.create(null);
+      for (let i = 0; i < Number(arg); i++) {
+        const [k, p1] = _readAt(bytes, pos, nesting + 1);
+        if (typeof k !== 'string') throw new Error('canonical-cbor: a map key that is not text');
+        if (Object.prototype.hasOwnProperty.call(obj, k)) throw new Error(`canonical-cbor: the map key ${JSON.stringify(k)} appears twice`);
+        const [v, p2] = _readAt(bytes, p1, nesting + 1);
         obj[k] = v; pos = p2;
       }
       return [obj, pos];
     }
-    case 7: {                                               // simple / float
-      if (hLen === 9) return [arg, pos];                    // float64 (0xfb)
-      if (arg === 20) return [false, pos];
-      if (arg === 21) return [true, pos];
-      if (arg === 22) return [null, pos];
-      // 23 = undefined, 25/26 = half/single float, 24 = simple(n): no payload
-      // schema uses them, so fail loudly rather than guess.
-      throw new Error(`canonical-cbor: unsupported simple value ${arg}`);
-    }
+    case 7:
+      // Only the one-byte false, true and null: a float of any width, undefined and simple(n) are not.
+      if (hLen === 1 && arg === 20) return [false, pos];
+      if (hLen === 1 && arg === 21) return [true, pos];
+      if (hLen === 1 && arg === 22) return [null, pos];
+      throw new Error('canonical-cbor: a float or a simple value other than false, true, null');
     default:
-      throw new Error(`canonical-cbor: unsupported major type ${major}`);
+      throw new Error(`canonical-cbor: major type ${major} (a tag) is not read`);
   }
 }
 
-/** Decode canonical CBOR bytes into a JS value. */
+// The canonical encoding of a value the decoder gave (Rust: to_canonical_bytes).
+function _encodeValue(v) {
+  if (v === null) return new Uint8Array([0xf6]);
+  if (v === false) return new Uint8Array([0xf4]);
+  if (v === true) return new Uint8Array([0xf5]);
+  if (typeof v === 'bigint') return v < 0n ? _headBig(1, -1n - v) : _headBig(0, v);
+  if (typeof v === 'number') {
+    if (!Number.isInteger(v)) throw new Error('canonical-cbor: not a whole number');
+    return v < 0 ? _head(1, -1 - v) : _head(0, v);
+  }
+  if (typeof v === 'string') return cborText(v);
+  if (v instanceof Uint8Array) return cborBytes(v);
+  if (Array.isArray(v)) return cborArray(v.map(_encodeValue));
+  if (typeof v === 'object') return cborMap(Object.keys(v).map((k) => [cborText(k), _encodeValue(v[k])]));
+  throw new Error(`canonical-cbor: cannot encode ${typeof v}`);
+}
+
+/** Decode bytes that must be exactly the canonical encoding of what they hold; throws otherwise. */
 export function decodeCanonicalCbor(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  const [val] = _decodeAt(u8, 0);
+  const [val, end] = _readAt(u8, 0, 0);
+  if (end !== u8.length) throw new Error('canonical-cbor: bytes left over');
+  const again = _encodeValue(val);
+  if (again.length !== u8.length || again.some((b, i) => b !== u8[i])) {
+    throw new Error('canonical-cbor: the bytes are not the canonical encoding of what they hold');
+  }
   return val;
 }
 
